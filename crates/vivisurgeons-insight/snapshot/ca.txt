@@ -484,7 +484,7 @@ cost: {4}{B}{B}
 > Whenever you play a land or cast a spell, you draw a card and you lose 1 life.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "trample", param: None }])
 = Static([SkipStep(DrawStep(Yours))])
-= Triggered { trigger: When(Or([PlaysLand(You), Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }])), effect: [Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }], limits: [] }
+= Triggered { trigger: When(Or([PlaysLand { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } } }, Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }])), effect: [Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }], limits: [] }
 
 ## Irencrag Pyromancer
 face: Irencrag Pyromancer

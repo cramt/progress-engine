@@ -282,7 +282,7 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                 |p| p.words("lost life").map(|_| Event::LosesLife(who.clone())),
                 // "If you played a land this turn, add {B} instead" (River
                 // of Tears).
-                |p| p.words("played a land").map(|_| Event::PlaysLand(who.clone())),
+                |p| p.words("played a land").map(|_| Event::PlaysLand { who: who.clone(), what: a_land() }),
                 // "if you put a counter on a creature this turn".
                 |p| {
                     p.word("put")?;

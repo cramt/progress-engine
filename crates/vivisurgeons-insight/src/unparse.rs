@@ -12432,10 +12432,10 @@ fn event(o: &mut Out, e: &Event) {
             o.w("a counter is put on");
             objects(o, x);
         }
-        Event::PlaysLand(p) => {
+        Event::PlaysLand { who: p, what } => {
             player(o, p);
             o.verb("play", player_num(p));
-            o.w("a land");
+            objects(o, what);
         }
         Event::Unlocks { who, what } => {
             player(o, who);
@@ -12786,7 +12786,7 @@ fn event_subject(e: &Event) -> Option<Subject<'_>> {
         | Event::RollsDice { who: p, .. }
         | Event::LosesLife(p)
         | Event::Draws(p)
-        | Event::PlaysLand(p)
+        | Event::PlaysLand { who: p, .. }
         | Event::Unlocks { who: p, .. }
         | Event::DrawsExceptFirstInDrawStep(p) => Subject::Player(p),
         _ => return None,
@@ -13571,10 +13571,11 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 zone(o, z);
                 o.w("this turn");
             }
-            Event::PlaysLand(who) => {
+            Event::PlaysLand { who, what } => {
                 player(o, who);
                 syn::did_tense(o, "played", out(|o| o.verb("play", player_num(who))));
-                o.w("a land this turn");
+                objects(o, what);
+                o.w("this turn");
             }
             e => {
                 event(o, e);

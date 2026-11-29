@@ -658,7 +658,7 @@ fn event(e: &Event, out: &mut Vec<(*const Objects, To)>) {
         | Event::BecomesTarget { .. }
         | Event::Cycles { what: None, .. }
         | Event::CounterPutOn(_)
-        | Event::PlaysLand(_)
+        | Event::PlaysLand { .. }
         | Event::Creates { .. }
         | Event::CountersPut { .. }
         | Event::TappedForMana(_)

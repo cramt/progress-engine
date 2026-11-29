@@ -1099,7 +1099,7 @@ face: Burgeoning
 type: Enchantment
 cost: {G}
 > Whenever an opponent plays a land, you may put a land card from your hand onto the battlefield.
-= Triggered { trigger: When(PlaysLand(AnOpponent)), effect: [May { who: You, then: [Move { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [In(Hand(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }], limits: [] }
+= Triggered { trigger: When(PlaysLand { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } } }), effect: [May { who: You, then: [Move { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [In(Hand(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }], limits: [] }
 
 ## Buried Alive
 face: Buried Alive

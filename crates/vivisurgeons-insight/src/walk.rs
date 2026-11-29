@@ -1781,8 +1781,9 @@ impl Walk for Event {
             Event::CounterPutOn(f0) => {
                 Walk::walk(f0, v);
             }
-            Event::PlaysLand(f0) => {
-                Walk::walk(f0, v);
+            Event::PlaysLand { who, what } => {
+                Walk::walk(who, v);
+                Walk::walk(what, v);
             }
             Event::Or(f0) => {
                 for x0 in (f0).iter_mut() {

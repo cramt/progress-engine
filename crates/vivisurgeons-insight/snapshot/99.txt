@@ -609,7 +609,7 @@ face: Pangosaur
 type: Creature — Dinosaur
 cost: {2}{G}{G}
 > Whenever a player plays a land, return this creature to its owner's hand.
-= Triggered { trigger: When(PlaysLand(APlayer)), effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] }
+= Triggered { trigger: When(PlaysLand { who: APlayer, what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } } }), effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
 ## Phylath, World Sculptor
 face: Phylath, World Sculptor

@@ -936,7 +936,7 @@ type: Legendary Artifact
 cost: {7}
 > Whenever you play a land or cast a spell, draw a card.
 > At the beginning of your end step, your life total becomes half your starting life total, rounded up.
-= Triggered { trigger: When(Or([PlaysLand(You), Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }])), effect: [Draw { who: You, n: N(1) }], limits: [] }
+= Triggered { trigger: When(Or([PlaysLand { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } } }, Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }])), effect: [Draw { who: You, n: N(1) }], limits: [] }
 = Triggered { trigger: At(EndStep(Yours)), effect: [LifeTotalBecomes { who: You, n: Half { of: StartingLifeTotal(You), round_up: true } }], limits: [] }
 
 ## Threaten

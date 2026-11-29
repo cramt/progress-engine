@@ -3606,8 +3606,12 @@ pub enum Event {
         what: Option<Objects>,
     },
     CounterPutOn(Objects),
-    /// "an opponent plays a land".
-    PlaysLand(Player),
+    /// "an opponent plays a land": the player, and the land they play
+    /// (CR 305.1), which a later "it" can name.
+    PlaysLand {
+        who: Player,
+        what: Objects,
+    },
     Or(Vec<Event>),
     Copies {
         who: Player,
@@ -4834,6 +4838,19 @@ impl Post {
     pub fn is_pool(&self) -> bool {
         matches!(self, Post::FromAmong(x)
             if x.quant == Quant::Unresolved(Hint::Pool) && x.filter == Filter::default())
+    }
+}
+
+/// "a land", as a player plays one.
+pub fn a_land() -> Objects {
+    Objects {
+        quant: Quant::One,
+        filter: Filter {
+            alts: vec![vec![Adj::Type("land".into())]],
+            kind: None,
+            posts: Vec::new(),
+            or: None,
+        },
     }
 }
 

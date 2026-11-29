@@ -297,7 +297,7 @@ face: Dirtcowl Wurm
 type: Creature — Wurm
 cost: {4}{G}
 > Whenever an opponent plays a land, put a +1/+1 counter on this creature.
-= Triggered { trigger: When(PlaysLand(AnOpponent)), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+= Triggered { trigger: When(PlaysLand { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } } }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Displaced Dinosaurs
 face: Displaced Dinosaurs

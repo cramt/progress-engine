@@ -706,7 +706,7 @@ cost: {1}{W}
 face: River of Tears
 type: Land
 > {T}: Add {U}. If you played a land this turn, add {B} instead.
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["U"]))), Instead { cond: DidThisTurn(PlaysLand(You)), then: [AddMana(Symbols(Mana(["B"])))] }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["U"]))), Instead { cond: DidThisTurn(PlaysLand { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } } }), then: [AddMana(Symbols(Mana(["B"])))] }], limits: [] }
 
 ## Rootrunner
 face: Rootrunner

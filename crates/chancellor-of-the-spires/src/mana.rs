@@ -689,7 +689,9 @@ fn lower_mana_ability(
             i::Effect::Instead {
                 cond: i::Condition::DidThisTurn(e),
                 then,
-            } if k == 0 && matches!(&**e, i::Event::PlaysLand(i::Player::You)) => {
+            } if k == 0
+                && matches!(&**e, i::Event::PlaysLand { who: i::Player::You, what } if *what == i::a_land()) =>
+            {
                 let [i::Effect::AddMana(add)] = then.as_slice() else {
                     return Err("a mana ability doing more instead".into());
                 };

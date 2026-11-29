@@ -418,7 +418,7 @@ face: Horn of Greed
 type: Artifact
 cost: {3}
 > Whenever a player plays a land, that player draws a card.
-= Triggered { trigger: When(PlaysLand(APlayer)), effect: [Draw { who: That, n: N(1) }], limits: [] }
+= Triggered { trigger: When(PlaysLand { who: APlayer, what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } } }), effect: [Draw { who: That, n: N(1) }], limits: [] }
 
 ## Illusionist's Stratagem
 face: Illusionist's Stratagem
