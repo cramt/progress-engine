@@ -69,6 +69,15 @@ After a subject other than you ("that player", "its controller"), every verb
 joined to it by "and" or "then" has that subject too, including who orders
 cards "in any order": check each such verb sits in its `Performed`.
 
+`<ast>`'s meaning for a node is a claim too, often one this batch just
+wrote. For a timing, condition or "you" node (`Before`, `After`, `DuringCombat`,
+`ItsYourTurn`, a "you were attacked" or "you've been dealt damage" test), read
+the card's Scryfall rulings: they settle whether a window is per turn or per
+combat, and whether "you" takes in your planeswalkers and battles. Where a
+ruling disagrees with `<ast>`'s meaning, the tree is wrong: report it on every
+card that carries the node, with the ruling quoted in `should_be`. A shape
+repeated across many cards still needs one card's rulings read for it.
+
 Be specific and terse. A finding the writer can't act on is noise.
 
 Write your findings to `<out>` as JSON, and write no other file:
