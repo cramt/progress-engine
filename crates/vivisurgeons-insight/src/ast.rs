@@ -4558,8 +4558,10 @@ pub enum Condition {
     /// "after blockers are declared", "after combat": this turn has passed
     /// that point.
     After(TurnPoint),
-    /// "you've been attacked this step": a creature attacking you or a
-    /// planeswalker or battle of yours was declared this step.
+    /// "you've been attacked this step": a creature attacking you, the
+    /// player, was declared this step. Creatures that attack only your
+    /// planeswalkers or battles don't make it true (Heavy Fog and Eightfold
+    /// Maze rulings: "a creature needs to have attacked _you_").
     YouWereAttackedThisStep,
     /// "no mana was spent to cast it".
     NoManaSpentToCast(Objects),
