@@ -412,7 +412,7 @@ face: Eureka
 type: Sorcery
 cost: {2}{G}{G}
 > Starting with you, each player may put a permanent card from their hand onto the battlefield. Repeat this process until no one puts a card onto the battlefield.
-= BROKE at "one" after: starting with you , each player may put a permanent card from their hand onto the battlefield . repeat this process until no
+= Spell([Process([StartingWith { first: You, then: [May { who: Each, then: [Move { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [In(Hand(That))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }] }, If { order: Leading, cond: DoneThisWay { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, how: PutOntoBattlefield }, then: [RepeatProcess] }])])
 
 ## False Dawn
 face: False Dawn

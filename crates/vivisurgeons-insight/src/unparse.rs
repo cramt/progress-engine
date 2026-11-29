@@ -2261,6 +2261,15 @@ mod syn {
         alt(o, vec![have, gain]);
     }
 
+    /// Named rewrite [until-no-one]: "Repeat this process until no one puts
+    /// a card onto the battlefield" (Hypergenesis, Eureka) is "If a card is
+    /// put onto the battlefield this way, repeat this process": the process
+    /// stops after a pass in which no player put one, and goes again after
+    /// any other (Hypergenesis's ruling).
+    pub fn until_no_one(o: &mut Out, spelled: Out, printed: Out) {
+        alt(o, vec![spelled, printed]);
+    }
+
     /// Named rewrite [when-is-whenever]: a printed "When this creature
     /// enters" (Oblivion Ring) is "whenever this creature enters". CR 603.1
     /// writes every trigger "[When/Whenever/At] [trigger condition or event],
@@ -9400,6 +9409,31 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             objects(o, on);
             o.w(",");
             clauses(o, then, cx);
+        }
+        // [until-no-one]: "If a card is put onto the battlefield this way,
+        // repeat this process", printed "Repeat this process until no one
+        // puts a card onto the battlefield" (Hypergenesis).
+        Effect::If {
+            cond:
+                c @ Condition::DoneThisWay {
+                    what,
+                    how: Marked::PutOntoBattlefield,
+                },
+            then,
+            ..
+        } if matches!(then.as_slice(), [Effect::RepeatProcess]) => {
+            let spelled = out(|o| {
+                o.w("if");
+                condition(o, c);
+                o.w(",");
+                o.w("repeat this process");
+            });
+            let printed = out(|o| {
+                o.w("repeat this process until no one puts");
+                objects(o, what);
+                o.w("onto the battlefield");
+            });
+            syn::until_no_one(o, spelled, printed);
         }
         Effect::If { cond, then, .. } => {
             let before = out(|o| {

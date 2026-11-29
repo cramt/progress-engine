@@ -3565,6 +3565,20 @@ mod round_nine_d {
     }
 
     #[test]
+    fn repeat_until_no_one_puts_a_card_onto_the_battlefield() {
+        // [until-no-one]: Hypergenesis goes again after any pass that put
+        // a card onto the battlefield.
+        let hyper = read_bound("Sorcery", "Starting with you, each player may put an artifact, creature, enchantment, or land card from their hand onto the battlefield. Repeat this process until no one puts a card onto the battlefield.");
+        assert!(
+            hyper.contains("If { order: Leading, cond: DoneThisWay { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, how: PutOntoBattlefield }, then: [RepeatProcess] }"),
+            "{hyper}"
+        );
+        // Near miss: another zone is no put onto the battlefield.
+        let grave = read_bound("Sorcery", "Starting with you, each player may put a card from their hand onto the battlefield. Repeat this process until no one puts a card into their graveyard.");
+        assert!(grave.contains("BROKE"), "{grave}");
+    }
+
+    #[test]
     fn you_may_repeat_this_process_any_number_of_times() {
         // [may-repeat]: Ad Nauseam's choice after each pass.
         let ad = read_bound("Instant", "Reveal the top card of your library and put that card into your hand. You lose life equal to its mana value. You may repeat this process any number of times.");

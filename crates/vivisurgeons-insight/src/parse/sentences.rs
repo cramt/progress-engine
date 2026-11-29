@@ -1676,6 +1676,21 @@ pub(super) fn sentence(p: &mut P) -> Option<Vec<Effect>> {
             p.end_sentence()?;
             Some(vec![Effect::May { who: Player::You, then: vec![Effect::RepeatProcess] }])
         },
+        // "Repeat this process until no one puts a card onto the battlefield"
+        // (Hypergenesis, Eureka): again if a card was put onto the battlefield
+        // this way, the same as "If a nonland permanent is sacrificed this
+        // way, repeat this process" ([until-no-one]).
+        |p| {
+            p.words("repeat this process until no one puts")?;
+            let what = objects(p)?;
+            p.words("onto the battlefield")?;
+            p.end_sentence()?;
+            Some(vec![Effect::If {
+                order: ClauseOrder::Leading,
+                cond: Condition::DoneThisWay { what, how: Marked::PutOntoBattlefield },
+                then: vec![Effect::RepeatProcess],
+            }])
+        },
         |p| {
             p.words("repeat this process until")?;
             let until = event(p)?;
