@@ -5656,12 +5656,96 @@ fn attacks_that_player(r: &i::Recipient) -> bool {
     }
 }
 
+/// The predefined tokens of one colorless artifact or enchantment type and
+/// one ability, as CR 111.10 defines them: the type, the card type, and the
+/// ability's text.
+const PREDEFINED: &[(&str, &str, &str)] = &[
+    // CR 111.10a
+    ("Treasure", "Artifact", "{T}, Sacrifice this token: Add one mana of any color."),
+    // CR 111.10b
+    ("Food", "Artifact", "{2}, {T}, Sacrifice this token: You gain 3 life."),
+    // CR 111.10c
+    ("Gold", "Artifact", "Sacrifice this token: Add one mana of any color."),
+    // CR 111.10e
+    ("Shard", "Enchantment", "{2}, Sacrifice this token: Scry 1, then draw a card."),
+    // CR 111.10f
+    ("Clue", "Artifact", "{2}, Sacrifice this token: Draw a card."),
+    // CR 111.10g
+    ("Blood", "Artifact", "{1}, {T}, Discard a card, Sacrifice this token: Draw a card."),
+    // CR 111.10h
+    (
+        "Powerstone",
+        "Artifact",
+        "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.",
+    ),
+    // CR 111.10s
+    (
+        "Map",
+        "Artifact",
+        "{1}, {T}, Sacrifice this token: Target creature you control explores. Activate only as a sorcery.",
+    ),
+    // CR 111.10t
+    (
+        "Junk",
+        "Artifact",
+        "{T}, Sacrifice this token: Exile the top card of your library. You may play that card this turn. Activate only as a sorcery.",
+    ),
+    // CR 111.10u
+    (
+        "Lander",
+        "Artifact",
+        "{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+    ),
+    // CR 111.10v
+    (
+        "Mutagen",
+        "Artifact",
+        "{1}, {T}, Sacrifice this token: Put a +1/+1 counter on target creature. Activate only as a sorcery.",
+    ),
+    // CR 111.10x is red and green, and CR 111.10w has a keyword besides.
+];
+
+/// A predefined token as CR 111.10 defines it, named for its type and
+/// "Token" as it names no other (CR 111.4). One the effect modifies or adds
+/// to (CR 111.10), or not in `PREDEFINED`, is refused by name.
+fn predefined_token(t: &i::Token, named: &str) -> Result<crate::deck::CardText, String> {
+    let Some((ty, card_type, text)) = PREDEFINED
+        .iter()
+        .find(|(ty, _, _)| ty.eq_ignore_ascii_case(named))
+    else {
+        return Err(format!("the predefined token {named}"));
+    };
+    let unmodified = t.types.iter().all(|w| w.eq_ignore_ascii_case(ty))
+        && t.pt.is_none()
+        && t.colors.is_empty()
+        && t.keywords.is_empty()
+        && t.abilities.is_empty()
+        && t.attacking.is_none();
+    if !unmodified {
+        return Err(format!("a predefined {named} token with more said of it"));
+    }
+    Ok(crate::deck::CardText {
+        name: format!("{ty} Token"),
+        type_line: format!("{card_type} — {ty}"),
+        mana_cost: String::new(),
+        oracle: crate::deck::Oracle::OneFace((*text).to_string()),
+        mana_value: 0,
+        identity: Vec::new(),
+        colors: Vec::new(),
+        pt: None,
+    })
+}
+
 /// A token's text, as a card's (CR 111.3): its name its subtypes and
-/// "Token" (CR 111.4), its keywords its rules text. A predefined token, or
-/// one with abilities other than keywords, isn't read yet.
+/// "Token" (CR 111.4), its keywords its rules text, or a predefined
+/// token's (`predefined_token`). One with abilities other than keywords
+/// isn't read yet.
 fn token_text(t: &i::Token) -> Result<crate::deck::CardText, String> {
-    if t.named.is_some() || !t.abilities.is_empty() || t.attacking.is_some() {
-        return Err("a token with abilities, a name or attacking".into());
+    if let Some(named) = &t.named {
+        return predefined_token(t, named);
+    }
+    if !t.abilities.is_empty() || t.attacking.is_some() {
+        return Err("a token with abilities or attacking".into());
     }
     let mut types = Vec::new();
     let mut supertypes = Vec::new();

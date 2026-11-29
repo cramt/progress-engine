@@ -102,6 +102,36 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             None,
         ),
+        // A predefined token not read yet (CR 111.10w), and one with more
+        // said of it (CR 111.10).
+        "Vibranium Test" => (
+            "Sorcery",
+            "{R}",
+            "Create a Vibranium token.",
+            vec![Color::Red],
+            None,
+        ),
+        "Clue Test" => (
+            "Sorcery",
+            "{R}",
+            "Create a Clue token.",
+            vec![Color::Red],
+            None,
+        ),
+        "Powerstone Test" => (
+            "Sorcery",
+            "{R}",
+            "Create a Powerstone token.",
+            vec![Color::Red],
+            None,
+        ),
+        "Flying Treasure Test" => (
+            "Sorcery",
+            "{R}",
+            "Create a Treasure token with flying.",
+            vec![Color::Red],
+            None,
+        ),
         // Sizzle and Overrun for one mana.
         "Quick Sizzle" => (
             "Sorcery",
@@ -11432,4 +11462,114 @@ fn mogg_conscripts_stays_home_after_a_noncreature_spell() {
         can.contains(&goblin) && !can.contains(&conscripts),
         "{can:?}"
     );
+}
+
+/// CR 111.10a, 111.4: Strike It Rich's "Create a Treasure token" makes a
+/// colorless Treasure artifact named Treasure Token, whose "{T}, Sacrifice
+/// this token: Add one mana of any color." adds each colour.
+#[test]
+fn strike_it_rich_creates_a_treasure_that_adds_any_color() {
+    let mut game = deal(
+        &[("Mountain", 40), ("Strike It Rich", 20)],
+        &[("Forest", 60)],
+        &[("Mountain", 1), ("Strike It Rich", 1)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Strike It Rich", None);
+    resolve(&mut game);
+    let (treasure, text) = game
+        .permanents()
+        .iter()
+        .find_map(|(id, p)| {
+            game.card(p.card)
+                .filter(|t| t.name == "Treasure Token")
+                .map(|t| (*id, t.clone()))
+        })
+        .expect("a Treasure Token");
+    assert_eq!(text.type_line, "Artifact — Treasure");
+    assert!(text.colors.is_empty());
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!()
+    };
+    let adds: Vec<String> = actions
+        .iter()
+        .filter_map(|a| match a {
+            Action::Mana(m) if m.source == treasure => Some(m.adds.to_string()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(adds, vec!["{W}", "{U}", "{B}", "{R}", "{G}"]);
+}
+
+/// CR 111.10: a predefined token the engine has no definition for, and
+/// one its effect adds to, are refused by name, never made bare.
+#[test]
+fn a_predefined_token_unread_or_added_to_is_refused() {
+    let game = deal(
+        &[
+            ("Mountain", 40),
+            ("Vibranium Test", 10),
+            ("Flying Treasure Test", 10),
+        ],
+        &[("Forest", 60)],
+        &[("Vibranium Test", 1), ("Flying Treasure Test", 1)],
+    );
+    let c = in_hand(&game, ME, "Vibranium Test").unwrap();
+    let r = game.refusal(c).expect("refused");
+    assert!(r.node.contains("the predefined token vibranium"), "{r:?}");
+    let c = in_hand(&game, ME, "Flying Treasure Test").unwrap();
+    let r = game.refusal(c).expect("refused");
+    assert!(
+        r.node
+            .contains("a predefined treasure token with more said of it"),
+        "{r:?}"
+    );
+}
+
+/// CR 111.10f: a Clue token's "{2}, Sacrifice this token: Draw a card."
+/// is activated for two mana, the Clue sacrificed as its cost, and draws.
+#[test]
+fn a_clue_token_is_sacrificed_to_draw_a_card() {
+    let mut game = deal(
+        &[("Mountain", 40), ("Clue Test", 20)],
+        &[("Forest", 60)],
+        &[("Mountain", 3), ("Clue Test", 1)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Clue Test", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    let clue = *game
+        .permanents()
+        .iter()
+        .find(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Clue Token"))
+        .expect("a Clue Token")
+        .0;
+    let hand = game.player(ME).hand().len();
+    let mut d = activate(&mut game, clue);
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .unwrap_or_else(|| panic!("a way to pay: {actions:?}"));
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    assert!(!game.permanents().contains_key(&clue), "sacrificed");
+    resolve(&mut game);
+    assert_eq!(game.player(ME).hand().len(), hand + 1);
+}
+
+/// CR 111.10h, 106.6: a Powerstone's "This mana can't be spent to cast a
+/// nonartifact spell" isn't read yet, so what creates one is refused, never
+/// given mana that pays for anything.
+#[test]
+fn a_powerstone_token_s_spending_limit_refuses_its_creator() {
+    let (refused, _) = Game::reads(&card("Powerstone Test"));
+    let r = refused.expect("refused");
+    assert!(r.node.starts_with("a token: "), "{r:?}");
 }
