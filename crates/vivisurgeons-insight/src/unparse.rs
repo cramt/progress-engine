@@ -633,6 +633,14 @@ mod syn {
         alt(o, vec![lead, trail]);
     }
 
+    /// Named rewrite [shield-rest]: "If damage is prevented this way,
+    /// ~ deals that much damage to X" is "~ deals damage equal to the
+    /// damage prevented this way to X", done by the shield each time it
+    /// prevents damage (CR 615.5), when damage was always prevented.
+    pub fn damage_prevented_that_much(o: &mut Out, equal: Out, that_much: Out) {
+        alt(o, vec![equal, that_much]);
+    }
+
     pub fn there_are_on(o: &mut Out, has: Out, there: Out) {
         alt(o, vec![has, there]);
     }
@@ -8388,6 +8396,44 @@ fn effect(o: &mut Out, e: &Effect, cx: &Cx) {
     })
 }
 
+/// "~ deals 3 damage to any target", "deals damage equal to …".
+fn damage(o: &mut Out, source: &Option<Objects>, n: &Amount, to: &[Recipient], cx: &Cx) {
+    match source {
+        // "you may have this land deal 3 damage": after "may", an
+        // object's verb is said with "have".
+        Some(s) if cx.modal => {
+            o.w("have");
+            objects(o, s);
+            o.verb("deal", Num::Pl);
+        }
+        Some(s) => obj_subj(o, s, "deal"),
+        None => o.verb("deal", Num::Any),
+    }
+    if to[..] == [Recipient::Same] {
+        amount(o, n);
+        o.w("damage");
+    } else if is_measure(n) {
+        // "deals damage to any target equal to …": either order.
+        let amount_first = out(|o| {
+            o.w("damage equal to");
+            measure(o, n);
+            o.w("to");
+            recipients(o, to);
+        });
+        let target_first = out(|o| {
+            o.w("damage to");
+            recipients(o, to);
+            o.w("equal to");
+            measure(o, n);
+        });
+        syn::position(o, amount_first, target_first);
+    } else {
+        amount(o, n);
+        o.w("damage to");
+        recipients(o, to);
+    }
+}
+
 fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
     match e {
         Effect::With { then, .. } => clauses(o, then, cx),
@@ -8407,42 +8453,18 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 "their hand"
             });
         }
-        Effect::Damage { source, n, to } => {
-            match source {
-                // "you may have this land deal 3 damage": after "may", an
-                // object's verb is said with "have".
-                Some(s) if cx.modal => {
-                    o.w("have");
-                    objects(o, s);
-                    o.verb("deal", Num::Pl);
-                }
-                Some(s) => obj_subj(o, s, "deal"),
-                None => o.verb("deal", Num::Any),
-            }
-            if to[..] == [Recipient::Same] {
-                amount(o, n);
-                o.w("damage");
-            } else if is_measure(n) {
-                // "deals damage to any target equal to …": either order.
-                let amount_first = out(|o| {
-                    o.w("damage equal to");
-                    measure(o, n);
-                    o.w("to");
-                    recipients(o, to);
-                });
-                let target_first = out(|o| {
-                    o.w("damage to");
-                    recipients(o, to);
-                    o.w("equal to");
-                    measure(o, n);
-                });
-                syn::position(o, amount_first, target_first);
-            } else {
-                amount(o, n);
-                o.w("damage to");
-                recipients(o, to);
-            }
+        // "If damage is prevented this way, this creature deals that much
+        // damage to target player" (Vengeful Archon): in a shield's rest,
+        // damage was always prevented when the rest is done.
+        Effect::Damage { source, n, to } if *n == Amount::DamagePrevented => {
+            let equal = out(|o| damage(o, source, n, to, cx));
+            let that_much = out(|o| {
+                o.w("if damage is prevented this way,");
+                damage(o, source, &Amount::ThatMany, to, cx);
+            });
+            syn::damage_prevented_that_much(o, equal, that_much);
         }
+        Effect::Damage { source, n, to } => damage(o, source, n, to, cx),
         Effect::Destroy { what, no_regen } => {
             o.w("destroy");
             objects(o, what);
@@ -8863,7 +8885,10 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
         }
         Effect::May { who, then } => {
             let inner = Cx {
-                implied: Some(who.clone()),
+                implied: Some(match who {
+                    Player::Target | Player::TargetOpponent => Player::That,
+                    w => w.clone(),
+                }),
                 continues: None,
                 modal: true,
                 chosen_to_move: false,
@@ -9215,7 +9240,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             syn::x_turned_face_up(o, said, bare);
         }
         Effect::Where { then, x } => {
-            let forms = (1..=then.len())
+            let mut forms: Vec<Out> = (1..=then.len())
                 .map(|k| {
                     out(|o| {
                         clauses(o, &then[..k], cx);
@@ -9228,6 +9253,25 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                     })
                 })
                 .collect();
+            // "Prevent the next X damage …, where X is your devotion to
+            // white. If damage is prevented this way, …" (Acolyte's
+            // Reward): X defined in the shield's own sentence, before its
+            // rest ([shield-rest]).
+            if let [Effect::Prevent { then: rest, .. }] = &then[..] {
+                if !rest.is_empty() {
+                    let mut head = then[0].clone();
+                    if let Effect::Prevent { then, .. } = &mut head {
+                        then.clear();
+                    }
+                    forms.push(out(|o| {
+                        clauses(o, &[head], cx);
+                        o.w(", where X is");
+                        measure(o, x);
+                        o.tok(Tok::Period);
+                        clauses(o, rest, cx);
+                    }));
+                }
+            }
             syn::where_x_after(o, forms);
         }
         Effect::IfYouDo(v) => {

@@ -76,7 +76,7 @@ cost: {2}{B}
 = Keywords([Keyword { name: "read ahead", param: None }])
 = Chapter { chapters: [1], effect: [May { who: You, then: [Sacrifice { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }] }, IfYouDo([Discard { who: EachOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }])] }
 = Chapter { chapters: [2], effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }
-= Chapter { chapters: [3], effect: [May { who: TargetOpponent, then: [Sacrifice { who: TargetOpponent, what: Objects { quant: One, filter: Filter { alts: [[Non("land"), State(Nontoken)]], kind: Some(Permanent), posts: [ChosenBy(That)], or: None } } }] }, IfYouDont([LoseLife { who: That, n: N(2) }, Draw { who: You, n: N(1) }])] }
+= Chapter { chapters: [3], effect: [May { who: TargetOpponent, then: [Sacrifice { who: That, what: Objects { quant: One, filter: Filter { alts: [[Non("land"), State(Nontoken)]], kind: Some(Permanent), posts: [ChosenBy(That)], or: None } } }] }, IfYouDont([LoseLife { who: That, n: N(2) }, Draw { who: You, n: N(1) }])] }
 
 ## Cancel
 face: Cancel

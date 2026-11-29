@@ -834,7 +834,14 @@ fn flatten(c: &Collect, f: usize, out: &mut Vec<usize>, nested: &mut Vec<Vec<usi
         *items = a.into_iter().chain(b).collect();
     };
     match fr.trail {
-        Trail::CondLast => move_last(&mut items, &is_cond),
+        // "Create a 1/1 blue Fish creature token if you revealed it this
+        // way" (Fisher's Talent): the condition is asked before the effect
+        // is done, so it can't mean what the effect makes ([trailing-if]).
+        Trail::CondLast => {
+            let made = |it: &Item| matches!(it, Item::Ev(e) if c.evs[*e].role == Role::Made);
+            move_last(&mut items, &is_cond);
+            move_last(&mut items, &made);
+        }
         Trail::EachLast => move_last(&mut items, &|i| !is_effect_frame(i)),
         Trail::No => {}
     }

@@ -3406,4 +3406,74 @@ mod round_nine_d {
         let bare = read("If you revealed a Dragon card or controlled a Dragon, draw a card.");
         assert!(!bare.contains("Reveals"), "{bare}");
     }
+
+    fn read_bound(type_line: &str, text: &str) -> String {
+        let face = Face {
+            name: "Some Card",
+            type_line,
+            text,
+        };
+        golden::Entry {
+            card: "Some Card".into(),
+            face: face.name.into(),
+            type_line: type_line.into(),
+            text: text.into(),
+            mana_cost: String::new(),
+        }
+        .trees()
+        .join("\n")
+    }
+
+    #[test]
+    fn damage_prevented_this_way_is_the_shields_rest() {
+        let archon = read_bound("Creature — Archon", "{X}: Prevent the next X damage that would be dealt to you this turn. If damage is prevented this way, this creature deals that much damage to target player or planeswalker.");
+        assert!(
+            archon.contains("dur: ThisTurn, then: [Damage {")
+                && archon.contains("n: DamagePrevented"),
+            "{archon}"
+        );
+        assert!(!archon.contains("DamagePreventedThisWay"), "{archon}");
+        // [shield-rest]: only "that much" damage is the damage prevented;
+        // a fixed amount is the spell's own sentence.
+        let two = read_bound("Instant", "Prevent the next 3 damage that would be dealt to target creature this turn. If damage is prevented this way, Some Card deals 2 damage to any target.");
+        assert!(two.contains("cond: DamagePreventedThisWay"), "{two}");
+    }
+
+    #[test]
+    fn target_opponent_may_draw_is_that_player() {
+        let heretic = read_bound("Creature — Human Cleric", "{W}, {T}: Prevent the next 2 damage that would be dealt to target creature this turn. Target opponent may draw a card.");
+        assert!(
+            heretic.contains("May { who: TargetOpponent, then: [Draw { who: That"),
+            "{heretic}"
+        );
+        // [may-subject]: a group that may is each of them, not "that player".
+        let each = read_bound("Sorcery", "Each opponent may draw a card.");
+        assert!(each.contains("Draw { who: EachOpponent"), "{each}");
+    }
+
+    #[test]
+    fn each_flip_decides_for_its_own_creature() {
+        let chance = read_bound("Instant", "For each blocking creature, flip a coin. If you win the flip, prevent all combat damage that would be dealt by that creature this turn.");
+        assert!(
+            chance.contains("then: [FlipCoin, If { order: Leading, cond: WonFlip(true)"),
+            "{chance}"
+        );
+        // [flip-each]: only the flip's own result joins the loop.
+        let other = read_bound(
+            "Instant",
+            "For each blocking creature, flip a coin. If you control a Wizard, draw a card.",
+        );
+        assert!(other.contains("then: [FlipCoin] }"), "{other}");
+    }
+
+    #[test]
+    fn a_trailing_if_never_means_what_its_effect_makes() {
+        let talent = read_bound("Enchantment — Class", "At the beginning of your upkeep, look at the top card of your library. You may reveal it if it's a land card. Create a 1/1 blue Fish creature token if you revealed it this way. Then draw a card.");
+        assert!(!talent.contains("made2"), "{talent}");
+        assert!(
+            talent
+                .contains("ThisWay(Reveals { who: You, what: Objects { quant: Bound(0) /* made */"),
+            "{talent}"
+        );
+    }
 }

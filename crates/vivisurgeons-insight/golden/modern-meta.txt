@@ -999,7 +999,7 @@ face: Deflecting Palm
 type: Instant
 cost: {R}{W}
 > The next time a source of your choice would deal damage to you this turn, prevent that damage. If damage is prevented this way, Deflecting Palm deals that much damage to that source's controller.
-= Spell([With { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [ChosenBy(You)], or: None } }], then: [NextTime { event: DealsDamageTo { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Player(You)] }, dur: ThisTurn, then: [PreventThatDamage] }, If { order: Leading, cond: DamagePreventedThisWay, then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: ThatMany, to: [Player(ControllerOf(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }))] }] }] }])
+= Spell([With { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [ChosenBy(You)], or: None } }], then: [NextTime { event: DealsDamageTo { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Player(You)] }, dur: ThisTurn, then: [PreventThatDamage, Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: DamagePrevented, to: [Player(ControllerOf(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }))] }] }] }])
 
 ## Delighted Halfling
 face: Delighted Halfling

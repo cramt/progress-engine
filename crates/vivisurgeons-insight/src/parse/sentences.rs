@@ -835,7 +835,12 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             p.word("may")?;
             // "Its controller may draw up to two cards": the verb after "may"
             // has the same subject, not an unstated "you".
-            let outer = p.implied.replace(who.clone());
+            // "Target opponent may draw a card": the one target, then that
+            // player again ([may-subject], [continued-subject]).
+            let outer = p.implied.replace(match &who {
+                Player::Target | Player::TargetOpponent => Player::That,
+                w => w.clone(),
+            });
             let e = p.attempt(|p| {
                 let mut then = match p.attempt(look_at_and_play) {
                     Some(both) => both,
@@ -1830,6 +1835,35 @@ pub fn effects(p: &mut P) -> Option<Vec<Effect>> {
                 continue;
             }
         }
+        // "For each blocking creature, flip a coin. If you win the flip,
+        // prevent all combat damage that would be dealt by that creature"
+        // (Fighting Chance): one flip per creature, and each flip decides
+        // for its own creature ([flip-each]).
+        if let Some(Effect::ForEach { then, .. }) = v.last_mut() {
+            if then[..] == [Effect::FlipCoin]
+                && matches!(
+                    &s[..],
+                    [Effect::If {
+                        cond: Condition::WonFlip(_),
+                        ..
+                    }]
+                )
+            {
+                then.extend(s);
+                continue;
+            }
+        }
+        // "If damage is prevented this way, this creature deals that much
+        // damage to target player" (Vengeful Archon, Deflecting Palm): the
+        // damage is dealt right after each prevention, as part of the same
+        // prevention effect (the cards' rulings, CR 615.5), so the sentence
+        // is the shield's rest, and "that much" is the damage prevented.
+        if let Some(rest) = prevented_that_much(&s) {
+            if let Some(then) = v.last_mut().and_then(shield_rest) {
+                then.extend(rest);
+                continue;
+            }
+        }
         let reflexive = matches!(
             v.last(),
             Some(Effect::WhenYouDo(_) | Effect::WhenYouDoIf { .. })
@@ -2249,6 +2283,33 @@ fn reads_prevented(es: &[Effect]) -> bool {
     d.reads && !d.delayed
 }
 
+/// "If damage is prevented this way, ~ deals that much damage to …": the
+/// damage, with "that much" the damage prevented ([shield-rest]). Only a
+/// lone damage, so nothing else in the sentence moves into the shield.
+fn prevented_that_much(s: &[Effect]) -> Option<Vec<Effect>> {
+    let [Effect::If {
+        order: ClauseOrder::Leading,
+        cond: Condition::DamagePreventedThisWay,
+        then,
+    }] = s
+    else {
+        return None;
+    };
+    let [Effect::Damage {
+        source,
+        n: Amount::ThatMany,
+        to,
+    }] = &then[..]
+    else {
+        return None;
+    };
+    Some(vec![Effect::Damage {
+        source: source.clone(),
+        n: Amount::DamagePrevented,
+        to: to.clone(),
+    }])
+}
+
 /// The additional effects of a prevention shield (CR 615.5): a spell's
 /// `Prevent`, or a `NextTime` that prevents the damage, also under the
 /// binder of "a source of your choice".
@@ -2259,6 +2320,9 @@ fn shield_rest(e: &mut Effect) -> Option<&mut Vec<Effect>> {
             Some(then)
         }
         Effect::With { then, .. } => then.last_mut().and_then(shield_rest),
+        // "Prevent the next X damage …, where X is your devotion to white"
+        // (Acolyte's Reward): the shield inside the X's definition.
+        Effect::Where { then, .. } => then.last_mut().and_then(shield_rest),
         _ => None,
     }
 }
