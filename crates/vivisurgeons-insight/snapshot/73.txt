@@ -912,7 +912,7 @@ cost: {W}{U}
 > Whenever you play a land from exile or cast a spell from exile, you gain 2 life.
 > Draw Arcanum — {T}: Look at the top card of your library. You may exile it face down.
 > Play Arcanum — {T}: Until end of turn, you may play cards exiled with Urianger Augurelt. Spells you cast this way cost {2} less to cast.
-= BROKE at "or" after: whenever you play a land from exile
+= Triggered { trigger: When(Or([PlaysLand { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [CastFrom(Exile)], or: None } } }, Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [CastFrom(Exile)], or: None } } }])), effect: [GainLife { who: You, n: N(2) }], limits: [] }
 = Labelled { label: "draw arcanum", ability: Activated { cost: [Tap], effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [LookAtTop { who: You, whose: You, n: N(1) }, May { who: You, then: [ExileFaceDown(Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }], limits: [] } }
 = BROKE at "way" after: play arcanum — {T} : until end of turn , you may play cards exiled with ~ . spells you cast this
 

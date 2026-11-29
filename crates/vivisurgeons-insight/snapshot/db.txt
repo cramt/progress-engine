@@ -218,7 +218,7 @@ face: City of Traitors
 type: Land
 > When you play another land, sacrifice this land.
 > {T}: Add {C}{C}.
-= BROKE at "," after: when you play another land
+= Triggered { trigger: When(PlaysLand { who: You, what: Objects { quant: Another, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } } }), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"])))], limits: [] }
 
 ## Commune with Evil

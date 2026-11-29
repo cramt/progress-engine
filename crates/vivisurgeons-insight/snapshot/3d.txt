@@ -875,7 +875,7 @@ cost: {4}{U}
 > When this enchantment enters, exile the top five cards of your library.
 > Whenever you play a card with the same name as one of the exiled cards, you may put one of those cards with that name into its owner's hand. Then if there are no cards exiled with this enchantment, sacrifice it. If you do, take an extra turn after this one.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Exile(Objects { quant: N(N(5)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } })], limits: [] }
-= BROKE at "same" after: whenever you play a card with the
+= BROKE at "the" after: whenever you play a card with the same name as one of
 
 ## Secret Plans
 face: Secret Plans

@@ -843,7 +843,7 @@ cost: {4}{G}{G}
 > Whenever you play a card, draw a card.
 > Your maximum hand size is two.
 = Static([SkipStep(DrawStep(Yours))])
-= BROKE at "," after: whenever you play a card
+= BROKE at "a" after: whenever you play a card , draw
 = Static([MaxHandSizeIs { who: You, n: 2 }])
 
 ## Reverse Damage
@@ -1155,7 +1155,7 @@ cost: {1}{R}
 > {T}: This creature deals 2 damage to you. Exile the top card of your library. You may play that card this turn. Activate only as a sorcery.
 > When you play a card exiled with this creature, transform this creature.
 = Activated { cost: [Tap], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(You)] }, With { bind: [/* exiled */ Objects { quant: N(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } }], then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: You, then: [Cast { verb: Play, what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, payment: ManaCost, dur: ThisTurn }] }] }], limits: [SorcerySpeed] }
-= BROKE at "this" after: when you play a card exiled with
+= BROKE at "this" after: when you play a card exiled with this creature , transform
 
 ## Voltaic Visionary // Volt-Charged Berserker
 face: Volt-Charged Berserker

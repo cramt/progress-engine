@@ -1193,7 +1193,8 @@ pub enum Post {
     ExactlyColors(u32),
     /// "Whenever you cast a legendary spell from your hand": the zone a spell
     /// was cast from, which it left as it was cast (CR 601.2a); a spell is
-    /// on the stack, so it is in no hand.
+    /// on the stack, so it is in no hand. Of a land played, "you play a land
+    /// from exile", the zone it was played from (CR 305.1).
     CastFrom(Zone),
     /// "activated ability from an artifact source": what the ability's
     /// source is (CR 113.7).

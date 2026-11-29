@@ -516,7 +516,7 @@ cost: {R}{W}
 > Thopters you control have haste.
 > Whenever you play a land from exile or cast a spell from exile, create a 1/1 colorless Thopter artifact creature token with flying.
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("thopter")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "haste", param: None }], per: None }])
-= BROKE at "or" after: whenever you play a land from exile
+= Triggered { trigger: When(Or([PlaysLand { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [CastFrom(Exile)], or: None } } }, Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [CastFrom(Exile)], or: None } } }])), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Colorless], types: ["thopter", "artifact", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Pontiff of Blight
 face: Pontiff of Blight

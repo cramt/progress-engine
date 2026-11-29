@@ -130,7 +130,23 @@ fn player_predicate(p: &mut P, who: &Player) -> Option<Event> {
             p.words("card each turn")?;
             Some(Event::DrawsNth { who: who.clone(), n })
         },
-        |p| { p.verb("play")?; p.words("a land")?; Some(Event::PlaysLand { who: who.clone(), what: a_land() }) },
+        // "you play a land", "you play another land" (City of Traitors), "you
+        // play a land from exile" (Pia Nalaar): a land, and the zone it was
+        // played from as `CastFrom` ([plays-land]).
+        |p| {
+            p.verb("play")?;
+            let mut what = objects(p)?;
+            let land = |alt: &Vec<Adj>| alt.iter().any(|a| matches!(a, Adj::Type(t) if t == "land"));
+            if !matches!(what.quant, Quant::One | Quant::Another) || what.filter.kind.is_some() || what.filter.alts.is_empty() || !what.filter.alts.iter().all(land) {
+                return None;
+            }
+            for q in what.filter.posts.iter_mut() {
+                if let Post::In(z) = q {
+                    *q = Post::CastFrom(z.clone());
+                }
+            }
+            Some(Event::PlaysLand { who: who.clone(), what })
+        },
         // "you unlock this door", "you fully unlock a Room" (CR 709.5h, 709.5i).
         |p| {
             let fully = p.attempt(|p| p.word("fully")).is_some();

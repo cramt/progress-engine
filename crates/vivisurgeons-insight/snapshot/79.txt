@@ -528,7 +528,7 @@ cost: {1}
 > When you play a card, sacrifice this artifact.
 > {2}: You gain 1 life.
 = Keywords([Keyword { name: "cumulative upkeep", param: Some(Cost([Mana(Mana(["1"]))])) }])
-= BROKE at "," after: when you play a card
+= BROKE at "this" after: when you play a card , sacrifice
 = Activated { cost: [Mana(Mana(["2"]))], effect: [GainLife { who: You, n: N(1) }], limits: [] }
 
 ## Kaleidostone

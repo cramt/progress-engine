@@ -436,7 +436,7 @@ face: Hidden Herd
 type: Enchantment
 cost: {G}
 > When an opponent plays a nonbasic land, if this permanent is an enchantment, it becomes a 3/3 Beast creature.
-= BROKE at "," after: when an opponent plays a nonbasic land
+= Triggered { trigger: InterveningIf(When(PlaysLand { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [[Non("basic"), Type("land")]], kind: None, posts: [], or: None } } }), Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[Type("enchantment")]], kind: None, posts: [], or: None } }), effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), types: [Subtype("beast"), Type("creature")], gains: [], keeps: Supertypes, dur: Permanent }], limits: [] }
 
 ## High Stride
 face: High Stride

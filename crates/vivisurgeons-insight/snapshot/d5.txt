@@ -732,7 +732,7 @@ cost: {3}{B}{G}
 > Reach, menace
 > When Rendmaw enters and whenever you play a card with two or more card types, each player creates a tapped 2/2 black Bird creature token with flying. The tokens are goaded for the rest of the game. (They attack each combat if able and attack a player other than you if able.)
 = Keywords([Keyword { name: "reach", param: None }, Keyword { name: "menace", param: None }])
-= BROKE at "card" after: when ~ enters and whenever you play a
+= BROKE at "," after: when ~ enters and whenever you play a card with two or more card types
 
 ## Reveille Squad
 face: Reveille Squad

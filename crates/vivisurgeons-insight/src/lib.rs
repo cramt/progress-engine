@@ -925,6 +925,43 @@ mod tests {
     }
 
     #[test]
+    fn a_land_played_is_an_object_with_the_zone_it_was_played_from() {
+        let a = read(
+            "Some Nalaar",
+            "Legendary Creature — Human Artificer",
+            "Whenever you play a land from exile or cast a spell from exile, you gain 2 life.\nWhen you play another land, sacrifice this creature.",
+        );
+        let Ability::Triggered {
+            trigger: Trigger::When(e),
+            ..
+        } = &a[0]
+        else {
+            panic!("{a:?}")
+        };
+        let Event::Or(v) = e.as_ref() else {
+            panic!("{e:?}")
+        };
+        assert!(matches!(&v[0], Event::PlaysLand { who: Player::You, what }
+            if what.filter.posts == vec![Post::CastFrom(Zone::Exile)]));
+        assert!(
+            matches!(&a[1], Ability::Triggered { trigger: Trigger::When(e), .. }
+            if matches!(e.as_ref(), Event::PlaysLand { what, .. } if what.quant == Quant::Another))
+        );
+        // Near miss: "play" of an object that isn't a land is no land drop
+        // (no kind, so only the land filter refuses it).
+        let l = read_face_unresolved(
+            &Face {
+                name: "Some Nalaar",
+                type_line: "Creature — Human",
+                text: "Whenever an opponent plays an artifact, you gain 2 life.",
+            },
+            "Some Nalaar",
+        );
+        let parsed = l[0].parsed.as_ref().ok();
+        assert!(!format!("{parsed:?}").contains("PlaysLand"), "{parsed:?}");
+    }
+
+    #[test]
     fn a_spree_mode_reads_its_added_cost() {
         let a = read(
             "Some Favor",
