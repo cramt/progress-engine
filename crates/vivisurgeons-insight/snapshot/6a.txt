@@ -42,7 +42,7 @@ cost: {1}{R}
 > Cast this spell only during combat after blockers are declared.
 > Flip a coin. If you win the flip, target creature gets +1/+1 until end of turn.
 > Draw a card at the beginning of the next turn's upkeep.
-= Static([CastOnly([OnlyIf(And([DuringCombat, After(BlockersDeclared)]))])])
+= Static([CastOnly([OnlyIf(And([DuringCombat, AfterThisCombat(BlockersDeclared)]))])])
 = Spell([FlipCoin, If { order: Leading, cond: WonFlip(true), then: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }] }])
 = Spell([Delayed { step: Upkeep(NextTurns), then: [Draw { who: You, n: N(1) }] }])
 

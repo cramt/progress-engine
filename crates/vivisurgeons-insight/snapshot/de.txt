@@ -76,7 +76,7 @@ cost: {2}{R}
 > Roll two d20 and ignore the lower roll.
 > 1—14 | Choose any number of creatures. They block this turn if able.
 > 15—20 | You choose which creatures block this turn and how those creatures block.
-= Static([CastOnly([OnlyIf(Or([Before(Combat), And([DuringCombat, Before(BlockersDeclared)])]))])])
+= Static([CastOnly([OnlyIf(Or([Before(Combat), And([DuringCombat, BeforeThisCombat(BlockersDeclared)])]))])])
 = BROKE at "roll" after: roll two d20 and ignore the lower
 = BROKE at "this" after: 1 — 14 | choose any number of creatures . they block
 = BROKE at "and" after: 15 — 20 | you choose which creatures block this turn

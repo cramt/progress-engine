@@ -541,6 +541,22 @@ pub(super) fn window(p: &mut P) -> Option<Condition> {
     }) {
         parts.push(c);
     }
+    // "during combat before blockers are declared" is that combat's point,
+    // in any combat phase of the turn; alone, "before blockers are
+    // declared" is the first combat's (Winter's Chill and Rapid Fire
+    // rulings).
+    if parts.contains(&Condition::DuringCombat) {
+        for c in &mut parts {
+            let scoped = match &*c {
+                Condition::Before(t) => combat_point(t).map(Condition::BeforeThisCombat),
+                Condition::After(t) => combat_point(t).map(Condition::AfterThisCombat),
+                _ => None,
+            };
+            if let Some(s) = scoped {
+                *c = s;
+            }
+        }
+    }
     let one = if parts.len() == 1 {
         parts.remove(0)
     } else {
@@ -552,6 +568,15 @@ pub(super) fn window(p: &mut P) -> Option<Condition> {
     }) {
         Some(other) => Some(Condition::Or(vec![one, other])),
         None => Some(one),
+    }
+}
+
+fn combat_point(t: &TurnPoint) -> Option<CombatPoint> {
+    match t {
+        TurnPoint::Combat => None,
+        TurnPoint::AttackersDeclared => Some(CombatPoint::AttackersDeclared),
+        TurnPoint::BlockersDeclared => Some(CombatPoint::BlockersDeclared),
+        TurnPoint::CombatDamageStep => Some(CombatPoint::CombatDamageStep),
     }
 }
 

@@ -979,7 +979,7 @@ face: Trap Runner
 type: Creature — Human Soldier
 cost: {2}{W}{W}
 > {T}: Target unblocked attacking creature becomes blocked. Activate only during combat after blockers are declared. (This ability works on creatures that can't be blocked.)
-= Activated { cost: [Tap], effect: [Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Unblocked), State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }, pt: None, types: [State(Blocked)], gains: [], keeps: OtherTypes, dur: Permanent }], limits: [OnlyIf(And([DuringCombat, After(BlockersDeclared)]))] }
+= Activated { cost: [Tap], effect: [Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Unblocked), State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }, pt: None, types: [State(Blocked)], gains: [], keeps: OtherTypes, dur: Permanent }], limits: [OnlyIf(And([DuringCombat, AfterThisCombat(BlockersDeclared)]))] }
 
 ## Traproot Kami
 face: Traproot Kami
@@ -1083,7 +1083,7 @@ cost: {X}{U}
 > Cast this spell only during combat before blockers are declared.
 > X can't be greater than the number of snow lands you control.
 > Choose X target attacking creatures. For each of those creatures, its controller may pay {1} or {2}. If that player doesn't, destroy that creature at end of combat. If that player pays only {1}, prevent all combat damage that would be dealt to and dealt by that creature this combat.
-= Static([CastOnly([OnlyIf(And([DuringCombat, Before(BlockersDeclared)]))])])
+= Static([CastOnly([OnlyIf(And([DuringCombat, BeforeThisCombat(BlockersDeclared)]))])])
 = Static([X(AtMost(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Supertype("snow"), Type("land")]], kind: None, posts: [Controller(You)], or: None } })))])
 = BROKE at "{2}" after: choose x target attacking creatures . for each of those creatures , its controller may pay {1} or
 

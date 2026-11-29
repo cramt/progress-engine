@@ -2985,6 +2985,15 @@ fn activate_only(l: &Limit, triggered: bool) -> Option<Out> {
     .filter(|x| !x.0.is_empty())
 }
 
+/// The words for a point within a combat are a turn point's.
+fn combat_turn_point(t: &CombatPoint) -> TurnPoint {
+    match t {
+        CombatPoint::AttackersDeclared => TurnPoint::AttackersDeclared,
+        CombatPoint::BlockersDeclared => TurnPoint::BlockersDeclared,
+        CombatPoint::CombatDamageStep => TurnPoint::CombatDamageStep,
+    }
+}
+
 /// A window of the turn after "only": "during combat before blockers are
 /// declared" ([cast-only]). False, saying nothing, for any other
 /// condition.
@@ -3017,12 +3026,26 @@ fn window(o: &mut Out, c: &Condition, first: bool) -> bool {
             o.w("after");
             point(o, t);
         }
+        Condition::BeforeThisCombat(t) => {
+            o.w("before");
+            point(o, &combat_turn_point(t));
+        }
+        Condition::AfterThisCombat(t) => {
+            o.w("after");
+            point(o, &combat_turn_point(t));
+        }
         Condition::And(parts) if first && parts.len() > 1 => {
             let mut said = Out::default();
             for (i, part) in parts.iter().enumerate() {
                 // "during your turn, before attackers are declared".
                 if i == 1
-                    && matches!(part, Condition::Before(_) | Condition::After(_))
+                    && matches!(
+                        part,
+                        Condition::Before(_)
+                            | Condition::After(_)
+                            | Condition::BeforeThisCombat(_)
+                            | Condition::AfterThisCombat(_)
+                    )
                     && matches!(
                         parts[i - 1],
                         Condition::ItsYourTurn | Condition::OpponentsTurn
@@ -13649,7 +13672,10 @@ fn condition_said(o: &mut Out, c: &Condition) {
             o.w("turn of the game");
         }
         Condition::DuringCombat => o.w("it's the combat phase"),
-        Condition::Before(_) | Condition::After(_) => {
+        Condition::Before(_)
+        | Condition::After(_)
+        | Condition::BeforeThisCombat(_)
+        | Condition::AfterThisCombat(_) => {
             o.w("it's");
             window(o, c, false);
         }

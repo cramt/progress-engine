@@ -470,7 +470,7 @@ cost: {4}{R}
 > Cast this spell only during combat on your turn before blockers are declared.
 > You choose which creatures block this combat and how those creatures block.
 > Whenever a creature attacks and isn't blocked this combat, untap it and remove it from combat.
-= Static([CastOnly([OnlyIf(And([DuringCombat, ItsYourTurn, Before(BlockersDeclared)]))])])
+= Static([CastOnly([OnlyIf(And([DuringCombat, ItsYourTurn, BeforeThisCombat(BlockersDeclared)]))])])
 = BROKE at "and" after: you choose which creatures block this combat
 = Spell([During { dur: ThisCombat, then: [DelayedWhenever { event: AttacksUnblocked { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, at: None }, then: [Untap(Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }), RemoveFromCombat(Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }])
 

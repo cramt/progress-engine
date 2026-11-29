@@ -3489,8 +3489,38 @@ mod round_nine_d {
             "Cast this spell only during combat on your turn before blockers are declared.",
         );
         assert!(
-            both.contains("OnlyIf(And([DuringCombat, ItsYourTurn, Before(BlockersDeclared)]))"),
+            both.contains(
+                "OnlyIf(And([DuringCombat, ItsYourTurn, BeforeThisCombat(BlockersDeclared)]))"
+            ),
             "{both}"
+        );
+        // Beside "during combat", the point is that combat's (Winter's
+        // Chill); alone, the turn's first combat's (Rapid Fire).
+        let chill = read_bound(
+            "Instant",
+            "Cast this spell only during combat before blockers are declared.",
+        );
+        assert!(
+            chill.contains("OnlyIf(And([DuringCombat, BeforeThisCombat(BlockersDeclared)]))"),
+            "{chill}"
+        );
+        let rapid = read_bound(
+            "Instant",
+            "Cast this spell only before blockers are declared.",
+        );
+        assert!(
+            rapid.contains("OnlyIf(Before(BlockersDeclared))"),
+            "{rapid}"
+        );
+        let frenzy = read_bound(
+            "Instant",
+            "Cast this spell only before combat or during combat before blockers are declared.",
+        );
+        assert!(
+            frenzy.contains(
+                "Or([Before(Combat), And([DuringCombat, BeforeThisCombat(BlockersDeclared)])])"
+            ),
+            "{frenzy}"
         );
         // [cast-only]: a limit only an activation has is no spell's.
         let sorcery = read_bound("Instant", "Cast this spell only as a sorcery.");

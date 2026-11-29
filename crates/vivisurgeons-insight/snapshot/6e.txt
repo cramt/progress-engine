@@ -199,7 +199,7 @@ cost: {1}{W}
 > Cast this spell only during combat after blockers are declared.
 > Target unblocked attacking creature becomes blocked. (This spell works on creatures that can't be blocked.)
 > Draw a card.
-= Static([CastOnly([OnlyIf(And([DuringCombat, After(BlockersDeclared)]))])])
+= Static([CastOnly([OnlyIf(And([DuringCombat, AfterThisCombat(BlockersDeclared)]))])])
 = Spell([Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Unblocked), State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }, pt: None, types: [State(Blocked)], gains: [], keeps: OtherTypes, dur: Permanent }])
 = Spell([Draw { who: You, n: N(1) }])
 

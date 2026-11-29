@@ -90,7 +90,7 @@ type: Instant
 cost: {W}
 > Cast this spell only during combat before blockers are declared.
 > Target creature defending player controls can block any number of creatures this turn. It blocks each attacking creature this turn if able.
-= Static([CastOnly([OnlyIf(And([DuringCombat, Before(BlockersDeclared)]))])])
+= Static([CastOnly([OnlyIf(And([DuringCombat, BeforeThisCombat(BlockersDeclared)]))])])
 = BROKE at "attacking" after: target creature defending player controls can block any number of creatures this turn . it blocks each
 
 ## Blazing Shoal

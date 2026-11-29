@@ -707,7 +707,7 @@ cost: {R}
 > Cast this spell only during combat before blockers are declared.
 > Target creature can't block this turn.
 > Draw a card at the beginning of the next turn's upkeep.
-= Static([CastOnly([OnlyIf(And([DuringCombat, Before(BlockersDeclared)]))])])
+= Static([CastOnly([OnlyIf(And([DuringCombat, BeforeThisCombat(BlockersDeclared)]))])])
 = Spell([Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBlock, dur: ThisTurn }])
 = Spell([Delayed { step: Upkeep(NextTurns), then: [Draw { who: You, n: N(1) }] }])
 

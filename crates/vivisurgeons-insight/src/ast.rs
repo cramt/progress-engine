@@ -3873,6 +3873,19 @@ pub enum TurnPoint {
     CombatDamageStep,
 }
 
+/// A point inside one combat phase, for `BeforeThisCombat` and
+/// `AfterThisCombat`: `TurnPoint` without the combat phase itself, which
+/// has no "before" or "after" within its own span.
+#[derive(Clone, Debug, PartialEq)]
+pub enum CombatPoint {
+    /// Attackers declared (CR 508.1).
+    AttackersDeclared,
+    /// Blockers declared (CR 509.1).
+    BlockersDeclared,
+    /// The combat damage step (CR 510).
+    CombatDamageStep,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Whose {
     Yours,
@@ -4558,6 +4571,15 @@ pub enum Condition {
     /// "after blockers are declared", "after combat": this turn has passed
     /// that point.
     After(TurnPoint),
+    /// "during combat before blockers are declared": the current combat
+    /// phase has not reached that point yet. Said only beside
+    /// `DuringCombat`, and true in any combat phase of the turn, where a
+    /// bare `Before` is the turn's first (Winter's Chill and Rapid Fire
+    /// rulings).
+    BeforeThisCombat(CombatPoint),
+    /// "during combat after blockers are declared": the current combat
+    /// phase has passed that point (Aleatory, Trap Runner rulings).
+    AfterThisCombat(CombatPoint),
     /// "you've been attacked this step": a creature attacking you, the
     /// player, was declared this step. Creatures that attack only your
     /// planeswalkers or battles don't make it true (Heavy Fog and Eightfold
