@@ -1053,6 +1053,13 @@ enum Event {
     Died(ObjectId),
     /// This player drew a card (CR 121.2).
     Drew(PlayerId),
+    /// This player discarded this card, to pay a cycling cost if `cycled`
+    /// (CR 701.9a, 702.29a).
+    Discarded {
+        player: PlayerId,
+        card: CardId,
+        cycled: bool,
+    },
     /// This permanent became tapped (CR 701.26a).
     BecameTapped(ObjectId),
     /// This permanent became a target of a spell or ability (CR 115.1),
@@ -6009,7 +6016,7 @@ impl Game {
                     unreachable!("only a card with cycling is offered")
                 };
                 self.before_cast = Some(Box::new(self.clone()));
-                self.discard(p, &[card]);
+                self.discard_as(p, &[card], true);
                 self.abilities += 1;
                 self.stack.push_back(StackObject::Ability {
                     source: card,
@@ -9838,6 +9845,48 @@ impl Game {
                             .then_some((Some(*id), None))
                             .into_iter()
                             .collect(),
+                        (
+                            TriggerEvent::Discards { by, cards }
+                            | TriggerEvent::Cycles { by, cards },
+                            Event::Discarded {
+                                player: q,
+                                card,
+                                cycled,
+                            },
+                        ) if *cycled || matches!(e, TriggerEvent::Discards { .. }) => {
+                            let who = match by {
+                                lower::CastBy::Anyone => true,
+                                lower::CastBy::You => *q == chars.controller,
+                                lower::CastBy::Opponents => *q != chars.controller,
+                            };
+                            // Whose discard it is is asked first: an
+                            // unknown card another player discards asks
+                            // nothing of the filter.
+                            let matches = who
+                                && match self.known(*card).and_then(|k| k.printed.as_ref()) {
+                                    Some(c) => cards.matches(c),
+                                    // Any card at all asks nothing of it.
+                                    None if cards.0 == [crate::model::Filter::default()] => true,
+                                    None => {
+                                        self.unknowable.borrow_mut().get_or_insert_with(|| {
+                                            Rejected::Refused {
+                                            card: self
+                                                .face_name(*card)
+                                                .unwrap_or("a card")
+                                                .to_string(),
+                                            refusal: Unrunnable::new(
+                                                "a discarded card the engine can't read",
+                                                "a card was discarded whose characteristics the \
+                                                 engine doesn't know, and a triggered ability asks \
+                                                 what kind of card it is",
+                                            ),
+                                        }
+                                        });
+                                        false
+                                    }
+                                };
+                            matches.then_some((None, None)).into_iter().collect()
+                        }
                         (TriggerEvent::Draws { by }, Event::Drew(q)) => {
                             let drew = match by {
                                 lower::CastBy::Anyone => true,
@@ -9927,6 +9976,7 @@ impl Game {
                 let player = match &event {
                     Event::Cast { controller, .. } => Some(EventPlayer::Is(*controller)),
                     Event::Drew(q) => Some(EventPlayer::Is(*q)),
+                    Event::Discarded { player, .. } => Some(EventPlayer::Is(*player)),
                     Event::DamagedPlayer { player, .. } => Some(EventPlayer::Is(*player)),
                     Event::BecameTarget { controller, .. } => Some(EventPlayer::Is(*controller)),
                     Event::DamagedBy { by, .. } => Some(*by),
@@ -11285,6 +11335,13 @@ impl Game {
     /// CR 701.9a: from the hand to the graveyard, but a card with
     /// madness to exile instead, its trigger waiting (CR 702.35a).
     fn discard(&mut self, p: PlayerId, cards: &[CardId]) {
+        self.discard_as(p, cards, false)
+    }
+
+    /// CR 701.9a: each card discarded is an event of its own (CR 603.2c);
+    /// a cycling cost's discard is one that "cycles" also names (CR
+    /// 702.29a, 702.29d).
+    fn discard_as(&mut self, p: PlayerId, cards: &[CardId], cycled: bool) {
         let player = &mut self.players[p.0 as usize];
         player.hand.retain(|c| !cards.contains(c));
         for c in cards {
@@ -11317,6 +11374,11 @@ impl Game {
                 }
                 None => self.put_into_graveyard(p, *c),
             }
+            self.trigger_on(Event::Discarded {
+                player: p,
+                card: *c,
+                cycled,
+            });
         }
     }
 

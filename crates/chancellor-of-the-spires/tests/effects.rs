@@ -137,6 +137,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             None,
         ),
+        // A cycle trigger alone, without "or discard".
+        "Cycle Watch Test" => (
+            "Enchantment",
+            "{1}{R}",
+            "Whenever a player cycles a card, you gain 1 life.",
+            vec![Color::Red],
+            None,
+        ),
         "Clue Test" => (
             "Sorcery",
             "{R}",
@@ -12169,4 +12177,212 @@ fn a_bonus_for_each_aura_attached_to_another_object_is_refused() {
             .contains("counting what is attached to another object"),
         "{r:?}"
     );
+}
+
+/// Answer a scry by keeping every card on top.
+fn scry_keep(game: &mut Game, d: Decision) {
+    let Decision::Scry { cards, .. } = d else {
+        panic!("a scry, not {d:?}")
+    };
+    step(
+        game,
+        Answer::Scry {
+            top: cards,
+            bottom: vec![],
+        },
+    );
+}
+
+/// CR 702.29a, 702.29d, 701.9a, 603.2c: Curator of Mysteries's
+/// "Whenever you cycle or discard another card, scry 1" triggers once for
+/// a card cycled, though cycling discards it, and once for each card its
+/// controller discards; not for a card an opponent discards.
+#[test]
+fn curator_of_mysteries_scries_once_for_each_card_cycled_or_discarded() {
+    let mut game = deal_both(
+        &[
+            ("Island", 48),
+            ("Curator of Mysteries", 6),
+            ("Lonely Sandbar", 6),
+        ],
+        &[("Swamp", 40), ("Mind Rot", 20)],
+        &[
+            ("Island", 5),
+            ("Curator of Mysteries", 1),
+            ("Lonely Sandbar", 1),
+        ],
+        &[("Swamp", 5), ("Mind Rot", 2)],
+    );
+    for _ in 0..4 {
+        play(&mut game, "Island");
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Swamp");
+        pass_until(&mut game, ME, Step::PrecombatMain);
+    }
+    cast(&mut game, "Curator of Mysteries", None);
+    resolve(&mut game);
+    assert!(creature(&game, "Curator of Mysteries").is_some());
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Swamp");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Island");
+    let sandbar = in_hand(&game, ME, "Lonely Sandbar").unwrap();
+    step(&mut game, Answer::Act(Action::Cycle(sandbar)));
+    while let Decision::Pay { actions, .. } = game.decision() {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a way to pay");
+        step(&mut game, Answer::Pay(pay));
+    }
+    assert_eq!(game.stack().len(), 2, "cycling and one scry, not two");
+    let d = resolve(&mut game);
+    scry_keep(&mut game, d);
+    resolve(&mut game);
+    assert!(game.stack().is_empty());
+
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Mind Rot", Some(vec![Target::Player(ME)]));
+    let Decision::Discard { player, hand, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(player, ME);
+    step(&mut game, Answer::Discard(hand[..2].to_vec()));
+    let Decision::Order { triggers, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(triggers.len(), 2, "a scry for each card discarded");
+    step(&mut game, Answer::Order(vec![0, 1]));
+    assert_eq!(game.stack().len(), 2);
+    for _ in 0..2 {
+        let d = resolve(&mut game);
+        scry_keep(&mut game, d);
+    }
+    assert!(game.stack().is_empty());
+
+    pass_until(&mut game, THEM, Step::Upkeep);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(
+        &mut game,
+        THEM,
+        "Mind Rot",
+        Some(vec![Target::Player(THEM)]),
+    );
+    let Decision::Discard { player, hand, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(player, THEM);
+    step(&mut game, Answer::Discard(hand[..2].to_vec()));
+    assert!(game.stack().is_empty(), "their discards aren't mine");
+}
+
+/// CR 702.29a, 701.9a: "Whenever a player cycles a card" (Lightning
+/// Rift's trigger, on an invented card) waits for a cycle, and a discard
+/// that pays no cycling cost isn't one.
+#[test]
+fn a_cycle_trigger_triggers_on_a_cycle_and_not_on_a_discard() {
+    let mut game = deal_both(
+        &[
+            ("Mountain", 48),
+            ("Cycle Watch Test", 6),
+            ("Forgotten Cave", 6),
+        ],
+        &[("Swamp", 40), ("Mind Rot", 20)],
+        &[
+            ("Mountain", 3),
+            ("Cycle Watch Test", 1),
+            ("Forgotten Cave", 1),
+        ],
+        &[("Swamp", 3), ("Mind Rot", 1)],
+    );
+    for t in 0..3 {
+        play(&mut game, "Mountain");
+        if t == 1 {
+            cast(&mut game, "Cycle Watch Test", None);
+            resolve(&mut game);
+        }
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Swamp");
+        if t < 2 {
+            pass_until(&mut game, ME, Step::PrecombatMain);
+        }
+    }
+    cast_as(&mut game, THEM, "Mind Rot", Some(vec![Target::Player(ME)]));
+    let Decision::Discard { player, hand, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(player, ME);
+    let cave = in_hand(&game, ME, "Forgotten Cave").unwrap();
+    let two: Vec<_> = hand
+        .iter()
+        .copied()
+        .filter(|c| *c != cave)
+        .take(2)
+        .collect();
+    step(&mut game, Answer::Discard(two));
+    assert!(
+        matches!(game.decision(), Decision::Priority { .. }) && game.stack().is_empty(),
+        "a discard isn't a cycle: {:?}",
+        game.decision()
+    );
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    step(&mut game, Answer::Act(Action::Cycle(cave)));
+    while let Decision::Pay { actions, .. } = game.decision() {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a way to pay");
+        step(&mut game, Answer::Pay(pay));
+    }
+    assert_eq!(game.stack().len(), 2, "cycling and its trigger");
+}
+
+/// CR 701.9a: Megrim's "Whenever an opponent discards a card, this
+/// enchantment deals 2 damage to that player" triggers once for each card
+/// an opponent discards, and the damage is dealt to the one who
+/// discarded; not for my own discards.
+#[test]
+fn megrim_damages_the_opponent_for_each_card_they_discard() {
+    let mut game = deal(
+        &[("Swamp", 36), ("Megrim", 12), ("Mind Rot", 12)],
+        &[("Forest", 60)],
+        &[("Swamp", 3), ("Megrim", 1), ("Mind Rot", 2)],
+    );
+    for _ in 0..2 {
+        play(&mut game, "Swamp");
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Swamp");
+    cast(&mut game, "Megrim", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    // Their discards to hand size, never playing a land, triggered it too.
+    let life = game.player(THEM).life();
+    assert!(life < 20);
+    cast(&mut game, "Mind Rot", Some(vec![Target::Player(THEM)]));
+    let Decision::Discard { player, hand, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(player, THEM);
+    step(&mut game, Answer::Discard(hand[..2].to_vec()));
+    if let Decision::Order { triggers, .. } = game.decision() {
+        step(&mut game, Answer::Order((0..triggers.len()).collect()));
+    }
+    assert_eq!(game.stack().len(), 2, "one for each card");
+    resolve(&mut game);
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), life - 4);
+    my_next_main(&mut game);
+    cast(&mut game, "Mind Rot", Some(vec![Target::Player(ME)]));
+    let Decision::Discard { player, hand, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(player, ME);
+    step(&mut game, Answer::Discard(hand[..2].to_vec()));
+    assert!(game.stack().is_empty(), "my discards aren't an opponent's");
+    assert_eq!(game.player(ME).life(), 20);
 }

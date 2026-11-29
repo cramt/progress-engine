@@ -451,7 +451,7 @@ non-mana activated ability
 the engine can't run (a limit, another cost, another effect) is
 carried and never offered, so the card plays and the ability doesn't.
 
-**45 of Loam's 90 distinct cards are played or cast and resolved, 36 of
+**46 of Loam's 90 distinct cards are played or cast and resolved, 36 of
 them with every ability running** (the basics, Birds of Paradise, Elvish
 Mystic, Command Tower, Karplusan Forest, Yavimaya, Cradle of Growth, the
 fetchlands Misty Rainforest, Prismatic Vista, Scalding Tarn and Wooded
@@ -473,11 +473,12 @@ lands" is chosen as it resolves, 34, and Cephalid Coliseum, since an
 activated ability can be limited to threshold, 35, 2026-11-24, and
 Ramunap Ruins, since damage can be dealt to each opponent, 36,
 2026-11-28), Blast Zone played too since it
-enters with its counter, its abilities carried:
+enters with its counter, its abilities carried, and Glint-Horn
+Buccaneer since a trigger can wait for a discard, its activated ability
+carried, 46, 2026-11-29:
 `cargo test -p chancellor-of-the-spires --test game loam_coverage --
 --nocapture` plays each in a game of its own and prints the rest by the
-node refused. The most refused: `Trigger::When(Event::Discards)` (4),
-then discarding more than a card, milling, modifying by an amount and
+node refused. The most refused: discarding more than a card, milling and
 playing from another zone (3 each). `tests/game.rs` scripts the rules above, and plays
 Loam against a goldfish for six turns, casting what it can.
 
@@ -1113,11 +1114,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-11-29 212 of the 500 replay to
-the end and 65.85% of their lines are followed** (20,849 of 31,659), 3
+Worked card by card from there, **on 2026-11-29 213 of the 500 replay to
+the end and 66.27% of their lines are followed** (20,979 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 11 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 206 games have no card the engine refuses before any game (from 21). The
+and 207 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1564,6 +1565,13 @@ And "This creature gets +2/+2 for each Aura attached to it": the
 permanents attached to the creature whose static it is, counted the
 same way; said of another creature, refused by name (CR 613.4c, 303.4b,
 301.5a: Kor Spiritdancer, whose 3 games go on, one to the end).
+And "Whenever you cycle or discard another card": a trigger on each card
+a player discards, cycling's cost one of them, a cycle and a discard in
+one "or" the one event; "one or more cards", a discard read by more than
+its kind, and a card the engine can't read whose kind the trigger asks,
+refused by name (CR 701.9a, 702.29a, 702.29d, 603.2c: Curator of
+Mysteries, Horror of the Broken Lands and Archfiend of Ifnir, whose 6
+games go on, one to the end).
 And
 the replay's inferences: a card played or cast while its player may
 play cards from exile taken from there before the hand, the hand the

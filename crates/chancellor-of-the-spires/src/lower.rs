@@ -2506,6 +2506,15 @@ pub enum TriggerEvent {
     /// "When you cycle this card": its owner cycles it (CR 702.29a), the
     /// ability triggering from wherever the card has gone.
     CyclesItself,
+    /// "Whenever you discard a card": a player `by` names, relative to its
+    /// controller, discards a card the filter matches, by the card's own
+    /// characteristics, once for each card (CR 701.9a, 603.2c), "that
+    /// player" the one who discarded. Cycling discards too (CR 702.29a).
+    Discards { by: CastBy, cards: CardFilter },
+    /// "Whenever you cycle another card": a player `by` names cycles a
+    /// card the filter matches, the discard paying the cost. With
+    /// `Discards` in an "or" it is the one event (CR 702.29d).
+    Cycles { by: CastBy, cards: CardFilter },
     /// "When you cast this spell": its controller casts it, the ability
     /// triggering from the stack (CR 113.6k, 601.2i).
     CastsItself,
@@ -2931,6 +2940,8 @@ pub fn triggered(
         event,
         TriggerEvent::Casts { .. }
             | TriggerEvent::Draws { .. }
+            | TriggerEvent::Discards { .. }
+            | TriggerEvent::Cycles { .. }
             | TriggerEvent::DealsDamageToPlayer { .. }
             | TriggerEvent::BecomesTarget { spell: true, .. }
     );
@@ -3103,6 +3114,20 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             who: i::Player::You,
             what: Some(o),
         } if itself(o) => TriggerEvent::CyclesItself,
+        // Curator of Mysteries's "Whenever you cycle or discard another
+        // card": a card in a hand is never the permanent whose ability it
+        // is, so "another" holds of each.
+        i::Event::Cycles { who, what } => TriggerEvent::Cycles {
+            by: discarder(who).ok_or_else(|| format!("Trigger::When(Event::{})", short(e)))?,
+            cards: match what {
+                Some(o) => discarded_one(o)?,
+                None => CardFilter(vec![Filter::default()]),
+            },
+        },
+        i::Event::Discards { who, what } => TriggerEvent::Discards {
+            by: discarder(who).ok_or_else(|| format!("Trigger::When(Event::{})", short(e)))?,
+            cards: discarded_one(what)?,
+        },
         i::Event::Draws(who) => TriggerEvent::Draws {
             by: match who {
                 i::Player::You => CastBy::You,
@@ -7252,6 +7277,34 @@ pub enum CastBy {
     Anyone,
     You,
     Opponents,
+}
+
+/// Who a discard or a cycle trigger waits for, relative to its controller.
+fn discarder(who: &i::Player) -> Option<CastBy> {
+    match who {
+        i::Player::You => Some(CastBy::You),
+        i::Player::APlayer | i::Player::Each => Some(CastBy::Anyone),
+        i::Player::AnOpponent | i::Player::EachOpponent => Some(CastBy::Opponents),
+        _ => None,
+    }
+}
+
+/// The card a discard or cycle trigger waits for: "another card" is one
+/// card as "a card" is, since a card in a hand is never the permanent
+/// whose ability it is. "One or more cards" is a batch, one event for
+/// all of them, and refused.
+fn discarded_one(o: &Objects) -> Result<CardFilter, String> {
+    // `hand_card` reads no post.
+    if !o.filter.posts.is_empty() {
+        return Err("a trigger on discarding a card by more than its kind".into());
+    }
+    match o.quant {
+        Quant::One | Quant::Another => discarded(&Objects {
+            quant: Quant::One,
+            filter: o.filter.clone(),
+        }),
+        _ => Err(format!("a trigger on discarding {}", short(&o.quant))),
+    }
 }
 
 /// A static that is one cost change, lowered, or `None` if it isn't one.
