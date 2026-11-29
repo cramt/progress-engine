@@ -3478,6 +3478,29 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_damage_is_never_dealt_to_its_own_source() {
+        // [recipient-not-source]: "it" after "to" is the target, not ~.
+        let bring_low = read_bound("Instant", "Some Card deals 3 damage to target creature. If that creature has a +1/+1 counter on it, Some Card deals 5 damage to it instead.");
+        assert!(
+            bring_low.contains("n: N(5), to: [Objects(Objects { quant: Bound(0) /* target */"),
+            "{bring_low}"
+        );
+        // Near misses: an object said inside the recipient may be the
+        // source, "the player or planeswalker it's attacking" (Myr
+        // Battlesphere) and "its controller" (Ana Battlemage).
+        let sphere = read_bound("Artifact Creature — Myr Construct", "Whenever this creature attacks, you may tap X untapped Myr you control. If you do, this creature gets +X/+0 until end of turn and deals X damage to the player or planeswalker it's attacking.");
+        assert!(
+            sphere.contains("to: [AttackedBy(Objects { quant: SelfRef"),
+            "{sphere}"
+        );
+        let ana = read_bound("Creature — Human Wizard", "When this creature enters, if it was kicked with its {1}{B} kicker, tap target untapped creature and that creature deals damage equal to its power to its controller.");
+        assert!(
+            ana.contains("to: [Player(ControllerOf(Objects { quant: Bound(0) /* target */"),
+            "{ana}"
+        );
+    }
+
+    #[test]
     fn cast_this_spell_only_during_a_window() {
         let fog = read_bound("Instant", "Cast this spell only during the declare attackers step and only if you've been attacked this step.");
         assert!(

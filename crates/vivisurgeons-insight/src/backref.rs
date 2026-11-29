@@ -259,6 +259,10 @@ struct Ev {
     subject: bool,
     /// It is the object of a `ControllerOf`: "its controller".
     controller_of: bool,
+    /// It is itself what a `Damage` is dealt to, or what a `DamageDivided`
+    /// divides among: not an object said inside the recipient ("its
+    /// controller", "the player it's attacking").
+    recipient: bool,
     /// It is what an `Attach` attaches, the object before "to".
     attached: bool,
     /// It is said in an attack event: the event's number, and whether it is
@@ -335,6 +339,8 @@ struct Collect {
     attach_of: Option<usize>,
     /// The next object entered is a `ControllerOf`'s.
     controller_next: bool,
+    /// The recipients of the `Damage` being read, in walk order.
+    recipient_next: Vec<Objects>,
     /// The objects of the attack event being read, in walk order: its
     /// number and whether each is a recipient.
     attack_next: Vec<(Objects, usize, bool)>,
@@ -394,6 +400,7 @@ impl Collect {
             subject_of: None,
             attach_of: None,
             controller_next: false,
+            recipient_next: Vec::new(),
             attack_next: Vec::new(),
             attacks: 0,
             trigger_options: Vec::new(),
@@ -559,6 +566,7 @@ impl Collect {
             each_of_loop,
             subject: false,
             controller_of: false,
+            recipient: false,
             attached: false,
             attack: None,
             trigger_option: self.trigger_option(decl),
@@ -634,6 +642,12 @@ impl Visitor for Collect {
             self.evs[id].attached = d == self.here();
         }
         self.evs[id].controller_of = std::mem::take(&mut self.controller_next);
+        if !self.evs[id].subject && !self.evs[id].controller_of {
+            if let Some(i) = self.recipient_next.iter().position(|x| x == o) {
+                self.recipient_next.remove(i);
+                self.evs[id].recipient = true;
+            }
+        }
         if self.attack_next.first().is_some_and(|(x, ..)| x == o) {
             let (_, n, recipient) = self.attack_next.remove(0);
             self.evs[id].attack = Some((n, recipient));
@@ -741,6 +755,17 @@ impl Visitor for Collect {
         )
         .then(|| self.here());
         self.attach_of = matches!(e, Effect::Attach { .. }).then(|| self.here());
+        self.recipient_next = match e {
+            Effect::Damage { to, .. } => to
+                .iter()
+                .filter_map(|r| match r {
+                    Recipient::Objects(o) => Some(o.clone()),
+                    _ => None,
+                })
+                .collect(),
+            Effect::DamageDivided { among, .. } => vec![among.clone()],
+            _ => Vec::new(),
+        };
         if let Effect::DelayedWhen { event, .. }
         | Effect::DelayedWhenever { event, .. }
         | Effect::DelayedNext { event, .. } = e
@@ -2125,6 +2150,23 @@ fn resolve_one(
             note = "a permanent, not a card off the battlefield or the damage's source".into();
         }
     }
+    // "~ deals 3 damage to target creature. If that creature has a +1/+1
+    // counter on it, ~ deals 5 damage to it instead" (Bring Low): a
+    // reference after "to" is never the same damage's source, which
+    // English says as "itself", so with the card as the source "it" is the
+    // other candidate ([recipient-not-source]). Only the recipient itself:
+    // "that creature deals damage equal to its power to its controller"
+    // (Ana Battlemage) is the creature's own controller.
+    if cands.len() > 1 && e.recipient {
+        let source = mentions.iter().find_map(|((l, i), t)| {
+            let x = get((*l, *i));
+            (*l == li && x.subject && x.effect_frame == e.effect_frame).then(|| t.clone())
+        });
+        if let Some(s) = source.filter(|s| cands.contains(s) && cands.iter().any(|t| t != s)) {
+            cands.retain(|t| *t != s);
+            note = "the damage's recipient, not its source".into();
+        }
+    }
     // "Sacrifice a creature. When you do, ~ deals X damage to any target,
     // "this enchantment deals X damage divided as you choose among any number
     // of target creatures, where X is the number of age counters on it"
@@ -2965,6 +3007,7 @@ pub fn fits(r: &Objects, b: &Objects) -> bool {
         each_of_loop: false,
         subject: false,
         controller_of: false,
+        recipient: false,
         attached: false,
         attack: None,
         trigger_option: None,
