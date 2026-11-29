@@ -7104,7 +7104,19 @@ pub struct CombatRule {
     pub block: bool,
     /// The condition under which it can, `None` for a plain "can't attack",
     /// "can't block" or "can't attack or block".
-    pub unless: Option<YouControl>,
+    pub unless: Option<Unless>,
+}
+
+/// What lets a permanent attack or block that a `CombatRule` otherwise
+/// keeps from it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Unless {
+    /// "Unless you control seven or more lands".
+    YouControl(YouControl),
+    /// Mogg Conscripts's "unless you've cast a creature spell this turn":
+    /// its controller cast a spell this turn the filter matches, by the
+    /// spell's characteristics as it became cast (CR 601.2i).
+    YouCastThisTurn(CardFilter),
 }
 
 /// A static restricting its own permanent's attacking or blocking, as
@@ -7129,7 +7141,32 @@ pub fn combat_rule(parts: &[i::Static]) -> Option<Result<CombatRule, String>> {
         }
         let unless = match unless {
             None => None,
-            Some(i::Condition::YouControl(o)) => Some(you_control(o)?),
+            Some(i::Condition::YouControl(o)) => Some(Unless::YouControl(you_control(o)?)),
+            Some(i::Condition::DidThisTurn(e)) => match &**e {
+                i::Event::Casts {
+                    who: i::Player::You,
+                    what,
+                } if what.quant == Quant::One => {
+                    let f = spell_filter(what)?;
+                    // The record keeps a spell's printed characteristics,
+                    // not its X on the stack (CR 202.3e).
+                    if f.0
+                        .iter()
+                        .any(|f| f.0.iter().any(|p| matches!(p, Pred::ManaValue(..))))
+                    {
+                        return Err(
+                            "a combat restriction unless a spell of a mana value was cast".into(),
+                        );
+                    }
+                    Some(Unless::YouCastThisTurn(f))
+                }
+                _ => {
+                    return Err(format!(
+                        "a combat restriction unless {}",
+                        short(&i::Condition::DidThisTurn(e.clone()))
+                    ))
+                }
+            },
             Some(other) => return Err(format!("a combat restriction unless {}", short(other))),
         };
         Ok(CombatRule {

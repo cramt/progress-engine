@@ -2200,6 +2200,9 @@ pub struct Game {
     /// existed there (CR 608.2h), for void's "if a nonland permanent left
     /// the battlefield this turn".
     left_this_turn: Vector<Chars>,
+    /// Each spell cast this turn, by its caster, with its characteristics
+    /// as it became cast (CR 601.2i).
+    cast_this_turn: Vector<(PlayerId, Chars)>,
     /// What a resolving instruction ran into that the game can't know or
     /// do, set as `step` answers: the answer is refused with it and the
     /// game put back as it was, rather than going on wrong.
@@ -2469,6 +2472,7 @@ impl Game {
             last_known: OrdMap::new(),
             bottomed: 0,
             left_this_turn: Vector::new(),
+            cast_this_turn: Vector::new(),
             halted: None,
             unknowable: Default::default(),
             presume_inert: false,
@@ -6732,6 +6736,21 @@ impl Game {
     /// triggers, and its caster had priority, so gets it again.
     fn cast_done(&mut self, player: PlayerId, spell: CardId) {
         self.before_cast = None;
+        match self.spell_chars(spell) {
+            Some(chars) => self.cast_this_turn.push_back((player, chars)),
+            None => {
+                self.unknowable
+                    .borrow_mut()
+                    .get_or_insert_with(|| Rejected::Refused {
+                        card: self.face_name(spell).unwrap_or("a spell").to_string(),
+                        refusal: Unrunnable::new(
+                            "a spell cast whose characteristics aren't read",
+                            "a spell was cast whose characteristics the game can't read, and the spells \
+                             cast this turn are recorded by them",
+                        ),
+                    });
+            }
+        }
         self.became_targets();
         self.trigger_on(Event::Cast {
             card: spell,
@@ -10198,9 +10217,14 @@ impl Game {
             if !(if attack { rule.attack } else { rule.block }) {
                 return false;
             }
-            rule.unless
-                .as_ref()
-                .is_none_or(|cond| !self.you_control(cond, id, chars, all))
+            match &rule.unless {
+                None => true,
+                Some(lower::Unless::YouControl(cond)) => !self.you_control(cond, id, chars, all),
+                Some(lower::Unless::YouCastThisTurn(f)) => !self
+                    .cast_this_turn
+                    .iter()
+                    .any(|(q, c)| *q == chars.controller && f.matches(c)),
+            }
         })
     }
 
@@ -11225,6 +11249,7 @@ impl Game {
         self.battlefield.active = Some(p);
         self.bottomed = 0;
         self.left_this_turn.clear();
+        self.cast_this_turn.clear();
         self.returned = 0;
         self.transformed = 0;
         self.shuffled = 0;

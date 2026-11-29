@@ -1112,11 +1112,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-11-28 205 of the 500 replay to
-the end and 64.79% of their lines are followed** (20,513 of 31,659), 3
+Worked card by card from there, **on 2026-11-29 206 of the 500 replay to
+the end and 64.91% of their lines are followed** (20,550 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 11 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 200 games have no card the engine refuses before any game (from 21). The
+and 201 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1529,7 +1529,11 @@ card entering attacking the one defending player, unblocked, a choice
 among several refused by name; with Senu's "{T}, Exile Senu" as an activation
 cost (CR 509.1h, 509.3g, 113.6b, 603.4, 400.7, 508.4, 508.4d, 802.2,
 602.2b: Senu, Keen-Eyed Protector, whose 4 games go on, one to the
-end).
+end). And "This creature can't attack unless you've cast a creature spell
+this turn": a record of the spells each player has cast this turn, as
+their cards were printed, cleared as a turn begins, so a mana value it
+would compare, which an X on the stack sets, is refused (CR 508.1c,
+601.2i, 202.3e: Mogg Conscripts, whose 3 games go on, one to the end).
 And
 the replay's inferences: a card played or cast while its player may
 play cards from exile taken from there before the hand, the hand the

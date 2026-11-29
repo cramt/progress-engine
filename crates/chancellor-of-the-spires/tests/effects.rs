@@ -11339,3 +11339,97 @@ fn senu_exiled_again_isnt_the_card_its_second_trigger_returns() {
         .iter()
         .any(|c| game.card(*c).unwrap().name == SENU));
 }
+
+/// The creatures I may declare as attackers this turn, none once the
+/// declaration is passed over, as the engine does when none can.
+fn may_attack(game: &mut Game) -> Vec<chancellor_of_the_spires::model::ObjectId> {
+    let turn = game.turn();
+    while game.turn() == turn && game.step_now() <= Step::DeclareAttackers {
+        if let Decision::Attackers { can, .. } = game.decision() {
+            return can;
+        }
+        step(game, Answer::Act(Action::Pass));
+    }
+    vec![]
+}
+
+const GOBLIN: &str = "Raging Goblin";
+
+/// Mogg Conscripts and a Raging Goblin, each mine since an earlier turn,
+/// so a declaration of attackers is always offered, and my precombat
+/// main with a Mountain to spend on `other`.
+fn conscripts_with(other: &str) -> Game {
+    let mut game = deal(
+        &[
+            ("Mountain", 36),
+            ("Mogg Conscripts", 8),
+            (GOBLIN, 8),
+            ("Lightning Bolt", 8),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 3),
+            ("Mogg Conscripts", 1),
+            (GOBLIN, if other == GOBLIN { 2 } else { 1 }),
+            (other, 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Mogg Conscripts", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, GOBLIN, None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    game
+}
+
+/// CR 508.1c: Mogg Conscripts's "This creature can't attack unless
+/// you've cast a creature spell this turn" keeps it home while the
+/// Goblin may attack, until I cast another Raging Goblin, and the next
+/// turn it is kept home again.
+#[test]
+fn mogg_conscripts_attacks_only_once_i_cast_a_creature_spell_this_turn() {
+    let mut game = conscripts_with(GOBLIN);
+    let conscripts = creature(&game, "Mogg Conscripts").unwrap();
+    let goblin = creature(&game, GOBLIN).unwrap();
+    let can = may_attack(&mut game.clone());
+    assert!(
+        can.contains(&goblin) && !can.contains(&conscripts),
+        "{can:?}"
+    );
+    cast(&mut game, GOBLIN, None);
+    resolve(&mut game);
+    let can = may_attack(&mut game);
+    assert!(can.contains(&conscripts), "{can:?}");
+    step(&mut game, Answer::Attack(vec![(conscripts, THEM)]));
+    through_combat(&mut game);
+    assert_eq!(game.player(THEM).life(), 18);
+    my_next_main(&mut game);
+    let can = may_attack(&mut game);
+    assert!(
+        can.contains(&goblin) && !can.contains(&conscripts),
+        "a new turn: {can:?}"
+    );
+}
+
+/// CR 508.1c: a Lightning Bolt cast is no creature spell.
+#[test]
+fn mogg_conscripts_stays_home_after_a_noncreature_spell() {
+    let mut game = conscripts_with("Lightning Bolt");
+    let conscripts = creature(&game, "Mogg Conscripts").unwrap();
+    let goblin = creature(&game, GOBLIN).unwrap();
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Player(THEM)]),
+    );
+    resolve(&mut game);
+    let can = may_attack(&mut game);
+    assert!(
+        can.contains(&goblin) && !can.contains(&conscripts),
+        "{can:?}"
+    );
+}
