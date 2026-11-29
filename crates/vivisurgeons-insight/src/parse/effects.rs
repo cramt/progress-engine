@@ -1386,12 +1386,16 @@ fn effect_main(p: &mut P) -> Option<Effect> {
                 |p| p.words("a number").map(|_| Choice::Number),
                 |p| { let n = number(p)?; p.one_of(&["abilities", "ability"])?; p.words("from among")?; let among = keyword_list(p)?; Some(Choice::KeywordsAmong { n, among }) },
                 // "choose artifact, creature, enchantment, instant, or
-                // sorcery": a card type, from those listed.
+                // sorcery", "Choose creature or land.": a card type, from
+                // those listed ([card-type-among]). The list ends the
+                // clause: "choose artifact or creature you control" is
+                // objects.
                 |p| {
                     let ty = |p: &mut P| { let w = p.peek_word().filter(|w| vocab().card_types.contains(*w))?.to_string(); p.bump(); Some(w) };
                     let mut v = vec![ty(p)?];
-                    while let Some(t) = p.attempt(|p| { p.one_of(&[", or", ","])?; ty(p) }) { v.push(t); }
-                    (v.len() > 1).then_some(Choice::CardTypeAmong(v))
+                    while let Some(t) = p.attempt(|p| { p.one_of(&[", or", ",", "or"])?; ty(p) }) { v.push(t); }
+                    let ends = matches!(p.peek(), None | Some(Tok::Period | Tok::Comma));
+                    (v.len() > 1 && ends).then_some(Choice::CardTypeAmong(v))
                 },
                 // "choose target opponent" targets; "choose an opponent" does not.
                 |p| p.words("an opponent").map(|_| Choice::Opponent),

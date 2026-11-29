@@ -828,6 +828,77 @@ mod tests {
     }
 
     #[test]
+    fn a_pawprint_spell_reads_its_worth_and_each_mode() {
+        let a = read(
+            "Season of Weaving",
+            "Sorcery",
+            "Choose up to five {P} worth of modes. You may choose the same mode more than once.\n{P} — Draw a card.\n{P}{P}{P} — Return each nonland, nontoken permanent to its owner's hand.",
+        );
+        assert_eq!(a[0], Ability::PawprintWorth(5));
+        assert!(
+            matches!(&a[1], Ability::PawprintMode { pawprints: 1, effect }
+            if matches!(effect[0], Effect::Draw { .. }))
+        );
+        assert!(
+            matches!(&a[2], Ability::PawprintMode { pawprints: 3, effect }
+            if matches!(effect[0], Effect::Move { .. }))
+        );
+    }
+
+    /// Near misses: the worth without "You may choose the same mode more
+    /// than once", and a pawprint before a colon, are not read as these.
+    #[test]
+    fn a_pawprint_needs_the_repeat_sentence_and_a_dash() {
+        let lines = |text| {
+            read_face_unresolved(
+                &Face {
+                    name: "Some Season",
+                    type_line: "Sorcery",
+                    text,
+                },
+                "Some Season",
+            )
+        };
+        let worth = lines("Choose up to five {P} worth of modes.");
+        assert!(!matches!(worth[0].parsed, Ok(Ability::PawprintWorth(_))));
+        let colon = lines("{P}: Draw a card.");
+        assert!(!matches!(colon[0].parsed, Ok(Ability::PawprintMode { .. })));
+    }
+
+    #[test]
+    fn two_card_types_joined_by_or_are_a_card_type_choice() {
+        let a = read(
+            "Some Way",
+            "Sorcery",
+            "Choose creature or land. Reveal the top four cards of your library. Put all cards of the chosen type revealed this way into your hand and the rest into your graveyard.",
+        );
+        let Ability::Spell(e) = &a[0] else {
+            panic!("{a:?}")
+        };
+        assert_eq!(
+            e[0],
+            Effect::Choose(Choice::CardTypeAmong(vec![
+                "creature".into(),
+                "land".into()
+            ]))
+        );
+        // Near miss: the list doesn't end the clause, so these are objects.
+        let a = read(
+            "Some Weaving",
+            "Sorcery",
+            "Choose artifact or creature you control. Create a token that's a copy of it.",
+        );
+        let Ability::Spell(e) = &a[0] else {
+            panic!("{a:?}")
+        };
+        assert!(
+            e.iter()
+                .any(|e| matches!(e, Effect::Choose(Choice::Objects(_)))),
+            "{e:?}"
+        );
+    }
+
+    #[test]
     fn a_spree_mode_reads_its_added_cost() {
         let a = read(
             "Some Favor",

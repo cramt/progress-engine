@@ -699,10 +699,10 @@ cost: {3}{W}{W}
 > {P} — Create a 1/1 white Rabbit creature token.
 > {P}{P} — Exile target nonland permanent. Its controller draws a card.
 > {P}{P}{P} — Return target permanent card with mana value 3 or less from your graveyard to the battlefield with an indestructible counter on it.
-= BROKE at "{P}" after: choose up to five
-= BROKE at "—" after: {P}
-= BROKE at "—" after: {P} {P}
-= BROKE at "—" after: {P} {P} {P}
+= PawprintWorth(5)
+= PawprintMode { pawprints: 1, effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["rabbit", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [], or: None } }], ability: PawprintMode { pawprints: 2, effect: [Exile(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Draw { who: ControllerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1) }] } }
+= PawprintMode { pawprints: 3, effect: [EntersWith { effect: Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [With(Compare { stat: ManaValue, op: Le, value: N(3) }), In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }, n: N(1), kind: "indestructible" }] }
 
 ## Siegebreaker Giant
 face: Siegebreaker Giant

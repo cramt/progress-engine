@@ -866,10 +866,10 @@ cost: {4}{U}{U}
 > {P} — Draw a card.
 > {P}{P} — Choose an artifact or creature you control. Create a token that's a copy of it.
 > {P}{P}{P} — Return each nonland, nontoken permanent to its owner's hand.
-= BROKE at "{P}" after: choose up to five
-= BROKE at "—" after: {P}
-= BROKE at "—" after: {P} {P}
-= BROKE at "—" after: {P} {P} {P}
+= PawprintWorth(5)
+= PawprintMode { pawprints: 1, effect: [Draw { who: You, n: N(1) }] }
+= PawprintMode { pawprints: 2, effect: [With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), CreateCopy { n: N(1), tapped: false, attacking: None, of: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, except: [] }] }] }
+= PawprintMode { pawprints: 3, effect: [Move { what: Objects { quant: Each, filter: Filter { alts: [[Non("land"), State(Nontoken)]], kind: Some(Permanent), posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }] }
 
 ## Secret Rendezvous
 face: Secret Rendezvous

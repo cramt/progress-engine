@@ -882,10 +882,10 @@ cost: {3}{B}{B}
 > {P} — Each player sacrifices a creature of their choice.
 > {P}{P} — Draw a card for each creature that died under your control this turn.
 > {P}{P}{P} — Each opponent loses X life, where X is the number of creature cards in your graveyard.
-= BROKE at "{P}" after: choose up to five
-= BROKE at "—" after: {P}
-= BROKE at "—" after: {P} {P}
-= BROKE at "—" after: {P} {P} {P}
+= PawprintWorth(5)
+= PawprintMode { pawprints: 1, effect: [Sacrifice { who: Each, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }] }
+= PawprintMode { pawprints: 2, effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [DiedUnderControlThisTurn(You)], or: None } }, then: [Draw { who: You, n: N(1) }] }] }
+= PawprintMode { pawprints: 3, effect: [Where { then: [LoseLife { who: EachOpponent, n: X }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }) }] }
 
 ## Selesnya Sentry
 face: Selesnya Sentry

@@ -115,6 +115,11 @@ impl Walk for Ability {
                     Walk::walk(x0, v);
                 }
             }
+            Ability::PawprintMode { effect, .. } => {
+                for x0 in (effect).iter_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
             Ability::Chapter { effect, .. } => {
                 for x0 in (effect).iter_mut() {
                     Walk::walk(x0, v);

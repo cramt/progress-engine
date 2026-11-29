@@ -729,6 +729,29 @@ pub fn ability(p: &mut P, spell: bool) -> Option<Ability> {
             let effect = effects(p)?;
             finished(p).then_some(Ability::Spree { cost, effect })
         },
+        // "Choose up to five {P} worth of modes. You may choose the same
+        // mode more than once." (Season of Weaving, CR 700.2i).
+        |p| {
+            p.words("choose up to")?;
+            let worth = number(p)?;
+            mana::sym(p, "P")?;
+            p.words("worth of modes . you may choose the same mode more than once .")?;
+            finished(p).then_some(Ability::PawprintWorth(worth))
+        },
+        // "{P}{P} — Choose an artifact or creature you control. …": one
+        // of its modes.
+        |p| {
+            let mut pawprints = 0;
+            while p.attempt(|p| mana::sym(p, "P")).is_some() {
+                pawprints += 1;
+            }
+            if pawprints == 0 {
+                return None;
+            }
+            p.tok(&Tok::Dash)?;
+            let effect = effects(p)?;
+            finished(p).then_some(Ability::PawprintMode { pawprints, effect })
+        },
         |p| {
             let mut chapters = Vec::new();
             loop {

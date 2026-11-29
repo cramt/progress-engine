@@ -136,6 +136,19 @@ pub enum Ability {
         cost: Mana,
         effect: Vec<Effect>,
     },
+    /// "Choose up to five {P} worth of modes. You may choose the same mode
+    /// more than once.": any number of the `PawprintMode` lines may be
+    /// chosen, the same one again too, while their pawprints total at most
+    /// this many (CR 700.2i, 700.2d). Only the repeatable form is read: no
+    /// card prints the instruction without the second sentence.
+    PawprintWorth(u32),
+    /// "{P}{P} — Choose an artifact or creature you control. …": a mode
+    /// of a pawprint spell, worth `pawprints` of its budget (CR 700.2i);
+    /// not a cost, which a spree mode's is ([pawprint-modes]).
+    PawprintMode {
+        pawprints: u32,
+        effect: Vec<Effect>,
+    },
     LevelHeader {
         from: u32,
         to: Option<u32>,
@@ -4833,6 +4846,7 @@ impl Ability {
             | Ability::Loyalty { effect: es, .. }
             | Ability::Triggered { effect: es, .. }
             | Ability::Spree { effect: es, .. }
+            | Ability::PawprintMode { effect: es, .. }
             | Ability::Chapter { effect: es, .. } => Some(es),
             Ability::Labelled { ability, .. } => ability.effects_mut(),
             _ => None,

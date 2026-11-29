@@ -751,10 +751,10 @@ cost: {4}{G}{G}
 > {P} — Put a +1/+1 counter on a creature you control. It gains vigilance and trample until end of turn.
 > {P}{P} — Choose artifact or enchantment. Destroy all permanents of the chosen type.
 > {P}{P}{P} — Draw cards equal to the greatest power among creatures you control.
-= BROKE at "{P}" after: choose up to five
-= BROKE at "—" after: {P}
-= BROKE at "—" after: {P} {P}
-= BROKE at "—" after: {P} {P} {P}
+= PawprintWorth(5)
+= PawprintMode { pawprints: 1, effect: [With { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], then: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Modify { what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "vigilance", param: None }, Keyword { name: "trample", param: None }], dur: UntilEndOfTurn }] }] }
+= PawprintMode { pawprints: 2, effect: [Choose(CardTypeAmong(["artifact", "enchantment"])), Destroy { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Permanent), posts: [OfChosenType], or: None } }, no_regen: false }] }
+= PawprintMode { pawprints: 3, effect: [Draw { who: You, n: Greatest { stat: Power, among: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } } }] }
 
 ## Shang-Chi, Master of Kung Fu
 face: Shang-Chi, Master of Kung Fu

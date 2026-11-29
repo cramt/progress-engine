@@ -2744,6 +2744,19 @@ fn ability_into(o: &mut Out, a: &Ability) {
             o.tok(Tok::Dash);
             sentences(o, effect, &cx);
         }
+        Ability::PawprintWorth(worth) => {
+            o.w("choose up to");
+            syn::number(o, *worth);
+            o.tok(Tok::Sym("P".into()));
+            o.w("worth of modes. you may choose the same mode more than once.");
+        }
+        Ability::PawprintMode { pawprints, effect } => {
+            for _ in 0..*pawprints {
+                o.tok(Tok::Sym("P".into()));
+            }
+            o.tok(Tok::Dash);
+            sentences(o, effect, &cx);
+        }
         Ability::LevelHeader { from, to } => {
             o.w("level");
             o.tok(Tok::Num(*from));
