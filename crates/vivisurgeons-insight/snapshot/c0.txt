@@ -669,7 +669,7 @@ type: Instant
 cost: {U}{U}
 > Cast this spell only during an opponent's turn after their upkeep step.
 > Untap all lands you control.
-= BROKE at "'s" after: cast this spell only during an opponent
+= BROKE at "their" after: cast this spell only during an opponent 's turn after
 = Spell([Untap(Objects { quant: All, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } })])
 
 ## Restless Fortress

@@ -651,7 +651,7 @@ face: Kongming's Contraptions
 type: Creature — Human Soldier
 cost: {3}{W}
 > {T}: This creature deals 2 damage to target attacking creature. Activate only during the declare attackers step and only if you've been attacked this step.
-= BROKE at "the" after: {T} : this creature deals 2 damage to target attacking creature . activate only during
+= Activated { cost: [Tap], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } })] }], limits: [OnlyIf(InStep(DeclareAttackers(The))), OnlyIf(YouWereAttackedThisStep)] }
 
 ## Lagomos, Hand of Hatred
 face: Lagomos, Hand of Hatred
@@ -1156,7 +1156,7 @@ cost: {W}
 > At the beginning of your upkeep, put a currency counter on this creature.
 > Remove two currency counters from this creature: Untap target basic land. Activate only during an opponent's upkeep.
 = Triggered { trigger: At(Upkeep(Yours)), effect: [PutCounters { n: N(1), kind: "currency", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
-= BROKE at "an" after: remove two currency counters from this creature : untap target basic land . activate only during
+= BROKE at "upkeep" after: remove two currency counters from this creature : untap target basic land . activate only during an opponent 's
 
 ## Transguild Courier
 face: Transguild Courier

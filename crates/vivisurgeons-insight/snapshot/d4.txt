@@ -886,7 +886,7 @@ type: Creature — Bird
 cost: {1}{U}
 > Cast this spell only if you've cast another spell this turn.
 > Flying
-= BROKE at "another" after: cast this spell only if you've cast
+= Static([CastOnly([OnlyIf(DidThisTurn(Casts { who: You, what: Objects { quant: Another, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }))])])
 = Keywords([Keyword { name: "flying", param: None }])
 
 ## Smoldering Butcher
@@ -1156,7 +1156,7 @@ type: Instant
 cost: {X}{B}{B}
 > Cast this spell only during combat on an opponent's turn.
 > Return X target creature cards from your graveyard to the battlefield. Sacrifice those creatures at the beginning of the next end step.
-= BROKE at "an" after: cast this spell only during combat on
+= Static([CastOnly([OnlyIf(And([DuringCombat, OpponentsTurn]))])])
 = Let { bind: [/* target */ Objects { quant: Target { n: X, up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }], ability: Spell([Move { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }, Delayed { step: EndStep(Next), then: [Sacrifice { who: You, what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }] }]) }
 
 ## Wrecking Ball

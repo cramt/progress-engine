@@ -283,7 +283,7 @@ cost: {2}{G}
 > Cast this spell only during combat after blockers are declared.
 > Create a 1/1 green Saproling creature token that's blocking target creature attacking you.
 > Draw a card.
-= BROKE at "blockers" after: cast this spell only during combat after
+= Static([CastOnly([OnlyIf(And([DuringCombat, After(BlockersDeclared)]))])])
 = BROKE at "blocking" after: create a <pt> green saproling creature token that's
 = Spell([Draw { who: You, n: N(1) }])
 
@@ -364,7 +364,7 @@ type: Instant
 cost: {2}{W}
 > Cast this spell only during the declare attackers step and only if you've been attacked this step.
 > This turn, whenever an attacking creature deals combat damage to you, it deals that much damage to its controller.
-= BROKE at "attackers" after: cast this spell only during the declare
+= Static([CastOnly([OnlyIf(InStep(DeclareAttackers(The))), OnlyIf(YouWereAttackedThisStep)])])
 = Spell([During { dur: ThisTurn, then: [DelayedWhenever { event: DealsCombatDamageTo { what: Objects { quant: One, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }, to: Player(You) }, then: [Damage { source: Some(Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: ThatMany, to: [Player(ControllerOf(Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }))] }] }] }])
 
 ## Hokori, Dust Drinker

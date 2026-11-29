@@ -789,7 +789,7 @@ type: Instant
 cost: {1}{W}
 > Cast this spell only during the declare attackers step and only if you've been attacked this step.
 > Creatures you control get +2/+2 until end of turn.
-= BROKE at "attackers" after: cast this spell only during the declare
+= Static([CastOnly([OnlyIf(InStep(DeclareAttackers(The))), OnlyIf(YouWereAttackedThisStep)])])
 = Spell([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }])
 
 ## Warteye Witch

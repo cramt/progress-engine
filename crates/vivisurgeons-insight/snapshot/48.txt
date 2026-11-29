@@ -653,7 +653,7 @@ type: Instant
 cost: {2}{G}{G}
 > Cast this spell only if an opponent cast a creature spell this turn.
 > You may put a green creature card from your hand onto the battlefield.
-= BROKE at "cast" after: cast this spell only if an opponent
+= Static([CastOnly([OnlyIf(DidThisTurn(Casts { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } } }))])])
 = Spell([May { who: You, then: [Move { what: Objects { quant: One, filter: Filter { alts: [[Color(Green), Type("creature")]], kind: Some(Card), posts: [In(Hand(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }])
 
 ## Mage's Attendant
@@ -1189,7 +1189,7 @@ type: Instant
 cost: {1}{G}
 > Cast this spell only during the declare attackers step and only if you've been attacked this step.
 > Creatures you control gain reach until end of turn. (They can block creatures with flying.)
-= BROKE at "attackers" after: cast this spell only during the declare
+= Static([CastOnly([OnlyIf(InStep(DeclareAttackers(The))), OnlyIf(YouWereAttackedThisStep)])])
 = Spell([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "reach", param: None }], dur: UntilEndOfTurn }])
 
 ## Trial of Zeal

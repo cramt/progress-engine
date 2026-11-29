@@ -1155,6 +1155,21 @@ fn static_body_more(p: &mut P) -> Option<Vec<Static>> {
             p.words("only any time they could cast a sorcery")?;
             Some(vec![Static::CastOnlyAsSorcery { who, what }])
         },
+        // "Cast this spell only during combat", "… only during the declare
+        // attackers step and only if you've been attacked this step"
+        // ([cast-only]).
+        |p| {
+            p.words("cast this spell only")?;
+            let mut v = vec![super::activate_only(p)?];
+            while let Some(l) = p.attempt(|p| {
+                p.one_of(&[", and only", "and only"])?;
+                super::activate_only(p)
+            }) {
+                v.push(l);
+            }
+            v.iter().all(|l| matches!(l, Limit::OnlyDuringYourTurn | Limit::OnlyDuringYourUpkeep | Limit::OnlyIf(_)))
+                .then_some(vec![Static::CastOnly(v)])
+        },
         // "Spend only mana produced by creatures to cast this spell", "You
         // can't spend mana to cast this spell" ([cast-spending]). This
         // spell only: a rule on other spells is not this.

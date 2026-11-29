@@ -1210,5 +1210,5 @@ cost: {2}{B}{B}
 > Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
 > Sacrifice Xiahou Dun: Return target black card from your graveyard to your hand. Activate only during your turn, before attackers are declared.
 = Keywords([Keyword { name: "horsemanship", param: None }])
-= BROKE at "before" after: sacrifice ~ : return target black card from your graveyard to your hand . activate only during your turn ,
+= Activated { cost: [Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Color(Black)]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }], limits: [OnlyIf(And([ItsYourTurn, Before(AttackersDeclared)]))] }
 

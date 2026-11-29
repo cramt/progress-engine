@@ -168,7 +168,7 @@ type: Land — Desert
 > {T}: Add {C}.
 > {T}: This land deals 1 damage to target attacking creature. Activate only during the end of combat step.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= BROKE at "the" after: {T} : this land deals 1 damage to target attacking creature . activate only during
+= BROKE at "end" after: {T} : this land deals 1 damage to target attacking creature . activate only during the
 
 ## Diamond Knight
 face: Diamond Knight
@@ -377,7 +377,7 @@ face: Hewed Stone Retainers
 type: Artifact Creature — Golem
 cost: {3}
 > Cast this spell only if you've cast another spell this turn.
-= BROKE at "another" after: cast this spell only if you've cast
+= Static([CastOnly([OnlyIf(DidThisTurn(Casts { who: You, what: Objects { quant: Another, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }))])])
 
 ## Horde Ambusher
 face: Horde Ambusher

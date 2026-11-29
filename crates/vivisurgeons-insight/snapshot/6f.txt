@@ -577,7 +577,7 @@ type: Instant
 cost: {4}{U}{U}
 > Cast this spell only during the declare blockers step.
 > For each creature attacking you or a planeswalker you control, create a token that's a copy of that creature and that's blocking that creature. Exile those tokens at end of combat.
-= BROKE at "blockers" after: cast this spell only during the declare
+= Static([CastOnly([OnlyIf(InStep(DeclareBlockers(The)))])])
 = BROKE at "planeswalker" after: for each creature attacking you or a
 
 ## Mist Dragon

@@ -900,7 +900,7 @@ cost: {U}
 > Cast this spell only during an opponent's turn, before attackers are declared.
 > Creatures the active player controls attack this turn if able.
 > At the beginning of the next end step, destroy all non-Wall creatures that player controls that didn't attack this turn. Ignore this effect for each creature the player didn't control continuously since the beginning of the turn.
-= BROKE at "'s" after: cast this spell only during an opponent
+= Static([CastOnly([OnlyIf(And([OpponentsTurn, Before(AttackersDeclared)]))])])
 = BROKE at "turn" after: creatures the active player controls attack this
 = BROKE at "didn't" after: at the beginning of the next end step , destroy all non-wall creatures that player controls that
 
@@ -1073,7 +1073,7 @@ face: Temple Elder
 type: Creature — Human Cleric
 cost: {2}{W}
 > {T}: You gain 1 life. Activate only during your turn, before attackers are declared.
-= BROKE at "before" after: {T} : you gain 1 life . activate only during your turn ,
+= Activated { cost: [Tap], effect: [GainLife { who: You, n: N(1) }], limits: [OnlyIf(And([ItsYourTurn, Before(AttackersDeclared)]))] }
 
 ## Tethermage's Advantage
 face: Tethermage's Advantage

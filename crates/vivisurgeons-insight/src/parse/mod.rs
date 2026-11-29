@@ -513,15 +513,89 @@ pub(super) fn x_limit(p: &mut P) -> Option<XLimit> {
 }
 
 /// What follows "activate only": "as a sorcery", "once each turn", "if …".
-fn activate_only(p: &mut P) -> Option<Limit> {
+pub(super) fn activate_only(p: &mut P) -> Option<Limit> {
     alt!(p;
         |p| p.words("as a sorcery").map(|_| Limit::SorcerySpeed),
         |p| p.words("as an instant").map(|_| Limit::InstantSpeed),
         |p| p.words("once each turn").map(|_| Limit::OncePerTurn),
         |p| p.word("once").map(|_| Limit::Once),
-        |p| p.words("during your turn").map(|_| Limit::OnlyDuringYourTurn),
-        |p| p.words("during your upkeep").map(|_| Limit::OnlyDuringYourUpkeep),
+        // "during your turn, before attackers are declared": a window of
+        // the turn ([cast-only]).
+        |p| window(p).map(|c| match c {
+            Condition::ItsYourTurn => Limit::OnlyDuringYourTurn,
+            Condition::InStep(Step::Upkeep(Whose::Yours)) => Limit::OnlyDuringYourUpkeep,
+            c => Limit::OnlyIf(c),
+        }),
         |p| { p.word("if")?; condition(p).map(Limit::OnlyIf) },
+    )
+}
+
+/// After "only": a window of the turn, "during combat before blockers are
+/// declared", "before combat or during combat before blockers are
+/// declared" ([cast-only]). Several parts are each true at once.
+pub(super) fn window(p: &mut P) -> Option<Condition> {
+    let mut parts = vec![window_part(p, true)?];
+    while let Some(c) = p.attempt(|p| {
+        p.attempt(|p| p.words(","));
+        window_part(p, false)
+    }) {
+        parts.push(c);
+    }
+    let one = if parts.len() == 1 {
+        parts.remove(0)
+    } else {
+        Condition::And(parts)
+    };
+    match p.attempt(|p| {
+        p.word("or")?;
+        window(p)
+    }) {
+        Some(other) => Some(Condition::Or(vec![one, other])),
+        None => Some(one),
+    }
+}
+
+fn window_part(p: &mut P, first: bool) -> Option<Condition> {
+    let point = |p: &mut P| {
+        alt!(p;
+            |p| p.words("attackers are declared").map(|_| TurnPoint::AttackersDeclared),
+            |p| p.words("blockers are declared").map(|_| TurnPoint::BlockersDeclared),
+            |p| p.words("the combat damage step").map(|_| TurnPoint::CombatDamageStep),
+            |p| p.word("combat").map(|_| TurnPoint::Combat),
+        )
+    };
+    let turn = |p: &mut P| {
+        alt!(p;
+            |p| p.words("your turn").map(|_| Condition::ItsYourTurn),
+            |p| p.words("an opponent 's turn").map(|_| Condition::OpponentsTurn),
+        )
+    };
+    alt!(p;
+        |p| { p.word("before")?; point(p).map(Condition::Before) },
+        |p| { p.word("after")?; point(p).map(Condition::After) },
+        // "during combat on an opponent's turn": the turn said after.
+        |p| { if first { return None; } p.word("on")?; turn(p) },
+        |p| {
+            if !first { return None; }
+            p.word("during")?;
+            alt!(p;
+                |p| turn(p),
+                |p| p.word("combat").map(|_| Condition::DuringCombat),
+                |p| p.words("your upkeep").map(|_| Condition::InStep(Step::Upkeep(Whose::Yours))),
+                |p| p.words("your end step").map(|_| Condition::InStep(Step::EndStep(Whose::Yours))),
+                |p| {
+                    let w = alt!(p;
+                        |p| p.word("the").map(|_| Whose::The),
+                        |p| p.word("your").map(|_| Whose::Yours),
+                    )?;
+                    alt!(p;
+                        |p| p.words("declare attackers step").map(|_| Step::DeclareAttackers(w.clone())),
+                        |p| p.words("declare blockers step").map(|_| Step::DeclareBlockers(w.clone())),
+                    )
+                    .map(Condition::InStep)
+                },
+            )
+        },
     )
 }
 

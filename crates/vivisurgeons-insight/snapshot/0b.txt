@@ -74,7 +74,7 @@ face: Apprentice Sorcerer
 type: Creature — Human Wizard Sorcerer
 cost: {2}{U}
 > {T}: This creature deals 1 damage to any target. Activate only during your turn, before attackers are declared.
-= BROKE at "before" after: {T} : this creature deals 1 damage to any target . activate only during your turn ,
+= Activated { cost: [Tap], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: AnyTarget { n: N(1) }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [OnlyIf(And([ItsYourTurn, Before(AttackersDeclared)]))] }
 
 ## Arcbound Ravager
 face: Arcbound Ravager
@@ -513,7 +513,7 @@ type: Instant
 cost: {2}{W}
 > Cast this spell only during the declare attackers step and only if you've been attacked this step.
 > Destroy target attacking creature.
-= BROKE at "attackers" after: cast this spell only during the declare
+= Static([CastOnly([OnlyIf(InStep(DeclareAttackers(The))), OnlyIf(YouWereAttackedThisStep)])])
 = Spell([Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }])
 
 ## Keeper of the Light
@@ -871,7 +871,7 @@ type: Instant
 cost: {2}{R}{W}
 > Cast this spell only during combat on an opponent's turn.
 > Prevent all combat damage that would be dealt to you and planeswalkers you control this turn. Untap all attacking creatures and goad them. After this phase, there is an additional combat phase.
-= BROKE at "an" after: cast this spell only during combat on
+= Static([CastOnly([OnlyIf(And([DuringCombat, OpponentsTurn]))])])
 = Spell([Prevent { combat_only: true, n: None, to: Some([Player(You), Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [Controller(You)], or: None } })]), by: None, dur: ThisTurn, then: [] }, With { bind: [/* it */ Objects { quant: All, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }], then: [Untap(Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), ActionOn { who: You, name: "goad", what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, AdditionalPhases { after: None, phases: [Combat] }] }])
 
 ## Temporal Isolation

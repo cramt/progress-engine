@@ -43,7 +43,7 @@ type: Instant
 cost: {1}{B}
 > Cast this spell only during the declare attackers step and only if you've been attacked this step.
 > Destroy target nonblack attacking creature.
-= BROKE at "attackers" after: cast this spell only during the declare
+= Static([CastOnly([OnlyIf(InStep(DeclareAttackers(The))), OnlyIf(YouWereAttackedThisStep)])])
 = Spell([Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[NonColor(Black), State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }])
 
 ## Atarka's Command

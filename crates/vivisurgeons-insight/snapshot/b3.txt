@@ -46,7 +46,7 @@ face: Arcum's Sleigh
 type: Artifact
 cost: {1}
 > {2}, {T}: Target creature gains vigilance until end of turn. Activate only during combat and only if defending player controls a snow land.
-= BROKE at "combat" after: {2} , {T} : target creature gains vigilance until end of turn . activate only during
+= Activated { cost: [Mana(Mana(["2"])), Tap], effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "vigilance", param: None }], dur: UntilEndOfTurn }], limits: [OnlyIf(DuringCombat), OnlyIf(PlayerControls(DefendingPlayer, Objects { quant: One, filter: Filter { alts: [[Supertype("snow"), Type("land")]], kind: None, posts: [], or: None } }))] }
 
 ## Bargaining Table
 face: Bargaining Table

@@ -295,7 +295,7 @@ type: Instant
 cost: {1}{G}
 > Cast this spell only during the declare attackers step and only if you've been attacked this step.
 > Prevent all damage that would be dealt to you this turn by attacking creatures.
-= BROKE at "attackers" after: cast this spell only during the declare
+= Static([CastOnly([OnlyIf(InStep(DeclareAttackers(The))), OnlyIf(YouWereAttackedThisStep)])])
 = BROKE at "by" after: prevent all damage that would be dealt to you this turn
 
 ## Deeproot Wayfinder

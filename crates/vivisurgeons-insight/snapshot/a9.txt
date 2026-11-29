@@ -344,7 +344,7 @@ type: Instant
 cost: {R}
 > Cast this spell only during the declare blockers step.
 > Remove target creature defending player controls from combat. Creatures it was blocking that had become blocked by only that creature this combat become unblocked. You may have it block an attacking creature of your choice.
-= BROKE at "blockers" after: cast this spell only during the declare
+= Static([CastOnly([OnlyIf(InStep(DeclareBlockers(The)))])])
 = BROKE at "was" after: remove target creature defending player controls from combat . creatures it
 
 ## Fire Snake

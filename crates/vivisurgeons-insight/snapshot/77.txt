@@ -262,7 +262,7 @@ face: Cunning Advisor
 type: Creature — Human Advisor
 cost: {3}{B}
 > {T}: Target opponent discards a card. Activate only during your turn, before attackers are declared.
-= BROKE at "before" after: {T} : target opponent discards a card . activate only during your turn ,
+= Activated { cost: [Tap], effect: [Discard { who: TargetOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }], limits: [OnlyIf(And([ItsYourTurn, Before(AttackersDeclared)]))] }
 
 ## Darwin, Adaptive Mutant
 face: Darwin, Adaptive Mutant

@@ -597,6 +597,7 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
         |p| { p.words("you don't control")?; objects(p).map(Condition::YouDontControl) },
         |p| { p.words("an opponent controls")?; objects(p).map(|o| Condition::Opponent(Box::new(Condition::YouControl(o)))) },
         |p| p.words("it's your turn").map(|_| Condition::ItsYourTurn),
+        |p| p.words("you've been attacked this step").map(|_| Condition::YouWereAttackedThisStep),
         |p| {
             p.words("it's the first combat phase of")?;
             let your_turn = p.one_of(&["the turn", "your turn"])? == "your turn";

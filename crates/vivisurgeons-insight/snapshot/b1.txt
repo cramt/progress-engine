@@ -510,7 +510,7 @@ face: Loyal Retainers
 type: Creature — Human Advisor
 cost: {2}{W}
 > Sacrifice this creature: Return target legendary creature card from your graveyard to the battlefield. Activate only during your turn, before attackers are declared.
-= BROKE at "before" after: sacrifice this creature : return target legendary creature card from your graveyard to the battlefield . activate only during your turn ,
+= Activated { cost: [Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }], limits: [OnlyIf(And([ItsYourTurn, Before(AttackersDeclared)]))] }
 
 ## Mindsparker
 face: Mindsparker

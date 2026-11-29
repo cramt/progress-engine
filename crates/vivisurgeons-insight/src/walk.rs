@@ -3059,6 +3059,11 @@ impl Walk for Static {
             Static::CastSpending(f0) => {
                 Walk::walk(f0, v);
             }
+            Static::CastOnly(f0) => {
+                for x0 in (f0).iter_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
             Static::SpendAsAnyColor(f0) => {
                 for x0 in (f0).iter_mut() {
                     Walk::walk(x0, v);

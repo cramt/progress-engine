@@ -2974,13 +2974,83 @@ fn activate_only(l: &Limit, triggered: bool) -> Option<Out> {
         Limit::Once => o.w("once"),
         Limit::OnlyDuringYourTurn => o.w("during your turn"),
         Limit::OnlyDuringYourUpkeep => o.w("during your upkeep"),
-        Limit::OnlyIf(c) => {
+        // A window ("during combat") is said by the guard itself; any
+        // other condition after "if".
+        Limit::OnlyIf(c) if !window(o, c, true) => {
             o.w("if");
             condition(o, c);
         }
         _ => {}
     }))
     .filter(|x| !x.0.is_empty())
+}
+
+/// A window of the turn after "only": "during combat before blockers are
+/// declared" ([cast-only]). False, saying nothing, for any other
+/// condition.
+fn window(o: &mut Out, c: &Condition, first: bool) -> bool {
+    let point = |o: &mut Out, t: &TurnPoint| match t {
+        TurnPoint::Combat => o.w("combat"),
+        TurnPoint::AttackersDeclared => o.w("attackers are declared"),
+        TurnPoint::BlockersDeclared => o.w("blockers are declared"),
+        TurnPoint::CombatDamageStep => o.w("the combat damage step"),
+    };
+    let lead = if first { "during" } else { "on" };
+    match c {
+        Condition::ItsYourTurn => o.w(&format!("{lead} your turn")),
+        Condition::OpponentsTurn => o.w(&format!("{lead} an opponent's turn")),
+        Condition::DuringCombat if first => o.w("during combat"),
+        Condition::InStep(
+            s @ (Step::Upkeep(Whose::Yours)
+            | Step::EndStep(Whose::Yours)
+            | Step::DeclareAttackers(Whose::The | Whose::Yours)
+            | Step::DeclareBlockers(Whose::The | Whose::Yours)),
+        ) if first => {
+            o.w("during");
+            step(o, s);
+        }
+        Condition::Before(t) => {
+            o.w("before");
+            point(o, t);
+        }
+        Condition::After(t) => {
+            o.w("after");
+            point(o, t);
+        }
+        Condition::And(parts) if first && parts.len() > 1 => {
+            let mut said = Out::default();
+            for (i, part) in parts.iter().enumerate() {
+                // "during your turn, before attackers are declared".
+                if i == 1
+                    && matches!(part, Condition::Before(_) | Condition::After(_))
+                    && matches!(
+                        parts[i - 1],
+                        Condition::ItsYourTurn | Condition::OpponentsTurn
+                    )
+                {
+                    said.w(",");
+                }
+                if !window(&mut said, part, i == 0) {
+                    return false;
+                }
+            }
+            o.add(said);
+        }
+        Condition::Or(parts) if first && parts.len() == 2 => {
+            let mut said = Out::default();
+            for (i, part) in parts.iter().enumerate() {
+                if i > 0 {
+                    said.w("or");
+                }
+                if !window(&mut said, part, true) {
+                    return false;
+                }
+            }
+            o.add(said);
+        }
+        _ => return false,
+    }
+    true
 }
 
 fn spend_uses(o: &mut Out, uses: &[SpendUse]) {
@@ -12012,6 +12082,8 @@ fn step(o: &mut Out, s: &Step) {
         Step::PostcombatMain(w) => (w, "postcombat main phase"),
         Step::Main(w) => (w, "main phase"),
         Step::Untap(w) => (w, "untap step"),
+        Step::DeclareAttackers(w) => (w, "declare attackers step"),
+        Step::DeclareBlockers(w) => (w, "declare blockers step"),
     };
     if matches!(s, Step::Combat(Whose::Yours)) {
         o.w("combat on your turn");
@@ -13577,6 +13649,11 @@ fn condition_said(o: &mut Out, c: &Condition) {
             o.w("turn of the game");
         }
         Condition::DuringCombat => o.w("it's the combat phase"),
+        Condition::Before(_) | Condition::After(_) => {
+            o.w("it's");
+            window(o, c, false);
+        }
+        Condition::YouWereAttackedThisStep => o.w("you've been attacked this step"),
         Condition::InStep(s) => {
             o.w("it's");
             step(o, s);
@@ -15785,6 +15862,17 @@ fn static_other(o: &mut Out, s: &Static) {
             o.w("can cast");
             objects(o, what);
             o.w("only any time they could cast a sorcery");
+        }
+        Static::CastOnly(ls) => {
+            o.w("cast this spell only");
+            for (i, l) in ls.iter().enumerate() {
+                let said = activate_only(l, false).unwrap_or_default();
+                if i == 0 {
+                    o.add(said);
+                } else {
+                    syn::only_again(o, said);
+                }
+            }
         }
         Static::CastSpending(mana) => {
             match mana {

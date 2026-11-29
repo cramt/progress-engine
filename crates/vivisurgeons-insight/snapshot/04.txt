@@ -807,7 +807,7 @@ face: Shu Farmer
 type: Creature — Human
 cost: {1}{W}
 > {T}: You gain 1 life. Activate only during your turn, before attackers are declared.
-= BROKE at "before" after: {T} : you gain 1 life . activate only during your turn ,
+= Activated { cost: [Tap], effect: [GainLife { who: You, n: N(1) }], limits: [OnlyIf(And([ItsYourTurn, Before(AttackersDeclared)]))] }
 
 ## Shu Grain Caravan
 face: Shu Grain Caravan

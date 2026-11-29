@@ -54,7 +54,7 @@ cost: {G}{G}
 > Cast this spell only if you control a snow land.
 > Cumulative upkeep {2} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)
 > Creatures with flying don't untap during their controllers' untap steps.
-= BROKE at "a" after: cast this spell only if you control
+= Static([CastOnly([OnlyIf(YouControl(Objects { quant: One, filter: Filter { alts: [[Supertype("snow"), Type("land")]], kind: None, posts: [], or: None } }))])])
 = Keywords([Keyword { name: "cumulative upkeep", param: Some(Cost([Mana(Mana(["2"]))])) }])
 = BROKE at "untap" after: creatures with flying don't untap during their controllers 's
 

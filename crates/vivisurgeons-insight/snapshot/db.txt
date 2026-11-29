@@ -347,7 +347,7 @@ face: Grizzled Wolverine
 type: Creature — Wolverine
 cost: {1}{R}{R}
 > {R}: This creature gets +2/+0 until end of turn. Activate only during the declare blockers step, only if at least one creature is blocking this creature, and only once each turn.
-= BROKE at "the" after: {R} : this creature gets <pt> until end of turn . activate only during
+= BROKE at "only" after: {R} : this creature gets <pt> until end of turn . activate only during the declare blockers step ,
 
 ## Hans Eriksson
 face: Hans Eriksson
@@ -470,7 +470,7 @@ cost: {4}{R}
 > Cast this spell only during combat on your turn before blockers are declared.
 > You choose which creatures block this combat and how those creatures block.
 > Whenever a creature attacks and isn't blocked this combat, untap it and remove it from combat.
-= BROKE at "your" after: cast this spell only during combat on
+= Static([CastOnly([OnlyIf(And([DuringCombat, ItsYourTurn, Before(BlockersDeclared)]))])])
 = BROKE at "and" after: you choose which creatures block this combat
 = Spell([During { dur: ThisCombat, then: [DelayedWhenever { event: AttacksUnblocked { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, at: None }, then: [Untap(Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }), RemoveFromCombat(Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }])
 
@@ -1067,5 +1067,5 @@ face: Zhuge Jin, Wu Strategist
 type: Legendary Creature — Human Advisor
 cost: {1}{U}{U}
 > {T}: Target creature can't be blocked this turn. Activate only during your turn, before attackers are declared.
-= BROKE at "before" after: {T} : target creature can't be blocked this turn . activate only during your turn ,
+= Activated { cost: [Tap], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBeBlocked, dur: ThisTurn }], limits: [OnlyIf(And([ItsYourTurn, Before(AttackersDeclared)]))] }
 

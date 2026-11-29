@@ -345,7 +345,7 @@ type: Instant
 cost: {W}
 > Cast this spell only during an opponent's upkeep.
 > Creatures can't attack this turn.
-= BROKE at "'s" after: cast this spell only during an opponent
+= BROKE at "upkeep" after: cast this spell only during an opponent 's
 = Spell([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantAttack, dur: ThisTurn }])
 
 ## Firedrinker Satyr
@@ -993,7 +993,7 @@ face: Steam Catapult
 type: Creature — Human Soldier
 cost: {3}{W}{W}
 > {T}: Destroy target tapped creature. Activate only during your turn, before attackers are declared.
-= BROKE at "before" after: {T} : destroy target tapped creature . activate only during your turn ,
+= Activated { cost: [Tap], effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Tapped), Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }], limits: [OnlyIf(And([ItsYourTurn, Before(AttackersDeclared)]))] }
 
 ## Stormcaller of Keranos
 face: Stormcaller of Keranos

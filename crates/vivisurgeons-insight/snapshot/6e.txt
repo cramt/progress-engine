@@ -199,7 +199,7 @@ cost: {1}{W}
 > Cast this spell only during combat after blockers are declared.
 > Target unblocked attacking creature becomes blocked. (This spell works on creatures that can't be blocked.)
 > Draw a card.
-= BROKE at "blockers" after: cast this spell only during combat after
+= Static([CastOnly([OnlyIf(And([DuringCombat, After(BlockersDeclared)]))])])
 = Spell([Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Unblocked), State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }, pt: None, types: [State(Blocked)], gains: [], keeps: OtherTypes, dur: Permanent }])
 = Spell([Draw { who: You, n: N(1) }])
 
@@ -407,7 +407,7 @@ face: Lu Su, Wu Advisor
 type: Legendary Creature — Human Advisor
 cost: {3}{U}{U}
 > {T}: Draw a card. Activate only during your turn, before attackers are declared.
-= BROKE at "before" after: {T} : draw a card . activate only during your turn ,
+= Activated { cost: [Tap], effect: [Draw { who: You, n: N(1) }], limits: [OnlyIf(And([ItsYourTurn, Before(AttackersDeclared)]))] }
 
 ## Medusa, Inhuman Queen
 face: Medusa, Inhuman Queen

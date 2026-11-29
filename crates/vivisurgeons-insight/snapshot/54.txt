@@ -312,7 +312,7 @@ cost: {1}{B}
 > Flash
 > Tragic Backstory — Cast this spell only if a creature died this turn.
 = Keywords([Keyword { name: "flash", param: None }])
-= BROKE at "died" after: tragic backstory — cast this spell only if a creature
+= Labelled { label: "tragic backstory", ability: Static([CastOnly([OnlyIf(DidThisTurn(Dies(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })))])]) }
 
 ## Gutter Grime
 face: Gutter Grime

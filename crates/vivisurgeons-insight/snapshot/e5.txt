@@ -757,7 +757,7 @@ type: Instant
 cost: {W}
 > Cast this spell only during the declare attackers step and only if you've been attacked this step.
 > Untap all creatures you control.
-= BROKE at "attackers" after: cast this spell only during the declare
+= Static([CastOnly([OnlyIf(InStep(DeclareAttackers(The))), OnlyIf(YouWereAttackedThisStep)])])
 = Spell([Untap(Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })])
 
 ## Reap Intellect

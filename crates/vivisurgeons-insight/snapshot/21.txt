@@ -702,7 +702,7 @@ face: Norwood Priestess
 type: Creature — Elf Druid
 cost: {2}{G}{G}
 > {T}: You may put a green creature card from your hand onto the battlefield. Activate only during your turn, before attackers are declared.
-= BROKE at "before" after: {T} : you may put a green creature card from your hand onto the battlefield . activate only during your turn ,
+= Activated { cost: [Tap], effect: [May { who: You, then: [Move { what: Objects { quant: One, filter: Filter { alts: [[Color(Green), Type("creature")]], kind: Some(Card), posts: [In(Hand(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }], limits: [OnlyIf(And([ItsYourTurn, Before(AttackersDeclared)]))] }
 
 ## Ominous Cemetery
 face: Ominous Cemetery

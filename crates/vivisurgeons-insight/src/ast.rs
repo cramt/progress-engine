@@ -3852,6 +3852,25 @@ pub enum Step {
     /// "your next main phase": whichever main phase comes first.
     Main(Whose),
     Untap(Whose),
+    /// "the declare attackers step" (CR 508).
+    DeclareAttackers(Whose),
+    /// "the declare blockers step" (CR 509).
+    DeclareBlockers(Whose),
+}
+
+/// A point each turn passes at most once, which a timing window opens or
+/// closes at: "before blockers are declared", "after combat".
+#[derive(Clone, Debug, PartialEq)]
+pub enum TurnPoint {
+    /// The combat phase (CR 506): "before combat" is before it begins,
+    /// "after combat" after it ends.
+    Combat,
+    /// Attackers declared (CR 508.1).
+    AttackersDeclared,
+    /// Blockers declared (CR 509.1).
+    BlockersDeclared,
+    /// The combat damage step (CR 510).
+    CombatDamageStep,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -4269,6 +4288,11 @@ pub enum Static {
     /// Superion), "You can't spend mana to cast this spell" (Hogaak): the
     /// mana that may pay this spell's total cost (CR 601.2h).
     CastSpending(CastMana),
+    /// "Cast this spell only during combat", "… only during the declare
+    /// attackers step and only if you've been attacked this step": when
+    /// this spell may be cast at all (CR 601.3), each limit as an
+    /// activation's ([cast-only]).
+    CastOnly(Vec<Limit>),
     /// "You may spend mana as though it were mana of any color to activate
     /// abilities of creatures you control."
     SpendAsAnyColor(Vec<SpendUse>),
@@ -4528,6 +4552,15 @@ pub enum Condition {
     /// "When this creature dies during combat": it's the combat phase, any
     /// of its steps (CR 506.1).
     DuringCombat,
+    /// "before blockers are declared", "before combat": this turn has not
+    /// reached that point yet.
+    Before(TurnPoint),
+    /// "after blockers are declared", "after combat": this turn has passed
+    /// that point.
+    After(TurnPoint),
+    /// "you've been attacked this step": a creature attacking you or a
+    /// planeswalker or battle of yours was declared this step.
+    YouWereAttackedThisStep,
     /// "no mana was spent to cast it".
     NoManaSpentToCast(Objects),
     /// "mana from a Treasure was spent to cast it": any of the mana paid

@@ -387,7 +387,7 @@ face: Hua Tuo, Honored Physician
 type: Legendary Creature — Human
 cost: {1}{G}{G}
 > {T}: Put target creature card from your graveyard on top of your library. Activate only during your turn, before attackers are declared.
-= BROKE at "before" after: {T} : put target creature card from your graveyard on top of your library . activate only during your turn ,
+= Activated { cost: [Tap], effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: TopOfLibrary(You), tapped: false, transformed: false, under: None, order: None }], limits: [OnlyIf(And([ItsYourTurn, Before(AttackersDeclared)]))] }
 
 ## Ice Tunnel
 face: Ice Tunnel

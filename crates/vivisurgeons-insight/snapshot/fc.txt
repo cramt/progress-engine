@@ -288,7 +288,7 @@ type: Instant
 cost: {2}{W}
 > Cast this spell only if you control fewer creatures than each opponent.
 > Create three 1/1 white Soldier creature tokens.
-= BROKE at "fewer" after: cast this spell only if you control
+= BROKE at "creatures" after: cast this spell only if you control fewer
 = Spell([Create { who: You, n: N(3), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["soldier", "creature"], keywords: [], abilities: [], named: None, attacking: None } }])
 
 ## Exotic Orchard

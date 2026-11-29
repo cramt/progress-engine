@@ -279,7 +279,7 @@ face: Diaochan, Artful Beauty
 type: Legendary Creature — Human Advisor
 cost: {3}{R}
 > {T}: Destroy target creature of your choice, then destroy target creature of an opponent's choice. Activate only during your turn, before attackers are declared.
-= BROKE at "before" after: {T} : destroy target creature of your choice , then destroy target creature of an opponent 's choice . activate only during your turn ,
+= Activated { cost: [Tap], effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(You)], or: None } }, no_regen: false }, Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(AnOpponent)], or: None } }, no_regen: false }], limits: [OnlyIf(And([ItsYourTurn, Before(AttackersDeclared)]))] }
 
 ## Dimir Spybug
 face: Dimir Spybug

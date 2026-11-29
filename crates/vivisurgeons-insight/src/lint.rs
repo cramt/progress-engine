@@ -672,7 +672,9 @@ fn trigger_step(t: &Trigger) -> Option<&Whose> {
             | Step::SecondMain(w)
             | Step::PostcombatMain(w)
             | Step::Main(w)
-            | Step::Untap(w) => w,
+            | Step::Untap(w)
+            | Step::DeclareAttackers(w)
+            | Step::DeclareBlockers(w) => w,
         }),
         Trigger::InterveningIf(t, _) => trigger_step(t),
         _ => None,

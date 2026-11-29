@@ -826,7 +826,7 @@ type: Instant
 cost: {U}{U}{U}
 > Cast this spell only during the declare attackers step.
 > Target creature can't be blocked this turn.
-= BROKE at "attackers" after: cast this spell only during the declare
+= Static([CastOnly([OnlyIf(InStep(DeclareAttackers(The)))])])
 = Spell([Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBeBlocked, dur: ThisTurn }])
 
 ## Temple of Malice

@@ -75,6 +75,8 @@ pub(super) fn step_of(s: Step, w: Whose) -> Step {
         Step::PostcombatMain(_) => Step::PostcombatMain(w),
         Step::Main(_) => Step::Main(w),
         Step::Untap(_) => Step::Untap(w),
+        Step::DeclareAttackers(_) => Step::DeclareAttackers(w),
+        Step::DeclareBlockers(_) => Step::DeclareBlockers(w),
     }
 }
 

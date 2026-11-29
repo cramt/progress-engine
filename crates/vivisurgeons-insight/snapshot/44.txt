@@ -123,7 +123,7 @@ cost: {1}{R}
 > Cast this spell only during combat after blockers are declared.
 > Flip a coin. If you win the flip, target creature gets +1/+1 until end of turn.
 > Draw a card.
-= BROKE at "blockers" after: cast this spell only during combat after
+= Static([CastOnly([OnlyIf(And([DuringCombat, After(BlockersDeclared)]))])])
 = Spell([FlipCoin, If { order: Leading, cond: WonFlip(true), then: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }] }])
 = Spell([Draw { who: You, n: N(1) }])
 
@@ -735,7 +735,7 @@ type: Instant
 cost: {R}
 > Cast this spell only during the declare attackers step and only if you've been attacked this step.
 > Scorching Winds deals 1 damage to each attacking creature.
-= BROKE at "attackers" after: cast this spell only during the declare
+= Static([CastOnly([OnlyIf(InStep(DeclareAttackers(The))), OnlyIf(YouWereAttackedThisStep)])])
 = Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } })] }])
 
 ## Selective Snare

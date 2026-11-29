@@ -341,7 +341,7 @@ type: Instant
 cost: {1}{G}
 > Cast this spell only during the declare blockers step.
 > Attacking creatures become blocked. (This spell works on creatures that can't be blocked.)
-= BROKE at "blockers" after: cast this spell only during the declare
+= Static([CastOnly([OnlyIf(InStep(DeclareBlockers(The)))])])
 = Spell([Becomes { what: Objects { quant: Plural, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }, pt: None, types: [State(Blocked)], gains: [], keeps: OtherTypes, dur: Permanent }])
 
 ## From the Catacombs

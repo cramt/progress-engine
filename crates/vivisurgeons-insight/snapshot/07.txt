@@ -622,7 +622,7 @@ cost: {1}{W/U}{W/U}
 > {T}: Add {C}{C}. Activate only during an opponent's turn.
 = Keywords([Keyword { name: "vigilance", param: None }])
 = Triggered { trigger: When(Casts { who: You, what: Objects { quant: NthEachTurn { n: 2, of: You }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }), effect: [Action { by: None, name: "investigate", n: None }], limits: [] }
-= BROKE at "an" after: {T} : add {C} {C} . activate only during
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"])))], limits: [OnlyIf(OpponentsTurn)] }
 
 ## Lightning Wolf
 face: Lightning Wolf
@@ -764,7 +764,7 @@ type: Instant
 cost: {3}{W}
 > Cast this spell only before blockers are declared.
 > Target creature gains first strike until end of turn. If it doesn't have rampage, that creature gains rampage 2 until end of turn. (Whenever the creature becomes blocked, it gets +2/+2 until end of turn for each creature blocking it beyond the first.)
-= BROKE at "declared" after: cast this spell only before blockers are
+= Static([CastOnly([OnlyIf(Before(BlockersDeclared))])])
 = BROKE at "rampage" after: target creature gains first strike until end of turn . if it doesn't have
 
 ## Redirect Lightning

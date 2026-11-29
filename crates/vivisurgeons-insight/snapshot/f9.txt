@@ -239,7 +239,7 @@ face: Goblin Firestarter
 type: Creature — Goblin
 cost: {R}
 > Sacrifice this creature: It deals 1 damage to any target. Activate only during your turn, before attackers are declared.
-= BROKE at "before" after: sacrifice this creature : it deals 1 damage to any target . activate only during your turn ,
+= Activated { cost: [Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: AnyTarget { n: N(1) }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [OnlyIf(And([ItsYourTurn, Before(AttackersDeclared)]))] }
 
 ## Golden Egg
 face: Golden Egg

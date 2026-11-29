@@ -808,7 +808,7 @@ face: Talas Researcher
 type: Creature — Human Pirate Wizard
 cost: {4}{U}
 > {T}: Draw a card. Activate only during your turn, before attackers are declared.
-= BROKE at "before" after: {T} : draw a card . activate only during your turn ,
+= Activated { cost: [Tap], effect: [Draw { who: You, n: N(1) }], limits: [OnlyIf(And([ItsYourTurn, Before(AttackersDeclared)]))] }
 
 ## Tanglewalker
 face: Tanglewalker

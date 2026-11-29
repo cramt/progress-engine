@@ -733,7 +733,7 @@ cost: {3}{R}{R}
 > Flying
 > {2}{R}: Return this card from your graveyard to the battlefield tapped and attacking. Activate only during the declare attackers step and only if you're attacking two or more opponents.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "the" after: {2} {R} : return this card from your graveyard to the battlefield tapped and attacking . activate only during
+= BROKE at "attacking" after: {2} {R} : return this card from your graveyard to the battlefield tapped and attacking . activate only during the declare attackers step and only if you're
 
 ## Nightmare Void
 face: Nightmare Void

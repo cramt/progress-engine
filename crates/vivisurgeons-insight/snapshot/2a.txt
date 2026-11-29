@@ -55,7 +55,7 @@ face: Angus Mackenzie
 type: Legendary Creature — Human Cleric
 cost: {G}{W}{U}
 > {G}{W}{U}, {T}: Prevent all combat damage that would be dealt this turn. Activate only before the combat damage step.
-= BROKE at "before" after: {G} {W} {U} , {T} : prevent all combat damage that would be dealt this turn . activate only
+= Activated { cost: [Mana(Mana(["G", "W", "U"])), Tap], effect: [Prevent { combat_only: true, n: None, to: None, by: None, dur: ThisTurn, then: [] }], limits: [OnlyIf(Before(CombatDamageStep))] }
 
 ## Arm the Cathars
 face: Arm the Cathars

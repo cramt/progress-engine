@@ -3476,4 +3476,38 @@ mod round_nine_d {
             "{talent}"
         );
     }
+
+    #[test]
+    fn cast_this_spell_only_during_a_window() {
+        let fog = read_bound("Instant", "Cast this spell only during the declare attackers step and only if you've been attacked this step.");
+        assert!(
+            fog.contains("CastOnly([OnlyIf(InStep(DeclareAttackers(The))), OnlyIf(YouWereAttackedThisStep)])"),
+            "{fog}"
+        );
+        let both = read_bound(
+            "Instant",
+            "Cast this spell only during combat on your turn before blockers are declared.",
+        );
+        assert!(
+            both.contains("OnlyIf(And([DuringCombat, ItsYourTurn, Before(BlockersDeclared)]))"),
+            "{both}"
+        );
+        // [cast-only]: a limit only an activation has is no spell's.
+        let sorcery = read_bound("Instant", "Cast this spell only as a sorcery.");
+        assert!(sorcery.starts_with("BROKE"), "{sorcery}");
+        // Only the steps a window names: "during your draw step" is none.
+        let draw = read_bound(
+            "Artifact",
+            "{T}: Draw a card. Activate only during your draw step.",
+        );
+        assert!(draw.starts_with("BROKE"), "{draw}");
+        let act = read_bound(
+            "Artifact",
+            "{T}: Draw a card. Activate only during your turn, before attackers are declared.",
+        );
+        assert!(
+            act.contains("limits: [OnlyIf(And([ItsYourTurn, Before(AttackersDeclared)]))]"),
+            "{act}"
+        );
+    }
 }

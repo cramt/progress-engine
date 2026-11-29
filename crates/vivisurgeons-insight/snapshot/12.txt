@@ -729,7 +729,7 @@ face: Pang Tong, "Young Phoenix"
 type: Legendary Creature — Human Advisor
 cost: {1}{W}{W}
 > {T}: Target creature gets +0/+2 until end of turn. Activate only during your turn, before attackers are declared.
-= BROKE at "before" after: {T} : target creature gets <pt> until end of turn . activate only during your turn ,
+= Activated { cost: [Tap], effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(0), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [OnlyIf(And([ItsYourTurn, Before(AttackersDeclared)]))] }
 
 ## Paroxysm
 face: Paroxysm

@@ -149,7 +149,7 @@ type: Instant
 cost: {X}{G}
 > Cast this spell only during the declare blockers step.
 > X target attacking creatures become blocked. Choking Vines deals 1 damage to each of those creatures. (This spell works on creatures that can't be blocked.)
-= BROKE at "blockers" after: cast this spell only during the declare
+= Static([CastOnly([OnlyIf(InStep(DeclareBlockers(The)))])])
 = Let { bind: [/* target */ Objects { quant: Target { n: X, up_to: false }, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Becomes { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, types: [State(Blocked)], gains: [], keeps: OtherTypes, dur: Permanent }, Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }]) }
 
 ## Commando Raid
@@ -518,7 +518,7 @@ type: Instant
 cost: {3}{W}{W}
 > Cast this spell only after combat.
 > Gain control of target nonartifact, nonblack creature that attacked you this turn and put a -1/-0 counter on it.
-= BROKE at "." after: cast this spell only after combat
+= Static([CastOnly([OnlyIf(After(Combat))])])
 = BROKE at "you" after: gain control of target nonartifact , nonblack creature that attacked
 
 ## Jetfire, Ingenious Scientist // Jetfire, Air Guardian

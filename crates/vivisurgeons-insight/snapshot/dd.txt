@@ -450,7 +450,7 @@ type: Creature — Angel Illusion
 cost: {2}{U}
 > Cast this spell only if you've cast another spell this turn.
 > Flying
-= BROKE at "another" after: cast this spell only if you've cast
+= Static([CastOnly([OnlyIf(DidThisTurn(Casts { who: You, what: Objects { quant: Another, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }))])])
 = Keywords([Keyword { name: "flying", param: None }])
 
 ## Imoti, Celebrant of Bounty

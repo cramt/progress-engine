@@ -450,7 +450,7 @@ type: Instant
 cost: {G}
 > Cast this spell only after combat.
 > Destroy all creatures that were blocked by target Wall this turn. They can't be regenerated. For each creature that died this way, put a creature card from the graveyard of the player who controlled that creature the last time it became blocked by that Wall onto the battlefield under its owner's control.
-= BROKE at "." after: cast this spell only after combat
+= Static([CastOnly([OnlyIf(After(Combat))])])
 = BROKE at "target" after: destroy all creatures that were blocked by
 
 ## Grasslands
@@ -1040,7 +1040,7 @@ face: Wu Longbowman
 type: Creature — Human Soldier Archer
 cost: {2}{U}
 > {T}: This creature deals 1 damage to any target. Activate only during your turn, before attackers are declared.
-= BROKE at "before" after: {T} : this creature deals 1 damage to any target . activate only during your turn ,
+= Activated { cost: [Tap], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: AnyTarget { n: N(1) }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [OnlyIf(And([ItsYourTurn, Before(AttackersDeclared)]))] }
 
 ## Zagras, Thief of Heartbeats
 face: Zagras, Thief of Heartbeats

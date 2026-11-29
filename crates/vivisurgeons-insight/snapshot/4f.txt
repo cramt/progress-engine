@@ -372,7 +372,7 @@ cost: {1}{R}
 > Cast this spell only during combat before blockers are declared.
 > All creatures gain menace until end of turn. (They can't be blocked except by two or more creatures.)
 > Draw a card at the beginning of the next turn's upkeep.
-= BROKE at "blockers" after: cast this spell only during combat before
+= Static([CastOnly([OnlyIf(And([DuringCombat, Before(BlockersDeclared)]))])])
 = Spell([Modify { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "menace", param: None }], dur: UntilEndOfTurn }])
 = Spell([Delayed { step: Upkeep(NextTurns), then: [Draw { who: You, n: N(1) }] }])
 

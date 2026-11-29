@@ -448,7 +448,7 @@ type: Instant
 cost: {2}{U}{U}
 > Cast this spell only during the declare blockers step on an opponent's turn.
 > Remove all attacking creatures from combat and untap them. After this phase, there is an additional combat phase. Each of those creatures attacks that combat if able. They can't attack you or planeswalkers you control that combat.
-= BROKE at "blockers" after: cast this spell only during the declare
+= Static([CastOnly([OnlyIf(And([InStep(DeclareBlockers(The)), OpponentsTurn]))])])
 = BROKE at "if" after: remove all attacking creatures from combat and untap them . after this phase , there is an additional combat phase . each of those creatures attacks that combat
 
 ## Infectious Host
@@ -864,7 +864,7 @@ face: Stone Catapult
 type: Creature — Human Soldier
 cost: {4}{B}
 > {T}: Destroy target tapped nonblack creature. Activate only during your turn, before attackers are declared.
-= BROKE at "before" after: {T} : destroy target tapped nonblack creature . activate only during your turn ,
+= Activated { cost: [Tap], effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Tapped), NonColor(Black), Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }], limits: [OnlyIf(And([ItsYourTurn, Before(AttackersDeclared)]))] }
 
 ## Summon: Esper Ramuh
 face: Summon: Esper Ramuh

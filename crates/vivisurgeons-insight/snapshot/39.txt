@@ -459,7 +459,7 @@ face: King's Assassin
 type: Creature — Human Assassin
 cost: {1}{B}{B}
 > {T}: Destroy target tapped creature. Activate only during your turn, before attackers are declared.
-= BROKE at "before" after: {T} : destroy target tapped creature . activate only during your turn ,
+= Activated { cost: [Tap], effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Tapped), Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }], limits: [OnlyIf(And([ItsYourTurn, Before(AttackersDeclared)]))] }
 
 ## Kyren Sniper
 face: Kyren Sniper

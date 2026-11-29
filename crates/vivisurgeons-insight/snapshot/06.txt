@@ -197,7 +197,7 @@ face: Cao Cao, Lord of Wei
 type: Legendary Creature — Human Soldier
 cost: {3}{B}{B}
 > {T}: Target opponent discards two cards. Activate only during your turn, before attackers are declared.
-= BROKE at "before" after: {T} : target opponent discards two cards . activate only during your turn ,
+= Activated { cost: [Tap], effect: [Discard { who: TargetOpponent, what: Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }], limits: [OnlyIf(And([ItsYourTurn, Before(AttackersDeclared)]))] }
 
 ## Centaur Healer
 face: Centaur Healer

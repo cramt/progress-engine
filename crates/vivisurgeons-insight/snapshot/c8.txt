@@ -830,7 +830,7 @@ cost: {3}{R}{R}
 > • Creatures you control gain double strike until end of turn.
 > • Untap all creatures you control. After this phase, there is an additional combat phase.
 > Entwine {1}{R} (Choose both if you pay the entwine cost.)
-= BROKE at "your" after: cast this spell only during combat on
+= Static([CastOnly([OnlyIf(And([DuringCombat, ItsYourTurn]))])])
 = Spell([Modal { choose: One, modes: [[Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "double strike", param: None }], dur: UntilEndOfTurn }], [Untap(Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }), AdditionalPhases { after: None, phases: [Combat] }]] }])
 = Keywords([Keyword { name: "entwine", param: Some(Cost([Mana(Mana(["1", "R"]))])) }])
 
@@ -978,7 +978,7 @@ type: Creature — Elf Warrior
 cost: {1}{G}
 > Cast this spell only if you've cast another green spell this turn.
 > Trample
-= BROKE at "another" after: cast this spell only if you've cast
+= Static([CastOnly([OnlyIf(DidThisTurn(Casts { who: You, what: Objects { quant: Another, filter: Filter { alts: [[Color(Green)]], kind: Some(Spell), posts: [], or: None } } }))])])
 = Keywords([Keyword { name: "trample", param: None }])
 
 ## Talas Warrior
