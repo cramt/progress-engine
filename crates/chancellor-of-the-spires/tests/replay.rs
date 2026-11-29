@@ -129,6 +129,8 @@ fn scalding_viper() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Force Spike",
+    "Polluted Delta",
     "Mountain",
     "Kolaghan's Command",
     "Outcaster Trailblazer",
@@ -4253,5 +4255,63 @@ fn a_counting_source_of_several_colors_tapped_before_a_return_is_refused() {
         matches!(stop, Stop::Refused { card, node, .. }
             if card == "Elvish Weaver" && node.contains("of one of several colors")),
         "{stop:?}"
+    );
+}
+
+/// A fetchland activated in response to a spell finds the land that
+/// pays for the counterspell cast after it, with the spell still on the
+/// stack.
+#[test]
+fn a_counterspell_is_paid_by_the_land_a_fetch_found_in_response() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Polluted Delta].
+        Turn 1: bob
+        bob plays [Mountain].
+        bob casts [Raging Goblin].
+        alice activates an ability of [Polluted Delta] ( Search your library for an Island or Swamp card, put it onto the battlefield, then shuffle.).
+        alice casts [Force Spike] targeting [Raging Goblin].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did == "1 of the stack above what it answers resolved first (CR 608.1)"),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// With an Island already untapped, the Force Spike is cast above the
+/// fetchland's ability, as first tried: nothing says it resolved first.
+#[test]
+fn a_counterspell_another_land_pays_for_is_cast_above_the_fetch() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        Turn 1: bob
+        bob plays [Mountain].
+        Turn 2: alice
+        alice plays [Polluted Delta].
+        Turn 2: bob
+        bob casts [Raging Goblin].
+        alice activates an ability of [Polluted Delta] ( Search your library for an Island or Swamp card, put it onto the battlefield, then shuffle.).
+        alice casts [Force Spike] targeting [Raging Goblin].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert!(
+        !r.trace.iter().any(|t| t.did.contains("resolved first")),
+        "{:?}",
+        r.trace
     );
 }

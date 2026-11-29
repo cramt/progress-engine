@@ -337,6 +337,7 @@ pub fn replay_searching(
         early: None,
         late: None,
         untapped: None,
+        settle: None,
         counted: BTreeMap::new(),
         named: HashMap::new(),
         trace: Vec::new(),
@@ -461,6 +462,7 @@ struct Knew {
     early: Option<usize>,
     late: Option<usize>,
     untapped: Option<usize>,
+    settle: Option<(usize, usize)>,
     counted: BTreeMap<(ObjectId, Counter), u32>,
 }
 
@@ -477,6 +479,10 @@ enum Retry {
     /// Follow the line again, its spell targeting this one of the
     /// permanents of the name it targets (`aim`).
     Aim(usize),
+    /// Follow the line again, casting its spell once this many of what is
+    /// on the stack above what it answers have resolved
+    /// (`above_answered`).
+    Settle(usize),
     /// Follow the line again, casting its spell in its caster's beginning
     /// phase rather than their main phase.
     Early,
@@ -526,6 +532,9 @@ struct Driver<'a> {
     /// The line whose ability is activated with the mana sources its
     /// return cost uncounts left untapped (`Retry::Untapped`).
     untapped: Option<usize>,
+    /// The line whose spell is cast once this many of what is above what
+    /// it answers have resolved (`Retry::Settle`).
+    settle: Option<(usize, usize)>,
     /// The counters the log has shown put on each permanent, by kind.
     counted: BTreeMap<(ObjectId, Counter), u32>,
     named: HashMap<String, Option<CardText>>,
@@ -606,6 +615,7 @@ impl Driver<'_> {
             early: self.early,
             late: self.late,
             untapped: self.untapped,
+            settle: self.settle,
             counted: self.counted.clone(),
         }
     }
@@ -630,6 +640,7 @@ impl Driver<'_> {
         self.early = knew.early;
         self.late = knew.late;
         self.untapped = knew.untapped;
+        self.settle = knew.settle;
         self.counted = knew.counted;
     }
 
@@ -831,6 +842,12 @@ impl Driver<'_> {
                                 }
                                 Retry::Late => {
                                     self.late = Some(entry);
+                                    self.game = Some(game);
+                                    i = resume;
+                                    continue;
+                                }
+                                Retry::Settle(k) => {
+                                    self.settle = Some((entry, k));
                                     self.game = Some(game);
                                     i = resume;
                                     continue;
@@ -1458,6 +1475,44 @@ impl Driver<'_> {
                         knew: self.knew(),
                         back: Back::Triggers,
                     });
+                }
+                // What it answers may be under what was put on the stack
+                // after it, which the log never says resolved: Polluted
+                // Delta's ability, activated in response to a spell and let
+                // resolve to find the Island that pays for the Force Spike
+                // cast at the spell (CR 117.4, 608.1). Cast above it all
+                // first, and if what follows can't then be followed, after
+                // each more of it has resolved, the top first.
+                let above = if on_stack || answers {
+                    self.above_answered(&cast.targets)
+                } else {
+                    0
+                };
+                if above > 0 {
+                    match self.settle {
+                        Some((at, k)) if at == i => {
+                            let len = self.game().stack().len();
+                            while self.game().stack().len() > len - k {
+                                self.pass()?;
+                            }
+                            self.did(
+                                i,
+                                format!("{k} of the stack above what it answers resolved first (CR 608.1)"),
+                            );
+                        }
+                        _ => {
+                            let game = self.game().clone();
+                            self.checkpoints.push(Checkpoint {
+                                game,
+                                entry: i,
+                                trace: self.trace.len(),
+                                resume: i,
+                                others: (1..=above).map(Retry::Settle).collect(),
+                                knew: self.knew(),
+                                back: Back::Triggers,
+                            });
+                        }
+                    }
                 }
                 self.aim_alike(i, &cast.targets)?;
                 // The first route that can be paid for; a line that names
@@ -2698,6 +2753,54 @@ impl Driver<'_> {
                 _ => false,
             })
         })
+    }
+
+    /// How many spells and abilities are on the stack above the topmost
+    /// one the line answers, by one of the log's `targets`: one it names
+    /// (a spell by its card, an ability by its source's name, a
+    /// "Triggered ability from" one by its source) or one targeting a
+    /// permanent it names. None when it answers none.
+    fn above_answered(&self, targets: &[log::Aim]) -> usize {
+        let game = self.game.as_ref().expect("set up");
+        let called = |card: CardId, n: &str| game.card(card).is_some_and(|t| t.is_called(n));
+        let answered = |o: &StackObject| {
+            let (card, aimed) = match o {
+                StackObject::Spell { card, targets, .. }
+                | StackObject::Ability {
+                    source: card,
+                    targets,
+                    ..
+                }
+                | StackObject::Trigger {
+                    source: card,
+                    targets,
+                    ..
+                } => (*card, targets),
+            };
+            targets.iter().any(|a| match &a.target {
+                log::Target::Object(Object::Card(c)) => {
+                    called(card, c.name())
+                        || aimed.iter().any(|t| match t {
+                            Target::Object(id) => {
+                                is_called(game, id, &Called::Name(c.name().to_string()))
+                            }
+                            _ => false,
+                        })
+                }
+                log::Target::Object(Object::Hidden(log::Hidden::FaceDown(n))) => {
+                    self.face_down.get(n) == Some(&card) && game.face_down_on_stack(card)
+                }
+                log::Target::Named(n) => match n.strip_prefix("Triggered ability from ") {
+                    Some(source) => {
+                        matches!(o, StackObject::Trigger { .. })
+                            && called(card, source.trim_end_matches('.'))
+                    }
+                    None => !matches!(o, StackObject::Spell { .. }) && called(card, n),
+                },
+                _ => false,
+            })
+        };
+        game.stack().iter().rev().position(answered).unwrap_or(0) // zero: answering nothing on the stack, nothing is above it
     }
 
     /// Whether the log's target is a spell on the stack.

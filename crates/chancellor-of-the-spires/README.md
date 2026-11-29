@@ -635,7 +635,10 @@ filter land or Signet after the sources whose mana it spends, and an
 earlier payment chosen again if a later spell can't be paid), the draw
 step's draw on the logs that print it, the cleanup discard, and an ability
 activated. A spell or ability on the stack resolves before the next line
-unless that line targets it. Chat, spectators and the client's notices are
+unless that line targets it, and what was put on the stack above the one
+it targets resolves first only if casting above it leaves a later line
+unfollowed, the top first (Polluted Delta's ability, activated in
+response to a spell, finding the Island for the Force Spike cast at it). Chat, spectators and the client's notices are
 the only lines passed over.
 
 A fetchland's search is the log's to say and it doesn't: it prints the
