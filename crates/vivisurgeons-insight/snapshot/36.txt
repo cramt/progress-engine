@@ -552,7 +552,7 @@ cost: {2}{G}{G}
 > +1: Search your library for a card named Nissa's Chosen, put it onto the battlefield, then shuffle.
 > +1: You gain 2 life for each Elf you control.
 > −7: Search your library for any number of Elf creature cards, put them onto the battlefield, then shuffle.
-= BROKE at "'s" after: N(1) : search your library for a card named nissa
+= Loyalty { change: N(1), effect: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [NamedCard("nissa's chosen")], or: None } }], then: [Search { who: You, zones: [Library(You)], what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }, Shuffle(You)] }] }
 = Loyalty { change: N(1), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Subtype("elf")]], kind: None, posts: [Controller(You)], or: None } }, then: [GainLife { who: You, n: N(2) }] }] }
 = Loyalty { change: N(-7), effect: [With { bind: [/* found */ Objects { quant: AnyNumber, filter: Filter { alts: [[Subtype("elf"), Type("creature")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: You, zones: [Library(You)], what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }, Shuffle(You)] }] }
 

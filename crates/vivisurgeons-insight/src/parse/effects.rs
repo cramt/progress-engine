@@ -2386,6 +2386,16 @@ pub(super) fn card_name(p: &mut P, stops: &[&str]) -> Option<String> {
                 words.push(w.clone());
                 p.bump();
             }
+            // "a card named Chandra, Flame's Catalyst", "named Nissa's
+            // Chosen": a possessive inside the name, which a word must
+            // follow (the lexer split "flame's" in two).
+            Some(Tok::Possessive)
+                if words.last().is_some_and(|w| w != ",")
+                    && matches!(p.t.get(p.i + 1), Some(Tok::Word(w)) if !stops.contains(&w.as_str())) =>
+            {
+                words.last_mut().expect("a word").push_str("'s");
+                p.bump();
+            }
             // "named Cadet, where X is …": a comma before a stop word ends
             // the name as the word would.
             Some(Tok::Comma)
@@ -2449,11 +2459,17 @@ pub(super) fn named_card(p: &mut P) -> Option<String> {
         };
         let mut run: Vec<String> = Vec::new();
         let mut j = start + 1;
-        while let Some(Tok::Word(w)) = p.t.get(j) {
-            if w == "and" && joint == "," {
-                break;
+        loop {
+            match p.t.get(j) {
+                Some(Tok::Word(w)) if !(w == "and" && joint == ",") => run.push(w.clone()),
+                // "Chandra, Flame's Catalyst": a possessive between words.
+                Some(Tok::Possessive)
+                    if !run.is_empty() && matches!(p.t.get(j + 1), Some(Tok::Word(_))) =>
+                {
+                    run.last_mut().expect("a word").push_str("'s")
+                }
+                _ => break,
             }
-            run.push(w.clone());
             j += 1;
         }
         let ends = matches!(p.t.get(j), Some(Tok::Comma))

@@ -918,7 +918,7 @@ face: Saw in Half
 type: Instant
 cost: {2}{B}
 > Destroy target creature. If that creature dies this way, its controller creates two tokens that are copies of that creature, except their power is half that creature's power and their toughness is half that creature's toughness. Round up each time.
-= BROKE at "'s" after: destroy target creature . if that creature dies this way , its controller creates two tokens that are copies of that creature , except their power is half that creature
+= BROKE at "." after: destroy target creature . if that creature dies this way , its controller creates two tokens that are copies of that creature , except their power is half that creature 's power and their toughness is half that creature 's toughness
 
 ## Scalestorm Summoner
 face: Scalestorm Summoner

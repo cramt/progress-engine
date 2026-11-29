@@ -24,7 +24,7 @@ cost: {1}{W}
 > −10: You get an emblem with "Creatures you control get +2/+2."
 = Triggered { trigger: When(GainsLife(You)), effect: [PutCounters { n: N(1), kind: "loyalty", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Loyalty { change: N(0), effect: [GainLife { who: You, n: N(1) }] }
-= BROKE at "'s" after: N(-4) : create a <pt> white cat soldier creature token named ajani
+= Loyalty { change: N(-4), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [White], types: ["cat", "soldier", "creature"], keywords: [], abilities: [Triggered { trigger: When(GainsLife(You)), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }], named: None, attacking: None }, name: "ajani's pridemate" }] }
 = Loyalty { change: N(-10), effect: [Emblem([Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), has: [], per: None }])])] }
 
 ## Arena Trickster

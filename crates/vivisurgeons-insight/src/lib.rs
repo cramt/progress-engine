@@ -899,6 +899,32 @@ mod tests {
     }
 
     #[test]
+    fn a_card_name_can_hold_a_possessive() {
+        let a = read(
+            "Some Firemaw",
+            "Creature — Dragon",
+            "When this creature enters, you may search your library and/or graveyard for a card named Chandra, Flame's Catalyst, reveal it, and put it into your hand. If you search your library this way, shuffle.",
+        );
+        let shown = format!("{a:?}");
+        assert!(
+            shown.contains(r#"NamedCard("chandra, flame's catalyst")"#),
+            "{shown}"
+        );
+        // Near miss: a possessive no word of the name follows is not read
+        // into the name.
+        let l = read_face_unresolved(
+            &Face {
+                name: "Some Bolt",
+                type_line: "Instant",
+                text: "Destroy target creature named Krosan's.",
+            },
+            "Some Bolt",
+        );
+        let parsed = l[0].parsed.as_ref().ok();
+        assert!(!format!("{parsed:?}").contains("krosan's"), "{parsed:?}");
+    }
+
+    #[test]
     fn a_spree_mode_reads_its_added_cost() {
         let a = read(
             "Some Favor",
