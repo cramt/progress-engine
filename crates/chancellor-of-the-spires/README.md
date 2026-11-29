@@ -1113,11 +1113,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-11-29 210 of the 500 replay to
-the end and 65.58% of their lines are followed** (20,762 of 31,659), 3
+Worked card by card from there, **on 2026-11-29 211 of the 500 replay to
+the end and 65.65% of their lines are followed** (20,784 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 11 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 202 games have no card the engine refuses before any game (from 21). The
+and 203 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1546,6 +1546,14 @@ target permanent as it is now or last existed, its controller then the
 damage's, and nothing dealt if that target is illegal; one dealt to each,
 or by an object a filter narrows, refused by name (CR 120.2b, 608.2h,
 608.2b, 400.7: Goblin Tinkerer, whose 3 games go to the end).
+And heroic's "Whenever you cast a spell that targets this creature": a
+cast trigger that reads the targets the spell was cast with, once however
+many of its slots name the permanent, and "prevent all damage that would
+be dealt to it this turn", a shield on all damage to one object, combat
+or not; a copy "except it has this ability" made by a triggered ability
+keeps that ability's line, and a copy the engine can't make is refused,
+never left uncopied (CR 601.2c, 601.2i, 603.2c, 615.1, 615.6, 514.2,
+707.9a: Favored Hoplite, whose 3 games go on, one to the end).
 And
 the replay's inferences: a card played or cast while its player may
 play cards from exile taken from there before the hand, the hand the

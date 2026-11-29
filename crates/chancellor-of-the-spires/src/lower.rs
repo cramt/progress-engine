@@ -1822,6 +1822,10 @@ pub enum Effect {
         to: bool,
         by: bool,
     },
+    /// Heroic's "prevent all damage that would be dealt to it this turn"
+    /// (CR 615.1): a shield around one object until the turn ends, on all
+    /// the damage dealt to it, combat or not.
+    PreventDamageTo(Obj),
     /// "Untap up to three lands": its controller chooses as it resolves
     /// up to `n` of the tapped permanents `on` matches, and untaps them
     /// (CR 608.2d, 701.26b).
@@ -2433,7 +2437,16 @@ pub enum TriggerEvent {
     /// prowess's "Whenever you cast a noncreature spell": a player `by`
     /// names, relative to its controller, casts a spell the filter
     /// matches, by its card's characteristics (CR 601.2i, 702.108a).
-    Casts { by: CastBy, spells: CardFilter },
+    /// Heroic's "a spell that targets this creature": with `targeting`,
+    /// only a spell one of whose targets, chosen as it was cast (CR
+    /// 601.2c), is a permanent that filter matches, read from the
+    /// trigger's source, once however many of its slots name one (CR
+    /// 603.2c).
+    Casts {
+        by: CastBy,
+        spells: CardFilter,
+        targeting: Option<Filter>,
+    },
     /// "Whenever a source you control deals damage to an opponent": a
     /// spell or permanent its controller controls deals damage to a
     /// player, an opponent if `opponent`, once for each player dealt
@@ -3103,15 +3116,38 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             who: i::Player::You,
             what,
         } if itself(what) => TriggerEvent::CastsItself,
-        i::Event::Casts { who, what } if what.quant != Quant::SelfRef => TriggerEvent::Casts {
-            by: match who {
-                i::Player::You => CastBy::You,
-                i::Player::APlayer | i::Player::Each => CastBy::Anyone,
-                i::Player::AnOpponent | i::Player::EachOpponent => CastBy::Opponents,
-                _ => return Err(format!("Trigger::When(Event::{})", short(e))),
-            },
-            spells: spell_filter(what)?,
-        },
+        i::Event::Casts { who, what } if what.quant != Quant::SelfRef => {
+            // "A spell that targets this creature": what it targets is
+            // the stack's, not the card's, so it is kept apart from the
+            // filter on its characteristics.
+            let (targets, rest): (Vec<&Post>, Vec<&Post>) = what
+                .filter
+                .posts
+                .iter()
+                .partition(|p| matches!(p, Post::Targets(_)));
+            let targeting = match targets.as_slice() {
+                [] => None,
+                [Post::Targets(o)] => Some(entering(o)?),
+                _ => return Err("a spell that targets two kinds of object".into()),
+            };
+            let what = Objects {
+                quant: what.quant.clone(),
+                filter: i::Filter {
+                    posts: rest.into_iter().cloned().collect(),
+                    ..what.filter.clone()
+                },
+            };
+            TriggerEvent::Casts {
+                by: match who {
+                    i::Player::You => CastBy::You,
+                    i::Player::APlayer | i::Player::Each => CastBy::Anyone,
+                    i::Player::AnOpponent | i::Player::EachOpponent => CastBy::Opponents,
+                    _ => return Err(format!("Trigger::When(Event::{})", short(e))),
+                },
+                spells: spell_filter(&what)?,
+                targeting,
+            }
+        }
         _ => return Err(format!("Trigger::When(Event::{})", short(e))),
     })
 }
@@ -3409,6 +3445,7 @@ pub fn keyword_trigger(k: &i::Keyword) -> Option<Triggered> {
                 spells: CardFilter(vec![Filter(vec![Pred::IsNot(Prop::Type(
                     CardType::Creature,
                 ))])]),
+                targeting: None,
             },
             program: Program {
                 targets: Vec::new(),
@@ -4003,6 +4040,25 @@ impl<'a> Scope<'a> {
                     to: to.is_some(),
                     by: by.is_some(),
                 }
+            }
+            // "Prevent all damage that would be dealt to it this turn":
+            // one object, from every source. Players, a number of damage,
+            // damage by an object and other durations are refused.
+            i::Effect::Prevent {
+                combat_only: false,
+                n: None,
+                to: Some(to),
+                by: None,
+                dur: i::Duration::ThisTurn,
+                then,
+            } if then.is_empty() => {
+                let [i::Recipient::Objects(o)] = to.as_slice() else {
+                    return Err("damage prevented to other than one object".into());
+                };
+                let On::One(of) = self.on(o)? else {
+                    return Err("damage prevented to each of a kind".into());
+                };
+                Effect::PreventDamageTo(of)
             }
             i::Effect::Untap(what) => match what.quant {
                 Quant::UpTo(i::Amount::N(n)) => {

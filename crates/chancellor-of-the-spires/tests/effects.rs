@@ -11685,3 +11685,186 @@ fn damage_another_object_deals_to_each_is_refused() {
         "{r:?}"
     );
 }
+
+/// CR 601.2c, 601.2i, 615.1, 615.6: Favored Hoplite's "Heroic — Whenever
+/// you cast a spell that targets this creature, put a +1/+1 counter on
+/// this creature and prevent all damage that would be dealt to it this
+/// turn." My own Lightning Bolt at it triggers heroic, which resolves
+/// first, so the Bolt's 3 damage is prevented.
+#[test]
+fn favored_hoplite_s_heroic_prevents_the_damage_of_the_spell_that_targeted_it() {
+    let mut game = deal(
+        &[
+            ("Plains", 20),
+            ("Mountain", 20),
+            ("Favored Hoplite", 10),
+            ("Lightning Bolt", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 1),
+            ("Mountain", 1),
+            ("Favored Hoplite", 1),
+            ("Lightning Bolt", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Favored Hoplite", None);
+    resolve(&mut game);
+    let hoplite = creature(&game, "Favored Hoplite").unwrap();
+    let card = game.permanents()[&hoplite].card;
+    assert_eq!(game.refusal(card), None);
+    assert!(game.dormant(card).is_empty(), "{:?}", game.dormant(card));
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(hoplite)]),
+    );
+    assert_eq!(game.stack().len(), 2, "heroic above the Bolt");
+    assert!(matches!(
+        game.stack().back(),
+        Some(StackObject::Trigger { .. })
+    ));
+    resolve(&mut game);
+    assert_eq!(game.counters_on(hoplite, &Counter::PlusOne), 1);
+    resolve(&mut game);
+    assert!(game.stack().is_empty());
+    assert_eq!(game.permanents()[&hoplite].damage, 0);
+}
+
+/// Heroic reads only my spells that target this creature: my Lightning
+/// Bolt at the opponent's Raging Goblin, and the opponent's at Favored
+/// Hoplite, trigger nothing, and the second kills it.
+#[test]
+fn favored_hoplite_s_heroic_ignores_other_targets_and_other_casters() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 20),
+            ("Mountain", 20),
+            ("Favored Hoplite", 10),
+            ("Lightning Bolt", 10),
+        ],
+        &[
+            ("Mountain", 40),
+            ("Raging Goblin", 10),
+            ("Lightning Bolt", 10),
+        ],
+        &[
+            ("Plains", 1),
+            ("Mountain", 1),
+            ("Favored Hoplite", 1),
+            ("Lightning Bolt", 1),
+        ],
+        &[("Mountain", 2), ("Raging Goblin", 1), ("Lightning Bolt", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Favored Hoplite", None);
+    resolve(&mut game);
+    let hoplite = creature(&game, "Favored Hoplite").unwrap();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(&mut game, THEM, "Raging Goblin", None);
+    resolve(&mut game);
+    let goblin = creature(&game, "Raging Goblin").unwrap();
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Mountain");
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(goblin)]),
+    );
+    assert_eq!(
+        game.stack().len(),
+        1,
+        "no heroic for a spell at another creature"
+    );
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&goblin));
+    assert_eq!(game.counters_on(hoplite, &Counter::PlusOne), 0);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Object(hoplite)]),
+    );
+    assert_eq!(game.stack().len(), 1, "no heroic for the opponent's spell");
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&hoplite));
+}
+
+/// CR 707.9a: Artisan of Forms' "Heroic — Whenever you cast a spell that
+/// targets this creature, you may have this creature become a copy of
+/// target creature, except it has this ability." Copying Grizzly Bears, it
+/// keeps heroic, which a second Giant Growth at it triggers again.
+#[test]
+fn artisan_of_forms_keeps_heroic_as_a_copy() {
+    let mut game = deal_both(
+        &[
+            ("Island", 20),
+            ("Forest", 20),
+            ("Artisan of Forms", 10),
+            ("Giant Growth", 10),
+        ],
+        &[("Forest", 40), ("Grizzly Bears", 20)],
+        &[
+            ("Island", 2),
+            ("Forest", 2),
+            ("Artisan of Forms", 1),
+            ("Giant Growth", 2),
+        ],
+        &[("Forest", 2), ("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Island");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Artisan of Forms", None);
+    resolve(&mut game);
+    let artisan = creature(&game, "Artisan of Forms").unwrap();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(
+        &mut game,
+        "Giant Growth",
+        Some(vec![Target::Object(artisan)]),
+    );
+    let Decision::Targets { slots, .. } = game.decision() else {
+        panic!("heroic's target: {:?}", game.decision())
+    };
+    assert!(slots[0].contains(&Target::Object(bears)));
+    step(&mut game, Answer::Targets(vec![Target::Object(bears)]));
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::May { .. }), "{d:?}");
+    step(&mut game, Answer::May(true));
+    resolve(&mut game);
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    let card = game.permanents()[&artisan].card;
+    assert_eq!(
+        game.characteristics()[&artisan].pt,
+        Some(pt(5, 5)),
+        "Grizzly Bears' 2/2, grown"
+    );
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(
+        &mut game,
+        "Giant Growth",
+        Some(vec![Target::Object(artisan)]),
+    );
+    assert!(
+        matches!(game.decision(), Decision::Targets { .. }),
+        "heroic again, as a copy: {:?} {:?}",
+        game.decision(),
+        game.refusal(card)
+    );
+}

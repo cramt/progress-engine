@@ -1074,12 +1074,15 @@ enum Event {
 }
 
 /// "Prevent all combat damage that would be dealt to and dealt by this
-/// creature this turn" (CR 615.1): the object, and which way.
+/// creature this turn" (CR 615.1): the object, and which way; heroic's
+/// "prevent all damage that would be dealt to it this turn", all damage
+/// dealt to it, combat or not, when not `combat_only`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Shield {
     of: ObjectId,
     to: bool,
     by: bool,
+    combat_only: bool,
 }
 
 /// The combat phase's state (CR 506): who attacks whom, who blocks what.
@@ -2192,7 +2195,8 @@ pub struct Game {
     /// and prevent nothing (CR 615.12), until cleanup (CR 514.2).
     unpreventable: bool,
     /// Prevention shields until the turn ends (CR 615.1a, 514.2): the
-    /// combat damage dealt to an object, or by it.
+    /// combat damage dealt to an object, or by it, or all damage dealt to
+    /// it.
     shields: Vec<Shield>,
     /// Cards an instruction put on the bottom of a library this turn.
     bottomed: u32,
@@ -7964,7 +7968,24 @@ impl Game {
                 }
                 Effect::PreventCombatDamage { of, to, by } => {
                     if let Some(of) = self.object(&at, of) {
-                        self.shields.push(Shield { of, to, by });
+                        self.shields.push(Shield {
+                            of,
+                            to,
+                            by,
+                            combat_only: true,
+                        });
+                    }
+                }
+                // CR 615.3, 514.2: a shield until the turn ends, on the object
+                // as it is now (CR 400.7).
+                Effect::PreventDamageTo(of) => {
+                    if let Some(of) = self.object(&at, of) {
+                        self.shields.push(Shield {
+                            of,
+                            to: true,
+                            by: false,
+                            combat_only: false,
+                        });
                     }
                 }
                 Effect::Scry(n) => {
@@ -8558,7 +8579,8 @@ impl Game {
                     let copied = self.object(&at, of).and_then(|o| self.copiable(o));
                     if let (Some(id), Some(copied)) = (me, copied) {
                         let this = match at.what {
-                            Instructions::Activated(c, printed, n, _) => self
+                            Instructions::Activated(c, printed, n, _)
+                            | Instructions::Triggered(c, TriggerOf::Printed(printed, n)) => self
                                 .printed(c, printed)
                                 .runs
                                 .as_ref()
@@ -9138,7 +9160,14 @@ impl Game {
             // CR 615.12: none, while damage can't be prevented.
             let prevented = !self.unpreventable
                 && match (to, source) {
-                    (Target::Object(o), Some(s)) => now.get(o).is_some_and(|c| c.protected_from(s)),
+                    (Target::Object(o), s) => {
+                        s.is_some_and(|s| now.get(o).is_some_and(|c| c.protected_from(s)))
+                            // CR 615.1, 615.6.
+                            || self
+                                .shields
+                                .iter()
+                                .any(|sh| sh.to && !sh.combat_only && sh.of == *o)
+                    }
                     // CR 615.1a.
                     (Target::Player(q), _) => self.you_have(*q, ForYou::PreventAllDamage),
                     _ => false,
@@ -9818,17 +9847,52 @@ impl Game {
                             };
                             drew.then_some((None, None)).into_iter().collect()
                         }
-                        (TriggerEvent::Casts { by, spells }, Event::Cast { card, controller }) => {
+                        (
+                            TriggerEvent::Casts {
+                                by,
+                                spells,
+                                targeting,
+                            },
+                            Event::Cast { card, controller },
+                        ) => {
                             let printed = self.spell_chars(*card);
                             let caster = match by {
                                 lower::CastBy::Anyone => true,
                                 lower::CastBy::You => *controller == chars.controller,
                                 lower::CastBy::Opponents => *controller != chars.controller,
                             };
-                            (caster && printed.is_some_and(|c| spells.matches(&c)))
-                                .then_some((None, None))
-                                .into_iter()
-                                .collect()
+                            // CR 601.2c: its targets were chosen before it
+                            // became cast (CR 601.2i), so the spell is on
+                            // the stack with them.
+                            let targets = |f: &crate::model::Filter| match self.stack.iter().find(
+                                |s| matches!(s, StackObject::Spell { card: c, .. } if c == card),
+                            ) {
+                                Some(StackObject::Spell { targets, .. }) => {
+                                    targets.iter().any(|t| {
+                                        matches!(t, Target::Object(o)
+                                        if all.contains_key(o) && f.matches(&seen(*o)))
+                                    })
+                                }
+                                _ => {
+                                    self.unknowable.borrow_mut().get_or_insert_with(|| {
+                                        Rejected::Refused {
+                                            card: self.face_name(*card).unwrap_or("a spell").to_string(),
+                                            refusal: Unrunnable::new(
+                                                "a spell cast that isn't on the stack",
+                                                "a spell was cast that the stack doesn't hold, and a \
+                                                 triggered ability asks what it targets",
+                                            ),
+                                        }
+                                    });
+                                    false
+                                }
+                            };
+                            (caster
+                                && printed.is_some_and(|c| spells.matches(&c))
+                                && targeting.as_ref().is_none_or(targets))
+                            .then_some((None, None))
+                            .into_iter()
+                            .collect()
                         }
                         (TriggerEvent::Blocks(f), Event::Blocked { blockers, .. }) => blockers
                             .iter()
@@ -10940,9 +11004,15 @@ impl Game {
                         "the game can't add abilities to a copy of a face of two texts yet",
                     ))
                 }
-                // Only a face of one text is ever on the battlefield, and
-                // only an ability has a "this ability".
-                (lower::Except::HasThisAbility, ..) => {}
+                // CR 707.9a: "this ability" is the printed line of the
+                // ability making the copy; one whose line isn't known, or
+                // a face of two texts, can't keep it.
+                (lower::Except::HasThisAbility, ..) => {
+                    return Err(Unrunnable::new(
+                        "a copy that has this ability",
+                        "the game can't give a copy the ability that made it, whose text it doesn't know",
+                    ))
+                }
             }
         }
         let values = if text == copied.text {
@@ -10970,7 +11040,12 @@ impl Game {
         this: Option<&str>,
     ) {
         let card = self.permanents[&id].card;
-        if self.make_copy(card, copied, except, this).is_err() {
+        // A copy the engine can't make is refused, never left uncopied.
+        if let Err(refusal) = self.make_copy(card, copied, except, this) {
+            self.halted = Some(Rejected::Refused {
+                card: copied.text.name.clone(),
+                refusal,
+            });
             return;
         }
         let Ok(runs) = &self.known(card).expect("a copy is known").runs else {
