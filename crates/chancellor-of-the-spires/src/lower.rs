@@ -903,13 +903,34 @@ fn defines_pt(parts: &[i::Static]) -> Option<Result<Op, String>> {
 
 /// What a characteristic-defining ability counts.
 fn defined(a: &i::Amount) -> Result<DefinedCount, String> {
-    let in_all_graveyards = |o: &Objects| {
+    let in_graveyard = |o: &Objects, whose: i::Player| {
         o.filter.kind == Some(i::Noun::Card)
             && o.filter.or.is_none()
             && matches!(
                 o.filter.posts.as_slice(),
-                [Post::In(i::Zone::Graveyard(i::Player::Each))]
+                [Post::In(i::Zone::Graveyard(p))] if *p == whose
             )
+    };
+    let in_all_graveyards = |o: &Objects| in_graveyard(o, i::Player::Each);
+    // The cards' own characteristics, which a filter relative to a source
+    // ("another", "you control") doesn't read.
+    let card_preds = |o: &Objects| -> Result<Filter, String> {
+        let filter = objects(&Objects {
+            quant: Quant::All,
+            filter: i::Filter {
+                kind: None,
+                posts: Vec::new(),
+                ..o.filter.clone()
+            },
+        })?;
+        if filter
+            .0
+            .iter()
+            .any(|p| !matches!(p, Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_)))
+        {
+            return Err("counting cards in graveyards relative to a source".into());
+        }
+        Ok(filter)
     };
     match a {
         i::Amount::NumberOfCardTypes(o) if in_all_graveyards(o) && o.filter.alts.is_empty() => {
@@ -920,22 +941,13 @@ fn defined(a: &i::Amount) -> Result<DefinedCount, String> {
             Ok(DefinedCount::GraveyardCards(Filter::default()))
         }
         i::Amount::CountOf(o) if in_all_graveyards(o) => {
-            let filter = objects(&Objects {
-                quant: Quant::All,
-                filter: i::Filter {
-                    kind: None,
-                    posts: Vec::new(),
-                    ..o.filter.clone()
-                },
-            })?;
-            if filter
-                .0
-                .iter()
-                .any(|p| !matches!(p, Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_)))
-            {
-                return Err("counting cards in graveyards relative to a source".into());
-            }
-            Ok(DefinedCount::GraveyardCards(filter))
+            Ok(DefinedCount::GraveyardCards(card_preds(o)?))
+        }
+        // "Each creature card in your graveyard".
+        i::Amount::CountOf(o)
+            if in_graveyard(o, i::Player::You) && matches!(o.quant, Quant::Plural | Quant::All) =>
+        {
+            Ok(DefinedCount::YourGraveyardCards(card_preds(o)?))
         }
         i::Amount::CountOf(o) => Ok(DefinedCount::Permanents(counted(o)?)),
         other => Err(format!("a power or toughness of {}", short(other))),
@@ -1177,6 +1189,26 @@ fn static_part(part: &i::Static) -> Result<(&Objects, Vec<Op>), String> {
                 }
             }
             (what, ops)
+        }
+        // "This creature gets +1/+1 for each creature card in your
+        // graveyard": the bonus once for each thing counted, as the
+        // layers reach 7c (CR 613.4c). Abilities it also has are refused.
+        i::Static::Modify {
+            what,
+            pt: Some(p),
+            has,
+            per: Some(per @ i::Amount::CountOf(_)),
+        } if has.is_empty() => {
+            let each = fixed(p).filter(|_| p.signed).ok_or_else(unlowered)?;
+            let count = defined(per)?;
+            // Counted inside layer 7c, a count of permanents by their power
+            // would read it half applied.
+            if let DefinedCount::Permanents(f) = &count {
+                if f.0.iter().any(|p| matches!(p, Pred::Power(..))) {
+                    return Err("a bonus for each permanent with a power".into());
+                }
+            }
+            (what, vec![Op::ModifyPtPer { each, count }])
         }
         i::Static::BasePt { what, pt: p } => {
             let p = fixed(p).filter(|_| !p.signed).ok_or_else(unlowered)?;

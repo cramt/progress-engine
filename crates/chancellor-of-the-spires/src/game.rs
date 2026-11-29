@@ -3146,33 +3146,32 @@ impl Game {
         }
         // Only while something counts them: they are read every time the
         // layers are, and the layers are memoized on the whole state.
-        let counts_graveyards = state.statics.values().flat_map(|s| &s.ops).any(|op| {
-            matches!(op, crate::model::Op::DefinePt { power, toughness }
-                if [power, toughness].into_iter().flatten().any(|d| d.count.reads_graveyards()))
-        });
+        let counts_graveyards = state
+            .statics
+            .values()
+            .flat_map(|s| &s.ops)
+            .any(|op| op.reads_graveyards());
+        // A hidden card is left out here, and `uncounted_graveyard`
+        // refuses the game while one is there.
         if counts_graveyards {
             state.graveyard_cards = self
                 .players
                 .iter()
-                .flat_map(|p| &p.graveyard)
-                .filter_map(|c| self.known(*c)?.printed.clone())
+                .enumerate()
+                .flat_map(|(q, p)| p.graveyard.iter().map(move |c| (PlayerId(q as u8), *c)))
+                .filter_map(|(q, c)| Some((q, self.known(c)?.printed.clone()?)))
                 .collect();
         }
         state
     }
 
-    /// A characteristic-defining ability on the battlefield that counts
-    /// cards in graveyards (Tarmogoyf) while one of them is a card the
+    /// A static on the battlefield that counts cards in graveyards
+    /// (Tarmogoyf, Wight of the Reliquary) while one of them is a card the
     /// engine can't see: its power and toughness can't be known, and every
     /// answer would act on them (state-based actions, combat), so the game
     /// refuses to go on rather than count it low.
     fn uncounted_graveyard(&self) -> Option<Rejected> {
-        let reads = |s: &model::StaticAbility| {
-            s.ops.iter().any(|op| {
-                matches!(op, crate::model::Op::DefinePt { power, toughness }
-                    if [power, toughness].into_iter().flatten().any(|d| d.count.reads_graveyards()))
-            })
-        };
+        let reads = |s: &model::StaticAbility| s.ops.iter().any(|op| op.reads_graveyards());
         if !self.battlefield.statics.values().any(reads) {
             return None;
         }

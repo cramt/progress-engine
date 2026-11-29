@@ -417,6 +417,21 @@ impl Run<'_> {
                 })
                 .collect();
             let mut defined = defined.into_iter();
+            // Layer 7c's, counted as the layer is reached (CR 613.4c).
+            let per: Vec<i32> = ops
+                .iter()
+                .filter_map(|op| match op {
+                    Op::ModifyPtPer { count, .. } => Some(self.define(
+                        &Defined {
+                            count: count.clone(),
+                            plus: 0,
+                        },
+                        source.unwrap_or(o),
+                    )),
+                    _ => None,
+                })
+                .collect();
+            let mut per = per.into_iter();
             if let Some(c) = self.now.get_mut(&o) {
                 for op in &ops {
                     match op {
@@ -426,6 +441,10 @@ impl Run<'_> {
                             p.power = power.unwrap_or(p.power);
                             p.toughness = toughness.unwrap_or(p.toughness);
                             c.pt = Some(p);
+                        }
+                        Op::ModifyPtPer { each, .. } => {
+                            let n = per.next().expect("counted above");
+                            Op::ModifyPt(pt(each.power * n, each.toughness * n)).apply(c, printed);
                         }
                         _ => op.apply(c, printed),
                     }
@@ -463,13 +482,32 @@ impl Run<'_> {
                 .state
                 .graveyard_cards
                 .iter()
-                .filter(|c| f.matches_card(c))
+                .filter(|(_, c)| f.matches_card(c))
                 .count(),
+            DefinedCount::YourGraveyardCards(f) => {
+                // A source in a graveyard has its owner for "you" (CR
+                // 109.5).
+                let you = match (
+                    self.now.get(&source),
+                    self.state.graveyard_sources.get(&source),
+                ) {
+                    (Some(c), _) => c.controller,
+                    (None, Some(g)) => g.printed.controller,
+                    (None, None) => {
+                        unreachable!("a static's source is a permanent or a graveyard card")
+                    }
+                };
+                self.state
+                    .graveyard_cards
+                    .iter()
+                    .filter(|(owner, c)| *owner == you && f.matches_card(c))
+                    .count()
+            }
             DefinedCount::GraveyardCardTypes => self
                 .state
                 .graveyard_cards
                 .iter()
-                .flat_map(|c| c.types.iter().copied())
+                .flat_map(|(_, c)| c.types.iter().copied())
                 .collect::<BTreeSet<CardType>>()
                 .len(),
         };

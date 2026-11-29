@@ -433,6 +433,13 @@ pub enum Op {
     SetBasePt(PtValue),
     /// Layer 7c.
     ModifyPt(Pt),
+    /// Layer 7c: "gets +1/+1 for each creature card in your graveyard",
+    /// `each` once for every thing the count finds, counted as the layers
+    /// reach it (CR 613.4c).
+    ModifyPtPer {
+        each: Pt,
+        count: DefinedCount,
+    },
     /// Layer 7d.
     SwitchPt,
 }
@@ -453,6 +460,9 @@ pub enum DefinedCount {
     /// "The number of land cards in all graveyards": by the cards' own
     /// characteristics (`State::graveyard_cards`).
     GraveyardCards(Filter),
+    /// "Each creature card in your graveyard": those of the graveyard of
+    /// the ability's controller.
+    YourGraveyardCards(Filter),
     /// "The number of card types among cards in all graveyards" (CR
     /// 205.2a).
     GraveyardCardTypes,
@@ -471,6 +481,20 @@ pub enum PtValue {
 }
 
 impl Op {
+    /// Whether the layers count cards in graveyards for it, which a card
+    /// the engine can't see there would leave unknown.
+    pub fn reads_graveyards(&self) -> bool {
+        match self {
+            Op::DefinePt { power, toughness } => [power, toughness]
+                .into_iter()
+                .flatten()
+                .any(|d| d.count.reads_graveyards()),
+            Op::ModifyPtPer { count, .. } => count.reads_graveyards(),
+            // zero: no other op counts anything.
+            _ => false,
+        }
+    }
+
     pub fn layer(&self) -> Layer {
         match self {
             Op::SetController(_) => Layer::Control,
@@ -479,7 +503,7 @@ impl Op {
             Op::Grant(_) | Op::Lose(_) | Op::LoseAll => Layer::Ability,
             Op::DefinePt { .. } => Layer::DefinePt,
             Op::SetBasePt(_) => Layer::SetPt,
-            Op::ModifyPt(_) => Layer::ModifyPt,
+            Op::ModifyPt(_) | Op::ModifyPtPer { .. } => Layer::ModifyPt,
             Op::SwitchPt => Layer::SwitchPt,
         }
     }
@@ -503,7 +527,9 @@ impl Op {
                 c.abilities.remove(a);
             }
             Op::LoseAll => c.abilities.clear(),
-            Op::DefinePt { .. } => unreachable!("the layers count it (`Run::define`)"),
+            Op::DefinePt { .. } | Op::ModifyPtPer { .. } => {
+                unreachable!("the layers count it (`Run::define`)")
+            }
             Op::SetBasePt(v) => {
                 c.pt = Some(match v {
                     PtValue::Fixed(p) => *p,
@@ -689,10 +715,10 @@ pub struct State {
     /// How many cards in exile each permanent's abilities exiled, for a
     /// condition that counts them (CR 607.2a); the game sets it too.
     pub exiled_with: OrdMap<ObjectId, u32>,
-    /// The cards in every graveyard, by their own characteristics, for a
-    /// characteristic-defining ability that counts them; the game sets it
+    /// The cards in every graveyard, by their owner and their own
+    /// characteristics, for a static that counts them; the game sets it
     /// only while a static on the battlefield reads it.
-    pub graveyard_cards: Vector<Chars>,
+    pub graveyard_cards: Vector<(PlayerId, Chars)>,
     /// The cards in graveyards whose statics function there, each an
     /// object id no permanent has; the game sets them as it reads the
     /// layers.

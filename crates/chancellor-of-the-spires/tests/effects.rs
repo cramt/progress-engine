@@ -120,6 +120,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             None,
         ),
+        // A bonus for each permanent with a power, which layer 7c would
+        // count half applied.
+        "Power Count Test" => (
+            "Creature — Bear",
+            "{G}",
+            "This creature gets +1/+1 for each creature you control with power 4 or greater.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
         "Clue Test" => (
             "Sorcery",
             "{R}",
@@ -11866,5 +11875,190 @@ fn artisan_of_forms_keeps_heroic_as_a_copy() {
         "heroic again, as a copy: {:?} {:?}",
         game.decision(),
         game.refusal(card)
+    );
+}
+
+/// CR 613.4c: Wight of the Reliquary's "This creature gets +1/+1 for each
+/// creature card in your graveyard", counted as layer 7c is reached. The
+/// Lightning Bolt in my graveyard isn't a creature card and the Grizzly
+/// Bears it killed are in the opponent's graveyard, so neither counts;
+/// my own Bears, bolted, do.
+#[test]
+fn wight_of_the_reliquary_counts_only_creature_cards_in_its_controller_s_graveyard() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 10),
+            ("Forest", 10),
+            ("Mountain", 10),
+            ("Wight of the Reliquary", 10),
+            ("Grizzly Bears", 10),
+            ("Lightning Bolt", 10),
+        ],
+        &[("Forest", 40), ("Grizzly Bears", 20)],
+        &[
+            ("Swamp", 1),
+            ("Forest", 1),
+            ("Mountain", 1),
+            ("Wight of the Reliquary", 1),
+            ("Grizzly Bears", 1),
+            ("Lightning Bolt", 2),
+        ],
+        &[("Forest", 2), ("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Swamp");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Wight of the Reliquary", None);
+    resolve(&mut game);
+    let wight = creature(&game, "Wight of the Reliquary").unwrap();
+    let card = game.permanents()[&wight].card;
+    assert_eq!(game.refusal(card), None);
+    assert_eq!(game.characteristics()[&wight].pt, Some(pt(2, 2)));
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    let theirs = creature(&game, "Grizzly Bears").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(theirs)]),
+    );
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&theirs));
+    assert_eq!(
+        game.characteristics()[&wight].pt,
+        Some(pt(2, 2)),
+        "a Bolt in my graveyard and a creature card in theirs"
+    );
+    my_next_main(&mut game);
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let mine = game
+        .permanents()
+        .iter()
+        .find(|(id, p)| {
+            **id != wight && game.card(p.card).is_some_and(|t| t.name == "Grizzly Bears")
+        })
+        .map(|(id, _)| *id)
+        .unwrap();
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(mine)]),
+    );
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&mine));
+    assert_eq!(game.characteristics()[&wight].pt, Some(pt(3, 3)));
+}
+
+/// CR 613.4c, 109.5: Blanchwood Armor's "Enchanted creature gets +1/+1 for
+/// each Forest you control" counts the Forests of the Aura's controller,
+/// not the opponent's, and again as a Forest enters.
+#[test]
+fn blanchwood_armor_counts_its_controller_s_forests() {
+    let mut game = deal_both(
+        &[
+            ("Forest", 40),
+            ("Grizzly Bears", 10),
+            ("Blanchwood Armor", 10),
+        ],
+        &[("Forest", 60)],
+        &[("Forest", 4), ("Grizzly Bears", 1), ("Blanchwood Armor", 1)],
+        &[("Forest", 3)],
+    );
+    for _ in 0..2 {
+        play(&mut game, "Forest");
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Forest");
+        my_next_main(&mut game);
+    }
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(
+        &mut game,
+        "Blanchwood Armor",
+        Some(vec![Target::Object(bears)]),
+    );
+    resolve(&mut game);
+    assert_eq!(
+        game.characteristics()[&bears].pt,
+        Some(pt(5, 5)),
+        "three Forests"
+    );
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    assert_eq!(
+        game.characteristics()[&bears].pt,
+        Some(pt(6, 6)),
+        "four Forests"
+    );
+}
+
+/// CR 604.3, 613.4a: Boneyard Wurm's "power and toughness are each equal
+/// to the number of creature cards in your graveyard": one, my bolted
+/// Grizzly Bears.
+#[test]
+fn boneyard_wurm_counts_creature_cards_in_your_graveyard() {
+    let mut game = deal(
+        &[
+            ("Forest", 20),
+            ("Mountain", 20),
+            ("Grizzly Bears", 10),
+            ("Boneyard Wurm", 5),
+            ("Lightning Bolt", 5),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Forest", 2),
+            ("Mountain", 1),
+            ("Grizzly Bears", 1),
+            ("Boneyard Wurm", 1),
+            ("Lightning Bolt", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(bears)]),
+    );
+    resolve(&mut game);
+    cast(&mut game, "Boneyard Wurm", None);
+    resolve(&mut game);
+    let wurm = creature(&game, "Boneyard Wurm").unwrap();
+    assert_eq!(game.characteristics()[&wurm].pt, Some(pt(1, 1)));
+}
+
+/// A static bonus for each permanent with a power is refused by name:
+/// counted inside layer 7c, it would read power half applied.
+#[test]
+fn a_bonus_for_each_permanent_with_a_power_is_refused() {
+    let game = deal(
+        &[("Forest", 40), ("Power Count Test", 20)],
+        &[("Forest", 60)],
+        &[("Power Count Test", 1)],
+    );
+    let c = in_hand(&game, ME, "Power Count Test").unwrap();
+    let r = game.refusal(c).expect("refused");
+    assert!(
+        r.node.contains("a bonus for each permanent with a power"),
+        "{r:?}"
     );
 }
