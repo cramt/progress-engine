@@ -595,7 +595,7 @@ cost: {1}{G}
 > • Target player gains X life, where X is the greatest power among creatures they control.
 > • Target creature you control fights target creature you don't control.
 = Keywords([Keyword { name: "kicker", param: Some(Cost([Mana(Mana(["2", "G"]))])) }])
-= BROKE at "any" after: choose one . if this spell was kicked , choose
+= BROKE at "instead" after: choose one . if this spell was kicked , choose any number
 
 ## Interdict
 face: Interdict

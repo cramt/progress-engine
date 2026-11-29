@@ -393,7 +393,7 @@ cost: {3}{U}
 > • Scry 2, then draw two cards.
 > • Target player creates an X/X blue Illusion creature token, where X is the number of cards in their hand.
 = Keywords([Keyword { name: "kicker", param: Some(Cost([Mana(Mana(["2", "U", "U"]))])) }])
-= BROKE at "any" after: choose one . if this spell was kicked , choose
+= BROKE at "instead" after: choose one . if this spell was kicked , choose any number
 
 ## Iron Verdict
 face: Iron Verdict

@@ -1093,7 +1093,7 @@ cost: {4}
 > • You may put a creature card from your hand onto the battlefield.
 > • Return target creature card from your graveyard to the battlefield.
 = Activated { cost: [Mana(Mana(["3"])), Tap], effect: [PutCounters { n: N(1), kind: "hatchling", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
-= BROKE at "activate" after: sacrifice this artifact : choose one .
+= BROKE at "•" after: sacrifice this artifact : choose one . activate only if there are two or more hatchling counters on this artifact .
 
 ## Undergrowth Scavenger
 face: Undergrowth Scavenger

@@ -644,7 +644,7 @@ cost: {2}
 > {2}, {T}, Remove X counters from an artifact or creature you control: Choose one. Activate only as a sorcery.
 > • Put X charge counters on target artifact.
 > • Put X +1/+1 counters on target creature.
-= BROKE at "activate" after: {2} , {T} , remove x counters from an artifact or creature you control : choose one .
+= BROKE at "•" after: {2} , {T} , remove x counters from an artifact or creature you control : choose one . activate only as a sorcery .
 
 ## Nathan Drake, Treasure Hunter
 face: Nathan Drake, Treasure Hunter

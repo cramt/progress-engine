@@ -1231,7 +1231,7 @@ cost: {G}
 > • 1/3 Turtle with hexproof.
 > • 1/5 Spider with reach.
 > • 3/3 Elephant with trample.
-= BROKE at "until" after: choose one .
+= BROKE at "that" after: choose one . until end of turn , target creature you control has
 
 ## Wildfire Cerberus
 face: Wildfire Cerberus

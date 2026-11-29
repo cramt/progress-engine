@@ -1711,7 +1711,12 @@ pub(super) fn pronoun(p: &mut P) -> Option<Objects> {
             let of_them = p.attempt(|p| p.words("of them")).is_some();
             // A bare number names the cards just found: "put one onto the
             // battlefield" is one of them ([one-of-them]).
-            if !of_them && !matches!(p.peek_word(), Some("onto" | "into" | "on")) { return None; }
+            // "Target opponent chooses one." (Intuition): the bare number
+            // ends the choice, and is one of the cards just revealed.
+            let chooses = p.i >= 2
+                && matches!(&p.t[p.i - 2], Tok::Word(w) if w == "chooses" || w == "choose")
+                && matches!(p.peek(), Some(Tok::Period));
+            if !of_them && !chooses && !matches!(p.peek_word(), Some("onto" | "into" | "on")) { return None; }
             Some(Objects { quant: Quant::N(n), filter: Filter { posts: vec![Post::pool()], ..Filter::default() } })
         },
         // Spinerock Tyrant: "you may copy it. If you do, those spells gain

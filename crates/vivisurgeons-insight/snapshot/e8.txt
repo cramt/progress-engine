@@ -581,7 +581,7 @@ cost: {2}{B}
 > • Return target creature card with mana value 2 or less from your graveyard to the battlefield.
 > • Destroy target creature with mana value 3 or less.
 = Keywords([Keyword { name: "kicker", param: Some(Cost([Mana(Mana(["2", "B", "B"]))])) }])
-= BROKE at "any" after: choose one . if this spell was kicked , choose
+= BROKE at "instead" after: choose one . if this spell was kicked , choose any number
 
 ## Inspiration from Beyond
 face: Inspiration from Beyond

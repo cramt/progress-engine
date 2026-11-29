@@ -411,7 +411,7 @@ cost: {1}{U}{R}{W}
 > • Scry X.
 > • Gnostro deals X damage to target creature.
 > • You gain X life.
-= BROKE at "x" after: {T} : choose one .
+= BROKE at "the" after: {T} : choose one . x is
 
 ## Golbez, Crystal Collector
 face: Golbez, Crystal Collector

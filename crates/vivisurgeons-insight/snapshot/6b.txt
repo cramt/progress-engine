@@ -23,7 +23,7 @@ cost: {3}
 > • Double the number of each kind of counter on target permanent.
 > • Double the number of each kind of counter you have.
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
-= BROKE at "activate" after: {4} , {T} : choose one .
+= BROKE at "•" after: {4} , {T} : choose one . activate only as a sorcery .
 
 ## Atmospheric Greenhouse
 face: Atmospheric Greenhouse

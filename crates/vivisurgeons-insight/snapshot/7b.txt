@@ -806,7 +806,7 @@ cost: {1}{G}
 > • Until end of turn, this creature becomes a Rhino with base power and toughness 4/4 and gains trample.
 > • Until end of turn, this creature becomes a Bird with base power and toughness 2/2 and gains flying.
 > • Until end of turn, this creature becomes a Plant with base power and toughness 0/8.
-= BROKE at "activate" after: {G} : choose one .
+= BROKE at "•" after: {G} : choose one . activate only once each turn .
 
 ## Skitter Eel
 face: Skitter Eel

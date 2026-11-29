@@ -224,7 +224,7 @@ cost: {X}{X}{B}
 > • Each player sacrifices a nonartifact creature of their choice.
 > • Create a 3/3 black Dalek artifact creature token with menace.
 > • Each opponent discards a card.
-= BROKE at "." after: choose x
+= BROKE at "mode" after: choose x . you may choose the same
 
 ## Dragon Fangs
 face: Dragon Fangs

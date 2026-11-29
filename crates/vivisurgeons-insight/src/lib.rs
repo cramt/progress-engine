@@ -3510,4 +3510,19 @@ mod round_nine_d {
             "{act}"
         );
     }
+
+    #[test]
+    fn target_opponent_chooses_one_of_the_revealed_cards() {
+        let intuition = read_bound("Sorcery", "Search your library for three cards and reveal them. Target opponent chooses one. Put that card into your hand and the rest into your graveyard. Then shuffle.");
+        assert!(
+            intuition.contains("posts: [FromAmong(Objects { quant: Bound(0) /* found */"),
+            "{intuition}"
+        );
+        // [one-of-them]: only a choice's bare number ends its sentence.
+        let sac = read_bound(
+            "Sorcery",
+            "Search your library for three cards and reveal them. Target opponent sacrifices one.",
+        );
+        assert!(!sac.contains("FromAmong"), "{sac}");
+    }
 }
