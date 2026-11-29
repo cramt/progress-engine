@@ -53,6 +53,14 @@ Forty-five threads in a row then found the tree dirty and stopped.
    target"). Then the card itself. A card whose stop is Insight's (a node the
    grammar reads wrong) is fixed in Insight, under Insight's own rules
    (`crates/vivisurgeons-insight/README.md`, SEMANTICS.md).
+   A wrong Insight reading you find and don't fix (one you lower around, or
+   a hazard a review turned up) goes on Insight's queue as well as your
+   handoff: append one line per card to
+   `/pool/dev/progress-engine-insight-state/queue.jsonl`, `{"card", "severity":
+   "game", "regression": false, "node", "should_be", "batch": <n>, "source":
+   "chancellor"}`, with the Oracle sentence in `should_be`. Insight batches
+   read only that queue. Batch 37's "to it" as `SelfRef` was in both
+   handoffs since Insight's batch 25 and no batch took it.
    - Every rule you implement cites the CR as "CR 613.4c", checked against the
      pinned text (`cr/`'s README says how); never from memory. Card text comes
      from Scryfall (`POST /cards/collection`) or `chancellor-logs card NAME`.
