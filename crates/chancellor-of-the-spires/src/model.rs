@@ -457,6 +457,10 @@ pub enum DefinedCount {
     /// "The number of creatures you control": the permanents the filter
     /// matches, read from the ability's object, as layers 1–6 made them.
     Permanents(Filter),
+    /// "For each Aura attached to it", "it" being the ability's own
+    /// object: the permanents attached to that object the filter matches
+    /// (CR 303.4b, 301.5a).
+    AttachedToSource(Filter),
     /// "The number of land cards in all graveyards": by the cards' own
     /// characteristics (`State::graveyard_cards`).
     GraveyardCards(Filter),
@@ -470,7 +474,10 @@ pub enum DefinedCount {
 
 impl DefinedCount {
     pub fn reads_graveyards(&self) -> bool {
-        !matches!(self, DefinedCount::Permanents(_))
+        !matches!(
+            self,
+            DefinedCount::Permanents(_) | DefinedCount::AttachedToSource(_)
+        )
     }
 }
 

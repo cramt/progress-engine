@@ -478,6 +478,18 @@ impl Run<'_> {
                     })
                     .count()
             }
+            DefinedCount::AttachedToSource(f) => {
+                let Some(source_chars) = self.now.get(&source) else {
+                    unreachable!("only a permanent's static counts what is attached to it")
+                };
+                self.now
+                    .iter()
+                    .filter(|(id, c)| {
+                        self.state.objects[*id].attached_to == Some(source)
+                            && f.matches(&self.seen(**id, c, source, source_chars))
+                    })
+                    .count()
+            }
             DefinedCount::GraveyardCards(f) => self
                 .state
                 .graveyard_cards

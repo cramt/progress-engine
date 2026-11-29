@@ -530,19 +530,19 @@ fn skyknight_squire_flies_from_its_third_counter() {
 
 #[test]
 fn a_line_the_engine_cant_lower_is_refused_by_name() {
-    // "+2/+2 for each Aura attached to it" is modifying by an amount,
-    // which isn't lowered.
-    const RABID_WOMBAT: Card = card(
-        "Rabid Wombat",
-        "Creature — Wombat",
-        "Vigilance\nThis creature gets +2/+2 for each Aura attached to it.",
-        4,
-        &[Color::Green],
-        Some(pt(0, 1)),
+    // "For each Aura and Equipment attached to it" counts either of two
+    // subtypes, a filter with alternatives the count doesn't lower.
+    const CHAMPION_OF_THE_FLAME: Card = card(
+        "Champion of the Flame",
+        "Creature — Human Warrior",
+        "Trample\nThis creature gets +2/+2 for each Aura and Equipment attached to it.",
+        2,
+        &[Color::Red],
+        Some(pt(1, 1)),
     );
-    let refusal = lower::card(&RABID_WOMBAT)
+    let refusal = lower::card(&CHAMPION_OF_THE_FLAME)
         .err()
-        .expect("modifying by an amount isn't lowered yet");
+        .expect("a count of either of two subtypes isn't lowered yet");
     assert!(refusal.to_string().contains("no lowering"), "{refusal}");
 }
 

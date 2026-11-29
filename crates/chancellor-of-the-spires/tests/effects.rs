@@ -129,6 +129,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             Some(pt(1, 1)),
         ),
+        // "It" the enchanted creature, not the Aura whose static it is.
+        "Attached Count Test" => (
+            "Enchantment — Aura",
+            "{W}",
+            "Enchant creature\nEnchanted creature gets +1/+1 for each Aura attached to it.",
+            vec![Color::White],
+            None,
+        ),
         "Clue Test" => (
             "Sorcery",
             "{R}",
@@ -12059,6 +12067,106 @@ fn a_bonus_for_each_permanent_with_a_power_is_refused() {
     let r = game.refusal(c).expect("refused");
     assert!(
         r.node.contains("a bonus for each permanent with a power"),
+        "{r:?}"
+    );
+}
+
+/// Resolve the top of the stack, declining each "may" it asks.
+fn resolve_declining(game: &mut Game) {
+    let mut d = resolve(game);
+    while let Decision::May { .. } = d {
+        d = step(game, Answer::May(false));
+    }
+}
+
+/// CR 613.4c, 303.4b, 301.5a: Kor Spiritdancer's "This creature gets
+/// +2/+2 for each Aura attached to it" counts the Auras attached to
+/// Spiritdancer itself: not an Aura attached to another creature, and not
+/// an Equipment attached to it.
+#[test]
+fn kor_spiritdancer_counts_only_the_auras_attached_to_it() {
+    let mut game = deal(
+        &[
+            ("Plains", 36),
+            ("Kor Spiritdancer", 6),
+            ("Holy Strength", 6),
+            ("Savannah Lions", 6),
+            ("Bonesplitter", 6),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 2),
+            ("Kor Spiritdancer", 1),
+            ("Holy Strength", 2),
+            ("Savannah Lions", 1),
+            ("Bonesplitter", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Kor Spiritdancer", None);
+    resolve(&mut game);
+    let kor = creature(&game, "Kor Spiritdancer").unwrap();
+    assert_eq!(pt_of(&game, kor), pt(0, 2));
+    my_next_main(&mut game);
+    cast(&mut game, "Holy Strength", Some(vec![Target::Object(kor)]));
+    resolve_declining(&mut game);
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, kor), pt(3, 6), "+1/+2 and +2/+2 for it");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    let lions = creature(&game, "Savannah Lions").unwrap();
+    my_next_main(&mut game);
+    cast(
+        &mut game,
+        "Holy Strength",
+        Some(vec![Target::Object(lions)]),
+    );
+    resolve_declining(&mut game);
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, lions), pt(3, 3));
+    assert_eq!(pt_of(&game, kor), pt(3, 6), "the Lions' Aura isn't Kor's");
+    cast(&mut game, "Bonesplitter", None);
+    resolve(&mut game);
+    let splitter = creature(&game, "Bonesplitter").unwrap();
+    my_next_main(&mut game);
+    let [equip] = equips(&game, splitter)[..] else {
+        panic!("equip is offered")
+    };
+    let mut d = step(&mut game, Answer::Act(Action::Activate(equip)));
+    if matches!(d, Decision::Targets { .. }) {
+        d = step(&mut game, Answer::Targets(vec![Target::Object(kor)]));
+    }
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a way to pay");
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    resolve(&mut game);
+    assert_eq!(game.attached_to(splitter), Some(kor));
+    assert_eq!(pt_of(&game, kor), pt(5, 6), "an Equipment isn't an Aura");
+}
+
+/// "For each Aura attached to it" said of the enchanted creature counts
+/// what is attached to that creature, not to the Aura whose static it is:
+/// refused by name.
+#[test]
+fn a_bonus_for_each_aura_attached_to_another_object_is_refused() {
+    let game = deal(
+        &[("Plains", 40), ("Attached Count Test", 20)],
+        &[("Forest", 60)],
+        &[("Attached Count Test", 1)],
+    );
+    let c = in_hand(&game, ME, "Attached Count Test").unwrap();
+    let r = game.refusal(c).expect("refused");
+    assert!(
+        r.node
+            .contains("counting what is attached to another object"),
         "{r:?}"
     );
 }

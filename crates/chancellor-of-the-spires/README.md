@@ -1113,11 +1113,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-11-29 211 of the 500 replay to
-the end and 65.79% of their lines are followed** (20,827 of 31,659), 3
+Worked card by card from there, **on 2026-11-29 212 of the 500 replay to
+the end and 65.85% of their lines are followed** (20,849 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 11 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 205 games have no card the engine refuses before any game (from 21). The
+and 206 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1560,6 +1560,10 @@ reached, the cards of a graveyard by their owner and "your" the
 ability's controller; a count of permanents by their power, and a
 hidden card in a graveyard, refused by name (CR 613.4c, 611.3a, 109.5,
 404.1: Wight of the Reliquary, whose 4 games go on).
+And "This creature gets +2/+2 for each Aura attached to it": the
+permanents attached to the creature whose static it is, counted the
+same way; said of another creature, refused by name (CR 613.4c, 303.4b,
+301.5a: Kor Spiritdancer, whose 3 games go on, one to the end).
 And
 the replay's inferences: a card played or cast while its player may
 play cards from exile taken from there before the hand, the hand the

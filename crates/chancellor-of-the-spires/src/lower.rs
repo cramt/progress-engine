@@ -1200,7 +1200,26 @@ fn static_part(part: &i::Static) -> Result<(&Objects, Vec<Op>), String> {
             per: Some(per @ i::Amount::CountOf(_)),
         } if has.is_empty() => {
             let each = fixed(p).filter(|_| p.signed).ok_or_else(unlowered)?;
-            let count = defined(per)?;
+            let count = match per {
+                // Kor Spiritdancer's "This creature gets +2/+2 for each Aura
+                // attached to it": "it" is the creature the static
+                // modifies, its own object. Said of another ("enchanted
+                // creature gets … for each Aura attached to it") it isn't
+                // the source, and stays refused.
+                i::Amount::CountOf(o) if o.filter.posts == [Post::AttachedToIt] => {
+                    if what.quant != Quant::SelfRef {
+                        return Err("counting what is attached to another object".into());
+                    }
+                    DefinedCount::AttachedToSource(counted(&Objects {
+                        quant: o.quant.clone(),
+                        filter: i::Filter {
+                            posts: Vec::new(),
+                            ..o.filter.clone()
+                        },
+                    })?)
+                }
+                _ => defined(per)?,
+            };
             // Counted inside layer 7c, a count of permanents by their power
             // would read it half applied.
             if let DefinedCount::Permanents(f) = &count {
