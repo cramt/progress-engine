@@ -111,6 +111,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             None,
         ),
+        // Goblin Tinkerer's ability, its artifact dealing damage to each
+        // creature, which another object's damage isn't read for yet.
+        "Tinkerer Sweep Test" => (
+            "Sorcery",
+            "{R}",
+            "Destroy target artifact. That artifact deals damage equal to its mana value to each creature.",
+            vec![Color::Red],
+            None,
+        ),
         "Clue Test" => (
             "Sorcery",
             "{R}",
@@ -11572,4 +11581,107 @@ fn a_powerstone_token_s_spending_limit_refuses_its_creator() {
     let (refused, _) = Game::reads(&card("Powerstone Test"));
     let r = refused.expect("refused");
     assert!(r.node.starts_with("a token: "), "{r:?}");
+}
+
+/// CR 120.2b, 608.2h: Goblin Tinkerer's "Destroy target artifact. That
+/// artifact deals damage equal to its mana value to this creature."
+/// The Sol Ring, destroyed first, deals the 1 damage as it last existed.
+#[test]
+fn goblin_tinkerer_is_dealt_damage_by_the_artifact_it_destroys() {
+    let mut game = deal_both(
+        &[("Mountain", 40), ("Goblin Tinkerer", 20)],
+        &[("Island", 40), ("Sol Ring", 20)],
+        &[("Mountain", 3), ("Goblin Tinkerer", 1)],
+        &[("Island", 1), ("Sol Ring", 1)],
+    );
+    play(&mut game, "Mountain");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    cast_as(&mut game, THEM, "Sol Ring", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Goblin Tinkerer", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    let tinkerer = creature(&game, "Goblin Tinkerer").unwrap();
+    let ring = creature(&game, "Sol Ring").unwrap();
+    let card = game.permanents()[&tinkerer].card;
+    assert_eq!(game.refusal(card), None);
+    assert!(game.dormant(card).is_empty(), "{:?}", game.dormant(card));
+    let Decision::Targets { slots, .. } = activate(&mut game, tinkerer) else {
+        panic!("a target: {:?}", game.decision())
+    };
+    assert!(slots[0].contains(&Target::Object(ring)));
+    let mut d = step(&mut game, Answer::Targets(vec![Target::Object(ring)]));
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .unwrap_or_else(|| panic!("a way to pay: {actions:?}"));
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&ring), "destroyed");
+    assert_eq!(game.permanents()[&tinkerer].damage, 1);
+}
+
+/// CR 120.2b, 608.2h, 704.5g: an indestructible Darksteel Ingot survives
+/// Goblin Tinkerer's "Destroy target artifact" and still deals its 3
+/// damage, lethal to the 1/2.
+#[test]
+fn goblin_tinkerer_dies_to_the_damage_of_an_artifact_it_cant_destroy() {
+    let mut game = deal_both(
+        &[("Mountain", 40), ("Goblin Tinkerer", 20)],
+        &[("Island", 40), ("Darksteel Ingot", 20)],
+        &[("Mountain", 3), ("Goblin Tinkerer", 1)],
+        &[("Island", 3), ("Darksteel Ingot", 1)],
+    );
+    for _ in 0..2 {
+        play(&mut game, "Mountain");
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Island");
+        pass_until(&mut game, ME, Step::PrecombatMain);
+    }
+    cast(&mut game, "Goblin Tinkerer", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    cast_as(&mut game, THEM, "Darksteel Ingot", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Mountain");
+    let tinkerer = creature(&game, "Goblin Tinkerer").unwrap();
+    let ingot = creature(&game, "Darksteel Ingot").unwrap();
+    let Decision::Targets { .. } = activate(&mut game, tinkerer) else {
+        panic!("a target: {:?}", game.decision())
+    };
+    let mut d = step(&mut game, Answer::Targets(vec![Target::Object(ingot)]));
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .unwrap_or_else(|| panic!("a way to pay: {actions:?}"));
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    resolve(&mut game);
+    assert!(game.permanents().contains_key(&ingot), "indestructible");
+    assert!(creature(&game, "Goblin Tinkerer").is_none(), "dealt 3");
+}
+
+/// CR 120.2b: damage another object deals to each creature isn't read
+/// yet, and is refused by name rather than dealt by the spell.
+#[test]
+fn damage_another_object_deals_to_each_is_refused() {
+    let (refused, _) = Game::reads(&card("Tinkerer Sweep Test"));
+    let r = refused.expect("refused");
+    assert!(
+        r.node.contains("damage another object deals to each"),
+        "{r:?}"
+    );
 }

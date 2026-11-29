@@ -1858,6 +1858,14 @@ pub enum Effect {
         tapped: bool,
         attacking: bool,
     },
+    /// "That artifact deals damage equal to its mana value to this
+    /// creature" (Goblin Tinkerer): the source is a target permanent, as it
+    /// is now or last existed (CR 120.2b, 608.2h).
+    DamageFrom {
+        from: Obj,
+        to: DamageTo,
+        n: Amount,
+    },
     /// "~ deals 3 damage to any target": the source is the spell or the
     /// ability's source (CR 120.1).
     Damage {
@@ -2347,6 +2355,9 @@ pub enum DamageTo {
     Attacked,
     /// "That player": the one the trigger event names.
     EventPlayer,
+    /// "To this creature", said of damage another object deals: the
+    /// ability's source, if it is still on the battlefield (CR 400.7).
+    Itself,
     /// "To each creature": each permanent the filter matches, dealt
     /// damage at once (CR 120.3).
     Each(Filter),
@@ -4261,6 +4272,50 @@ impl<'a> Scope<'a> {
                     who,
                     cost,
                     otherwise: self.effect(effect)?,
+                }
+            }
+            // CR 120.2b: the instruction says which object deals it. "That
+            // artifact" is the object bound, whose type its filter only
+            // restates; a filter saying more is refused.
+            i::Effect::Damage {
+                source: Some(source),
+                n: k,
+                to,
+            } if matches!(source.quant, Quant::Bound(_) | Quant::Introduced(_)) => {
+                if source.filter.kind.is_some()
+                    || !source.filter.posts.is_empty()
+                    || source.filter.or.is_some()
+                {
+                    return Err("damage dealt by a bound object a filter narrows".into());
+                }
+                let from = self.obj(source)?;
+                match from {
+                    Obj::Target(s)
+                        if matches!(self.program.targets[s], TargetSpec::Permanent(_)) => {}
+                    _ => {
+                        return Err("damage dealt by an object other than a target permanent".into())
+                    }
+                }
+                // "To this creature": Insight reads a target "it" so too
+                // (Lightning Dart), which only a source other than the
+                // ability's own can't be mistaken for.
+                let to = match to.as_slice() {
+                    [i::Recipient::Objects(o)]
+                        if o.quant == Quant::SelfRef && o.filter == i::Filter::default() =>
+                    {
+                        DamageTo::Itself
+                    }
+                    to => match self.damage_to(to)? {
+                        DamageTo::Each(_) | DamageTo::EachPlayer | DamageTo::EachOpponent => {
+                            return Err("damage another object deals to each".into())
+                        }
+                        to => to,
+                    },
+                };
+                Effect::DamageFrom {
+                    from,
+                    to,
+                    n: self.compared_amount(k)?,
                 }
             }
             i::Effect::Damage {

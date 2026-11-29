@@ -7890,18 +7890,35 @@ impl Game {
                     let by = at.object.filter(|o| self.permanents.contains_key(o));
                     self.damage_triggers(hit, by, false, at.controller);
                 }
+                // CR 120.2b, 608.2h: dealt by the object it names, as it is
+                // now or last existed, and controlled by its controller then.
+                // A target illegal now deals nothing (CR 608.2b).
+                Effect::DamageFrom { from, to, n } => {
+                    if let lower::Obj::Target(s) = from {
+                        if matches!(at.targets[s], None | Some(Target::Nothing)) {
+                            continue;
+                        }
+                    }
+                    let Some(source) = self.now_or_last(&at, from) else {
+                        self.refuse_reading(&at, "damage source");
+                        continue;
+                    };
+                    let to = self.dealt_to(&at, p, to);
+                    let n = self.amount(&at, n);
+                    if let Some(to) = to {
+                        let hit = self.deal(Some(&source), source.controller, &[(to, n)]);
+                        let by = self
+                            .named(&at, from)
+                            .filter(|o| self.permanents.contains_key(o));
+                        self.damage_triggers(hit, by, false, source.controller);
+                    }
+                }
                 Effect::Damage { to, n } => {
                     let to = match to {
                         DamageTo::Each(_) | DamageTo::EachPlayer | DamageTo::EachOpponent => {
                             unreachable!("dealt above")
                         }
-                        DamageTo::You => Some(Target::Player(p)),
-                        DamageTo::EventPlayer => at.player.map(Target::Player),
-                        DamageTo::Target(s) => at.targets[s],
-                        DamageTo::Attacked => at
-                            .object
-                            .and_then(|o| self.combat.as_ref()?.attackers.get(&o).copied())
-                            .map(Target::Player),
+                        to => self.dealt_to(&at, p, to),
                     };
                     let n = self.amount(&at, n);
                     if let Some(to) = to {
@@ -9031,6 +9048,27 @@ impl Game {
         self.characteristics()
             .remove(&o)
             .or_else(|| self.last_known.get(&o).map(|l| l.chars.clone()))
+    }
+
+    /// The one player or permanent `to` names, if it still can be dealt
+    /// damage: a permanent gone is dealt none (CR 400.7).
+    fn dealt_to(&self, at: &Resuming, p: PlayerId, to: DamageTo) -> Option<Target> {
+        match to {
+            DamageTo::Each(_) | DamageTo::EachPlayer | DamageTo::EachOpponent => {
+                unreachable!("each is dealt at once, not to one")
+            }
+            DamageTo::You => Some(Target::Player(p)),
+            DamageTo::EventPlayer => at.player.map(Target::Player),
+            DamageTo::Target(s) => at.targets[s],
+            DamageTo::Itself => at
+                .object
+                .filter(|o| self.permanents.contains_key(o))
+                .map(Target::Object),
+            DamageTo::Attacked => at
+                .object
+                .and_then(|o| self.combat.as_ref()?.attackers.get(&o).copied())
+                .map(Target::Player),
+        }
     }
 
     /// What the resolving spell or ability's source is now, or as it last

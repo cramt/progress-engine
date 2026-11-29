@@ -1113,8 +1113,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-11-29 207 of the 500 replay to
-the end and 65.28% of their lines are followed** (20,666 of 31,659), 3
+Worked card by card from there, **on 2026-11-29 210 of the 500 replay to
+the end and 65.58% of their lines are followed** (20,762 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 11 on a
 card no one named in a graveyard having no ability there (2 to the end),
 and 202 games have no card the engine refuses before any game (from 21). The
@@ -1540,7 +1540,12 @@ Powerstone, Map, Junk, Lander or Mutagen, made with the one ability CR
 111.10 gives it and named for its type and "Token" (CR 111.4), and one
 its effect adds to, or of a definition not read yet, refused by name
 (Restless Anchorage's Map, whose 4 games go on, and Blood Fountain's
-Blood, whose game goes to the end).
+Blood, whose game goes to the end). And "That artifact deals damage equal
+to its mana value to this creature": damage another object deals, a
+target permanent as it is now or last existed, its controller then the
+damage's, and nothing dealt if that target is illegal; one dealt to each,
+or by an object a filter narrows, refused by name (CR 120.2b, 608.2h,
+608.2b, 400.7: Goblin Tinkerer, whose 3 games go to the end).
 And
 the replay's inferences: a card played or cast while its player may
 play cards from exile taken from there before the hand, the hand the
