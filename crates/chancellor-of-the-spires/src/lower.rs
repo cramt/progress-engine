@@ -6119,7 +6119,9 @@ pub struct ActivationCost {
     pub sacrifice: bool,
     /// Siege-Gang Commander's "Sacrifice a Goblin": that many permanents
     /// the filter matches, of the activator's, the source among them if it
-    /// matches (CR 602.2b, 601.2h, 701.21a).
+    /// matches (CR 602.2b, 601.2h, 701.21a). "Another" is `Pred::Other`,
+    /// which `Game::sacrificable` can't read: every reader specializes it
+    /// to the activating permanent first (`Filter::other_than`).
     pub sacrifice_others: Option<(u32, Filter)>,
     /// "{1}, {T}: …": mana paid as the ability is activated (CR 602.2b,
     /// 601.2g–h).
@@ -6334,6 +6336,18 @@ fn activation_cost(cost: &[i::Cost]) -> Result<ActivationCost, String> {
             i::Cost::Exile(o) if itself(o) => paid.exile_itself = true,
             i::Cost::ReturnToHand(o) if paid.return_others.is_none() => {
                 paid.return_others = Some(permanents_paid(o)?)
+            }
+            // Wight of the Reliquary's "Sacrifice another creature": one
+            // that isn't the ability's source (`Filter::other_than`).
+            i::Cost::Sacrifice(o)
+                if paid.sacrifice_others.is_none() && o.quant == Quant::Another =>
+            {
+                let (n, mut f) = permanents_paid(&Objects {
+                    quant: Quant::One,
+                    filter: o.filter.clone(),
+                })?;
+                f.0.push(Pred::Other);
+                paid.sacrifice_others = Some((n, f))
             }
             i::Cost::Sacrifice(o) if paid.sacrifice_others.is_none() => {
                 paid.sacrifice_others = Some(permanents_paid(o)?)

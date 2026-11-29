@@ -264,6 +264,9 @@ pub enum Pred {
     /// enters, choose a creature type" chose, the abilities linked (CR
     /// 607.2d, 614.12a); none before it chose.
     OfChosenType,
+    /// Not this object: an activated ability's "another", once it is
+    /// activated and its source is known (`Filter::other_than`).
+    NotObject(ObjectId),
     /// "with power 4 or greater": a creature's power, as the layers make
     /// it (CR 208.1). Layer 7 changes it, so no static's filter reads it
     /// (`lower` refuses one), which keeps layer 7 free of dependencies.
@@ -323,6 +326,21 @@ pub struct Seen<'a> {
 }
 
 impl Filter {
+    /// The filter with "another" read against `source`, the permanent
+    /// whose ability it is, for a reader that sees each permanent as its
+    /// own source (`Game::sacrificable`).
+    pub fn other_than(&self, source: ObjectId) -> Filter {
+        Filter(
+            self.0
+                .iter()
+                .map(|p| match p {
+                    Pred::Other => Pred::NotObject(source),
+                    p => p.clone(),
+                })
+                .collect(),
+        )
+    }
+
     /// A card outside the battlefield, by its own characteristics: only a
     /// filter of `Is` and `IsNot` says anything of one, and any other
     /// predicate fails.
@@ -343,6 +361,7 @@ impl Filter {
             Pred::IsAny(props) => props.iter().any(|p| p.of(s.chars)),
             Pred::Other => s.id != s.source,
             Pred::Itself => s.id == s.source,
+            Pred::NotObject(o) => s.id != *o,
             Pred::YouControl => s.chars.controller == s.source_chars.controller,
             Pred::OpponentsControl => s.chars.controller != s.source_chars.controller,
             Pred::DefendingControls => s.source_defending == Some(s.chars.controller),

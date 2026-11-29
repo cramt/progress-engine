@@ -1114,8 +1114,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-11-29 213 of the 500 replay to
-the end and 66.27% of their lines are followed** (20,979 of 31,659), 3
+Worked card by card from there, **on 2026-11-29 214 of the 500 replay to
+the end and 66.36% of their lines are followed** (21,008 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 11 on a
 card no one named in a graveyard having no ability there (2 to the end),
 and 207 games have no card the engine refuses before any game (from 21). The
@@ -1572,6 +1572,11 @@ its kind, and a card the engine can't read whose kind the trigger asks,
 refused by name (CR 701.9a, 702.29a, 702.29d, 603.2c: Curator of
 Mysteries, Horror of the Broken Lands and Archfiend of Ifnir, whose 6
 games go on, one to the end).
+And an activated ability's "Sacrifice another creature": a creature of
+its controller's other than the permanent whose ability it is, read
+against that permanent as the ability is offered and activated (CR
+602.2b, 601.2h, 701.21a: Wight of the Reliquary, whose 2 games go on,
+one to the end).
 And
 the replay's inferences: a card played or cast while its player may
 play cards from exile taken from there before the hand, the hand the

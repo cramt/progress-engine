@@ -12386,3 +12386,68 @@ fn megrim_damages_the_opponent_for_each_card_they_discard() {
     assert!(game.stack().is_empty(), "my discards aren't an opponent's");
     assert_eq!(game.player(ME).life(), 20);
 }
+
+/// CR 602.2b, 601.2h, 701.21a: Wight of the Reliquary's "{T}, Sacrifice
+/// another creature: Search your library for a land card, put it onto the
+/// battlefield tapped, then shuffle" isn't offered while it is my only
+/// creature, and once it isn't, the sacrifice is of another creature,
+/// never the Wight itself.
+#[test]
+fn wight_of_the_reliquary_sacrifices_another_creature_and_never_itself() {
+    let mut game = deal(
+        &[
+            ("Forest", 16),
+            ("Swamp", 12),
+            ("Island", 12),
+            ("Wight of the Reliquary", 8),
+            ("Grizzly Bears", 12),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Forest", 2),
+            ("Swamp", 1),
+            ("Island", 1),
+            ("Wight of the Reliquary", 1),
+            ("Grizzly Bears", 1),
+        ],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Wight of the Reliquary", None);
+    resolve(&mut game);
+    let wight = creature(&game, "Wight of the Reliquary").unwrap();
+    my_next_main(&mut game);
+    assert!(
+        !offers_activation(&game, wight),
+        "no other creature to sacrifice"
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    assert!(offers_activation(&game, wight));
+    let mut d = activate(&mut game, wight);
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .unwrap();
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    let Decision::Sacrifice { count, legal, .. } = d else {
+        panic!("a sacrifice: {d:?}")
+    };
+    assert_eq!((count, legal), (1, vec![bears]), "another creature");
+    assert!(
+        game.clone().step(Answer::Sacrifice(vec![wight])).is_err(),
+        "not itself"
+    );
+    step(&mut game, Answer::Sacrifice(vec![bears]));
+    assert!(!game.permanents().contains_key(&bears));
+    assert!(game.permanents().contains_key(&wight));
+}

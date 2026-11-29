@@ -5274,7 +5274,7 @@ impl Game {
                     .as_ref()
                     .is_some_and(|(n, f)| self.sacrificable(p, f).len() < *n as usize);
                 let sacrifice_short = def.cost.sacrifice_others.as_ref().is_some_and(|(n, f)| {
-                    let legal = self.sacrificable(p, f);
+                    let legal = self.sacrificable(p, &f.other_than(id));
                     let legal = legal
                         .iter()
                         .filter(|o| {
@@ -5837,6 +5837,7 @@ impl Game {
     fn ability_sacrifice(&self) -> Option<(u32, Filter)> {
         let Some(StackObject::Ability {
             source,
+            object,
             printed,
             ability,
             ..
@@ -5846,7 +5847,12 @@ impl Game {
         };
         let runs = self.face_runs(*source, *printed);
         match runs.activated.get(ability) {
-            Some(Ok(def)) => def.cost.sacrifice_others.clone(),
+            Some(Ok(def)) => def.cost.sacrifice_others.as_ref().map(|(n, f)| {
+                let Some(object) = object else {
+                    unreachable!("only a permanent's ability sacrifices others")
+                };
+                (*n, f.other_than(*object))
+            }),
             // Cycling's cost discards, and sacrifices nothing (CR 702.29a).
             None if runs.cycling.as_ref().is_some_and(|(k, _)| k == ability) => None,
             _ => unreachable!("only an ability that runs is activated"),
