@@ -150,7 +150,94 @@ pub fn read_face_unresolved(face: &Face, card_name: &str) -> Vec<Line> {
         })
         .collect();
     those_tokens(&mut read);
+    whose_turn_player(&mut read);
     read
+}
+
+/// "Cast this spell only during an opponent's turn. / Tap target creature
+/// that player controls. That creature deals damage equal to its power to
+/// the player." (Delirium): a "that player" or "the player" no line before
+/// introduces is the opponent the cast restriction names, the player whose
+/// turn it is when the spell resolves (CR 102.1, the active player), since
+/// the spell can be cast only then and resolves in that turn
+/// ([whose-turn-player]). Only a spell whose restriction is that window
+/// alone, and only a line that names no other player but you.
+fn whose_turn_player(lines: &mut [Line]) {
+    use ast::{Condition, Effect, Hint, Limit, Noun, Player, Quant, Recipient, Static};
+    use walk::{Visitor, Walk};
+    let restricted = lines.iter().any(|l| {
+        matches!(&l.parsed, Ok(Ability::Static(v)) if v.iter().any(|s| matches!(
+            s,
+            Static::CastOnly(limits) if limits == &[Limit::OnlyIf(Condition::OpponentsTurn)]
+        )))
+    });
+    if !restricted {
+        return;
+    }
+    struct Players {
+        other: bool,
+        rewrite: bool,
+        changed: bool,
+    }
+    impl Visitor for Players {
+        fn enter(&mut self, _: &mut ast::Objects) -> bool {
+            true
+        }
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            true
+        }
+        fn player(&mut self, p: &mut Player) {
+            match p {
+                Player::You => {}
+                Player::That if self.rewrite => {
+                    *p = Player::Active;
+                    self.changed = true;
+                }
+                Player::That => {}
+                _ => self.other = true,
+            }
+        }
+        fn effect(&mut self, e: &mut Effect) {
+            if !self.rewrite {
+                return;
+            }
+            if let Effect::Damage { to, .. } = e {
+                for r in to.iter_mut() {
+                    if matches!(r, Recipient::Objects(o)
+                        if o.quant == Quant::Unresolved(Hint::Antecedent)
+                            && o.filter.kind == Some(Noun::Player)
+                            && o.filter.alts.is_empty()
+                            && o.filter.posts.is_empty())
+                    {
+                        *r = Recipient::Player(Player::Active);
+                        self.changed = true;
+                    }
+                }
+            }
+        }
+    }
+    for l in lines.iter_mut() {
+        let Ok(a) = &mut l.parsed else { continue };
+        let mut look = Players {
+            other: false,
+            rewrite: false,
+            changed: false,
+        };
+        a.clone().walk(&mut look);
+        if look.other {
+            continue;
+        }
+        let before = a.clone();
+        let mut v = Players {
+            other: false,
+            rewrite: true,
+            changed: false,
+        };
+        a.walk(&mut v);
+        if v.changed && l.said.is_none() {
+            l.said = Some(before);
+        }
+    }
 }
 
 /// "Create two of those tokens" where no tokens were made to be "those":
@@ -3475,6 +3562,23 @@ mod round_nine_d {
                 .contains("ThisWay(Reveals { who: You, what: Objects { quant: Bound(0) /* made */"),
             "{talent}"
         );
+    }
+
+    #[test]
+    fn that_player_is_the_one_whose_turn_the_spell_is_cast_in() {
+        // [whose-turn-player]: Delirium.
+        let delirium = read_bound("Instant", "Cast this spell only during an opponent's turn.\nTap target creature that player controls. That creature deals damage equal to its power to the player.");
+        assert!(
+            delirium.contains("posts: [Controller(Active)]"),
+            "{delirium}"
+        );
+        assert!(delirium.contains("to: [Player(Active)]"), "{delirium}");
+        // Near miss: another window names no player.
+        let combat = read_bound(
+            "Instant",
+            "Cast this spell only during combat.\nTap target creature that player controls.",
+        );
+        assert!(combat.contains("posts: [Controller(That)]"), "{combat}");
     }
 
     #[test]
