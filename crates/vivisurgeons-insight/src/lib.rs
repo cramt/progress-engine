@@ -3565,6 +3565,20 @@ mod round_nine_d {
     }
 
     #[test]
+    fn you_may_repeat_this_process_any_number_of_times() {
+        // [may-repeat]: Ad Nauseam's choice after each pass.
+        let ad = read_bound("Instant", "Reveal the top card of your library and put that card into your hand. You lose life equal to its mana value. You may repeat this process any number of times.");
+        assert!(ad.starts_with("Spell([Process(["), "{ad}");
+        assert!(
+            ad.contains("May { who: You, then: [RepeatProcess] }"),
+            "{ad}"
+        );
+        // Near miss: only you choose so; another player is no row of it.
+        let other = read_bound("Sorcery", "Target opponent draws two cards. Target opponent may repeat this process any number of times.");
+        assert!(other.contains("BROKE"), "{other}");
+    }
+
+    #[test]
     fn that_player_is_the_one_whose_turn_the_spell_is_cast_in() {
         // [whose-turn-player]: Delirium.
         let delirium = read_bound("Instant", "Cast this spell only during an opponent's turn.\nTap target creature that player controls. That creature deals damage equal to its power to the player.");

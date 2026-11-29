@@ -553,7 +553,7 @@ face: Kindle the Carnage
 type: Sorcery
 cost: {1}{R}{R}
 > Discard a card at random. If you do, Kindle the Carnage deals damage equal to that card's mana value to each creature. You may repeat this process any number of times.
-= BROKE at "any" after: discard a card at random . if you do , ~ deals damage equal to that card 's mana value to each creature . you may repeat this process
+= Spell([Process([With { bind: [/* discarded */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [AtRandom], or: None } }], then: [Discard { who: You, what: Objects { quant: Introduced(0) /* discarded */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, IfYouDo([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: ManaValueOf(Objects { quant: Bound(0) /* discarded */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }]), May { who: You, then: [RepeatProcess] }] }])])
 
 ## Kithkin Greatheart
 face: Kithkin Greatheart

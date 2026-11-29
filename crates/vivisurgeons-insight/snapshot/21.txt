@@ -352,7 +352,7 @@ face: Forbidden Ritual
 type: Sorcery
 cost: {2}{B}{B}
 > Sacrifice a nontoken permanent. If you do, target opponent loses 2 life unless that player sacrifices a permanent of their choice or discards a card. You may repeat this process any number of times.
-= BROKE at "any" after: sacrifice a nontoken permanent . if you do , target opponent loses 2 life unless that player sacrifices a permanent of their choice or discards a card . you may repeat this process
+= Spell([Process([Sacrifice { who: You, what: Objects { quant: One, filter: Filter { alts: [[State(Nontoken)]], kind: Some(Permanent), posts: [], or: None } } }, IfYouDo([Unless { effect: LoseLife { who: TargetOpponent, n: N(2) }, who: That, cost: [OneOf([Sacrifice(Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [ChosenBy(That)], or: None } }), Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })])] }]), May { who: You, then: [RepeatProcess] }])])
 
 ## Geothermal Kami
 face: Geothermal Kami

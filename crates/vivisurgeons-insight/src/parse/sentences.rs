@@ -1668,6 +1668,14 @@ pub(super) fn sentence(p: &mut P) -> Option<Vec<Effect>> {
             p.end_sentence()?;
             Some(vec![Effect::AnyTime { who: Player::You, window, cost, then, dur }])
         },
+        // "You may repeat this process any number of times" (Ad Nauseam):
+        // after each pass you may go again, which is any number of times
+        // ([may-repeat]).
+        |p| {
+            p.words("you may repeat this process any number of times")?;
+            p.end_sentence()?;
+            Some(vec![Effect::May { who: Player::You, then: vec![Effect::RepeatProcess] }])
+        },
         |p| {
             p.words("repeat this process until")?;
             let until = event(p)?;

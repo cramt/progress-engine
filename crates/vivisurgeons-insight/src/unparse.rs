@@ -8976,6 +8976,12 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             o.w("level");
             syn::number(o, *n);
         }
+        Effect::May {
+            who: Player::You,
+            then,
+        } if matches!(then.as_slice(), [Effect::RepeatProcess]) => {
+            o.w("you may repeat this process any number of times")
+        }
         Effect::May { who, then } => {
             let inner = Cx {
                 implied: Some(match who {
