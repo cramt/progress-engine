@@ -125,7 +125,7 @@ cost: {B}
 > Whenever enchanted player casts a spell, put a spite counter on this Aura.
 > When enchanted player loses the game, you gain X life and draw X cards, where X is the number of spite counters on this Aura.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } })) }])
-= BROKE at "," after: whenever enchanted player casts a spell
+= Triggered { trigger: When(Casts { who: Enchanted, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }), effect: [PutCounters { n: N(1), kind: "spite", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = BROKE at "," after: when enchanted player loses the game
 
 ## Curse of Vitality

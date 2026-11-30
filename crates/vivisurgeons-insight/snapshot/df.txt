@@ -219,7 +219,7 @@ cost: {4}{U}
 > Enchant player
 > Whenever enchanted player casts an instant or sorcery spell, each other player may copy that spell and may choose new targets for the copy they control.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } })) }])
-= BROKE at "sorcery" after: whenever enchanted player casts an instant or
+= BROKE at "they" after: whenever enchanted player casts an instant or sorcery spell , each other player may copy that spell and may choose new targets for the copy
 
 ## Dawn Evangel
 face: Dawn Evangel

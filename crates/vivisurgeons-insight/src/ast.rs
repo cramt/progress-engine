@@ -547,6 +547,11 @@ pub enum Amount {
     /// "you've cycled a card named ~ four or more times this game"
     /// (Yidaro): how many times the event has happened this game.
     TimesThisGame(Box<Event>),
+    /// "the number of cards put into their graveyard from anywhere this
+    /// turn" (Fraying Sanity): how many objects the event moved this turn,
+    /// counted by the moves, so a card that has since left still counts
+    /// ([moved-this-turn]).
+    MovedThisTurn(Box<Event>),
     /// "an opponent lost 2 or more life this turn".
     LifeLostThisTurn(Player),
     /// "the amount of life you gained this turn".

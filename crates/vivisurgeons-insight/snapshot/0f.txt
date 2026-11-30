@@ -806,7 +806,7 @@ cost: {G/W}{G/W}
 > Enchant player
 > If a card would be put into enchanted player's graveyard from anywhere, instead that card is revealed and put on the bottom of that player's library.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } })) }])
-= BROKE at "graveyard" after: if a card would be put into enchanted player 's
+= BROKE at "revealed" after: if a card would be put into enchanted player 's graveyard from anywhere , instead that card is
 
 ## Worthy Knight
 face: Worthy Knight

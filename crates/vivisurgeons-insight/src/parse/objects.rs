@@ -121,6 +121,10 @@ fn player_read(p: &mut P) -> Option<Player> {
         that_opponent,
         |p| p.words("the chosen player").map(|_| Player::Chosen),
         |p| p.words("defending player").map(|_| Player::DefendingPlayer),
+        // "enchanted player mills X cards" (Fraying Sanity), "Enchanted
+        // player can't gain life" (Grievous Wound): the player a Curse is
+        // attached to ([enchanted-player]).
+        |p| p.words("enchanted player").map(|_| Player::Enchanted),
         |p| p.words("the active player").map(|_| Player::Active),
         |p| p.words("its controller").map(|_| Player::ControllerOf(Box::new(antecedent()))),
         |p| p.words("their controller").map(|_| Player::ControllerOf(Box::new(antecedent()))),

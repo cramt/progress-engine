@@ -524,7 +524,7 @@ cost: {1}{R}{R}
 > Enchant player
 > Whenever enchanted player casts a noncreature spell, roll a d6. This Aura deals damage to that player equal to the result. Then attach this Aura to another one of your opponents chosen at random.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } })) }])
-= BROKE at "," after: whenever enchanted player casts a noncreature spell
+= BROKE at "of" after: whenever enchanted player casts a noncreature spell , roll a d6 . this aura deals damage to that player equal to the result . then attach this aura to another one
 
 ## Map the Wastes
 face: Map the Wastes

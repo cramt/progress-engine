@@ -245,6 +245,9 @@ impl Walk for Amount {
             Amount::TimesThisGame(f0) => {
                 Walk::walk(&mut **f0, v);
             }
+            Amount::MovedThisTurn(f0) => {
+                Walk::walk(&mut **f0, v);
+            }
             Amount::LifeLostThisTurn(f0) => {
                 Walk::walk(f0, v);
             }

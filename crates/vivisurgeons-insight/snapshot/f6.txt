@@ -189,7 +189,7 @@ cost: {2}{W}{W}
 > Enchant player
 > Enchanted player can't cast more than one spell each turn.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } })) }])
-= BROKE at "spell" after: enchanted player can't cast more than one
+= Static([PlayerRestrict { who: Enchanted, rules: [CantCastMoreThanEachTurn { n: 1, what: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }] }])
 
 ## Dimension X Pizzasaur
 face: Dimension X Pizzasaur

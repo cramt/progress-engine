@@ -123,7 +123,7 @@ cost: {W}
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } })) }])
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(CardName(Filter { alts: [], kind: Some(Card), posts: [], or: None }))] }])
 = Static([CostChange { what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [WithChosenName, Cast(Enchanted)], or: None } }, by: Mana(["2"]), less: false, per: None }])
-= BROKE at "the" after: whenever enchanted player casts a spell with
+= Triggered { trigger: When(Casts { who: Enchanted, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [WithChosenName], or: None } } }), effect: [May { who: You, then: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }, IfYouDo([Draw { who: You, n: N(1) }])], limits: [] }
 
 ## Daily Regimen
 face: Daily Regimen

@@ -4247,4 +4247,42 @@ mod round_b61 {
         );
         assert!(last[0].parsed.is_err());
     }
+
+    #[test]
+    fn cards_put_into_a_graveyard_this_turn_are_counted_by_the_moves() {
+        let sanity = read(
+            "Enchantment — Aura Curse",
+            "At the beginning of each end step, enchanted player mills X cards, where X is the number of cards put into their graveyard from anywhere this turn.",
+        );
+        let s = format!("{:?}", sanity[0]);
+        assert!(s.contains("Mill { who: Enchanted, n: X }"), "{s}");
+        assert!(
+            s.contains("x: MovedThisTurn(PutInto { what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, to: Graveyard(That), from: Anywhere })"),
+            "{s}"
+        );
+        // Near miss: the count is of this turn's moves alone, so one with
+        // no span is refused rather than read as this turn.
+        let ever = lines(
+            "Enchantment — Aura Curse",
+            "At the beginning of each end step, target player mills X cards, where X is the number of cards put into their graveyard from anywhere.",
+        );
+        assert!(ever[0].parsed.is_err());
+    }
+
+    #[test]
+    fn enchanted_player_is_a_subject() {
+        let wound = read(
+            "Enchantment — Aura Curse",
+            "Enchanted player can't gain life.",
+        );
+        assert!(format!("{:?}", wound[0])
+            .contains("PlayerRestrict { who: Enchanted, rules: [CantGainLife] }"));
+        // Near miss: "enchanted opponent" is said only as a possessive of a
+        // step (Tenuous Truce), never as a subject.
+        let opponent = lines(
+            "Enchantment — Aura Curse",
+            "Enchanted opponent can't gain life.",
+        );
+        assert!(opponent[0].parsed.is_err());
+    }
 }

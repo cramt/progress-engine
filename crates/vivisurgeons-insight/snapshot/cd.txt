@@ -282,7 +282,7 @@ cost: {2}{U}
 > Enchant player
 > At the beginning of each end step, enchanted player mills X cards, where X is the number of cards put into their graveyard from anywhere this turn.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } })) }])
-= BROKE at "cards" after: at the beginning of each end step , enchanted player mills x
+= Triggered { trigger: At(EndStep(Each)), effect: [Where { then: [Mill { who: Enchanted, n: X }], x: MovedThisTurn(PutInto { what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, to: Graveyard(That), from: Anywhere }) }], limits: [] }
 
 ## Frostbridge Guard
 face: Frostbridge Guard

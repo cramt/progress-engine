@@ -200,7 +200,7 @@ cost: {1}{R}
 > Enchant player
 > Whenever enchanted player casts a spell other than the first spell they cast each turn or copies a spell, this Aura deals 2 damage to them.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } })) }])
-= BROKE at "than" after: whenever enchanted player casts a spell other
+= BROKE at "or" after: whenever enchanted player casts a spell other than the first spell they cast each turn
 
 ## Daggerdrome Imp
 face: Daggerdrome Imp

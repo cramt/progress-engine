@@ -2235,6 +2235,12 @@ mod syn {
         alt(o, vec![each, total]);
     }
 
+    /// "the number of cards put into their graveyard", "… cards that were
+    /// put into …": the relative clause said or left out, one meaning.
+    pub fn that_were(o: &mut Out) {
+        alt(o, vec![Out::default(), of("that were")]);
+    }
+
     /// Named rewrite [descended]: "you descended this turn" (Ruin-Lurker
     /// Bat) is "a permanent card was put into your graveyard from anywhere
     /// this turn", CR 700.11's own words.
@@ -3914,6 +3920,18 @@ fn measure_said(o: &mut Out, a: &Amount) {
             o.tok(Tok::Sym("S".into()));
             o.w("spent to cast");
             objects(o, x);
+        }
+        Amount::MovedThisTurn(e) => {
+            if let Event::PutInto { what, to, from } = &**e {
+                o.w("the number of");
+                objects(o, what);
+                syn::that_were(o);
+                o.w("put into");
+                zone(o, to);
+                o.w("from");
+                zone(o, from);
+                o.w("this turn");
+            }
         }
         Amount::TimesThisGame(e) => {
             o.w("the number of times");

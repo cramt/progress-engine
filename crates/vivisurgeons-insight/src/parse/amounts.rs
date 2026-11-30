@@ -172,6 +172,22 @@ fn measure_bare(p: &mut P) -> Option<Amount> {
         // "You gain life equal to the damage prevented this way" (Purity).
         |p| p.words("the damage prevented this way").map(|_| Amount::DamagePrevented),
         |p| p.words("the number of cards you've drawn this turn").map(|_| Amount::CardsDrawnThisTurn(Player::You)),
+        // "the number of cards put into their graveyard from anywhere this
+        // turn", "the number of artifacts that were put into graveyards from
+        // the battlefield this turn" ([moved-this-turn]).
+        |p| {
+            p.words("the number of")?;
+            let what = objects(p)?;
+            p.attempt(|p| p.words("that were"));
+            p.words("put into")?;
+            let to = zone(p)?;
+            let from = alt!(p;
+                |p| p.words("from anywhere").map(|_| Zone::Anywhere),
+                |p| { p.word("from")?; zone(p) },
+            )?;
+            p.words("this turn")?;
+            Some(Amount::MovedThisTurn(Box::new(Event::PutInto { what, to, from })))
+        },
         |p| { p.words("the number of differently named")?; objects(p).map(|o| Amount::DifferentlyNamed(Box::new(o))) },
         // "half the number of cards in your library, rounded up".
         |p| {
