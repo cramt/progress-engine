@@ -681,7 +681,7 @@ cost: {4}{W}{B}
 > Flying
 > Will of the council — When this creature enters, starting with you, each player votes for grace or condemnation. If grace gets more votes, each player returns each creature card from their graveyard to the battlefield. If condemnation gets more votes or the vote is tied, destroy all creatures other than this creature.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "this" after: will of the council — when this creature enters , starting with you , each player votes for grace or condemnation . if grace gets more votes , each player returns each creature card from their graveyard to the battlefield . if condemnation gets more votes or the vote is tied , destroy all creatures other than
+= Labelled { label: "will of the council", ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [StartingWith { first: You, then: [Performed { by: Each, effect: Vote(["grace", "condemnation"]) }] }, If { order: Leading, cond: GetsMoreVotes("grace"), then: [Performed { by: Each, effect: Move { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(That))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None } }] }, If { order: Leading, cond: Or([GetsMoreVotes("condemnation"), VoteTied]), then: [Destroy { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [OtherThanSelf], or: None } }, no_regen: false }] }], limits: [] } }
 
 ## Malakir Cullblade
 face: Malakir Cullblade

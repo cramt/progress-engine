@@ -809,7 +809,7 @@ face: Terrifying Presence
 type: Instant
 cost: {1}{G}
 > Prevent all combat damage that would be dealt by creatures other than target creature this turn.
-= BROKE at "target" after: prevent all combat damage that would be dealt by creatures other than
+= BROKE at "turn" after: prevent all combat damage that would be dealt by creatures other than target creature this
 
 ## The War Doctor
 face: The War Doctor

@@ -961,7 +961,7 @@ face: Serendib Sorcerer
 type: Creature — Human Wizard Sorcerer
 cost: {1}{U}{U}
 > {T}: Target creature other than this creature has base power and toughness 0/2 until end of turn.
-= BROKE at "this" after: {T} : target creature other than
+= Activated { cost: [Tap], effect: [Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [OtherThanSelf], or: None } }, pt: Some(Pt { power: N(0), toughness: N(2), signed: false }), types: [], gains: [], keeps: OtherTypes, dur: UntilEndOfTurn }], limits: [] }
 
 ## Shard of the Void Dragon
 face: Shard of the Void Dragon

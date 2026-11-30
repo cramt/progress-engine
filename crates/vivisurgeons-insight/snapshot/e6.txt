@@ -730,7 +730,7 @@ cost: {4}{B}{B}{B}
 > At the beginning of your upkeep, this creature deals 5 damage to you unless you sacrifice a creature other than this creature. If this creature deals damage to you this way, tap it.
 > {T}: Destroy target creature or land.
 = Keywords([Keyword { name: "protection", param: Some(Colors([Black])) }])
-= BROKE at "this" after: at the beginning of your upkeep , this creature deals 5 damage to you unless you sacrifice a creature other than
+= Triggered { trigger: At(Upkeep(Yours)), effect: [Unless { effect: Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(5), to: [Player(You)] }, who: You, cost: [Sacrifice(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [OtherThanSelf], or: None } })] }, If { order: Leading, cond: ThisWay(DealsDamageTo { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Player(You)] }), then: [Tap(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
 = Activated { cost: [Tap], effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")], [Type("land")]], kind: None, posts: [], or: None } }, no_regen: false }], limits: [] }
 
 ## Mold Demon

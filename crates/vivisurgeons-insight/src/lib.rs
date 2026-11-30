@@ -2046,6 +2046,48 @@ mod tests {
     }
 
     #[test]
+    fn other_than_after_a_bare_type_is_a_post_and_the_granter_stays_named() {
+        let one = |ty: &str, text: &str| format!("{:?}", read("Some Card", ty, text));
+        // [other-than-after-type]: Lord of the Pit.
+        let a = one(
+            "Creature — Demon",
+            "At the beginning of your upkeep, sacrifice a creature other than this creature.",
+        );
+        assert!(
+            a.contains("alts: [[Type(\"creature\")]], kind: None, posts: [OtherThanSelf]"),
+            "{a}"
+        );
+        // Near miss: "other" not before "than" is still the state word.
+        let a = one(
+            "Creature — Demon",
+            "At the beginning of your upkeep, each other creature gets -1/-1 until end of turn.",
+        );
+        assert!(
+            a.contains("[State(Other), Type(\"creature\")]") && !a.contains("OtherThan"),
+            "{a}"
+        );
+        // Dire Flail: "~" in the granted ability is the Equipment.
+        let a = one(
+            "Artifact — Equipment",
+            "Equipped creature has \"Whenever this creature attacks, you may sacrifice an artifact other than Some Card.\"",
+        );
+        assert!(
+            a.contains("OtherThanObject(Objects { quant: Granter"),
+            "{a}"
+        );
+        // Near miss: "this creature" in the same quote is the ability's own
+        // source.
+        let a = one(
+            "Artifact — Equipment",
+            "Equipped creature has \"Whenever this creature attacks, you may sacrifice an artifact other than this creature.\"",
+        );
+        assert!(
+            a.contains("posts: [OtherThanSelf]") && !a.contains("Granter"),
+            "{a}"
+        );
+    }
+
+    #[test]
     fn round_eleven_anchor_words_and_turn_counts() {
         let one = |ty: &str, text: &str| format!("{:?}", read("Some Card", ty, text));
         let a = one(

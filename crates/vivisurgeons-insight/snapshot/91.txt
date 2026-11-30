@@ -1064,7 +1064,7 @@ face: Weed-Pruner Poplar
 type: Creature — Treefolk Assassin
 cost: {4}{B}
 > At the beginning of your upkeep, target creature other than this creature gets -1/-1 until end of turn.
-= BROKE at "this" after: at the beginning of your upkeep , target creature other than
+= Triggered { trigger: At(Upkeep(Yours)), effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [OtherThanSelf], or: None } }, pt: Some(Pt { power: N(-1), toughness: N(-1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 
 ## Whirler Virtuoso
 face: Whirler Virtuoso

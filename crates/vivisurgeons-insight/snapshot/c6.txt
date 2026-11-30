@@ -478,7 +478,7 @@ face: Halfdane
 type: Legendary Creature — Shapeshifter
 cost: {1}{W}{U}{B}
 > At the beginning of your upkeep, Halfdane's base power and toughness become equal to the power and toughness of target creature other than Halfdane until the end of your next upkeep.
-= BROKE at "~" after: at the beginning of your upkeep , ~ 's base power and toughness become equal to the power and toughness of target creature other than
+= BROKE at "upkeep" after: at the beginning of your upkeep , ~ 's base power and toughness become equal to the power and toughness of target creature other than ~ until the end of your next
 
 ## Heavy Arbalest
 face: Heavy Arbalest

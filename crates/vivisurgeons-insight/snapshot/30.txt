@@ -798,7 +798,7 @@ cost: {1}{U}{U}
 > When this Aura enters, exile up to one target creature other than enchanted creature until this Aura leaves the battlefield. Enchanted creature becomes a copy of that creature until this Aura leaves the battlefield.
 > Enchanted creature has ward {2}.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })) }])
-= BROKE at "enchanted" after: when this aura enters , exile up to one target creature other than
+= BROKE at "this" after: when this aura enters , exile up to one target creature other than enchanted creature until
 = Static([Modify { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "ward", param: Some(Cost([Mana(Mana(["2"]))])) }], per: None }])
 
 ## Serum Powder

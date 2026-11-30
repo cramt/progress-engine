@@ -1170,7 +1170,7 @@ cost: {R}
 > Enchant creature you control
 > Tap enchanted creature: Target creature other than the creature tapped this way gets +2/+1 until end of turn. Activate only if enchanted creature is untapped.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })) }])
-= BROKE at "the" after: tap enchanted creature : target creature other than
+= Let { bind: [/* tapped */ Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Activated { cost: [TapUntapped(Objects { quant: Introduced(0) /* tapped */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [OtherThanObject(Objects { quant: Bound(0) /* tapped */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Tapped)], or: None } })], or: None } }, pt: Some(Pt { power: N(2), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [OnlyIf(Is { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Untapped)]], kind: None, posts: [], or: None } })] } }
 
 ## Vexilus Praetor
 face: Vexilus Praetor

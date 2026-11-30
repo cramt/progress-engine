@@ -333,7 +333,7 @@ cost: {2}{B}
 > Flying
 > At the beginning of your upkeep, sacrifice a creature other than this creature.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "this" after: at the beginning of your upkeep , sacrifice a creature other than
+= Triggered { trigger: At(Upkeep(Yours)), effect: [Sacrifice { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [OtherThanSelf], or: None } } }], limits: [] }
 
 ## Deny Reality
 face: Deny Reality

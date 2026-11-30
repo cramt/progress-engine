@@ -226,6 +226,11 @@ pub(super) fn descriptor(p: &mut P) -> Option<Adj> {
         p.bump();
         return Some(Adj::Permanent);
     }
+    // "target creature other than this creature": "other than" opens a post
+    // of the objects, never the state word "other" ([other-than-after-type]).
+    if w == "other" && matches!(p.t.get(p.i + 1), Some(Tok::Word(n)) if n == "than") {
+        return None;
+    }
     let next_is_type = || matches!(p.t.get(p.i + 1), Some(Tok::Word(n)) if type_word(n).is_some());
     // "Urza's Mine": a subtype the lexer split at its apostrophe.
     if p.t.get(p.i + 1) == Some(&Tok::Possessive) {
@@ -953,7 +958,17 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             zone(p).map(Post::In)
         },
         |p| p.one_of(&["that's blocking", "that are blocking"]).map(|_| Post::Blocking),
-        |p| { p.words("other than")?; self_noun(p).map(|_| Post::OtherThanSelf) },
+        // "~" in a granted ability is the granter (Dire Flail's "sacrifice an
+        // artifact other than ~" spares the Equipment), not the ability's own
+        // source, so it stays the object it names.
+        |p| {
+            p.words("other than")?;
+            let o = self_noun(p)?;
+            Some(match o.quant {
+                Quant::Granter => Post::OtherThanObject(Box::new(o)),
+                _ => Post::OtherThanSelf,
+            })
+        },
         |p| {
             p.words("who chose")?;
             let w = p.peek_word()?.to_string();

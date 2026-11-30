@@ -89,12 +89,12 @@ reports every one. The lists in `milestones/` say where they came from, and
 |---|---|---|---|
 | EDHREC top 1000 | 990/991 (99.9%) | 1800/1801 (99.9%) | pinned; Saw in Half was outside the old corpus |
 | My decks: every card in the 20 decks of cramt/mtg | 1199/1207 (99.3%) | 2496/2504 (99.7%) | reopened by 3 new decks; 1023 cards pinned |
-| Standard after the early-2027 rotation | 3119/3517 (88.7%) | 6636/7055 (94.1%) | |
+| Standard after the early-2027 rotation | 3122/3517 (88.8%) | 6639/7055 (94.1%) | |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
-| All of Standard | 4397/5157 (85.3%) | 9599/10421 (92.1%) | |
-| EDHREC top 2000 | 1842/1987 (92.7%) | 3676/3848 (95.5%) | |
-| EDHREC top 5000 | 4253/4977 (85.5%) | 9285/10107 (91.9%) | |
-| Commander precons | 4889/6151 (79.5%) | 10841/12228 (88.7%) | |
+| All of Standard | 4406/5157 (85.4%) | 9623/10421 (92.3%) | |
+| EDHREC top 2000 | 1846/1987 (92.9%) | 3683/3848 (95.7%) | |
+| EDHREC top 5000 | 4264/4977 (85.7%) | 9304/10105 (92.1%) | |
+| Commander precons | 4902/6151 (79.7%) | 10860/12228 (88.8%) | |
 
 Cards tagged `unique-cr-reference` are left out of the lists too, so Karn
 Liberated and Trinisphere show up as not matched.
@@ -160,8 +160,8 @@ or all, may or must) is a node; a difference only in wording is a synonym.
 | EDHREC top 1000 (pinned) | 1800/1800 (100%) |
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
-| EDHREC top 2000 | 3676/3677 (99.97%) |
-| All parsed abilities | 52608/52633 (99.95%) |
+| EDHREC top 2000 | 3682/3683 (99.97%) |
+| All parsed abilities | 52624/52649 (99.95%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading

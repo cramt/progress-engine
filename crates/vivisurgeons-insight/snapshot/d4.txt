@@ -1190,7 +1190,7 @@ type: Legendary Creature — Human Noble Warrior
 cost: {3}{B}{B}
 > My First Friend — When Zenos yae Galvus enters, choose a creature an opponent controls. Until end of turn, creatures other than Zenos yae Galvus and the chosen creature get -2/-2.
 > When the chosen creature leaves the battlefield, transform Zenos yae Galvus.
-= BROKE at "~" after: my first friend — when ~ enters , choose a creature an opponent controls . until end of turn , creatures other than
+= BROKE at "and" after: my first friend — when ~ enters , choose a creature an opponent controls . until end of turn , creatures other than ~
 = Triggered { trigger: When(Leaves { what: Objects { quant: Unresolved(Antecedent), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Chosen)], or: None } }, from: Battlefield }), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Zenos yae Galvus // Shinryu, Transcendent Rival

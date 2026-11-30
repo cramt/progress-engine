@@ -14,7 +14,7 @@ cost: {4}{W}{W}
 > Flying, vigilance
 > {T}: When target creature other than this creature dies this turn, return that card to the battlefield under your control.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }])
-= BROKE at "this" after: {T} : when target creature other than
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [OtherThanSelf], or: None } }], ability: Activated { cost: [Tap], effect: [During { dur: ThisTurn, then: [DelayedWhen { event: Dies(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), then: [Move { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: Some(You), order: None }] }] }], limits: [] } }
 
 ## Adorned Pouncer
 face: Adorned Pouncer

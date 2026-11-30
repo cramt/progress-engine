@@ -968,7 +968,7 @@ cost: {6}
 > Flying
 > At the beginning of your upkeep, if you control no Thopters other than this creature, return this creature to its owner's hand and create five 1/1 colorless Thopter artifact creature tokens with flying.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "this" after: at the beginning of your upkeep , if you control no thopters other than
+= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), YouDontControl(Objects { quant: Plural, filter: Filter { alts: [[Subtype("thopter")]], kind: None, posts: [OtherThanSelf], or: None } })), effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, Create { who: You, n: N(5), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Colorless], types: ["thopter", "artifact", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Thorin, King of Durin's Folk
 face: Thorin, King of Durin's Folk
