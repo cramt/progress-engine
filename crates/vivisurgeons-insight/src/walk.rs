@@ -181,6 +181,9 @@ impl Walk for Adj {
             Adj::ColorFrom(f0) => {
                 Walk::walk(f0, v);
             }
+            Adj::SubtypeOfChoice { who, .. } => {
+                Walk::walk(who, v);
+            }
             Adj::OtherThan(f0) => {
                 Walk::walk(&mut **f0, v);
             }

@@ -1076,7 +1076,7 @@ face: Tideshaper Mystic
 type: Creature — Merfolk Wizard
 cost: {U}
 > {T}: Target land becomes the basic land type of your choice until end of turn. Activate only during your turn.
-= BROKE at "basic" after: {T} : target land becomes the
+= Activated { cost: [Tap], effect: [Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }, pt: None, types: [SubtypeOfChoice { set: BasicLand, who: You }], gains: [], keeps: AllButSubtypesOfSet, dur: UntilEndOfTurn }], limits: [OnlyDuringYourTurn] }
 
 ## Treasury Thrull
 face: Treasury Thrull

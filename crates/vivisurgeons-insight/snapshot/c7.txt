@@ -808,7 +808,7 @@ type: Instant
 cost: {1}{U}
 > Target land becomes the basic land type of your choice until end of turn.
 > Draw a card.
-= BROKE at "of" after: target land becomes the basic land type
+= Spell([Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }, pt: None, types: [SubtypeOfChoice { set: BasicLand, who: You }], gains: [], keeps: AllButSubtypesOfSet, dur: UntilEndOfTurn }])
 = Spell([Draw { who: You, n: N(1) }])
 
 ## Shoreline Raider

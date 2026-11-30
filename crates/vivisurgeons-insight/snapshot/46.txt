@@ -923,7 +923,7 @@ type: Land
 > {T}: Add {C}.
 > {T}: Target land you control becomes the basic land type of your choice until end of turn.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= BROKE at "basic" after: {T} : target land you control becomes the
+= Activated { cost: [Tap], effect: [Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, types: [SubtypeOfChoice { set: BasicLand, who: You }], gains: [], keeps: AllButSubtypesOfSet, dur: UntilEndOfTurn }], limits: [] }
 
 ## Unstoppable Ash
 face: Unstoppable Ash

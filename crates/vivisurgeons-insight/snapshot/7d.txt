@@ -516,7 +516,7 @@ face: Mistform Sliver
 type: Creature — Illusion Sliver
 cost: {1}{U}
 > All Slivers have "{1}: This permanent becomes the creature type of your choice in addition to its other types until end of turn."
-= BROKE at "creature" after: all slivers have " {1} : this permanent becomes the
+= Static([HasAbility { what: Objects { quant: All, filter: Filter { alts: [[Subtype("sliver")]], kind: None, posts: [], or: None } }, ability: Activated { cost: [Mana(Mana(["1"]))], effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, types: [SubtypeOfChoice { set: Creature, who: You }], gains: [], keeps: OtherTypes, dur: UntilEndOfTurn }], limits: [] } }])
 
 ## Morgue Theft
 face: Morgue Theft

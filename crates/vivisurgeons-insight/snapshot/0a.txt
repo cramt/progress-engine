@@ -597,7 +597,7 @@ cost: {5}{U}{U}
 > Flying
 > {1}: This creature becomes the creature type of your choice until end of turn.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "creature" after: {1} : this creature becomes the
+= Activated { cost: [Mana(Mana(["1"]))], effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, types: [SubtypeOfChoice { set: Creature, who: You }], gains: [], keeps: AllButSubtypesOfSet, dur: UntilEndOfTurn }], limits: [] }
 
 ## Mole Module
 face: Mole Module

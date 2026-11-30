@@ -667,6 +667,15 @@ pub enum Amount {
     XTurnedFaceUp,
 }
 
+/// A set of subtypes a choice is made from (CR 205.3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SubtypeSet {
+    /// Plains, Island, Swamp, Mountain and Forest (CR 305.6).
+    BasicLand,
+    /// The creature types (CR 205.3m).
+    Creature,
+}
+
 /// A set of colors a rule draws from, named by what decides it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Palette {
@@ -1061,6 +1070,15 @@ pub enum Adj {
     /// "becomes the color of your choice": one color of a palette, picked as
     /// the effect happens (CR 105.3) ([color-of-choice]).
     ColorFrom(Palette),
+    /// "becomes the basic land type of your choice" (Jinx), "the creature
+    /// type of your choice" (Mistform Dreamer): one subtype of `set`, which
+    /// `who` picks as the effect happens. It is a subtype, so it replaces
+    /// the object's subtypes of that set and keeps the rest (CR 205.1a,
+    /// 305.7) ([type-of-choice]).
+    SubtypeOfChoice {
+        set: SubtypeSet,
+        who: Player,
+    },
     /// "a permanent spell": one that will enter the battlefield as a
     /// permanent, an artifact, battle, creature, enchantment, or
     /// planeswalker spell (CR 110.4b).
@@ -2597,8 +2615,9 @@ impl Keeps {
                 _ => None,
             })
             .collect();
-        let subtypes = types.iter().any(|a| matches!(a, Adj::Subtype(_)));
-        let only_subtypes = !types.is_empty() && types.iter().all(|a| matches!(a, Adj::Subtype(_)));
+        let subtype = |a: &Adj| matches!(a, Adj::Subtype(_) | Adj::SubtypeOfChoice { .. });
+        let subtypes = types.iter().any(subtype);
+        let only_subtypes = !types.is_empty() && types.iter().all(subtype);
         match (&card_types[..], subtypes) {
             _ if only_subtypes => Keeps::AllButSubtypesOfSet,
             (["artifact", "creature"], false) => Keeps::OtherTypes,

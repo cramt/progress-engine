@@ -2234,6 +2234,42 @@ mod tests {
     }
 
     #[test]
+    fn type_of_choice() {
+        let one = |ty: &str, text: &str| format!("{:?}", read("Some Card", ty, text));
+        // Jinx: a basic land type picked on resolution replaces the land's
+        // land types ([type-of-choice]).
+        let a = one(
+            "Instant",
+            "Target land becomes the basic land type of your choice until end of turn.",
+        );
+        assert!(
+            a.contains("types: [SubtypeOfChoice { set: BasicLand, who: You }]")
+                && a.contains("keeps: AllButSubtypesOfSet"),
+            "{a}"
+        );
+        // Mistform Dreamer: a creature type.
+        let a = one(
+            "Creature — Illusion",
+            "{1}: This creature becomes the creature type of your choice until end of turn.",
+        );
+        assert!(
+            a.contains("SubtypeOfChoice { set: Creature, who: You }"),
+            "{a}"
+        );
+        // Near miss: "land type" without "basic" is a wider set the node
+        // doesn't name; it stays unread.
+        let lines = read_face_unresolved(
+            &Face {
+                name: "Some Card",
+                type_line: "Instant",
+                text: "Target land becomes the land type of your choice until end of turn.",
+            },
+            "Some Card",
+        );
+        assert!(lines[0].parsed.is_err());
+    }
+
+    #[test]
     fn round_eleven_anchor_words_and_turn_counts() {
         let one = |ty: &str, text: &str| format!("{:?}", read("Some Card", ty, text));
         let a = one(

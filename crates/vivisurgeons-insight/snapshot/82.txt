@@ -838,7 +838,7 @@ cost: {3}
 > Morph {0} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
 > When this creature is turned face up, it becomes the creature type of your choice. (This effect lasts indefinitely.)
 = Keywords([Keyword { name: "morph", param: Some(Cost([Mana(Mana(["0"]))])) }])
-= BROKE at "creature" after: when this creature is turned face up , it becomes the
+= Triggered { trigger: When(TurnedFaceUp(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, types: [SubtypeOfChoice { set: Creature, who: You }], gains: [], keeps: AllButSubtypesOfSet, dur: Permanent }], limits: [] }
 
 ## Psychic Frog
 face: Psychic Frog

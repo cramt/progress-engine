@@ -31,6 +31,23 @@ pub(super) fn becomes_types(p: &mut P) -> Vec<Adj> {
     if p.attempt(|p| p.words("the color of your choice")).is_some() {
         types.push(Adj::ColorFrom(Palette::ChoiceOf(Player::You)));
     }
+    // "becomes the basic land type of your choice", "… the creature type of
+    // your choice" ([type-of-choice]).
+    if let Some(set) = p.attempt(|p| {
+        p.word("the")?;
+        let set = alt!(p;
+            |p| p.words("basic land type").map(|_| SubtypeSet::BasicLand),
+            |p| p.words("creature type").map(|_| SubtypeSet::Creature),
+        )?;
+        p.words("of your choice")?;
+        Some(set)
+    }) {
+        types.push(Adj::SubtypeOfChoice {
+            set,
+            who: Player::You,
+        });
+        return types;
+    }
     while let Some(a) = p.attempt(|p| {
         if matches!(types.last(), Some(Adj::Color(_))) && p.attempt(|p| p.word("and")).is_some() {
             return descriptor(p).filter(|a| matches!(a, Adj::Color(_)));

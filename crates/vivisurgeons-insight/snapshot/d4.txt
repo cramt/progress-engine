@@ -604,7 +604,7 @@ face: Mystic Compass
 type: Artifact
 cost: {2}
 > {1}, {T}: Target land becomes the basic land type of your choice until end of turn.
-= BROKE at "basic" after: {1} , {T} : target land becomes the
+= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }, pt: None, types: [SubtypeOfChoice { set: BasicLand, who: You }], gains: [], keeps: AllButSubtypesOfSet, dur: UntilEndOfTurn }], limits: [] }
 
 ## Mystic Snake
 face: Mystic Snake

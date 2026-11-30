@@ -5370,6 +5370,11 @@ fn adj(o: &mut Out, a: &Adj, noun: Option<Num>) {
     let word = match a {
         Adj::Color(c) => color_name(*c).to_string(),
         Adj::ColorFrom(p) => out(|o| palette_named(o, p)).text(),
+        Adj::SubtypeOfChoice { set, .. } => match set {
+            SubtypeSet::BasicLand => "the basic land type of your choice",
+            SubtypeSet::Creature => "the creature type of your choice",
+        }
+        .into(),
         Adj::Permanent => "permanent".into(),
         Adj::Non(s) if crate::vocab::vocab().subtypes.contains(s) => format!("non-{s}"),
         Adj::Non(s) => format!("non{s}"),

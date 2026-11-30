@@ -1129,7 +1129,7 @@ cost: {U}
 > • Target creature gains flying until end of turn.
 > • Target creature becomes the creature type of your choice until end of turn.
 > • Look at the top four cards of your library, then put them back in any order.
-= BROKE at "." after: choose one — • target creature gains flying until end of turn . • target creature becomes the creature type of your choice until end of turn
+= Spell([Modal { choose: One, modes: [[Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "flying", param: None }], dur: UntilEndOfTurn }], [Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, types: [SubtypeOfChoice { set: Creature, who: You }], gains: [], keeps: AllButSubtypesOfSet, dur: UntilEndOfTurn }], [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [LookAtTop { who: You, whose: You, n: N(4) }, Move { what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersLibraryTop, tapped: false, transformed: false, under: None, order: Some(Any) }] }]] }])
 
 ## Trove of Temptation
 face: Trove of Temptation

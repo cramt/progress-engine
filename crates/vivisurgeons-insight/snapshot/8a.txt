@@ -241,7 +241,7 @@ cost: {1}{U}
 > Flying
 > {T}: Target land becomes the basic land type of your choice until end of turn.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "basic" after: {T} : target land becomes the
+= Activated { cost: [Tap], effect: [Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }, pt: None, types: [SubtypeOfChoice { set: BasicLand, who: You }], gains: [], keeps: AllButSubtypesOfSet, dur: UntilEndOfTurn }], limits: [] }
 
 ## Excavated Wall
 face: Excavated Wall
@@ -419,7 +419,7 @@ type: Instant
 cost: {1}{U}
 > Target land becomes the basic land type of your choice until end of turn.
 > Draw a card at the beginning of the next turn's upkeep.
-= BROKE at "of" after: target land becomes the basic land type
+= Spell([Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }, pt: None, types: [SubtypeOfChoice { set: BasicLand, who: You }], gains: [], keeps: AllButSubtypesOfSet, dur: UntilEndOfTurn }])
 = Spell([Delayed { step: Upkeep(NextTurns), then: [Draw { who: You, n: N(1) }] }])
 
 ## Kimahri, Valiant Guardian
