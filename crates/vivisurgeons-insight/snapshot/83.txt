@@ -478,7 +478,7 @@ face: Jinnie Fay, Jetmir's Second
 type: Legendary Creature — Elf Druid
 cost: {R/G}{G}{G/W}
 > If you would create one or more tokens, you may instead create that many 2/2 green Cat creature tokens with haste or that many 3/1 green Dog creature tokens with vigilance.
-= BROKE at "create" after: if you would create one or more tokens , you may instead
+= Static([Replacement { event: Creates { by: Player(You), what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Token), posts: [], or: None } }, under: None }, instead: [May { who: You, then: [Or([Create { who: You, n: ThatMany, token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Green], types: ["cat", "creature"], keywords: [Keyword { name: "haste", param: None }], abilities: [], named: None, attacking: None } }, Create { who: You, n: ThatMany, token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(1), signed: false }), colors: [Green], types: ["dog", "creature"], keywords: [Keyword { name: "vigilance", param: None }], abilities: [], named: None, attacking: None } }])] }] }])
 
 ## Ka-Zar of the Savage Land
 face: Ka-Zar of the Savage Land

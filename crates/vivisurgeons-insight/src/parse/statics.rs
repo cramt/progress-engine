@@ -469,6 +469,30 @@ pub(super) fn replacement(p: &mut P) -> Option<Vec<Static>> {
             instead,
         }]);
     }
+    // "you may instead choose land or nonland and reveal cards …" (Abundance):
+    // the option replaces the event, and the sentences after an until-found
+    // reveal are part of it ([may-instead]).
+    if let Some(mut then) = p.attempt(|p| {
+        p.words("you may instead")?;
+        clauses(p)
+    }) {
+        if then.iter().any(|e| matches!(e, Effect::UntilFound { .. })) {
+            while let Some(more) = p.attempt(|p| {
+                p.tok(&Tok::Period)?;
+                p.attempt(|p| p.word("then"));
+                clauses(p)
+            }) {
+                then.extend(more);
+            }
+        }
+        return Some(vec![Static::Replacement {
+            event: Box::new(event),
+            instead: vec![Effect::May {
+                who: Player::You,
+                then,
+            }],
+        }]);
+    }
     // "instead" may lead or trail; either way the clauses replace the event.
     p.attempt(|p| p.word("instead"));
     let mut instead = clauses(p)?;

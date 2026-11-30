@@ -1287,6 +1287,9 @@ pub enum Post {
     AttachedTo(Box<Objects>),
     /// "of the chosen type", "of that type".
     OfChosenType,
+    /// "a card of the chosen kind": a land card if land was chosen, a
+    /// nonland card if nonland was ([land-or-nonland]).
+    OfChosenKind,
     /// "of the chosen color", "of that color".
     OfChosenColor,
     /// "of that type", "of that color": the one an earlier clause named.
@@ -4873,6 +4876,10 @@ pub enum Choice {
     /// "choose artifact, creature, enchantment, instant, or sorcery": one
     /// of these card types.
     CardTypeAmong(Vec<String>),
+    /// "choose land or nonland" (Abundant Harvest, Abundance): whether a
+    /// card is a land, which "of the chosen kind" then tests
+    /// ([land-or-nonland]).
+    LandOrNonland,
     /// "choose two abilities from among first strike, vigilance, and
     /// lifelink" (Greymond): that many different ones of those listed.
     KeywordsAmong {

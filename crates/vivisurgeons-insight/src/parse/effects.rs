@@ -1417,6 +1417,8 @@ fn effect_main(p: &mut P) -> Option<Effect> {
                 |p| p.words("a nonbasic land type").map(|_| Choice::NonbasicLandType),
                 |p| p.words("a planeswalker type").map(|_| Choice::PlaneswalkerType),
                 |p| p.words("a card type").map(|_| Choice::CardType),
+                // "Choose land or nonland." ([land-or-nonland]).
+                |p| p.words("land or nonland").map(|_| Choice::LandOrNonland),
                 |p| p.words("a permanent type").map(|_| Choice::PermanentType),
                 |p| chosen_card_name(p).map(Choice::CardName),
                 |p| p.words("a number").map(|_| Choice::Number),

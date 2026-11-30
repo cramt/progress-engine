@@ -6066,6 +6066,7 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             filter(o, f, Num::Pl);
         }
         Post::OfChosenType => o.w("of the chosen type"),
+        Post::OfChosenKind => o.w("of the chosen kind"),
         Post::OfChosenColor => o.w("of the chosen color"),
         Post::OfThatType => o.w("of that type"),
         Post::OfThatColor => o.w("of that color"),
@@ -11332,6 +11333,18 @@ fn replacement(o: &mut Out, would_words: Out, instead: &[Effect], cx: &Cx) {
         rest(o);
     });
     let mut forms = vec![lead, trail];
+    // "you may instead choose land or nonland …" ([may-instead]).
+    if let [Effect::May {
+        who: Player::You,
+        then,
+    }] = instead
+    {
+        forms.push(out(|o| {
+            o.add(opening.clone());
+            o.w("you may instead");
+            clauses(o, then, cx);
+        }));
+    }
     // "prevent that damage and …", "it produces {C} instead of any other
     // type": the clauses say they replace the event themselves.
     if matches!(
@@ -12045,6 +12058,7 @@ fn choice(o: &mut Out, c: &Choice) {
                 o.w(t);
             }
         }
+        Choice::LandOrNonland => o.w("land or nonland"),
         Choice::TargetOpponent => o.w("target opponent"),
         Choice::TargetPlayer => o.w("target player"),
         Choice::OneOfEach { picks, among } => {

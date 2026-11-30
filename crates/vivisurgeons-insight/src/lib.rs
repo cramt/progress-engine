@@ -1964,6 +1964,42 @@ mod tests {
     }
 
     #[test]
+    fn land_or_nonland_and_a_card_of_the_chosen_kind() {
+        let one = |ty: &str, text: &str| format!("{:?}", read("Some Card", ty, text));
+        // [land-or-nonland].
+        let a = one(
+            "Sorcery",
+            "Choose land or nonland. Reveal cards from the top of your library until you reveal a card of the chosen kind. Put that card into your hand and the rest on the bottom of your library in a random order.",
+        );
+        assert!(
+            a.contains("Choose(LandOrNonland)") && a.contains("posts: [OfChosenKind]"),
+            "{a}"
+        );
+        let a = one("Sorcery", "Choose land or creature. Draw a card.");
+        assert!(!a.contains("LandOrNonland"), "{a}");
+        // [may-instead]: the reveal's rest belongs to the option.
+        let a = one(
+            "Enchantment",
+            "If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind. Put that card into your hand and put all other cards revealed this way on the bottom of your library in any order.",
+        );
+        assert!(
+            a.contains("instead: [May { who: You, then: [Choose(LandOrNonland), UntilFound"),
+            "{a}"
+        );
+        // Near miss: a sentence after an option that reveals nothing is
+        // not part of it.
+        let lines = read_face_unresolved(
+            &Face {
+                name: "Some Card",
+                type_line: "Enchantment",
+                text: "If you would draw a card, you may instead mill a card. Draw a card.",
+            },
+            "Some Card",
+        );
+        assert!(lines[0].parsed.is_err());
+    }
+
+    #[test]
     fn round_ten_templates() {
         let one = |ty: &str, text: &str| format!("{:?}", read("Some Card", ty, text));
         // A loyalty cost in brackets inside quotes.

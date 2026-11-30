@@ -991,6 +991,7 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
         // Core): the same exclusion ([except-self]).
         |p| { p.word("except")?; self_noun(p).map(|_| Post::OtherThanSelf) },
         |p| p.words("of the chosen type").map(|_| Post::OfChosenType),
+        |p| p.words("of the chosen kind").map(|_| Post::OfChosenKind),
         |p| p.words("of that type").map(|_| Post::OfThatType),
         |p| p.words("of the chosen color").map(|_| Post::OfChosenColor),
         |p| {

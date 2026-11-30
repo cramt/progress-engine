@@ -43,7 +43,7 @@ cost: {2}{U}
 > At the beginning of each end step, if you drew two or more cards this turn, you may put a quest counter on this enchantment.
 > As long as this enchantment has six or more quest counters on it, if you would draw a card, you may instead search your library for a card, put that card into your hand, then shuffle.
 = BROKE at "drew" after: at the beginning of each end step , if you
-= BROKE at "search" after: as long as this enchantment has six or more quest counters on it , if you would draw a card , you may instead
+= Let { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }], ability: Static([AsLongAs { order: Leading, cond: AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("quest"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), op: Ge, value: N(6) }, then: [Replacement { event: Draws(You), instead: [May { who: You, then: [Search { who: You, zones: [Library(You)], what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, Shuffle(You)] }] }] }]) }
 
 ## Arenson's Aura
 face: Arenson's Aura
