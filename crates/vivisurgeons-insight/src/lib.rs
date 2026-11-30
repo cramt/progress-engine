@@ -4178,3 +4178,53 @@ mod round_nine_d {
         assert!(!sac.contains("FromAmong"), "{sac}");
     }
 }
+
+#[cfg(test)]
+mod round_b61 {
+    use super::*;
+    use ast::*;
+
+    fn lines(type_line: &str, text: &str) -> Vec<Line> {
+        let face = Face {
+            name: "Some Card",
+            type_line,
+            text,
+        };
+        read_face_unresolved(&face, "Some Card")
+    }
+
+    fn read(type_line: &str, text: &str) -> Vec<Ability> {
+        lines(type_line, text)
+            .into_iter()
+            .map(|l| match l.parsed {
+                Ok(a) => a,
+                Err(b) => panic!("{}: broke at {:?} after {:?}", l.text, b.at, b.read),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn an_untap_limit_is_the_players_own_untap_step() {
+        let moon = read(
+            "Artifact",
+            "Players can't untap more than one nonbasic land during their untap steps.",
+        );
+        assert!(matches!(&moon[0], Ability::Static(s) if matches!(&s[..],
+            [Static::PlayerRestrict { who: Player::Each, rules }]
+                if matches!(&rules[..], [PlayerRule::CantUntapMoreThan { n: 1, .. }]))));
+        let wurm = read(
+            "Creature — Wurm",
+            "You can't untap more than one land during your untap step.",
+        );
+        assert!(matches!(&wurm[0], Ability::Static(s) if matches!(&s[..],
+            [Static::PlayerRestrict { who: Player::You, rules }]
+                if matches!(&rules[..], [PlayerRule::CantUntapMoreThan { n: 1, .. }]))));
+        // Near miss: the limit is the untap step's alone, so another step
+        // is refused rather than read as the untap step.
+        let upkeep = lines(
+            "Artifact",
+            "Players can't untap more than one land during their upkeeps.",
+        );
+        assert!(upkeep[0].parsed.is_err());
+    }
+}

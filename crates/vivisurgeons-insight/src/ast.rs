@@ -2952,6 +2952,15 @@ pub enum PlayerRule {
         n: u32,
         what: Filter,
     },
+    /// "can't untap more than one artifact during their untap steps": in
+    /// each of the player's own untap steps they untap at most `n` of the
+    /// permanents they control that `what` describes, chosen as they
+    /// determine which permanents untap (CR 502.3); the others untap as
+    /// usual ([cant-untap-more-than]).
+    CantUntapMoreThan {
+        n: u32,
+        what: Filter,
+    },
     CantGainLife,
     /// "can't lose life": no exchange or new life total lowers it, and no
     /// life can be paid (CR 119.8).

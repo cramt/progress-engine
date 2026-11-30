@@ -570,7 +570,7 @@ face: Mungha Wurm
 type: Creature — Wurm
 cost: {2}{G}{G}
 > You can't untap more than one land during your untap step.
-= BROKE at "during" after: you can't untap more than one land
+= Static([PlayerRestrict { who: You, rules: [CantUntapMoreThan { n: 1, what: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }] }])
 
 ## Murasa Behemoth
 face: Murasa Behemoth

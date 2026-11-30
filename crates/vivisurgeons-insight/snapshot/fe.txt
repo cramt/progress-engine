@@ -960,7 +960,7 @@ face: Static Orb
 type: Artifact
 cost: {3}
 > As long as this artifact is untapped, players can't untap more than two permanents during their untap steps.
-= BROKE at "untap" after: as long as this artifact is untapped , players can't
+= Static([AsLongAs { order: Leading, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Untapped)]], kind: None, posts: [], or: None } }, then: [PlayerRestrict { who: Each, rules: [CantUntapMoreThan { n: 2, what: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }] }] }])
 
 ## Steamcore Scholar
 face: Steamcore Scholar

@@ -1145,7 +1145,7 @@ face: Winter Orb
 type: Artifact
 cost: {2}
 > As long as this artifact is untapped, players can't untap more than one land during their untap steps.
-= BROKE at "untap" after: as long as this artifact is untapped , players can't
+= Static([AsLongAs { order: Leading, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Untapped)]], kind: None, posts: [], or: None } }, then: [PlayerRestrict { who: Each, rules: [CantUntapMoreThan { n: 1, what: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }] }] }])
 
 ## Wolf Strike
 face: Wolf Strike

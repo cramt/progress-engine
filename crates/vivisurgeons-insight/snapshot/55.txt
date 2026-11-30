@@ -944,7 +944,7 @@ face: Winter Moon
 type: Artifact
 cost: {2}
 > Players can't untap more than one nonbasic land during their untap steps.
-= BROKE at "land" after: players can't untap more than one nonbasic
+= Static([PlayerRestrict { who: Each, rules: [CantUntapMoreThan { n: 1, what: Filter { alts: [[Non("basic"), Type("land")]], kind: None, posts: [], or: None } }] }])
 
 ## Wintermoon Mesa
 face: Wintermoon Mesa

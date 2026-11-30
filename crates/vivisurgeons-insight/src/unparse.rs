@@ -8425,6 +8425,12 @@ fn player_rule(o: &mut Out, r: &PlayerRule) {
             filter(o, what, if *n == 1 { Num::Sg } else { Num::Pl });
             o.w("each turn");
         }
+        PlayerRule::CantUntapMoreThan { n, what } => {
+            o.w("untap more than");
+            syn::number(o, *n);
+            filter(o, what, if *n == 1 { Num::Sg } else { Num::Pl });
+            o.w("during their untap steps");
+        }
         PlayerRule::CantGainLife => o.w("gain life"),
         PlayerRule::CantLoseLife => o.w("lose life"),
         PlayerRule::CantLoseGame => o.w("lose the game"),
@@ -15477,6 +15483,20 @@ fn static_other(o: &mut Out, s: &Static) {
                 o.w("can't be cast");
             });
             syn::cant_be_cast(o, active, passive);
+        }
+        // "You can't untap more than one land during your untap step"
+        // (Mungha Wurm): your own untap steps, said of you.
+        Static::PlayerRestrict {
+            who: Player::You,
+            rules,
+        } if matches!(&rules[..], [PlayerRule::CantUntapMoreThan { .. }]) => {
+            let [PlayerRule::CantUntapMoreThan { n, what }] = &rules[..] else {
+                unreachable!("matched above")
+            };
+            o.w("you can't untap more than");
+            syn::number(o, *n);
+            filter(o, what, if *n == 1 { Num::Sg } else { Num::Pl });
+            o.w("during your untap step");
         }
         Static::PlayerRestrict { who, rules } if rules[..] == [PlayerRule::NoLossForZeroLife] => {
             player(o, who);

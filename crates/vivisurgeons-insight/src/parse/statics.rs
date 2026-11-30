@@ -1775,6 +1775,17 @@ pub(super) fn player_rule_bare(p: &mut P) -> Option<PlayerRule> {
             p.words("each turn")?;
             Some(PlayerRule::CantCastMoreThanEachTurn { n, what })
         },
+        // "can't untap more than one artifact during their untap steps",
+        // "during your untap step": the player's own untap step, whatever
+        // the subject ([cant-untap-more-than]).
+        |p| {
+            p.words("untap more than")?;
+            let n = number(p)?;
+            let what = filter(p)?;
+            p.word("during")?;
+            p.one_of(&["their untap steps", "your untap step"])?;
+            Some(PlayerRule::CantUntapMoreThan { n, what })
+        },
         |p| p.words("gain life").map(|_| PlayerRule::CantGainLife),
         |p| p.words("lose life").map(|_| PlayerRule::CantLoseLife),
         |p| p.words("lose the game").map(|_| PlayerRule::CantLoseGame),

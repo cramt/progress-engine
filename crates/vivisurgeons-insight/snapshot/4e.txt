@@ -832,7 +832,7 @@ cost: {1}{G}{W}{U}
 > Flying, vigilance
 > Players can't untap more than one creature during their untap steps.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }])
-= BROKE at "during" after: players can't untap more than one creature
+= Static([PlayerRestrict { who: Each, rules: [CantUntapMoreThan { n: 1, what: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }] }])
 
 ## Suppression Bonds
 face: Suppression Bonds

@@ -920,7 +920,7 @@ face: Smoke
 type: Enchantment
 cost: {R}{R}
 > Players can't untap more than one creature during their untap steps.
-= BROKE at "during" after: players can't untap more than one creature
+= Static([PlayerRestrict { who: Each, rules: [CantUntapMoreThan { n: 1, what: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }] }])
 
 ## Smoldering Crater
 face: Smoldering Crater

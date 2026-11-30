@@ -240,7 +240,7 @@ face: Damping Field
 type: Enchantment
 cost: {2}{W}
 > Players can't untap more than one artifact during their untap steps.
-= BROKE at "during" after: players can't untap more than one artifact
+= Static([PlayerRestrict { who: Each, rules: [CantUntapMoreThan { n: 1, what: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }] }])
 
 ## Darba
 face: Darba

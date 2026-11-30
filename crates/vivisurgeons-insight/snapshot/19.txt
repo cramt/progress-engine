@@ -345,7 +345,7 @@ cost: {2}{W}{U}
 > −7: You get an emblem with "Your opponents can't untap more than two permanents during their untap steps."
 = BROKE at "activated" after: N(1) : until your next turn , up to one target creature gets <pt> and its
 = Loyalty { change: N(-1), effect: [GainLife { who: You, n: N(2) }, Draw { who: You, n: N(1) }] }
-= BROKE at "permanents" after: N(-7) : you get an emblem with " your opponents can't untap more than two
+= Loyalty { change: N(-7), effect: [Emblem([Static([PlayerRestrict { who: EachOpponent, rules: [CantUntapMoreThan { n: 2, what: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }] }])])] }
 
 ## Druid of Purification
 face: Druid of Purification

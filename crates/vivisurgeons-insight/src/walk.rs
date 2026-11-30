@@ -2331,6 +2331,9 @@ impl Walk for PlayerRule {
             PlayerRule::CantCastMoreThanEachTurn { what, .. } => {
                 Walk::walk(what, v);
             }
+            PlayerRule::CantUntapMoreThan { what, .. } => {
+                Walk::walk(what, v);
+            }
             PlayerRule::CantAttack(f0) => {
                 for x0 in (f0).iter_mut() {
                     Walk::walk(x0, v);
