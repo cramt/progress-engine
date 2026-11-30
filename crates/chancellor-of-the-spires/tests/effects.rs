@@ -12452,6 +12452,67 @@ fn wight_of_the_reliquary_sacrifices_another_creature_and_never_itself() {
     assert!(game.permanents().contains_key(&wight));
 }
 
+/// CR 111.1, 707.2, 603.7c, 513.2: Devastating Onslaught for X = 1 makes
+/// one token copy of Goblin Piker, which gains haste until end of turn
+/// (the Piker has none of its own) and is sacrificed at this turn's end
+/// step, the next to begin; the Piker it copied stays.
+#[test]
+fn devastating_onslaught_copies_a_creature_and_sacrifices_only_the_copies() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Goblin Piker", 15),
+            ("Devastating Onslaught", 15),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 3),
+            ("Goblin Piker", 1),
+            ("Devastating Onslaught", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Goblin Piker", None);
+    resolve(&mut game);
+    let piker = creature(&game, "Goblin Piker").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    let onslaught = in_hand(&game, ME, "Devastating Onslaught").unwrap();
+    assert_eq!(game.refusal(onslaught), None);
+    let owed = cast_x(&mut game, onslaught, 1, vec![Target::Object(piker)]);
+    assert_eq!(owed, cost("{2}{R}"), "{{X}}{{X}}{{R}} at 1");
+    resolve(&mut game);
+    let pikers: Vec<_> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Goblin Piker"))
+        .map(|(id, _)| *id)
+        .collect();
+    assert_eq!(pikers.len(), 2, "the Piker and one copy");
+    let token = *pikers.iter().find(|id| **id != piker).unwrap();
+    let chars = game.characteristics();
+    assert!(chars[&token].has(chancellor_of_the_spires::model::Keyword::Haste));
+    assert!(!chars[&piker].has(chancellor_of_the_spires::model::Keyword::Haste));
+    assert_eq!(chars[&token].pt, Some(pt(2, 1)));
+    let (can, _) = to_attackers(&mut game);
+    assert!(can.contains(&token), "with haste");
+    step(&mut game, Answer::Attack(vec![]));
+    while game.step_now() != Step::End {
+        step(&mut game, Answer::Act(Action::Pass));
+    }
+    assert!(game.permanents().contains_key(&token), "until the end step");
+    while game.step_now() == Step::End {
+        step(&mut game, Answer::Act(Action::Pass));
+    }
+    assert!(!game.permanents().contains_key(&token), "sacrificed");
+    assert!(
+        game.permanents().contains_key(&piker),
+        "the Piker it copied stays"
+    );
+}
+
 fn cost(printed: &str) -> chancellor_of_the_spires::mana::ManaCost {
     chancellor_of_the_spires::mana::ManaCost::parse(printed)
         .unwrap()
@@ -12604,4 +12665,74 @@ fn cascading_cataracts_adds_five_mana_in_any_combination_of_colors() {
         .expect("five red");
     step(&mut game, Answer::Act(red));
     assert_eq!(*game.player(ME).pool(), ManaPool::of([Mana::Red; 5]));
+}
+/// CR 603.7c, 603.7e: Pyric Salamander's "Sacrifice this creature at the
+/// beginning of the next end step" follows the Salamander whose ability
+/// made it: at this turn's end step it is sacrificed.
+#[test]
+fn pyric_salamander_is_sacrificed_at_the_next_end_step() {
+    let mut game = deal(
+        &[("Mountain", 40), ("Pyric Salamander", 20)],
+        &[("Forest", 60)],
+        &[("Mountain", 3), ("Pyric Salamander", 1)],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Pyric Salamander", None);
+    resolve(&mut game);
+    let salamander = creature(&game, "Pyric Salamander").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    let d = activate(&mut game, salamander);
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    assert_eq!(game.characteristics()[&salamander].pt, Some(pt(2, 1)));
+    let (_, _) = to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![]));
+    while game.step_now() != Step::End {
+        step(&mut game, Answer::Act(Action::Pass));
+    }
+    assert!(
+        game.permanents().contains_key(&salamander),
+        "until the end step"
+    );
+    while game.step_now() == Step::End {
+        step(&mut game, Answer::Act(Action::Pass));
+    }
+    assert!(!game.permanents().contains_key(&salamander), "sacrificed");
+    assert!(game
+        .player(ME)
+        .graveyard()
+        .iter()
+        .any(|c| game.card(*c).is_some_and(|t| t.name == "Pyric Salamander")));
+}
+
+/// CR 603.7c: Mogg Cannon's "Destroy that creature at the beginning of
+/// the next end step" names the ability's target, which a delayed trigger
+/// here doesn't keep: the ability is refused, never offered to destroy
+/// nothing.
+#[test]
+fn a_delayed_trigger_naming_a_target_is_refused() {
+    let mut game = deal(
+        &[("Mountain", 40), ("Mogg Cannon", 10), ("Goblin Piker", 10)],
+        &[("Forest", 60)],
+        &[("Mountain", 2), ("Mogg Cannon", 1), ("Goblin Piker", 1)],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Mogg Cannon", None);
+    resolve(&mut game);
+    let cannon = creature(&game, "Mogg Cannon").unwrap();
+    my_next_main(&mut game);
+    cast(&mut game, "Goblin Piker", None);
+    resolve(&mut game);
+    assert!(creature(&game, "Goblin Piker").is_some());
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    assert!(!actions
+        .iter()
+        .any(|a| matches!(a, Action::Activate(x) if x.source == cannon)));
 }

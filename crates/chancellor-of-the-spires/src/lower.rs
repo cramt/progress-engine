@@ -1884,9 +1884,9 @@ pub enum Effect {
         n: u32,
         on: On,
     },
-    /// "Sacrifice this creature" (CR 701.21a): only a permanent its
-    /// controller controls.
-    Sacrifice(Obj),
+    /// "Sacrifice this creature", "sacrifice them" (CR 701.21a): only a
+    /// permanent its controller controls.
+    Sacrifice(On),
     /// "Sacrifice that many permanents", annihilator's "defending player
     /// sacrifices a permanent of their choice" (CR 701.21a, 702.86a): `n`
     /// of the permanents `who` controls that `filter` matches, `n` counted
@@ -1912,6 +1912,17 @@ pub enum Effect {
         token: Box<crate::deck::CardText>,
         tapped: bool,
         attacking: bool,
+    },
+    /// "Create X tokens that are copies of target artifact or creature
+    /// you control": `n` tokens, its controller's, each with the copiable
+    /// values of the object as it is now (CR 111.1, 707.2), bound in
+    /// `into` for the instructions after it. One gone is no copy (CR
+    /// 111.12).
+    CreateCopy {
+        n: Amount,
+        of: Obj,
+        tapped: bool,
+        into: Slot,
     },
     /// "That artifact deals damage equal to its mana value to this
     /// creature" (Goblin Tinkerer): the source is a target permanent, as it
@@ -1945,8 +1956,13 @@ pub enum Effect {
     /// triggering once at the next such step of a later turn (CR
     /// 603.7b). Its instructions name nothing of the spell's but its
     /// controller.
+    /// "Sacrifice them at the beginning of the next end step": with
+    /// `next`, at the first such step to begin after it is created, this
+    /// turn's if it hasn't begun yet (CR 513.2). Its instructions name the
+    /// objects made before it as those objects (CR 603.7c).
     Delayed {
         step: TurnStep,
+        next: bool,
         effects: Vec<Effect>,
     },
     /// Dark Ritual's "Add {B}{B}{B}": mana in its controller's pool (CR
@@ -2331,6 +2347,11 @@ pub enum On {
         cmp: Cmp,
         n: Box<Amount>,
     },
+    /// "Those tokens gain haste", "sacrifice them at the beginning of the
+    /// next end step": the permanents an instruction made and bound here,
+    /// as those objects, so one that left is no longer among them (CR
+    /// 400.7, 603.7c).
+    Made(Slot),
 }
 
 /// How much: a number, or "that much", the amount of the event that
@@ -3393,7 +3414,7 @@ pub fn keyword_trigger(k: &i::Keyword) -> Option<Triggered> {
                             each: crate::mana::ManaCost::from_symbols(m).ok()?,
                             times: Amount::CountersOnItself(age),
                         },
-                        otherwise: vec![Effect::Sacrifice(Obj::Itself)],
+                        otherwise: vec![Effect::Sacrifice(On::One(Obj::Itself))],
                     },
                 ],
             },
@@ -3418,7 +3439,7 @@ pub fn keyword_trigger(k: &i::Keyword) -> Option<Triggered> {
                 effects: vec![Effect::Unless {
                     who: Who::You,
                     cost: UnlessCost::Mana(crate::mana::ManaCost::from_symbols(m).ok()?),
-                    otherwise: vec![Effect::Sacrifice(Obj::Itself)],
+                    otherwise: vec![Effect::Sacrifice(On::One(Obj::Itself))],
                 }],
             },
             condition: Some(Intervening::ArrivedSinceLastUpkeep),
@@ -3594,6 +3615,8 @@ struct Scope<'a> {
     /// The slot a `Made` binder waits for its introducing instruction to
     /// fill.
     made: Option<Slot>,
+    /// The slots holding the permanents an instruction made, as objects.
+    made_objects: BTreeSet<Slot>,
     /// Whose library each slot's cards came from, and the slot a choice
     /// among cards chose from.
     whose: BTreeMap<Slot, Who>,
@@ -3647,6 +3670,7 @@ impl<'a> Scope<'a> {
             withs: Vec::new(),
             slots: 0,
             made: None,
+            made_objects: BTreeSet::new(),
             whose: BTreeMap::new(),
             among: BTreeMap::new(),
             sizes: BTreeMap::new(),
@@ -3679,6 +3703,28 @@ impl<'a> Scope<'a> {
         }
     }
 
+    /// The slot of permanents an instruction made that a reference names,
+    /// "those tokens", "them": `None` if it names none. Its filter may say
+    /// only what they are, tokens.
+    fn made_by(&self, o: &Objects) -> Option<Result<Slot, String>> {
+        let (Quant::Introduced(i) | Quant::Bound(i)) = o.quant else {
+            return None;
+        };
+        let slot = match self.found(i.into())? {
+            Ok(s) if self.made_objects.contains(&s) => s,
+            _ => return None,
+        };
+        let tokens = i::Filter {
+            kind: Some(i::Noun::Token),
+            ..i::Filter::default()
+        };
+        Some(if o.filter == i::Filter::default() || o.filter == tokens {
+            Ok(slot)
+        } else {
+            Err("the permanents an instruction made, filtered".into())
+        })
+    }
+
     /// The `With` binder a reference names, if it names one.
     fn found(&self, i: u32) -> Option<Result<Slot, String>> {
         let i = i as usize;
@@ -3691,6 +3737,9 @@ impl<'a> Scope<'a> {
     /// "That card", "them", "the rest": cards found as the ability
     /// resolves.
     fn cards(&self, o: &Objects) -> Result<Cards, String> {
+        if self.made_by(o).is_some() {
+            return Err("a card of the permanents an instruction made".into());
+        }
         match o.quant {
             Quant::Bound(i) | Quant::Introduced(i) => match self.found(i.into()) {
                 Some(slot) => Ok(Cards::Bound(slot?)),
@@ -3828,6 +3877,10 @@ impl<'a> Scope<'a> {
     fn obj(&mut self, o: &Objects) -> Result<Obj, String> {
         match o.quant {
             Quant::SelfRef if o.filter == i::Filter::default() => Ok(Obj::Itself),
+            // Several, which `on` reads; no one object.
+            Quant::Introduced(_) | Quant::Bound(_) if self.made_by(o).is_some() => {
+                Err("one of the permanents an instruction made".into())
+            }
             Quant::Introduced(i) | Quant::Bound(i) if self.found(i.into()).is_some() => {
                 Ok(Obj::Found(self.found(i.into()).expect("found")?))
             }
@@ -3876,7 +3929,10 @@ impl<'a> Scope<'a> {
                 })
             }
             (Quant::Each | Quant::All | Quant::Plural, None) => Ok(On::Each(objects(o)?)),
-            _ => Ok(On::One(self.obj(o)?)),
+            _ => match self.made_by(o) {
+                Some(slot) => slot.map(On::Made),
+                None => Ok(On::One(self.obj(o)?)),
+            },
         }
     }
 
@@ -4191,7 +4247,13 @@ impl<'a> Scope<'a> {
             i::Effect::Sacrifice {
                 who: i::Player::You,
                 what,
-            } if what.quant == Quant::SelfRef => Effect::Sacrifice(self.obj(what)?),
+            } if what.quant == Quant::SelfRef => Effect::Sacrifice(On::One(self.obj(what)?)),
+            // "Sacrifice them": the tokens an instruction made, whatever
+            // they have become (CR 603.7c).
+            i::Effect::Sacrifice {
+                who: i::Player::You,
+                what,
+            } if self.made_by(what).is_some() => Effect::Sacrifice(self.on(what)?),
             // A "may"'s sacrifice is the price of what follows "if you
             // do", which fewer permanents than it says don't pay; as many
             // as there are is right only for one nothing hangs on.
@@ -4492,7 +4554,56 @@ impl<'a> Scope<'a> {
                 }
                 Effect::Delayed {
                     step: TurnStep::Upkeep,
+                    next: false,
                     effects,
+                }
+            }
+            // "Sacrifice them at the beginning of the next end step": its
+            // instructions may name what this spell made before it, so
+            // they are read in its scope, though it targets nothing.
+            i::Effect::Delayed {
+                step: i::Step::EndStep(i::Whose::Next),
+                then,
+            } => {
+                // Read apart from the spell's targets, event and X, which
+                // it doesn't keep: only the permanents made before it,
+                // which it follows as those objects (CR 603.7c). A card
+                // found before is no such object (CR 400.7), and refused.
+                let mut inner = Scope::new(&[]);
+                inner.slots = self.slots;
+                inner.made_objects = self.made_objects.clone();
+                inner.withs = self
+                    .withs
+                    .iter()
+                    .map(|w| w.filter(|s| self.made_objects.contains(s)))
+                    .collect();
+                let effects = inner.effects(then)?;
+                self.slots = inner.slots;
+                if !inner.program.targets.is_empty() {
+                    return Err(format!("{} with a target", node()));
+                }
+                Effect::Delayed {
+                    step: TurnStep::End,
+                    next: true,
+                    effects,
+                }
+            }
+            i::Effect::CreateCopy {
+                n: k,
+                tapped,
+                attacking: None,
+                of,
+                except,
+            } if except.is_empty() && matches!(of.quant, Quant::Target { .. }) => {
+                let n = self.resolved_amount(k)?;
+                let of = self.obj(of)?;
+                let into = self.made();
+                self.made_objects.insert(into);
+                Effect::CreateCopy {
+                    n,
+                    of,
+                    tapped: *tapped,
+                    into,
                 }
             }
             i::Effect::AddMana(add) => match crate::mana::adds(add)? {
@@ -6756,7 +6867,7 @@ pub fn evoke(k: &i::Keyword) -> Option<Result<(Alternative, Triggered), String>>
                 event: TriggerEvent::Enters(Filter(vec![Pred::Itself])),
                 program: Program {
                     targets: Vec::new(),
-                    effects: vec![Effect::Sacrifice(Obj::Itself)],
+                    effects: vec![Effect::Sacrifice(On::One(Obj::Itself))],
                 },
                 condition: Some(Intervening::Evoked),
                 during: None,

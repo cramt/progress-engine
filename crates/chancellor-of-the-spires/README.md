@@ -358,7 +358,10 @@ Lizards, CR 508.3a), and the beginning
 of an upkeep, draw step or end step, yours,
 each or an opponent's (CR 503.1a, 504.2, 513.1a), and a delayed trigger
 an instruction creates, "Draw a card at the beginning of the next turn's
-upkeep", triggering once (CR 603.7a–c: Portent), an "intervening if"
+upkeep", triggering once (CR 603.7a–c: Portent), or "Sacrifice them at
+the beginning of the next end step", this turn's if it hasn't begun,
+naming the tokens the instruction before it made as those objects (CR
+513.2, 603.7c: Devastating Onslaught), an "intervening if"
 that counts what its controller controls, checked as it triggers and as
 it resolves, "other" than the object its event names when it says so
 (Valakut's "if you control at least five other Mountains", CR 603.4), or
@@ -1114,11 +1117,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-11-30 215 of the 500 replay to
-the end and 66.42% of their lines are followed** (21,027 of 31,659), 3
+Worked card by card from there, **on 2026-11-30 216 of the 500 replay to
+the end and 66.44% of their lines are followed** (21,033 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 11 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 209 games have no card the engine refuses before any game (from 21). The
+and 214 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1588,6 +1591,11 @@ whole cache do).
 And "Add five mana in any combination of colors": each of the 126 ways
 to make five mana of the five colors (CR 106.1a, 605.3b: Cascading
 Cataracts, whose 4 games go on, one to the end).
+And "Create X tokens that are copies of target artifact or creature you
+control", each a copy of what it is now, sacrificed at the beginning of
+the next end step if still there (CR 111.1, 707.2, 513.2, 603.7c:
+Devastating Onslaught: of its 5 games one goes to the end and one on,
+and three stop at its cost, two of them the replay's search).
 And
 the replay's inferences: a card played or cast while its player may
 play cards from exile taken from there before the hand, the hand the

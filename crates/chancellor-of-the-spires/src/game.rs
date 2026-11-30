@@ -887,9 +887,19 @@ struct Delayed {
     source: CardId,
     controller: PlayerId,
     step: TurnStep,
-    /// The turn it was created in: it waits for a later one's step.
+    /// The turn it was created in: it waits for a later one's step,
+    /// unless `next`.
     created: u32,
+    /// It waits for the next such step to begin, this turn's if it hasn't
+    /// yet (CR 513.2).
+    next: bool,
     program: Program,
+    /// The objects the instruction that created it had made, which its
+    /// own name (CR 603.7c).
+    objects: OrdMap<Slot, Vec<ObjectId>>,
+    /// The permanent whose ability created it, "this creature": that
+    /// object, which does nothing once it has left (CR 603.7c, 400.7).
+    object: Option<ObjectId>,
     /// It triggers once (CR 603.7c).
     fired: bool,
 }
@@ -929,6 +939,9 @@ struct Resuming {
     /// The cards its instructions have found, by the slot each binds
     /// (`lower::Slot`).
     found: OrdMap<Slot, Vec<CardId>>,
+    /// The permanents its instructions have made, by the slot each binds,
+    /// or a delayed trigger's, those of the instruction that created it.
+    objects: OrdMap<Slot, Vec<ObjectId>>,
     /// What each "if" of a card answered, by its place (`next`), which
     /// the "Otherwise" after it reads.
     held: OrdMap<Vec<usize>, bool>,
@@ -3920,7 +3933,10 @@ impl Game {
                             controller: player,
                             step: TurnStep::Upkeep,
                             created: self.turn,
+                            next: false,
                             program,
+                            objects: OrdMap::new(),
+                            object: None,
                             fired: false,
                         }),
                         None => unreachable!("checked above"),
@@ -7136,6 +7152,12 @@ impl Game {
             player,
             next: vec![0],
             found: OrdMap::new(),
+            objects: match what {
+                Instructions::Triggered(_, TriggerOf::Delayed(k)) => {
+                    self.delayed[k as usize].objects.clone()
+                }
+                _ => OrdMap::new(),
+            },
             held: OrdMap::new(),
             name: None,
         };
@@ -7845,9 +7867,10 @@ impl Game {
                     }
                 }
                 // CR 701.21a: only a permanent its controller controls.
-                Effect::Sacrifice(o) => {
-                    if let Some(o) = self.object(&at, o) {
-                        if self.characteristics()[&o].controller == p {
+                Effect::Sacrifice(on) => {
+                    let chars = self.characteristics();
+                    for o in self.objects_on(&at, &on) {
+                        if chars[&o].controller == p {
                             self.put_in_graveyard(o);
                         }
                     }
@@ -7930,6 +7953,69 @@ impl Game {
                         }
                     }
                     self.entered();
+                }
+                // CR 111.1, 707.2: each token has the copiable values of
+                // the object as it is now; one gone is no copy (CR 111.12).
+                Effect::CreateCopy {
+                    n,
+                    of,
+                    tapped,
+                    into,
+                } => {
+                    let n = self.amount(&at, n);
+                    let Some(of) = self.object(&at, of).filter(|_| n > 0) else {
+                        continue;
+                    };
+                    let card = self.permanents[&of].card;
+                    // CR 707.2, 708.2a: a face-down permanent's copiable
+                    // values are the face-down 2/2's, which no token here
+                    // is made of.
+                    let Some(copied) = self.copiable(of) else {
+                        self.halted = Some(Rejected::Refused {
+                            card: self.face_name(at.what.card()).unwrap_or("a spell").to_string(),
+                            refusal: Unrunnable::new(
+                                "a token copy of a face-down permanent",
+                                "the game can't make a token of a face-down permanent's values (CR 708.2a)",
+                            ),
+                        });
+                        return;
+                    };
+                    // CR 707.8a: a token copy of a double-faced permanent
+                    // has both faces, which a token here can't.
+                    let entry = &self.cards[card.0 as usize];
+                    if entry.copy.is_none() && matches!(entry.face, Face::Two(..)) {
+                        self.halted = Some(Rejected::Refused {
+                            card: copied.text.name.clone(),
+                            refusal: Unrunnable::new(
+                                "a token copy of a double-faced permanent",
+                                "the game can't make a double-faced token (CR 707.8a)",
+                            ),
+                        });
+                        return;
+                    }
+                    self.entering.get_or_insert_with(Vec::new);
+                    let mut made = Vec::new();
+                    for _ in 0..n {
+                        self.cards.push_back(CardEntry {
+                            owner: p,
+                            commander: false,
+                            token: true,
+                            face: Face::One(Arc::clone(&copied)),
+                            copy: None,
+                        });
+                        let card = CardId(self.cards.len() as u32 - 1);
+                        self.arrive(card, p, tapped);
+                        self.created += 1;
+                        made.push(
+                            *self
+                                .entering
+                                .as_ref()
+                                .and_then(|b| b.last())
+                                .expect("it just entered"),
+                        );
+                    }
+                    self.entered();
+                    at.objects.insert(into, made);
                 }
                 // CR 701.6a: a countered spell goes to its owner's
                 // graveyard; an ability only leaves the stack.
@@ -8048,15 +8134,22 @@ impl Game {
                     return;
                 }
                 // CR 603.7a.
-                Effect::Delayed { step, effects } => self.delayed.push_back(Delayed {
+                Effect::Delayed {
+                    step,
+                    next,
+                    effects,
+                } => self.delayed.push_back(Delayed {
                     source: at.what.card(),
                     controller: p,
                     step,
                     created: self.turn,
+                    next,
                     program: Program {
                         targets: Vec::new(),
                         effects,
                     },
+                    objects: at.objects.clone(),
+                    object: at.object,
                     fired: false,
                 }),
                 Effect::MultiplyDamageThisTurn { by } => self.damage_multipliers.push((p, by)),
@@ -9095,6 +9188,15 @@ impl Game {
     fn objects_on(&self, at: &Resuming, on: &lower::On) -> Vec<ObjectId> {
         match on {
             lower::On::One(o) => self.object(at, *o).into_iter().collect(),
+            // CR 603.7c: those still on the battlefield, the same objects.
+            lower::On::Made(s) => at
+                .objects
+                .get(s)
+                .into_iter()
+                .flatten()
+                .copied()
+                .filter(|o| self.permanents.contains_key(o))
+                .collect(),
             lower::On::EachWithManaValue { filter, cmp, n } => {
                 let n = self.amount(at, (**n).clone());
                 let mut preds = filter.0.clone();
@@ -10327,14 +10429,16 @@ impl Game {
             }
         }
         // CR 603.7b–c: a delayed trigger waiting for this step, of a
-        // later turn than the one it was created in, triggers once.
+        // later turn than the one it was created in, triggers once; one
+        // waiting for the next such step, at the first to begin since it
+        // was created (CR 513.2).
         if let Event::Begins(step) = &event {
             for (k, d) in self.delayed.iter_mut().enumerate() {
-                if !d.fired && d.step == *step && d.created < self.turn {
+                if !d.fired && d.step == *step && (d.next || d.created < self.turn) {
                     d.fired = true;
                     triggered.push(Pending {
                         source: d.source,
-                        object: None,
+                        object: d.object,
                         ability: TriggerOf::Delayed(k as u32),
                         controller: d.controller,
                         triggering: None,
