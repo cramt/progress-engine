@@ -2171,6 +2171,40 @@ mod tests {
     }
 
     #[test]
+    fn damage_life_floor() {
+        let one = |ty: &str, text: &str| format!("{:?}", read("Some Card", ty, text));
+        // Worship: a replacement while a condition holds ([damage-life-floor]).
+        let a = one(
+            "Enchantment",
+            "If you control a creature, damage that would reduce your life total to less than 1 reduces it to 1 instead.",
+        );
+        assert!(
+            a.contains("Static([If {")
+                && a.contains("then: [DamageLifeFloor { who: You, floor: 1 }]"),
+            "{a}"
+        );
+        // Angel's Grace: for a duration said first.
+        let a = one(
+            "Instant",
+            "Until end of turn, damage that would reduce your life total to less than 1 reduces it to 1 instead.",
+        );
+        assert!(
+            a.contains("DamageLifeFloor { who: You, floor: 1, dur: UntilEndOfTurn }"),
+            "{a}"
+        );
+        // Near miss: a floor said as two numbers is no floor; it stays unread.
+        let lines = read_face_unresolved(
+            &Face {
+                name: "Some Card",
+                type_line: "Enchantment",
+                text: "Damage that would reduce your life total to less than 1 reduces it to 2 instead.",
+            },
+            "Some Card",
+        );
+        assert!(lines[0].parsed.is_err());
+    }
+
+    #[test]
     fn round_eleven_anchor_words_and_turn_counts() {
         let one = |ty: &str, text: &str| format!("{:?}", read("Some Card", ty, text));
         let a = one(

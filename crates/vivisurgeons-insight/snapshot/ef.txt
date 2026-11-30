@@ -835,7 +835,7 @@ cost: {2}{W}{W}
 > −6: You get an emblem with "If you control a creature, damage that would reduce your life total to less than 1 reduces it to 1 instead."
 = Loyalty { change: N(2), effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), WithKeyword("flying")], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }] }
 = Loyalty { change: N(-3), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(4), toughness: N(4), signed: false }), colors: [White], types: ["angel", "creature"], keywords: [Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }], abilities: [], named: None, attacking: None } }] }
-= BROKE at "that" after: N(-6) : you get an emblem with " if you control a creature , damage
+= Loyalty { change: N(-6), effect: [Emblem([Static([If { order: Leading, cond: YouControl(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), then: [DamageLifeFloor { who: You, floor: 1 }] }])])] }
 
 ## Sizzling Changeling
 face: Sizzling Changeling

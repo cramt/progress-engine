@@ -28,7 +28,7 @@ cost: {3}{W}{W}
 > {4}{W}{W}, Exile this card from your graveyard: Your life total becomes 10.
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "that" after: when this creature enters , until end of turn , damage
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [DamageLifeFloor { who: You, floor: 1, dur: UntilEndOfTurn }], limits: [] }
 = Activated { cost: [Mana(Mana(["4", "W", "W"])), Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } })], effect: [LifeTotalBecomes { who: You, n: N(10) }], limits: [] }
 
 ## Arborea Pegasus

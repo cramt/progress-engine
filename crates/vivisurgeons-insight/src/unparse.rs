@@ -8430,6 +8430,18 @@ fn obj_subj(o: &mut Out, x: &Objects, verb: &str) {
 
 /// "prevent all combat damage that would be dealt to you this turn": the
 /// prevention, without what it does after it prevents damage.
+/// [damage-life-floor]: "damage that would reduce your life total to less
+/// than 1 reduces it to 1 instead".
+fn damage_life_floor(o: &mut Out, who: &Player, floor: u32) {
+    o.w("damage that would reduce");
+    whose(o, who);
+    o.w("life total to less than");
+    syn::number(o, floor);
+    o.w("reduces it to");
+    syn::number(o, floor);
+    o.w("instead");
+}
+
 fn prevent(
     o: &mut Out,
     combat_only: bool,
@@ -10649,6 +10661,10 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
         }
         Effect::DamageCantBePrevented(d) => {
             o.w("damage can't be prevented");
+            dur(o, d);
+        }
+        Effect::DamageLifeFloor { who, floor, dur: d } => {
+            damage_life_floor(o, who, *floor);
             dur(o, d);
         }
         Effect::RevealHand(who) => {
@@ -15560,6 +15576,7 @@ fn static_other(o: &mut Out, s: &Static) {
             o.w("rather than pay this spell's mana cost");
         }
         Static::CanBeCommander => o.w("~ can be your commander"),
+        Static::DamageLifeFloor { who, floor } => damage_life_floor(o, who, *floor),
         Static::DamageCantBePrevented { combat } => {
             if *combat {
                 o.w("combat");

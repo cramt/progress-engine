@@ -990,7 +990,7 @@ face: Worship
 type: Enchantment
 cost: {3}{W}
 > If you control a creature, damage that would reduce your life total to less than 1 reduces it to 1 instead.
-= BROKE at "that" after: if you control a creature , damage
+= Static([If { order: Leading, cond: YouControl(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), then: [DamageLifeFloor { who: You, floor: 1 }] }])
 
 ## Yixlid Jailer
 face: Yixlid Jailer

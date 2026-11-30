@@ -1507,6 +1507,10 @@ impl Walk for Effect {
             Effect::DamageCantBePrevented(f0) => {
                 Walk::walk(f0, v);
             }
+            Effect::DamageLifeFloor { who, dur, .. } => {
+                Walk::walk(who, v);
+                Walk::walk(dur, v);
+            }
             Effect::RevealHand(f0) => {
                 Walk::walk(f0, v);
             }
@@ -2826,6 +2830,9 @@ impl Walk for Static {
                 for x0 in (f0).iter_mut() {
                     Walk::walk(x0, v);
                 }
+            }
+            Static::DamageLifeFloor { who, .. } => {
+                Walk::walk(who, v);
             }
             Static::Control(f0) => {
                 Walk::walk(f0, v);

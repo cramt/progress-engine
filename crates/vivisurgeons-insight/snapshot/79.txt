@@ -21,7 +21,7 @@ face: Ali from Cairo
 type: Creature — Human
 cost: {2}{R}{R}
 > Damage that would reduce your life total to less than 1 reduces it to 1 instead.
-= BROKE at "to" after: damage that would reduce your life total
+= Static([DamageLifeFloor { who: You, floor: 1 }])
 
 ## Always Watching
 face: Always Watching

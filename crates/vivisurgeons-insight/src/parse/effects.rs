@@ -862,6 +862,11 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             matches!(e, Effect::Damage { source: Some(_), .. } | Effect::Fight { .. } | Effect::Becomes { .. } | Effect::Modify { .. } | Effect::LoseKeywords { .. } | Effect::Performed { .. }).then_some(e)
         },
         |p| { p.words("damage can't be prevented")?; duration(p).map(Effect::DamageCantBePrevented) },
+        |p| {
+            let (who, floor) = damage_life_floor(p)?;
+            let dur = p.attempt(duration).unwrap_or(Duration::Permanent);
+            Some(Effect::DamageLifeFloor { who, floor, dur })
+        },
         |p| { let who = subject_player(p); p.verb("lose")?; p.words("the game")?; Some(Effect::LoseGame(who)) },
         |p| {
             let what = objects(p)?;

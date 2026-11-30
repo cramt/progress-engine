@@ -2,6 +2,19 @@
 
 use super::*;
 
+/// "damage that would reduce your life total to less than N reduces it to N
+/// instead": the player and the floor, said twice and the same both times.
+pub(super) fn damage_life_floor(p: &mut P) -> Option<(Player, u32)> {
+    p.words("damage that would reduce")?;
+    let who = whose(p)?;
+    p.words("life total to less than")?;
+    let floor = number(p)?;
+    p.words("reduces it to")?;
+    (number(p)? == floor).then_some(())?;
+    p.word("instead")?;
+    Some((who, floor))
+}
+
 pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
     // "Damage can't be prevented." ([damage-cant-be-prevented]).
     if let Some(s) = p.attempt(|p| {
@@ -270,7 +283,9 @@ pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
             p.word("if")?;
             let cond = condition(p)?;
             p.tok(&Tok::Comma)?;
-            let then = static_joined(p)?;
+            // "If you control a creature, damage that would reduce your life
+            // total …" (Worship): a replacement while it holds.
+            let then = alt!(p; replacement, static_joined)?;
             Some(vec![Static::If { order: ClauseOrder::Leading, cond, then }])
         },
         |p| {
@@ -329,6 +344,12 @@ pub(super) fn counters_phrase(p: &mut P) -> Option<(Quant, Option<CounterKind>)>
 }
 
 pub(super) fn replacement(p: &mut P) -> Option<Vec<Static>> {
+    // "Damage that would reduce your life total to less than 1 reduces it
+    // to 1 instead" ([damage-life-floor]), alone or after "If you control
+    // a creature," (Worship) or "As long as you have 7 or more life,".
+    if let Some((who, floor)) = p.attempt(damage_life_floor) {
+        return Some(vec![Static::DamageLifeFloor { who, floor }]);
+    }
     p.word("if")?;
     let event = alt!(p;
         // "If damage would be dealt to this creature" (Phantom Centaur):

@@ -569,6 +569,7 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::EntersAttacking(_)
         | Effect::EntersAttached { .. }
         | Effect::DamageCantBePrevented(_)
+        | Effect::DamageLifeFloor { .. }
         | Effect::Loses { .. }
         | Effect::GainsChoiceOf { .. }
         | Effect::GetEnergyAmount(_)

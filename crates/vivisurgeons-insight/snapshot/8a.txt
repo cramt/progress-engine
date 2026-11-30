@@ -265,7 +265,7 @@ type: Creature — Human Rogue
 cost: {4}{R}
 > Damage that would reduce your life total to less than 1 reduces it to 1 instead.
 > Morph {R}{R} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
-= BROKE at "to" after: damage that would reduce your life total
+= Static([DamageLifeFloor { who: You, floor: 1 }])
 = Keywords([Keyword { name: "morph", param: Some(Cost([Mana(Mana(["R", "R"]))])) }])
 
 ## Geralf, the Fleshwright

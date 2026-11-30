@@ -212,7 +212,7 @@ cost: {4}{G}{G}{G}
 > As long as you have 7 or more life, damage that would reduce your life total to less than 7 reduces it to 7 instead.
 = Keywords([Keyword { name: "trample", param: None }])
 = Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), AmountIs { n: LifeTotal(You), op: Lt, value: N(7) }), effect: [LifeTotalBecomes { who: You, n: N(7) }], limits: [] }
-= BROKE at "that" after: as long as you have 7 or more life , damage
+= Static([AsLongAs { order: Leading, cond: PlayerHas { who: You, at_least: 7, what: Life }, then: [DamageLifeFloor { who: You, floor: 7 }] }])
 
 ## Engine Rat
 face: Engine Rat

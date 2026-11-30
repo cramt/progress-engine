@@ -2372,6 +2372,14 @@ pub enum Effect {
     },
     /// "Damage can't be prevented this turn."
     DamageCantBePrevented(Duration),
+    /// "Until end of turn, damage that would reduce your life total to less
+    /// than 1 reduces it to 1 instead" (Angel's Grace): `Static::
+    /// DamageLifeFloor` for a duration ([damage-life-floor]).
+    DamageLifeFloor {
+        who: Player,
+        floor: u32,
+        dur: Duration,
+    },
     /// "Target player reveals their hand": the player's own hand.
     RevealHand(Player),
     /// "up to one other target creature loses all abilities".
@@ -2727,6 +2735,7 @@ impl Effect {
             | Effect::Cast { dur, .. }
             | Effect::CastAsThoughFlash { dur, .. }
             | Effect::CostChange { dur, .. }
+            | Effect::DamageLifeFloor { dur, .. }
             | Effect::ExtraLandPlays { dur, .. }
             | Effect::GainControl { dur, .. }
             | Effect::GainsChoiceOf { dur, .. }
@@ -4043,6 +4052,17 @@ pub enum Static {
     /// of it (CR 615.12, [damage-cant-be-prevented]).
     DamageCantBePrevented {
         combat: bool,
+    },
+    /// "Damage that would reduce your life total to less than 1 reduces it
+    /// to 1 instead" (Worship, Ali from Cairo; `floor` 7 for Elderscale
+    /// Wurm): damage dealt to `who` can't take their life total below
+    /// `floor`. The damage is still dealt and nothing is prevented; only its
+    /// result changes, and loss of life that isn't from damage is untouched
+    /// (the rulings; CR 120.3a, 614.1). A life total already below `floor`
+    /// still drops ([damage-life-floor]).
+    DamageLifeFloor {
+        who: Player,
+        floor: u32,
     },
     /// "A deck can have any number of cards named ~" (`None`), "… up to
     /// nine cards named ~": a deck-construction rule that replaces the

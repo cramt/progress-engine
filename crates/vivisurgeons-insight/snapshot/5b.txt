@@ -917,7 +917,7 @@ face: Whippoorwill
 type: Creature — Bird
 cost: {G}
 > {G}{G}, {T}: Target creature can't be regenerated this turn. Damage that would be dealt to that creature this turn can't be prevented or dealt instead to another permanent or player. When the creature dies this turn, exile the creature.
-= BROKE at "that" after: {G} {G} , {T} : target creature can't be regenerated this turn . damage
+= BROKE at "be" after: {G} {G} , {T} : target creature can't be regenerated this turn . damage that would
 
 ## World Breaker
 face: World Breaker
