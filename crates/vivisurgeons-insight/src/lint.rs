@@ -716,7 +716,18 @@ pub fn face(e: &Entry) -> Vec<(Kind, String)> {
         .filter_map(|(l, cx)| Some((l.parsed.as_ref().ok()?, cx, &l.text)))
         .flat_map(|(a, cx, text)| lint(a, cx).into_iter().map(|k| (k, text.clone())))
         .collect();
-    // A reference may name another line's binder, so this reads the face.
+    // A reference may name another line's binder, so these read the face.
+    let bound: Vec<Option<crate::binders::Bindings>> = lines
+        .iter()
+        .map(|l| l.parsed.as_ref().ok().map(crate::binders::bindings))
+        .collect();
+    for l in &lines {
+        if let Ok(a) = &l.parsed {
+            for _ in 0..plural::count_linked(a, &bound) {
+                out.push((Kind::PluralBoundProperty, l.text.clone()));
+            }
+        }
+    }
     out.extend(
         sorts::face(&lines)
             .into_iter()
@@ -1119,6 +1130,98 @@ mod tests {
         // ([those-players]).
         let winds = "Overload {4}{W}{W}\nExile target creature you don't control. For each creature exiled this way, its controller searches their library for a basic land card. Those players put those cards onto the battlefield tapped, then shuffle.";
         assert_eq!(plural("Winds of Abandon", "Sorcery", winds, 1), 0);
+    }
+
+    #[test]
+    fn each_objects_own_owner_read_off_another_lines_set_is_flagged() {
+        let owner = |a: &Ability| {
+            let s = format!("{a:?}");
+            s[s.find("under: Some(OwnerOf(").expect("an owner")..]
+                .split_once("quant: ")
+                .expect("a quant")
+                .1
+                .split([',', ' '])
+                .next()
+                .unwrap()
+                .to_string()
+        };
+        let face = |name: &str, type_line: &str, text: &str| {
+            let face = crate::Face {
+                name,
+                type_line,
+                text,
+            };
+            crate::read_face(&face, name)
+        };
+        let linked = |lines: &[crate::Line], a: &Ability| {
+            let b: Vec<_> = lines
+                .iter()
+                .map(|l| l.parsed.as_ref().ok().map(crate::binders::bindings))
+                .collect();
+            plural::count_linked(a, &b)
+        };
+        // The exiled cards are several, each returned under its own owner's
+        // control ([each-itself]); binding rewrites the owner to `Itself`.
+        let sphere = "When this enchantment enters, you may exile target nonland permanent not named Detention Sphere and all other permanents with the same name as that permanent.\nWhen this enchantment leaves the battlefield, return the exiled cards to the battlefield under their owner's control.";
+        let lines = face("Detention Sphere", "Enchantment", sphere);
+        let Ok(leave) = lines[1].parsed.as_ref().map(Ability::clone) else {
+            panic!("the leave trigger parses")
+        };
+        assert_eq!(owner(&leave), "Itself");
+        assert_eq!(linked(&lines, &leave), 0);
+        // Left as one owner read off the whole linked set, the lint flags it.
+        let mut wrong = leave.clone();
+        let mut v = Unfix;
+        wrong.walk(&mut v);
+        assert_eq!(owner(&wrong), "LinkedBound");
+        assert_eq!(linked(&lines, &wrong), 1);
+        // Near miss: Oblivion Ring's exiled card is one, so its owner stays
+        // the linked binder and nothing is flagged.
+        let ring = "When this enchantment enters, exile another target nonland permanent.\nWhen this enchantment leaves the battlefield, return the exiled card to the battlefield under its owner's control.";
+        let lines = face("Oblivion Ring", "Enchantment", ring);
+        let Ok(leave) = lines[1].parsed.as_ref().map(Ability::clone) else {
+            panic!("the leave trigger parses")
+        };
+        assert_eq!(owner(&leave), "LinkedBound");
+        assert_eq!(linked(&lines, &leave), 0);
+        // Two objects said apart ("exile it and up to one creature …, then
+        // return those cards") are several, each under its own owner.
+        let fortune = "Whenever Fortune, Loyal Steed attacks while saddled, at end of combat, exile it and up to one creature that saddled it this turn, then return those cards to the battlefield under their owner's control.";
+        assert_eq!(
+            owner(&read(
+                "Fortune, Loyal Steed",
+                "Legendary Creature — Horse Mount",
+                fortune,
+                0
+            )),
+            "Itself"
+        );
+        // Near miss: an "or" trigger binds the one object its event has in
+        // each alternative, so "its controller" is one player.
+        let bond = "Enchant creature\nWhenever enchanted creature attacks or blocks, its controller loses 3 life.";
+        assert_eq!(
+            plural("Contaminated Bond", "Enchantment — Aura", bond, 1),
+            0
+        );
+        assert!(format!(
+            "{:?}",
+            read("Contaminated Bond", "Enchantment — Aura", bond, 1)
+        )
+        .contains("ControllerOf(Objects { quant: Bounds("));
+    }
+
+    /// Puts each `Itself` owner back to the linked binder it was read off.
+    struct Unfix;
+    impl Visitor for Unfix {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            if o.quant == Quant::Itself {
+                o.quant = Quant::LinkedBound { line: 0, binder: 1 };
+            }
+            true
+        }
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            true
+        }
     }
 
     fn itself(name: &str, type_line: &str, text: &str, n: usize) -> usize {

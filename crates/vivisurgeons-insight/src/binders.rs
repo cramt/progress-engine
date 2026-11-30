@@ -197,12 +197,22 @@ pub fn bind(lines: &mut [crate::Line], type_line: &str) {
         run(lines, type_line, true);
     }
     // Only once bound can a reference tell it names a set.
+    // A `LinkedBound` names another line's binder ("return the exiled
+    // cards … under their owner's control"), so the face's are read first.
+    let parsed: Vec<Option<Bindings>> = lines
+        .iter()
+        .map(|l| l.parsed.as_ref().ok().map(bindings))
+        .collect();
+    let said: Vec<Option<Bindings>> = lines
+        .iter()
+        .map(|l| l.said.as_ref().or(l.parsed.as_ref().ok()).map(bindings))
+        .collect();
     for line in lines.iter_mut() {
         if let Ok(a) = line.parsed.as_mut() {
-            crate::lint::plural::each_itself(a);
+            crate::lint::plural::each_itself(a, &parsed);
         }
         if let Some(a) = line.said.as_mut() {
-            crate::lint::plural::each_itself(a);
+            crate::lint::plural::each_itself(a, &said);
         }
     }
 }

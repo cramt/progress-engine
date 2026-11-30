@@ -246,7 +246,11 @@ fn said(a: &Ability) -> String {
     impl Visitor for S {
         fn enter(&mut self, o: &mut Objects) -> bool {
             // `Itself` too: binding makes a property read off a plural binder
-            // each object's own after the references are bound ([each-itself]).
+            // each object's own after the references are bound ([each-itself]),
+            // and that binder may be several pointers said apart (Fortune,
+            // Loyal Steed's "exile it and up to one creature …, then return
+            // those cards … under their owner's control"), so a reference to
+            // several is said as one to one.
             match o.quant {
                 Quant::BackRef { .. }
                 | Quant::Itself
@@ -254,8 +258,9 @@ fn said(a: &Ability) -> String {
                 | Quant::Bound(_)
                 | Quant::Introduced(_)
                 | Quant::Unresolved(_)
-                | Quant::LinkedBound { .. } => o.quant = Quant::BackRef { back: 0 },
-                Quant::BackRefs(_) | Quant::Bounds(_) => o.quant = Quant::BackRefs(Vec::new()),
+                | Quant::LinkedBound { .. }
+                | Quant::BackRefs(_)
+                | Quant::Bounds(_) => o.quant = Quant::BackRef { back: 0 },
                 Quant::Rest { .. } => o.quant = Quant::Rest { of: 0 },
                 _ => {}
             }

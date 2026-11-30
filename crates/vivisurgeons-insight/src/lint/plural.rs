@@ -11,30 +11,39 @@
 //! creatures") is `Amount::Total`, no property of one object.
 
 use crate::ast::*;
-use crate::binders::{bindings, Bindings, SiteKind};
+use crate::binders::{bindings, BinderInfo, Bindings, SiteKind};
 use crate::walk::{Visitor, Walk};
 
 /// How many properties of one object a bound tree reads off a plural
 /// binder.
 pub fn count(a: &Ability) -> usize {
-    find(&mut a.clone(), false)
+    find(&mut a.clone(), false, &[])
+}
+
+/// As `count`, for the properties read off another line's binder through
+/// a `LinkedBound` ("return the exiled cards … under their owner's
+/// control", Detention Sphere's leave trigger): `lines` are the face's
+/// lines' bindings, in order.
+pub fn count_linked(a: &Ability, lines: &[Option<Bindings>]) -> usize {
+    find(&mut a.clone(), false, lines) - count(a)
 }
 
 /// Makes each property of one object read off a plural binder the
 /// object's own, `Itself` ([each-itself]): what `count` finds, fixed where
 /// the binders are made, so the lint counts only what this pass cannot
 /// reach.
-pub fn each_itself(a: &mut Ability) {
-    find(a, true);
+pub fn each_itself(a: &mut Ability, lines: &[Option<Bindings>]) {
+    find(a, true, lines);
 }
 
-fn find(a: &mut Ability, fix: bool) -> usize {
+fn find(a: &mut Ability, fix: bool, lines: &[Option<Bindings>]) -> usize {
     let b = bindings(a);
-    if b.binders.is_empty() {
+    if b.binders.is_empty() && lines.is_empty() {
         return 0;
     }
     let mut v = Find {
         b: &b,
+        lines,
         decl: 0,
         property: false,
         those: false,
@@ -50,6 +59,8 @@ fn find(a: &mut Ability, fix: bool) -> usize {
 
 struct Find<'a> {
     b: &'a Bindings,
+    /// The face's lines' bindings, which a `LinkedBound` names.
+    lines: &'a [Option<Bindings>],
     /// Objects met so far in walk order, as `bindings` counts them.
     decl: usize,
     /// The next object met is the one a property is read off.
@@ -106,9 +117,40 @@ impl Visitor for Find<'_> {
             self.counters_on = Some(self.inside + 1);
         }
         if std::mem::take(&mut self.property) || on {
-            if let Some([Some(k)]) = self.b.refs.get(&d).map(Vec::as_slice) {
-                let info = &self.b.binders[*k];
-                if info.site != SiteKind::Each && plural(&info.what.quant) {
+            let set = |info: Option<&BinderInfo>| {
+                info.is_some_and(|i| i.site != SiteKind::Each && plural(&i.what.quant))
+            };
+            let many = match &o.quant {
+                Quant::LinkedBound { line, binder } => set(self
+                    .lines
+                    .get(usize::from(*line))
+                    .and_then(Option::as_ref)
+                    .and_then(|b| b.binders.get(usize::from(*binder)))),
+                // "exile it and up to one creature …, then return those
+                // cards … under their owner's control" (Fortune, Loyal
+                // Steed): several objects whatever each binder holds. Not
+                // an "or" trigger's alternatives ("attacks or blocks",
+                // "cast or copy"), each binding the one object the event
+                // has, said alike.
+                Quant::Bounds(ps) => {
+                    let whats: Vec<Option<&Objects>> = self
+                        .b
+                        .refs
+                        .get(&d)
+                        .into_iter()
+                        .flatten()
+                        .map(|k| k.and_then(|k| self.b.binders.get(k)).map(|i| &i.what))
+                        .collect();
+                    ps.len() > 1
+                        && (ps.contains(&Pointer::ThisCard) || whats.iter().any(|w| *w != whats[0]))
+                }
+                _ => match self.b.refs.get(&d).map(Vec::as_slice) {
+                    Some([Some(k)]) => set(self.b.binders.get(*k)),
+                    _ => false,
+                },
+            };
+            {
+                if many {
                     self.n += 1;
                     // `Itself` is each object an effect acts on in turn, so
                     // only where one does: a `Move`'s "under their owner's
