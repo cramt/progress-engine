@@ -478,7 +478,7 @@ face: Juntu Stakes
 type: Artifact
 cost: {2}
 > Creatures with power 1 or less don't untap during their controllers' untap steps.
-= BROKE at "untap" after: creatures with power 1 or less don't untap during their controllers 's
+= Let { bind: [/* it */ Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [With(Compare { stat: Power, op: Le, value: N(1) })], or: None } }], ability: Static([Restrict { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntap(ControllerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }]) }
 
 ## Laughing Mad
 face: Laughing Mad
@@ -986,7 +986,7 @@ cost: {2}
 > When this artifact enters, draw a card.
 > Each land with an activated ability that isn't a mana ability doesn't untap during its controller's untap step.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Draw { who: You, n: N(1) }], limits: [] }
-= BROKE at "doesn't" after: each land with an activated ability that isn't a mana ability
+= Let { bind: [/* it */ Objects { quant: Each, filter: Filter { alts: [[Type("land")]], kind: None, posts: [WithNonManaAbilityOf(Activated)], or: None } }], ability: Static([Restrict { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntap(ControllerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }]) }
 
 ## Tune Up
 face: Tune Up

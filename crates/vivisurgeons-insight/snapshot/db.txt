@@ -635,7 +635,7 @@ cost: {5}{R}{R}
 > Creatures with ice counters on them don't untap during their controllers' untap steps.
 = Keywords([Keyword { name: "flying", param: None }])
 = Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Activated { cost: [Mana(Mana(["2", "S"]))], effect: [Tap(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), PutCounters { n: N(1), kind: "ice", on: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }
-= BROKE at "untap" after: creatures with ice counters on them don't untap during their controllers 's
+= Let { bind: [/* it */ Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithCounter(Some("ice"))], or: None } }], ability: Static([Restrict { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntap(ControllerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }]) }
 
 ## Rishadan Airship
 face: Rishadan Airship

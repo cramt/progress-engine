@@ -1040,7 +1040,7 @@ cost: {2}{W}
 > Each creature you control has "{T}: Add one mana of any of this creature's colors. Spend this mana only to activate an ability of a creature. Activate only if this creature has another activated ability."
 > {W}{U}{B}{R}{G}, {T}: Mill five cards. Put all creature cards with activated abilities that aren't mana abilities from among the milled cards into your hand.
 = BROKE at "another" after: each creature you control has " {T} : add one mana of any of this creature 's colors . spend this mana only to activate an ability of a creature . activate only if this creature has
-= BROKE at "mana" after: {W} {U} {B} {R} {G} , {T} : mill five cards . put all creature cards with activated abilities that aren't
+= Activated { cost: [Mana(Mana(["W", "U", "B", "R", "G"])), Tap], effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [Mill { who: You, n: N(5) }, Move { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [WithNonManaAbilityOf(Activated), FromAmong(Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Milled)], or: None } })], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }], limits: [] }
 
 ## The Cabbage Merchant
 face: The Cabbage Merchant

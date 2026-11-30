@@ -275,7 +275,7 @@ face: Edgewall Innkeeper
 type: Creature — Human Peasant
 cost: {G}
 > Whenever you cast a creature spell that has an Adventure, draw a card. (It doesn't need to have gone on the adventure first.)
-= BROKE at "an" after: whenever you cast a creature spell that has
+= BROKE at "," after: whenever you cast a creature spell that has an adventure
 
 ## Elfhame Sanctuary
 face: Elfhame Sanctuary

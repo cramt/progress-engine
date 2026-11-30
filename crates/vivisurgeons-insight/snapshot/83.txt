@@ -984,7 +984,7 @@ face: Wandermare
 type: Creature — Horse
 cost: {1}{G}{W}
 > Whenever you cast a creature spell that has an Adventure, put a +1/+1 counter on this creature. (It doesn't need to have gone on the adventure first.)
-= BROKE at "an" after: whenever you cast a creature spell that has
+= BROKE at "," after: whenever you cast a creature spell that has an adventure
 
 ## Weather Maker
 face: Weather Maker

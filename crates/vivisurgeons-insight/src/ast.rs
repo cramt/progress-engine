@@ -1363,6 +1363,10 @@ pub enum Post {
     /// with an ability of that kind (for cycling, any typecycling too, CR
     /// 702.29f).
     WithAbilityOf(AbilityKind),
+    /// "a land with an activated ability that isn't a mana ability": one
+    /// with an ability of that kind that is not a mana ability (CR 605.1a)
+    /// ([with-non-mana-ability]).
+    WithNonManaAbilityOf(AbilityKind),
     /// "with mana value of the chosen quality", "with power of that
     /// quality": whose value has the parity chosen (odd or even).
     OfChosenParity(Stat),

@@ -1924,6 +1924,46 @@ mod tests {
     }
 
     #[test]
+    fn lands_dont_untap_during_their_own_controllers_untap_steps() {
+        let one = |text: &str| format!("{:?}", read("Some Card", "Enchantment", text));
+        // [with-non-mana-ability]: the ability's kind, not the land's.
+        let a = one(
+            "Each land with an activated ability that isn't a mana ability doesn't untap during its controller's untap step.",
+        );
+        assert!(
+            a.contains("posts: [WithNonManaAbilityOf(Activated)]"),
+            "{a}"
+        );
+        // Near miss: another kind of ability is no mana ability's test.
+        let lines = read_face_unresolved(
+            &Face {
+                name: "Some Card",
+                type_line: "Enchantment",
+                text: "Lands with activated abilities that aren't loyalty abilities can't block.",
+            },
+            "Some Card",
+        );
+        if let Ok(a) = &lines[0].parsed {
+            assert!(!format!("{a:?}").contains("WithNonManaAbilityOf"), "{a:?}");
+        }
+        // [doesnt-untap-their-controllers]: each land in its own
+        // controller's untap step.
+        let a = one("Nonbasic lands don't untap during their controllers' untap steps.");
+        assert!(a.contains("DoesntUntap(ControllerOf("), "{a}");
+        // Near miss: an owner's untap step is another player's for a land
+        // someone else controls, and stays unread.
+        let lines = read_face_unresolved(
+            &Face {
+                name: "Some Card",
+                type_line: "Enchantment",
+                text: "Nonbasic lands don't untap during their owners' untap steps.",
+            },
+            "Some Card",
+        );
+        assert!(lines[0].parsed.is_err());
+    }
+
+    #[test]
     fn round_ten_templates() {
         let one = |ty: &str, text: &str| format!("{:?}", read("Some Card", ty, text));
         // A loyalty cost in brackets inside quotes.

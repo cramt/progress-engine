@@ -652,7 +652,7 @@ face: Kill Switch
 type: Artifact
 cost: {3}
 > {2}, {T}: Tap all other artifacts. They don't untap during their controllers' untap steps for as long as this artifact remains tapped.
-= BROKE at "untap" after: {2} , {T} : tap all other artifacts . they don't untap during their controllers 's
+= Activated { cost: [Mana(Mana(["2"])), Tap], effect: [With { bind: [/* tapped */ Objects { quant: All, filter: Filter { alts: [[State(Other), Type("artifact")]], kind: None, posts: [], or: None } }], then: [Tap(Objects { quant: Introduced(0) /* tapped */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Restrict { what: Objects { quant: Bound(0) /* tapped */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntap(ControllerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })), dur: ForAsLongAs(Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Tapped)]], kind: None, posts: [], or: None } }) }] }], limits: [] }
 
 ## Kitsune Healer
 face: Kitsune Healer
@@ -752,7 +752,7 @@ face: Memory Theft
 type: Sorcery
 cost: {2}{B}
 > Target opponent reveals their hand. You choose a nonland card from it. That player discards that card. You may put a card that has an Adventure that player owns from exile into that player's graveyard.
-= BROKE at "an" after: target opponent reveals their hand . you choose a nonland card from it . that player discards that card . you may put a card that has
+= BROKE at "that" after: target opponent reveals their hand . you choose a nonland card from it . that player discards that card . you may put a card that has an adventure
 
 ## Meteor Blast
 face: Meteor Blast

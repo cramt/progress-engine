@@ -474,7 +474,7 @@ face: Marble Titan
 type: Creature — Giant
 cost: {3}{W}
 > Creatures with power 3 or greater don't untap during their controllers' untap steps.
-= BROKE at "untap" after: creatures with power 3 or greater don't untap during their controllers 's
+= Let { bind: [/* it */ Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [With(Compare { stat: Power, op: Ge, value: N(3) })], or: None } }], ability: Static([Restrict { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntap(ControllerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }]) }
 
 ## Mardu Devotee
 face: Mardu Devotee

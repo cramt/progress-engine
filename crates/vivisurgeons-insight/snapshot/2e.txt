@@ -241,7 +241,7 @@ cost: {3}{R}{R}
 > When this enchantment enters, tap all Islands.
 > Islands don't untap during their controllers' untap steps.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Tap(Objects { quant: All, filter: Filter { alts: [[Subtype("island")]], kind: None, posts: [], or: None } })], limits: [] }
-= BROKE at "steps" after: islands don't untap during their controllers 's untap
+= Let { bind: [/* it */ Objects { quant: Plural, filter: Filter { alts: [[Subtype("island")]], kind: None, posts: [], or: None } }], ability: Static([Restrict { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntap(ControllerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }]) }
 
 ## Cyberdrive Awakener
 face: Cyberdrive Awakener

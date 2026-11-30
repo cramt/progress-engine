@@ -373,7 +373,7 @@ type: Legendary Creature — Spirit
 cost: {2}{W}{W}
 > Lands don't untap during their controllers' untap steps.
 > At the beginning of each player's upkeep, that player untaps a land they control.
-= BROKE at "steps" after: lands don't untap during their controllers 's untap
+= Let { bind: [/* it */ Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }], ability: Static([Restrict { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntap(ControllerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }]) }
 = BROKE at "a" after: at the beginning of each player 's upkeep , that player untaps
 
 ## Hostile Takeover
@@ -487,7 +487,7 @@ type: Enchantment
 cost: {1}{R}{R}
 > Blue creatures don't untap during their controllers' untap steps.
 > At the beginning of each player's upkeep, that player may choose any number of tapped blue creatures they control and pay {4} for each creature chosen this way. If the player does, untap those creatures.
-= BROKE at "untap" after: blue creatures don't untap during their controllers 's
+= Let { bind: [/* it */ Objects { quant: Plural, filter: Filter { alts: [[Color(Blue), Type("creature")]], kind: None, posts: [], or: None } }], ability: Static([Restrict { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntap(ControllerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }]) }
 = Triggered { trigger: At(Upkeep(Each)), effect: [May { who: That, then: [Choose(Objects(Objects { quant: AnyNumber, filter: Filter { alts: [[State(Tapped), Color(Blue), Type("creature")]], kind: None, posts: [Controller(That)], or: None } }))] }, With { bind: [/* it */ Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Chosen)], or: None } }], then: [ForEach { order: Trailing, each: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Pay { who: You, cost: [Mana(Mana(["4"]))] }] }, IfYouDo([Untap(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })])] }], limits: [] }
 
 ## Magus of the Balance

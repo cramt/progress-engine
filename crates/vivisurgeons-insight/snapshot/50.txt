@@ -264,7 +264,7 @@ cost: {1}{W}
 > Creatures with flying don't untap during their controllers' untap steps.
 = Keywords([Keyword { name: "cumulative upkeep", param: Some(Cost([Mana(Mana(["1"]))])) }])
 = Static([PreventDamage { combat_only: false, to: None, by: Some(Objects { quant: Plural, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }) }])
-= BROKE at "untap" after: creatures with flying don't untap during their controllers 's
+= Let { bind: [/* it */ Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("flying")], or: None } }], ability: Static([Restrict { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntap(ControllerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }]) }
 
 ## Enhanced Surveillance
 face: Enhanced Surveillance

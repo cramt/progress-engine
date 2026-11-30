@@ -92,14 +92,14 @@ cost: {G}{U}{R}
 > Trample
 > Permanent spells you cast that have an Adventure cost {1} less to cast.
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "adventure" after: permanent spells you cast that have an
+= BROKE at "cost" after: permanent spells you cast that have an adventure
 
 ## Beluna Grandsquall // Seek Thrills
 face: Seek Thrills
 type: Instant — Adventure
 cost: {2}{G}{U}{R}
 > Mill seven cards. Then put all cards that have an Adventure from among the milled cards into your hand.
-= BROKE at "an" after: mill seven cards . then put all cards that have
+= BROKE at "from" after: mill seven cards . then put all cards that have an adventure
 
 ## Benalish Knight
 face: Benalish Knight

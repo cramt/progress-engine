@@ -546,7 +546,7 @@ cost: {2}{W}
 > Flying
 > Each creature you control that has an Adventure enters with an additional +1/+1 counter on it. (It doesn't need to have gone on the adventure first.)
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "adventure" after: each creature you control that has an
+= BROKE at "enters" after: each creature you control that has an adventure
 
 ## Need for Speed
 face: Need for Speed

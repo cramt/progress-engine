@@ -615,7 +615,7 @@ face: Magewright's Stone
 type: Artifact
 cost: {2}
 > {1}, {T}: Untap target creature that has an activated ability with {T} in its cost.
-= BROKE at "an" after: {1} , {T} : untap target creature that has
+= BROKE at "{T}" after: {1} , {T} : untap target creature that has an activated ability with
 
 ## Magus of the Library
 face: Magus of the Library

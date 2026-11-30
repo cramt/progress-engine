@@ -208,7 +208,7 @@ face: Choke
 type: Enchantment
 cost: {2}{G}
 > Islands don't untap during their controllers' untap steps.
-= BROKE at "steps" after: islands don't untap during their controllers 's untap
+= Let { bind: [/* it */ Objects { quant: Plural, filter: Filter { alts: [[Subtype("island")]], kind: None, posts: [], or: None } }], ability: Static([Restrict { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntap(ControllerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }]) }
 
 ## Communal Brewing
 face: Communal Brewing

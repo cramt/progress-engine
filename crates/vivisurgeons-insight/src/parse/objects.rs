@@ -1119,12 +1119,17 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
         // "with a cycling ability", "that has a cycling ability".
         |p| {
             alt!(p;
-                |p| p.words("with a").map(|_| ()),
+                |p| p.one_of(&["with a", "with an"]).map(|_| ()),
                 |p| p.word("with").map(|_| ()),
-                |p| p.one_of(&["that has a", "that have a"]).map(|_| ()),
+                |p| p.one_of(&["that has a", "that have a", "that has an", "that have an"]).map(|_| ()),
             )?;
             let kind = match descriptor(p)? { Adj::Ability(k) => k, _ => return None };
             p.one_of(&["ability", "abilities"])?;
+            // "that isn't a mana ability" says which ability, never the
+            // object that has it ([with-non-mana-ability]).
+            if p.attempt(|p| p.one_of(&["that isn't a mana ability", "that aren't mana abilities"])).is_some() {
+                return Some(Post::WithNonManaAbilityOf(kind));
+            }
             Some(Post::WithAbilityOf(kind))
         },
         // "a permanent spell with a mana cost that contains {X}".

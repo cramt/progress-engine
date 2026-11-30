@@ -480,6 +480,25 @@ mod syn {
         any_of(o, &["that many", "that much"]);
     }
 
+    /// "its controller's untap step" or "their controllers' untap steps":
+    /// each object's own controller's (CR 502.3), said of one object or
+    /// of each in a set ([doesnt-untap-their-controllers]).
+    pub fn their_controllers_untap_steps(o: &mut Out, one: Out) {
+        let mut each = of("their controllers");
+        each.tok(Tok::Possessive);
+        each.w("untap steps");
+        alt(o, vec![one, each]);
+    }
+
+    /// "that isn't a mana ability", or "that aren't mana abilities" after
+    /// the plural: the number of the ability noun, not of the object.
+    pub fn not_mana_ability(o: &mut Out) {
+        any_of(
+            o,
+            &["that isn't a mana ability", "that aren't mana abilities"],
+        );
+    }
+
     /// "that each have a different power" and "with different powers": the
     /// singular says of each object what the plural says of the set, that
     /// no two share the value.
@@ -6465,6 +6484,11 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             let kind = out(|o| adj(o, &Adj::Ability(*k), None));
             syn::with_ability(o, kind, n);
         }
+        Post::WithNonManaAbilityOf(k) => {
+            let kind = out(|o| adj(o, &Adj::Ability(*k), None));
+            syn::with_ability(o, kind, n);
+            syn::not_mana_ability(o);
+        }
         Post::XInManaCost | Post::NoXInManaCost => {
             let in_cost = out(|o| {
                 o.w(if *q == Post::XInManaCost {
@@ -8341,6 +8365,17 @@ fn restriction(o: &mut Out, r: &Restriction, n: Num) {
         Restriction::DoesntUntap(p) => {
             o.verb("don't", n);
             o.w("untap during");
+            if let Player::ControllerOf(_) = p {
+                // Each object's own controller, said of one or of each
+                // ([doesnt-untap-their-controllers]).
+                let one = out(|o| {
+                    player(o, p);
+                    o.tok(Tok::Possessive);
+                    o.w("untap step");
+                });
+                syn::their_controllers_untap_steps(o, one);
+                return;
+            }
             if *p == Player::You {
                 o.w("your");
             } else {

@@ -334,7 +334,7 @@ face: Garenbrig Squire
 type: Creature — Human Soldier
 cost: {1}{G}
 > Whenever you cast a creature spell that has an Adventure, this creature gets +1/+1 until end of turn. (It doesn't need to have gone on the adventure first.)
-= BROKE at "an" after: whenever you cast a creature spell that has
+= BROKE at "," after: whenever you cast a creature spell that has an adventure
 
 ## Garruk's Companion
 face: Garruk's Companion
