@@ -548,9 +548,10 @@ mod syn {
 
     /// "your first creature spell each turn" and "the first creature spell
     /// you cast each turn": the spell is the one you cast, said by the
-    /// possessive or by "you cast".
-    pub fn nth_spell(o: &mut Out, yours: Out, cast: Out) {
-        alt(o, vec![yours, cast]);
+    /// possessive or by "you cast", which follows the noun or the rest of
+    /// the filter ("the first creature spell with flying you cast").
+    pub fn nth_spell(o: &mut Out, yours: Out, cast_first: Out, cast_last: Out) {
+        alt(o, vec![yours, cast_first, cast_last]);
     }
 
     /// "a creature card is exiled this way", "… was exiled this way": the
@@ -5261,29 +5262,53 @@ fn objects_plain(o: &mut Out, x: &Objects) {
                 o.w("each turn");
             });
             // "the first creature spell you cast each turn".
-            let cast = out(|o| {
-                o.w("the");
-                o.w(nth);
-                let mut g = f.clone();
-                g.posts.insert(0, Post::Cast(of.clone()));
-                filter(o, &g, Num::Sg);
-                o.w("each turn");
-            });
+            let cast = |last: bool| {
+                out(|o| {
+                    o.w("the");
+                    o.w(nth);
+                    let mut g = f.clone();
+                    let at = if last { g.posts.len() } else { 0 };
+                    g.posts.insert(at, Post::Cast(of.clone()));
+                    filter(o, &g, Num::Sg);
+                    o.w("each turn");
+                })
+            };
             if f.kind == Some(Noun::Spell) {
-                syn::nth_spell(o, yours, cast);
+                syn::nth_spell(o, yours, cast(false), cast(true));
             } else {
                 o.add(yours);
             }
         }
         Quant::NthDuringTurns { n: k, of, turns } => {
-            whose(o, of);
-            o.w(["first", "second", "third"][*k as usize - 1]);
-            filter(o, f, Num::Sg);
-            o.w(if *turns == Player::You {
+            let nth = ["first", "second", "third"][*k as usize - 1];
+            let during = if *turns == Player::You {
                 "during each of your turns"
             } else {
                 "during each opponent's turn"
+            };
+            let yours = out(|o| {
+                whose(o, of);
+                o.w(nth);
+                filter(o, f, Num::Sg);
+                o.w(during);
             });
+            // "the first creature spell you cast during each of your turns".
+            let cast = |last: bool| {
+                out(|o| {
+                    o.w("the");
+                    o.w(nth);
+                    let mut g = f.clone();
+                    let at = if last { g.posts.len() } else { 0 };
+                    g.posts.insert(at, Post::Cast(of.clone()));
+                    filter(o, &g, Num::Sg);
+                    o.w(during);
+                })
+            };
+            if f.kind == Some(Noun::Spell) {
+                syn::nth_spell(o, yours, cast(false), cast(true));
+            } else {
+                o.add(yours);
+            }
         }
 
         Quant::NthOfGame { n: k, of } => {

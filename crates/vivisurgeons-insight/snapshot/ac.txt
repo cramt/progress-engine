@@ -678,7 +678,7 @@ cost: {W}
 > The first non-Lemur creature spell with flying you cast during each of your turns costs {1} less to cast.
 > Whenever another creature you control with flying enters, Momo gets +1/+1 until end of turn.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "during" after: the first non-lemur creature spell with flying you cast
+= Static([CostChange { what: Objects { quant: NthDuringTurns { n: 1, of: You, turns: You }, filter: Filter { alts: [[Non("lemur"), Type("creature")]], kind: Some(Spell), posts: [WithKeyword("flying")], or: None } }, by: Mana(["1"]), less: true, per: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), WithKeyword("flying")], or: None } }, under: None, state: None }), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 
 ## Mordenkainen

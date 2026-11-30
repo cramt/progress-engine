@@ -2108,8 +2108,26 @@ fn objects_read(p: &mut P) -> Option<Objects> {
             let n = ["first", "second", "third"].iter().position(|w| p.word(w).is_some())? as u32 + 1;
             let mut filter = filter(p)?;
             if filter.kind != Some(Noun::Spell) { return None; }
-            let Some(Post::Cast(of)) = filter.posts.first().cloned() else { return None };
-            filter.posts.remove(0);
+            // "the first creature spell you cast", "the first … spell with
+            // flying you cast": "you cast" right after the noun or last.
+            let at = match (filter.posts.first(), filter.posts.last()) {
+                (Some(Post::Cast(_)), _) => 0,
+                (_, Some(Post::Cast(_))) => filter.posts.len() - 1,
+                _ => return None,
+            };
+            let Post::Cast(of) = filter.posts.remove(at) else { return None };
+            // "The first non-Lemur creature spell with flying you cast
+            // during each of your turns" (Momo): none in the other turns,
+            // as "your first spell during each of your turns" says.
+            if let Some(turns) = p.attempt(|p| {
+                p.word("during")?;
+                alt!(p;
+                    |p| p.words("each opponent 's turn").map(|_| Player::EachOpponent),
+                    |p| p.words("each of your turns").map(|_| Player::You),
+                )
+            }) {
+                return Some(Objects { quant: Quant::NthDuringTurns { n, of, turns }, filter });
+            }
             p.words("each turn")?;
             Some(Objects { quant: Quant::NthEachTurn { n, of }, filter })
         },

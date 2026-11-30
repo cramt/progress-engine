@@ -2000,6 +2000,33 @@ mod tests {
     }
 
     #[test]
+    fn the_first_spell_you_cast_during_each_of_your_turns() {
+        // [nth-during-turns], "you cast" after the filter (Momo).
+        let a = format!(
+            "{:?}",
+            read(
+                "Some Card",
+                "Creature — Lemur",
+                "The first non-Lemur creature spell with flying you cast during each of your turns costs {1} less to cast.",
+            )
+        );
+        assert!(
+            a.contains("NthDuringTurns { n: 1, of: You, turns: You }"),
+            "{a}"
+        );
+        // Near miss: no turn set names an upkeep.
+        let lines = read_face_unresolved(
+            &Face {
+                name: "Some Card",
+                type_line: "Creature — Lemur",
+                text: "The first creature spell with flying you cast during each opponent's upkeep costs {1} less to cast.",
+            },
+            "Some Card",
+        );
+        assert!(lines[0].parsed.is_err());
+    }
+
+    #[test]
     fn round_ten_templates() {
         let one = |ty: &str, text: &str| format!("{:?}", read("Some Card", ty, text));
         // A loyalty cost in brackets inside quotes.
