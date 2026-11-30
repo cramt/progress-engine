@@ -265,7 +265,7 @@ face: Enterprising Scallywag
 type: Creature — Goblin Pirate
 cost: {1}{R}
 > At the beginning of your end step, if you descended this turn, create a Treasure token. (You descended if a permanent card was put into your graveyard from anywhere.)
-= BROKE at "descended" after: at the beginning of your end step , if you
+= Triggered { trigger: InterveningIf(At(EndStep(Yours)), DidThisTurn(PutInto { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [], or: None } }, to: Graveyard(You), from: Anywhere })), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }], limits: [] }
 
 ## Eviscerate
 face: Eviscerate

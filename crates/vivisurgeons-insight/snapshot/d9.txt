@@ -518,7 +518,7 @@ cost: {B}{R}
 > Choose one. If you descended this turn, you may choose both instead. (You descended if a permanent card was put into your graveyard from anywhere.)
 > • Destroy target creature or planeswalker.
 > • Destroy target noncreature, nonland permanent with mana value 1 or less.
-= BROKE at "descended" after: choose one . if you
+= Spell([Modal { choose: Upgrade { base: One, cond: DidThisTurn(PutInto { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [], or: None } }, to: Graveyard(You), from: Anywhere }), to: N(2), may: true }, modes: [[Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [], or: None } }, no_regen: false }], [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("creature"), Non("land")]], kind: Some(Permanent), posts: [With(Compare { stat: ManaValue, op: Le, value: N(1) })], or: None } }, no_regen: false }]] }])
 
 ## Molten Influence
 face: Molten Influence

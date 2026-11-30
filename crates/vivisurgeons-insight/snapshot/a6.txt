@@ -772,7 +772,7 @@ cost: {W}
 > Flying, lifelink
 > At the beginning of your end step, if you descended this turn, scry 1. (You descended if a permanent card was put into your graveyard from anywhere.)
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "lifelink", param: None }])
-= BROKE at "descended" after: at the beginning of your end step , if you
+= Triggered { trigger: InterveningIf(At(EndStep(Yours)), DidThisTurn(PutInto { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [], or: None } }, to: Graveyard(You), from: Anywhere })), effect: [Scry(N(1))], limits: [] }
 
 ## Said // Done
 face: Said

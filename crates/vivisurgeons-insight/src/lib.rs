@@ -4227,4 +4227,24 @@ mod round_b61 {
         );
         assert!(upkeep[0].parsed.is_err());
     }
+
+    #[test]
+    fn descended_is_a_permanent_card_put_into_the_graveyard_this_turn() {
+        let bat = read(
+            "Creature — Bat",
+            "At the beginning of your end step, if you descended this turn, scry 1.",
+        );
+        let s = format!("{:?}", bat[0]);
+        assert!(
+            s.contains("InterveningIf(At(EndStep(Yours)), DidThisTurn(PutInto { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [], or: None } }, to: Graveyard(You), from: Anywhere }))"),
+            "{s}"
+        );
+        // Near miss: CR 700.11 says "this turn" alone, so another span is
+        // refused rather than read as this turn.
+        let last = lines(
+            "Creature — Bat",
+            "At the beginning of your end step, if you descended last turn, scry 1.",
+        );
+        assert!(last[0].parsed.is_err());
+    }
 }

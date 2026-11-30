@@ -2235,6 +2235,13 @@ mod syn {
         alt(o, vec![each, total]);
     }
 
+    /// Named rewrite [descended]: "you descended this turn" (Ruin-Lurker
+    /// Bat) is "a permanent card was put into your graveyard from anywhere
+    /// this turn", CR 700.11's own words.
+    pub fn descended(o: &mut Out, spelled: Out, said: Out) {
+        alt(o, vec![spelled, said]);
+    }
+
     /// Named rewrite [owner-of-each]: "the owner of each card exiled with
     /// this Saga puts that card on the bottom of their library" (Trial of a
     /// Time Lord) is "for each card exiled with this Saga, its owner puts
@@ -13606,6 +13613,25 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 o.w("left");
                 zone(o, from);
                 o.w("this turn");
+            }
+            // "you descended this turn" ([descended]).
+            Event::PutInto {
+                what,
+                to: Zone::Graveyard(who),
+                from: Zone::Anywhere,
+            } if **e == descended(who.clone()) => {
+                let spelled = out(|o| {
+                    objects(o, what);
+                    syn::was_or_were(o);
+                    o.w("put into");
+                    zone(o, &Zone::Graveyard(who.clone()));
+                    o.w("from anywhere this turn");
+                });
+                let said = out(|o| {
+                    player(o, who);
+                    o.w("descended this turn");
+                });
+                syn::descended(o, spelled, said);
             }
             // "one or more cards were put into exile this turn".
             Event::PutInto { what, to, from } => {

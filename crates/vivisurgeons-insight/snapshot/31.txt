@@ -144,7 +144,7 @@ cost: {2}{R}
 > When Brass's Tunnel-Grinder enters, discard any number of cards, then draw that many cards plus one.
 > At the beginning of your end step, if you descended this turn, put a bore counter on Brass's Tunnel-Grinder. Then if there are three or more bore counters on it, remove those counters and transform it. (You descended if a permanent card was put into your graveyard from anywhere.)
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Discard { who: You, what: Objects { quant: AnyNumber, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, Draw { who: You, n: Plus(ThatMany, 1) }], limits: [] }
-= BROKE at "descended" after: at the beginning of your end step , if you
+= BROKE at "and" after: at the beginning of your end step , if you descended this turn , put a bore counter on ~ . then if there are three or more bore counters on it , remove those counters
 
 ## Brass's Tunnel-Grinder // Tecutlan, the Searing Rift
 face: Tecutlan, the Searing Rift

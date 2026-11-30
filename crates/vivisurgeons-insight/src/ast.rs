@@ -4920,6 +4920,24 @@ pub fn a_land() -> Objects {
     }
 }
 
+/// "<player> descended": a permanent card was put into that player's
+/// graveyard from anywhere (CR 700.11), Oracle's shorthand undone.
+pub fn descended(who: Player) -> Event {
+    Event::PutInto {
+        what: Objects {
+            quant: Quant::One,
+            filter: Filter {
+                alts: Vec::new(),
+                kind: Some(Noun::PermanentCard),
+                posts: Vec::new(),
+                or: None,
+            },
+        },
+        to: Zone::Graveyard(who),
+        from: Zone::Anywhere,
+    }
+}
+
 impl Ability {
     /// The effects an ability's text lists, where it lists some.
     pub fn effects_mut(&mut self) -> Option<&mut Vec<Effect>> {

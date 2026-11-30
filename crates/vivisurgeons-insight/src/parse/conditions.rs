@@ -273,6 +273,13 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             p.tok(&Tok::Sym("X".into()))?;
             Some(Condition::CostHasX(Objects { quant: Quant::Unresolved(Hint::Antecedent), filter: Filter { kind: Some(Noun::SpellOrAbility), ..Filter::default() } }))
         },
+        // "you descended this turn": a permanent card was put into your
+        // graveyard from anywhere this turn (CR 700.11) ([descended]).
+        |p| {
+            let who = alt!(p; |p| p.word("you").map(|_| Player::You), player_simple)?;
+            p.words("descended this turn")?;
+            Some(Condition::DidThisTurn(Box::new(crate::ast::descended(who))))
+        },
         // "you gained life this turn", "an opponent searched their library
         // this turn".
         |p| {

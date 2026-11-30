@@ -1044,5 +1044,5 @@ cost: {B}{R}
 > Deathtouch
 > At the beginning of your end step, if you descended this turn, each opponent may discard a card or sacrifice a permanent of their choice. Zoyowa deals 3 damage to each opponent who didn't. (You descended if a permanent card was put into your graveyard from anywhere.)
 = Keywords([Keyword { name: "deathtouch", param: None }])
-= BROKE at "descended" after: at the beginning of your end step , if you
+= BROKE at "who" after: at the beginning of your end step , if you descended this turn , each opponent may discard a card or sacrifice a permanent of their choice . ~ deals 3 damage to each opponent
 
