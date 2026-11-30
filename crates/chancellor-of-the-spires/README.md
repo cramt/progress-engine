@@ -1577,6 +1577,14 @@ its controller's other than the permanent whose ability it is, read
 against that permanent as the ability is offered and activated (CR
 602.2b, 601.2h, 701.21a: Wight of the Reliquary, whose 2 games go on,
 one to the end).
+And a spell with {X} in its mana cost cast for that cost: its X
+announced after its kicker and before its targets, each {X} that much
+generic mana, and on the stack its mana value counting the X; cast any
+other way, nothing sets its X and what reads one refuses (CR 601.2b,
+107.3a, 107.4b, 202.3e: Stroke of Genius, Mind Spring and Sickening
+Shoal run, and Devastating Onslaught is refused at its token copies
+rather than its cost; no milestone game moves, and 23 lines of the
+whole cache do).
 And
 the replay's inferences: a card played or cast while its player may
 play cards from exile taken from there before the hand, the hand the

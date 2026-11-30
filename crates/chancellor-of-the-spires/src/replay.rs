@@ -6035,6 +6035,16 @@ impl Driver<'_> {
             }
             self.act(Answer::Mode(k))?;
         }
+        // CR 107.3a: an {X} in its mana cost, the X the line prints.
+        if let Decision::AnnounceX { .. } = self.game().decision() {
+            let Some(x) = cast.x else {
+                return Err(Stop::Unfollowed {
+                    event: "Casts without the X its cost announces".into(),
+                    card: Some(name.to_string()),
+                });
+            };
+            self.act(Answer::X(x))?;
+        }
         // CR 601.2b: the line says whether its kicker was paid.
         match self.game().decision() {
             Decision::Kicker { .. } => self.act(Answer::Kick(kicked))?,

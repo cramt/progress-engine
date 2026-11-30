@@ -190,6 +190,19 @@ impl ManaCost {
         ManaCost::from_symbols(&i::Mana(symbols)).map(Some)
     }
 
+    /// A printed mana cost with its {X}s apart (CR 107.3a): the rest, and
+    /// how many {X} it has, each costing the X announced as it is cast.
+    pub fn parse_x(printed: &str) -> Result<(Option<ManaCost>, u32), String> {
+        let xs = printed.matches("{X}").count() as u32;
+        let rest = printed.replace("{X}", "");
+        // "{X}{X}" alone is still mana symbols, a mana cost (CR 202.1b),
+        // each {X} generic mana (CR 107.4b).
+        match ManaCost::parse(&rest)? {
+            None if xs > 0 => Ok((Some(ManaCost::default()), xs)),
+            cost => Ok((cost, xs)),
+        }
+    }
+
     /// Insight's symbols, as printed inside each `{…}`.
     pub fn from_symbols(mana: &i::Mana) -> Result<ManaCost, String> {
         let mut cost = ManaCost::default();
@@ -263,6 +276,15 @@ impl ManaCost {
         }
         out.sort_by_key(|(_, life)| *life);
         out
+    }
+
+    /// This cost and `n` more generic mana, `None` past what a number
+    /// holds: an X announced (CR 107.4b).
+    pub fn checked_plus_generic(&self, n: u32) -> Option<ManaCost> {
+        Some(ManaCost {
+            generic: self.generic.checked_add(n)?,
+            shards: self.shards.clone(),
+        })
     }
 
     /// This cost and `n` more generic mana, as commander tax adds (CR 903.8).
@@ -793,6 +815,20 @@ mod tests {
 
     fn cost(s: &str) -> ManaCost {
         ManaCost::parse(s).unwrap().unwrap()
+    }
+
+    /// CR 107.3a, 107.4b, 202.1b: {X}s are counted apart from the rest,
+    /// and a cost of only {X}s is still a mana cost, of {0} at X = 0.
+    #[test]
+    fn a_cost_s_xs_are_counted_apart() {
+        assert_eq!(ManaCost::parse_x("{X}{X}{R}"), Ok((Some(cost("{R}")), 2)));
+        assert_eq!(
+            ManaCost::parse_x("{X}{X}"),
+            Ok((Some(ManaCost::default()), 2))
+        );
+        assert_eq!(ManaCost::parse_x("{1}{G}"), Ok((Some(cost("{1}{G}")), 0)));
+        assert_eq!(ManaCost::parse_x(""), Ok((None, 0)));
+        assert!(ManaCost::parse_x("{Y}{G}").is_err());
     }
 
     /// CR 202.1a, 107.4b, 107.4e.

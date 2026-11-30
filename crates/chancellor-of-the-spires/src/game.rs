@@ -197,7 +197,11 @@ struct Known {
     /// not the game runs the rest of it: what a search matches.
     printed: Option<Chars>,
     runs: Result<Runnable, Unrunnable>,
+    /// Its mana cost but the {X}s, which `x` counts.
     cost: Result<Option<ManaCost>, Unrunnable>,
+    /// How many {X} its mana cost has, each the X announced as it is cast
+    /// for that cost (CR 107.3a).
+    x: u32,
     /// Its morph ability, read whether or not the game runs the rest: a
     /// face-down spell is the same 2/2 whatever its card (CR 702.37c).
     morph: Option<Morph>,
@@ -275,8 +279,10 @@ impl Known {
                 None => Ok(r),
             }
         });
-        let cost =
-            ManaCost::parse(&text.mana_cost).map_err(|why| Unrunnable::new(why.clone(), why));
+        let (cost, x) = match ManaCost::parse_x(&text.mana_cost) {
+            Ok((cost, x)) => (Ok(cost), x),
+            Err(why) => (Err(Unrunnable::new(why.clone(), why)), 0),
+        };
         // A text that isn't a card's Insight can read is judged by its
         // words, never taken to work nowhere.
         let in_graveyard = match text.as_card() {
@@ -292,6 +298,7 @@ impl Known {
             printed,
             runs,
             cost,
+            x,
             morph,
             in_graveyard,
             in_exile,
@@ -307,6 +314,7 @@ impl Known {
             printed: read.printed.clone(),
             runs: Err(why.clone()),
             cost: read.cost.clone(),
+            x: read.x,
             morph: read.morph.clone(),
             in_graveyard: read.in_graveyard,
             in_exile: read.in_exile,
@@ -1206,6 +1214,15 @@ enum Waiting {
         card: CardId,
         base: ManaCost,
         from_command: bool,
+    },
+    /// CR 601.2b, 107.3a: `player` casting `card` for its mana cost, so
+    /// far `base`, announces the X for the `symbols` {X} in it.
+    SpellX {
+        player: PlayerId,
+        card: CardId,
+        base: ManaCost,
+        from_command: bool,
+        symbols: u32,
     },
     /// CR 601.2b: `player` casting `card`, whose cost so far is `base`,
     /// announces whether they pay its kicker.
@@ -3597,10 +3614,12 @@ impl Game {
                 card: *card,
                 modes: self.choosable_modes(*player, *card),
             },
-            Waiting::AnnounceX { player, card, .. } => Decision::AnnounceX {
-                player: *player,
-                card: *card,
-            },
+            Waiting::AnnounceX { player, card, .. } | Waiting::SpellX { player, card, .. } => {
+                Decision::AnnounceX {
+                    player: *player,
+                    card: *card,
+                }
+            }
             Waiting::Kicker { player, card, .. } => Decision::Kicker {
                 player: *player,
                 card: *card,
@@ -4603,7 +4622,29 @@ impl Game {
                 } else {
                     base
                 };
-                self.choose_targets(player, card, base, from_command);
+                self.x_or_targets(player, card, base, from_command);
+            }
+            // CR 107.4b: each {X} costs X generic mana.
+            (
+                Waiting::SpellX {
+                    player,
+                    card,
+                    base,
+                    from_command,
+                    symbols,
+                },
+                Answer::X(x),
+            ) => {
+                let Some(owed) = x
+                    .checked_mul(symbols)
+                    .and_then(|more| base.checked_plus_generic(more))
+                else {
+                    return Err(Rejected::Illegal(answer));
+                };
+                if let Some(StackObject::Spell { x: announced, .. }) = self.stack.back_mut() {
+                    *announced = Some(*x);
+                }
+                self.choose_targets(player, card, owed, from_command);
             }
             (
                 Waiting::ChooseCreatureType {
@@ -6326,10 +6367,9 @@ impl Game {
         Ok(())
     }
 
-    /// CR 601.2a–f: move the card to the stack, then determine its total
-    /// cost and wait for it to be paid. The card has no modes, targets, X
-    /// or optional additional costs to announce, since one that has any is
-    /// refused when read; a mandatory additional cost is paid with the
+    /// CR 601.2a–f: move the card to the stack, announce its mode, kicker
+    /// and X, choose its targets, then determine its total cost and wait
+    /// for it to be paid; a mandatory additional cost is paid with the
     /// rest (`other_costs`).
     /// A two-faced card is cast by `side`, only that face evaluated and
     /// put on the stack (CR 712.11b–c).
@@ -6412,7 +6452,7 @@ impl Game {
     }
 
     /// CR 601.2b: an optional additional cost is announced, then the
-    /// targets chosen.
+    /// value of an X, then the targets chosen.
     fn kicker_or_targets(&mut self, p: PlayerId, card: CardId, base: ManaCost, from_command: bool) {
         if self.runs_of(card).kicker.is_some() {
             self.waiting = Waiting::Kicker {
@@ -6420,6 +6460,28 @@ impl Game {
                 card,
                 base,
                 from_command,
+            };
+            return;
+        }
+        self.x_or_targets(p, card, base, from_command);
+    }
+
+    /// CR 601.2b, 107.3a: the X of a spell cast for a mana cost with {X}
+    /// in it is announced, then its targets chosen. Cast any other way,
+    /// the engine sets no X, and what reads one refuses.
+    fn x_or_targets(&mut self, p: PlayerId, card: CardId, base: ManaCost, from_command: bool) {
+        let symbols = self.known(card).expect("a card cast is known").x;
+        let for_mana_cost = matches!(
+            self.stack.back(),
+            Some(StackObject::Spell { card: c, via: Via::ManaCost, .. }) if *c == card
+        );
+        if symbols > 0 && for_mana_cost {
+            self.waiting = Waiting::SpellX {
+                player: p,
+                card,
+                base,
+                from_command,
+                symbols,
             };
             return;
         }
@@ -6615,7 +6677,19 @@ impl Game {
         });
         match face_down {
             Some(controller) => Some(face_down_chars(controller)),
-            None => self.known(card)?.printed.clone(),
+            None => {
+                let known = self.known(card)?;
+                let mut chars = known.printed.clone()?;
+                // CR 202.3e: on the stack, its X is the number chosen.
+                let x = self.stack.iter().find_map(|o| match o {
+                    StackObject::Spell { card: c, x, .. } if *c == card => *x,
+                    _ => None,
+                });
+                if let Some(x) = x {
+                    chars.mana_value = chars.mana_value.saturating_add(x.saturating_mul(known.x));
+                }
+                Some(chars)
+            }
         }
     }
 

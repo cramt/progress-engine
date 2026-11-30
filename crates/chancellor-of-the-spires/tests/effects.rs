@@ -12451,3 +12451,94 @@ fn wight_of_the_reliquary_sacrifices_another_creature_and_never_itself() {
     assert!(!game.permanents().contains_key(&bears));
     assert!(game.permanents().contains_key(&wight));
 }
+
+fn cost(printed: &str) -> chancellor_of_the_spires::mana::ManaCost {
+    chancellor_of_the_spires::mana::ManaCost::parse(printed)
+        .unwrap()
+        .unwrap()
+}
+
+/// Cast this card for its mana cost announcing `x` (CR 601.2b, 107.3a),
+/// then choose these targets and pay as `cast_card` does. What it owed.
+fn cast_x(
+    game: &mut Game,
+    c: CardId,
+    x: u32,
+    targets: Vec<Target>,
+) -> chancellor_of_the_spires::mana::ManaCost {
+    let d = step(game, Answer::Act(Action::Cast(c)));
+    assert!(matches!(d, Decision::AnnounceX { .. }), "{d:?}");
+    let mut d = step(game, Answer::X(x));
+    if !targets.is_empty() {
+        assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+        d = step(game, Answer::Targets(targets));
+    }
+    let Decision::Pay { owed, .. } = &d else {
+        panic!("{d:?}")
+    };
+    let owed = owed.clone();
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a way to pay");
+        d = step(game, Answer::Pay(pay));
+    }
+    owed
+}
+
+/// CR 107.3a, 107.4b, 202.3e: Sickening Shoal cast for its mana cost
+/// announces X, each {X} costing that much more, and on the stack its
+/// mana value counts the X: Spell Snare's "mana value 2" can target it
+/// at X = 0 and not at X = 1. Its -X/-X is that X.
+#[test]
+fn a_spell_cast_for_an_x_in_its_mana_cost_has_that_x_on_the_stack() {
+    let mut game = deal_both(
+        &[
+            ("Forest", 15),
+            ("Swamp", 25),
+            ("Grizzly Bears", 10),
+            ("Sickening Shoal", 10),
+        ],
+        &[("Island", 40), ("Spell Snare", 20)],
+        &[
+            ("Forest", 1),
+            ("Swamp", 3),
+            ("Grizzly Bears", 1),
+            ("Sickening Shoal", 2),
+        ],
+        &[("Island", 2), ("Spell Snare", 2)],
+    );
+    play(&mut game, "Forest");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    let shoal = in_hand(&game, ME, "Sickening Shoal").unwrap();
+    assert_eq!(game.refusal(shoal), None);
+    let owed = cast_x(&mut game, shoal, 0, vec![Target::Object(bears)]);
+    assert_eq!(owed, cost("{B}{B}"), "{{X}}{{B}}{{B}} at 0");
+    step(&mut game, Answer::Act(Action::Pass));
+    let snare = in_hand(&game, THEM, "Spell Snare").unwrap();
+    assert!(offered_cast(&game, snare), "mana value 2 at X = 0");
+    step(&mut game, Answer::Act(Action::Pass));
+    assert_eq!(game.characteristics()[&bears].pt, Some(pt(2, 2)));
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    let shoal = in_hand(&game, ME, "Sickening Shoal").unwrap();
+    let owed = cast_x(&mut game, shoal, 1, vec![Target::Object(bears)]);
+    assert_eq!(owed, cost("{1}{B}{B}"), "at 1");
+    step(&mut game, Answer::Act(Action::Pass));
+    assert!(!offered_cast(&game, snare), "mana value 3 at X = 1");
+    step(&mut game, Answer::Act(Action::Pass));
+    assert_eq!(game.characteristics()[&bears].pt, Some(pt(1, 1)), "-1/-1");
+}
