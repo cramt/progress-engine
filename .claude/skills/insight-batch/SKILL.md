@@ -77,7 +77,13 @@ breach after the fact:
    otherwise caught only when a later card trips it. Then sweep for
    siblings: grep the snapshot's unparsed lines for the phrase's variants
    (another subject, "or"-joined, another zone) and take or note each one.
-   b49's if-can't rule left "If the player can't" unread on 4 cards. When a node's shape changes, grep SEMANTICS.md for the old shape and
+   b49's if-can't rule left "If the player can't" unread on 4 cards. A queued
+   finding's wrong shape is a pattern, not one card: grep the snapshot for
+   the same node shape and fix every tree carrying it in the same commit.
+   b62's three draw replacements bound their found card with a static `Let`,
+   and Unpredictable Cyclone, Underrealm Lich and Draconic Intervention
+   already did; reviewers see only trees that moved, so nobody else finds
+   those. When a node's shape changes, grep SEMANTICS.md for the old shape and
    rewrite every row that still shows it: b58 changed `PlaysLand` and left
    [played-a-land-this-turn] naming a variant that no longer exists. A renamed or removed node fails `tests/semantics_names.rs` (a shape change that keeps the names still needs the grep); its `STALE` list only shrinks, so fix a listed row when you are near it and delete its entry. Done when the tree is clean and every commit carries its
    measured counts.
