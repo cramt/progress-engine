@@ -2377,13 +2377,22 @@ fn effect_more(p: &mut P) -> Option<Effect> {
         },
         // "Prevent all damage that black and/or red sources would deal to
         // creatures you control this turn": the prevention said actively.
+        // "Prevent all damage target creature would deal this turn" (Chain
+        // of Silence, Gideon of the Trials): the source alone, the relative
+        // "that" left out ([prevent-source-active]).
         |p| {
-            p.words("prevent all damage that")?;
+            p.words("prevent all")?;
+            let combat_only = p.attempt(|p| p.word("combat")).is_some();
+            p.word("damage")?;
+            p.attempt(|p| p.word("that"));
             let by = objects(p)?;
-            p.words("would deal to")?;
-            let to = recipients(p)?;
+            p.words("would deal")?;
+            let to = p.attempt(|p| {
+                p.word("to")?;
+                recipients(p)
+            });
             let dur = p.attempt(duration).unwrap_or(Duration::Permanent);
-            Some(Effect::Prevent { combat_only: false, n: None, to: Some(to), by: Some(by), dur, then: vec![] })
+            Some(Effect::Prevent { combat_only, n: None, to, by: Some(by), dur, then: vec![] })
         },
     )
 }

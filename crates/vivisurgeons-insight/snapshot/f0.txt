@@ -432,7 +432,7 @@ face: Hallow
 type: Instant
 cost: {W}
 > Prevent all damage target spell would deal this turn. You gain life equal to the damage prevented this way.
-= BROKE at "this" after: prevent all damage target spell would deal
+= Spell([Prevent { combat_only: false, n: None, to: None, by: Some(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }), dur: ThisTurn, then: [GainLife { who: You, n: DamagePrevented }] }])
 
 ## Hulking Cyclops
 face: Hulking Cyclops

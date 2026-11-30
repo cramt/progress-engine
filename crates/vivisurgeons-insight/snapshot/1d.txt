@@ -657,7 +657,7 @@ cost: {R}{G}{W}
 > • Destroy target nonbasic land.
 > • Create three 1/1 green Saproling creature tokens.
 > • Prevent all damage a source of your choice would deal this turn.
-= BROKE at "." after: choose one — • destroy target nonbasic land . • create three <pt> green saproling creature tokens . • prevent all damage a source of your choice would deal this turn
+= Spell([Modal { choose: One, modes: [[Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("basic"), Type("land")]], kind: None, posts: [], or: None } }, no_regen: false }], [Create { who: You, n: N(3), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["saproling", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], [Prevent { combat_only: false, n: None, to: None, by: Some(Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [ChosenBy(You)], or: None } }), dur: ThisTurn, then: [] }]] }])
 
 ## Role Reversal
 face: Role Reversal

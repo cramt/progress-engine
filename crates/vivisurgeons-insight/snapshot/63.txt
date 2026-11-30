@@ -229,7 +229,7 @@ cost: {G}{W}
 > • Target player sacrifices an enchantment of their choice.
 > • Put a +1/+1 counter on target creature.
 > • Target creature you control fights target creature you don't control.
-= BROKE at "." after: choose two — • prevent all damage target instant or sorcery spell would deal this turn
+= Spell([Modal { choose: N(2), modes: [[Prevent { combat_only: false, n: None, to: None, by: Some(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }), dur: ThisTurn, then: [] }], [Sacrifice { who: Target, what: Objects { quant: One, filter: Filter { alts: [[Type("enchantment")]], kind: None, posts: [ChosenBy(That)], or: None } } }], [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], [Fight { a: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, b: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [NotControlledBy(You)], or: None } } }]] }])
 
 ## Emperor of Bones
 face: Emperor of Bones

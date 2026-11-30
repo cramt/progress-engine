@@ -1866,6 +1866,13 @@ mod syn {
         alt(o, vec![one, other]);
     }
 
+    /// "damage that target creature would deal" and "damage target creature
+    /// would deal": the relative pronoun of an object clause, said or left
+    /// out ([prevent-source-active]).
+    pub fn relative_that(o: &mut Out) {
+        alt(o, vec![of("that"), Out::default()]);
+    }
+
     /// "for as long as this creature is on the battlefield" and "… remains
     /// on the battlefield": a permanent that leaves becomes a new object
     /// (CR 400.7), so the one named is there only for as long as it stays.
@@ -8449,21 +8456,45 @@ fn prevent(
         [Recipient::Objects(a)] => same_subject(a, b).then(|| a.clone()),
         _ => None,
     };
-    if let (Some(t), Some(b)) = (to, by) {
-        if both(t, b).is_none() {
-            let passive = out(|o| {
-                o.w("damage that would be dealt to");
-                recipients(o, t);
-                o.w("by");
-                objects(o, b);
-            });
+    // "damage that would be dealt by target creature" and "damage target
+    // creature would deal": the same source, said actively, the relative
+    // "that" said or left out ([prevent-source-active]).
+    if let Some(b) = by {
+        if to.is_none_or(|t| both(t, b).is_none()) {
+            let passive = out(|o| prevent_dealt(o, to, by, d, &both));
             let active = out(|o| {
-                o.w("damage that");
+                o.w("damage");
+                syn::relative_that(o);
                 objects(o, b);
-                o.w("would deal to");
-                recipients(o, t);
+                o.w("would deal");
+                if let Some(t) = to {
+                    o.w("to");
+                    recipients(o, t);
+                }
+                dur(o, d);
             });
             syn::voice(o, passive, active);
+            return;
+        }
+    }
+    prevent_dealt(o, to, by, d, &both);
+}
+
+/// The rest of a prevention said passively: "damage that would be dealt to
+/// … by … this turn".
+fn prevent_dealt(
+    o: &mut Out,
+    to: Option<&[Recipient]>,
+    by: Option<&Objects>,
+    d: &Duration,
+    both: &dyn Fn(&[Recipient], &Objects) -> Option<Objects>,
+) {
+    if let (Some(t), Some(b)) = (to, by) {
+        if both(t, b).is_none() {
+            o.w("damage that would be dealt to");
+            recipients(o, t);
+            o.w("by");
+            objects(o, b);
             dur(o, d);
             return;
         }

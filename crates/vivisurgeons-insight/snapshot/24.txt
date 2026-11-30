@@ -407,7 +407,7 @@ face: Loafing Giant
 type: Creature — Giant
 cost: {4}{R}
 > Whenever this creature attacks or blocks, mill a card. If a land card was milled this way, prevent all combat damage this creature would deal this turn.
-= BROKE at "this" after: whenever this creature attacks or blocks , mill a card . if a land card was milled this way , prevent all combat damage
+= Triggered { trigger: When(Or([Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Blocks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [Mill { who: You, n: N(1) }, If { order: Leading, cond: DoneThisWay { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [], or: None } }, how: Milled }, then: [Prevent { combat_only: true, n: None, to: None, by: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), dur: ThisTurn, then: [] }] }], limits: [] }
 
 ## Lotuslight Dancers
 face: Lotuslight Dancers

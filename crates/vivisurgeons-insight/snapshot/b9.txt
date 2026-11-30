@@ -611,7 +611,7 @@ type: Land
 > {T}: Add {C}.
 > {4}{W}{U}, {T}: Prevent all damage a source of your choice would deal this turn.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= BROKE at "a" after: {4} {W} {U} , {T} : prevent all damage
+= Activated { cost: [Mana(Mana(["4", "W", "U"])), Tap], effect: [Prevent { combat_only: false, n: None, to: None, by: Some(Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [ChosenBy(You)], or: None } }), dur: ThisTurn, then: [] }], limits: [] }
 
 ## Price of Loyalty
 face: Price of Loyalty

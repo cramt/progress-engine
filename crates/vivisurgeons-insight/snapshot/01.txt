@@ -282,7 +282,7 @@ face: Guard Dogs
 type: Creature — Dog
 cost: {3}{W}
 > {2}{W}, {T}: Choose a permanent you control. Prevent all combat damage target creature would deal this turn if it shares a color with that permanent.
-= BROKE at "target" after: {2} {W} , {T} : choose a permanent you control . prevent all combat damage
+= BROKE at "shares" after: {2} {W} , {T} : choose a permanent you control . prevent all combat damage target creature would deal this turn if it
 
 ## Gurzigost
 face: Gurzigost

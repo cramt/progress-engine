@@ -100,7 +100,7 @@ cost: {W}
 > Protection from red
 > Sacrifice this creature: Prevent all damage a red source of your choice would deal this turn.
 = Keywords([Keyword { name: "protection", param: Some(Colors([Red])) }])
-= BROKE at "a" after: sacrifice this creature : prevent all damage
+= Activated { cost: [Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Prevent { combat_only: false, n: None, to: None, by: Some(Objects { quant: One, filter: Filter { alts: [[Color(Red)]], kind: Some(Source), posts: [ChosenBy(You)], or: None } }), dur: ThisTurn, then: [] }], limits: [] }
 
 ## Centaur Glade
 face: Centaur Glade

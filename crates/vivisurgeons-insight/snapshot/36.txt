@@ -616,7 +616,7 @@ face: Pay No Heed
 type: Instant
 cost: {W}
 > Prevent all damage a source of your choice would deal this turn.
-= BROKE at "choice" after: prevent all damage a source of your
+= Spell([Prevent { combat_only: false, n: None, to: None, by: Some(Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [ChosenBy(You)], or: None } }), dur: ThisTurn, then: [] }])
 
 ## Phantom Interference
 face: Phantom Interference

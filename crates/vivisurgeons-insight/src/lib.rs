@@ -2132,6 +2132,45 @@ mod tests {
     }
 
     #[test]
+    fn prevent_source_active() {
+        let one = |ty: &str, text: &str| format!("{:?}", read("Some Card", ty, text));
+        // Gideon of the Trials: "damage target permanent would deal", the
+        // source alone, "that" left out ([prevent-source-active]).
+        let a = one(
+            "Legendary Planeswalker — Gideon",
+            "+1: Until your next turn, prevent all damage target permanent would deal.",
+        );
+        assert!(
+            a.contains(
+                "Prevent { combat_only: false, n: None, to: None, by: Some(Objects { quant: Target"
+            ) && a.contains("dur: UntilYourNextTurn"),
+            "{a}"
+        );
+        // Haze Frog: "combat", and "that" said.
+        let a = one(
+            "Creature — Frog",
+            "When this creature enters, prevent all combat damage that other creatures would deal this turn.",
+        );
+        assert!(
+            a.contains(
+                "Prevent { combat_only: true, n: None, to: None, by: Some(Objects { quant: Plural"
+            ),
+            "{a}"
+        );
+        // Near miss: only "all" damage is said actively; "the next 3 damage
+        // target creature would deal" stays unread.
+        let lines = read_face_unresolved(
+            &Face {
+                name: "Some Card",
+                type_line: "Instant",
+                text: "Prevent the next 3 damage target creature would deal this turn.",
+            },
+            "Some Card",
+        );
+        assert!(lines[0].parsed.is_err());
+    }
+
+    #[test]
     fn round_eleven_anchor_words_and_turn_counts() {
         let one = |ty: &str, text: &str| format!("{:?}", read("Some Card", ty, text));
         let a = one(

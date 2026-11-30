@@ -832,8 +832,8 @@ type: Creature — Human Cleric Wizard
 cost: {5}{W}
 > Tap two untapped Clerics you control: Prevent all damage target creature would deal this turn.
 > Tap two untapped Wizards you control: Prevent all damage target spell would deal this turn.
-= BROKE at "target" after: tap two untapped clerics you control : prevent all damage
-= BROKE at "target" after: tap two untapped wizards you control : prevent all damage
+= Activated { cost: [TapUntapped(Objects { quant: N(N(2)), filter: Filter { alts: [[State(Untapped), Subtype("cleric")]], kind: None, posts: [Controller(You)], or: None } })], effect: [Prevent { combat_only: false, n: None, to: None, by: Some(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), dur: ThisTurn, then: [] }], limits: [] }
+= Activated { cost: [TapUntapped(Objects { quant: N(N(2)), filter: Filter { alts: [[State(Untapped), Subtype("wizard")]], kind: None, posts: [Controller(You)], or: None } })], effect: [Prevent { combat_only: false, n: None, to: None, by: Some(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }), dur: ThisTurn, then: [] }], limits: [] }
 
 ## Shriekhorn
 face: Shriekhorn
