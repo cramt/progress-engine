@@ -38,7 +38,12 @@ git or the module. Write the evidence in your notes first.
   and `after.txt` replay reports, `handoff.md`). Its gate is the replay: the
   milestone's games to the end and lines followed never fall, divergences 0.
   Judging it means rerunning the replay yourself and checking each new rule
-  against the CR, not trusting the summary. Alex asked to try both the
+  against the CR, not trusting the summary. A batch that pushes more than
+  once gates each push against the one before it, not against
+  `baseline.json`, each with its own allow file (c42: `onslaught.json` from
+  `baseline.json` with `allow-onslaught.txt`, then `battle.json` from
+  `onslaught.json` with `allow.txt`). Gating a later push from
+  `baseline.json` shows an earlier push's allowed game as a FAIL. Alex asked to try both the
   alternation and Chancellor alone (`products = ["chancellor"]`); compare
   milestone movement per batch and keep what works.
 - **The Insight batch** is the `insight-batch` skill (`.claude/skills/insight-batch/`) in
