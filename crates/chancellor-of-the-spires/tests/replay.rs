@@ -3030,6 +3030,84 @@ fn a_plotted_card_is_the_turns_players_and_cast_free_later() {
     assert_eq!(game.permanents().len(), 4 + 3 + 1);
 }
 
+/// Two Outcaster Trailblazers: the second's "When this creature enters,
+/// add one mana of any color." and the first's "Whenever another creature
+/// you control with power 4 or greater enters, draw a card." trigger
+/// together, both of a source of that name. Each trigger line is the
+/// ability its text reads as, in the order the log puts them on the stack.
+fn two_trailblazers(first: &str, second: &str) -> Replay {
+    let lines = format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Outcaster Trailblazer].
+        alice puts a triggered ability from [Outcaster Trailblazer] onto the stack (When this creature enters, add one mana of any color.).
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Outcaster Trailblazer].
+        alice puts a triggered ability from [Outcaster Trailblazer] onto the stack ({first}).
+        alice puts a triggered ability from [Outcaster Trailblazer] onto the stack ({second}).
+        bob has conceded from the game.
+    "
+    );
+    run(&lines).1
+}
+
+const TRAILBLAZER_MANA: &str = "When this creature enters, add one mana of any color.";
+const TRAILBLAZER_DRAW: &str =
+    "Whenever another creature you control with power 4 or greater enters, draw a card.";
+
+#[test]
+fn a_trigger_line_is_the_ability_of_its_source_its_text_reads_as() {
+    for (first, second) in [
+        (TRAILBLAZER_DRAW, TRAILBLAZER_MANA),
+        (TRAILBLAZER_MANA, TRAILBLAZER_DRAW),
+    ] {
+        let r = two_trailblazers(first, second);
+        assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+        let game = r.game.expect("set up");
+        assert_eq!(game.permanents().len(), 4 + 3 + 2);
+    }
+}
+
+/// Two lines drawing a card for "Outcaster Trailblazer" where only one
+/// Trailblazer's ability draws: the other is the entering one's mana, a
+/// different ability of a source of the same name, which no line shows go
+/// on the stack.
+#[test]
+fn a_trigger_line_isnt_another_ability_of_a_source_of_its_name() {
+    let r = two_trailblazers(TRAILBLAZER_DRAW, TRAILBLAZER_DRAW);
+    assert!(
+        matches!(
+            r.end.stop(),
+            Some(Stop::Diverged(Divergence::UnloggedTrigger { card }))
+                if card == "Outcaster Trailblazer"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
 /// Fact or Fiction's five revealed cards and its piles, which no log
 /// prints: the five stay hidden, and the replay tries each size of the
 /// pile alice takes, two first. The cards it leaves in her graveyard no one

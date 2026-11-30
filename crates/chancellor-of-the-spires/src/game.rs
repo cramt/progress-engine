@@ -3356,6 +3356,25 @@ impl Game {
         }
     }
 
+    /// The Oracle line a triggered ability was read from, and the lines of
+    /// every triggered ability of the same printed object, its copy's if
+    /// it is a copy's (CR 707.2): what tells one of a card's triggered
+    /// abilities from another. None for one no line prints (a delayed
+    /// trigger's, suspend's, ward's).
+    pub fn trigger_texts(&self, c: CardId, ability: TriggerOf) -> Option<(&str, Vec<&str>)> {
+        let TriggerOf::Printed(printed, n) = ability else {
+            return None;
+        };
+        let runs = self.printed(c, printed).runs.as_ref().ok()?;
+        let text = &runs.lowered.unread_text;
+        let all = runs
+            .triggered
+            .keys()
+            .map(|k| text.get(*k as usize).map(String::as_str))
+            .collect::<Option<Vec<_>>>()?;
+        Some((text.get(n as usize)?.as_str(), all))
+    }
+
     /// The Oracle line a card's unread ability `n` was read from.
     pub fn ability_text(&self, c: CardId, n: u16) -> Option<&str> {
         match &self.known(c)?.runs {

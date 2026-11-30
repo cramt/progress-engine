@@ -25,7 +25,7 @@ use crate::deck::{CardText, DeckCards, Side};
 use crate::game::{
     Action, Activation, Answer, CardId, Decision, Format, Found, Game, Mana, ManaActivation,
     ManaCost, ManaPool, Modes, Outcome, Payment, Rejected, Setup, StackObject, Step, Target,
-    Unnameable, HAND_SIZE,
+    TriggerOf, Unnameable, HAND_SIZE,
 };
 use crate::log::{self, Entry, Event, Object};
 use crate::lower::{CastFrom, CastWhen, PaidWith};
@@ -2570,7 +2570,7 @@ impl Driver<'_> {
                 // Sheltered by Ghosts aimed at one of two Champions of the
                 // Parish, the tapped one, as the other blocks after.
                 self.aim_alike(i, &t.targets)?;
-                self.trigger(c.name())?;
+                self.trigger(c.name(), t.ability.as_deref())?;
                 self.did(
                     i,
                     format!("put {}'s triggered ability on the stack", c.name()),
@@ -5249,15 +5249,20 @@ impl Driver<'_> {
     /// The log shows a triggered ability going on the stack: the engine's
     /// own, from a card of that name, put there as the rules have it,
     /// resolving what is on the stack first if that is what triggers it.
-    fn trigger(&mut self, name: &str) -> Followed {
+    fn trigger(&mut self, name: &str, said: Option<&str>) -> Followed {
         let text = self.text(name)?;
         let turn = self.game().turn();
         loop {
             let game = self.game.as_ref().expect("set up");
             let found = game.stack().iter().rev().find_map(|o| match o {
-                StackObject::Trigger { source, seq, .. }
-                    if !self.matched.contains(seq)
-                        && game.card(*source).is_some_and(|t| t.name == text.name) =>
+                StackObject::Trigger {
+                    source,
+                    seq,
+                    ability,
+                    ..
+                } if !self.matched.contains(seq)
+                    && game.card(*source).is_some_and(|t| t.name == text.name)
+                    && reads_as(game, *source, *ability, said) =>
                 {
                     Some(*seq)
                 }
@@ -8149,6 +8154,27 @@ fn returns_to_pay(via: &str) -> bool {
         || via.starts_with("by paying ") && via.contains(" and returning ")
 }
 
+/// Whether a trigger line's text reads at least as much like this
+/// triggered ability of its source as like any other of the same printed
+/// object's: a Phyrexian Metamorph copying Outcaster Trailblazer adds mana
+/// as it enters, and a line drawing a card for "Outcaster Trailblazer" is
+/// another's. A line that prints no text (older logs), or an ability no
+/// line was read from (a delayed trigger's), is told by its source's name
+/// alone, as before there was text to tell it by.
+fn reads_as(game: &Game, source: CardId, ability: TriggerOf, said: Option<&str>) -> bool {
+    let (Some(said), Some((this, all))) = (said, game.trigger_texts(source, ability)) else {
+        return true;
+    };
+    reads_best(said, this, &all)
+}
+
+/// Whether `said` has at least as many words in common with `this` as with
+/// any of `all`.
+fn reads_best(said: &str, this: &str, all: &[&str]) -> bool {
+    let mine = words_in_common(said, this);
+    all.iter().all(|t| words_in_common(said, t) <= mine)
+}
+
 fn source_name(t: &log::Trigger) -> Option<&str> {
     match &t.source {
         log::Source::Card(c) => Some(c.name()),
@@ -8304,14 +8330,22 @@ fn counter_kind(kind: &str) -> Counter {
 /// How many of the words a log prints of an ability, cut off at "...",
 /// its Oracle text has after its cost.
 fn shared_words(said: &str, oracle: &str) -> usize {
+    let effect = oracle.split_once(": ").map_or(oracle, |(_, e)| e);
+    words_in_common(said, effect)
+}
+
+/// How many of the words a line prints, cut short with "..." or not, are
+/// among `oracle`'s, all of it: a triggered ability's line has no cost to
+/// leave out, and a colon in it is a granted ability's or reminder text's
+/// (Glaring Fleshraker's "Sacrifice this token: Add {C}").
+fn words_in_common(said: &str, oracle: &str) -> usize {
     let words = |t: &str| -> Vec<String> {
         t.split(|c: char| c.is_whitespace() || matches!(c, '.' | ',' | '(' | ')'))
             .filter(|w| !w.is_empty())
             .map(str::to_lowercase)
             .collect()
     };
-    let effect = oracle.split_once(": ").map_or(oracle, |(_, e)| e);
-    let theirs = words(effect);
+    let theirs = words(oracle);
     words(said.trim_end_matches("..."))
         .iter()
         .filter(|w| theirs.contains(w))
@@ -8563,6 +8597,19 @@ fn digits(text: &str) -> String {
 mod tests {
     use super::*;
     use crate::game::{Mana, Taps};
+
+    /// Glaring Fleshraker's two triggers: the first's text holds a colon,
+    /// in the ability its token has, which is no cost to leave out.
+    #[test]
+    fn a_trigger_line_reads_as_the_whole_of_its_ability() {
+        let spawn = "Whenever you cast a colorless spell, create a 0/1 colorless Eldrazi Spawn creature token with \"Sacrifice this token: Add {C}.\"";
+        let damage = "Whenever another colorless creature you control enters, this creature deals 1 damage to each opponent.";
+        let all = [spawn, damage];
+        assert!(reads_best(spawn, spawn, &all));
+        assert!(!reads_best(spawn, damage, &all));
+        assert!(reads_best(damage, damage, &all));
+        assert!(!reads_best(damage, spawn, &all));
+    }
 
     fn activation(source: u32, adds: Mana, taps_source: bool, taps: &[u32]) -> ManaActivation {
         let taps: Vec<ObjectId> = taps.iter().map(|o| ObjectId(*o)).collect();

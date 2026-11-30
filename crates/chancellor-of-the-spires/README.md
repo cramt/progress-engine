@@ -1672,7 +1672,11 @@ counter on [Quicksilver, Brash Blur].") as one of each, and an
 ability, not only a spell, removed from the stack for want of a legal
 target (Mogg Fanatic's, its target sacrificed in response), a search's
 find tried among the permanents a later line shows triggering or
-activated (Valakut, never cast or played), and a trigger line still
+activated (Valakut, never cast or played), a trigger line taken for one
+of its source's triggered abilities only if its text has as many words in
+common with that ability's as with any other of the source's (Phyrexian
+Metamorph copying Outcaster Trailblazer adds mana as it enters; a line
+drawing a card is the other's), and a trigger line still
 unmatched when the turn reaches an attack the log shows after it taken
 for a trigger that never came, so an earlier choice is gone back to,
 and a "reveals [Goblin Piledriver]" line taking the "may" of a search
