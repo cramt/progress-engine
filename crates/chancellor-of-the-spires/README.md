@@ -1634,7 +1634,10 @@ battlefield (the sources of the trigger lines right after it, each a
 source itself, then a card a later line shows on the battlefield more
 times than its player has, as for Goblin Lackey; only choices whose
 triggers are the lines', stopping when none is, and none put when no
-line shows any, nor tried when one by the end of its player's next turn
+line shows any, stopping by name at a line of that player's by the end of
+their next turn that no way can follow (a spell they can't pay for, a play
+never offered them) when every way has diverged, since a hidden card put
+may explain it, nor tried when one by the end of its player's next turn
 does, and choices taking no more of a name than the lines show tried
 before those taking more, so a hand of hidden cards isn't all taken for
 the one name a line shows; Tempting Wurm's opponent's cards from their

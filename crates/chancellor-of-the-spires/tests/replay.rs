@@ -1142,6 +1142,127 @@ fn tempting_wurm_tries_none_for_a_card_shown_turns_later() {
     assert_eq!(*entry, attack, "{:?}", r.end);
 }
 
+/// No line ever names a card bob put with the Wurm, so none is put first.
+/// Then a line no way can follow (Grizzly Bears cast from two Swamps) may
+/// be a card he put that no line names (a mana source, a cost reduction):
+/// the replay stops there by name, not as the engine's divergence.
+#[test]
+fn tempting_wurm_with_no_card_named_stops_by_name_where_a_line_cant_be_followed() {
+    let wurm = "alice puts triggered ability from [Tempting Wurm] onto the stack (When Tempting Wurm enters the battlefield, each opponent may put any number of artifact, creature,...).";
+    let (g, r) = run(&format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Tempting Wurm].
+        {wurm}
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Swamp].
+        bob casts [Grizzly Bears].
+        alice has conceded from the game.
+    "
+    ));
+    let End::Stopped { entry, stop } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    let cast = g
+        .entries
+        .iter()
+        .position(|e| format!("{:?}", e.event).contains("Grizzly Bears"))
+        .expect("the cast line");
+    assert_eq!(*entry, cast, "{:?}", r.end);
+    assert!(
+        matches!(stop, Stop::Unfollowed { event, card: Some(c) }
+            if event.contains("that no line names") && c == "Tempting Wurm"),
+        "{stop:?}"
+    );
+}
+
+/// The same line in bob's turn after his next is past what the Wurm's
+/// choice is read to explain: the engine's divergence still.
+#[test]
+fn tempting_wurm_with_no_card_named_explains_no_line_after_its_choosers_next_turn() {
+    let wurm = "alice puts triggered ability from [Tempting Wurm] onto the stack (When Tempting Wurm enters the battlefield, each opponent may put any number of artifact, creature,...).";
+    let (_, r) = run(&format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Tempting Wurm].
+        {wurm}
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 3: alice
+        alice draws a card.
+        Turn 3: bob
+        bob draws a card.
+        bob casts [Grizzly Bears].
+        alice has conceded from the game.
+    "
+    ));
+    assert!(
+        matches!(r.end.stop(), Some(Stop::Diverged(_))),
+        "{:?}",
+        r.end
+    );
+}
+
+/// A line no hidden card of bob's explains (alice playing a land in bob's
+/// turn, within the window his would be read in) is the engine's
+/// divergence still, after a Wurm that no line names a card for.
+#[test]
+fn tempting_wurm_with_no_card_named_leaves_another_players_divergence_one() {
+    let wurm = "alice puts triggered ability from [Tempting Wurm] onto the stack (When Tempting Wurm enters the battlefield, each opponent may put any number of artifact, creature,...).";
+    let (_, r) = run(&format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Tempting Wurm].
+        {wurm}
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Swamp].
+        alice plays [Forest].
+        bob has conceded from the game.
+    "
+    ));
+    assert!(
+        matches!(r.end.stop(), Some(Stop::Diverged(_))),
+        "{:?}",
+        r.end
+    );
+}
+
 /// Show and Tell's two choosers (CR 101.4): alice chooses first, then
 /// bob, and what both chose enters at once, so alice's choice is read
 /// from the trigger lines only once bob has chosen too. Each `put` names

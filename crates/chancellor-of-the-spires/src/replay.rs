@@ -496,6 +496,18 @@ enum Retry {
     /// Go on from the checkpoint's game as it is, the choice made there
     /// already: what it was.
     Take(String),
+    /// Stop at the line that couldn't be followed, by `stop`: the choice
+    /// made at the checkpoint, `chooser`'s at line `after`, was a way the
+    /// log can't show the others of (hidden cards put that no line names),
+    /// so a line of theirs before `until` that a permanent of theirs could
+    /// explain (a spell or ability they can't pay for, a land play never
+    /// offered them) is that choice's, once every way has diverged there.
+    Stop {
+        stop: Stop,
+        chooser: PlayerId,
+        after: usize,
+        until: usize,
+    },
 }
 
 struct Driver<'a> {
@@ -680,6 +692,40 @@ impl Driver<'_> {
             .ok_or_else(|| Stop::UnknownCard(name.to_string()))
     }
 
+    /// The stop of a choice on the way being followed whose other ways no
+    /// line can show (`Retry::Stop`) that explains why `line`, at `i`,
+    /// can't be followed: a spell or ability its chooser can't pay for, or
+    /// a land play never offered them, by the end of their next turn.
+    fn unshown_explains(&self, stop: &Stop, line: &Event, i: usize) -> Option<Stop> {
+        let by = match (stop, line) {
+            (
+                Stop::Diverged(Divergence::Unpayable { .. }),
+                Event::Casts(log::Cast { player, .. }),
+            )
+            | (
+                Stop::Diverged(Divergence::Unpayable { .. }),
+                Event::Activates(log::Activation { player, .. }),
+            )
+            | (Stop::Diverged(Divergence::NeverOffered { .. }), Event::PlaysLand { player, .. }) => {
+                self.seat(*player)
+            }
+            _ => return None,
+        };
+        self.checkpoints
+            .iter()
+            .rev()
+            .flat_map(|cp| &cp.others)
+            .find_map(|o| match o {
+                Retry::Stop {
+                    stop,
+                    chooser,
+                    after,
+                    until,
+                } if *chooser == by && *after < i && i < *until => Some(stop.clone()),
+                _ => None,
+            })
+    }
+
     fn run(&mut self, m: &log::Match, g: &log::Game) -> End {
         if let Err(stop) = self.set_up(m, g) {
             // At the line it couldn't follow: 0, or an opening hand's card.
@@ -697,6 +743,11 @@ impl Driver<'_> {
         // card no one has named in a graveyard (`Back::Cards`): if every
         // other way diverged, this one may be the game's.
         let mut refused_at: Option<WayStopped> = None;
+        // The furthest line a way couldn't follow that a choice on that
+        // way whose other ways no line can show explains (`Retry::Stop`),
+        // and that choice's stop: the game stops there by name if no way
+        // gets further.
+        let mut unshown_at: Option<(usize, Stop)> = None;
         let mut i = 0;
         while i < g.entries.len() {
             let entry = &g.entries[i];
@@ -795,6 +846,11 @@ impl Driver<'_> {
                     // or play impossible, or lose the game early, so only
                     // then is it worth going back.
                     let retry = backtracks < self.budget;
+                    if let Some(kept) = self.unshown_explains(&stop, &g.entries[i].event, i) {
+                        if unshown_at.as_ref().is_none_or(|u| i > u.0) {
+                            unshown_at = Some((i, kept));
+                        }
+                    }
                     // The latest choice that could have caused this; any
                     // after it are of a game gone back from.
                     let cause = |b: Back| match b {
@@ -814,7 +870,28 @@ impl Driver<'_> {
                     while self.checkpoints.last().is_some_and(|cp| !cause(cp.back)) {
                         self.checkpoints.pop();
                     }
-                    let untried = !self.checkpoints.is_empty();
+                    // A choice whose other ways no line can show is gone
+                    // back past: its stop was kept above if it explains.
+                    while let Some(Retry::Stop { .. }) = self
+                        .checkpoints
+                        .last()
+                        .and_then(|cp| cp.others.first())
+                        .cloned()
+                    {
+                        let cp = self.checkpoints.last_mut().expect("checked");
+                        cp.others.remove(0);
+                        if cp.others.is_empty() {
+                            self.checkpoints.pop();
+                        }
+                        while self.checkpoints.last().is_some_and(|cp| !cause(cp.back)) {
+                            self.checkpoints.pop();
+                        }
+                    }
+                    // A stop kept for going back past isn't a way untried.
+                    let untried = self
+                        .checkpoints
+                        .iter()
+                        .any(|cp| cp.others.iter().any(|o| !matches!(o, Retry::Stop { .. })));
                     match self.checkpoints.last_mut().filter(|_| retry) {
                         Some(cp) => {
                             backtracks += 1;
@@ -870,6 +947,7 @@ impl Driver<'_> {
                                     i = resume;
                                     continue;
                                 }
+                                Retry::Stop { .. } => unreachable!("gone back past above"),
                                 Retry::Take(did) => Ok(did),
                                 Retry::Pay(payment) => pay_with(&mut game, &payment)
                                     .map(|()| format!("paid again, {}", describe(&payment))),
@@ -900,6 +978,15 @@ impl Driver<'_> {
                             // refuses to go on with, may be the game's
                             // (Fact or Fiction's pile), and that refusal
                             // is what stops it, the divergence beside it.
+                            // The stop of a choice gone back past that
+                            // explains the furthest way's divergence, at a
+                            // line of its chooser's in its window.
+                            // The way that got furthest stopped at a line
+                            // a hidden card put on it may explain.
+                            let explained = match (&stop, unshown_at.take()) {
+                                (Stop::Diverged(_), Some((line, kept))) if line == at => Some(kept),
+                                _ => None,
+                            };
                             let (end, trace, unseen, presumed) = match (stop, refused_at.take()) {
                                 (Stop::Diverged(divergence), Some(refused)) if !untried => {
                                     let (entry, stop, trace, unseen, presumed) = refused;
@@ -913,6 +1000,14 @@ impl Driver<'_> {
                                         diverged,
                                     };
                                     (end, trace, unseen, presumed)
+                                }
+                                // Every way diverged, one after a choice
+                                // the log can't show the others of: the
+                                // line is that choice's to explain, and
+                                // the replay can't.
+                                (Stop::Diverged(_), None) if explained.is_some() => {
+                                    let stop = explained.expect("checked");
+                                    (End::Stopped { entry: at, stop }, trace, unseen, presumed)
                                 }
                                 // Only a way tried and every way left
                                 // untried tells a divergence from a search
@@ -7558,6 +7653,10 @@ impl Driver<'_> {
     /// such choice it stops, since a card no line names entered. With no
     /// name shown and no trigger, none is put: a card no line ever shows
     /// is nothing the log can tell, as for Goblin Lackey's declined "may".
+    /// But a line after it that no way can follow may be such a card's (a
+    /// power-4 creature making Devastating Onslaught cheaper under Temur
+    /// Battlecrier), so the replay stops there by name once every other
+    /// way has diverged (`Retry::Stop`).
     /// With a name a line shows by the end of `p`'s next turn, none is
     /// tried last, and not at all if a refused choice explains it.
     /// The cards chosen among may be `p`'s hand: Tempting Wurm's "each
@@ -7816,31 +7915,72 @@ impl Driver<'_> {
             answers.retain(|(a, ..)| !matches!(a, Answer::Finds(f) if f.is_empty()));
         }
         answers.extend(refused.into_iter().take(1));
+        let unnamed = Stop::Unfollowed {
+            event: format!("a card put onto the battlefield {among} that no line names"),
+            card: before
+                .stack()
+                .last()
+                .and_then(|o| match o {
+                    StackObject::Spell { card, .. } => before.card(*card),
+                    _ => None,
+                })
+                .map(|t| t.name.clone()),
+        };
         if answers.is_empty() {
-            return Err(Stop::Unfollowed {
-                event: format!("a card put onto the battlefield {among} that no line names"),
-                card: before
-                    .stack()
-                    .last()
-                    .and_then(|o| match o {
-                        StackObject::Spell { card, .. } => before.card(*card),
-                        _ => None,
-                    })
-                    .map(|t| t.name.clone()),
-            });
+            return Err(unnamed);
         }
         let (answer, said, first) = answers.remove(0);
-        if !answers.is_empty() {
+        let mut others: Vec<Retry> = answers
+            .into_iter()
+            .map(|(a, said, _)| Retry::Answer(a, said))
+            .collect();
+        // None put with no name shown is a guess the lines after can
+        // undo: a line of `p`'s by the end of their next turn that can't
+        // be followed may be a hidden card put that no line ever names (a
+        // power-4 creature making Devastating Onslaught cheaper under Temur
+        // Battlecrier), and the replay stops there by name, the spell or
+        // the trigger's source that put it, rather than diverge.
+        let hidden = cards.iter().any(|c| before.card(*c).is_none());
+        if candidates.is_empty() && up_to > 0 && hidden {
+            let mut p_turns = 0;
+            let until = self
+                .entries
+                .iter()
+                .enumerate()
+                // The line being followed may be the turn's that the
+                // choice resolves before (a trigger resolved lazily).
+                .skip(self.at)
+                .find(|(_, e)| match &e.event {
+                    Event::TurnBegins(t) if self.seat(t.active) == p => {
+                        p_turns += 1;
+                        false
+                    }
+                    Event::TurnBegins(_) => p_turns > 0,
+                    _ => false,
+                })
+                .map_or(self.entries.len(), |(k, _)| k);
+            let card = before
+                .resolving()
+                .and_then(|c| before.card(c))
+                .map(|t| t.name.clone());
+            let Stop::Unfollowed { event, .. } = unnamed else {
+                unreachable!("made above")
+            };
+            others.push(Retry::Stop {
+                stop: Stop::Unfollowed { event, card },
+                chooser: p,
+                after: self.at,
+                until,
+            });
+        }
+        if !others.is_empty() {
             let game = self.game().clone();
             self.checkpoints.push(Checkpoint {
                 game,
                 entry: self.at,
                 trace: self.trace.len(),
                 resume: self.at,
-                others: answers
-                    .into_iter()
-                    .map(|(a, said, _)| Retry::Answer(a, said))
-                    .collect(),
+                others,
                 knew: self.knew(),
                 back: Back::Any,
             });
