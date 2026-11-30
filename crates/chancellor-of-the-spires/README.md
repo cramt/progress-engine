@@ -1117,11 +1117,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-11-30 216 of the 500 replay to
-the end and 66.44% of their lines are followed** (21,033 of 31,659), 3
-of them relying on a land the log never names (2 to the end) and 11 on a
+Worked card by card from there, **on 2026-11-30 218 of the 500 replay to
+the end and 66.98% of their lines are followed** (21,204 of 31,659), 3
+of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 214 games have no card the engine refuses before any game (from 21). The
+and 216 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1596,6 +1596,15 @@ control", each a copy of what it is now, sacrificed at the beginning of
 the next end step if still there (CR 111.1, 707.2, 513.2, 603.7c:
 Devastating Onslaught: of its 5 games one goes to the end and one on,
 and three stop at its cost, two of them the replay's search).
+And a Siege: it enters with its printed defense in defense counters, its
+controller's one opponent its protector, damage dealt to it removes that
+many, and its last one removed it is refused by name, since casting it
+transformed isn't run yet; a battle of no Siege type and a Siege with
+several opponents are refused too, and an attack on a battle is a line
+the replay doesn't follow yet (CR 310.4b, 310.12a, 120.3h, 310.12b,
+704.5v); and "a permanent card", nothing more said of
+it, any card of a permanent type, where it had matched none (CR 110.4a:
+Invasion of Ixalan, whose 5 games go on, two to the end).
 And
 the replay's inferences: a card played or cast while its player may
 play cards from exile taken from there before the hand, the hand the

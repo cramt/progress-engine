@@ -32,6 +32,9 @@ fn card(name: &str) -> CardText {
     if let Some(c) = invented(name) {
         return c;
     }
+    if let Some(c) = battle(name) {
+        return c;
+    }
     two_faced(name).unwrap_or_else(|| deck::card(name, index()).unwrap_or_else(|e| panic!("{e}")))
 }
 
@@ -48,6 +51,7 @@ fn unreadable() -> CardText {
         mana_value: 1,
         colors: Vec::new(),
         pt: None,
+        defense: None,
         identity: Vec::new(),
     }
 }
@@ -65,8 +69,30 @@ fn drum_elf() -> CardText {
         mana_value: 1,
         colors: vec![Color::Green],
         pt: Some(pt(1, 1)),
+        defense: None,
         identity: vec![Color::Green],
     }
+}
+
+/// Battles no printed card is: a Siege of no text, to be attacked and
+/// damaged without its enters trigger, and a battle of no battle type.
+fn battle(name: &str) -> Option<CardText> {
+    let type_line = match name {
+        "Test Siege" => "Battle — Siege",
+        "Test Battle" => "Battle",
+        _ => return None,
+    };
+    Some(CardText {
+        name: name.into(),
+        type_line: type_line.into(),
+        mana_cost: "{R}".into(),
+        oracle: Oracle::OneFace(String::new()),
+        mana_value: 1,
+        colors: vec![Color::Red],
+        pt: None,
+        defense: Some(4),
+        identity: vec![Color::Red],
+    })
 }
 
 /// A modal spell's one mode, by its index in the text.
@@ -317,6 +343,7 @@ fn invented(name: &str) -> Option<CardText> {
         mana_value: u32::from(mana_cost != "{0}"),
         colors: colors.clone(),
         pt: power,
+        defense: None,
         identity: colors,
     })
 }
@@ -332,6 +359,7 @@ fn two_faced(name: &str) -> Option<CardText> {
         mana_value: mv,
         colors: Vec::from_iter(color),
         pt,
+        defense: None,
         identity: Vec::from_iter(color),
     };
     let (layout, front, back) = match name {
@@ -418,6 +446,30 @@ fn two_faced(name: &str) -> Option<CardText> {
                 1,
                 Some(Color::Blue),
                 Some(pt(3, 2)),
+            ),
+        ),
+        "Invasion of Ixalan // Belligerent Regisaur" => (
+            TwoFaced::Transforming,
+            CardText {
+                defense: Some(4),
+                ..face(
+                    "Invasion of Ixalan",
+                    "Battle — Siege",
+                    "{1}{G}",
+                    "When this Siege enters, look at the top five cards of your library. You may reveal a permanent card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
+                    2,
+                    Some(Color::Green),
+                    None,
+                )
+            },
+            face(
+                "Belligerent Regisaur",
+                "Creature — Dinosaur",
+                "",
+                "Trample\nWhenever you cast a spell, this creature gains indestructible until end of turn.",
+                2,
+                Some(Color::Green),
+                Some(pt(4, 3)),
             ),
         ),
         _ => return None,
@@ -12735,4 +12787,118 @@ fn a_delayed_trigger_naming_a_target_is_refused() {
     assert!(!actions
         .iter()
         .any(|a| matches!(a, Action::Activate(x) if x.source == cannon)));
+}
+
+const INVASION: &str = "Invasion of Ixalan // Belligerent Regisaur";
+
+/// The battle on the battlefield of this name.
+fn battle_named(game: &Game, name: &str) -> chancellor_of_the_spires::model::ObjectId {
+    game.permanents()
+        .iter()
+        .find(|(_, p)| game.card(p.card).is_some_and(|t| t.name == name))
+        .map(|(id, _)| *id)
+        .unwrap_or_else(|| panic!("{name} entered"))
+}
+
+/// CR 310.4b, 310.12a: a Siege enters with its printed defense in
+/// defense counters, its one opponent its protector. CR 110.4a: Invasion
+/// of Ixalan's "You may reveal a permanent card from among them and put it
+/// into your hand" offers a land among the five, never an instant.
+#[test]
+fn invasion_of_ixalan_enters_protected_and_reveals_only_a_permanent_card() {
+    let mut game = deal(
+        &[("Forest", 20), (INVASION, 20), ("Lightning Bolt", 20)],
+        &[("Island", 60)],
+        &[("Forest", 2), (INVASION, 1)],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, INVASION, None);
+    resolve(&mut game);
+    let siege = battle_named(&game, INVASION);
+    assert_eq!(game.permanents()[&siege].protector, Some(THEM));
+    assert_eq!(game.counters_on(siege, &Counter::named("defense")), 4);
+    let d = resolve(&mut game);
+    let Decision::ChooseMatching { cards, up_to, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!((cards.len(), up_to), (5, 1));
+    let is = |c: &CardId, name: &str| game.card(*c).is_some_and(|t| t.name == name);
+    let bolt = cards
+        .iter()
+        .find(|c| is(c, "Lightning Bolt"))
+        .expect("a Bolt among the five");
+    // A Forest or another Invasion: each a permanent card.
+    let permanent = cards
+        .iter()
+        .find(|c| !is(c, "Lightning Bolt"))
+        .expect("a permanent card among the five");
+    assert!(matches!(
+        game.clone().step(Answer::Finds(vec![Found::Card(*bolt)])),
+        Err(Rejected::Illegal(_))
+    ));
+    let permanent = *permanent;
+    step(&mut game, Answer::Finds(vec![Found::Card(permanent)]));
+    assert!(game.player(ME).hand().contains(&permanent));
+}
+
+/// CR 120.3h: damage dealt to a battle removes that many defense
+/// counters. CR 310.12b: its last one removed, a Siege is exiled and cast
+/// transformed, which the engine refuses by name rather than leave it
+/// there at 0 defense (CR 704.5v).
+#[test]
+fn damage_to_a_siege_removes_defense_counters_and_its_last_is_refused() {
+    let mut game = deal(
+        &[("Mountain", 30), ("Test Siege", 10), ("Lightning Bolt", 20)],
+        &[("Island", 60)],
+        &[("Mountain", 3), ("Test Siege", 1), ("Lightning Bolt", 2)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Test Siege", None);
+    resolve(&mut game);
+    let siege = battle_named(&game, "Test Siege");
+    assert_eq!(game.permanents()[&siege].protector, Some(THEM));
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(siege)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.counters_on(siege, &Counter::named("defense")), 1);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(siege)]),
+    );
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Test Siege");
+            assert_eq!(refusal.node, "Siege");
+        }
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(game.counters_on(siege, &Counter::named("defense")), 1);
+}
+
+/// CR 310.9a: a battle of no battle type has its own rules for its
+/// protector, which no battle the engine runs needs yet: it is refused.
+#[test]
+fn a_battle_that_isnt_a_siege_is_refused() {
+    let mut game = deal(
+        &[("Mountain", 30), ("Test Battle", 30)],
+        &[("Island", 60)],
+        &[("Mountain", 1), ("Test Battle", 1)],
+    );
+    play(&mut game, "Mountain");
+    let c = in_hand(&game, ME, "Test Battle").unwrap();
+    match game.step(Answer::Act(Action::Cast(c))) {
+        Err(Rejected::Refused { refusal, .. }) => assert_eq!(refusal.node, "Battle"),
+        other => panic!("{other:?}"),
+    }
 }

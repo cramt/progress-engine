@@ -5501,7 +5501,7 @@ impl<'a> Scope<'a> {
                             ..
                         })
                     ))
-                && o.filter.kind == Some(i::Noun::Card)
+                && matches!(o.filter.kind, Some(i::Noun::Card | i::Noun::PermanentCard))
                 && o.filter
                     .posts
                     .iter()
@@ -5536,8 +5536,11 @@ impl<'a> Scope<'a> {
                 }
                 let from = from.expect("matched");
                 // "Up to two cards": any card, which a filter of no
-                // alternatives isn't.
-                let filter = if o.filter.alts.is_empty() {
+                // alternatives isn't. "A permanent card" (Invasion of
+                // Ixalan's) is one of a permanent's types (CR 110.4a).
+                let filter = if o.filter.kind == Some(i::Noun::PermanentCard) {
+                    hand_card(o)?
+                } else if o.filter.alts.is_empty() {
                     CardFilter(vec![Filter::default()])
                 } else {
                     card_filter(&Objects {
@@ -6028,6 +6031,7 @@ fn predefined_token(t: &i::Token, named: &str) -> Result<crate::deck::CardText, 
         mana_cost: String::new(),
         oracle: crate::deck::Oracle::OneFace((*text).to_string()),
         mana_value: 0,
+        defense: None,
         identity: Vec::new(),
         colors: Vec::new(),
         pt: None,
@@ -6090,6 +6094,7 @@ fn token_text(t: &i::Token) -> Result<crate::deck::CardText, String> {
         mana_cost: String::new(),
         oracle: crate::deck::Oracle::OneFace(rules),
         mana_value: 0,
+        defense: None,
         identity: colors.clone(),
         colors,
         pt,
@@ -7246,7 +7251,7 @@ fn enters_battlefield(effects: &[i::Effect]) -> bool {
 
 /// "a Goblin permanent card from your hand": one card of your hand, by its
 /// types and colours, a permanent card one of a permanent's types (CR
-/// 110.4b).
+/// 110.4a).
 fn hand_card(o: &Objects) -> Result<CardFilter, String> {
     let kind = o.filter.kind.clone();
     let card = card_filter(&Objects {
@@ -7259,6 +7264,14 @@ fn hand_card(o: &Objects) -> Result<CardFilter, String> {
     })?;
     match kind {
         Some(i::Noun::Card) => Ok(card),
+        // "A permanent card", nothing more said of it: any card of a
+        // permanent type, where no alternatives would match none.
+        Some(i::Noun::PermanentCard) if card.0.is_empty() => Ok(CardFilter(
+            PERMANENT_TYPES
+                .iter()
+                .map(|t| Filter(vec![Pred::Is(Prop::Type(*t))]))
+                .collect(),
+        )),
         Some(i::Noun::PermanentCard) => Ok(CardFilter(
             card.0
                 .iter()
@@ -7275,7 +7288,7 @@ fn hand_card(o: &Objects) -> Result<CardFilter, String> {
     }
 }
 
-/// CR 110.4b.
+/// CR 110.4a.
 pub const PERMANENT_TYPES: [CardType; 6] = [
     CardType::Artifact,
     CardType::Battle,

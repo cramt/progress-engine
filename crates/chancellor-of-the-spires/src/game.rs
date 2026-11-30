@@ -741,6 +741,8 @@ pub struct Permanent {
     /// Face down (CR 708.2): its card may be hidden, and nothing of it but
     /// a 2/2 creature with no name is seen until it is turned face up.
     pub face_down: bool,
+    /// A battle's protector (CR 310.9), chosen as it entered.
+    pub protector: Option<PlayerId>,
 }
 
 /// What a target is (CR 115.1): a player, or a permanent, which is a new
@@ -6379,18 +6381,21 @@ impl Game {
     /// card's abilities.
     fn spell_refusal(runs: &Runnable) -> Result<(), Unrunnable> {
         let chars = &runs.lowered.chars;
-        // CR 306.5b, 310.4b: they enter with counters the card index
-        // doesn't keep, and leave without them (CR 704.5i).
-        for (t, node) in [
-            (CardType::Planeswalker, "Planeswalker"),
-            (CardType::Battle, "Battle"),
-        ] {
-            if chars.is(t) {
-                return Err(Unrunnable::new(
-                    node,
-                    format!("a {} enters with counters", node.to_lowercase()),
-                ));
-            }
+        // CR 306.5b: it enters with counters the card index doesn't
+        // keep, and leaves without them (CR 704.5i).
+        if chars.is(CardType::Planeswalker) {
+            return Err(Unrunnable::new(
+                "Planeswalker",
+                "a planeswalker enters with counters",
+            ));
+        }
+        // CR 310.9a: any other battle's protector is chosen by rules no
+        // battle the engine runs needs yet.
+        if chars.is(CardType::Battle) && !is_siege(chars) {
+            return Err(Unrunnable::new(
+                "Battle",
+                "a battle that isn't a Siege chooses its protector",
+            ));
         }
         // CR 303.4a: an Aura spell targets what its enchant ability says.
         if chars.subtypes.contains(&Subtype::Other("Aura".into())) && runs.enchant.is_none() {
@@ -9399,6 +9404,12 @@ impl Game {
                 }
                 // CR 120.3e.
                 Target::Object(o) => {
+                    // CR 120.3h: damage to a battle removes that many
+                    // defense counters.
+                    if now.get(o).is_some_and(|c| c.is(CardType::Battle)) {
+                        self.battlefield
+                            .remove_counters(*o, &Counter::named("defense"), *n);
+                    }
                     if let Some(perm) = self.permanents.get_mut(o) {
                         perm.damage += n;
                         perm.deathtouched |= has(Keyword::Deathtouch);
@@ -11377,6 +11388,16 @@ impl Game {
         let mut chars = runs.lowered.chars.clone();
         chars.controller = controller;
         let statics = runs.lowered.statics.clone();
+        let protector = match self.protector(card, &chars) {
+            Ok(p) => p,
+            Err(refusal) => {
+                self.halted = Some(Rejected::Refused {
+                    card: self.face_name(card).unwrap_or("a battle").to_string(),
+                    refusal,
+                });
+                return;
+            }
+        };
         let id = if self.cards[card.0 as usize].token {
             self.battlefield.create_token(chars, statics)
         } else {
@@ -11391,6 +11412,7 @@ impl Game {
                 damage: 0,
                 deathtouched: false,
                 face_down: false,
+                protector: protector.map(|(p, _)| p),
             },
         );
         // CR 614.1c, 122.6: with its counters as it enters, before what
@@ -11404,6 +11426,7 @@ impl Game {
                 _ => None,
             })
             .chain(extra)
+            .chain(protector.map(|(_, defense)| (Counter::named("defense"), defense)))
             .collect();
         for (c, n) in counters {
             self.battlefield.put_counters(id, c, n);
@@ -11417,6 +11440,43 @@ impl Game {
         match self.entering.as_mut() {
             Some(batch) => batch.push(id),
             None => self.trigger_on(Event::Entered(id)),
+        }
+    }
+
+    /// A battle's protector and the defense counters it enters with, or
+    /// `None` for any other permanent. A Siege's controller chooses its
+    /// protector among their opponents (CR 310.12a); with one opponent
+    /// that is no choice, and with several the engine has no decision for
+    /// it yet. It enters with its printed defense in defense counters (CR
+    /// 310.4b).
+    fn protector(
+        &self,
+        card: CardId,
+        chars: &Chars,
+    ) -> Result<Option<(PlayerId, u32)>, Unrunnable> {
+        if !chars.is(CardType::Battle) {
+            return Ok(None);
+        }
+        if !is_siege(chars) {
+            return Err(Unrunnable::new(
+                "Battle",
+                "a battle that isn't a Siege chooses its protector",
+            ));
+        }
+        let defense = self
+            .card(card)
+            .and_then(|t| t.defense)
+            .ok_or_else(|| Unrunnable::new("Battle", "a battle with no printed defense"))?;
+        let opponents: Vec<PlayerId> = (0..self.players.len())
+            .map(|q| PlayerId(q as u8))
+            .filter(|q| *q != chars.controller && !self.player(*q).left)
+            .collect();
+        match opponents.as_slice() {
+            [q] => Ok(Some((*q, defense))),
+            _ => Err(Unrunnable::new(
+                "Siege",
+                "a Siege's protector is chosen among several opponents, or none",
+            )),
         }
     }
 
@@ -11466,6 +11526,7 @@ impl Game {
                 damage: 0,
                 deathtouched: false,
                 face_down: true,
+                protector: None,
             },
         );
         self.trigger_on(Event::Entered(id));
@@ -11902,6 +11963,26 @@ impl Game {
     /// with a decision (CR 903.9a).
     fn state_based_actions(&mut self) -> Checked {
         let mut checked = Checked::Nothing;
+        // CR 310.12b: a Siege's last defense counter removed triggers its
+        // "exile it, then you may cast it transformed", and it stays on
+        // the battlefield until that leaves the stack (CR 704.5v). The
+        // engine can't cast a card transformed yet.
+        let now = self.characteristics();
+        if let Some(id) = self.permanents.keys().find(|id| {
+            now.get(*id)
+                .is_some_and(|c| c.is(CardType::Battle) && is_siege(c))
+                && self.counters_on(**id, &Counter::named("defense")) == 0
+        }) {
+            let card = self.permanents[id].card;
+            self.halted = Some(Rejected::Refused {
+                card: self.face_name(card).unwrap_or("a Siege").to_string(),
+                refusal: Unrunnable::new(
+                    "Siege",
+                    "its last defense counter removed, it is exiled and cast transformed",
+                ),
+            });
+            return checked;
+        }
         loop {
             // CR 704.5d, 111.7: a token in a zone other than the
             // battlefield ceases to exist.
@@ -12893,6 +12974,11 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
 }
 
 /// An "enters tapped" static of the card's own (CR 614.1d).
+/// CR 310.12: a battle of the Siege type.
+fn is_siege(chars: &Chars) -> bool {
+    chars.subtypes.contains(&Subtype::Other("Siege".into()))
+}
+
 fn enters(parts: &[i::Static], line: Option<&str>) -> Result<Enters, String> {
     let itself = |o: &i::Objects| o.quant == i::Quant::SelfRef;
     match parts {

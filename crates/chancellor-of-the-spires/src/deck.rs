@@ -24,6 +24,9 @@ pub struct CardText {
     pub mana_value: u32,
     pub colors: Vec<Color>,
     pub pt: Option<Pt>,
+    /// A battle's printed defense (CR 310.4a), the defense counters it
+    /// enters with (CR 310.4b).
+    pub defense: Option<u32>,
     /// Its colour identity (CR 903.4), which a commander gives its deck.
     pub identity: Vec<Color>,
 }
@@ -204,6 +207,7 @@ impl CardText {
             mana_value: 0,
             colors: Vec::new(),
             pt: None,
+            defense: None,
             identity: Vec::new(),
         }
     }
@@ -276,6 +280,8 @@ pub fn text(card: &Card) -> CardText {
     };
     let pt_of =
         |f: &chip_scryfall::index::Face| Some(pt(printed(&f.power)?, printed(&f.toughness)?));
+    let defense_of =
+        |f: &chip_scryfall::index::Face| f.defense.as_deref().and_then(|s| s.parse::<u32>().ok());
     let one = |oracle| CardText {
         name: card.name.clone(),
         type_line: card.type_line.clone(),
@@ -284,6 +290,7 @@ pub fn text(card: &Card) -> CardText {
         mana_value: card.cmc as u32,
         colors: colors(&card.colors),
         pt: card.faces.first().and_then(pt_of),
+        defense: card.faces.first().and_then(defense_of),
         identity: identity.clone(),
     };
     let [front, back] = card.faces.as_slice() else {
@@ -324,6 +331,7 @@ pub fn text(card: &Card) -> CardText {
         mana_value: mana_value(&f.mana_cost),
         colors: colors(&f.colors),
         pt: pt_of(f),
+        defense: defense_of(f),
         identity: identity.clone(),
     };
     let back = match layout {

@@ -25,6 +25,7 @@ fn bears() -> CardText {
         mana_value: 2,
         colors: vec![Color::Green],
         pt: Some(pt(2, 2)),
+        defense: None,
         identity: vec![Color::Green],
     }
 }
@@ -39,6 +40,7 @@ fn face(name: &str, type_line: &str, cost: &str, text: &str, colors: &[Color]) -
         mana_value: cost.matches('{').count() as u32,
         colors: colors.to_vec(),
         pt: None,
+        defense: None,
         identity: colors.to_vec(),
     }
 }
@@ -4512,5 +4514,85 @@ fn a_counterspell_another_land_pays_for_is_cast_above_the_fetch() {
         !r.trace.iter().any(|t| t.did.contains("resolved first")),
         "{:?}",
         r.trace
+    );
+}
+
+/// A Siege of no text, which no printed card is, with a back face as a
+/// Siege has, so the log names its front face.
+fn siege(name: &str) -> Option<CardText> {
+    match name {
+        "Test Siege" | "Test Siege Back" => CardText::two_faced(
+            "Test Siege // Test Siege Back".into(),
+            TwoFaced::Transforming,
+            CardText {
+                defense: Some(4),
+                ..face("Test Siege", "Battle — Siege", "{G}", "", &[Color::Green])
+            },
+            CardText {
+                pt: Some(pt(4, 3)),
+                mana_value: 1,
+                ..face(
+                    "Test Siege Back",
+                    "Creature — Dinosaur",
+                    "",
+                    "Trample",
+                    &[Color::Green],
+                )
+            },
+        ),
+        n => cards(n),
+    }
+}
+
+/// A Siege cast, then the line naming its protector, printed before the
+/// spell resolves: the replay resolves it, and the opponent the engine
+/// chose protects it (CR 310.12a). A second one cast while the first is
+/// there is the one its line is of. Its own controller never protects
+/// it, which the replay reports as the engine's divergence.
+#[test]
+fn a_sieges_protector_line_is_followed_once_it_enters() {
+    let lines = |protector: &str| {
+        format!(
+            "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        alice casts [Test Siege].
+        bob is protecting alice's [Test Siege].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice casts [Test Siege].
+        {protector} is protecting alice's [Test Siege].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    "
+        )
+    };
+    let (_, r) = run_with(&lines("bob"), &mut siege, &[]);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    let protectors: Vec<_> = game
+        .permanents()
+        .values()
+        .filter(|p| game.card(p.card).is_some_and(|c| c.is_called("Test Siege")))
+        .map(|p| p.protector)
+        .collect();
+    assert_eq!(protectors, vec![Some(BOB), Some(BOB)]);
+    let (_, r) = run_with(&lines("alice"), &mut siege, &[]);
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped { stop: Stop::Diverged(Divergence::Protector { card }), .. }
+                if card == "Test Siege"
+        ),
+        "{:?}",
+        r.end
     );
 }

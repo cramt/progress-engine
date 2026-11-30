@@ -233,6 +233,9 @@ pub enum Divergence {
     /// The log sacrifices a different number of permanents than the
     /// instruction has the player sacrifice.
     Sacrifices { log: usize, engine: usize },
+    /// The log's battle is protected by another player than the engine
+    /// chose, or is another player's (CR 310.9a).
+    Protector { card: String },
 }
 
 impl Stop {
@@ -271,7 +274,8 @@ impl Divergence {
             | Divergence::UnloggedTrigger { card }
             | Divergence::Untriggered { card }
             | Divergence::Countered { card }
-            | Divergence::Sacrificed { card } => Some(card),
+            | Divergence::Sacrificed { card }
+            | Divergence::Protector { card } => Some(card),
             _ => None,
         }
     }
@@ -2798,6 +2802,54 @@ impl Driver<'_> {
             // Followed with the cast before it (`mode_said`).
             Sacrifices { player, card } => return self.sacrificed(i, *player, card),
             ChosenMode(_) if self.consumed.contains(&i) => {}
+            // "is protecting bob's [Invasion of Ixalan]": the battle the
+            // spell before it puts onto the battlefield, its protector
+            // chosen as it enters (CR 310.9a), though the line comes before
+            // the spell resolves. A battle of that name already there (an
+            // earlier Invasion) isn't the one the line is of.
+            Protects {
+                player,
+                controller,
+                card,
+            } => {
+                let (protector, controller) = (self.seat(*player), self.seat(*controller));
+                let name = card.name().to_string();
+                let battles = |game: &Game| -> Vec<ObjectId> {
+                    game.permanents()
+                        .iter()
+                        .filter(|(_, perm)| {
+                            !perm.face_down
+                                && game.card(perm.card).is_some_and(|t| t.is_called(&name))
+                        })
+                        .map(|(id, _)| *id)
+                        .collect()
+                };
+                let before = battles(self.game());
+                let turn = self.game().turn();
+                let entered = loop {
+                    let game = self.game();
+                    if let Some(id) = battles(game).into_iter().find(|id| !before.contains(id)) {
+                        break id;
+                    }
+                    match game.decision() {
+                        Decision::Priority { .. }
+                            if !game.stack().is_empty() && game.turn() == turn =>
+                        {
+                            self.pass()?
+                        }
+                        _ => return Err(unfollowed(Some(card.name()))),
+                    }
+                };
+                let game = self.game();
+                let theirs = game
+                    .characteristics()
+                    .get(&entered)
+                    .is_some_and(|c| c.controller == controller);
+                if !theirs || game.permanents()[&entered].protector != Some(protector) {
+                    return Err(Stop::Diverged(Divergence::Protector { card: name }));
+                }
+                self.did(i, "protects the battle (CR 310.9a)");
+            }
             other => {
                 let card = other.cards().first().map(|c| c.name().to_string());
                 return Err(unfollowed(card.as_deref()));
