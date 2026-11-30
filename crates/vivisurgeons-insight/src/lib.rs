@@ -2088,6 +2088,50 @@ mod tests {
     }
 
     #[test]
+    fn cast_it_from_a_zone_and_as_an_adventure() {
+        let one = |ty: &str, text: &str| format!("{:?}", read("Some Card", ty, text));
+        // [cast-it-from]: Oskar.
+        let a = one(
+            "Legendary Creature — Human Rogue",
+            "Whenever you discard a nonland card, you may cast it from your graveyard.",
+        );
+        assert!(
+            a.contains("verb: Cast, what: Objects { quant: Unresolved")
+                && a.contains("posts: [CastFrom(Graveyard(You))]"),
+            "{a}"
+        );
+        // Near miss: "from" before what is no zone stays unread.
+        let lines = read_face_unresolved(
+            &Face {
+                name: "Some Card",
+                type_line: "Legendary Creature — Human Rogue",
+                text: "Whenever you discard a nonland card, you may cast it from among them.",
+            },
+            "Some Card",
+        );
+        assert!(lines[0].parsed.is_err());
+        // Mosswood Dreadknight: cast as an Adventure (CR 716.3).
+        let a = one(
+            "Creature — Zombie Knight",
+            "When this creature dies, you may cast it from your graveyard as an Adventure until the end of your next turn.",
+        );
+        assert!(
+            a.contains("verb: CastAsAdventure") && a.contains("dur: UntilEndOfYourNextTurn"),
+            "{a}"
+        );
+        // Near miss: only a cast is "as an Adventure"; a play stays unread.
+        let lines = read_face_unresolved(
+            &Face {
+                name: "Some Card",
+                type_line: "Creature — Zombie Knight",
+                text: "When this creature dies, you may play it from your graveyard as an Adventure until the end of your next turn.",
+            },
+            "Some Card",
+        );
+        assert!(lines[0].parsed.is_err());
+    }
+
+    #[test]
     fn round_eleven_anchor_words_and_turn_counts() {
         let one = |ty: &str, text: &str| format!("{:?}", read("Some Card", ty, text));
         let a = one(

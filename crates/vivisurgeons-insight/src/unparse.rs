@@ -9734,9 +9734,32 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
         } => {
             o.w(match verb {
                 CastVerb::Play => "play",
-                CastVerb::Cast => "cast",
+                CastVerb::Cast | CastVerb::CastAsAdventure => "cast",
             });
-            objects(o, what);
+            // "cast it from your graveyard": the reference, then the zone
+            // ([cast-it-from]).
+            match &what.filter.posts[..] {
+                [Post::CastFrom(z)]
+                    if matches!(
+                        what.quant,
+                        Quant::Bound(_) | Quant::LinkedBound { .. } | Quant::Unresolved(_)
+                    ) =>
+                {
+                    let bare = Objects {
+                        quant: what.quant.clone(),
+                        filter: Filter {
+                            posts: Vec::new(),
+                            ..what.filter.clone()
+                        },
+                    };
+                    objects(o, &bare);
+                    from_zone(o, z);
+                }
+                _ => objects(o, what),
+            }
+            if *verb == CastVerb::CastAsAdventure {
+                o.w("as an adventure");
+            }
             // "play it this turn without paying its mana cost": either
             // order.
             let free = out(|o| {
@@ -15631,7 +15654,7 @@ fn static_other(o: &mut Out, s: &Static) {
             o.w("you may");
             o.w(match verb {
                 CastVerb::Play => "play",
-                CastVerb::Cast => "cast",
+                CastVerb::Cast | CastVerb::CastAsAdventure => "cast",
             });
             play_what_from(o, what, z);
         }
@@ -16178,7 +16201,7 @@ fn play_from_run(o: &mut Out, ss: &[Static], i: usize) -> Option<usize> {
             let word = out(|o| {
                 o.w(match verb {
                     CastVerb::Play => "play",
-                    CastVerb::Cast => "cast",
+                    CastVerb::Cast | CastVerb::CastAsAdventure => "cast",
                 })
             });
             // "cast artifact spells and colorless spells".

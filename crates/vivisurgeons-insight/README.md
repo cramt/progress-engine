@@ -91,10 +91,10 @@ reports every one. The lists in `milestones/` say where they came from, and
 | My decks: every card in the 20 decks of cramt/mtg | 1199/1207 (99.3%) | 2496/2504 (99.7%) | reopened by 3 new decks; 1023 cards pinned |
 | Standard after the early-2027 rotation | 3123/3517 (88.8%) | 6640/7055 (94.1%) | |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
-| All of Standard | 4407/5157 (85.5%) | 9624/10421 (92.4%) | |
+| All of Standard | 4408/5157 (85.5%) | 9625/10421 (92.4%) | |
 | EDHREC top 2000 | 1846/1987 (92.9%) | 3683/3848 (95.7%) | |
 | EDHREC top 5000 | 4266/4977 (85.7%) | 9306/10105 (92.1%) | |
-| Commander precons | 4907/6151 (79.8%) | 10866/12228 (88.9%) | |
+| Commander precons | 4909/6151 (79.8%) | 10869/12228 (88.9%) | |
 
 Cards tagged `unique-cr-reference` are left out of the lists too, so Karn
 Liberated and Trinisphere show up as not matched.
@@ -161,7 +161,7 @@ or all, may or must) is a node; a difference only in wording is a synonym.
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
 | EDHREC top 2000 | 3682/3683 (99.97%) |
-| All parsed abilities | 52649/52674 (99.95%) |
+| All parsed abilities | 52653/52678 (99.95%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading

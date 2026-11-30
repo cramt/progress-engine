@@ -587,7 +587,7 @@ cost: {1}{G}
 > Trample
 > When this creature dies, you may cast it from your graveyard as an Adventure until the end of your next turn.
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "from" after: when this creature dies , you may cast it
+= Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [May { who: You, then: [Cast { verb: CastAsAdventure, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [CastFrom(Graveyard(You))], or: None } }, payment: ManaCost, dur: UntilEndOfYourNextTurn }] }], limits: [] }
 
 ## Mosswood Dreadknight // Dread Whispers
 face: Dread Whispers

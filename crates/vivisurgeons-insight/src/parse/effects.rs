@@ -1784,7 +1784,19 @@ fn effect_main(p: &mut P) -> Option<Effect> {
                 |p| p.word("play").map(|_| CastVerb::Play),
                 |p| p.word("cast").map(|_| CastVerb::Cast),
             )?;
-            let what = objects(p)?;
+            let mut what = objects(p)?;
+            // "you may cast it from your graveyard" (Oskar): the zone it is
+            // cast from, as "cast spells from your graveyard" says it
+            // ([cast-it-from]).
+            if matches!(what.quant, Quant::Unresolved(_)) && what.filter.posts.is_empty() {
+                if let Some(z) = p.attempt(|p| { p.word("from")?; zone(p) }) {
+                    what.filter.posts.push(Post::CastFrom(z));
+                }
+            }
+            let verb = match verb {
+                CastVerb::Cast if p.attempt(|p| p.words("as an adventure")).is_some() => CastVerb::CastAsAdventure,
+                v => v,
+            };
             let free = |p: &mut P| p.one_of(&["without paying its mana cost", "without paying their mana costs"]).map(|_| Payment::Free);
             let payment = p.attempt(free);
             let dur = p.attempt(duration).unwrap_or(Duration::Permanent);

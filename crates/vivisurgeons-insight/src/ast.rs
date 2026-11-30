@@ -2894,6 +2894,10 @@ pub enum Order {
 pub enum CastVerb {
     Play,
     Cast,
+    /// "you may cast it from your graveyard as an Adventure" (Mosswood
+    /// Dreadknight): cast with the Adventure's alternative characteristics,
+    /// a choice made as the card is cast (CR 716.3) ([cast-it-from]).
+    CastAsAdventure,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
