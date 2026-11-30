@@ -12,14 +12,7 @@ use std::path::Path;
 /// Names SEMANTICS.md showed, with no match in `src/`, when this test was
 /// added. Fix the row (to the node's current name, or the shape it has now)
 /// and delete its entry here; the test fails if an entry is no longer stale.
-const STALE: &[&str] = &[
-    "CreateOfEach",
-    "DiscardAtRandom",
-    "ExtraTurnAfterThat",
-    "InOpeningHand",
-    "ReflexiveTrigger",
-    "RevealFromOpeningHand",
-];
+const STALE: &[&str] = &[];
 
 fn rust_sources(dir: &Path, out: &mut String) {
     for entry in std::fs::read_dir(dir).unwrap() {

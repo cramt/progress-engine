@@ -2110,7 +2110,7 @@ mod tests {
             "Some Card",
         );
         assert!(lines[0].parsed.is_err());
-        // Mosswood Dreadknight: cast as an Adventure (CR 716.3).
+        // Mosswood Dreadknight: cast as an Adventure (CR 715.3).
         let a = one(
             "Creature — Zombie Knight",
             "When this creature dies, you may cast it from your graveyard as an Adventure until the end of your next turn.",
