@@ -12542,3 +12542,66 @@ fn a_spell_cast_for_an_x_in_its_mana_cost_has_that_x_on_the_stack() {
     step(&mut game, Answer::Act(Action::Pass));
     assert_eq!(game.characteristics()[&bears].pt, Some(pt(1, 1)), "-1/-1");
 }
+
+/// CR 106.1a, 605.3b: Cascading Cataracts's "{5}, {T}: Add five mana in
+/// any combination of colors", with five green mana in the pool, offers
+/// each of the 126 ways to make five mana of the colors once, and five
+/// red is one: what it adds replaces the five spent.
+#[test]
+fn cascading_cataracts_adds_five_mana_in_any_combination_of_colors() {
+    let mut game = deal(
+        &[("Forest", 40), ("Cascading Cataracts", 20)],
+        &[("Plains", 60)],
+        &[("Forest", 5), ("Cascading Cataracts", 1)],
+    );
+    play(&mut game, "Forest");
+    for _ in 0..4 {
+        my_next_main(&mut game);
+        play(&mut game, "Forest");
+    }
+    my_next_main(&mut game);
+    play(&mut game, "Cascading Cataracts");
+    let cataracts = creature(&game, "Cascading Cataracts").unwrap();
+    let forests: Vec<_> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Forest"))
+        .map(|(id, _)| *id)
+        .collect();
+    assert_eq!(forests.len(), 5);
+    for f in forests {
+        let Decision::Priority { actions, .. } = game.decision() else {
+            panic!("{:?}", game.decision())
+        };
+        let tap = actions
+            .iter()
+            .find(|a| matches!(a, Action::Mana(m) if m.source == f))
+            .cloned()
+            .expect("a Forest taps for mana");
+        step(&mut game, Answer::Act(tap));
+    }
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let mut adds: Vec<ManaPool> = actions
+        .iter()
+        .filter_map(|a| match a {
+            Action::Mana(m) if m.source == cataracts && m.adds.total() == 5 => Some(m.adds),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(adds.len(), 126);
+    adds.sort();
+    adds.dedup();
+    assert_eq!(adds.len(), 126, "each way once");
+    let red = actions
+        .iter()
+        .find(|a| {
+            matches!(a, Action::Mana(m) if m.source == cataracts
+                && m.adds == ManaPool::of([Mana::Red; 5]))
+        })
+        .cloned()
+        .expect("five red");
+    step(&mut game, Answer::Act(red));
+    assert_eq!(*game.player(ME).pool(), ManaPool::of([Mana::Red; 5]));
+}

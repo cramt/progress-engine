@@ -785,8 +785,43 @@ pub(crate) fn adds(add: &i::ManaAdd) -> Result<Adds, String> {
             pick: i::Pick::AnyOneColor,
             within: None,
         } => Adds::Options(one_of_each_color(*n)),
+        // "Add five mana in any combination of colors": the five colors
+        // (CR 106.1a), each any number of times, as many in all as it
+        // says: 126 ways for five, so a larger count isn't listed.
+        i::ManaAdd::Of {
+            n: i::Amount::N(n),
+            pick: i::Pick::AnyCombination,
+            within: None,
+        } if *n <= 5 => Adds::Options(any_combination(*n)),
         other => return Err(format!("adding mana by {}", short(other))),
     })
+}
+
+/// Every way to make `n` mana of the five colors (CR 106.1a), each way
+/// once whatever its order.
+fn any_combination(n: u32) -> Vec<ManaPool> {
+    const COLORS: [Color; 5] = [
+        Color::White,
+        Color::Blue,
+        Color::Black,
+        Color::Red,
+        Color::Green,
+    ];
+    // Each color's count, by a non-decreasing run of color indexes.
+    fn from(n: u32, first: usize, run: &mut Vec<usize>, out: &mut Vec<ManaPool>) {
+        if n == 0 {
+            out.push(ManaPool::of(run.iter().map(|k| Mana::of_color(COLORS[*k]))));
+            return;
+        }
+        for k in first..COLORS.len() {
+            run.push(k);
+            from(n - 1, k, run, out);
+            run.pop();
+        }
+    }
+    let mut out = Vec::new();
+    from(n, 0, &mut Vec::new(), &mut out);
+    out
 }
 
 /// `n` mana of one color, for each of the five (CR 106.1a).
@@ -815,6 +850,28 @@ mod tests {
 
     fn cost(s: &str) -> ManaCost {
         ManaCost::parse(s).unwrap().unwrap()
+    }
+
+    /// CR 106.1a: "five mana in any combination of colors" is each way of
+    /// five mana of the colors, 126, none twice; five red and two of each
+    /// of two are among them.
+    #[test]
+    fn any_combination_of_colors_is_each_way_once() {
+        let ways = any_combination(5);
+        assert_eq!(ways.len(), 126);
+        let mut unique = ways.clone();
+        unique.sort();
+        unique.dedup();
+        assert_eq!(unique.len(), 126);
+        assert!(ways.contains(&ManaPool::of([Mana::Red; 5])));
+        assert!(ways.contains(&ManaPool::of([
+            Mana::White,
+            Mana::White,
+            Mana::Green,
+            Mana::Green,
+            Mana::Blue
+        ])));
+        assert!(ways.iter().all(|p| p.total() == 5));
     }
 
     /// CR 107.3a, 107.4b, 202.1b: {X}s are counted apart from the rest,
