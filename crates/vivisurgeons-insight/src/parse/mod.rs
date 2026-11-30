@@ -378,7 +378,7 @@ fn limits(p: &mut P) -> Vec<Limit> {
                 p.words("any player may activate this ability")?;
                 let mut v = vec![Limit::AnyPlayerMayActivate];
                 if p.attempt(|p| p.words("but only")).is_some() {
-                    v.push(activate_only(p)?);
+                    v.push(alt!(p; activator_window, activate_only)?);
                     while let Some(l) = p.attempt(|p| {
                         p.one_of(&[", and only", "and only"])?;
                         activate_only(p)
@@ -513,6 +513,20 @@ pub(super) fn x_limit(p: &mut P) -> Option<XLimit> {
 }
 
 /// What follows "activate only": "as a sorcery", "once each turn", "if …".
+/// After "Any player may activate this ability but only": "during their
+/// turn", "during their upkeep", "during their draw step", "during any
+/// upkeep step". "Their" is the player activating it, who controls the
+/// ability (CR 602.2a), so its "your" ([any-player-activates]).
+fn activator_window(p: &mut P) -> Option<Limit> {
+    p.word("during")?;
+    alt!(p;
+        |p| p.words("their turn").map(|_| Limit::OnlyDuringYourTurn),
+        |p| p.words("their upkeep").map(|_| Limit::OnlyDuringYourUpkeep),
+        |p| p.words("their draw step").map(|_| Limit::OnlyIf(Condition::InStep(Step::DrawStep(Whose::Yours)))),
+        |p| p.words("any upkeep step").map(|_| Limit::OnlyIf(Condition::InStep(Step::Upkeep(Whose::Each)))),
+    )
+}
+
 pub(super) fn activate_only(p: &mut P) -> Option<Limit> {
     alt!(p;
         |p| p.words("as a sorcery").map(|_| Limit::SorcerySpeed),

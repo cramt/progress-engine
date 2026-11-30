@@ -4285,4 +4285,27 @@ mod round_b61 {
         );
         assert!(opponent[0].parsed.is_err());
     }
+
+    #[test]
+    fn any_players_own_turn_is_the_activators() {
+        let well = read(
+            "Artifact",
+            "{2}: Draw a card. Any player may activate this ability but only during their draw step.",
+        );
+        assert!(format!("{:?}", well[0])
+            .contains("limits: [AnyPlayerMayActivate, OnlyIf(InStep(DrawStep(Yours)))]"));
+        let dungeon = read(
+            "Enchantment",
+            "Pay 5 life: Destroy this enchantment. Any player may activate this ability but only during their turn.",
+        );
+        assert!(format!("{:?}", dungeon[0])
+            .contains("limits: [AnyPlayerMayActivate, OnlyDuringYourTurn]"));
+        // Near miss: only the turn, the upkeep and the draw step are read
+        // as the activator's.
+        let end = lines(
+            "Artifact",
+            "{2}: Draw a card. Any player may activate this ability but only during their end step.",
+        );
+        assert!(end[0].parsed.is_err());
+    }
 }

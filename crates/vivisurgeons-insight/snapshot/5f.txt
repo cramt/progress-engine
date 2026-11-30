@@ -930,7 +930,7 @@ type: Enchantment
 cost: {2}{B}{B}
 > Pay 5 life: Destroy this enchantment. Any player may activate this ability but only during their turn.
 > Discard a card: Target player puts a card from their hand on top of their library. Activate only as a sorcery.
-= BROKE at "their" after: pay 5 life : destroy this enchantment . any player may activate this ability but only during
+= Activated { cost: [PayLife(N(5))], effect: [Destroy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, no_regen: false }], limits: [AnyPlayerMayActivate, OnlyDuringYourTurn] }
 = Activated { cost: [Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [Performed { by: Target, effect: Move { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None } }, from: None, to: TopOfLibrary(That), tapped: false, transformed: false, under: None, order: None } }], limits: [SorcerySpeed] }
 
 ## Wingrattle Scarecrow

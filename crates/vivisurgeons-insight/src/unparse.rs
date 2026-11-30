@@ -2878,6 +2878,20 @@ fn ability_into(o: &mut Out, a: &Ability) {
     }
 }
 
+/// "but only during their turn" after "Any player may activate this
+/// ability": the activator's own turn or step, which the tree holds as the
+/// ability controller's, "your" ([any-player-activates]).
+fn activator_window(l: &Limit) -> Option<Out> {
+    let said = match l {
+        Limit::OnlyDuringYourTurn => "during their turn",
+        Limit::OnlyDuringYourUpkeep => "during their upkeep",
+        Limit::OnlyIf(Condition::InStep(Step::DrawStep(Whose::Yours))) => "during their draw step",
+        Limit::OnlyIf(Condition::InStep(Step::Upkeep(Whose::Each))) => "during any upkeep step",
+        _ => return None,
+    };
+    Some(out(|o| o.w(said)))
+}
+
 fn limits(o: &mut Out, ls: &[Limit], triggered: bool) {
     let mut i = 0;
     while i < ls.len() {
@@ -2887,7 +2901,10 @@ fn limits(o: &mut Out, ls: &[Limit], triggered: bool) {
         // activation limits after it said in its sentence.
         if *l == Limit::AnyPlayerMayActivate {
             o.w("any player may activate this ability");
-            if let Some(first) = ls.get(i).and_then(|l| activate_only(l, triggered)) {
+            if let Some(first) = ls
+                .get(i)
+                .and_then(|l| activator_window(l).or_else(|| activate_only(l, triggered)))
+            {
                 o.w("but only");
                 o.add(first);
                 i += 1;
