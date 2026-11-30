@@ -4323,6 +4323,11 @@ fn player(o: &mut Out, p: &Player) {
         Player::APlayer => o.w("a player"),
         Player::Another => o.w("another player"),
         Player::AnotherOpponentThan(_) => o.w("another of your opponents"),
+        Player::EachOpponentOf(who) => {
+            o.w("each of");
+            whose(o, who);
+            o.w("opponents");
+        }
         Player::That => syn::that_player(o),
         Player::AttackingPlayer => o.w("that attacking player"),
         Player::DefendingPlayer => o.w("defending player"),

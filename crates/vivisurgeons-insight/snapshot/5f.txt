@@ -780,7 +780,7 @@ face: Standstill
 type: Enchantment
 cost: {1}{U}
 > When a player casts a spell, sacrifice this enchantment. If you do, each of that player's opponents draws three cards.
-= BROKE at "opponents" after: when a player casts a spell , sacrifice this enchantment . if you do , each of that player 's
+= Triggered { trigger: When(Casts { who: APlayer, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, IfYouDo([Draw { who: EachOpponentOf(That), n: N(3) }])], limits: [] }
 
 ## Startled Relic Sloth
 face: Startled Relic Sloth

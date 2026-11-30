@@ -724,6 +724,11 @@ pub enum Player {
     /// (Breena, the Demagogue): one of your opponents other than the player
     /// named, any one of them.
     AnotherOpponentThan(Box<Player>),
+    /// "each of that player's opponents" (Standstill, Heartwood
+    /// Storyteller): every opponent of the player named, each acting
+    /// on their own, so the player named is never one of them
+    /// ([opponents-of]).
+    EachOpponentOf(Box<Player>),
     That,
     DefendingPlayer,
     ControllerOf(Box<Objects>),

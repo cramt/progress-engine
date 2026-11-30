@@ -376,7 +376,7 @@ face: Heartwood Storyteller
 type: Creature — Treefolk
 cost: {1}{G}{G}
 > Whenever a player casts a noncreature spell, each of that player's opponents may draw a card.
-= BROKE at "opponents" after: whenever a player casts a noncreature spell , each of that player 's
+= Triggered { trigger: When(Casts { who: APlayer, what: Objects { quant: One, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } } }), effect: [May { who: EachOpponentOf(That), then: [Draw { who: EachOpponentOf(That), n: N(1) }] }], limits: [] }
 
 ## Hedron Archive
 face: Hedron Archive

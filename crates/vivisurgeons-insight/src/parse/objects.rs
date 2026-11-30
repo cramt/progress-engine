@@ -74,6 +74,14 @@ fn player_read(p: &mut P) -> Option<Player> {
         },
         |p| p.words("any number of target opponents").map(|_| Player::AnyNumberOfTargetOpponents),
         |p| p.words("each other player").map(|_| Player::EachOtherPlayer),
+        // "each of that player's opponents" ([opponents-of]); "each of your
+        // opponents" is `EachOpponent`.
+        |p| {
+            p.words("each of")?;
+            let who = whose(p).filter(|w| *w != Player::You)?;
+            p.word("opponents")?;
+            Some(Player::EachOpponentOf(Box::new(who)))
+        },
         |p| p.words("each player who can't").map(|_| Player::WhoCant(Box::new(Player::Each))),
         |p| p.words("each opponent who can't").map(|_| Player::WhoCant(Box::new(Player::EachOpponent))),
         |p| {

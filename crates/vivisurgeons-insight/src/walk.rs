@@ -2274,6 +2274,9 @@ impl Walk for Player {
             Player::AnotherOpponentThan(f0) => {
                 Walk::walk(&mut **f0, v);
             }
+            Player::EachOpponentOf(f0) => {
+                Walk::walk(&mut **f0, v);
+            }
             Player::ControllerOf(f0) => {
                 Walk::walk(&mut **f0, v);
             }

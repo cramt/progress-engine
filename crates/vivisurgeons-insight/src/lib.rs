@@ -2270,6 +2270,31 @@ mod tests {
     }
 
     #[test]
+    fn opponents_of() {
+        let one = |ty: &str, text: &str| format!("{:?}", read("Some Card", ty, text));
+        // Standstill: the caster's opponents ([opponents-of]).
+        let a = one(
+            "Enchantment",
+            "When a player casts a spell, sacrifice this enchantment. If you do, each of that player's opponents draws three cards.",
+        );
+        assert!(
+            a.contains("Draw { who: EachOpponentOf(That), n: N(3) }"),
+            "{a}"
+        );
+        // Near miss: "each of your opponents" would be each opponent, not
+        // this node; it stays unread.
+        let lines = read_face_unresolved(
+            &Face {
+                name: "Some Card",
+                type_line: "Sorcery",
+                text: "Each of your opponents draws a card.",
+            },
+            "Some Card",
+        );
+        assert!(lines[0].parsed.is_err());
+    }
+
+    #[test]
     fn round_eleven_anchor_words_and_turn_counts() {
         let one = |ty: &str, text: &str| format!("{:?}", read("Some Card", ty, text));
         let a = one(
