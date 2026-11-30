@@ -79,7 +79,7 @@ breach after the fact:
    (another subject, "or"-joined, another zone) and take or note each one.
    b49's if-can't rule left "If the player can't" unread on 4 cards. When a node's shape changes, grep SEMANTICS.md for the old shape and
    rewrite every row that still shows it: b58 changed `PlaysLand` and left
-   [played-a-land-this-turn] naming a variant that no longer exists. Done when the tree is clean and every commit carries its
+   [played-a-land-this-turn] naming a variant that no longer exists. A renamed or removed node fails `tests/semantics_names.rs` (a shape change that keeps the names still needs the grep); its `STALE` list only shrinks, so fix a listed row when you are near it and delete its entry. Done when the tree is clean and every commit carries its
    measured counts.
 3. **Gate.** Run `gate`. Exit 0: go to step 5. Exit 1: the report lists each
    failure (also in `batches/<n>/gates-<sha>.md`).
