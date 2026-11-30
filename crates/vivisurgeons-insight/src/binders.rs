@@ -21,6 +21,8 @@
 //! stands where the text says it in full, so `inline` puts it back there.
 //! An object said inside another bound object's words cannot be bound on
 //! its own; a reference to it becomes `Unresolved` (one in the corpus).
+//! The exception is a target inside what a `With` binds (Detention
+//! Sphere): the `Let` binds it, and the `With`'s words name it.
 //!
 //! `Quant::Bound(0)` is the innermost binder in scope. In a `bind` list
 //! the later entry is the inner one, and each entry sees the ones before
@@ -333,9 +335,18 @@ fn run(lines: &mut [crate::Line], type_line: &str, said: bool) {
             let inner: Vec<usize> = (0..binders[l].len())
                 .filter(|&k| {
                     let b = &binders[l][k];
+                    // A target inside what an effect binds ("exile target
+                    // nonland permanent … and all other permanents with the
+                    // same name as that permanent", Detention Sphere) is
+                    // still fixed as the ability goes on the stack: the
+                    // `Let` binds it, and the `With`'s words name it.
                     b.decl.is_some()
                         && binders[l].iter().any(|o| {
-                            o.site != Site::Each && o.decl.is_some() && an.within(l, b.ev, o.ev)
+                            o.site != Site::Each
+                                && o.decl.is_some()
+                                && an.within(l, b.ev, o.ev)
+                                && !(matches!(b.site, Site::Let { .. })
+                                    && matches!(o.site, Site::With { .. }))
                         })
                 })
                 .collect();
@@ -574,8 +585,10 @@ impl Visitor for Lift<'_> {
             mark(o, id);
             return true;
         }
-        // Its parts go with it: count them as met.
-        self.decl += count_objects(o) - 1;
+        // Its parts go with it: count them as met, unless one is a binder of
+        // its own (a target inside it), which is lifted from inside it.
+        let parts = count_objects(o) - 1;
+        let inner = (d + 1..=d + parts).any(|x| self.by_decl.contains_key(&x));
         let mut lifted = std::mem::replace(
             o,
             Objects {
@@ -583,6 +596,12 @@ impl Visitor for Lift<'_> {
                 filter: Filter::default(),
             },
         );
+        if inner {
+            Walk::walk(&mut lifted.quant, self);
+            Walk::walk(&mut lifted.filter, self);
+        } else {
+            self.decl += parts;
+        }
         if let [.., Some(each), _] = &self.performers[..] {
             distribute(&mut lifted, each);
         }
@@ -1733,13 +1752,33 @@ pub fn inline(a: &Ability) -> Ability {
         return a.clone();
     }
     let b = bindings(a);
-    let subst: BTreeMap<usize, Objects> = b
+    let first: BTreeMap<usize, usize> = b
         .refs
         .iter()
         .filter(|(d, _)| matches!(b.words[*d].quant, Quant::Introduced(_)))
         .filter_map(|(d, v)| match v[..] {
-            [Some(binder)] => Some((*d, b.binders[binder].what.clone())),
+            [Some(binder)] => Some((*d, binder)),
             _ => None,
+        })
+        .collect();
+    let said: BTreeMap<usize, Objects> = first
+        .iter()
+        .map(|(&d, &binder)| (d, b.binders[binder].what.clone()))
+        .collect();
+    // A binder's own words may say another binder first (Detention Sphere's
+    // target inside what it exiles): put that one back inside them too.
+    let subst: BTreeMap<usize, Objects> = first
+        .iter()
+        .map(|(&d, &binder)| {
+            let info = &b.binders[binder];
+            let mut w = info.what.clone();
+            w.walk(&mut Subst {
+                decl: info.decl,
+                subst: said.clone(),
+                performers: Vec::new(),
+                digs: Vec::new(),
+            });
+            (d, w)
         })
         .collect();
     let mut a = a.clone();

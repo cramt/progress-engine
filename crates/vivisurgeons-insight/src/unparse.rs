@@ -6019,6 +6019,11 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             only_color_chosen_by(o, w);
         }
         // "with no counters on it".
+        // "not named ~".
+        Post::Not(q) if matches!(&**q, Post::Named(_)) => {
+            o.w("not named");
+            o.tok(Tok::SelfRef);
+        }
         Post::Not(q) if matches!(&**q, Post::WithCounter(None)) => {
             o.w("with no counters on");
             syn::it(o);

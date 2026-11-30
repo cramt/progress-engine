@@ -139,7 +139,7 @@ face: Clever Conjurer
 type: Creature — Gnome Wizard
 cost: {2}{U}
 > Mage Hand — {T}: Untap target permanent not named Clever Conjurer. Activate only as a sorcery.
-= BROKE at "named" after: mage hand — {T} : untap target permanent not
+= Labelled { label: "mage hand", ability: Activated { cost: [Tap], effect: [Untap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [Not(Named(PrintedName("Clever Conjurer")))], or: None } })], limits: [SorcerySpeed] } }
 
 ## Clockwork Hydra
 face: Clockwork Hydra

@@ -365,7 +365,7 @@ face: Escaped Shapeshifter
 type: Creature — Shapeshifter
 cost: {3}{U}{U}
 > As long as an opponent controls a creature with flying not named Escaped Shapeshifter, this creature has flying. The same is true for first strike, trample, and protection from any color.
-= BROKE at "named" after: as long as an opponent controls a creature with flying not
+= BROKE at "strike" after: as long as an opponent controls a creature with flying not named ~ , this creature has flying . the same is true for first
 
 ## Faerie Dreamthief
 face: Faerie Dreamthief

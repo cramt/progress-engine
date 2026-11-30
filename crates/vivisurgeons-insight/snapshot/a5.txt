@@ -874,7 +874,7 @@ cost: {2}{W}{U}{B}{R}{G}
 > Flying
 > When Tiamat enters, if you cast it, search your library for up to five Dragon cards not named Tiamat that each have different names, reveal them, put them into your hand, then shuffle.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "named" after: when ~ enters , if you cast it , search your library for up to five dragon cards not
+= BROKE at "different" after: when ~ enters , if you cast it , search your library for up to five dragon cards not named ~ that each have
 
 ## Titan of Littjara
 face: Titan of Littjara

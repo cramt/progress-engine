@@ -171,7 +171,7 @@ face: Dutiful Replicator
 type: Artifact Creature — Assembly-Worker
 cost: {3}
 > When this creature enters, you may pay {1}. When you do, create a token that's a copy of target token you control not named Dutiful Replicator.
-= BROKE at "named" after: when this creature enters , you may pay {1} . when you do , create a token that's a copy of target token you control not
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["1"]))] }] }, WhenYouDo([CreateCopy { n: N(1), tapped: false, attacking: None, of: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Token), posts: [Controller(You), Not(Named(PrintedName("Dutiful Replicator")))], or: None } }, except: [] }])], limits: [] }
 
 ## Embodiment of Spring
 face: Embodiment of Spring

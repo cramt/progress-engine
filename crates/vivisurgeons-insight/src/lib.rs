@@ -3805,6 +3805,34 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_target_inside_what_an_effect_binds_is_still_the_abilitys() {
+        // Detention Sphere: the target is fixed as the trigger goes on the
+        // stack, inside the exiled set the leave trigger returns.
+        let a = read_bound(
+            "Enchantment",
+            "When this enchantment enters, you may exile target nonland permanent not named Some Card and all other permanents with the same name as that permanent.\nWhen this enchantment leaves the battlefield, return the exiled cards to the battlefield under their owner's control.",
+        );
+        assert!(
+            a.contains("Not(Named(PrintedName(\"Some Card\")))")
+                && a.contains("WithAllOthers(Objects { quant: Introduced(0) /* target */")
+                && a.contains("SameNameAs(Objects { quant: Bound(0) /* target */")
+                && a.contains("LinkedBound { line: 0, binder: 1 }")
+                && !a.contains("Unresolved"),
+            "{a}"
+        );
+        // Near miss: "not named" before another card's name stays unread.
+        let lines = read_face_unresolved(
+            &Face {
+                name: "Some Card",
+                type_line: "Artifact",
+                text: "{T}: Untap target permanent not named Island.",
+            },
+            "Some Card",
+        );
+        assert!(lines[0].parsed.is_err());
+    }
+
+    #[test]
     fn a_keyword_the_object_has_is_a_condition_and_each_pass_asks_it() {
         // [has-keyword]: Compleat Devotion.
         let a = read_bound(

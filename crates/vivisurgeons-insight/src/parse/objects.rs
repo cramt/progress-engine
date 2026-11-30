@@ -1162,6 +1162,9 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
         // "named ~" is the name, so neither `SelfRef` nor, in a quote,
         // `Granter`: the string is the same either way.
         |p| { p.word("named")?; p.tok(&Tok::SelfRef)?; Some(Post::Named(PrintedName(p.name.to_string()))) },
+        // "target nonland permanent not named ~" (Detention Sphere): any
+        // object without that name, this card's copies too ([named-self]).
+        |p| { p.words("not named")?; p.tok(&Tok::SelfRef)?; Some(Post::Not(Box::new(Post::Named(PrintedName(p.name.to_string()))))) },
         // "a creature named Hanweir Garrison": another card, by its name.
         |p| { p.word("named")?; super::effects::named_card(p).map(Post::NamedCard) },
         // "that targets you or a creature you control": a player among what
