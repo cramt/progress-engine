@@ -900,7 +900,7 @@ face: Student of Elements
 type: Creature — Human Wizard
 cost: {1}{U}
 > When this creature has flying, flip it.
-= BROKE at "," after: when this creature has flying
+= BROKE at "it" after: when this creature has flying , flip
 
 ## Student of Elements // Tobita, Master of Winds
 face: Tobita, Master of Winds

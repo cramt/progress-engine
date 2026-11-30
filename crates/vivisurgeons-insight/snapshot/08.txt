@@ -770,7 +770,7 @@ cost: {W}
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
 = Static([Modify { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: None }])
-= BROKE at "," after: as long as enchanted creature has vigilance
+= BROKE at "assigns" after: as long as enchanted creature has vigilance , it
 
 ## Starport Security
 face: Starport Security

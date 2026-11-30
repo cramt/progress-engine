@@ -78,7 +78,7 @@ face: Bleeding Effect
 type: Enchantment
 cost: {2}{W}{B}
 > At the beginning of combat on your turn, creatures you control gain flying until end of turn if a creature card in your graveyard has flying. The same is true for first strike, double strike, deathtouch, hexproof, indestructible, lifelink, menace, reach, trample, and vigilance.
-= BROKE at "flying" after: at the beginning of combat on your turn , creatures you control gain flying until end of turn if a creature card in your graveyard has
+= BROKE at "is" after: at the beginning of combat on your turn , creatures you control gain flying until end of turn if a creature card in your graveyard has flying . the same
 
 ## Blitzwing, Cruel Tormentor // Blitzwing, Adaptive Assailant
 face: Blitzwing, Cruel Tormentor

@@ -432,7 +432,7 @@ cost: {7}
 > Defender (This creature can't attack.)
 > When a creature attacks you or a planeswalker you control, if this creature has defender, it loses defender and gains trample.
 = Keywords([Keyword { name: "defender", param: None }])
-= BROKE at "defender" after: when a creature attacks you or a planeswalker you control , if this creature has
+= BROKE at "trample" after: when a creature attacks you or a planeswalker you control , if this creature has defender , it loses defender and gains
 
 ## Harmless Offering
 face: Harmless Offering

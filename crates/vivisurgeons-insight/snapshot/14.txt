@@ -194,7 +194,7 @@ cost: {7}
 > Imprint — {1}: Exile target creature card from your graveyard.
 > As long as a card exiled with this creature has flying, this creature has flying. The same is true for fear, first strike, double strike, haste, landwalk, protection, and trample.
 = Labelled { label: "imprint", ability: Activated { cost: [Mana(Mana(["1"]))], effect: [Exile(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } })], limits: [] } }
-= BROKE at "flying" after: as long as a card exiled with this creature has
+= BROKE at "," after: as long as a card exiled with this creature has flying , this creature has flying . the same is true for fear
 
 ## Dimir Locket
 face: Dimir Locket

@@ -765,7 +765,7 @@ cost: {3}{W}
 > Cast this spell only before blockers are declared.
 > Target creature gains first strike until end of turn. If it doesn't have rampage, that creature gains rampage 2 until end of turn. (Whenever the creature becomes blocked, it gets +2/+2 until end of turn for each creature blocking it beyond the first.)
 = Static([CastOnly([OnlyIf(Before(BlockersDeclared))])])
-= BROKE at "rampage" after: target creature gains first strike until end of turn . if it doesn't have
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Modify { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "first strike", param: None }], dur: UntilEndOfTurn }, If { order: Leading, cond: Is { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [], kind: None, posts: [WithoutKeyword("rampage")], or: None } }, then: [Modify { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "rampage", param: Some(N(N(2))) }], dur: UntilEndOfTurn }] }]) }
 
 ## Redirect Lightning
 face: Redirect Lightning

@@ -577,7 +577,7 @@ cost: {5}
 > This creature has indestructible as long as it has defender.
 > {1}: Until end of turn, this creature loses defender and gains flying.
 = Keywords([Keyword { name: "defender", param: None }])
-= BROKE at "defender" after: this creature has indestructible as long as it has
+= Static([AsLongAs { order: Trailing, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [], kind: None, posts: [WithKeyword("defender")], or: None } }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "indestructible", param: None }], per: None }] }])
 = BROKE at "flying" after: {1} : until end of turn , this creature loses defender and gains
 
 ## Marsh Flitter

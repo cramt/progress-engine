@@ -696,8 +696,8 @@ type: Creature — Dinosaur
 cost: {3}{R}
 > Whenever this creature attacks, if it doesn't have first strike, put a first strike counter on it.
 > Whenever this creature attacks, if it has first strike, it gains double strike until end of turn.
-= BROKE at "first" after: whenever this creature attacks , if it doesn't have
-= BROKE at "first" after: whenever this creature attacks , if it has
+= BROKE at "on" after: whenever this creature attacks , if it doesn't have first strike , put a first strike counter
+= Triggered { trigger: InterveningIf(When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [], kind: None, posts: [WithKeyword("first strike")], or: None } }), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "double strike", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Murder
 face: Murder

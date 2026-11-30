@@ -33,7 +33,7 @@ cost: {5}{W}{W}
 > At the beginning of each combat, until end of turn, each other creature you control gets +1/+1 if it has flying, +1/+1 if it has first strike, and so on for double strike, deathtouch, haste, hexproof, indestructible, lifelink, menace, protection, reach, trample, vigilance, and partner.
 > Partner
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "first strike", param: None }, Keyword { name: "vigilance", param: None }, Keyword { name: "trample", param: None }])
-= BROKE at "flying" after: at the beginning of each combat , until end of turn , each other creature you control gets <pt> if it has
+= BROKE at "if" after: at the beginning of each combat , until end of turn , each other creature you control gets <pt> if it has flying , <pt>
 = Keywords([Keyword { name: "partner", param: None }])
 
 ## Angelheart Vial

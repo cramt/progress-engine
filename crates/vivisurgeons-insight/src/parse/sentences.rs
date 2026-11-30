@@ -1876,6 +1876,22 @@ pub fn effects(p: &mut P) -> Option<Vec<Effect>> {
                 continue;
             }
         }
+        // "For each nonland card exiled this way, put a number of time
+        // counters on that card equal to its mana value. If it doesn't have
+        // suspend, it gains suspend" (The Parting of the Ways): "it" is the
+        // pass's card, so each card is asked ([suspend-each]).
+        if let Some(Effect::ForEach { then, .. }) = v.last_mut() {
+            if let [Effect::If {
+                cond: Condition::Is { filter, .. },
+                ..
+            }] = &s[..]
+            {
+                if filter.posts == [Post::WithoutKeyword("suspend".into())] {
+                    then.extend(s);
+                    continue;
+                }
+            }
+        }
         // "If damage is prevented this way, this creature deals that much
         // damage to target player" (Vengeful Archon, Deflecting Palm): the
         // damage is dealt right after each prevention, as part of the same

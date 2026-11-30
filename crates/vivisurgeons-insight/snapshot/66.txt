@@ -357,7 +357,7 @@ face: Doom's Time Platform
 type: Artifact
 cost: {4}
 > Whenever you attack, exile target nonland card from your graveyard with two time counters on it. If it doesn't have suspend, it gains suspend. (At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. If it's a creature, it has haste.)
-= BROKE at "suspend" after: whenever you attack , exile target nonland card from your graveyard with two time counters on it . if it doesn't have
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }], ability: Triggered { trigger: When(YouAttack), effect: [ExileWithCounters { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(2), kind: "time" }, If { order: Leading, cond: Is { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [], kind: None, posts: [WithoutKeyword("suspend")], or: None } }, then: [Modify { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "suspend", param: None }], dur: Permanent }] }], limits: [] } }
 
 ## Dragonlord Kolaghan
 face: Dragonlord Kolaghan

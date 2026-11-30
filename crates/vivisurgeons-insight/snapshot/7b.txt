@@ -919,7 +919,7 @@ cost: {2}{B}
 > Whenever this creature enters or attacks, exile target card from a graveyard. Put a +1/+1 counter on this creature.
 > This creature has flying as long as a card exiled with it has flying. The same is true for first strike, double strike, deathtouch, haste, hexproof, indestructible, lifelink, menace, reach, trample, and vigilance.
 = Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [Exile(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Card), posts: [In(AGraveyard)], or: None } }), PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
-= BROKE at "flying" after: this creature has flying as long as a card exiled with it has
+= BROKE at "strike" after: this creature has flying as long as a card exiled with it has flying . the same is true for first
 
 ## Vat of Rebirth
 face: Vat of Rebirth

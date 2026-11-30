@@ -1089,7 +1089,7 @@ cost: {2}
 > Super-Adaptoid's power is equal to the number of legendary creatures you control.
 > Whenever Super-Adaptoid enters or attacks, choose another target creature. If that creature has haste and Super-Adaptoid doesn't, put a haste counter on Super-Adaptoid. Do the same for flying, first strike, double strike, deathtouch, indestructible, lifelink, menace, reach, trample, and vigilance.
 = Static([SetPower { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }) }])
-= BROKE at "haste" after: whenever ~ enters or attacks , choose another target creature . if that creature has
+= BROKE at "," after: whenever ~ enters or attacks , choose another target creature . if that creature has haste and ~ doesn't
 
 ## Surrak Dragonclaw
 face: Surrak Dragonclaw

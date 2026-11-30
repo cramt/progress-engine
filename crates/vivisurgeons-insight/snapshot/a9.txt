@@ -752,7 +752,7 @@ face: Odric, Lunarch Marshal
 type: Legendary Creature — Human Soldier
 cost: {3}{W}
 > At the beginning of each combat, creatures you control gain first strike until end of turn if a creature you control has first strike. The same is true for flying, deathtouch, double strike, haste, hexproof, indestructible, lifelink, menace, reach, skulk, trample, and vigilance.
-= BROKE at "first" after: at the beginning of each combat , creatures you control gain first strike until end of turn if a creature you control has
+= BROKE at "is" after: at the beginning of each combat , creatures you control gain first strike until end of turn if a creature you control has first strike . the same
 
 ## Ogre Arsonist
 face: Ogre Arsonist

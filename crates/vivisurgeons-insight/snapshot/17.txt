@@ -534,7 +534,7 @@ cost: {1}{W}{U}
 > Whenever a Vehicle you control enters, draw a card if it has flying. Otherwise, put a flying counter on it.
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "flying" after: whenever a vehicle you control enters , draw a card if it has
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Subtype("vehicle")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [If { order: Trailing, cond: Is { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [], kind: None, posts: [WithKeyword("flying")], or: None } }, then: [Draw { who: You, n: N(1) }] }, Otherwise([PutCounters { n: N(1), kind: "flying", on: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }])], limits: [] } }
 
 ## Mirko Vosk, Mind Drinker
 face: Mirko Vosk, Mind Drinker

@@ -155,7 +155,7 @@ face: Concerted Effort
 type: Enchantment
 cost: {2}{W}{W}
 > At the beginning of each upkeep, creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear, first strike, double strike, landwalk, protection, trample, and vigilance.
-= BROKE at "flying" after: at the beginning of each upkeep , creatures you control gain flying until end of turn if a creature you control has
+= BROKE at "is" after: at the beginning of each upkeep , creatures you control gain flying until end of turn if a creature you control has flying . the same
 
 ## Consume Spirit
 face: Consume Spirit

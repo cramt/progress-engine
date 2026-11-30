@@ -48,7 +48,7 @@ cost: {1}{B}{R}
 > Whenever you discard a card, if it has madness, untap Anje Falkenrath.
 = Keywords([Keyword { name: "haste", param: None }])
 = Activated { cost: [Tap, Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }], limits: [] }
-= BROKE at "madness" after: whenever you discard a card , if it has
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }], ability: Triggered { trigger: InterveningIf(When(Discards { who: You, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), Is { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [], kind: None, posts: [WithKeyword("madness")], or: None } }), effect: [Untap(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] } }
 
 ## Arena Rector
 face: Arena Rector

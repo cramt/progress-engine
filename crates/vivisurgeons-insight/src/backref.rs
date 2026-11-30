@@ -1008,6 +1008,16 @@ fn compat(r: &Objects, e: &Ev) -> bool {
         {
             return false
         }
+        // "copy it, then exile the spell you cast" (Taigam): a copy of a
+        // spell isn't cast (CR 707.10), so "the spell you cast" is never
+        // the copy ([cast-not-copy]).
+        Some(Noun::Spell)
+            if e.role == Role::Made
+                && e.verb == "Copy"
+                && rf.posts.iter().any(|p| matches!(p, Post::Cast(_))) =>
+        {
+            return false
+        }
         Some(Noun::Spell) => {
             let ok = e.role == Role::Made && e.verb == "Copy"
                 || matches!(

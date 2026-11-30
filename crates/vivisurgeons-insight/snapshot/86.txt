@@ -776,7 +776,7 @@ cost: {1}{B}{G}{U}
 > If a nontoken creature would die, exile that card with a blood counter on it instead.
 > As long as an exiled creature card with a blood counter on it has flying, Rayami has flying. The same is true for first strike, double strike, deathtouch, haste, hexproof, indestructible, lifelink, menace, protection, reach, trample, and vigilance.
 = Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[State(Nontoken), Type("creature")]], kind: None, posts: [], or: None } }], ability: Static([Replacement { event: Dies(Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), instead: [Exile(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: Some(Card), posts: [WithCounter(Some("blood"))], or: None } })] }]) }
-= BROKE at "flying" after: as long as an exiled creature card with a blood counter on it has
+= BROKE at "strike" after: as long as an exiled creature card with a blood counter on it has flying , ~ has flying . the same is true for first
 
 ## Reito Sentinel
 face: Reito Sentinel

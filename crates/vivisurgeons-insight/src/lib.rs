@@ -3688,6 +3688,62 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_keyword_the_object_has_is_a_condition_and_each_pass_asks_it() {
+        // [has-keyword]: Compleat Devotion.
+        let a = read_bound(
+            "Instant",
+            "Target creature you control gets +2/+2 until end of turn. If that creature has toxic, draw a card.",
+        );
+        assert!(a.contains("posts: [WithKeyword(\"toxic\")]"), "{a}");
+        // Near miss: "has" before a word that is no keyword is no keyword test.
+        let a = read_bound(
+            "Instant",
+            "Target creature you control gets +2/+2 until end of turn. If that creature has counters, draw a card.",
+        );
+        assert!(!a.contains("WithKeyword"), "{a}");
+        // [suspend-each]: The Parting of the Ways asks each exiled card.
+        let a = read_bound(
+            "Sorcery",
+            "Exile the top five cards of your library. For each nonland card exiled this way, put a number of time counters on that card equal to its mana value. If it doesn't have suspend, it gains suspend.",
+        );
+        assert!(
+            a.contains("kind: \"time\"")
+                && a.contains("WithoutKeyword")
+                && !a.contains("}] }, If {"),
+            "{a}"
+        );
+        // Near miss: another keyword after the loop stays its own sentence.
+        let a = read_bound(
+            "Sorcery",
+            "Exile the top five cards of your library. For each nonland card exiled this way, put a number of time counters on that card equal to its mana value. If it doesn't have flying, it gains flying until end of turn.",
+        );
+        assert!(a.contains("}] }, If {"), "{a}");
+    }
+
+    #[test]
+    fn the_spell_you_cast_is_never_its_copy() {
+        // [cast-not-copy]: Taigam exiles the spell cast, not the copy.
+        let a = read_bound(
+            "Legendary Creature — Human Monk",
+            "Whenever you cast your second spell each turn, copy it, then exile the spell you cast with four time counters on it.",
+        );
+        assert!(
+            a.contains("ExileWithCounters { what: Objects { quant: Bound(0) /* trigger */"),
+            "{a}"
+        );
+        // Near miss: "the copied spell" is a spell said without "you cast",
+        // and it is the copy.
+        let a = read_bound(
+            "Legendary Creature — Human Monk",
+            "Whenever you cast your second spell each turn, copy it, then exile the copied spell with four time counters on it.",
+        );
+        assert!(
+            a.contains("ExileWithCounters { what: Objects { quant: Bound(0) /* made */"),
+            "{a}"
+        );
+    }
+
+    #[test]
     fn damage_prevented_this_way_is_the_shields_rest() {
         let archon = read_bound("Creature — Archon", "{X}: Prevent the next X damage that would be dealt to you this turn. If damage is prevented this way, this creature deals that much damage to target player or planeswalker.");
         assert!(

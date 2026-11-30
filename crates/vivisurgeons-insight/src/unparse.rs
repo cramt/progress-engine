@@ -13167,6 +13167,29 @@ fn condition_said(o: &mut Out, c: &Condition) {
             o.verb("have", obj_num(what));
             o.w("the chosen name");
         }
+        // "it doesn't have suspend", "that creature has toxic" ([has-keyword]).
+        Condition::Is { what, filter: f }
+            if f.alts.is_empty()
+                && f.kind.is_none()
+                && f.or.is_none()
+                && matches!(
+                    f.posts.as_slice(),
+                    [Post::WithKeyword(_) | Post::WithoutKeyword(_)]
+                ) =>
+        {
+            pronoun_or(o, what, |o| o.w("it"), |o| objects(o, what));
+            match &f.posts[0] {
+                Post::WithKeyword(k) => {
+                    o.verb("have", obj_num(what));
+                    o.w(k);
+                }
+                Post::WithoutKeyword(k) => {
+                    o.verb("don't have", obj_num(what));
+                    o.w(k);
+                }
+                _ => unreachable!("matched a keyword post"),
+            }
+        }
         Condition::Is { what, filter: f } => {
             pronoun_or(
                 o,

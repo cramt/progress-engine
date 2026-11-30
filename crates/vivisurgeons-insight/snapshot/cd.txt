@@ -405,7 +405,7 @@ face: Jhoira of the Ghitu
 type: Legendary Creature — Human Wizard
 cost: {1}{U}{R}
 > {2}, Exile a nonland card from your hand: Put four time counters on the exiled card. If it doesn't have suspend, it gains suspend. (At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. If it's a creature, it has haste.)
-= BROKE at "suspend" after: {2} , exile a nonland card from your hand : put four time counters on the exiled card . if it doesn't have
+= Let { bind: [/* exiled */ Objects { quant: One, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [In(Hand(You))], or: None } }], ability: Activated { cost: [Mana(Mana(["2"])), Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [PutCounters { n: N(4), kind: "time", on: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Exiled)], or: None } } }, If { order: Leading, cond: Is { what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [], kind: None, posts: [WithoutKeyword("suspend")], or: None } }, then: [Modify { what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "suspend", param: None }], dur: Permanent }] }], limits: [] } }
 
 ## Jokulhaups
 face: Jokulhaups

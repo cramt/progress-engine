@@ -508,7 +508,7 @@ face: Kathril, Aspect Warper
 type: Legendary Creature — Nightmare Insect
 cost: {2}{W}{B}{G}
 > When Kathril enters, put a flying counter on any creature you control if a creature card in your graveyard has flying. Repeat this process for first strike, double strike, deathtouch, hexproof, indestructible, lifelink, menace, reach, trample, and vigilance. Then put a +1/+1 counter on Kathril for each counter put on a creature this way.
-= BROKE at "flying" after: when ~ enters , put a flying counter on any creature you control if a creature card in your graveyard has
+= BROKE at "first" after: when ~ enters , put a flying counter on any creature you control if a creature card in your graveyard has flying . repeat this process for
 
 ## Kederekt Parasite
 face: Kederekt Parasite

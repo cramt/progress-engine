@@ -24,7 +24,7 @@ type: Creature — Skeleton Horror
 > Wretched Bonemass's power and toughness are each equal to the total power of the exiled cards used to craft it.
 > This creature has flying as long as an exiled card used to craft it has flying. The same is true for first strike, double strike, deathtouch, haste, hexproof, indestructible, lifelink, menace, protection, reach, trample, and vigilance.
 = Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: Total { stat: Power, of: Objects { quant: All, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Exiled), UsedToCraft(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } } } }])
-= BROKE at "flying" after: this creature has flying as long as an exiled card used to craft it has
+= BROKE at "strike" after: this creature has flying as long as an exiled card used to craft it has flying . the same is true for first
 
 ## Ancient Crab
 face: Ancient Crab

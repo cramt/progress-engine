@@ -707,6 +707,16 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                     let c = Condition::Not(Box::new(Condition::Is { what: what.clone(), filter: Filter { posts: vec![q], ..Filter::default() } }));
                     Some(if past { Condition::Past(Box::new(c)) } else { c })
                 },
+                // "If it doesn't have suspend, it gains suspend" (Suspend),
+                // "If that creature has toxic": a keyword the object has now
+                // ([has-keyword]). Only a keyword: "has the chosen name" and
+                // "has a +1/+1 counter on it" are other tests.
+                |p| {
+                    let not = p.one_of(&["has", "have", "doesn't have", "don't have"])?.contains('\'');
+                    let k = keyword_name(p)?;
+                    let q = if not { Post::WithoutKeyword(k) } else { Post::WithKeyword(k) };
+                    Some(Condition::Is { what: what.clone(), filter: Filter { posts: vec![q], ..Filter::default() } })
+                },
                 // "if this creature isn't prepared". Not an adjective
                 // elsewhere: Codie's "prepared spell" is no permanent's state.
                 |p| {

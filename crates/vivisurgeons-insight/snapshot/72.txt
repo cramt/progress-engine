@@ -459,7 +459,7 @@ type: Legendary Creature — Dinosaur Mutant
 cost: {1}{U/B}{U/B}{G}{G}
 > As Indominus Rex enters, discard any number of creature cards. It enters with a flying counter on it if a card discarded this way has flying. The same is true for first strike, double strike, deathtouch, hexproof, haste, indestructible, lifelink, menace, reach, trample, and vigilance.
 > When Indominus Rex enters, draw a card for each counter on it.
-= BROKE at "flying" after: as ~ enters , discard any number of creature cards . it enters with a flying counter on it if a card discarded this way has
+= BROKE at "strike" after: as ~ enters , discard any number of creature cards . it enters with a flying counter on it if a card discarded this way has flying . the same is true for first
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, then: [Draw { who: You, n: N(1) }] }], limits: [] }
 
 ## Jamie McCrimmon
@@ -973,7 +973,7 @@ type: Legendary Creature — Time Lord Doctor
 cost: {3}{U}{R}
 > Allons-y! — Whenever you attack, exile cards from the top of your library until you exile a nonland card. Put three time counters on it. If it doesn't have suspend, it gains suspend.
 > Timey-Wimey — {7}: Time travel three times. Activate only as a sorcery. (For each suspended card you own and each permanent you control with a time counter on it, you may add or remove a time counter. Then do it two more times.)
-= BROKE at "suspend" after: allons-y ! — whenever you attack , exile cards from the top of your library until you exile a nonland card . put three time counters on it . if it doesn't have
+= Labelled { label: "allons-y!", ability: Triggered { trigger: When(YouAttack), effect: [With { bind: [/* exiled */ Objects { quant: One, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [], or: None } }], then: [UntilFound { who: You, verb: Exile, zone: TopOfLibrary(You), until: Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, PutCounters { n: N(3), kind: "time", on: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, If { order: Leading, cond: Is { what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [], kind: None, posts: [WithoutKeyword("suspend")], or: None } }, then: [Modify { what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "suspend", param: None }], dur: Permanent }] }] }], limits: [] } }
 = BROKE at "." after: timey-wimey — {7} : time travel three times
 
 ## Thirsting Roots
