@@ -947,7 +947,7 @@ type: Land
 > {T}: Add {C}.
 > {T}: Add {W} or {U}. This land doesn't untap during your next untap step.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= BROKE at "next" after: {T} : add {W} or {U} . this land doesn't untap during your
+= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["U"])])), Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntapNextOf(You), dur: Permanent }], limits: [] }
 
 ## Thousand Moons Infantry
 face: Thousand Moons Infantry

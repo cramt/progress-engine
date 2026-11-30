@@ -602,7 +602,7 @@ face: Oketra's Last Mercy
 type: Sorcery
 cost: {1}{W}{W}
 > Your life total becomes equal to your starting life total. Lands you control don't untap during your next untap step.
-= BROKE at "next" after: your life total becomes equal to your starting life total . lands you control don't untap during your
+= Spell([LifeTotalBecomes { who: You, n: StartingLifeTotal(You) }, Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, rule: DoesntUntapNextOf(You), dur: Permanent }])
 
 ## Oona's Prowler
 face: Oona's Prowler

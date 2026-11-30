@@ -612,6 +612,17 @@ pub(super) fn restriction_bare(p: &mut P) -> Option<Restriction> {
         |p| p.one_of(&["doesn't untap during your untap step", "don't untap during your untap step"]).map(|_| Restriction::DoesntUntap(Player::You)),
         |p| p.words("doesn't untap during its controller 's untap step").map(|_| Restriction::DoesntUntap(Player::ControllerOf(Box::new(antecedent())))),
         |p| p.one_of(&["doesn't untap during its controller 's next untap step", "don't untap during their controllers ' next untap steps", "don't untap during their controller 's next untap step"]).map(|_| Restriction::DoesntUntapNext),
+        // "doesn't untap during your next untap step", "… during that
+        // player's next untap step" ([doesnt-untap-next-of]).
+        |p| {
+            p.one_of(&["doesn't untap during", "don't untap during"])?;
+            let who = alt!(p;
+                |p| p.word("your").map(|_| Player::You),
+                |p| { let who = player(p)?; p.tok(&Tok::Possessive)?; Some(who) },
+            )?;
+            p.words("next untap step")?;
+            Some(Restriction::DoesntUntapNextOf(who))
+        },
     )
 }
 

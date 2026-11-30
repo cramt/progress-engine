@@ -306,7 +306,7 @@ face: Exhaustion
 type: Sorcery
 cost: {2}{U}
 > Creatures and lands target opponent controls don't untap during their next untap step.
-= BROKE at "next" after: creatures and lands target opponent controls don't untap during their
+= BROKE at "untap" after: creatures and lands target opponent controls don't untap during their next
 
 ## Fall to Earth
 face: Fall to Earth

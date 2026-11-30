@@ -512,7 +512,7 @@ face: Hazoret's Undying Fury
 type: Sorcery
 cost: {4}{R}{R}
 > Shuffle your library, then exile the top four cards. You may cast any number of spells with mana value 5 or less from among them without paying their mana costs. Lands you control don't untap during your next untap step.
-= BROKE at "next" after: shuffle your library , then exile the top four cards . you may cast any number of spells with mana value 5 or less from among them without paying their mana costs . lands you control don't untap during your
+= Spell([Shuffle(You), With { bind: [/* exiled */ Objects { quant: N(N(4)), filter: Filter { alts: [], kind: Some(Card), posts: [In(OwnersLibraryTop)], or: None } }], then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: You, then: [Cast { verb: Cast, what: Objects { quant: AnyNumber, filter: Filter { alts: [], kind: Some(Spell), posts: [With(Compare { stat: ManaValue, op: Le, value: N(5) }), FromAmong(Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, payment: Free, dur: Permanent }] }, Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, rule: DoesntUntapNextOf(You), dur: Permanent }] }])
 
 ## Hermit of the Natterknolls // Lone Wolf of the Natterknolls
 face: Hermit of the Natterknolls

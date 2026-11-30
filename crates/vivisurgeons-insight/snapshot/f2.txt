@@ -503,7 +503,7 @@ type: Land
 > {T}: Add {C}.
 > {T}: Add {B} or {R}. This land doesn't untap during your next untap step.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= BROKE at "next" after: {T} : add {B} or {R} . this land doesn't untap during your
+= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["B"]), Mana(["R"])])), Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntapNextOf(You), dur: Permanent }], limits: [] }
 
 ## Lapse of Certainty
 face: Lapse of Certainty
@@ -752,7 +752,7 @@ type: Land
 > {T}: Add {C}.
 > {T}: Add {U} or {B}. This land doesn't untap during your next untap step.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= BROKE at "next" after: {T} : add {U} or {B} . this land doesn't untap during your
+= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["B"])])), Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntapNextOf(You), dur: Permanent }], limits: [] }
 
 ## Runic Shot
 face: Runic Shot

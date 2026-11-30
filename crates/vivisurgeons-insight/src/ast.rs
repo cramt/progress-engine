@@ -3460,6 +3460,14 @@ pub enum Restriction {
     NoActivatedAbilities,
     MayNotUntap,
     DoesntUntapNext,
+    /// "This land doesn't untap during your next untap step" (Cinder
+    /// Marsh), "… during that player's next untap step": during that
+    /// player's next untap step, whoever controls the object then. If
+    /// another player controls it during that step it untaps as normal,
+    /// and the effect ends with that step either way (Arbalest Elite's
+    /// ruling); `DoesntUntapNext` is its controller's step instead
+    /// ([doesnt-untap-next-of]).
+    DoesntUntapNextOf(Player),
     /// "can't block creatures you control".
     CantBlockAny(Filter),
     /// "Target creature can't block this creature this turn", "Creatures

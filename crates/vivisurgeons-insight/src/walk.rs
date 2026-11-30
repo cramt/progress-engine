@@ -2679,6 +2679,9 @@ impl Walk for Restriction {
             Restriction::CantAttackPlayer(f0) => {
                 Walk::walk(f0, v);
             }
+            Restriction::DoesntUntapNextOf(f0) => {
+                Walk::walk(f0, v);
+            }
             Restriction::CantBlockAny(f0) => {
                 Walk::walk(f0, v);
             }

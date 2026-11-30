@@ -2205,6 +2205,35 @@ mod tests {
     }
 
     #[test]
+    fn doesnt_untap_next_of() {
+        let one = |ty: &str, text: &str| format!("{:?}", read("Some Card", ty, text));
+        // Cinder Marsh: your next untap step, not its controller's
+        // ([doesnt-untap-next-of]).
+        let a = one(
+            "Land",
+            "{T}: Add {B} or {R}. This land doesn't untap during your next untap step.",
+        );
+        assert!(a.contains("rule: DoesntUntapNextOf(You)"), "{a}");
+        // Misstep: the player the sentence named.
+        let a = one(
+            "Sorcery",
+            "Creatures target player controls don't untap during that player's next untap step.",
+        );
+        assert!(a.contains("rule: DoesntUntapNextOf(That)"), "{a}");
+        // Near miss: a bare "their" says no one player's step; it stays
+        // unread.
+        let lines = read_face_unresolved(
+            &Face {
+                name: "Some Card",
+                type_line: "Sorcery",
+                text: "Tap all creatures. They don't untap during their next untap step.",
+            },
+            "Some Card",
+        );
+        assert!(lines[0].parsed.is_err());
+    }
+
+    #[test]
     fn round_eleven_anchor_words_and_turn_counts() {
         let one = |ty: &str, text: &str| format!("{:?}", read("Some Card", ty, text));
         let a = one(

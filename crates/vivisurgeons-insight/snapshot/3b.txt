@@ -122,7 +122,7 @@ cost: {2}{W}
 > • Tap two target creatures.
 > • Creatures don't untap during target player's next untap step.
 > Entwine {1} (Choose both if you pay the entwine cost.)
-= BROKE at "'s" after: choose one — • tap two target creatures . • creatures don't untap during target player
+= Spell([Modal { choose: One, modes: [[Tap(Objects { quant: Target { n: N(2), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], [Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: DoesntUntapNextOf(Target), dur: Permanent }]] }])
 = Keywords([Keyword { name: "entwine", param: Some(Cost([Mana(Mana(["1"]))])) }])
 
 ## Blood Bairn

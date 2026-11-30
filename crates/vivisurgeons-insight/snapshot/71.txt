@@ -603,7 +603,7 @@ face: Mana Vapors
 type: Sorcery
 cost: {1}{U}
 > Lands target player controls don't untap during their next untap step.
-= BROKE at "next" after: lands target player controls don't untap during their
+= BROKE at "untap" after: lands target player controls don't untap during their next
 
 ## Mangara's Blessing
 face: Mangara's Blessing

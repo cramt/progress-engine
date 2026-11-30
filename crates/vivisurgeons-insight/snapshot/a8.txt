@@ -860,7 +860,7 @@ face: Sleep
 type: Sorcery
 cost: {2}{U}{U}
 > Tap all creatures target player controls. Those creatures don't untap during that player's next untap step.
-= BROKE at "that" after: tap all creatures target player controls . those creatures don't untap during
+= Spell([With { bind: [/* tapped */ Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(Target)], or: None } }], then: [Tap(Objects { quant: Introduced(0) /* tapped */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Restrict { what: Objects { quant: Bound(0) /* tapped */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: DoesntUntapNextOf(That), dur: Permanent }] }])
 
 ## Sliver Gravemother
 face: Sliver Gravemother

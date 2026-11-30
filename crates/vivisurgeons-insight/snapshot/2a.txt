@@ -503,7 +503,7 @@ cost: {10}{U}{U}
 > When this creature enters, artifacts and creatures target opponent controls don't untap during that player's next untap step.
 > Return three snow lands you control to their owner's hand: Return this creature to its owner's hand.
 = Keywords([Keyword { name: "affinity", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Supertype("snow"), Type("land")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "that" after: when this creature enters , artifacts and creatures target opponent controls don't untap during
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [Controller(TargetOpponent)], or: None } }, rule: DoesntUntapNextOf(That), dur: Permanent }], limits: [] }
 = Activated { cost: [ReturnToHand(Objects { quant: N(N(3)), filter: Filter { alts: [[Supertype("snow"), Type("land")]], kind: None, posts: [Controller(You)], or: None } })], effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
 ## Invocation of Saint Traft

@@ -8332,6 +8332,12 @@ fn restriction(o: &mut Out, r: &Restriction, n: Num) {
         }
         Restriction::NoActivatedAbilities => o.w("its activated abilities can't be activated"),
         Restriction::MayNotUntap => o.w("may not untap"),
+        Restriction::DoesntUntapNextOf(who) => {
+            o.verb("don't", n);
+            o.w("untap during");
+            whose(o, who);
+            o.w("next untap step");
+        }
         Restriction::DoesntUntapNext => {
             o.verb("don't", n);
             o.w("untap during");

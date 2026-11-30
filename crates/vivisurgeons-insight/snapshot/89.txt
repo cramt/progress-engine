@@ -710,7 +710,7 @@ type: Land
 > {T}: Add {C}.
 > {T}: Add {R} or {G}. This land doesn't untap during your next untap step.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= BROKE at "next" after: {T} : add {R} or {G} . this land doesn't untap during your
+= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["G"])])), Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntapNextOf(You), dur: Permanent }], limits: [] }
 
 ## Plague Stinger
 face: Plague Stinger

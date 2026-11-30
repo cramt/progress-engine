@@ -797,7 +797,7 @@ face: Rhonas's Last Stand
 type: Sorcery
 cost: {G}{G}
 > Create a 5/4 green Snake creature token. Lands you control don't untap during your next untap step.
-= BROKE at "next" after: create a <pt> green snake creature token . lands you control don't untap during your
+= Spell([Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(5), toughness: N(4), signed: false }), colors: [Green], types: ["snake", "creature"], keywords: [], abilities: [], named: None, attacking: None } }, Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, rule: DoesntUntapNextOf(You), dur: Permanent }])
 
 ## Rootcoil Creeper
 face: Rootcoil Creeper

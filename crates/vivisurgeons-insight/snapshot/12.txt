@@ -680,7 +680,7 @@ face: Misstep
 type: Sorcery
 cost: {1}{U}
 > Creatures target player controls don't untap during that player's next untap step.
-= BROKE at "that" after: creatures target player controls don't untap during
+= Spell([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(Target)], or: None } }, rule: DoesntUntapNextOf(That), dur: Permanent }])
 
 ## Nalfeshnee
 face: Nalfeshnee

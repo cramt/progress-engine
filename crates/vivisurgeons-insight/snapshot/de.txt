@@ -855,7 +855,7 @@ face: Spectral Bears
 type: Creature — Bear Spirit
 cost: {1}{G}
 > Whenever this creature attacks, if defending player controls no black nontoken permanents, it doesn't untap during your next untap step.
-= BROKE at "next" after: whenever this creature attacks , if defending player controls no black nontoken permanents , it doesn't untap during your
+= Triggered { trigger: InterveningIf(When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), ControlsNone(DefendingPlayer, Objects { quant: Plural, filter: Filter { alts: [[Color(Black), State(Nontoken)]], kind: Some(Permanent), posts: [], or: None } })), effect: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntapNextOf(You), dur: Permanent }], limits: [] }
 
 ## Stalking Drone
 face: Stalking Drone

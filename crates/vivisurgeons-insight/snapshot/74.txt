@@ -84,7 +84,7 @@ face: Arbalest Elite
 type: Creature — Human Archer
 cost: {2}{W}{W}
 > {2}{W}, {T}: This creature deals 3 damage to target attacking or blocking creature. This creature doesn't untap during your next untap step.
-= BROKE at "next" after: {2} {W} , {T} : this creature deals 3 damage to target attacking or blocking creature . this creature doesn't untap during your
+= Activated { cost: [Mana(Mana(["2", "W"])), Tap], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(AttackingOrBlocking), Type("creature")]], kind: None, posts: [], or: None } })] }, Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntapNextOf(You), dur: Permanent }], limits: [] }
 
 ## Arena of Glory
 face: Arena of Glory
