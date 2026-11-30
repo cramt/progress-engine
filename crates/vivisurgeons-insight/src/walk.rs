@@ -1465,7 +1465,7 @@ impl Walk for Effect {
                 Walk::walk(types, v);
                 Walk::walk(dur, v);
             }
-            Effect::SpendAsAnyColor { uses, dur } => {
+            Effect::SpendAsAnyColor { uses, dur, .. } => {
                 for x0 in (uses).iter_mut() {
                     Walk::walk(x0, v);
                 }
@@ -3092,8 +3092,8 @@ impl Walk for Static {
                     Walk::walk(x0, v);
                 }
             }
-            Static::SpendAsAnyColor(f0) => {
-                for x0 in (f0).iter_mut() {
+            Static::SpendAsAnyColor { uses, .. } => {
+                for x0 in (uses).iter_mut() {
                     Walk::walk(x0, v);
                 }
             }

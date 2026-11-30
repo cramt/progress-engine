@@ -1015,7 +1015,7 @@ face: Sunglasses of Urza
 type: Artifact
 cost: {3}
 > You may spend white mana as though it were red mana.
-= BROKE at "it" after: you may spend white mana as though
+= BROKE at "red" after: you may spend white mana as though it were
 
 ## Swat
 face: Swat

@@ -535,7 +535,7 @@ cost: {3}{U}{U}
 > {U}: This creature gains all activated abilities of target creature until end of turn. (If any of the abilities use that creature's name, use this creature's name instead.)
 > You may spend blue mana as though it were mana of any color to pay the activation costs of this creature's abilities.
 = BROKE at "activated" after: {U} : this creature gains all
-= BROKE at "it" after: you may spend blue mana as though
+= Static([SpendAsAnyColor { mana: Some(Blue), uses: [ActivateAbilityOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 
 ## Reckoner's Bargain
 face: Reckoner's Bargain

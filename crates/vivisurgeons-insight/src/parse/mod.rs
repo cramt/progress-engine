@@ -655,6 +655,16 @@ pub(super) fn spend_uses(p: &mut P) -> Option<Vec<SpendUse>> {
                 Some(SpendUse::ActivateAny)
             },
             |p| p.words("to pay generic mana costs").map(|_| SpendUse::GenericCosts),
+            // "to pay the activation costs of this creature's abilities"
+            // (Quicksilver Elemental): activating them is paying those
+            // costs (CR 602.2b), [spend-mana-of-type].
+            |p| {
+                p.words("to pay the activation costs of")?;
+                let x = objects(p)?;
+                p.tok(&Tok::Possessive)?;
+                p.word("abilities")?;
+                Some(SpendUse::ActivateAbilityOf(x))
+            },
             // "Spend this mana only on costs that contain {X}".
             |p| {
                 p.words("on costs that contain")?;
@@ -670,6 +680,28 @@ pub(super) fn spend_uses(p: &mut P) -> Option<Vec<SpendUse>> {
         v.push(u);
     }
     Some(v)
+}
+
+/// "spend [white] mana as though it were mana of any color [to …]": which
+/// mana, and what it may pay for, any cost when no use is said and the
+/// sentence ends ([spend-mana-of-type]).
+pub(super) fn spend_as_any_color(p: &mut P) -> Option<(Option<Color>, Vec<SpendUse>)> {
+    p.word("spend")?;
+    let mana = p.attempt(|p| {
+        let c = objects::color_word(p.peek_word()?)?;
+        if matches!(c, Color::Multicolored | Color::Monocolored) {
+            return None;
+        }
+        p.bump();
+        Some(c)
+    });
+    p.words("mana as though it were mana of any color")?;
+    let uses = match p.attempt(spend_uses) {
+        Some(u) => u,
+        None if matches!(p.peek(), None | Some(Tok::Period)) => vec![],
+        None => return None,
+    };
+    Some((mana, uses))
 }
 
 fn finished(p: &P) -> bool {

@@ -1890,6 +1890,40 @@ mod tests {
     }
 
     #[test]
+    fn spend_mana_of_one_type_as_any_color() {
+        let one = |text: &str| format!("{:?}", read("Some Card", "Artifact", text));
+        // [spend-mana-of-type]: which mana, and no use said is any cost.
+        let a = one("You may spend colorless mana as though it were mana of any color.");
+        assert!(
+            a.contains("SpendAsAnyColor { mana: Some(Colorless), uses: [] }"),
+            "{a}"
+        );
+        let a = one(
+            "You may spend blue mana as though it were mana of any color to pay the activation costs of this artifact's abilities.",
+        );
+        assert!(
+            a.contains("mana: Some(Blue), uses: [ActivateAbilityOf(Objects { quant: SelfRef"),
+            "{a}"
+        );
+        // Near misses: "multicolored" is no type of mana (CR 106.1b), and
+        // "those abilities" says no object whose abilities they are.
+        for text in [
+            "You may spend multicolored mana as though it were mana of any color.",
+            "You may spend mana as though it were mana of any color to activate those abilities.",
+        ] {
+            let lines = read_face_unresolved(
+                &Face {
+                    name: "Some Card",
+                    type_line: "Artifact",
+                    text,
+                },
+                "Some Card",
+            );
+            assert!(lines[0].parsed.is_err(), "{text}");
+        }
+    }
+
+    #[test]
     fn round_ten_templates() {
         let one = |ty: &str, text: &str| format!("{:?}", read("Some Card", ty, text));
         // A loyalty cost in brackets inside quotes.
@@ -3920,6 +3954,27 @@ mod round_nine_d {
             "Some Card",
         );
         assert!(lines[0].parsed.is_err());
+    }
+
+    #[test]
+    fn an_exiled_permanent_is_the_spell_cast_from_exile() {
+        // Abstruse Appropriation: the permanent exiled is a card in exile
+        // (CR 400.7), and "that spell" is that card cast.
+        let a = read_bound(
+            "Sorcery",
+            "Exile target nonland permanent. You may cast that card for as long as it remains exiled, and you may spend colorless mana as though it were mana of any color to cast that spell.",
+        );
+        assert!(
+            a.contains("Cast(Objects { quant: Bound(0) /* target */") && !a.contains("Unresolved"),
+            "{a}"
+        );
+        // Near miss: a permanent destroyed is no card in exile, so "that
+        // spell" has nothing to be.
+        let a = read_bound(
+            "Sorcery",
+            "Destroy target nonland permanent. You may cast that spell this turn.",
+        );
+        assert!(a.contains("Unresolved"), "{a}");
     }
 
     #[test]

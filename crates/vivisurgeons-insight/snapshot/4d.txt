@@ -190,7 +190,7 @@ cost: {1}{W}{W}
 > You may spend white mana as though it were mana of any color. You may spend other mana only as though it were colorless mana.
 = Static([Is { what: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, types: Subtypes([Subtype("plains")]) }])
 = Static([Is { what: Objects { quant: Plural, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [Controller(You)], or: None } }, types: Listed([Color(White)]) }, SameFor([Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [Controller(You)], or: None } }, Objects { quant: Plural, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [Owner(You), NotIn(Battlefield)], or: None } }])])
-= BROKE at "it" after: you may spend white mana as though
+= BROKE at "other" after: you may spend white mana as though it were mana of any color . you may spend
 
 ## Clutch of Currents
 face: Clutch of Currents

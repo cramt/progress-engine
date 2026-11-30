@@ -1203,8 +1203,9 @@ fn static_body_more(p: &mut P) -> Option<Vec<Static>> {
             Some(vec![Static::CastSpending(mana)])
         },
         |p| {
-            p.words("you may spend mana as though it were mana of any color")?;
-            spend_uses(p).map(|u| vec![Static::SpendAsAnyColor(u)])
+            p.words("you may")?;
+            let (mana, uses) = spend_as_any_color(p)?;
+            Some(vec![Static::SpendAsAnyColor { mana, uses }])
         },
         |p| {
             alt!(p;

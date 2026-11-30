@@ -1030,7 +1030,12 @@ fn compat(r: &Objects, e: &Ev) -> bool {
                 // Bandana, Gonti): a card looked at or exiled from among
                 // them, said with no noun, is a card, and cast it is the
                 // spell.
-                || ek.is_none() && (e.role == Role::Made || e.verb.contains("Exile"));
+                || ek.is_none() && (e.role == Role::Made || e.verb.contains("Exile"))
+                // "Exile target nonland permanent. You may cast that card
+                // …, and you may spend colorless mana … to cast that spell"
+                // (Abstruse Appropriation): the permanent exiled is a card
+                // in exile (CR 400.7), and cast it is the spell.
+                || ek == Some(Noun::Permanent) && e.verb.contains("Exile");
             if !ok {
                 return false;
             }
@@ -3024,9 +3029,13 @@ pub fn fits(r: &Objects, b: &Objects) -> bool {
         many: false,
     };
     // "cast target nonland permanent card …, and mana … to cast that
-    // spell": a card cast is the spell.
+    // spell": a card cast is the spell, and so is a permanent exiled and
+    // cast from exile (Abstruse Appropriation).
     let card_cast = r.filter.kind == Some(Noun::Spell)
-        && matches!(b.filter.kind, Some(Noun::Card | Noun::PermanentCard) | None);
+        && matches!(
+            b.filter.kind,
+            Some(Noun::Card | Noun::PermanentCard | Noun::Permanent) | None
+        );
     b.quant == Quant::Made || card_cast || compat(&r, &e)
 }
 

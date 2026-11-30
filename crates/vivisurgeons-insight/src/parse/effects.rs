@@ -1361,8 +1361,8 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             Some(Effect::AlsoIs { what, types: TypeSet::EveryCreatureType, dur })
         },
         |p| {
-            p.words("spend mana as though it were mana of any color")?;
-            spend_uses(p).map(|uses| Effect::SpendAsAnyColor { uses, dur: Duration::Permanent })
+            let (mana, uses) = spend_as_any_color(p)?;
+            Some(Effect::SpendAsAnyColor { mana, uses, dur: Duration::Permanent })
         },
         |p| {
             p.words("spend mana as though it were mana of any type")?;

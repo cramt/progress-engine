@@ -2346,8 +2346,10 @@ pub enum Effect {
     /// it is the play permission's it is given with ("You may play those
     /// cards for as long as they remain exiled, and you may spend mana …"),
     /// since mana is spent to cast them only while they may be cast.
-    /// `Permanent` where no play permission is said with it.
+    /// `Permanent` where no play permission is said with it. `mana` is
+    /// which mana may be spent so ([spend-mana-of-type]).
     SpendAsAnyColor {
+        mana: Option<Color>,
         uses: Vec<SpendUse>,
         dur: Duration,
     },
@@ -4395,8 +4397,15 @@ pub enum Static {
     /// activation's ([cast-only]).
     CastOnly(Vec<Limit>),
     /// "You may spend mana as though it were mana of any color to activate
-    /// abilities of creatures you control."
-    SpendAsAnyColor(Vec<SpendUse>),
+    /// abilities of creatures you control." `mana` is the one type of mana
+    /// that may be spent so ("you may spend colorless mana as though …"),
+    /// or all mana when `None`; `uses` is what it may pay for, or any cost
+    /// when empty ("You may spend mana as though it were mana of any
+    /// color.", Chromatic Orrery) ([spend-mana-of-type]).
+    SpendAsAnyColor {
+        mana: Option<Color>,
+        uses: Vec<SpendUse>,
+    },
     /// "mana of any type can be spent to cast those spells", "you may
     /// spend mana as though it were mana of any type to cast …" (CR 609.4b).
     SpendAsAnyType(Vec<SpendUse>),

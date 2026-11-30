@@ -861,6 +861,13 @@ mod syn {
         alt(o, vec![of("."), Out::default(), of(",")]);
     }
 
+    /// "to activate abilities of this creature" or "to pay the activation
+    /// costs of this creature's abilities": activating an ability is
+    /// paying its costs (CR 602.2b), [spend-mana-of-type].
+    pub fn activation_costs(o: &mut Out, activate: Out, pay: Out) {
+        alt(o, vec![activate, pay]);
+    }
+
     /// "spend mana as though it were mana of any type" and "mana of any
     /// type can be spent": CR 609.4b makes the two one permission.
     pub fn any_type_spent(o: &mut Out) {
@@ -3135,6 +3142,17 @@ fn window(o: &mut Out, c: &Condition, first: bool) -> bool {
     true
 }
 
+/// "spend [colorless] mana as though it were mana of any color [to …]"
+/// ([spend-mana-of-type]).
+fn spend_as_any_color(o: &mut Out, mana: Option<Color>, uses: &[SpendUse]) {
+    o.w("spend");
+    if let Some(c) = mana {
+        o.w(color_name(c));
+    }
+    o.w("mana as though it were mana of any color");
+    spend_uses(o, uses);
+}
+
 fn spend_uses(o: &mut Out, uses: &[SpendUse]) {
     for (i, u) in uses.iter().enumerate() {
         if i > 0 {
@@ -3163,6 +3181,20 @@ fn spend_uses(o: &mut Out, uses: &[SpendUse]) {
             | SpendUse::GenericCosts
             | SpendUse::CastOrActivate(_) => "activate",
         };
+        if let (0, SpendUse::ActivateAbilityOf(x)) = (i, u) {
+            let activate = out(|o| {
+                o.w("to activate");
+                syn::an_ability_of(o);
+                objects(o, x);
+            });
+            let pay = out(|o| {
+                o.w("to pay the activation costs of");
+                possessive_of(o, x);
+                o.w("abilities");
+            });
+            syn::activation_costs(o, activate, pay);
+            continue;
+        }
         let with_to = out(|o| o.w(&format!("to {verb}")));
         if i > 0 {
             syn::gapped(o, with_to, out(|o| o.w(verb)));
@@ -10603,10 +10635,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             dur(o, d);
         }
         // Its duration is the play permission's, said with it.
-        Effect::SpendAsAnyColor { uses, .. } => {
-            o.w("spend mana as though it were mana of any color");
-            spend_uses(o, uses);
-        }
+        Effect::SpendAsAnyColor { mana, uses, .. } => spend_as_any_color(o, *mana, uses),
         Effect::SpendAsAnyType { uses, .. } => {
             syn::any_type_spent(o);
             spend_uses(o, uses);
@@ -16160,9 +16189,9 @@ fn static_other(o: &mut Out, s: &Static) {
             }
             o.w("to cast this spell");
         }
-        Static::SpendAsAnyColor(uses) => {
-            o.w("you may spend mana as though it were mana of any color");
-            spend_uses(o, uses);
+        Static::SpendAsAnyColor { mana, uses } => {
+            o.w("you may");
+            spend_as_any_color(o, *mana, uses);
         }
         Static::SpendAsAnyType(uses) => {
             let you_may = out(|o| {
