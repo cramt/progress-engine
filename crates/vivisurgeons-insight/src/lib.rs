@@ -3385,6 +3385,55 @@ mod round_nine_d {
         }
     }
 
+    /// [n-from-each]: what each player sacrifices or chooses in their own
+    /// action is one object per player, not one for them all.
+    #[test]
+    fn each_players_sacrifice_or_choice_binds_one_from_each() {
+        for (type_line, text) in [
+            (
+                "Sorcery",
+                "Each player sacrifices a nontoken creature of their choice. Roll a d20 and add the toughness of the creature you sacrificed this way.",
+            ),
+            (
+                "Sorcery",
+                "Each player chooses a creature or planeswalker they control, then sacrifices the rest.",
+            ),
+        ] {
+            let face = Face {
+                name: "Some Card",
+                type_line,
+                text,
+            };
+            let s = format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            );
+            assert!(s.contains("quant: NFromEach(N(1))"), "{s}");
+        }
+    }
+
+    /// The near miss: one player's sacrifice binds one creature.
+    #[test]
+    fn one_players_sacrifice_binds_one() {
+        let face = Face {
+            name: "Some Card",
+            type_line: "Instant",
+            text: "Target player sacrifices a creature of their choice. You gain life equal to that creature's toughness.",
+        };
+        let s = format!(
+            "{:?}",
+            read_face(&face, "Some Card")
+                .iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        );
+        assert!(s.contains("With { bind: [Objects { quant: One"), "{s}");
+        assert!(!s.contains("NFromEach"), "{s}");
+    }
+
     #[test]
     fn spend_only_mana_produced_by_creatures_to_cast_this_spell() {
         let s = format!(

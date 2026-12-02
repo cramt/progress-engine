@@ -144,8 +144,27 @@ impl Visitor for Find<'_> {
                     ps.len() > 1
                         && (ps.contains(&Pointer::ThisCard) || whats.iter().any(|w| *w != whats[0]))
                 }
+                // "the creature you sacrificed this way" after "Each player
+                // sacrifices a creature" (Danse Macabre): one object from
+                // each player, narrowed to one player's, is one object.
                 _ => match self.b.refs.get(&d).map(Vec::as_slice) {
-                    Some([Some(k)]) => set(self.b.binders.get(*k)),
+                    Some([Some(k)]) => {
+                        let one_players = o.filter.posts.iter().any(|p| {
+                            matches!(
+                                p,
+                                Post::MarkedBy {
+                                    by: Player::You | Player::That,
+                                    ..
+                                }
+                            )
+                        });
+                        let from_each = self
+                            .b
+                            .binders
+                            .get(*k)
+                            .is_some_and(|i| i.what.quant == Quant::NFromEach(Amount::N(1)));
+                        set(self.b.binders.get(*k)) && !(one_players && from_each)
+                    }
                     _ => false,
                 },
             };

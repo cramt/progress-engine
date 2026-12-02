@@ -814,7 +814,7 @@ face: Single Combat
 type: Sorcery
 cost: {3}{W}{W}
 > Each player chooses a creature or planeswalker they control, then sacrifices the rest. Players can't cast creature or planeswalker spells until the end of your next turn.
-= Spell([With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [Controller(That)], or: None } }], then: [Performed { by: Each, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, Sacrifice { who: Each, what: Objects { quant: Rest { of: 0 } /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, PlayerRestrict { who: Each, rule: CantCast(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: Some(Spell), posts: [], or: None } }), dur: UntilEndOfYourNextTurn }] }])
+= Spell([With { bind: [/* chosen */ Objects { quant: NFromEach(N(1)), filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [Controller(That)], or: None } }], then: [Performed { by: Each, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, Sacrifice { who: Each, what: Objects { quant: Rest { of: 0 } /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, PlayerRestrict { who: Each, rule: CantCast(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: Some(Spell), posts: [], or: None } }), dur: UntilEndOfYourNextTurn }] }])
 
 ## Skycoach Conductor // All Aboard
 face: Skycoach Conductor

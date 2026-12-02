@@ -278,7 +278,7 @@ type: Sorcery
 cost: {U}{R}
 > Each opponent chooses a creature they control. Tap and goad the chosen creatures. (Until your next turn, those creatures attack each combat if able and attack a player other than you if able.)
 > Splice onto instant or sorcery {2}{U}{R} (As you cast an instant or sorcery spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)
-= Spell([With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } }], then: [Performed { by: EachOpponent, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, Action { by: None, name: "tap", n: None }, ActionOn { who: You, name: "goad", what: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Chosen)], or: None } } }] }])
+= Spell([With { bind: [/* chosen */ Objects { quant: NFromEach(N(1)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } }], then: [Performed { by: EachOpponent, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, Action { by: None, name: "tap", n: None }, ActionOn { who: You, name: "goad", what: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Chosen)], or: None } } }] }])
 = Keywords([Keyword { name: "splice", param: Some(Splice { onto: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: None, posts: [], or: None }, cost: [Mana(Mana(["2", "U", "R"]))] }) }])
 
 ## Fire Whip

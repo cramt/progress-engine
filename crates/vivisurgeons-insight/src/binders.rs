@@ -525,15 +525,21 @@ fn performer(e: &Effect) -> Option<Player> {
 /// exile an instant or sorcery card" (Wand of Wonder): each player's own
 /// dig, so as many found cards as players ([n-from-each]). "Each opponent
 /// may search their library for a land card" (Tempt with Discovery) is
-/// each one's own search the same way.
+/// each one's own search the same way, and so is each player's sacrifice
+/// ("Each player sacrifices a nontoken creature of their choice", Danse
+/// Macabre) and each player's choice or counter under a `Performed`
+/// ("Each player chooses a creature … they control", Single Combat).
 fn digs_each(e: &Effect) -> bool {
     matches!(
         e,
         Effect::UntilFound {
-            who: Player::Each | Player::EachOpponent,
+            who: Player::Each | Player::EachOpponent | Player::EachOtherPlayer,
             ..
         } | Effect::Search {
-            who: Player::Each | Player::EachOpponent,
+            who: Player::Each | Player::EachOpponent | Player::EachOtherPlayer,
+            ..
+        } | Effect::Sacrifice {
+            who: Player::Each | Player::EachOpponent | Player::EachOtherPlayer,
             ..
         }
     )
@@ -615,7 +621,7 @@ impl Visitor for Lift<'_> {
         if let [.., Some(each), _] = &self.performers[..] {
             distribute(&mut lifted, each);
         }
-        if self.digs.last() == Some(&true) {
+        if self.digs.last() == Some(&true) || matches!(&self.performers[..], [.., Some(_), _]) {
             dig_each(&mut lifted);
         }
         mark(&mut lifted, id);
@@ -1923,7 +1929,7 @@ impl Visitor for Subst {
             if let [.., Some(each), _] = &self.performers[..] {
                 undistribute(&mut w, each);
             }
-            if self.digs.last() == Some(&true) {
+            if self.digs.last() == Some(&true) || matches!(&self.performers[..], [.., Some(_), _]) {
                 undig_each(&mut w);
             }
             *o = w;

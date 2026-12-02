@@ -212,7 +212,7 @@ type: Sorcery
 cost: {2}{W}{W}
 > Each player chooses a creature they control. Destroy the rest.
 > Flashback {5}{W}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
-= Spell([With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } }], then: [Performed { by: Each, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, Destroy { what: Objects { quant: Rest { of: 0 } /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, no_regen: false }] }])
+= Spell([With { bind: [/* chosen */ Objects { quant: NFromEach(N(1)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } }], then: [Performed { by: Each, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, Destroy { what: Objects { quant: Rest { of: 0 } /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, no_regen: false }] }])
 = Keywords([Keyword { name: "flashback", param: Some(Cost([Mana(Mana(["5", "W", "W"]))])) }])
 
 ## Domri Rade
