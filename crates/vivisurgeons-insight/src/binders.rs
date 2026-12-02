@@ -1282,6 +1282,82 @@ impl Visitor for IntoLoops {
             into_branch(list);
         }
     }
+    fn statik(&mut self, s: &mut Static) {
+        if let Static::Replacement { instead, .. } = s {
+            into_loops(instead, &mut self.fresh);
+            into_reflexive(instead);
+            into_branch(instead);
+        }
+    }
+}
+
+/// A static's lists of effects in walk order, each with whether it is a
+/// replacement's `instead`. The analysis numbers a static's effects across
+/// all of them, so they are all listed even where only one takes a `With`.
+fn static_lists<'a>(s: &'a mut Static, out: &mut Vec<(bool, &'a mut Vec<Effect>)>) {
+    match s {
+        Static::Replacement { instead, .. } => out.push((true, instead)),
+        Static::ExertAsAttacks { then, .. }
+        | Static::AsEnters { then, .. }
+        | Static::While { then, .. }
+        | Static::AsTransforms { then, .. }
+        | Static::OptionalAdditionalCostWhenPaid { then, .. } => out.push((false, then)),
+        Static::Reflexive { inner, then } => {
+            static_lists(inner, out);
+            out.push((false, then));
+        }
+        Static::AsLongAs { then, .. } | Static::If { then, .. } | Static::Once { then, .. } => {
+            for s in then {
+                static_lists(s, out);
+            }
+        }
+        Static::PermissionRules {
+            permissions, rules, ..
+        } => {
+            for s in permissions.iter_mut().chain(rules.iter_mut()) {
+                static_lists(s, out);
+            }
+        }
+        Static::Where { inner, .. } => static_lists(inner, out),
+        _ => {}
+    }
+}
+
+/// "If you would draw a card, you may instead choose land or nonland and
+/// reveal cards … until you reveal a card of the chosen kind" (Abundance):
+/// a static replacement's `instead` happens each time the event would, so
+/// what it finds is a new object each time, bound by a `With` in that list
+/// ([binders], [replacement-instead-binds]). `withs` are by the effect's
+/// number across the static's lists; what lands in no `instead` is
+/// returned, for the `Let`.
+fn into_static_lists(
+    mut lists: Vec<(bool, &mut Vec<Effect>)>,
+    withs: Vec<(usize, Vec<Objects>)>,
+) -> Vec<Objects> {
+    let mut lets = Vec::new();
+    let mut placed: Vec<Vec<(usize, Vec<Objects>)>> = vec![Vec::new(); lists.len()];
+    'with: for (top, bind) in withs {
+        let mut start = 0;
+        for (i, (instead, es)) in lists.iter().enumerate() {
+            if top < start + es.len() {
+                if *instead {
+                    placed[i].push((top - start, bind));
+                } else {
+                    lets.extend(bind);
+                }
+                continue 'with;
+            }
+            start += es.len();
+        }
+        lets.extend(bind);
+    }
+    for ((_, es), ws) in lists.iter_mut().zip(placed) {
+        for (top, bind) in ws.into_iter().rev() {
+            let then = es.split_off(top);
+            es.push(Effect::With { bind, then });
+        }
+    }
+    lets
 }
 
 /// Puts each scope's `With`s and `Let`.
@@ -1312,18 +1388,28 @@ impl Visitor for Build<'_> {
             .collect();
         let mut lets = self.sites.remove(&(root, None)).unwrap_or_default();
         if !withs.is_empty() {
-            match a.effects_mut() {
-                Some(es) => {
-                    for (top, bind) in withs.into_iter().rev() {
-                        let top = top.min(es.len());
-                        let then = es.split_off(top);
-                        es.push(Effect::With { bind, then });
-                    }
+            if let Ability::Static(ss) = a {
+                // A static's effects stand in its own lists; what a
+                // replacement's `instead` finds goes there.
+                let mut lists = Vec::new();
+                for s in ss.iter_mut() {
+                    static_lists(s, &mut lists);
                 }
-                // No list of effects to scope it in: the whole ability.
-                None => {
-                    for (_, bind) in withs {
-                        lets.extend(bind);
+                lets.extend(into_static_lists(lists, withs));
+            } else {
+                match a.effects_mut() {
+                    Some(es) => {
+                        for (top, bind) in withs.into_iter().rev() {
+                            let top = top.min(es.len());
+                            let then = es.split_off(top);
+                            es.push(Effect::With { bind, then });
+                        }
+                    }
+                    // No list of effects to scope it in: the whole ability.
+                    None => {
+                        for (_, bind) in withs {
+                            lets.extend(bind);
+                        }
                     }
                 }
             }
@@ -1903,6 +1989,11 @@ impl Visitor for Unwrap {
             splice(es);
         }
         true
+    }
+    fn statik(&mut self, s: &mut Static) {
+        if let Static::Replacement { instead, .. } = s {
+            splice(instead);
+        }
     }
 }
 

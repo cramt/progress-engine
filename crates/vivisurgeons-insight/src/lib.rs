@@ -4032,6 +4032,42 @@ mod round_nine_d {
     }
 
     #[test]
+    fn what_a_static_replacement_finds_is_bound_inside_its_instead() {
+        // Abundance: each replaced draw finds its own card, after its own
+        // land/nonland choice ([replacement-instead-binds]).
+        let a = read_bound(
+            "Enchantment",
+            "If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind. Put that card into your hand and put all other cards revealed this way on the bottom of your library in any order.",
+        );
+        assert!(
+            a.starts_with("Static([Replacement")
+                && a.contains("then: [Choose(LandOrNonland), With { bind: [/* revealed */ Objects { quant: One")
+                && !a.contains("Let {"),
+            "{a}"
+        );
+        // Unpredictable Cyclone: "the cycled card" is the event's card, which
+        // the static fixes, not the card the replacement finds.
+        let c = read_bound(
+            "Enchantment",
+            "If a cycling ability of another nonland card would cause you to draw a card, instead exile cards from the top of your library until you exile a card that shares a card type with the cycled card. You may cast that card without paying its mana cost. Then put the exiled cards that weren't cast this way on the bottom of your library in a random order.",
+        );
+        assert!(
+            c.starts_with("Let {")
+                && c.contains("instead: [With {")
+                && c.contains("with: Some(Objects { quant: Bound(0) /* ")
+                && !c.contains("Itself"),
+            "{c}"
+        );
+        // Near miss: what "as this enters" exiles is no replacement's
+        // `instead`, and stays the static's.
+        let d = read_bound(
+            "Creature — Human",
+            "As this creature enters, exile up to two creature cards from your graveyard. It enters with three +1/+1 counters on it for each creature card exiled this way.",
+        );
+        assert!(d.starts_with("Let {") && !d.contains("With {"), "{d}");
+    }
+
+    #[test]
     fn a_target_inside_what_an_effect_binds_is_still_the_abilitys() {
         // Detention Sphere: the target is fixed as the trigger goes on the
         // stack, inside the exiled set the leave trigger returns.

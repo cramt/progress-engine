@@ -957,7 +957,10 @@ fn verb_matches(how: Marked, verb: &str) -> bool {
         Marked::Manifested => has("manifest") || has("cloak"),
         // A land is played through the same `Cast { verb: Play }`.
         Marked::Cast | Marked::Played => has("Cast"),
-        Marked::Cycled => has("@trigger"),
+        // The card a trigger's or a static replacement's event cycled
+        // ("a cycling ability of another nonland card would cause you to
+        // draw", Unpredictable Cyclone).
+        Marked::Cycled => has("@trigger") || verb == "@Static",
     }
 }
 

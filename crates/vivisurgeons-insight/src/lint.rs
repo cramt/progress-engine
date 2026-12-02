@@ -1230,12 +1230,13 @@ mod tests {
 
     #[test]
     fn a_filter_relating_an_object_to_itself_is_flagged() {
-        // "a card that shares a card type with the cycled card", read as the
-        // card exiled: every card shares a type with itself.
+        // "a card that shares a card type with the cycled card" read as the
+        // card exiled, which every card passed, until b63 bound the cycled
+        // card to the replacement's event ([replacement-instead-binds]).
         let cyclone = "If a cycling ability of another nonland card would cause you to draw a card, instead exile cards from the top of your library until you exile a card that shares a card type with the cycled card. You may cast that card without paying its mana cost. Then put the exiled cards that weren't cast this way on the bottom of your library in a random order.\nCycling {2} ({2}, Discard this card: Draw a card.)";
         assert_eq!(
             itself("Unpredictable Cyclone", "Enchantment", cyclone, 0),
-            1
+            0
         );
         // "the same name as the exiled card" is the card the first paragraph
         // chose and exiled, not the card searched for.

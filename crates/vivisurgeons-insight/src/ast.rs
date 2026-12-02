@@ -3857,7 +3857,7 @@ pub enum Event {
     DrawsOneOrMore(Player),
     /// "If a cycling ability of another nonland card would cause you to draw
     /// a card" (Unpredictable Cyclone): a draw a cycling ability of `of`
-    /// makes `who` take (CR 702.29a), which `Antecedent` + `Marked(Cycled)`
+    /// makes `who` take (CR 702.29a), which a `Bound` to `of` + `Marked(Cycled)`
     /// ("the cycled card") names in what replaces it.
     DrawsByCycling {
         who: Player,
