@@ -7752,6 +7752,31 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                 continue;
             }
         }
+        // "Tap and goad the chosen creatures": two verbs, one object, said
+        // once ([tap-and-act]).
+        if let (
+            Effect::Tap(x) | Effect::Untap(x),
+            Some(Effect::ActionOn {
+                who: Player::You,
+                name,
+                what,
+            }),
+        ) = (e, es.get(i + 1))
+        {
+            if x == what {
+                o.w(if matches!(e, Effect::Tap(_)) {
+                    "tap"
+                } else {
+                    "untap"
+                });
+                o.w("and");
+                o.w(name);
+                objects(o, x);
+                last = Out(o.0[start..].to_vec());
+                i += 2;
+                continue;
+            }
+        }
         match (prev, e) {
             // "~ deals 1 damage to target player and 1 damage to target
             // creature": one source, its verb said once.

@@ -4636,4 +4636,29 @@ mod round_b61 {
         );
         assert!(end[0].parsed.is_err());
     }
+
+    #[test]
+    fn tap_and_goad_taps_the_goaded() {
+        let face = Face {
+            name: "Some Card",
+            type_line: "Sorcery",
+            text:
+                "Each opponent chooses a creature they control. Tap and goad the chosen creatures.",
+        };
+        let shriek: Vec<Ability> = read_face(&face, "Some Card")
+            .into_iter()
+            .filter_map(|l| l.parsed.ok())
+            .collect();
+        let s = format!("{:?}", shriek[0]);
+        assert!(s.contains("Tap(Objects { quant: Bound(0)"), "{s}");
+        assert!(
+            s.contains("ActionOn { who: You, name: \"goad\", what: Objects { quant: Bound(0)"),
+            "{s}"
+        );
+        assert!(!s.contains("name: \"tap\""), "{s}");
+        // Near miss: "exile" has a rule of its own, so the pair is not a
+        // keyword action's, and a bare "Tap" taps nothing.
+        let exile = lines("Sorcery", "Tap and exile target creature.");
+        assert!(exile[0].parsed.is_err());
+    }
 }

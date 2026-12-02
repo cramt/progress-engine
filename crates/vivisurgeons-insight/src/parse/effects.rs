@@ -2211,6 +2211,9 @@ fn effect_main(p: &mut P) -> Option<Effect> {
                 .or_else(|| w.strip_suffix('s').filter(|b| vocab().keyword_actions.contains(*b)))
                 .unwrap_or(w);
             if !vocab().keyword_actions.contains(base) { return None; }
+            // Tapping and untapping always act on something: a bare "Tap"
+            // tapped nothing ([tap-and-act]).
+            if matches!(base, "tap" | "untap") { return None; }
             let base = base.to_string();
             p.bump();
             if let Some(n) = p.attempt(amount) {
@@ -2622,7 +2625,7 @@ const ACTIONS_ON_OBJECTS: &[&str] = &[
 ];
 
 /// One of those in either number: "manifest", "manifests".
-fn keyword_action_verb(p: &mut P) -> Option<String> {
+pub(super) fn keyword_action_verb(p: &mut P) -> Option<String> {
     let w = p.peek_word()?;
     let base = [w.strip_suffix("es"), w.strip_suffix('s'), Some(w)]
         .into_iter()

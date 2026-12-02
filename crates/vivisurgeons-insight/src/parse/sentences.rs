@@ -291,6 +291,17 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
                 Effect::Create { who, n: n2, token: t2 },
             ])
         },
+        // "Tap and goad the chosen creatures" (Fell Beast's Shriek), "Untap
+        // and goad that creature" (Besmirch): both verbs act on the object
+        // ([tap-and-act]).
+        |p| {
+            let tap = p.one_of(&["tap", "untap"])? == "tap";
+            p.word("and")?;
+            let name = effects::keyword_action_verb(p)?;
+            let what = objects(p)?;
+            let first = if tap { Effect::Tap(what.clone()) } else { Effect::Untap(what.clone()) };
+            Some(vec![first, Effect::ActionOn { who: Player::You, name, what }])
+        },
         |p| { p.word("tap")?; object_list(p).map(|v| v.into_iter().map(Effect::Tap).collect()) },
         |p| { p.word("untap")?; object_list(p).map(|v| v.into_iter().map(Effect::Untap).collect()) },
         // "Whenever you attack this turn, …": a delayed trigger for the turn.
