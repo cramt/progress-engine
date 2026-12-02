@@ -3415,6 +3415,37 @@ mod round_nine_d {
         }
     }
 
+    /// [different-values-among]
+    #[test]
+    fn the_number_of_different_mana_values_among() {
+        let s = format!(
+            "{:?}",
+            read(
+                "Creature — Elemental",
+                "Whenever you discard a card, target creature an opponent controls gets -X/-0 until your next turn, where X is the number of different mana values among cards in your graveyard."
+            )
+        );
+        assert!(s.contains("DifferentValuesAmong { stat: ManaValue"), "{s}");
+    }
+
+    /// The near miss: "different mana values of" is no count among them.
+    #[test]
+    fn the_number_of_different_mana_values_of_is_not_read() {
+        let face = Face {
+            name: "Some Card",
+            type_line: "Creature — Elemental",
+            text: "Whenever you discard a card, target creature an opponent controls gets -X/-0 until your next turn, where X is the number of different mana values of cards in your graveyard.",
+        };
+        let s = format!(
+            "{:?}",
+            read_face(&face, "Some Card")
+                .iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        );
+        assert!(!s.contains("DifferentValuesAmong"), "{s}");
+    }
+
     /// The near miss: one player's sacrifice binds one creature.
     #[test]
     fn one_players_sacrifice_binds_one() {

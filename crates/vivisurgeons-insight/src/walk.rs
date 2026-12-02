@@ -304,6 +304,9 @@ impl Walk for Amount {
             Amount::NumberOfCardTypes(f0) => {
                 Walk::walk(&mut **f0, v);
             }
+            Amount::DifferentValuesAmong { among, .. } => {
+                Walk::walk(&mut **among, v);
+            }
             Amount::LifeTotal(f0) => {
                 Walk::walk(f0, v);
             }

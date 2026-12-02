@@ -616,6 +616,13 @@ pub enum Amount {
     BasePowerOf(Box<Objects>),
     /// "four or more card types among cards in your graveyard".
     NumberOfCardTypes(Box<Objects>),
+    /// "the number of different mana values among cards in your graveyard"
+    /// (All-Seeing Arbiter): how many distinct values of the stat the
+    /// objects have between them ([different-values-among]).
+    DifferentValuesAmong {
+        stat: Stat,
+        among: Box<Objects>,
+    },
     /// "the result" of a die rolled before.
     DieResult,
     /// "that damage": the damage an event the trigger or replacement names

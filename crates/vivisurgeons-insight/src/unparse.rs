@@ -4142,6 +4142,16 @@ fn measure_said(o: &mut Out, a: &Amount) {
             o.w("the number of card types among");
             objects(o, x);
         }
+        Amount::DifferentValuesAmong { stat, among } => {
+            o.w("the number of different");
+            o.w(match stat {
+                Stat::ManaValue => "mana values",
+                Stat::Power => "powers",
+                Stat::Toughness => "toughnesses",
+            });
+            o.w("among");
+            objects(o, among);
+        }
         Amount::DieResult => o.w("the result"),
         Amount::ThatDamage => syn::that_damage(o),
         Amount::Half { of, round_up } => {

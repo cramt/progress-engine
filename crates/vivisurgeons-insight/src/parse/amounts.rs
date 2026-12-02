@@ -236,6 +236,16 @@ fn measure_bare(p: &mut P) -> Option<Amount> {
         },
         |p| { p.words("the number of basic land types among")?; objects(p).map(|o| Amount::NumberOfBasicLandTypes(Box::new(o))) },
         |p| { p.words("the number of card types among")?; objects(p).map(|o| Amount::NumberOfCardTypes(Box::new(o))) },
+        // [different-values-among]
+        |p| {
+            p.words("the number of different")?;
+            let stat = alt!(p;
+                |p| p.words("mana values").map(|_| Stat::ManaValue),
+                |p| p.word("powers").map(|_| Stat::Power),
+            )?;
+            p.word("among")?;
+            objects(p).map(|o| Amount::DifferentValuesAmong { stat, among: Box::new(o) })
+        },
         |p| { p.words("the number of colors of mana spent to cast")?; objects(p).map(|o| Amount::ColorsOfManaSpentToCast(Box::new(o))) },
         // "the number of players in the game": every player.
         |p| {
