@@ -28,7 +28,7 @@ cost: {4}{R}{R}
 > Flying
 > Whenever this creature deals combat damage to a player, roll a d20. You create a number of Treasure tokens equal to the result.
 = Keywords([Keyword { name: "flying", param: None }])
-= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [RollDie(20), Create { who: You, n: DieResult, token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }], limits: [] }
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [RollDie { sides: 20, add: None }, Create { who: You, n: DieResult, token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }], limits: [] }
 
 ## Andúril, Narsil Reforged
 face: Andúril, Narsil Reforged

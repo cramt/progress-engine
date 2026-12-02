@@ -4032,6 +4032,31 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_die_rolls_modifier_is_part_of_the_roll() {
+        // Gale's Redirection: the rows read the roll plus the exiled spell's
+        // mana value (CR 706.2), and the rows' "the exiled card" is that
+        // spell ([die-roll-add]).
+        let a = read_bound(
+            "Instant",
+            "Exile target spell, then roll a d20 and add that spell's mana value.\n1—14 | You may cast the exiled card for as long as it remains exiled.\n15+ | You may cast the exiled card without paying its mana cost for as long as it remains exiled.",
+        );
+        assert!(
+            a.contains(
+                "RollDie { sides: 20, add: Some(ManaValueOf(Objects { quant: Bound(0) /* target */"
+            ) && a.contains("LinkedBound { line: 0, binder: 0 }")
+                && !a.contains("Unresolved"),
+            "{a}"
+        );
+        // Near miss: "and add" mana after a roll is another effect, not a
+        // modifier.
+        let m = read_bound("Artifact", "{T}: Roll a d20 and add {G}.");
+        assert!(
+            m.contains("RollDie { sides: 20, add: None }, AddMana("),
+            "{m}"
+        );
+    }
+
+    #[test]
     fn what_a_static_replacement_finds_is_bound_inside_its_instead() {
         // Abundance: each replaced draw finds its own card, after its own
         // land/nonland choice ([replacement-instead-binds]).

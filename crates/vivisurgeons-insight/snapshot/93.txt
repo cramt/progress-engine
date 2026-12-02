@@ -256,7 +256,7 @@ cost: {3}{U}
 > 1—9 | Draw two cards.
 > 10—19 | Scry 2, then draw two cards.
 > 20 | Scry 3, then draw three cards.
-= Spell([RollDie(20)])
+= Spell([RollDie { sides: 20, add: None }])
 = DieRow { from: 1, to: Some(9), effect: [Draw { who: You, n: N(2) }] }
 = DieRow { from: 10, to: Some(19), effect: [Scry(N(2)), Draw { who: You, n: N(2) }] }
 = DieRow { from: 20, to: Some(20), effect: [Scry(N(3)), Draw { who: You, n: N(3) }] }

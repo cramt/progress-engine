@@ -542,7 +542,7 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::PutThoseCounters { .. }
         | Effect::Double { .. }
         | Effect::WinGame(_)
-        | Effect::RollDie(_)
+        | Effect::RollDie { .. }
         | Effect::RollDice { .. }
         | Effect::KeepsMana { .. }
         | Effect::Repeat { .. }

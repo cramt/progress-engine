@@ -82,7 +82,7 @@ cost: {3}
 > 1—9 | Put a component counter on this artifact.
 > 10—20 | Put two component counters on this artifact.
 = BROKE at "different" after: {T} , remove a component counter from this artifact : add two mana of
-= Activated { cost: [Tap], effect: [RollDie(20)], limits: [] }
+= Activated { cost: [Tap], effect: [RollDie { sides: 20, add: None }], limits: [] }
 = DieRow { from: 1, to: Some(9), effect: [PutCounters { n: N(1), kind: "component", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }
 = DieRow { from: 10, to: Some(20), effect: [PutCounters { n: N(2), kind: "component", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }
 

@@ -89,12 +89,12 @@ reports every one. The lists in `milestones/` say where they came from, and
 |---|---|---|---|
 | EDHREC top 1000 | 990/991 (99.9%) | 1800/1801 (99.9%) | pinned; Saw in Half was outside the old corpus |
 | My decks: every card in the 20 decks of cramt/mtg | 1199/1207 (99.3%) | 2496/2504 (99.7%) | reopened by 3 new decks; 1023 cards pinned |
-| Standard after the early-2027 rotation | 3124/3517 (88.8%) | 6641/7055 (94.1%) | |
+| Standard after the early-2027 rotation | 3125/3517 (88.9%) | 6642/7055 (94.1%) | |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
-| All of Standard | 4420/5157 (85.7%) | 9637/10421 (92.5%) | |
-| EDHREC top 2000 | 1847/1987 (93.0%) | 3684/3848 (95.7%) | |
-| EDHREC top 5000 | 4272/4977 (85.8%) | 9312/10105 (92.2%) | |
-| Commander precons | 4915/6151 (79.9%) | 10876/12228 (88.9%) | |
+| All of Standard | 4421/5157 (85.7%) | 9638/10421 (92.5%) | |
+| EDHREC top 2000 | 1850/1987 (93.1%) | 3687/3848 (95.8%) | |
+| EDHREC top 5000 | 4277/4977 (85.9%) | 9317/10105 (92.2%) | |
+| Commander precons | 4921/6151 (80.0%) | 10883/12228 (89.0%) | |
 
 Cards tagged `unique-cr-reference` are left out of the lists too, so Karn
 Liberated and Trinisphere show up as not matched.
@@ -160,8 +160,8 @@ or all, may or must) is a node; a difference only in wording is a synonym.
 | EDHREC top 1000 (pinned) | 1800/1800 (100%) |
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
-| EDHREC top 2000 | 3683/3684 (99.97%) |
-| All parsed abilities | 52808/52833 (99.95%) |
+| EDHREC top 2000 | 3686/3687 (99.97%) |
+| All parsed abilities | 52813/52838 (99.95%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading
@@ -240,7 +240,7 @@ each in text order (`src/walk.rs`):
 
 | Kind | What it finds | Corpus |
 |---|---|---|
-| unresolved-reference | "it", "that creature" that no object said before it fits, so the tree points it at nothing (`Quant::Unresolved`). Every other reference names the binder of the object it means ([binders]): a target, a card drawn, milled or looked at, an earlier paragraph's object (CR 608.2c), a linked ability's (CR 607.2a). "Those players" and "those counters" are no objects and are not counted | 40 |
+| unresolved-reference | "it", "that creature" that no object said before it fits, so the tree points it at nothing (`Quant::Unresolved`). Every other reference names the binder of the object it means ([binders]): a target, a card drawn, milled or looked at, an earlier paragraph's object (CR 608.2c), a linked ability's (CR 607.2a). "Those players" and "those counters" are no objects and are not counted | 33 |
 | dangling-that-player | "that player" with no player before it. A player named by the trigger ("deals combat damage to a player", "each player's upkeep") or by an owner's zone counts, and the player of the same effect does ([that-player-in-effect]) | 2 |
 | self-comparison | both sides of a comparison the same expression, or a filter that relates the object it tests to itself, which every object passes: "cards with the same name as the exiled card" read `SameNameAs(Itself)` (Pick the Brain, until b45 let a later paragraph see what the earlier one exiled), "a card that shares a card type with the cycled card" read `SharesType { with: Itself }` (Unpredictable Cyclone, until b63 bound the cycled card to its event). Inside an amount `Itself` is the object the amount is worked out for, so "for each other creature with the same name as that creature" is not one | 0 |
 | spell-in-zone | a spell in a zone other than the stack (CR 112.1) | 0 |

@@ -646,8 +646,8 @@ cost: {3}{G}{G}
 > Choose up to two target permanent cards in your graveyard. Roll a d20 and add the total mana value of those cards.
 > 1—14 | Return those cards to your hand.
 > 15+ | Return those cards to your hand. You gain life equal to their total mana value.
-= BROKE at "the" after: choose up to two target permanent cards in your graveyard . roll a d20 and add
-= DieRow { from: 1, to: Some(14), effect: [Move { what: Objects { quant: Unresolved(Antecedent), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }
+= Let { bind: [/* target */ Objects { quant: Target { n: N(2), up_to: true }, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [In(Graveyard(You))], or: None } }], ability: Spell([Choose(Objects(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), RollDie { sides: 20, add: Some(Total { stat: ManaValue, of: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }) }]) }
+= DieRow { from: 1, to: Some(14), effect: [Move { what: Objects { quant: LinkedBound { line: 0, binder: 0 }, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }
 = BROKE at "mana" after: 15 + | return those cards to your hand . you gain life equal to their total
 
 ## Soul Immolation

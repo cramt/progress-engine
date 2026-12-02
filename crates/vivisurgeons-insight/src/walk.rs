@@ -1363,6 +1363,11 @@ impl Walk for Effect {
             Effect::WinGame(f0) => {
                 Walk::walk(f0, v);
             }
+            Effect::RollDie { add, .. } => {
+                if let Some(x0) = (add).as_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
             Effect::RollDice { n, .. } => {
                 Walk::walk(n, v);
             }

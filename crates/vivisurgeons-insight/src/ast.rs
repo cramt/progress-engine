@@ -2225,8 +2225,13 @@ pub enum Effect {
         dur: Duration,
     },
     WinGame(Player),
-    /// "roll a d20".
-    RollDie(u32),
+    /// "roll a d20", "roll a d20 and add the number of cards in your hand":
+    /// one die of `sides` sides, and the modifier its own instruction adds
+    /// to the natural result (CR 706.2), so the results table reads the sum.
+    RollDie {
+        sides: u32,
+        add: Option<Amount>,
+    },
     /// "roll X six-sided dice", "roll two six-sided dice": `n` dice of
     /// `sides` sides, rolled together (CR 706.1).
     RollDice {

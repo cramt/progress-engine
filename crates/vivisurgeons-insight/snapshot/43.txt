@@ -899,7 +899,7 @@ cost: {2}{G}
 > 10—19 | You gain 2 life.
 > 20 | You gain 5 life.
 = Keywords([Keyword { name: "vigilance", param: None }])
-= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [RollDie(20)], limits: [] }
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [RollDie { sides: 20, add: None }], limits: [] }
 = DieRow { from: 1, to: Some(9), effect: [GainLife { who: You, n: N(1) }] }
 = DieRow { from: 10, to: Some(19), effect: [GainLife { who: You, n: N(2) }] }
 = DieRow { from: 20, to: Some(20), effect: [GainLife { who: You, n: N(5) }] }

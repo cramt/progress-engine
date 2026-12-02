@@ -10434,7 +10434,13 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             syn::have_become(o, form(false), form(true));
             dur(o, d);
         }
-        Effect::RollDie(n) => o.w(&format!("roll a d{n}")),
+        Effect::RollDie { sides, add } => {
+            o.w(&format!("roll a d{sides}"));
+            if let Some(a) = add {
+                o.w("and add");
+                measure(o, a);
+            }
+        }
         Effect::RollDice { n, sides } => {
             o.w("roll");
             amount(o, n);

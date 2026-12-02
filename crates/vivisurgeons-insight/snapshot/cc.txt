@@ -550,7 +550,7 @@ cost: {2}{U}
 > 1-9 | Each player draws a card.
 > 10-19 | You draw a card.
 > 20 | Copy that spell. You may choose new targets for the copy.
-= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [With(Compare { stat: ManaValue, op: Ge, value: N(3) })], or: None } } }), effect: [RollDie(20)], limits: [] }
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [With(Compare { stat: ManaValue, op: Ge, value: N(3) })], or: None } } }), effect: [RollDie { sides: 20, add: None }], limits: [] }
 = BROKE at "N(-9)" after: 1
 = BROKE at "N(-19)" after: 10
 = DieRow { from: 20, to: Some(20), effect: [Copy { what: Objects { quant: Unresolved(Antecedent), filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, may_choose_new_targets: true }] }

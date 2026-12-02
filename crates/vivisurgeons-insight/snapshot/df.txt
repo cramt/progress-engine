@@ -5,7 +5,7 @@ cost: {4}{U}
 > Psionic Spells — When this creature enters, choose target instant or sorcery card in your graveyard, then roll a d20.
 > 1—9 | You may put that card on top of your library.
 > 10—20 | Return that card to your hand.
-= Labelled { label: "psionic spells", ability: Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Choose(Objects(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), RollDie(20)], limits: [] } } }
+= Labelled { label: "psionic spells", ability: Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Choose(Objects(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), RollDie { sides: 20, add: None }], limits: [] } } }
 = DieRow { from: 1, to: Some(9), effect: [May { who: You, then: [Move { what: Objects { quant: LinkedBound { line: 0, binder: 0 }, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: None, to: TopOfLibrary(You), tapped: false, transformed: false, under: None, order: None }] }] }
 = DieRow { from: 10, to: Some(20), effect: [Move { what: Objects { quant: LinkedBound { line: 0, binder: 0 }, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }
 
@@ -642,7 +642,7 @@ type: Enchantment
 cost: {3}{U}
 > Focus Beam — At the beginning of your upkeep, roll a d4. Scry X, where X is the result.
 > Perfect Illumination — Whenever you roll a die's highest natural result, draw a card.
-= Labelled { label: "focus beam", ability: Triggered { trigger: At(Upkeep(Yours)), effect: [RollDie(4), Where { then: [Scry(X)], x: DieResult }], limits: [] } }
+= Labelled { label: "focus beam", ability: Triggered { trigger: At(Upkeep(Yours)), effect: [RollDie { sides: 4, add: None }, Where { then: [Scry(X)], x: DieResult }], limits: [] } }
 = BROKE at "result" after: perfect illumination — whenever you roll a die 's highest natural
 
 ## Nimbus Swimmer

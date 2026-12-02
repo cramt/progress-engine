@@ -326,7 +326,7 @@ cost: {4}{R}{R}
 > 1—9 | Each player sacrifices a permanent of their choice.
 > 10—19 | Each opponent sacrifices a permanent of their choice.
 > 20 | Each opponent sacrifices two permanents of their choice.
-= Labelled { label: "siege monster", ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [RollDie(20)], limits: [] } }
+= Labelled { label: "siege monster", ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [RollDie { sides: 20, add: None }], limits: [] } }
 = DieRow { from: 1, to: Some(9), effect: [Sacrifice { who: Each, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [ChosenBy(That)], or: None } } }] }
 = DieRow { from: 10, to: Some(19), effect: [Sacrifice { who: EachOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [ChosenBy(That)], or: None } } }] }
 = DieRow { from: 20, to: Some(20), effect: [Sacrifice { who: EachOpponent, what: Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Permanent), posts: [ChosenBy(That)], or: None } } }] }

@@ -475,7 +475,7 @@ cost: {4}{B}
 > 1—9 | Each opponent loses 2 life.
 > 10—19 | Each opponent loses 2 life and you gain 2 life.
 > 20 | Each opponent loses 2 life and you gain 2 life. Create two Treasure tokens. (They're artifacts with "{T}, Sacrifice this token: Add one mana of any color.")
-= Labelled { label: "circle of death", ability: Activated { cost: [Mana(Mana(["5", "B"]))], effect: [RollDie(20)], limits: [] } }
+= Labelled { label: "circle of death", ability: Activated { cost: [Mana(Mana(["5", "B"]))], effect: [RollDie { sides: 20, add: None }], limits: [] } }
 = DieRow { from: 1, to: Some(9), effect: [LoseLife { who: EachOpponent, n: N(2) }] }
 = DieRow { from: 10, to: Some(19), effect: [LoseLife { who: EachOpponent, n: N(2) }, GainLife { who: You, n: N(2) }] }
 = DieRow { from: 20, to: Some(20), effect: [LoseLife { who: EachOpponent, n: N(2) }, GainLife { who: You, n: N(2) }, Create { who: You, n: N(2), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }] }

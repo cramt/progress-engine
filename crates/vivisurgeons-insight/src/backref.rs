@@ -3009,7 +3009,11 @@ impl Analysis {
 /// describes, by kind and type alone.
 pub fn fits(r: &Objects, b: &Objects) -> bool {
     let mut r = r.clone();
-    r.filter.posts.retain(|p| !matches!(p, Post::Marked(_)));
+    // What was done to it, and by whom ("the creature you sacrificed this
+    // way", Danse Macabre), is the verb's, which this check has none of.
+    r.filter
+        .posts
+        .retain(|p| !matches!(p, Post::Marked(_) | Post::MarkedBy { .. }));
     let e = Ev {
         decl: None,
         role: Role::Intro,

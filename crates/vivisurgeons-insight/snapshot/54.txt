@@ -557,7 +557,7 @@ cost: {1}{B}
 > 1—9 | Choose an opponent. That player sacrifices a creature of their choice.
 > 10—19 | Each opponent sacrifices a creature of their choice.
 > 20 | Each opponent sacrifices a creature with the greatest power among creatures that player controls.
-= Spell([RollDie(20)])
+= Spell([RollDie { sides: 20, add: None }])
 = DieRow { from: 1, to: Some(9), effect: [Choose(Opponent), Sacrifice { who: That, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }] }
 = DieRow { from: 10, to: Some(19), effect: [Sacrifice { who: EachOpponent, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }] }
 = DieRow { from: 20, to: Some(20), effect: [Sacrifice { who: EachOpponent, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [GreatestAmong { stat: Power, among: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } } }], or: None } } }] }

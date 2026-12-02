@@ -569,7 +569,7 @@ cost: {3}{G}{G}
 > 1—9 | Put this card on top of your library.
 > 10—19 | Return this card to your hand.
 > 20 | Return this card to the battlefield tapped.
-= Activated { cost: [Mana(Mana(["3", "G"]))], effect: [RollDie(20)], limits: [OnlyIf(In { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Graveyard(You) })] }
+= Activated { cost: [Mana(Mana(["3", "G"]))], effect: [RollDie { sides: 20, add: None }], limits: [OnlyIf(In { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Graveyard(You) })] }
 = DieRow { from: 1, to: Some(9), effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: TopOfLibrary(You), tapped: false, transformed: false, under: None, order: None }] }
 = DieRow { from: 10, to: Some(19), effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }
 = DieRow { from: 20, to: Some(20), effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }] }

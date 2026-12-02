@@ -258,7 +258,7 @@ cost: {3}{U}
 > 10—19 | Scry 2.
 > 20 | Scry 3.
 = Keywords([Keyword { name: "flying", param: None }])
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [RollDie(20)], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [RollDie { sides: 20, add: None }], limits: [] }
 = DieRow { from: 1, to: Some(9), effect: [Scry(N(1))] }
 = DieRow { from: 10, to: Some(19), effect: [Scry(N(2))] }
 = DieRow { from: 20, to: Some(20), effect: [Scry(N(3))] }
