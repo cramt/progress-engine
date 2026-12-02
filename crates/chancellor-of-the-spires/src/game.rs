@@ -458,6 +458,9 @@ struct Runnable {
     /// "You may play an additional land on each of your turns" (CR
     /// 305.2a), by index: how many more.
     extra_lands: BTreeMap<u16, u32>,
+    /// "Once during each of your turns, you may cast a permanent spell …
+    /// from your graveyard" (CR 601.3), by index.
+    graveyard_casts: BTreeMap<u16, lower::GraveyardCasts>,
     /// The abilities it carries that nothing offers to activate yet.
     dormant: Vec<String>,
 }
@@ -696,6 +699,10 @@ pub struct Player {
     /// Declared they keep, so takes no more mulligans (CR 103.5).
     kept: bool,
     left: bool,
+    /// Their companion while it is still outside the game: put into their
+    /// hand, it is no longer one, and the special action is taken once a
+    /// game (CR 116.2g, 702.139c).
+    companion: Option<CardId>,
 }
 
 impl Player {
@@ -707,6 +714,11 @@ impl Player {
     }
     pub fn hand(&self) -> &Vector<CardId> {
         &self.hand
+    }
+    /// Their companion, outside the game until they put it into their
+    /// hand (CR 702.139a).
+    pub fn companion(&self) -> Option<CardId> {
+        self.companion
     }
     pub fn graveyard(&self) -> &Vector<CardId> {
         &self.graveyard
@@ -1033,6 +1045,9 @@ enum Paying {
     /// Plot's cost, exiling the card as a plotted card, a special action
     /// (CR 702.170a–b, 116.2k).
     Plot,
+    /// {3}, putting the companion from outside the game into its owner's
+    /// hand, a special action (CR 116.2g).
+    Companion,
 }
 
 /// What happened that a triggered ability may be waiting for (CR 603.2).
@@ -2038,6 +2053,14 @@ pub enum Action {
     /// its owner's main phase with the stack empty on a later turn than
     /// it became plotted (CR 702.170d).
     CastPlotted(CardId),
+    /// Pay {3} and put their companion from outside the game into their
+    /// hand, a special action in their main phase with the stack empty,
+    /// once a game (CR 116.2g, 702.139a).
+    Companion(CardId),
+    /// Cast a card from its owner's graveyard by a permanent's permission,
+    /// the permanent and the permission's index among its abilities, used
+    /// once a turn (CR 601.3: Lurrus of the Dream-Den).
+    CastPermitted(CardId, ObjectId, u16),
 }
 
 /// What a player paying a spell's cost can do.
@@ -2383,6 +2406,9 @@ pub enum SetupError {
     NoPlayers,
     /// Only Commander has commanders (CR 903.3).
     CommanderOutsideCommander,
+    /// A companion revealed is a card with a companion ability (CR
+    /// 702.139a).
+    NotACompanion(String),
 }
 
 impl fmt::Display for SetupError {
@@ -2391,6 +2417,12 @@ impl fmt::Display for SetupError {
             SetupError::NoPlayers => f.write_str("a game has at least one player"),
             SetupError::CommanderOutsideCommander => {
                 f.write_str("a deck has a commander outside a Commander game")
+            }
+            SetupError::NotACompanion(name) => {
+                write!(
+                    f,
+                    "{name} is revealed as a companion without a companion ability"
+                )
             }
         }
     }
@@ -2472,6 +2504,11 @@ impl Game {
                 library.push_back(add(Face::Hidden, false));
             }
             rng.shuffle(&mut library);
+            let companion = match deck.companion {
+                Some(c) if is_companion(&c) => Some(add(known(c), false)),
+                Some(c) => return Err(SetupError::NotACompanion(c.name)),
+                None => None,
+            };
             players.push(Player {
                 life: if commander {
                     COMMANDER_LIFE
@@ -2492,6 +2529,7 @@ impl Game {
                 mulligans: 0,
                 kept: !setup.mulligans,
                 left: false,
+                companion,
             });
         }
         let mut game = Game {
@@ -4030,6 +4068,17 @@ impl Game {
                         self.plotted.insert(spell, self.turn);
                         self.give_priority(player, 0);
                     }
+                    // CR 116.2g, 116.3: into its owner's hand without the
+                    // stack, no longer outside the game (CR 702.139c), and
+                    // they get priority again.
+                    (Payment::Spend(spent), Paying::Companion) => {
+                        let owner = &mut self.players[player.0 as usize];
+                        owner.pool = owner.pool.minus(&spent);
+                        owner.companion = None;
+                        owner.hand.push_back(spell);
+                        self.before_cast = None;
+                        self.give_priority(player, 0);
+                    }
                     (Payment::Spend(spent), Paying::Spell { from_command }) => {
                         let pool = &mut self.players[player.0 as usize].pool;
                         *pool = pool.minus(&spent);
@@ -5134,6 +5183,28 @@ impl Game {
                 }
             }
         }
+        // CR 601.3: a card a permanent's permission lets its controller
+        // cast from their graveyard, once a turn for each permanent and
+        // permission, as its type allows (CR 117.1a).
+        for (id, n, spells) in self.graveyard_permissions(p) {
+            for c in player.graveyard.iter() {
+                // A hidden card can't be cast: nothing says what it is.
+                let Some(known) = self.known(*c) else {
+                    continue;
+                };
+                // One whose characteristics the layers can't read is
+                // offered, and its cast refuses it by name.
+                let fits = known.printed.as_ref().is_none_or(|ch| spells.matches(ch));
+                if fits && castable(*c, known) {
+                    actions.push(Action::CastPermitted(*c, id, n));
+                }
+            }
+        }
+        // CR 116.2g: the companion, in its owner's main phase with the
+        // stack empty, once a game.
+        if let (true, Some(c)) = (sorcery_speed, player.companion) {
+            actions.push(Action::Companion(c));
+        }
         // CR 702.170d: a plotted card cast on a later turn, in its owner's
         // main phase with the stack empty, whatever its type; its targets
         // still have to be choosable (CR 601.2c).
@@ -5276,6 +5347,66 @@ impl Game {
             (Some(Morph::Mana(cost)), Ok(_)) => Some(cost.clone()),
             _ => None,
         }
+    }
+
+    /// The permissions `p`'s permanents give them now to cast a spell from
+    /// their graveyard, each unused this turn (CR 601.3), with the spells
+    /// each allows.
+    fn graveyard_permissions(&self, p: PlayerId) -> Vec<(ObjectId, u16, lower::CardFilter)> {
+        let mut out = Vec::new();
+        for (id, c) in self.characteristics().iter() {
+            if c.controller != p {
+                continue;
+            }
+            let Some(runs) = self
+                .known(self.permanents[id].card)
+                .and_then(|k| k.runs.as_ref().ok())
+            else {
+                continue;
+            };
+            for a in &c.abilities {
+                let Ability::Unread(n) = a else { continue };
+                let Some(g) = runs.graveyard_casts.get(n) else {
+                    continue;
+                };
+                if (!g.yours || self.active == p) && !self.used.contains(&(*id, *n)) {
+                    out.push((*id, *n, g.spells.clone()));
+                }
+            }
+        }
+        out
+    }
+
+    /// Whether a permission to cast spells from `p`'s graveyard (CR 601.3)
+    /// allows a card of this text by its printed characteristics, used
+    /// this turn or not: one of a permanent `p` controls, or of a spell
+    /// of theirs on the stack, which resolves before they cast again.
+    pub fn permission_fits(&self, p: PlayerId, text: &CardText) -> bool {
+        let Some(printed) = known(text.clone()).printed.clone() else {
+            return false;
+        };
+        let fits = |runs: &Runnable, n: &u16| {
+            runs.graveyard_casts
+                .get(n)
+                .is_some_and(|g| g.spells.matches(&printed))
+        };
+        let runs_of = |card: CardId| self.known(card).and_then(|k| k.runs.as_ref().ok());
+        let on_battlefield = self.characteristics().iter().any(|(id, c)| {
+            c.controller == p
+                && runs_of(self.permanents[id].card).is_some_and(|runs| {
+                    c.abilities
+                        .iter()
+                        .any(|a| matches!(a, Ability::Unread(n) if fits(runs, n)))
+                })
+        });
+        let on_stack = self.stack.iter().any(|o| match o {
+            StackObject::Spell {
+                card, controller, ..
+            } if *controller == p => runs_of(*card)
+                .is_some_and(|runs| runs.graveyard_casts.keys().any(|n| fits(runs, n))),
+            _ => false,
+        });
+        on_battlefield || on_stack
     }
 
     /// How many more lands than one `p` may play this turn (CR 305.2a).
@@ -5906,7 +6037,7 @@ impl Game {
         match paying {
             Paying::Spell { .. } => self.other_costs(spell).sacrifice,
             Paying::Ability => self.ability_sacrifice(),
-            Paying::FaceUp(_) | Paying::Suspend | Paying::Plot => None,
+            Paying::FaceUp(_) | Paying::Suspend | Paying::Plot | Paying::Companion => None,
         }
     }
 
@@ -6074,6 +6205,36 @@ impl Game {
                 };
             }
             Action::CastPlotted(card) => self.cast(p, card, Via::Plotted, Side::Front)?,
+            Action::CastPermitted(card, id, n) => {
+                // CR 202.3e: X is 0 in the graveyard, where the permission
+                // reads the card, and the number chosen on the stack, which
+                // the permission would bound (CR 601.2e).
+                if self.known(card).is_some_and(|k| k.x > 0) {
+                    return Err(Rejected::Refused {
+                        card: self.face_name(card).unwrap_or("a card").to_string(),
+                        refusal: Unrunnable::new(
+                            "a permitted spell with {X}",
+                            "casts a spell with {X} by a permission that limits its mana value, which bounds the X chosen (CR 202.3e, 601.2e)",
+                        ),
+                    });
+                }
+                self.cast(p, card, Via::ManaCost, Side::Front)?;
+                // Used as it is cast; a cast taken back restores it with
+                // the rest (`before_cast`).
+                self.used.insert((id, n));
+            }
+            Action::Companion(card) => {
+                self.before_cast = Some(Box::new(self.clone()));
+                self.waiting = Waiting::Paying {
+                    player: p,
+                    spell: card,
+                    owed: ManaCost {
+                        generic: 3,
+                        shards: Vec::new(),
+                    },
+                    paying: Paying::Companion,
+                };
+            }
             // CR 702.37e: show the morph cost, pay it, then turn it face up.
             Action::TurnFaceUp(id) => {
                 let card = self.permanents[&id].card;
@@ -12387,10 +12548,14 @@ fn unlowered(r: Refusal) -> Unrunnable {
     Unrunnable::new(node, r.to_string())
 }
 
-/// Partner, which works before the game (CR 702.124a); the keywords
-/// the engine runs are the layers' (`model::Keyword`).
+/// Partner, which works before the game (CR 702.124a), and companion,
+/// which works outside it (CR 702.139a): its condition is the deck's, and
+/// the game's part is the special action putting it into a hand (CR
+/// 116.2g). The keywords the engine runs are the layers'
+/// (`model::Keyword`).
 fn before_the_game(k: &i::Keyword) -> bool {
-    k.name.eq_ignore_ascii_case("partner") && k.param.is_none()
+    (k.name.eq_ignore_ascii_case("partner") && k.param.is_none())
+        || k.name.eq_ignore_ascii_case("companion")
 }
 
 /// "Morph {2}{W}{W}": `None` if the keyword isn't morph, and its cost if
@@ -12487,6 +12652,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         enchant: None,
         mana_triggers: BTreeMap::new(),
         extra_lands: BTreeMap::new(),
+        graveyard_casts: BTreeMap::new(),
         dormant: Vec::new(),
         lowered,
     };
@@ -12740,6 +12906,17 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                     runs.extra_lands.insert(n, *k);
                 }
             }
+            i::Ability::Static(parts) if lower::graveyard_casts(parts).is_some() => {
+                let permission = lower::graveyard_casts(parts)
+                    .expect("a graveyard permission")
+                    .map_err(|node| {
+                        Unrunnable::new(
+                            node.clone(),
+                            format!("the game can't run its permission to cast: {node}"),
+                        )
+                    })?;
+                runs.graveyard_casts.insert(n, permission);
+            }
             i::Ability::Static(parts) if lower::from_graveyard(parts).is_some() => {
                 let permission = lower::from_graveyard(parts)
                     .expect("a graveyard permission")
@@ -12973,12 +13150,12 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
     Ok(runs)
 }
 
-/// An "enters tapped" static of the card's own (CR 614.1d).
 /// CR 310.12: a battle of the Siege type.
 fn is_siege(chars: &Chars) -> bool {
     chars.subtypes.contains(&Subtype::Other("Siege".into()))
 }
 
+/// An "enters tapped" static of the card's own (CR 614.1d).
 fn enters(parts: &[i::Static], line: Option<&str>) -> Result<Enters, String> {
     let itself = |o: &i::Objects| o.quant == i::Quant::SelfRef;
     match parts {
@@ -13136,6 +13313,16 @@ fn type_words(type_line: &str) -> impl Iterator<Item = &str> {
     types.split_whitespace()
 }
 
+/// A card with a companion ability, written "Companion — [Condition]"
+/// (CR 702.139a). Whether its starting deck fulfils the condition is the
+/// deck's to say, as a deck's legality is: a game is set up from what was
+/// revealed.
+pub fn is_companion(card: &CardText) -> bool {
+    card.rules_text()
+        .lines()
+        .any(|l| l.starts_with("Companion —") || l.starts_with("Companion—"))
+}
+
 /// Whether a type line, front face first, has the land card type.
 fn is_land(type_line: &str) -> bool {
     type_words(type_line).any(|w| w == "Land")
@@ -13173,6 +13360,7 @@ mod tests {
     fn forests(n: usize) -> DeckCards {
         DeckCards {
             hidden: 0,
+            companion: None,
             commander: Vec::new(),
             library: (0..n).map(|_| CardText::basic("Forest")).collect(),
         }

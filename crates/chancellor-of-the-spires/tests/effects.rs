@@ -333,6 +333,9 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             Some(pt(2, 1)),
         ),
+        // A creature with {X} in its cost and nothing else, as no printed
+        // card is.
+        "X Test Bear" => ("Creature — Bear", "{X}{W}", "", vec![Color::White], Some(pt(2, 2))),
         _ => return None,
     };
     Some(CardText {
@@ -481,6 +484,7 @@ fn two_faced(name: &str) -> Option<CardText> {
 fn deck(cards: &[(&str, usize)]) -> DeckCards {
     DeckCards {
         hidden: 0,
+        companion: None,
         commander: Vec::new(),
         library: cards
             .iter()
@@ -3191,6 +3195,7 @@ fn activated_abilities_whose_source_moves_out_of_order_are_refused() {
         decks: vec![
             DeckCards {
                 hidden: 0,
+                companion: None,
                 commander: Vec::new(),
                 library: (0..30)
                     .flat_map(|_| [card("Summoned Dromedary"), priest.clone()])
@@ -3310,6 +3315,7 @@ fn an_aura_returned_from_a_graveyard_is_refused() {
             decks: vec![
                 DeckCards {
                     hidden: 0,
+                    companion: None,
                     commander: Vec::new(),
                     library,
                 },
@@ -7463,6 +7469,7 @@ fn planned(known: &[(&'static str, usize)], presume: bool) -> Game {
                 decks: vec![
                     DeckCards {
                         hidden: 40,
+                        companion: None,
                         ..deck(known)
                     },
                     deck(&[("Island", 60)]),
@@ -7741,6 +7748,289 @@ fn ward_counters_an_opponents_spell_unless_they_pay() {
             assert!(creature(&game, "Isamaru, Hound of Konda").is_some());
         }
     }
+}
+
+/// Pay what `d` asks, tapping lands named `first` before any other.
+fn pay_tapping_first(game: &mut Game, mut d: Decision, first: &str) {
+    while let Decision::Pay { actions, .. } = d {
+        let named = |a: &&Payment| match a {
+            Payment::Mana(m) => game
+                .permanents()
+                .get(&m.source)
+                .and_then(|p| game.card(p.card))
+                .is_some_and(|t| t.name == first),
+            _ => false,
+        };
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(named))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a way to pay");
+        d = step(game, Answer::Pay(pay));
+    }
+}
+
+/// The permission casts offered to me now.
+fn permitted(game: &Game) -> Vec<(CardId, chancellor_of_the_spires::model::ObjectId)> {
+    match game.decision() {
+        Decision::Priority {
+            player: ME,
+            actions,
+        } => actions
+            .iter()
+            .filter_map(|a| match a {
+                Action::CastPermitted(c, by, _) => Some((*c, *by)),
+                _ => None,
+            })
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// CR 601.3: Lurrus of the Dream-Den's "Once during each of your turns,
+/// you may cast a permanent spell with mana value 2 or less from your
+/// graveyard." My Bolted Spectral Sailor is offered from my graveyard once
+/// Lurrus is on the battlefield, Opt (an instant) never. Cast from there
+/// and Bolted again, it waits for my next turn, and in their turn Sailor's
+/// flash doesn't let Lurrus's permission cast it.
+#[test]
+fn lurrus_lets_one_permanent_spell_be_cast_from_my_graveyard_each_of_my_turns() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 30),
+            ("Island", 10),
+            ("Spectral Sailor", 10),
+            ("Opt", 5),
+            ("Lurrus of the Dream-Den", 5),
+        ],
+        &[("Mountain", 30), ("Lightning Bolt", 30)],
+        &[
+            ("Plains", 3),
+            ("Island", 1),
+            ("Spectral Sailor", 1),
+            ("Opt", 1),
+            ("Lurrus of the Dream-Den", 1),
+        ],
+        &[("Mountain", 1), ("Lightning Bolt", 2)],
+    );
+    let bolt = |game: &mut Game, on| {
+        cast_as(game, THEM, "Lightning Bolt", Some(vec![Target::Object(on)]));
+        resolve(game);
+    };
+    play(&mut game, "Island");
+    let sailor = in_hand(&game, ME, "Spectral Sailor").expect("dealt");
+    cast_card(&mut game, sailor, None);
+    resolve(&mut game);
+    let on = creature(&game, "Spectral Sailor").expect("entered");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    bolt(&mut game, on);
+    assert!(game.player(ME).graveyard().contains(&sailor));
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    let opt = in_hand(&game, ME, "Opt").expect("dealt");
+    cast_card(&mut game, opt, None);
+    if let Decision::Scry { cards, .. } = resolve(&mut game) {
+        step(
+            &mut game,
+            Answer::Scry {
+                top: cards,
+                bottom: vec![],
+            },
+        );
+    }
+    assert!(game.player(ME).graveyard().contains(&opt));
+    assert!(permitted(&game).is_empty(), "no Lurrus yet");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    let lurrus = in_hand(&game, ME, "Lurrus of the Dream-Den").expect("dealt");
+    let d = step(&mut game, Answer::Act(Action::Cast(lurrus)));
+    pay_tapping_first(&mut game, d, "Plains");
+    resolve(&mut game);
+    let lurrus = creature(&game, "Lurrus of the Dream-Den").expect("entered");
+    assert_eq!(
+        permitted(&game),
+        vec![(sailor, lurrus)],
+        "the Sailor, not Opt"
+    );
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let cast = actions
+        .iter()
+        .copied()
+        .find(|a| matches!(a, Action::CastPermitted(c, ..) if *c == sailor))
+        .expect("offered");
+    let d = step(&mut game, Answer::Act(cast));
+    pay_tapping_first(&mut game, d, "Island");
+    assert!(!game.player(ME).graveyard().contains(&sailor));
+    resolve(&mut game);
+    let on = creature(&game, "Spectral Sailor").expect("entered again");
+    // Bolted in my turn: back in my graveyard, the permission used.
+    step(&mut game, Answer::Act(Action::Pass));
+    assert!(
+        matches!(game.decision(), Decision::Priority { player: THEM, .. }),
+        "{:?}",
+        game.decision()
+    );
+    bolt(&mut game, on);
+    assert!(game.player(ME).graveyard().contains(&sailor));
+    assert_eq!(game.active(), ME);
+    assert_eq!(permitted(&game), Vec::new(), "once a turn");
+    // Their turn: Sailor's flash would let it be cast now, but Lurrus's
+    // permission is in my turns only.
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    step(&mut game, Answer::Act(Action::Pass));
+    assert!(
+        matches!(game.decision(), Decision::Priority { player: ME, .. }),
+        "{:?}",
+        game.decision()
+    );
+    assert_eq!(game.active(), THEM);
+    assert_eq!(permitted(&game), Vec::new(), "not in their turn");
+    my_next_main(&mut game);
+    assert_eq!(permitted(&game), vec![(sailor, lurrus)], "my next turn");
+}
+
+/// CR 202.3e, 601.2e: a creature with {X} in its cost has X 0 in my
+/// graveyard, where Lurrus's permission reads it, and what I choose on the
+/// stack, which the permission would bound; its cast by the permission is
+/// refused by name.
+#[test]
+fn lurrus_refuses_a_spell_with_x_by_name() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 40),
+            ("X Test Bear", 10),
+            ("Lurrus of the Dream-Den", 10),
+        ],
+        &[("Mountain", 30), ("Lightning Bolt", 30)],
+        &[
+            ("Plains", 3),
+            ("X Test Bear", 1),
+            ("Lurrus of the Dream-Den", 1),
+        ],
+        &[("Mountain", 1), ("Lightning Bolt", 1)],
+    );
+    play(&mut game, "Plains");
+    let bear = in_hand(&game, ME, "X Test Bear").expect("dealt");
+    cast_x(&mut game, bear, 0, vec![]);
+    resolve(&mut game);
+    let on = creature(&game, "X Test Bear").expect("entered");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Object(on)]),
+    );
+    resolve(&mut game);
+    assert!(game.player(ME).graveyard().contains(&bear));
+    for _ in 0..2 {
+        my_next_main(&mut game);
+        play(&mut game, "Plains");
+    }
+    cast(&mut game, "Lurrus of the Dream-Den", None);
+    resolve(&mut game);
+    let lurrus = creature(&game, "Lurrus of the Dream-Den").expect("entered");
+    assert_eq!(permitted(&game), vec![(bear, lurrus)]);
+    let refused = game.step(Answer::Act(Action::CastPermitted(
+        bear,
+        lurrus,
+        match game.decision() {
+            Decision::Priority { actions, .. } => actions
+                .iter()
+                .find_map(|a| match a {
+                    Action::CastPermitted(_, _, n) => Some(*n),
+                    _ => None,
+                })
+                .expect("offered"),
+            d => panic!("{d:?}"),
+        },
+    )));
+    assert!(
+        matches!(&refused, Err(Rejected::Refused { card, .. }) if card == "X Test Bear"),
+        "{:?}",
+        refused.err()
+    );
+}
+
+/// CR 702.139a, 116.2g: Lurrus of the Dream-Den revealed as my companion
+/// stays outside the game, offered only in my main phase with the stack
+/// empty; {3} puts it into my hand without the stack, and only once.
+#[test]
+fn a_companion_is_put_into_hand_for_three_once_a_game() {
+    let mut companion = deck(&[("Plains", 60)]);
+    companion.companion = Some(card("Lurrus of the Dream-Den"));
+    let mut game = Game::start(Setup {
+        format: Format::Constructed,
+        decks: vec![companion, deck(&[("Swamp", 60)])],
+        mulligans: false,
+        seed: 0,
+    })
+    .unwrap();
+    let lurrus = game.player(ME).companion().expect("revealed");
+    assert!(!game.player(ME).hand().contains(&lurrus));
+    let offered = |game: &Game| match game.decision() {
+        Decision::Priority { player, actions } => {
+            player == ME && actions.contains(&Action::Companion(lurrus))
+        }
+        _ => false,
+    };
+    pass_until(&mut game, ME, Step::Upkeep);
+    assert!(!offered(&game), "not outside a main phase");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    assert!(offered(&game));
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    assert!(
+        !actions.contains(&Action::Companion(lurrus)),
+        "not in another's turn"
+    );
+    for _ in 0..3 {
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        play(&mut game, "Plains");
+        pass_until(&mut game, THEM, Step::Upkeep);
+    }
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let mut d = step(&mut game, Answer::Act(Action::Companion(lurrus)));
+    let mut paid = 0;
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a Plains");
+        paid += matches!(pay, Payment::Mana(_)) as u32;
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    assert_eq!(paid, 3, "{{3}}");
+    assert!(game.stack().is_empty(), "a special action");
+    assert!(game.player(ME).hand().contains(&lurrus));
+    assert!(game.player(ME).companion().is_none());
+    assert!(!offered(&game), "once a game");
+}
+
+/// CR 702.139a: only a card with a companion ability is revealed as one.
+#[test]
+fn a_card_without_companion_is_no_companion() {
+    let mut forest = deck(&[("Forest", 60)]);
+    forest.companion = Some(card("Grizzly Bears"));
+    let set_up = Game::start(Setup {
+        format: Format::Constructed,
+        decks: vec![forest, deck(&[("Swamp", 60)])],
+        mulligans: false,
+        seed: 0,
+    });
+    assert!(matches!(set_up, Err(SetupError::NotACompanion(n)) if n == "Grizzly Bears"));
 }
 
 /// CR 702.170a–b, 116.2k: Outcaster Trailblazer plotted for {2}{G} in my

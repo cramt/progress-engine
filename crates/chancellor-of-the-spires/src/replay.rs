@@ -23,7 +23,7 @@ use std::fmt;
 
 use crate::deck::{CardText, DeckCards, Side};
 use crate::game::{
-    Action, Activation, Answer, CardId, Decision, Format, Found, Game, Mana, ManaActivation,
+    self, Action, Activation, Answer, CardId, Decision, Format, Found, Game, Mana, ManaActivation,
     ManaCost, ManaPool, Modes, Outcome, Payment, Rejected, Setup, StackObject, Step, Target,
     TriggerOf, Unnameable, HAND_SIZE,
 };
@@ -1135,14 +1135,33 @@ impl Driver<'_> {
                 return Err(Stop::Setup(SetupStop::NotLondon));
             }
         }
-        let hidden = || DeckCards {
+        // A companion is revealed before the game (CR 702.139a), which the
+        // log never prints; the line putting it into a hand names it.
+        let mut companions: [Option<CardText>; 2] = [None, None];
+        for e in &g.entries {
+            if let Event::Activates(a) = &e.event {
+                if let Some(name) = companion_put(a) {
+                    let seat = self.seat(a.player).0 as usize;
+                    // A card not in the index stops the game at its line,
+                    // not before the first.
+                    if let (None, Ok(text)) = (&companions[seat], self.text(name)) {
+                        if game::is_companion(&text) {
+                            companions[seat] = Some(text);
+                        }
+                    }
+                }
+            }
+        }
+        let [first, second] = companions;
+        let hidden = |companion| DeckCards {
             commander: Vec::new(),
             library: Vec::new(),
             hidden: DECK_SIZE,
+            companion,
         };
         let mut game = Game::start(Setup {
             format: Format::Constructed,
-            decks: vec![hidden(), hidden()],
+            decks: vec![hidden(first), hidden(second)],
             mulligans: true,
             seed: g.id,
         })
@@ -1511,6 +1530,20 @@ impl Driver<'_> {
                                 card: Some(card.name().to_string()),
                             }),
                             (false, true) => vec![Route::FromGraveyard],
+                            // Neither: a permanent's permission whose
+                            // spells the card is, if its caster has one
+                            // (Lurrus of the Dream-Den); a card with one of
+                            // its own takes that, never used up, so which
+                            // was used changes nothing later.
+                            (false, false)
+                                if self
+                                    .game
+                                    .as_ref()
+                                    .expect("set up")
+                                    .permission_fits(self.seat(cast.player), &text) =>
+                            {
+                                vec![Route::Permitted]
+                            }
                             _ => vec![Route::Alternative(CastFrom::Graveyard)],
                         }
                     }
@@ -1622,7 +1655,7 @@ impl Driver<'_> {
                     .filter(|r| match r {
                         Route::ManaCost | Route::Plotted => true,
                         Route::Alternative(from) => zones.iter().any(|(z, _, _)| z == from),
-                        Route::FromGraveyard => true,
+                        Route::FromGraveyard | Route::Permitted => true,
                     })
                     .collect();
                 let Some((last, before)) = routes.split_last() else {
@@ -1818,6 +1851,14 @@ impl Driver<'_> {
                     }
                 }
                 return Err(Stop::Diverged(Divergence::LogOver));
+            }
+            // CR 116.2g: a companion put into its owner's hand, which the
+            // log prints as an ability cast from it.
+            Activates(a) if companion_put(a).is_some() => {
+                let p = self.seat(a.player);
+                let name = companion_put(a).expect("a companion's line");
+                let did = self.companion(i, p, name)?;
+                self.did(i, did);
             }
             Activates(a) => {
                 let Object::Card(card) = &a.card else {
@@ -4281,6 +4322,53 @@ impl Driver<'_> {
         }
     }
 
+    /// Put `p`'s companion `name` into their hand (CR 116.2g): offered in
+    /// their main phase with the stack empty, within this turn, {3} paid
+    /// as a spell's cost is.
+    fn companion(&mut self, i: usize, p: PlayerId, name: &str) -> Result<String, Stop> {
+        let text = self.text(name)?;
+        let named = |game: &Game| {
+            game.player(p)
+                .companion()
+                .filter(|c| game.card(*c).is_some_and(|t| t.name == text.name))
+        };
+        let Some(card) = named(self.game()) else {
+            // Not a companion: the ability of some other card in no zone
+            // the engine activates from. Or one already put into the
+            // hand, which the action does once a game.
+            return Err(if game::is_companion(&text) {
+                Stop::Diverged(Divergence::NeverOffered {
+                    what: format!("put the companion {name} into a hand"),
+                })
+            } else {
+                Stop::Unfollowed {
+                    event: "Activates of a card not on the battlefield".into(),
+                    card: Some(name.to_string()),
+                }
+            });
+        };
+        let turn = self.game().turn();
+        loop {
+            let game = self.game();
+            if game.turn() != turn {
+                return Err(Stop::Diverged(Divergence::NeverOffered {
+                    what: format!("put the companion {name} into a hand"),
+                }));
+            }
+            if let Decision::Priority { player, actions } = game.decision() {
+                if player == p && actions.contains(&Action::Companion(card)) {
+                    break;
+                }
+            }
+            self.pass()?;
+        }
+        self.act(Answer::Act(Action::Companion(card)))?;
+        let paid = self.aim_and_pay(i, &[], name)?;
+        Ok(format!(
+            "put the companion {name} into their hand for {{3}} (CR 116.2g), {paid}"
+        ))
+    }
+
     /// Plot `name` from `p`'s hand (CR 702.170a, 116.2k): offered in their
     /// main phase with the stack empty, within this turn, its cost paid as
     /// a spell's.
@@ -6121,11 +6209,28 @@ impl Driver<'_> {
                                 Action::CastAlternative(x, _),
                             )
                             | (Kind::Cast(Route::FromGraveyard), Side::Front, Action::Cast(x))
-                            | (Kind::Cast(Route::Plotted), Side::Front, Action::CastPlotted(x)) => {
-                                *x == c
-                            }
+                            | (Kind::Cast(Route::Plotted), Side::Front, Action::CastPlotted(x))
+                            | (
+                                Kind::Cast(Route::Permitted),
+                                Side::Front,
+                                Action::CastPermitted(x, ..),
+                            ) => *x == c,
                             _ => false,
                         });
+                        // Two permanents' permissions to cast it are a
+                        // choice the log never shows: which one was used
+                        // decides what the other still allows this turn.
+                        let permissions = actions
+                            .iter()
+                            .filter(|a| matches!(a, Action::CastPermitted(x, ..) if *x == c))
+                            .count();
+                        if kind == Kind::Cast(Route::Permitted) && permissions > 1 {
+                            return Err(Stop::Unfollowed {
+                                event: "Casts from the graveyard by one of several permissions"
+                                    .into(),
+                                card: Some(name.to_string()),
+                            });
+                        }
                         if let Some(a) = wanted {
                             return Ok(a);
                         }
@@ -6210,7 +6315,9 @@ impl Driver<'_> {
         let paid = self.aim_and_pay(i, &cast.targets, name)?;
         // Blazing Shoal's X, which the card its cost exiled set.
         let card = match cast_it {
-            Action::Cast(c) | Action::CastAlternative(c, _) => Some(c),
+            Action::Cast(c) | Action::CastAlternative(c, _) | Action::CastPermitted(c, ..) => {
+                Some(c)
+            }
             _ => None,
         };
         let engine_x = self.game().stack().iter().find_map(|o| match o {
@@ -6339,7 +6446,9 @@ impl Driver<'_> {
         }
         if !matches!(
             kind,
-            Kind::Cast(Route::Alternative(CastFrom::Graveyard) | Route::FromGraveyard)
+            Kind::Cast(
+                Route::Alternative(CastFrom::Graveyard) | Route::FromGraveyard | Route::Permitted
+            )
         ) {
             return self.in_hand(p, name);
         }
@@ -6874,10 +6983,16 @@ impl Driver<'_> {
                         log::Source::Card(c) => Some(c.name().to_string()),
                         log::Source::Named(_) => None,
                     },
-                    Event::Activates(a) if self.seat(a.player) == p => match &a.card {
-                        Object::Card(c) => Some(c.name().to_string()),
-                        _ => None,
-                    },
+                    // A companion's put names a card from outside the
+                    // game (CR 702.139a).
+                    Event::Activates(a)
+                        if self.seat(a.player) == p && companion_put(a).is_none() =>
+                    {
+                        match &a.card {
+                            Object::Card(c) => Some(c.name().to_string()),
+                            _ => None,
+                        }
+                    }
                     _ => None,
                 })
                 .collect();
@@ -7810,10 +7925,14 @@ impl Driver<'_> {
                 Event::Trigger(t) if mine(&t.player) => {
                     source_name(t).map(str::to_string).into_iter().collect()
                 }
-                Event::Activates(a) if mine(&a.player) => match &a.card {
-                    Object::Card(c) => vec![c.name().to_string()],
-                    _ => vec![],
-                },
+                // A companion's put names a card from outside the game
+                // (CR 702.139a).
+                Event::Activates(a) if mine(&a.player) && companion_put(a).is_none() => {
+                    match &a.card {
+                        Object::Card(c) => vec![c.name().to_string()],
+                        _ => vec![],
+                    }
+                }
                 Event::Attacked {
                     defender: log::Defender::Player(d),
                     attackers: log::Attackers::Seen(xs),
@@ -8085,10 +8204,14 @@ impl Driver<'_> {
                 Event::Trigger(t) if mine(&t.player) => {
                     source_name(t).map(str::to_string).into_iter().collect()
                 }
-                Event::Activates(a) if mine(&a.player) => match &a.card {
-                    Object::Card(c) => vec![c.name().to_string()],
-                    _ => vec![],
-                },
+                // A companion's put names a card from outside the game
+                // (CR 702.139a).
+                Event::Activates(a) if mine(&a.player) && companion_put(a).is_none() => {
+                    match &a.card {
+                        Object::Card(c) => vec![c.name().to_string()],
+                        _ => vec![],
+                    }
+                }
                 Event::Attacked {
                     defender: log::Defender::Player(d),
                     attackers: log::Attackers::Seen(xs),
@@ -8162,7 +8285,7 @@ impl Driver<'_> {
                     ..
                 } => xs.iter().collect::<Vec<_>>(),
                 Event::Blocks { blocker, .. } => vec![blocker],
-                Event::Activates(a) => vec![&a.card],
+                Event::Activates(a) if companion_put(a).is_none() => vec![&a.card],
                 _ => Vec::new(),
             })
             .filter_map(|o| match o {
@@ -8442,6 +8565,9 @@ enum Route {
     /// From its owner's graveyard for its mana cost, by its own
     /// permission (CR 601.3, 113.6f: Gravecrawler).
     FromGraveyard,
+    /// From its owner's graveyard for its mana cost, by a permanent's
+    /// permission (CR 601.3: Lurrus of the Dream-Den).
+    Permitted,
     /// From exile as a plotted card (CR 702.170d).
     Plotted,
 }
@@ -8783,6 +8909,17 @@ fn digits(text: &str) -> String {
         })
         .collect::<Vec<_>>()
         .join(" ")
+}
+
+/// The companion a line puts into its owner's hand: "casts ability from
+/// [X] ( Put X into your hand.)." (CR 116.2g).
+fn companion_put(a: &log::Activation) -> Option<&str> {
+    let Object::Card(card) = &a.card else {
+        return None;
+    };
+    let name = card.name();
+    (a.targets.is_empty() && a.ability.trim() == format!("Put {name} into your hand."))
+        .then_some(name)
 }
 
 #[cfg(test)]

@@ -1117,11 +1117,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-11-30 218 of the 500 replay to
-the end and 66.98% of their lines are followed** (21,204 of 31,659), 3
+Worked card by card from there, **on 2026-12-02 218 of the 500 replay to
+the end and 67.19% of their lines are followed** (21,272 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 216 games have no card the engine refuses before any game (from 21). The
+and 217 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1605,6 +1605,15 @@ the replay doesn't follow yet (CR 310.4b, 310.12a, 120.3h, 310.12b,
 704.5v); and "a permanent card", nothing more said of
 it, any card of a permanent type, where it had matched none (CR 110.4a:
 Invasion of Ixalan, whose 5 games go on, two to the end).
+And a companion: revealed before the game, which the log never prints
+but the line putting it into its owner's hand names, and put there for
+{3} in its owner's main phase with the stack empty, once a game (CR
+702.139a, 116.2g); and a permanent's permission to cast a spell from its
+controller's graveyard once in each of their turns, "a permanent spell"
+any of the permanent types, one with {X} refused by name since the
+permission would bound its X, and a card two permissions allow a line
+the replay doesn't follow (CR 601.3, 110.4b, 202.3e: Lurrus of the
+Dream-Den, whose 4 games go on, none to the end).
 And
 the replay's inferences: a card played or cast while its player may
 play cards from exile taken from there before the hand, the hand the

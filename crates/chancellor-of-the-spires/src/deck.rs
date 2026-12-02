@@ -221,6 +221,10 @@ pub struct DeckCards {
     pub commander: Vec<CardText>,
     pub library: Vec<CardText>,
     pub hidden: usize,
+    /// The card with a companion ability revealed from outside the game
+    /// before it begins (CR 702.139a), which stays outside it until its
+    /// owner puts it into their hand (CR 116.2g).
+    pub companion: Option<CardText>,
 }
 
 #[derive(Debug, Error)]

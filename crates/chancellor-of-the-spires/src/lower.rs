@@ -414,6 +414,10 @@ fn not_characteristics(s: &i::Static) -> bool {
             then,
             ..
         } => !then.is_empty() && then.iter().all(|s| matches!(s, PlayFrom { .. })),
+        // "Once during each of your turns, you may cast a permanent spell
+        // with mana value 2 or less from your graveyard": a permission
+        // (CR 601.3).
+        Once { then, .. } => !then.is_empty() && then.iter().all(|s| matches!(s, PlayFrom { .. })),
         _ => listed_not_characteristics(s),
     }
 }
@@ -1571,6 +1575,9 @@ fn objects(o: &Objects) -> Result<Filter, String> {
             Adj::State(i::State::Nontoken) => Pred::Nontoken,
             Adj::State(i::State::Other) => Pred::Other,
             Adj::State(i::State::Attacking) => Pred::Attacking,
+            // "A permanent spell", "a permanent card": one of the permanent
+            // types (CR 110.4a–b; a land is never a spell).
+            Adj::Permanent => Pred::IsAny(PERMANENT_TYPES.iter().map(|t| Prop::Type(*t)).collect()),
             other => return Err(short(other)),
         });
     }
@@ -7073,6 +7080,43 @@ pub fn from_graveyard(parts: &[i::Static]) -> Option<Result<FromGraveyard, Strin
     }
 }
 
+/// A permanent's permission to cast other spells from its controller's
+/// graveyard, used once a turn (CR 601.3): Lurrus of the Dream-Den's "Once
+/// during each of your turns, you may cast a permanent spell with mana
+/// value 2 or less from your graveyard."
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GraveyardCasts {
+    /// The spells it allows, by their card's characteristics.
+    pub spells: CardFilter,
+    /// "During each of your turns": only in its controller's turns.
+    pub yours: bool,
+}
+
+/// "Once during each of your turns, you may cast a permanent spell … from
+/// your graveyard": `None` if the static isn't that permission.
+pub fn graveyard_casts(parts: &[i::Static]) -> Option<Result<GraveyardCasts, String>> {
+    let [i::Static::Once { yours, then }] = parts else {
+        return None;
+    };
+    let [i::Static::PlayFrom { verb, what, zone }] = then.as_slice() else {
+        return Some(Err("a once-a-turn permission of several parts".into()));
+    };
+    Some(match (verb, zone) {
+        (i::CastVerb::Cast, i::Zone::Graveyard(i::Player::You))
+            if what.quant == Quant::One && what.filter.kind == Some(i::Noun::Spell) =>
+        {
+            spell_filter(what).map(|spells| GraveyardCasts {
+                spells,
+                yours: *yours,
+            })
+        }
+        (i::CastVerb::Cast, i::Zone::Graveyard(i::Player::You)) => {
+            Err(format!("a once-a-turn cast of {}", short(&what.quant)))
+        }
+        _ => Err("a once-a-turn permission other than casting from your graveyard".into()),
+    })
+}
+
 /// "You may sacrifice two Mountains rather than pay this spell's mana
 /// cost": `None` if the static isn't one alternative cost.
 pub fn alternative_cost(parts: &[i::Static]) -> Option<Result<Alternative, String>> {
@@ -7770,5 +7814,53 @@ mod tests {
         assert!(searched("wizard").matches(&wizard));
         assert!(searched("snow").matches(&snow));
         assert!(!searched("snow").matches(&artifact));
+    }
+
+    /// Lurrus of the Dream-Den's "Once during each of your turns, you may
+    /// cast a permanent spell with mana value 2 or less from your
+    /// graveyard": a creature of mana value 2, not one of 3, and no
+    /// instant (CR 110.4b); in your turns only.
+    #[test]
+    fn lurrus_permits_permanent_spells_of_mana_value_two_or_less() {
+        let permission = |verb, quant| {
+            vec![i::Static::Once {
+                yours: true,
+                then: vec![i::Static::PlayFrom {
+                    verb,
+                    what: Objects {
+                        quant,
+                        filter: i::Filter {
+                            alts: vec![vec![Adj::Permanent]],
+                            kind: Some(i::Noun::Spell),
+                            posts: vec![Post::With(i::Compare {
+                                stat: i::Stat::ManaValue,
+                                op: i::Op::Le,
+                                value: i::Amount::N(2),
+                            })],
+                            or: None,
+                        },
+                    },
+                    zone: i::Zone::Graveyard(i::Player::You),
+                }],
+            }]
+        };
+        let g = graveyard_casts(&permission(i::CastVerb::Cast, Quant::One))
+            .expect("a permission")
+            .expect("lowered");
+        assert!(g.yours);
+        let with_mv = |types: &[CardType], mv| Chars {
+            mana_value: mv,
+            ..chars(types, &[], &[])
+        };
+        assert!(g.spells.matches(&with_mv(&[CardType::Creature], 2)));
+        assert!(g.spells.matches(&with_mv(&[CardType::Artifact], 0)));
+        assert!(!g.spells.matches(&with_mv(&[CardType::Creature], 3)));
+        assert!(!g.spells.matches(&with_mv(&[CardType::Instant], 1)));
+        assert!(graveyard_casts(&permission(i::CastVerb::Play, Quant::One))
+            .expect("a permission")
+            .is_err());
+        assert!(graveyard_casts(&permission(i::CastVerb::Cast, Quant::Each))
+            .expect("a permission")
+            .is_err());
     }
 }

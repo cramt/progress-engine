@@ -46,6 +46,7 @@ fn copies(c: &CardText, n: usize) -> Vec<CardText> {
 fn forests(n: usize) -> DeckCards {
     DeckCards {
         hidden: 0,
+        companion: None,
         commander: Vec::new(),
         library: (0..n).map(|_| CardText::basic("Forest")).collect(),
     }
@@ -486,6 +487,7 @@ fn a_creature_cast_at_sorcery_speed_resolves_onto_the_battlefield() {
         vec![
             DeckCards {
                 hidden: 0,
+                companion: None,
                 commander: vec![],
                 library,
             },
@@ -571,6 +573,7 @@ fn a_creature_cant_be_cast_at_instant_speed() {
         vec![
             DeckCards {
                 hidden: 0,
+                companion: None,
                 commander: vec![],
                 library,
             },
@@ -619,6 +622,7 @@ fn a_tapped_land_enters_tapped() {
             vec![
                 DeckCards {
                     hidden: 0,
+                    companion: None,
                     commander: vec![],
                     library: copies(&card(name), 20),
                 },
@@ -654,6 +658,7 @@ fn nonbasic_lands_mana_abilities() {
     .collect();
     let deck = DeckCards {
         hidden: 0,
+        companion: None,
         commander: vec![card("Borborygmos and Fblthp")],
         library,
     };
@@ -733,6 +738,7 @@ fn the_commander_is_cast_again_with_tax() {
     let night = card("Night of Souls' Betrayal");
     let deck = || DeckCards {
         hidden: 0,
+        companion: None,
         commander: vec![card("Rograkh, Son of Rohgahh")],
         library: [copies(&CardText::basic("Swamp"), 25), copies(&night, 5)].concat(),
     };
@@ -945,12 +951,14 @@ fn loam_coverage() {
         let mine = if land {
             DeckCards {
                 hidden: 0,
+                companion: None,
                 commander: vec![],
                 library: copies(c, 10),
             }
         } else {
             DeckCards {
                 hidden: 0,
+                companion: None,
                 commander: vec![c.clone()],
                 library: basics.clone(),
             }
@@ -1067,6 +1075,7 @@ fn loam_coverage() {
 fn hidden(n: usize) -> DeckCards {
     DeckCards {
         hidden: n,
+        companion: None,
         ..DeckCards::default()
     }
 }

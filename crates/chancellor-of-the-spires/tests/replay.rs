@@ -6,6 +6,7 @@ use std::path::Path;
 use std::sync::OnceLock;
 
 use chancellor_of_the_spires::deck::{self, CardText, Oracle, TwoFaced};
+use chancellor_of_the_spires::game::{CardId, StackObject};
 use chancellor_of_the_spires::log;
 use chancellor_of_the_spires::model::{pt, Color, PlayerId};
 use chancellor_of_the_spires::replay::{
@@ -131,6 +132,8 @@ fn scalding_viper() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Lurrus of the Dream-Den",
+    "Spectral Sailor",
     "Force Spike",
     "Polluted Delta",
     "Mountain",
@@ -3108,6 +3111,232 @@ fn quicksilver_powers_up_in_combat_and_strikes_twice() {
     assert_eq!(r.end, End::Finished, "{:?}", r.trace);
     let game = r.game.expect("set up");
     assert_eq!(game.player(BOB).life(), 16);
+}
+
+/// Three turns of alice's Plains, then `put` in her third main phase.
+fn lurrus_put(put: &str) -> Replay {
+    let (_, r) = run(&format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Plains].
+        {put}
+        bob has conceded from the game.
+    "
+    ));
+    r
+}
+
+const LURRUS_PUT: &str = "alice casts ability from [Lurrus of the Dream-Den] ( Put Lurrus of the Dream-Den into your hand.).";
+
+/// CR 702.139a, 116.2g: the log never prints a companion's reveal, but
+/// "casts ability from [Lurrus of the Dream-Den] ( Put Lurrus of the
+/// Dream-Den into your hand.)." names it: revealed before the game and
+/// put into alice's hand for {3} in her main phase, without the stack.
+#[test]
+fn a_companion_named_by_its_put_is_revealed_and_put_into_hand() {
+    let r = lurrus_put(LURRUS_PUT);
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    let game = r.game.expect("set up");
+    let alice = game.active();
+    assert!(game.player(alice).companion().is_none());
+    assert!(game.player(alice).hand().iter().any(|c| game
+        .card(*c)
+        .is_some_and(|t| t.name == "Lurrus of the Dream-Den")));
+}
+
+/// CR 116.2g: "only if they haven't done so yet this game"; a second put
+/// is never offered.
+#[test]
+fn a_companion_is_put_into_hand_once_a_game() {
+    let r = lurrus_put(&format!("{LURRUS_PUT}\n{LURRUS_PUT}"));
+    let End::Stopped { stop, .. } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    assert!(
+        matches!(stop, Stop::Diverged(Divergence::NeverOffered { .. })),
+        "{stop:?}"
+    );
+}
+
+/// A put line of a card with no companion ability isn't a companion's:
+/// the card is in no zone the engine activates from.
+#[test]
+fn a_put_into_hand_of_a_card_without_companion_is_unfollowed() {
+    let r = lurrus_put(
+        "alice casts ability from [Raging Goblin] ( Put Raging Goblin into your hand.).",
+    );
+    let End::Stopped { stop, .. } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    assert!(matches!(stop, Stop::Unfollowed { .. }), "{stop:?}");
+}
+
+/// alice's Spectral Sailor Bolted, her companion Lurrus put into her hand
+/// and cast if `cast`, then `then` in her fourth turn.
+fn lurrus_lines(cast: bool, then: &str) -> String {
+    let lurrus = if cast {
+        "alice casts [Lurrus of the Dream-Den]."
+    } else {
+        ""
+    };
+    format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        alice casts [Spectral Sailor].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Mountain].
+        bob casts [Lightning Bolt] targeting [Spectral Sailor].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Plains].
+        {LURRUS_PUT}
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Plains].
+        {lurrus}
+        {then}
+        bob has conceded from the game.
+    "
+    )
+}
+
+/// alice's Spectral Sailor Bolted, her companion Lurrus put into her hand
+/// and cast if `cast`, then `then` in her fourth turn, replayed.
+fn lurrus_recasts(cast: bool, then: &str) -> Replay {
+    run(&lurrus_lines(cast, then)).1
+}
+
+/// CR 601.3: "casts [Spectral Sailor] from the graveyard." of a card with
+/// no permission of its own and no flashback is Lurrus of the Dream-Den's
+/// "Once during each of your turns, you may cast a permanent spell with
+/// mana value 2 or less from your graveyard."
+#[test]
+fn a_card_cast_from_the_graveyard_by_lurrus_replays() {
+    let r = lurrus_recasts(true, "alice casts [Spectral Sailor] from the graveyard.");
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Lurrus of the Dream-Den"), 1);
+    let sailor = |c: &CardId| game.card(*c).is_some_and(|t| t.name == "Spectral Sailor");
+    assert!(!game.player(game.active()).graveyard().iter().any(sailor));
+    assert!(game
+        .stack()
+        .iter()
+        .any(|o| matches!(o, StackObject::Spell { card, .. } if sailor(card))));
+}
+
+/// Lurrus resolved turns before: its permission is the battlefield's.
+#[test]
+fn a_card_cast_from_the_graveyard_by_lurrus_on_a_later_turn_replays() {
+    let r = lurrus_recasts(
+        true,
+        "Turn 4: bob
+        bob draws a card.
+        Turn 5: alice
+        alice draws a card.
+        alice casts [Spectral Sailor] from the graveyard.",
+    );
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+}
+
+/// A card Lurrus's permission doesn't allow, an instant, cast "from the
+/// graveyard" with Lurrus out is no permission's: cast other than by
+/// flashback or its own, as before.
+#[test]
+fn a_card_lurrus_doesnt_allow_from_the_graveyard_is_unfollowed() {
+    let r = lurrus_recasts(
+        true,
+        "alice casts [Lightning Bolt] from the graveyard targeting bob.",
+    );
+    let End::Stopped { stop, .. } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    assert!(
+        matches!(stop, Stop::Unfollowed { event, .. } if event == "Casts other than from hand for its mana cost"),
+        "{stop:?}"
+    );
+}
+
+/// Two permanents' permissions to cast it from the graveyard are a choice
+/// the log never shows, which decides what the other allows later: an
+/// invented second permission beside Lurrus is refused by name.
+#[test]
+fn a_card_two_permissions_allow_is_unfollowed() {
+    let twin = face(
+        "Dream-Den Twin",
+        "Creature — Nightmare Cat",
+        "{W}",
+        "Once during each of your turns, you may cast a permanent spell with mana value 2 or less from your graveyard.",
+        &[Color::White],
+    );
+    let mut with_twin = |name: &str| match name {
+        "Dream-Den Twin" => Some(CardText {
+            pt: Some(pt(1, 1)),
+            ..twin.clone()
+        }),
+        n => cards(n),
+    };
+    let lines = lurrus_lines(
+        true,
+        "Turn 4: bob
+        bob draws a card.
+        Turn 5: alice
+        alice draws a card.
+        alice casts [Dream-Den Twin].
+        alice casts [Spectral Sailor] from the graveyard.",
+    );
+    let (_, r) = run_with(&lines, &mut with_twin, &[]);
+    let End::Stopped { stop, .. } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    assert!(
+        matches!(stop, Stop::Unfollowed { event, .. } if event.contains("several permissions")),
+        "{stop:?}"
+    );
+}
+
+/// Without Lurrus on the battlefield, the same line is no permission's:
+/// cast from the graveyard other than by flashback or its own, as before.
+#[test]
+fn a_card_cast_from_the_graveyard_without_lurrus_is_unfollowed() {
+    let r = lurrus_recasts(false, "alice casts [Spectral Sailor] from the graveyard.");
+    let End::Stopped { stop, .. } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    assert!(
+        matches!(stop, Stop::Unfollowed { event, .. } if event == "Casts other than from hand for its mana cost"),
+        "{stop:?}"
+    );
 }
 
 /// CR 702.170a, 116.2k: "[Outcaster Trailblazer] becomes plotted." names
