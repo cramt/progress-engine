@@ -25,15 +25,19 @@ git or the module. Write the evidence in your notes first.
 
 ## Where things are
 
-- **The runner** is nixconf's `modules/services/insight-driver.nix` (luna): a
-  timer runs a quota gate every 30 minutes, which fires a T3 Code webhook task
-  when the pool has surplus and no batch thread is live. Deploy a change with
+- **The runner** is nixconf's `modules/services/insight-driver.nix` (luna;
+  its header comment is the contract). Since fc190ef (2026-12-01) each
+  product is a T3 Code task on the fork's quota schedule: every 5 minutes
+  the server starts one when that product's project has no live thread, the
+  pool is under pace and the disks have room. There is no gate timer or gate
+  log any more; a 5-minute `insight-driver-wake` timer only wakes a batch
+  that died on a transient error and renders metrics. Deploy a change with
   `just deploy luna` from a nixconf checkout. Alex's own nixconf checkout may
   be dirty or behind, so work in a `git worktree` off `origin/main`, push to
   main, then remove the worktree.
-- **Products:** the gate offers `products` in turn (nixconf, default Insight
-  then Chancellor), recording the last in `gate-last-product` in the Insight
-  state dir. A Chancellor batch follows `.claude/skills/chancellor-batch/` with
+- **Products:** `products` (nixconf, default both) run side by side, each in
+  its own clone and T3 project (`/pool/dev/progress-engine-insight` and
+  `/pool/dev/progress-engine-chancellor`). A Chancellor batch follows `.claude/skills/chancellor-batch/` with
   state in `/pool/dev/progress-engine-chancellor-state/` (`batches/<n>/baseline.txt`
   and `after.txt` replay reports, `handoff.md`). Its gate is the replay: the
   milestone's games to the end and lines followed never fall, divergences 0.
@@ -43,8 +47,8 @@ git or the module. Write the evidence in your notes first.
   `baseline.json`, each with its own allow file (c42: `onslaught.json` from
   `baseline.json` with `allow-onslaught.txt`, then `battle.json` from
   `onslaught.json` with `allow.txt`). Gating a later push from
-  `baseline.json` shows an earlier push's allowed game as a FAIL. Alex asked to try both the
-  alternation and Chancellor alone (`products = ["chancellor"]`); compare
+  `baseline.json` shows an earlier push's allowed game as a FAIL. Alex asked to try both
+  products together and Chancellor alone (`products = ["chancellor"]`); compare
   milestone movement per batch and keep what works.
 - **The Insight batch** is the `insight-batch` skill (`.claude/skills/insight-batch/`) in
   the runner's own clone `/pool/dev/progress-engine-insight`, on main, driven by
@@ -53,10 +57,14 @@ git or the module. Write the evidence in your notes first.
   (`inFlight`, `stopped`), `driver.log`, `metrics.jsonl` (one line per batch),
   `batches/<n>/` (brief, report, gates, findings), `escalations.md`,
   `handoff.md`.
-- **Threads:** `t3 thread list --project /pool/dev/progress-engine-insight --json`
-  and `t3 thread show <id> --messages N`. A thread showing `completed` with
-  `pendingBackgroundTasks` is still working.
-- **Gate log:** `journalctl --user -u insight-driver-gate -n 20`.
+- **Threads:** `t3 thread list --project <clone> --json 2>/dev/null` and
+  `t3 thread show <id> --messages N`. A thread showing `completed` with
+  `pendingBackgroundTasks` is still working. The listing fails now and then
+  (a session-token or SqlError stack, no JSON); retry, or fall back to the
+  `t3code-claude-*.scope` units in `systemctl --user list-units`, whose
+  `--add-dir` names the clone a live batch is in.
+- **Wake log:** `journalctl --user -u insight-driver-wake --since -2h -o cat`
+  (`woke <id>`, or `thread list failed`, which just waits for the next tick).
 - **Your notes:** `/pool/dev/progress-engine-insight-state/overseer.md`. Append
   one dated entry per check-in that saw something: what you saw, what you
   changed and why. Read the latest entries first each tick; they are your
@@ -73,7 +81,7 @@ with a note in the handoff or the queue.
    30-minute schedule): end in one line. Run `lock.sh release` as your last
    act. Build and replay in a `git worktree` of your own under `/pool/dev`,
    never by moving the thread's worktree: ticks share that checkout.
-1. **Read** your latest notes, the gate log, `state.json`, the batch threads and
+1. **Read** your latest notes, the wake log, `state.json`, the batch threads and
    any new `metrics.jsonl` line. If nothing moved since the last entry and
    nothing is wrong, end the tick in one line.
 2. **A batch in flight:** look at its commits so far (`git log` on the
@@ -93,7 +101,7 @@ with a note in the handoff or the queue.
    to pin, a failure you can diagnose), then `resume`. DM Alex (`dm-me`) only
    for a decision that is really theirs.
 5. **Tune the runner** when the data says so: the brief, the skill, the gates,
-   the gate's timing, the scope. Change one thing at a time, say in your notes
+   the quota schedule, the scope. Change one thing at a time, say in your notes
    what you expect it to move, and check on a later tick whether it did.
 
 ## Rules
