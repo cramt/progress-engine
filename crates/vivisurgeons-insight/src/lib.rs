@@ -4032,6 +4032,35 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_trailing_for_each_of_takes_a_reference() {
+        // Spoils of the Vault: one life per card the clause before exiled
+        // ([for-each-of]).
+        let a = read_bound(
+            "Instant",
+            "Exile the top three cards of your library, and you lose 1 life for each of the exiled cards.",
+        );
+        assert!(
+            a.contains("ForEach { order: Trailing, each: Objects { quant: Bound(0)")
+                && !a.contains("Unresolved"),
+            "{a}"
+        );
+        // Near miss: "of" before a description, not a reference, stays unread.
+        let lines = read_face_unresolved(
+            &Face {
+                name: "Some Card",
+                type_line: "Sorcery",
+                text: "You gain 1 life for each of your opponents.",
+            },
+            "Some Card",
+        );
+        assert!(
+            lines[0].parsed.is_err(),
+            "{:?}",
+            lines[0].parsed.as_ref().ok()
+        );
+    }
+
+    #[test]
     fn a_die_rolls_modifier_is_part_of_the_roll() {
         // Gale's Redirection: the rows read the roll plus the exiled spell's
         // mana value (CR 706.2), and the rows' "the exiled card" is that

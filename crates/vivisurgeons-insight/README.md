@@ -91,7 +91,7 @@ reports every one. The lists in `milestones/` say where they came from, and
 | My decks: every card in the 20 decks of cramt/mtg | 1199/1207 (99.3%) | 2496/2504 (99.7%) | reopened by 3 new decks; 1023 cards pinned |
 | Standard after the early-2027 rotation | 3125/3517 (88.9%) | 6642/7055 (94.1%) | |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
-| All of Standard | 4421/5157 (85.7%) | 9638/10421 (92.5%) | |
+| All of Standard | 4422/5157 (85.7%) | 9639/10421 (92.5%) | |
 | EDHREC top 2000 | 1850/1987 (93.1%) | 3687/3848 (95.8%) | |
 | EDHREC top 5000 | 4277/4977 (85.9%) | 9317/10105 (92.2%) | |
 | Commander precons | 4921/6151 (80.0%) | 10883/12228 (89.0%) | |
@@ -161,7 +161,7 @@ or all, may or must) is a node; a difference only in wording is a synonym.
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
 | EDHREC top 2000 | 3686/3687 (99.97%) |
-| All parsed abilities | 52813/52838 (99.95%) |
+| All parsed abilities | 52815/52840 (99.95%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading

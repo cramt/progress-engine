@@ -100,7 +100,12 @@ pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
             };
         } else if let Some(each) = p.attempt(|p| {
             p.words("for each")?;
-            objects(p)
+            // "you lose 1 life for each of the exiled cards" (Spoils of the
+            // Vault): "of" before a reference, as the leading form takes it.
+            alt!(p;
+                |p| { p.word("of")?; pronoun(p) },
+                objects,
+            )
         }) {
             // "it gets +1/+0 … for each other attacking creature": every
             // reference back in the clause was said before the loop's noun,

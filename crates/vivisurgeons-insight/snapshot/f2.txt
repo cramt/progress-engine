@@ -11,7 +11,7 @@ type: Artifact
 cost: {2}{G}
 > Whenever you cast a spell that's one or more colors, you may gain 1 life for each of that spell's colors. Do this only once each turn.
 > {T}: Add one mana of any color.
-= BROKE at "that" after: whenever you cast a spell that's one or more colors , you may gain 1 life for each of
+= BROKE at "'s" after: whenever you cast a spell that's one or more colors , you may gain 1 life for each of that spell
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
 
 ## Arcbound Overseer
