@@ -333,6 +333,38 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             Some(pt(2, 1)),
         ),
+        // A target and an "up to one" target beside it.
+        "Twin Shrink Test" => (
+            "Instant",
+            "{W}",
+            "Target creature gets -1/-1 until end of turn. Up to one target creature gets +1/+1 until end of turn.",
+            vec![Color::White],
+            None,
+        ),
+        // A colour chosen that nothing reads.
+        "Idle Choice Test" => (
+            "Instant",
+            "{W}",
+            "Choose a color. Target creature you control gets +1/+1 until end of turn.",
+            vec![Color::White],
+            None,
+        ),
+        // A colour chosen that its protection and something else read.
+        "Twice Read Choice Test" => (
+            "Instant",
+            "{W}",
+            "Choose a color. Target creature you control gains protection from the chosen color until end of turn. Creatures you control of the chosen color get +1/+1 until end of turn.",
+            vec![Color::White],
+            None,
+        ),
+        // Protection from a colour of my choice beside a bonus.
+        "Bolstered Ward Test" => (
+            "Instant",
+            "{W}",
+            "Target creature you control gets +1/+1 and gains protection from the color of your choice until end of turn.",
+            vec![Color::White],
+            None,
+        ),
         // Life to lose at no cost, so a test reaches fateful hour.
         "Toll Test" => ("Sorcery", "{0}", "You lose 14 life.", Vec::new(), None),
         "Small Toll Test" => ("Sorcery", "{0}", "You lose 1 life.", Vec::new(), None),
@@ -13310,4 +13342,220 @@ fn plunder_the_trollshaws_draws_two_instead_cast_from_a_graveyard() {
         "two drawn, not three"
     );
     assert!(game.exile().contains(&plunder));
+}
+
+fn protected_from(game: &Game, o: chancellor_of_the_spires::model::ObjectId) -> Vec<Color> {
+    use chancellor_of_the_spires::model::{Ability, Keyword, Quality};
+    game.characteristics()[&o]
+        .abilities
+        .iter()
+        .filter_map(|a| match a {
+            Ability::Keyword(Keyword::Protection(Quality::Color(c))) => Some(*c),
+            _ => None,
+        })
+        .collect()
+}
+
+/// CR 105.4, 608.2d, 702.16a, 514.2: Brave the Elements has me choose a
+/// colour as it resolves, and only the white creatures I control gain
+/// protection from it, until end of turn.
+#[test]
+fn brave_the_elements_protects_only_white_creatures_from_the_color_chosen() {
+    let mut game = deal(
+        &[
+            ("Plains", 20),
+            ("Forest", 10),
+            ("Savannah Lions", 10),
+            ("Grizzly Bears", 10),
+            ("Brave the Elements", 10),
+        ],
+        &[("Mountain", 60)],
+        &[
+            ("Plains", 2),
+            ("Forest", 1),
+            ("Savannah Lions", 1),
+            ("Grizzly Bears", 1),
+            ("Brave the Elements", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Brave the Elements", None);
+    let Decision::ChooseColor { player, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(player, ME);
+    step(&mut game, Answer::Color(Color::Red));
+    let lions = creature(&game, "Savannah Lions").unwrap();
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    assert_eq!(protected_from(&game, lions), vec![Color::Red]);
+    assert_eq!(protected_from(&game, bears), vec![], "not white");
+    pass_until(&mut game, THEM, Step::Upkeep);
+    assert_eq!(protected_from(&game, lions), vec![], "until end of turn");
+}
+
+/// CR 105.4, 608.2d: Benevolent Bodyguard's target gains protection from
+/// the colour chosen as the ability resolves, and from no other.
+#[test]
+fn benevolent_bodyguard_protects_its_target_from_the_color_chosen() {
+    for chosen in [Color::Black, Color::Green] {
+        let mut game = deal(
+            &[
+                ("Plains", 30),
+                ("Savannah Lions", 15),
+                ("Benevolent Bodyguard", 15),
+            ],
+            &[("Mountain", 60)],
+            &[
+                ("Plains", 2),
+                ("Savannah Lions", 1),
+                ("Benevolent Bodyguard", 1),
+            ],
+        );
+        play(&mut game, "Plains");
+        cast(&mut game, "Savannah Lions", None);
+        resolve(&mut game);
+        my_next_main(&mut game);
+        play(&mut game, "Plains");
+        cast(&mut game, "Benevolent Bodyguard", None);
+        resolve(&mut game);
+        let lions = creature(&game, "Savannah Lions").unwrap();
+        let guard = creature(&game, "Benevolent Bodyguard").unwrap();
+        let Decision::Priority { actions, .. } = game.decision() else {
+            panic!("{:?}", game.decision())
+        };
+        let activate = actions
+            .iter()
+            .find_map(|a| match a {
+                Action::Activate(x) if x.source == guard => Some(*x),
+                _ => None,
+            })
+            .expect("the Bodyguard's ability is offered");
+        let mut d = step(&mut game, Answer::Act(Action::Activate(activate)));
+        loop {
+            d = match d {
+                Decision::Targets { .. } => {
+                    step(&mut game, Answer::Targets(vec![Target::Object(lions)]))
+                }
+                Decision::Pay { actions, .. } => step(&mut game, Answer::Pay(actions[0])),
+                _ => break,
+            };
+        }
+        assert!(
+            creature(&game, "Benevolent Bodyguard").is_none(),
+            "sacrificed"
+        );
+        let Decision::ChooseColor { player, .. } = resolve(&mut game) else {
+            panic!("{:?}", game.decision())
+        };
+        assert_eq!(player, ME);
+        step(&mut game, Answer::Color(chosen));
+        assert_eq!(protected_from(&game, lions), vec![chosen]);
+    }
+}
+
+/// A colour chosen that anything but one protection grant reads, and
+/// protection from it beside another change, are refused by name, not
+/// run as the grant alone.
+#[test]
+fn a_color_choice_beside_anything_but_its_protection_is_refused() {
+    for (name, node) in [
+        ("Idle Choice Test", "Effect::Choose"),
+        ("Twice Read Choice Test", "OfChosenColor"),
+        ("Bolstered Ward Test", "Effect::Modify"),
+    ] {
+        let game = deal(
+            &[("Plains", 40), (name, 20)],
+            &[("Forest", 60)],
+            &[(name, 1)],
+        );
+        let c = in_hand(&game, ME, name).unwrap();
+        let r = game.refusal(c).expect(name);
+        assert_eq!(r.node, node, "{name}");
+    }
+}
+
+/// CR 608.2b, 115.6: a spell whose one target left, its "up to one" slot
+/// empty, leaves the stack without resolving, as one with no target legal.
+#[test]
+fn a_spell_whose_target_left_beside_an_empty_up_to_one_slot_fizzles() {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Benevolent Bodyguard", 15),
+            ("Twin Shrink Test", 15),
+        ],
+        &[("Mountain", 60)],
+        &[
+            ("Plains", 2),
+            ("Benevolent Bodyguard", 2),
+            ("Twin Shrink Test", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Benevolent Bodyguard", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Benevolent Bodyguard", None);
+    resolve(&mut game);
+    let guards: Vec<_> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| {
+            game.card(p.card)
+                .is_some_and(|t| t.name == "Benevolent Bodyguard")
+        })
+        .map(|(id, _)| *id)
+        .collect();
+    let [doomed, other] = guards[..] else {
+        panic!("{guards:?}")
+    };
+    let shrink = in_hand(&game, ME, "Twin Shrink Test").unwrap();
+    let mut d = step(&mut game, Answer::Act(Action::Cast(shrink)));
+    loop {
+        d = match d {
+            Decision::Targets { .. } => step(
+                &mut game,
+                Answer::Targets(vec![Target::Object(doomed), Target::Nothing]),
+            ),
+            Decision::Pay { actions, .. } => step(&mut game, Answer::Pay(actions[0])),
+            _ => break,
+        };
+    }
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let sacrifice = actions
+        .iter()
+        .find_map(|a| match a {
+            Action::Activate(x) if x.source == doomed => Some(*x),
+            _ => None,
+        })
+        .expect("the Bodyguard's ability");
+    let mut d = step(&mut game, Answer::Act(Action::Activate(sacrifice)));
+    loop {
+        d = match d {
+            Decision::Targets { .. } => {
+                step(&mut game, Answer::Targets(vec![Target::Object(other)]))
+            }
+            Decision::Pay { actions, .. } => step(&mut game, Answer::Pay(actions[0])),
+            _ => break,
+        };
+    }
+    let Decision::ChooseColor { .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    step(&mut game, Answer::Color(Color::Red));
+    assert!(game.fizzled().is_empty());
+    resolve(&mut game);
+    assert!(game.stack().is_empty());
+    assert_eq!(game.fizzled().len(), 1, "it left without resolving");
 }

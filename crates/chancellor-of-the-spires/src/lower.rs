@@ -802,6 +802,26 @@ pub fn capitalised(word: &str) -> String {
         .unwrap_or_default()
 }
 
+/// What an instruction gives protection from a colour of `palette` until
+/// end of turn and nothing else, the colour one choice names.
+fn protection_from_a_color<'e>(e: &'e i::Effect, palette: &i::Palette) -> Option<&'e Objects> {
+    match e {
+        i::Effect::Modify {
+            what,
+            pt: None,
+            gains,
+            dur: i::Duration::UntilEndOfTurn,
+        } => match gains.as_slice() {
+            [i::Keyword {
+                name,
+                param: Some(i::KeywordParam::Color(p)),
+            }] if name.eq_ignore_ascii_case("protection") && p == palette => Some(what),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 /// The keyword abilities a keyword is, by name: one, or several for
 /// "protection from black and from red" (CR 702.16g). `None` for one the
 /// layers don't name, which they carry unread.
@@ -2249,6 +2269,14 @@ pub enum Effect {
     /// Oracle card reference the filter matches (CR 201.4, 201.4a), for
     /// the instructions after to read.
     ChooseName(CardFilter),
+    /// "Target creature you control gains protection from the color of
+    /// your choice until end of turn": as it resolves, the controller
+    /// chooses one of the five colours (CR 105.4, 608.2d), and the set fixed
+    /// then (CR 611.2c) gains protection from it (CR 702.16a) until end of
+    /// turn (CR 514.2).
+    ProtectionFromAColor {
+        on: On,
+    },
     /// "Target player reveals their hand" (CR 701.20a): every card of it
     /// seen, so a hidden one is named.
     RevealHand(Who),
@@ -4674,6 +4702,13 @@ impl<'a> Scope<'a> {
                 }
                 return Ok(each);
             }
+            i::Effect::Modify { .. }
+                if protection_from_a_color(e, &i::Palette::ChoiceOf(i::Player::You)).is_some() =>
+            {
+                let what = protection_from_a_color(e, &i::Palette::ChoiceOf(i::Player::You))
+                    .ok_or_else(node)?;
+                Effect::ProtectionFromAColor { on: self.on(what)? }
+            }
             // "Target creature gets +X/+0 until end of turn": +1/+0 as
             // many times as the spell's X; "-X/-X", -1/-1.
             i::Effect::Modify {
@@ -5703,6 +5738,18 @@ impl<'a> Scope<'a> {
                 out.extend(rest?.into_iter().flatten());
                 k += 2;
                 continue;
+            }
+            // "Choose a color. White creatures you control gain protection
+            // from the chosen color until end of turn": the choice is the
+            // grant's, and nothing else reads it.
+            if let (i::Effect::Choose(i::Choice::Color), Some(grant)) =
+                (&effects[k], effects.get(k + 1))
+            {
+                if let Some(what) = protection_from_a_color(grant, &i::Palette::Chosen) {
+                    out.push(Effect::ProtectionFromAColor { on: self.on(what)? });
+                    k += 2;
+                    continue;
+                }
             }
             // "You may draw two additional cards. If you do, choose two
             // cards …": what follows "if you do" is the may's, followed

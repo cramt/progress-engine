@@ -132,6 +132,9 @@ fn scalding_viper() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Savannah Lions",
+    "Skirk Prospector",
+    "Benevolent Bodyguard",
     "Izzet Charm",
     "Archdruid's Charm",
     "Lurrus of the Dream-Den",
@@ -4867,4 +4870,211 @@ fn a_draw_under_a_spell_that_asks_a_lineless_choice_is_followed() {
     assert_eq!(r.end, End::Finished, "{:?}", r.trace);
     let game = r.game.expect("set up");
     assert_eq!(on_battlefield(&game, "Stomping Ground"), 1);
+}
+
+/// No line prints the colour Benevolent Bodyguard's controller chose (CR
+/// 105.4): red, the colour of the Lightning Bolt it answers, is tried
+/// first, and the Bolt leaves the stack with its target illegal (CR
+/// 608.2b).
+#[test]
+fn a_color_chosen_against_a_spell_on_the_stack_is_followed() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Plains].
+        bob casts [Savannah Lions].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Plains].
+        bob casts [Benevolent Bodyguard].
+        Turn 3: alice
+        alice draws a card.
+        alice casts [Lightning Bolt] targeting [Savannah Lions].
+        bob activates an ability of [Benevolent Bodyguard] targeting [Savannah Lions] ( Target creature you control gains protection from the color of your choice until end of turn.).
+        alice's [Lightning Bolt] is removed from the stack because it has no legal targets.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Savannah Lions"), 1);
+    assert!(
+        r.trace.iter().any(|t| t.did == "chose Red (CR 105.4)"),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// The lines up to the Bodyguard's ability, alice's Lightning Bolt at the
+/// Lions under `then`, and the line after it.
+fn bodyguard_against(then: &str, after: &str) -> String {
+    format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Plains].
+        bob casts [Savannah Lions].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Swamp].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Plains].
+        bob casts [Benevolent Bodyguard].
+        Turn 3: alice
+        alice draws a card.
+        alice casts [Lightning Bolt] targeting [Savannah Lions].
+        {then}
+        {after}
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    "
+    )
+}
+
+/// Dark Ritual, above the Bolt, is the first colour tried, and black
+/// lets the Bolt resolve; the line that says the Bolt left with its
+/// target illegal sends the replay back to red.
+#[test]
+fn a_color_the_lines_after_contradict_is_chosen_again() {
+    let (_, r) = run(&bodyguard_against(
+        "alice casts [Dark Ritual].
+        bob activates an ability of [Benevolent Bodyguard] targeting [Savannah Lions] ( Target creature you control gains protection from the color of your choice until end of turn.).",
+        "alice's [Lightning Bolt] is removed from the stack because it has no legal targets.",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Savannah Lions"), 1);
+    assert!(
+        r.trace.iter().any(|t| t.did.contains("chose Red instead")),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// CR 608.2b: a line that says a spell left with its targets illegal
+/// isn't followed by the spell resolving.
+#[test]
+fn a_spell_that_resolved_did_not_leave_for_its_targets() {
+    let (g, r) = run(&bodyguard_against(
+        "",
+        "alice's [Lightning Bolt] is removed from the stack because it has no legal targets.",
+    ));
+    let End::Stopped { entry, stop } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    assert!(matches!(stop, Stop::Unfollowed { .. }), "{stop:?}");
+    assert!(
+        format!("{:?}", g.entries[*entry].event).contains("RemovedForNoTargets"),
+        "{:?}",
+        g.entries[*entry]
+    );
+}
+
+/// Two Lightning Bolts on the stack, and the top one's target protected:
+/// the line that says a Bolt left with its target illegal is the top
+/// one's, though the one under it resolves after.
+#[test]
+fn a_spell_that_left_for_its_targets_is_found_among_two_of_its_name() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Plains].
+        bob casts [Savannah Lions].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Plains].
+        bob casts [Benevolent Bodyguard].
+        Turn 3: alice
+        alice draws a card.
+        alice casts [Lightning Bolt] targeting bob.
+        alice casts [Lightning Bolt] targeting [Savannah Lions].
+        bob activates an ability of [Benevolent Bodyguard] targeting [Savannah Lions] ( Target creature you control gains protection from the color of your choice until end of turn.).
+        alice's [Lightning Bolt] is removed from the stack because it has no legal targets.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Savannah Lions"), 1);
+}
+
+/// The few logs that print the colour chosen are read: green, though
+/// nothing on the stack is green.
+#[test]
+fn a_color_the_log_prints_is_the_one_chosen() {
+    let (_, r) = run(&bodyguard_against(
+        "bob activates an ability of [Benevolent Bodyguard] targeting [Savannah Lions] ( Target creature you control gains protection from the color of your choice until end of turn.).",
+        "bob chooses green.",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did == "chose Green, as the log says (CR 105.4)"),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// No line prints a mana ability: the Goblin Lackey the Bolt targets was
+/// sacrificed to Skirk Prospector in response, which is how the Bolt left
+/// with its target illegal.
+#[test]
+fn a_target_sacrificed_for_mana_unlogged_is_how_a_spell_left_for_its_targets() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Mountain].
+        bob casts [Skirk Prospector].
+        Turn 2: alice
+        alice draws a card.
+        Turn 2: bob
+        bob draws a card.
+        bob casts [Goblin Lackey].
+        Turn 3: alice
+        alice draws a card.
+        alice casts [Lightning Bolt] targeting [Goblin Lackey].
+        alice's [Lightning Bolt] is removed from the stack because it has no legal targets.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Goblin Lackey"), 0);
+    assert_eq!(on_battlefield(&game, "Skirk Prospector"), 1);
 }

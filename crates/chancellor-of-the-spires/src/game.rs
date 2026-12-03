@@ -1576,6 +1576,13 @@ enum Waiting {
         filter: CardFilter,
         resume: Resuming,
     },
+    /// CR 105.4, 608.2d: `player` chooses the colour the objects `on`
+    /// gain protection from.
+    ChooseColor {
+        player: PlayerId,
+        on: lower::On,
+        resume: Resuming,
+    },
     Over(Outcome),
 }
 
@@ -1941,6 +1948,12 @@ pub enum Decision {
         card: CardId,
         filter: CardFilter,
     },
+    /// CR 105.4: choose one of the five colours for `card`'s instruction,
+    /// answered `Answer::Color`.
+    ChooseColor {
+        player: PlayerId,
+        card: CardId,
+    },
     Over(Outcome),
 }
 
@@ -2162,6 +2175,8 @@ pub enum Answer {
     Name(Box<CardText>),
     /// CR 106.3: the mana added.
     Mana(ManaPool),
+    /// CR 105.4: the colour chosen.
+    Color(Color),
 }
 
 #[derive(Clone, Debug)]
@@ -2244,6 +2259,11 @@ pub struct Game {
     countered: Vector<(CardId, CardId)>,
     /// The card whose spell or ability most recently finished resolving.
     last_resolved: Option<CardId>,
+    /// Every card whose spell or ability left the stack this game with
+    /// every target illegal, not resolving (CR 608.2b, 608.3b), which the
+    /// replay checks a log's "removed from the stack because it has no
+    /// legal targets" against.
+    fizzled: Vector<CardId>,
     /// The permanents one instruction has put onto the battlefield so far,
     /// while it puts more: each enters before any looks (CR 603.6a).
     entering: Option<Vec<ObjectId>>,
@@ -2544,6 +2564,7 @@ impl Game {
             pending: Vector::new(),
             abilities: 0,
             last_resolved: None,
+            fizzled: Vector::new(),
             entering: None,
             combat: None,
             until_end_of_turn: Vec::new(),
@@ -3822,6 +3843,10 @@ impl Game {
                 card: resume.what.card(),
                 filter: filter.clone(),
             },
+            Waiting::ChooseColor { player, resume, .. } => Decision::ChooseColor {
+                player: *player,
+                card: resume.what.card(),
+            },
             Waiting::Search {
                 player,
                 filter,
@@ -5070,6 +5095,18 @@ impl Game {
                 }
                 let mut resume = resume;
                 resume.name = Some(text.name.clone());
+                self.follow(resume);
+            }
+            (Waiting::ChooseColor { on, resume, .. }, Answer::Color(c)) => {
+                // CR 611.2c: the set it affects fixed as it resolves.
+                let set = self.objects_on(&resume, &on);
+                if !set.is_empty() {
+                    let grant = model::Op::Grant(model::Ability::Keyword(
+                        model::Keyword::Protection(model::Quality::Color(*c)),
+                    ));
+                    let t = self.battlefield.resolve(set, vec![grant]);
+                    self.until_end_of_turn.push(t);
+                }
                 self.follow(resume);
             }
             _ => return Err(Rejected::Illegal(answer)),
@@ -7217,6 +7254,7 @@ impl Game {
                             self.proceed(then);
                         }
                         _ => {
+                            self.fizzled.push_back(card);
                             self.off_the_stack(card, via, None);
                             self.give_priority(self.active, 0);
                         }
@@ -7414,10 +7452,20 @@ impl Game {
     /// The spell or ability is done: a spell goes to its owner's graveyard
     /// (CR 608.2n), and the active player gets priority (CR 117.3b).
     fn done(&mut self, at: &Resuming) {
+        // CR 608.2b: one whose targets are all illegal doesn't resolve;
+        // CR 115.6: an "up to one" slot left empty is no target, so it
+        // takes none of them.
+        let fizzled = at.targets.iter().any(Option::is_none)
+            && at
+                .targets
+                .iter()
+                .all(|t| matches!(t, None | Some(Target::Nothing)));
         self.last_resolved = Some(at.what.card());
+        if fizzled {
+            self.fizzled.push_back(at.what.card());
+        }
+        let resolved = !fizzled;
         if let Instructions::Spell { card, via, .. } = at.what {
-            // CR 608.2b: one whose targets are all illegal doesn't resolve.
-            let resolved = at.targets.is_empty() || at.targets.iter().any(Option::is_some);
             self.off_the_stack(card, via, resolved.then_some(at.controller));
         }
         self.give_priority(self.active, 0);
@@ -8852,6 +8900,14 @@ impl Game {
                     };
                     return;
                 }
+                Effect::ProtectionFromAColor { on } => {
+                    self.waiting = Waiting::ChooseColor {
+                        player: p,
+                        on,
+                        resume,
+                    };
+                    return;
+                }
                 // CR 701.20a: seen by all, so a hidden card of it is named.
                 Effect::RevealHand(w) => {
                     let Some(q) = who(w) else { continue };
@@ -10035,6 +10091,7 @@ impl Game {
             | Waiting::SacrificeUnless { at, .. }
             | Waiting::PayLifeOr { at, .. }
             | Waiting::ChooseName { resume: at, .. }
+            | Waiting::ChooseColor { resume: at, .. }
             | Waiting::Sacrifice {
                 then: AfterSacrifice::Resolving(at),
                 ..
@@ -10063,6 +10120,12 @@ impl Game {
     /// The card whose spell or ability most recently finished resolving.
     pub fn last_resolved(&self) -> Option<CardId> {
         self.last_resolved
+    }
+
+    /// Every card whose spell or ability left the stack this game with
+    /// every target illegal (CR 608.2b, 608.3b), in order.
+    pub fn fizzled(&self) -> &Vector<CardId> {
+        &self.fizzled
     }
 
     /// The triggered abilities waiting to be put on the stack.

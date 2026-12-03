@@ -30,7 +30,7 @@ use crate::game::{
 use crate::log::{self, Entry, Event, Object};
 use crate::lower::{CastFrom, CastWhen, PaidWith};
 use crate::mana::short;
-use crate::model::{Ability, Counter, ObjectId, PlayerId};
+use crate::model::{Ability, Color, Counter, ObjectId, PlayerId};
 
 /// The deck size assumed: the log never says, and every format these
 /// games are played in (constructed, Penny Dreadful) has a 60-card
@@ -2172,6 +2172,21 @@ impl Driver<'_> {
                 }
                 self.did(i, format!("chose {w} (CR 614.12a)"));
             }
+            // A colour chosen as an instruction resolves, as the engine
+            // asks (`choose_color`), which reads this line ahead.
+            Chooses {
+                choice: log::Choice::Word(w),
+                by: None,
+                ..
+            } if ["white", "blue", "black", "red", "green"]
+                .iter()
+                .any(|c| c.eq_ignore_ascii_case(w)) =>
+            {
+                if !self.until_consumed(i)? {
+                    return Err(unfollowed(None));
+                }
+                self.did(i, format!("chose {w} (CR 105.4)"));
+            }
             // The card named for a resolving instruction (CR 201.4), named
             // as the engine asks (`choose_name`), which reads this line
             // ahead.
@@ -2524,6 +2539,7 @@ impl Driver<'_> {
                                 | Decision::ChooseName { .. }
                                 | Decision::ChooseCreatureType { .. }
                                 | Decision::ChooseMana { .. }
+                                | Decision::ChooseColor { .. }
                                 | Decision::PayUnless { .. }
                                 | Decision::DiscardUnless { .. }
                                 | Decision::SacrificeUnless { .. }
@@ -2614,30 +2630,94 @@ impl Driver<'_> {
                     log::Source::Card(c) => c.name().to_string(),
                     log::Source::Named(n) => n.clone(),
                 };
+                // Passing until one of that name has left with its targets
+                // illegal, not one that resolved: a choice before it, such
+                // as the colour protection was chosen from, was another way.
                 let turn = self.game().turn();
+                let before = self.game().fizzled().len();
                 loop {
                     let game = self.game();
+                    let called = |c: &CardId| game.card(*c).is_some_and(|t| t.is_called(&name));
+                    if game.fizzled().iter().skip(before).any(called) {
+                        break;
+                    }
                     let there = game.stack().iter().any(|o| match o {
                         StackObject::Spell { card, .. }
                         | StackObject::Trigger { source: card, .. }
-                        | StackObject::Ability { source: card, .. } => {
-                            game.card(*card).is_some_and(|t| t.is_called(&name))
-                        }
+                        | StackObject::Ability { source: card, .. } => called(card),
                     });
-                    if !there {
-                        break;
-                    }
-                    if game.turn() != turn {
+                    if !there || game.turn() != turn {
                         return Err(unfollowed(Some(&name)));
                     }
+                    // Its target sacrificed for mana in response (Skirk
+                    // Prospector's "Sacrifice a Goblin"): no line prints a
+                    // mana ability, so it is the way back if passing lets
+                    // the spell resolve (CR 605.3a, 701.21a).
+                    let top = match game.stack().back() {
+                        Some(
+                            StackObject::Spell { card, targets, .. }
+                            | StackObject::Trigger {
+                                source: card,
+                                targets,
+                                ..
+                            }
+                            | StackObject::Ability {
+                                source: card,
+                                targets,
+                                ..
+                            },
+                        ) if called(card) => targets.clone(),
+                        _ => Vec::new(),
+                    };
+                    // One way per permanent sacrificed: the mana it adds
+                    // is nothing the line can tell apart.
+                    let mut sacrifices: Vec<ManaActivation> = match game.decision() {
+                        Decision::Priority { actions, .. } => actions
+                            .into_iter()
+                            .filter_map(|a| match a {
+                                Action::Mana(m)
+                                    if m.sacrifices
+                                        .is_some_and(|o| top.contains(&Target::Object(o))) =>
+                                {
+                                    Some(m)
+                                }
+                                _ => None,
+                            })
+                            .collect(),
+                        _ => Vec::new(),
+                    };
+                    sacrifices.sort_by_key(|m| m.sacrifices);
+                    sacrifices.dedup_by_key(|m| m.sacrifices);
+                    if !sacrifices.is_empty() {
+                        let others: Vec<Retry> = sacrifices
+                            .iter()
+                            .map(|m| {
+                                let what = match m
+                                    .sacrifices
+                                    .and_then(|o| game.permanents().get(&o))
+                                    .and_then(|p| game.card(p.card))
+                                {
+                                    Some(t) => t.name.clone(),
+                                    None => "a permanent".to_string(),
+                                };
+                                Retry::Answer(
+                                    Answer::Act(Action::Mana(*m)),
+                                    format!("sacrificed {what} for mana in response, which no line prints"),
+                                )
+                            })
+                            .collect();
+                        let game = game.clone();
+                        self.checkpoints.push(Checkpoint {
+                            game,
+                            entry: i,
+                            trace: self.trace.len(),
+                            resume: i,
+                            others,
+                            knew: self.knew(),
+                            back: Back::Any,
+                        });
+                    }
                     self.pass()?;
-                }
-                if self
-                    .game()
-                    .last_resolved()
-                    .is_none_or(|c| self.name_of(c) != name)
-                {
-                    return Err(unfollowed(Some(&name)));
                 }
                 self.did(
                     i,
@@ -3277,6 +3357,7 @@ impl Driver<'_> {
             Decision::ChooseMana {
                 player, options, ..
             } => self.choose_mana(player, options),
+            Decision::ChooseColor { player, .. } => self.choose_color(player),
             Decision::Sacrifice { .. } => self.sacrifice(),
             Decision::ReturnToHand { .. } => self.return_to_hand(),
             Decision::PayCards { .. } => {
@@ -5068,6 +5149,101 @@ impl Driver<'_> {
         Ok(())
     }
 
+    /// The colour chosen (CR 105.4): the one a line this turn says `p`
+    /// chose ("alice chooses black."), which few logs print. Otherwise the
+    /// likeliest is one of the spells and abilities of `p`'s opponents on
+    /// the stack, the top first, which the protection would stop; every
+    /// colour stays a way back, since only later lines tell them apart.
+    fn choose_color(&mut self, p: PlayerId) -> Followed {
+        let letters = [
+            ("W", Color::White),
+            ("U", Color::Blue),
+            ("B", Color::Black),
+            ("R", Color::Red),
+            ("G", Color::Green),
+        ];
+        let said = self
+            .entries
+            .iter()
+            .enumerate()
+            .skip(self.at)
+            .take_while(|(k, e)| *k == self.at || !matches!(e.event, Event::TurnBegins(_)))
+            .find_map(|(k, e)| match &e.event {
+                Event::Chooses {
+                    player: q,
+                    choice: log::Choice::Word(w),
+                    by: None,
+                } if self.seat(*q) == p && !self.consumed.contains(&k) => letters
+                    .iter()
+                    .find(|(_, c)| format!("{c:?}").eq_ignore_ascii_case(w))
+                    .map(|(_, c)| (k, *c)),
+                _ => None,
+            });
+        if let Some((k, c)) = said {
+            self.consumed.insert(k);
+            self.act(Answer::Color(c))?;
+            let at = self.at;
+            self.did(at, format!("chose {c:?}, as the log says (CR 105.4)"));
+            return Ok(());
+        }
+        let threats: Vec<CardId> = self
+            .game()
+            .stack()
+            .iter()
+            .rev()
+            .filter_map(|o| match *o {
+                StackObject::Spell {
+                    card, controller, ..
+                }
+                | StackObject::Trigger {
+                    source: card,
+                    controller,
+                    ..
+                }
+                | StackObject::Ability {
+                    source: card,
+                    controller,
+                    ..
+                } => (controller != p).then_some(card),
+            })
+            .collect();
+        let mut colors: Vec<Color> = Vec::new();
+        for card in threats {
+            // Only an order: one whose text is unknown is no colour first.
+            let Some(cost) = self.game().card(card).map(|t| t.mana_cost.clone()) else {
+                continue;
+            };
+            for (l, c) in letters {
+                if cost.contains(&format!("{l}}}")) && !colors.contains(&c) {
+                    colors.push(c);
+                }
+            }
+        }
+        for (_, c) in letters {
+            if !colors.contains(&c) {
+                colors.push(c);
+            }
+        }
+        let game = self.game().clone();
+        self.checkpoints.push(Checkpoint {
+            game,
+            entry: self.at,
+            trace: self.trace.len(),
+            resume: self.at,
+            others: colors[1..]
+                .iter()
+                .map(|c| Retry::Answer(Answer::Color(*c), format!("chose {c:?} instead")))
+                .collect(),
+            knew: self.knew(),
+            back: Back::Any,
+        });
+        let first = colors[0];
+        self.act(Answer::Color(first))?;
+        let at = self.at;
+        self.did(at, format!("chose {first:?} (CR 105.4)"));
+        Ok(())
+    }
+
     /// Sort mana by the colour `p`'s next spell this turn asks most, then
     /// their spells this game.
     fn by_colour<T>(&mut self, p: PlayerId, items: &mut [T], mana: impl Fn(&T) -> ManaPool) {
@@ -5427,6 +5603,7 @@ impl Driver<'_> {
                 | Decision::ChooseName { .. }
                 | Decision::ChooseCreatureType { .. }
                 | Decision::ChooseMana { .. }
+                | Decision::ChooseColor { .. }
                 | Decision::PayUnless { .. }
                 | Decision::DiscardUnless { .. }
                 | Decision::SacrificeUnless { .. }
@@ -5462,6 +5639,7 @@ impl Driver<'_> {
                 | Decision::ChooseName { .. }
                 | Decision::ChooseCreatureType { .. }
                 | Decision::ChooseMana { .. }
+                | Decision::ChooseColor { .. }
                 | Decision::PayUnless { .. }
                 | Decision::DiscardUnless { .. }
                 | Decision::SacrificeUnless { .. }
@@ -5533,6 +5711,7 @@ impl Driver<'_> {
                 | Decision::May { .. }
                 | Decision::ChooseName { .. }
                 | Decision::ChooseMana { .. }
+                | Decision::ChooseColor { .. }
                 | Decision::PayUnless { .. }
                 | Decision::DiscardUnless { .. }
                 | Decision::SacrificeUnless { .. }
@@ -7540,6 +7719,7 @@ impl Driver<'_> {
                     | Decision::ChooseName { .. }
                     | Decision::ChooseCreatureType { .. }
                     | Decision::ChooseMana { .. }
+                    | Decision::ChooseColor { .. }
                     | Decision::PayUnless { .. }
                     | Decision::PayLifeOr { .. }
                     | Decision::Reveal { .. }
