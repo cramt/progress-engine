@@ -3580,6 +3580,38 @@ mod round_nine_d {
         assert!(s.contains("quant: Itself"), "{s}");
     }
 
+    /// [n-from-each]: "Each player chooses five lands they control and
+    /// sacrifices the rest" keeps five of each player's lands, not five
+    /// across the table. One player's "chooses five … the rest" stays `N`.
+    #[test]
+    fn each_players_exact_choice_binds_n_from_each() {
+        let tree = |text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line: "Enchantment",
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree(
+            "When this enchantment enters, each player chooses five lands they control and sacrifices the rest.",
+        );
+        assert!(s.contains("quant: NFromEach(N(5))"), "{s}");
+        let s = tree(
+            "When this enchantment enters, target player chooses five lands they control and sacrifices the rest.",
+        );
+        assert!(
+            s.contains("quant: N(N(5))") && !s.contains("NFromEach"),
+            "{s}"
+        );
+    }
+
     /// [different-values-among]
     #[test]
     fn the_number_of_different_mana_values_among() {

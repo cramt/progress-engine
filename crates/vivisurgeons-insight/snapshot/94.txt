@@ -1130,7 +1130,7 @@ face: Watchers of the Dead
 type: Artifact Creature — Cat
 cost: {2}
 > Exile this creature: Each opponent chooses two cards in their graveyard and exiles the rest.
-= Activated { cost: [Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [With { bind: [/* chosen */ Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(That))], or: None } }], then: [Performed { by: EachOpponent, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, Performed { by: EachOpponent, effect: Exile(Objects { quant: Rest { of: 0 } /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }] }], limits: [] }
+= Activated { cost: [Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [With { bind: [/* chosen */ Objects { quant: NFromEach(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(That))], or: None } }], then: [Performed { by: EachOpponent, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, Performed { by: EachOpponent, effect: Exile(Objects { quant: Rest { of: 0 } /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }] }], limits: [] }
 
 ## Wind Sail
 face: Wind Sail

@@ -973,10 +973,13 @@ fn digs_each(e: &Effect) -> bool {
     )
 }
 
-/// One card found in each library, bound outside the dig.
+/// One card found in each library, bound outside the dig. "Each player
+/// chooses five lands they control" (Limited Resources) is five from each
+/// player the same way, so the rest each sacrifices is their own rest.
 fn dig_each(o: &mut Objects) {
     match &o.quant {
         Quant::One => o.quant = Quant::NFromEach(Amount::N(1)),
+        Quant::N(n) if *n != Amount::N(1) => o.quant = Quant::NFromEach(n.clone()),
         Quant::UpTo(n) => o.quant = Quant::UpToFromEach(n.clone()),
         _ => {}
     }
@@ -986,6 +989,7 @@ fn dig_each(o: &mut Objects) {
 fn undig_each(o: &mut Objects) {
     match &o.quant {
         Quant::NFromEach(Amount::N(1)) => o.quant = Quant::One,
+        Quant::NFromEach(n) => o.quant = Quant::N(n.clone()),
         Quant::UpToFromEach(n) => o.quant = Quant::UpTo(n.clone()),
         _ => {}
     }

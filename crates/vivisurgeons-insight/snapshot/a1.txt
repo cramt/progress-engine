@@ -692,7 +692,7 @@ face: Planetary Annihilation
 type: Sorcery
 cost: {3}{R}{R}
 > Each player chooses six lands they control, then sacrifices the rest. Planetary Annihilation deals 6 damage to each creature.
-= Spell([With { bind: [/* chosen */ Objects { quant: N(N(6)), filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(That)], or: None } }], then: [Performed { by: Each, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, Sacrifice { who: Each, what: Objects { quant: Rest { of: 0 } /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(6), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }] }])
+= Spell([With { bind: [/* chosen */ Objects { quant: NFromEach(N(6)), filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(That)], or: None } }], then: [Performed { by: Each, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, Sacrifice { who: Each, what: Objects { quant: Rest { of: 0 } /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(6), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }] }])
 
 ## Powder Keg
 face: Powder Keg

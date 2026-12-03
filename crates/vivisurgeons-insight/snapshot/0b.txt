@@ -708,7 +708,7 @@ face: Razia's Purification
 type: Sorcery
 cost: {4}{R}{W}
 > Each player chooses three permanents they control, then sacrifices the rest.
-= Spell([With { bind: [/* chosen */ Objects { quant: N(N(3)), filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(That)], or: None } }], then: [Performed { by: Each, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, Sacrifice { who: Each, what: Objects { quant: Rest { of: 0 } /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }])
+= Spell([With { bind: [/* chosen */ Objects { quant: NFromEach(N(3)), filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(That)], or: None } }], then: [Performed { by: Each, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, Sacrifice { who: Each, what: Objects { quant: Rest { of: 0 } /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }])
 
 ## Reflect Damage
 face: Reflect Damage
