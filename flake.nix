@@ -72,8 +72,13 @@
           )
           # .typ is Mirage Mockery's template, and its symbols are the only .svg
           # any Rust reads: the repo's assets/ has many more.
+          #
+          # SEMANTICS.md is the one Markdown file a test reads (semantics_names
+          # checks its node names against src/); the rest are prose, and an
+          # edit to one should not rebuild a crate.
           && ((builtins.match ".*\\.(json|jsonl|txt|ts|typ)$" path != null)
             || (builtins.match ".*/crates/mirage-mockery/core/symbols/.*\\.svg$" path != null)
+            || path == toString ./crates/vivisurgeons-insight/SEMANTICS.md
             || (craneLib.filterCargoSources path type));
         name = "source";
       };
