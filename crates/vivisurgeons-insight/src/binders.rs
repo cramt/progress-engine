@@ -1135,16 +1135,12 @@ fn into_loops(es: &mut Vec<Effect>, fresh: &mut usize) {
     };
     let ids = bind_ids(bind);
     let movable = ids.len() == bind.len()
-        && matches!(then.first(), Some(Effect::ForEach { each, then: body, .. })
+        && matches!(leading_loop(then), Some(Effect::ForEach { each, then: body, .. })
             if !says(each, &ids, false)
                 && body.first().is_some_and(|f| says(f, &ids, true)));
     if !movable {
         return;
     }
-    let after = then[1..].iter().any(|e| says(e, &ids, false));
-    // "When you do" after the loop answers the last pass's action
-    // (Nihiloor), so its references are one pass's object, not the pile;
-    // a reading this rule can't give.
     let reflexive = |e: &Effect| {
         matches!(
             e,
@@ -1154,6 +1150,7 @@ fn into_loops(es: &mut Vec<Effect>, fresh: &mut usize) {
                 | Effect::IfYouDont(_)
         )
     };
+    let after = then[1..].iter().any(|e| says(e, &ids, false));
     if after
         && !then[1..]
             .iter()
@@ -1164,19 +1161,35 @@ fn into_loops(es: &mut Vec<Effect>, fresh: &mut usize) {
     let Some(Effect::With { bind, mut then }) = es.pop() else {
         unreachable!("matched above");
     };
+    let first = then.remove(0);
+    let (guard, lp) = match first {
+        Effect::If {
+            order,
+            cond,
+            then: mut inner,
+        } => (Some((order, cond)), inner.remove(0)),
+        e => (None, e),
+    };
     let Effect::ForEach {
         order,
         each,
         then: body,
-    } = then.remove(0)
+    } = lp
     else {
         unreachable!("checked above");
     };
-    let looped = Effect::ForEach {
+    let mut looped = Effect::ForEach {
         order,
         each,
         then: vec![Effect::With { bind, then: body }],
     };
+    if let Some((order, cond)) = guard {
+        looped = Effect::If {
+            order,
+            cond,
+            then: vec![looped],
+        };
+    }
     if !after {
         es.push(looped);
         es.extend(then);
@@ -1201,6 +1214,22 @@ fn into_loops(es: &mut Vec<Effect>, fresh: &mut usize) {
         bind: vec![made],
         then: rest,
     });
+}
+
+/// The loop a `With`'s list starts with: its first effect, or the one
+/// effect of a leading `If` ("If this spell was cast from exile, for each
+/// opponent, choose an artifact or land that player controls", Ultimate
+/// Magic: Meteor).
+fn leading_loop(then: &[Effect]) -> Option<&Effect> {
+    match then.first()? {
+        e @ Effect::ForEach { .. } => Some(e),
+        Effect::If { then: inner, .. }
+            if inner.len() == 1 && matches!(inner[0], Effect::ForEach { .. }) =>
+        {
+            Some(&inner[0])
+        }
+        _ => None,
+    }
 }
 
 /// Whether every reference `x` makes to a binder of `ids` is a plain

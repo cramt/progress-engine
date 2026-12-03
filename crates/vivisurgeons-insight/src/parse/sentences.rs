@@ -1975,6 +1975,22 @@ pub fn effects(p: &mut P) -> Option<Vec<Effect>> {
                 continue;
             }
         }
+        // "For each opponent, tap up to one untapped creature you control.
+        // When you do, gain control of target creature that player controls
+        // …" (Nihiloor): "that player" is the pass's, and each tap triggers
+        // on its own (the ruling), so the "When you do" is each pass's
+        // ([pass-reflexive]).
+        if matches!(&s[..], [Effect::WhenYouDo(then)] if says_that_player(then)) {
+            if let Some(Effect::ForEach {
+                each, then: body, ..
+            }) = v.last_mut()
+            {
+                if matches!(each.filter.kind, Some(Noun::Player | Noun::Opponent)) {
+                    body.extend(s);
+                    continue;
+                }
+            }
+        }
         let reflexive = matches!(
             v.last(),
             Some(Effect::WhenYouDo(_) | Effect::WhenYouDoIf { .. })

@@ -3612,6 +3612,68 @@ mod round_nine_d {
         );
     }
 
+    /// [dig-per-pass] through a leading "If": Ultimate Magic: Meteor
+    /// chooses one permanent for each opponent, not one for them all. A
+    /// choice under the same "If" with no loop stays one binder.
+    #[test]
+    fn a_loop_under_an_if_binds_in_each_pass() {
+        let tree = |text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line: "Sorcery",
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree(
+            "If this spell was cast from exile, for each opponent, choose an artifact or land that player controls. Destroy the chosen permanents.",
+        );
+        assert!(
+            s.contains("then: [Choose(Objects(Objects { quant: One") && s.contains("quant: Made"),
+            "{s}"
+        );
+        let s = tree(
+            "If this spell was cast from exile, choose an artifact or land an opponent controls. Destroy the chosen permanent.",
+        );
+        assert!(!s.contains("quant: Made") && !s.contains("ForEach"), "{s}");
+    }
+
+    /// [pass-reflexive]: Nihiloor's "When you do" after "for each
+    /// opponent, tap up to one …" triggers for each creature tapped, so it
+    /// goes into the pass with its tapped creature. One that names nothing
+    /// the pass chose stays after the loop.
+    #[test]
+    fn a_when_you_do_after_a_loop_answers_each_pass() {
+        let tree = |text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line: "Creature",
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree(
+            "When this creature enters, for each opponent, tap up to one untapped creature you control. When you do, gain control of target creature that player controls with power less than or equal to the tapped creature's power for as long as you control this creature.",
+        );
+        assert!(s.contains("or: None } }), WhenYouDo("), "{s}");
+        let s = tree(
+            "When this creature enters, for each opponent, tap up to one untapped creature you control. When you do, you gain 2 life.",
+        );
+        assert!(s.contains("})] }, WhenYouDo([GainLife"), "{s}");
+    }
+
     /// [different-values-among]
     #[test]
     fn the_number_of_different_mana_values_among() {
