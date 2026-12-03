@@ -460,7 +460,20 @@ pub(super) fn predicate(p: &mut P, what: &Objects) -> Option<Event> {
         |p| p.one_of(&["becomes untapped", "become untapped"]).map(|_| Event::BecomesUntapped(what.clone())),
         |p| p.one_of(&["is turned face up", "are turned face up"]).map(|_| Event::TurnedFaceUp(what.clone())),
         |p| p.one_of(&["is tapped for mana", "are tapped for mana"]).map(|_| Event::TappedForMana(what.clone())),
-        |p| { p.one_of(&["is put into", "are put into"])?; let to = zone(p)?; p.word("from")?; let from = zone(p)?; Some(Event::PutInto { what: what.clone(), to, from }) },
+        // "Whenever one or more cards are put into exile from your library
+        // and/or your graveyard" (Laelia, the Blade Reforged): from any of
+        // the zones.
+        |p| {
+            p.one_of(&["is put into", "are put into"])?;
+            let to = zone(p)?;
+            p.word("from")?;
+            let mut zs = vec![zone(p)?];
+            while let Some(z) = p.attempt(|p| { p.one_of(&["and/or", "or"])?; zone(p) }) {
+                zs.push(z);
+            }
+            let from = if zs.len() == 1 { zs.remove(0) } else { Zone::AnyOf(zs) };
+            Some(Event::PutInto { what: what.clone(), to, from })
+        },
         // "is put into exile" with no "from": from any zone, as "from anywhere" says.
         |p| { p.one_of(&["is put into", "are put into"])?; let to = zone(p)?; Some(Event::PutInto { what: what.clone(), to, from: Zone::Anywhere }) },
         |p| { p.one_of(&["becomes the target of", "become the target of"])?; let of = p.attempt(objects); Some(Event::BecomesTarget { what: what.clone(), of }) },

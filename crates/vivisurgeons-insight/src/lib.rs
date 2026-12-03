@@ -4812,5 +4812,23 @@ mod round_b66 {
             "You, planeswalkers you control, or other creatures you control have hexproof.",
         );
         assert!(!or.contains("YouHave"), "{or}");
-    
+    }
+
+    #[test]
+    fn cards_put_into_exile_from_either_zone() {
+        let laelia = bound(
+            "Legendary Creature — Human Warrior",
+            "Whenever one or more cards are put into exile from your library and/or your graveyard, put a +1/+1 counter on this creature.",
+        );
+        assert!(
+            laelia.contains("from: AnyOf([Library(You), Graveyard(You)])"),
+            "{laelia}"
+        );
+        // Near miss: one zone stays that zone.
+        let vizier = bound(
+            "Creature — Cat Demon",
+            "Whenever one or more cards are put into exile from your graveyard, put that many +1/+1 counters on this creature.",
+        );
+        assert!(vizier.contains("from: Graveyard(You) })"), "{vizier}");
+    }
 }

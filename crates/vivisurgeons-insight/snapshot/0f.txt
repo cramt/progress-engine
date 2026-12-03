@@ -374,7 +374,7 @@ cost: {1}{W}{B}
 > Whenever one or more cards are put into exile from graveyards and/or the battlefield during your turn, you draw a card and lose 1 life.
 = Keywords([Keyword { name: "menace", param: None }, Keyword { name: "lifelink", param: None }, Keyword { name: "indestructible", param: None }])
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: Unless(CantAttackOrBlock, AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Exile)], or: None } }), op: Ge, value: N(7) }) }])
-= BROKE at "and/or" after: whenever one or more cards are put into exile from graveyards
+= Triggered { trigger: When(While { event: PutInto { what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, to: Exile, from: AnyOf([AGraveyard, Battlefield]) }, cond: ItsYourTurn }), effect: [Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }], limits: [] }
 
 ## Leap of Flame
 face: Leap of Flame
