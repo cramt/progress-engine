@@ -1117,6 +1117,9 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
         },
         |p| p.words("you've cast this turn").map(|_| Post::CastThisTurn(Player::You)),
         |p| p.words("you cast this turn").map(|_| Post::WillCastThisTurn(Player::You)),
+        // "If they do, spells they cast this turn cost {2} more to cast"
+        // (Academy Loremaster): the player an earlier clause named.
+        |p| p.one_of(&["they cast this turn", "that player casts this turn"]).map(|_| Post::WillCastThisTurn(Player::That)),
         // "with a cycling ability", "that has a cycling ability".
         |p| {
             alt!(p;

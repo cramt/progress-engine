@@ -4945,4 +4945,23 @@ mod round_b67 {
         );
         assert!(!waters.contains("Performed"), "{waters}");
     }
+
+    #[test]
+    fn spells_they_cast_this_turn_are_that_players() {
+        let loremaster = bound(
+            "Creature — Human Wizard",
+            "At the beginning of each player's draw step, that player may draw an additional card. If they do, spells they cast this turn cost {2} more to cast.",
+        );
+        assert!(
+            loremaster.contains("posts: [WillCastThisTurn(That)]"),
+            "{loremaster}"
+        );
+        // Near miss: spells they've already cast this turn are the past
+        // tense's post.
+        let past = bound(
+            "Sorcery",
+            "Target player loses 1 life for each spell they've cast this turn.",
+        );
+        assert!(!past.contains("WillCastThisTurn"), "{past}");
+    }
 }

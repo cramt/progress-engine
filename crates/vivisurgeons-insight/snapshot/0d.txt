@@ -3,7 +3,7 @@ face: Academy Loremaster
 type: Creature — Human Wizard
 cost: {U}{U}
 > At the beginning of each player's draw step, that player may draw an additional card. If they do, spells they cast this turn cost {2} more to cast.
-= BROKE at "this" after: at the beginning of each player 's draw step , that player may draw an additional card . if they do , spells they cast
+= Triggered { trigger: At(DrawStep(Each)), effect: [May { who: That, then: [Draw { who: That, n: Additional(N(1)) }] }, IfYouDo([CostChange { what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [WillCastThisTurn(That)], or: None } }, by: Mana(["2"]), less: false, dur: Permanent }])], limits: [] }
 
 ## Afterlife from the Loam
 face: Afterlife from the Loam

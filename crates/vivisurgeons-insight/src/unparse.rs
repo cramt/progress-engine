@@ -1602,6 +1602,12 @@ mod syn {
         any_of(o, &["they've", "they have", "that player has"]);
     }
 
+    /// "spells they cast this turn", "spells that player casts this
+    /// turn": the player by pronoun or by name, the verb agreeing.
+    pub fn they_cast(o: &mut Out) {
+        any_of(o, &["they cast", "that player casts"]);
+    }
+
     /// "if that player does", "if the player does": the player an earlier
     /// clause offered a choice, by its name or by anaphor.
     pub fn anaphor_player(o: &mut Out, said: Out, pronoun: Out) {
@@ -6518,6 +6524,10 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             o.w("cast this turn");
         }
         Post::CastThisTurn(_) => o.w("you've cast this turn"),
+        Post::WillCastThisTurn(Player::That) => {
+            syn::they_cast(o);
+            o.w("this turn");
+        }
         Post::WillCastThisTurn(_) => o.w("you cast this turn"),
         Post::WithAbilityOf(k) => {
             let kind = out(|o| adj(o, &Adj::Ability(*k), None));

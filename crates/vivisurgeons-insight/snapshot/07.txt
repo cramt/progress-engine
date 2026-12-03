@@ -94,7 +94,7 @@ cost: {3}{R}{G}
 > Enchant artifact or land
 > Enchanted permanent has "{T}: Target player adds two mana of any one color. The next spell they cast this turn has cascade." (When they cast their next spell, they exile cards from the top of their library until they exile a nonland card that costs less. They may cast it without paying its mana cost. They put the exiled cards on the bottom in a random order.)
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")], [Type("land")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "this" after: enchanted permanent has " {T} : target player adds two mana of any one color . the next spell they cast
+= Static([HasAbility { what: Objects { quant: Enchanted, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }, ability: Activated { cost: [Tap], effect: [Performed { by: Target, effect: AddMana(Of { n: N(2), pick: AnyOneColor, within: None }) }, Modify { what: Objects { quant: Next, filter: Filter { alts: [], kind: Some(Spell), posts: [WillCastThisTurn(That)], or: None } }, pt: None, gains: [Keyword { name: "cascade", param: None }], dur: Permanent }], limits: [] } }])
 
 ## Blex, Vexing Pest // Search for Blex
 face: Blex, Vexing Pest
