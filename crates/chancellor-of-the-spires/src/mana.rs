@@ -322,6 +322,25 @@ impl ManaCost {
         }
     }
 
+    /// The cost as "mana of any type can be spent" lets it be paid (CR
+    /// 118.14, 609.4b): each coloured or colourless symbol by one mana of
+    /// any type, `{2/G}` by one too, being the lesser. A Phyrexian symbol,
+    /// which could still be paid with life, is kept as it is; the caller
+    /// refuses a cost with one.
+    pub fn spent_as_any_type(&self) -> ManaCost {
+        let mut out = ManaCost {
+            generic: self.generic,
+            shards: Vec::new(),
+        };
+        for s in &self.shards {
+            match s {
+                Shard::Phyrexian(_) => out.shards.push(*s),
+                Shard::One(_) | Shard::Hybrid(..) | Shard::TwoOr(_) => out.generic += 1,
+            }
+        }
+        out
+    }
+
     /// Whether spending exactly this mana pays the cost: coloured and
     /// colourless symbols matched by type, generic by any (CR 202.1a,
     /// 107.4b), and nothing left over.

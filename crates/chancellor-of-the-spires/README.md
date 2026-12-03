@@ -1117,8 +1117,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-03 222 of the 500 replay to
-the end and 67.85% of their lines are followed** (21,480 of 31,659), 3
+Worked card by card from there, **on 2026-12-03 225 of the 500 replay to
+the end and 68.07% of their lines are followed** (21,550 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
 and 220 games have no card the engine refuses before any game (from 21). The
@@ -1627,8 +1627,20 @@ Benevolent Bodyguard, whose 5 games go on, three to the end); and a
 spell or ability that leaves the stack with every target illegal,
 counting an "up to one" slot left empty as none, recorded as it leaves
 (CR 608.2b, 115.6).
+And gift, an opponent its caster may choose as an additional cost, who
+draws a card before the spell's other instructions, and "if the gift was
+promised", refused on a permanent and where the promised part targets
+(CR 702.174a, 702.174e, 702.174j, 702.174m); a card chosen from a
+revealed hand and exiled rather than discarded, "a card" with nothing
+more said of it now any card; and a permission to cast an exiled card for
+as long as it remains exiled, which plays no land, with mana of any type,
+a cost with a Phyrexian symbol refused (CR 701.13a, 611.2a, 116.2a,
+601.3, 118.14, 609.4b: Cruelclaw's Heist, whose 6 games go on, three to
+the end).
 And
-the replay's inferences: the colour chosen, which few logs print, tried
+the replay's inferences: the card an instruction exiled from a revealed
+hand, which no line names, the one the hand listed after it leaves out,
+hidden until a line casts it from exile; the colour chosen, which few logs print, tried
 first among the colours of the opponent's spells and abilities on the
 stack, and every colour a way back; a line saying a spell left with its
 targets illegal followed only by one of its name that did, not one that

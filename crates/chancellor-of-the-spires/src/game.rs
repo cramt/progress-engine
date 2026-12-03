@@ -446,6 +446,9 @@ struct Runnable {
     from_graveyard: BTreeMap<u16, lower::FromGraveyard>,
     /// Kicker's cost, the additional cost it may be cast with (CR 702.33a).
     kicker: Option<ManaCost>,
+    /// Gift's additional cost, an opponent its caster may choose (CR
+    /// 702.174a): only "gift a card", on an instant or sorcery.
+    gift: bool,
     /// "As an additional cost to cast this spell, sacrifice a land": paid
     /// whichever way it is cast (CR 601.2f, 118.9d), but face down, when
     /// it has no text (CR 702.37c).
@@ -790,6 +793,10 @@ pub enum StackObject {
         via: Via,
         /// Its kicker was paid (CR 702.33d).
         kicked: bool,
+        /// The opponent its gift was promised to (CR 702.174k).
+        gift: Option<PlayerId>,
+        /// Mana of any type may be spent to cast it (CR 118.14).
+        any_type: bool,
         /// It was put on the stack from a graveyard (CR 601.2a).
         from_graveyard: bool,
         /// The modes chosen of a modal spell (CR 700.2a); none for one
@@ -863,6 +870,20 @@ pub enum Via {
     FaceDown,
 }
 
+/// A permission to play a card from exile (CR 611.2a).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct MayPlay {
+    player: PlayerId,
+    /// The turn it was given in.
+    given: u32,
+    /// Whether a land among them may be played (CR 305.2a), or the
+    /// permission is only to cast (CR 116.2a, 601.3).
+    lands: bool,
+    until: lower::ExiledFor,
+    /// "Mana of any type can be spent to cast it" (CR 118.14, 609.4b).
+    any_type: bool,
+}
+
 /// Whose instructions are resolving.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Instructions {
@@ -870,6 +891,7 @@ enum Instructions {
         card: CardId,
         via: Via,
         kicked: bool,
+        gift: Option<PlayerId>,
         from_graveyard: bool,
         mode: Modes,
         x: Option<u32>,
@@ -1257,6 +1279,14 @@ enum Waiting {
         from_command: bool,
         symbols: u32,
     },
+    /// CR 601.2b, 702.174a: `player` casting `card`, whose cost so far is
+    /// `base`, announces whether they promise its gift, and to whom.
+    Gift {
+        player: PlayerId,
+        card: CardId,
+        base: ManaCost,
+        from_command: bool,
+    },
     /// CR 601.2b: `player` casting `card`, whose cost so far is `base`,
     /// announces whether they pay its kicker.
     Kicker {
@@ -1300,11 +1330,12 @@ enum Waiting {
         then: PlayerId,
     },
     /// A resolving instruction has `chooser` choose a card `filter`
-    /// matches from `whose` revealed hand, to be discarded.
+    /// matches from `whose` revealed hand, to be discarded or exiled.
     ChooseFromHand {
         chooser: PlayerId,
         whose: PlayerId,
         filter: CardFilter,
+        then: lower::HandChoice,
         resume: Resuming,
     },
     /// CR 701.22a.
@@ -1615,7 +1646,8 @@ pub enum Decision {
     },
     /// CR 601.2g–h: `spell` is on the stack and its total cost is
     /// determined; activate mana abilities, then pay `owed` from the pool,
-    /// or cancel the cast (CR 733.1).
+    /// or cancel the cast (CR 733.1). `owed` is as it may be paid: by mana
+    /// of any type where an effect says so (CR 609.4b).
     Pay {
         player: PlayerId,
         spell: CardId,
@@ -1654,6 +1686,14 @@ pub enum Decision {
         player: PlayerId,
         card: CardId,
         modes: Vec<Modes>,
+    },
+    /// CR 601.2b, 702.174a: `player` casting `card` announces whether
+    /// they promise its gift, and to which of `opponents`, answered
+    /// `Answer::Gift`.
+    Gift {
+        player: PlayerId,
+        card: CardId,
+        opponents: Vec<PlayerId>,
     },
     /// CR 601.2b, 702.33a: `player` casting `card` announces whether they
     /// pay its kicker, `cost` more, answered `Answer::Kick`.
@@ -1718,13 +1758,16 @@ pub enum Decision {
     /// CR 701.20a: `whose` hand is revealed, and `player` chooses a card of
     /// it `legal` lists, answered with `Answer::Pick`; `None` is legal
     /// only when no card can match: none listed, none hidden and none the
-    /// engine can't read.
+    /// engine can't read. A card to be exiled may also be one the engine
+    /// can't read, which the answer vouches for.
     ChooseFromHand {
         player: PlayerId,
         whose: PlayerId,
         hand: Vec<CardId>,
         legal: Vec<CardId>,
         unsure: usize,
+        /// Whether the card chosen is discarded or exiled.
+        then: lower::HandChoice,
     },
     /// "Each opponent exiles a card from their hand": `player` chooses
     /// one card of their `hand`, answered with `Answer::Pick` (CR 101.4).
@@ -2120,6 +2163,9 @@ pub enum Answer {
     PayLife(bool),
     /// CR 601.2b: `true` pays the spell's kicker.
     Kick(bool),
+    /// CR 702.174a, 702.174k: the opponent the spell's gift is promised
+    /// to, `None` not promising it.
+    Gift(Option<PlayerId>),
     /// CR 107.3a: the X announced.
     X(u32),
     /// CR 700.2a: the modes chosen.
@@ -2360,11 +2406,10 @@ pub struct Game {
     /// Plotted cards, in exile, and the turn each became plotted (CR
     /// 702.170a, 702.170d).
     plotted: OrdMap<CardId, u32>,
-    /// Cards in exile a player may play until the end of their next
-    /// turn, and the turn that permission was given in (Escape to the
-    /// Wilds; CR 611.2a). It ends in that turn's cleanup (CR 514.2), or
-    /// once the card leaves exile (CR 400.7).
-    may_play: OrdMap<CardId, (PlayerId, u32)>,
+    /// Cards in exile a player may play (Escape to the Wilds) or cast
+    /// (Cruelclaw's Heist), CR 611.2a. It ends with its duration, or once
+    /// the card leaves exile (CR 400.7).
+    may_play: OrdMap<CardId, MayPlay>,
     /// The additional lands each player may play this turn, from a spell
     /// or ability, not a static's (CR 305.2), ending in cleanup (CR
     /// 514.2).
@@ -2923,8 +2968,14 @@ impl Game {
     pub fn may_play(&self, p: PlayerId) -> impl Iterator<Item = CardId> + '_ {
         self.may_play
             .iter()
-            .filter(move |(c, (q, _))| *q == p && self.exile.contains(c))
+            .filter(move |(c, m)| m.player == p && self.exile.contains(c))
             .map(|(c, _)| *c)
+    }
+
+    /// The cards in exile `p` may play as lands (CR 305.2a): those whose
+    /// permission is to play, not only to cast (CR 116.2a, 601.3).
+    pub fn may_play_lands(&self, p: PlayerId) -> impl Iterator<Item = CardId> + '_ {
+        self.may_play(p).filter(|c| self.may_play[c].lands)
     }
     /// Whether the card has suspend (CR 702.62a).
     pub fn has_suspend(&self, c: CardId) -> bool {
@@ -2994,6 +3045,7 @@ impl Game {
                 | Effect::IfThisTurn { then: effects, .. }
                 | Effect::IfCheck { then: effects, .. }
                 | Effect::Kicked { then: effects, .. }
+                | Effect::Gifted { then: effects }
                 | Effect::IfControl { then: effects, .. }
                 | Effect::IfAmount { then: effects, .. }
                 | Effect::Unless {
@@ -3524,6 +3576,7 @@ impl Game {
                 chooser,
                 whose,
                 filter,
+                then,
                 ..
             } => {
                 let hand: Vec<CardId> = self.player(*whose).hand.iter().copied().collect();
@@ -3531,6 +3584,7 @@ impl Game {
                 Decision::ChooseFromHand {
                     player: *chooser,
                     whose: *whose,
+                    then: *then,
                     legal: hand
                         .iter()
                         .copied()
@@ -3673,7 +3727,7 @@ impl Game {
             } => Decision::Pay {
                 player: *player,
                 spell: *spell,
-                owed: owed.clone(),
+                owed: self.payable_as(*spell, *paying, owed),
                 actions: self.payments_toward(*player, *spell, *paying, owed),
             },
             Waiting::ReturnCommander { owner, card, .. } => Decision::ReturnCommander {
@@ -3717,6 +3771,11 @@ impl Game {
                     card: *card,
                 }
             }
+            Waiting::Gift { player, card, .. } => Decision::Gift {
+                player: *player,
+                card: *card,
+                opponents: self.gift_opponents(*player),
+            },
             Waiting::Kicker { player, card, .. } => Decision::Kicker {
                 player: *player,
                 card: *card,
@@ -4231,12 +4290,37 @@ impl Game {
                 }
                 self.give_priority(then, 0);
             }
-            (Waiting::ChooseFromHand { whose, resume, .. }, Answer::Pick(pick)) => {
+            (
+                Waiting::ChooseFromHand {
+                    whose,
+                    then,
+                    mut resume,
+                    ..
+                },
+                Answer::Pick(pick),
+            ) => {
                 let Decision::ChooseFromHand { legal, unsure, .. } = self.decision() else {
                     unreachable!("waiting on a choice from a hand")
                 };
+                // A card the engine can't read, exiled: one the caller
+                // knows matched, as the replay knows from the log's list
+                // of the rest of the revealed hand (CR 701.20a).
+                let hidden = |c: &CardId| {
+                    matches!(then, lower::HandChoice::Exile(_))
+                        && self.player(whose).hand.contains(c)
+                        && self.known(*c).and_then(|k| k.printed.as_ref()).is_none()
+                };
                 match pick {
-                    Some(c) if legal.contains(c) => self.discard(whose, &[*c]),
+                    Some(c) if legal.contains(c) || hidden(c) => match then {
+                        lower::HandChoice::Discard => self.discard(whose, &[*c]),
+                        // CR 701.13a, 400.7: from the hand to exile, the
+                        // card in exile the one "that card" names.
+                        lower::HandChoice::Exile(into) => {
+                            self.players[whose.0 as usize].hand.retain(|h| h != c);
+                            self.put_in_exile(*c);
+                            resume.found.insert(into, vec![*c]);
+                        }
+                    },
                     None if legal.is_empty() && unsure == 0 => {}
                     _ => return Err(Rejected::Illegal(answer)),
                 }
@@ -4696,7 +4780,7 @@ impl Game {
                 if let Some(StackObject::Spell { mode: m, .. }) = self.stack.back_mut() {
                     *m = *mode;
                 }
-                self.kicker_or_targets(player, card, base, from_command);
+                self.gift_or_kicker(player, card, base, from_command);
             }
             (
                 Waiting::AnnounceX {
@@ -4719,6 +4803,23 @@ impl Game {
                 let owed = owed.unwrap_or_default().plus_generic(more);
                 let owed = (owed != ManaCost::default()).then_some(owed);
                 self.ability_targets(player, card, object, slots, cards, owed);
+            }
+            (
+                Waiting::Gift {
+                    player,
+                    card,
+                    base,
+                    from_command,
+                },
+                Answer::Gift(to),
+            ) => {
+                if to.is_some_and(|q| !self.gift_opponents(player).contains(&q)) {
+                    return Err(Rejected::Illegal(answer));
+                }
+                if let Some(StackObject::Spell { gift, .. }) = self.stack.back_mut() {
+                    *gift = *to;
+                }
+                self.kicker_or_targets(player, card, base, from_command);
             }
             (
                 Waiting::Kicker {
@@ -5128,7 +5229,7 @@ impl Game {
                     .hand
                     .iter()
                     .copied()
-                    .chain(self.may_play(p))
+                    .chain(self.may_play_lands(p))
                     .filter(|c| self.card(*c).is_some_and(|t| is_land(&t.type_line)))
                     .map(Action::PlayLand),
             );
@@ -6059,7 +6160,7 @@ impl Game {
         paying: Paying,
         owed: &ManaCost,
     ) -> Vec<Payment> {
-        let mut out = self.payments(p, owed);
+        let mut out = self.payments(p, &self.payable_as(spell, paying, owed));
         if let Some((count, filter)) = self.sacrifice_owed(spell, paying) {
             let legal = self.sacrificable(p, &filter);
             if legal.len() <= count as usize {
@@ -6070,6 +6171,20 @@ impl Game {
             }
         }
         out
+    }
+
+    /// The mana that may pay what is owed: with "mana of any type can be
+    /// spent", its symbols by mana of any type. That changes how the cost
+    /// may be paid, not the cost (CR 118.14, 609.4b).
+    fn payable_as(&self, spell: CardId, paying: Paying, owed: &ManaCost) -> ManaCost {
+        let any_type = matches!(paying, Paying::Spell { .. })
+            && matches!(self.stack.back(),
+                Some(StackObject::Spell { card, any_type: true, .. }) if *card == spell);
+        if any_type {
+            owed.spent_as_any_type()
+        } else {
+            owed.clone()
+        }
     }
 
     /// The permanents the rest of a spell's or ability's cost sacrifices,
@@ -6202,6 +6317,8 @@ impl Game {
                     targets: Vec::new(),
                     via: Via::FaceDown,
                     kicked: false,
+                    gift: None,
+                    any_type: false,
                     from_graveyard: false,
                     mode: Modes::default(),
                     x: None,
@@ -6643,6 +6760,19 @@ impl Game {
         // CR 702.35a: from the exile madness put it in.
         let madness = matches!(via, Via::Alternative(n)
             if runs.alternatives[&n].from == lower::CastFrom::Madness);
+        // CR 118.14: a permission's "mana of any type can be spent" holds
+        // for a cast that permission allows, and the card is in exile.
+        let any_type = self.exile.contains(&card)
+            && self
+                .may_play
+                .get(&card)
+                .is_some_and(|m| m.player == p && m.any_type);
+        if any_type && cost.shards.iter().any(|s| matches!(s, Shard::Phyrexian(_))) {
+            return Err(refused(Unrunnable::new(
+                "mana of any type for a Phyrexian symbol",
+                "the game can't pay a Phyrexian symbol with mana of any type yet",
+            )));
+        }
         let before = self.clone();
         self.turn_up(card, side);
         // CR 601.2a: from wherever it is.
@@ -6671,6 +6801,8 @@ impl Game {
             targets: Vec::new(),
             via,
             kicked: false,
+            gift: None,
+            any_type,
             from_graveyard,
             mode: Modes::default(),
             x: None,
@@ -6692,12 +6824,34 @@ impl Game {
             };
             return Ok(());
         }
-        self.kicker_or_targets(p, card, owed, from_command);
+        self.gift_or_kicker(p, card, owed, from_command);
         Ok(())
     }
 
     /// CR 601.2b: an optional additional cost is announced, then the
     /// value of an X, then the targets chosen.
+    fn gift_or_kicker(&mut self, p: PlayerId, card: CardId, base: ManaCost, from_command: bool) {
+        if self.runs_of(card).gift {
+            self.waiting = Waiting::Gift {
+                player: p,
+                card,
+                base,
+                from_command,
+            };
+            return;
+        }
+        self.kicker_or_targets(p, card, base, from_command);
+    }
+
+    /// CR 702.174a: the opponents a gift may be promised to, those still
+    /// in the game (CR 800.4a).
+    fn gift_opponents(&self, p: PlayerId) -> Vec<PlayerId> {
+        (0..self.players.len())
+            .map(|q| PlayerId(q as u8))
+            .filter(|q| *q != p && !self.player(*q).left)
+            .collect()
+    }
+
     fn kicker_or_targets(&mut self, p: PlayerId, card: CardId, base: ManaCost, from_command: bool) {
         if self.runs_of(card).kicker.is_some() {
             self.waiting = Waiting::Kicker {
@@ -7228,9 +7382,11 @@ impl Game {
                 targets,
                 via,
                 kicked,
+                gift,
                 from_graveyard,
                 mode,
                 x,
+                ..
             }) => {
                 let permanent = self
                     .known(card)
@@ -7268,6 +7424,7 @@ impl Game {
                             card,
                             via,
                             kicked,
+                            gift,
                             from_graveyard,
                             mode,
                             x,
@@ -7513,6 +7670,12 @@ impl Game {
                 Who::Defending => defending,
                 Who::ControllerOf(o) => self.now_or_last(&at, o).map(|c| c.controller),
                 Who::EventPlayer => at.player,
+                // CR 702.174e: one who left the game draws nothing (CR
+                // 800.4a).
+                Who::Gifted => match at.what {
+                    Instructions::Spell { gift, .. } => gift.filter(|q| !self.player(*q).left),
+                    _ => None,
+                },
                 Who::SpellController(s) => match at.targets[s] {
                     Some(Target::Spell(c)) => self.stack.iter().find_map(|o| match o {
                         StackObject::Spell {
@@ -7811,12 +7974,17 @@ impl Game {
                         return;
                     }
                 }
-                Effect::RevealChooseDiscard { who: w, filter } => {
+                Effect::RevealChoose {
+                    who: w,
+                    filter,
+                    then,
+                } => {
                     let Some(q) = who(w) else { continue };
                     self.waiting = Waiting::ChooseFromHand {
                         chooser: p,
                         whose: q,
                         filter,
+                        then,
                         resume,
                     };
                     return;
@@ -8732,12 +8900,26 @@ impl Game {
                     }
                     at.found.insert(into, cards);
                 }
-                Effect::MayPlayExiled { cards } => {
-                    let turn = self.turn;
+                Effect::MayPlayExiled {
+                    cards,
+                    lands,
+                    until,
+                    any_type,
+                } => {
+                    let given = self.turn;
                     // zero: no exile ran, so no card was exiled this way.
                     for c in at.found.get(&cards).cloned().unwrap_or_default() {
                         if self.exile.contains(&c) {
-                            self.may_play.insert(c, (p, turn));
+                            self.may_play.insert(
+                                c,
+                                MayPlay {
+                                    player: p,
+                                    given,
+                                    lands,
+                                    until,
+                                    any_type,
+                                },
+                            );
                         }
                     }
                 }
@@ -8953,6 +9135,12 @@ impl Game {
                         }
                     };
                     if held == holds {
+                        at = here;
+                        at.next.push(0);
+                    }
+                }
+                Effect::Gifted { .. } => {
+                    if matches!(at.what, Instructions::Spell { gift: Some(_), .. }) {
                         at = here;
                         at.next.push(0);
                     }
@@ -12039,7 +12227,11 @@ impl Game {
                     self.may_play = self
                         .may_play
                         .iter()
-                        .filter(|(_, (q, given))| !(*q == active && *given < turn))
+                        .filter(|(_, m)| {
+                            !(m.until == lower::ExiledFor::EndOfYourNextTurn
+                                && m.player == active
+                                && m.given < turn)
+                        })
                         .map(|(c, v)| (*c, *v))
                         .collect();
                     self.battlefield.end(&ended);
@@ -12737,6 +12929,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         alternatives: BTreeMap::new(),
         from_graveyard: BTreeMap::new(),
         kicker: None,
+        gift: false,
         additional: None,
         enchant: None,
         mana_triggers: BTreeMap::new(),
@@ -12967,6 +13160,11 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                             Ok(cost) => runs.kicker = Some(cost),
                             Err(node) => runs.dormant.push(format!("kicker: {node}")),
                         }
+                    } else if let Some(gift) = lower::gift(k) {
+                        gift.map_err(|node| {
+                            Unrunnable::new(node.clone(), format!("the game can't run {node} yet"))
+                        })?;
+                        runs.gift = true;
                     } else if let Some(cost) = morph_cost(k) {
                         // Read with the card (`Known::morph`); one the
                         // engine can't pay is never turned face up.
@@ -13211,6 +13409,39 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                     format!("the game can't run its {node} ability yet"),
                 ));
             }
+        }
+    }
+    if runs.gift {
+        // CR 702.174b: a permanent's gift is a triggered ability, as it
+        // enters, which the engine doesn't make.
+        if is_permanent(&runs.lowered.chars) {
+            return Err(Unrunnable::new(
+                "gift on a permanent",
+                "the game can't run a permanent's gift yet",
+            ));
+        }
+        // CR 702.174e, 702.174j: "the chosen player draws a card", before
+        // any other instruction of the spell.
+        let draw = lower::Effect::Gifted {
+            then: vec![lower::Effect::Draw {
+                who: lower::Who::Gifted,
+                n: lower::Amount::N(1),
+            }],
+        };
+        let programs: Vec<&mut Program> = match &mut runs.spell {
+            Some(SpellText::One(p)) => vec![p],
+            Some(SpellText::Modes(m)) => {
+                m.iter_mut().filter_map(|(_, p)| p.as_mut().ok()).collect()
+            }
+            None => {
+                return Err(Unrunnable::new(
+                    "gift without a spell",
+                    "the game can't run a gift with no instructions to come before",
+                ))
+            }
+        };
+        for p in programs {
+            p.effects.insert(0, draw.clone());
         }
     }
     if let Some(more) = &runs.additional {

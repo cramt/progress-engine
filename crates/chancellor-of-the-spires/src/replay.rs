@@ -28,7 +28,7 @@ use crate::game::{
     TriggerOf, Unnameable, HAND_SIZE,
 };
 use crate::log::{self, Entry, Event, Object};
-use crate::lower::{CastFrom, CastWhen, PaidWith};
+use crate::lower::{self, CastFrom, CastWhen, PaidWith};
 use crate::mana::short;
 use crate::model::{Ability, Color, Counter, ObjectId, PlayerId};
 
@@ -217,6 +217,10 @@ pub enum Divergence {
     Untriggered { card: String },
     /// A revealed hand has a different number of cards than the engine's.
     HandSize { log: usize, engine: usize },
+    /// A hand listed after an instruction exiled a card of it leaves out
+    /// a card the instruction can't exile, or leaves out none where the
+    /// engine's hand has one it must: `None`.
+    LeftOut { card: Option<String> },
     /// The log scries a different number of cards than the engine looks at.
     Scry { log: usize, engine: usize },
     /// The log's "(X is 12.)" isn't the X the engine's spell has.
@@ -814,6 +818,7 @@ impl Driver<'_> {
                                 | Divergence::UnloggedDiscard { .. }
                                 | Divergence::Discards { .. }
                                 | Divergence::HandSize { .. }
+                                | Divergence::LeftOut { .. }
                         )
                     );
                     let refused = matches!(stop, Stop::Refused { .. } | Stop::Unfollowed { .. });
@@ -2160,6 +2165,31 @@ impl Driver<'_> {
                     self.did(i, format!("{bn} blocks {an}"));
                 }
             }
+            // The opponent chosen for a gift as the spell is cast (CR
+            // 702.174a), which the cast line after it says again and the
+            // engine is answered with there (`cast_by`).
+            Chooses {
+                player,
+                choice: log::Choice::Player(q),
+                by: Some(log::Source::Card(by)),
+            } => {
+                let next = g.entries[i + 1..]
+                    .iter()
+                    .find(|e| !matches!(e.event, Event::Chat { .. } | Event::Watching { .. }));
+                let promised = next.is_some_and(|e| {
+                    matches!(&e.event, Event::Casts(c)
+                        if c.player == *player
+                            && c.gift == Some(*q)
+                            && matches!(&c.card, Object::Card(c) if c.name() == by.name()))
+                });
+                if !promised {
+                    return Err(unfollowed(Some(by.name())));
+                }
+                self.did(
+                    i,
+                    "the opponent chosen for its gift, cast next (CR 702.174a)",
+                );
+            }
             // A creature type chosen as a permanent enters, as the engine
             // asks (`choose_type`), which reads this line ahead.
             Chooses {
@@ -3411,6 +3441,7 @@ impl Driver<'_> {
                 may,
             } => self.enter_as_copy(player, card, &of, may),
             d @ (Decision::Pay { .. }
+            | Decision::Gift { .. }
             | Decision::Kicker { .. }
             | Decision::AnnounceX { .. }
             | Decision::Mode { .. }
@@ -5827,6 +5858,13 @@ impl Driver<'_> {
     /// The hand's hidden cards are named from them, and the engine's hand
     /// must have as many cards as the log's.
     fn hand_choice(&mut self, g: &log::Game, i: usize, p: PlayerId) -> Result<Next, Stop> {
+        if let Decision::ChooseFromHand {
+            then: lower::HandChoice::Exile(_),
+            ..
+        } = self.game().decision()
+        {
+            return self.hand_exile(g, i, p);
+        }
         let mut discarded: Option<String> = None;
         let mut revealed: Option<Vec<String>> = None;
         // Whether the reveal is the whole hand, the discarded card with it.
@@ -5929,6 +5967,138 @@ impl Driver<'_> {
             self.did(
                 k,
                 "the hand revealed, and the card chosen from it (CR 701.20a)",
+            );
+        }
+        Ok(Next::Line(j))
+    }
+
+    /// Line `i` reveals `p`'s hand to an instruction that exiles a card of
+    /// it (Cruelclaw's Heist): the log lists the hand after the exile and
+    /// never names the card, so the card exiled is the one of the hand the
+    /// list leaves out (CR 701.20a, 701.13a), none if it lists them all.
+    /// The listed cards are matched to the hand known cards first. Where a
+    /// hidden card is left out, a known card of a listed name exiled
+    /// instead would leave the same cards in hand, and the hidden card
+    /// exiled may still be named anything a later line casts from exile,
+    /// so that reading is no way back.
+    fn hand_exile(&mut self, g: &log::Game, i: usize, p: PlayerId) -> Result<Next, Stop> {
+        let mut j = i;
+        let mut revealed = None;
+        while j < g.entries.len() {
+            match &g.entries[j].event {
+                Event::Reveals {
+                    player,
+                    cards,
+                    how: log::Reveal::HandTo(_),
+                } if self.seat(*player) == p && revealed.is_none() => {
+                    revealed = Some(cards.iter().map(|c| c.name().to_string()).collect());
+                }
+                Event::Chat { .. } | Event::Watching { .. } => {}
+                _ => break,
+            }
+            j += 1;
+        }
+        let Some(revealed) = revealed else {
+            return Err(Stop::Unfollowed {
+                event: "Exiles from a hand never revealed".into(),
+                card: None,
+            });
+        };
+        let conceded = g.entries[j..]
+            .iter()
+            .find(|e| !matches!(e.event, Event::Chat { .. } | Event::Watching { .. }))
+            .is_some_and(|e| {
+                matches!(
+                    e.event,
+                    Event::Concedes(_) | Event::LosesToInaction(_) | Event::OutOfTime(_)
+                )
+            });
+        let names = split_halves_once(revealed);
+        let hand = self.game().player(p).hand().clone();
+        if names.len() != hand.len() && names.len() + 1 != hand.len() {
+            return Err(Stop::Diverged(Divergence::HandSize {
+                log: names.len(),
+                engine: hand.len(),
+            }));
+        }
+        let mut texts = Vec::new();
+        for n in &names {
+            texts.push(self.text(n)?);
+        }
+        // The listed names matched to the hand: each to a known card of
+        // its name not yet matched, else to a hidden card, named as it.
+        let matched = |game: &Game| -> Option<Vec<(CardId, Option<CardText>)>> {
+            let mut out: Vec<(CardId, Option<CardText>)> = Vec::new();
+            let taken =
+                |out: &[(CardId, Option<CardText>)], c: &CardId| out.iter().any(|(x, _)| x == c);
+            for t in &texts {
+                let known = hand
+                    .iter()
+                    .find(|c| !taken(&out, c) && game.card(**c).is_some_and(|k| k.name == t.name));
+                match known {
+                    Some(c) => out.push((*c, None)),
+                    None => {
+                        let c = hand
+                            .iter()
+                            .find(|c| !taken(&out, c) && game.card(**c).is_none())?;
+                        out.push((*c, Some(t.clone())));
+                    }
+                }
+            }
+            Some(out)
+        };
+        let Some(first) = matched(self.game()) else {
+            let missing = names
+                .iter()
+                .find(|n| {
+                    let game = self.game();
+                    !hand
+                        .iter()
+                        .any(|c| game.card(*c).is_some_and(|k| &k.name == *n))
+                })
+                .cloned()
+                .unwrap_or_else(|| names[0].clone());
+            return Err(Stop::Diverged(Divergence::NotInHand { card: missing }));
+        };
+        let left = |m: &[(CardId, Option<CardText>)]| {
+            hand.iter()
+                .copied()
+                .find(|c| !m.iter().any(|(x, _)| x == c))
+        };
+        let out = left(&first);
+        for (c, t) in first {
+            if let Some(t) = t {
+                name_hidden(self.game(), c, t)?;
+            }
+        }
+        // What the engine may exile: the card left out must be one, and
+        // none left out means there was none (CR 608.2d).
+        let Decision::ChooseFromHand { legal, .. } = self.game().decision() else {
+            unreachable!("waiting on a card chosen from a hand")
+        };
+        match out {
+            Some(c) if self.game().card(c).is_some() && !legal.contains(&c) => {
+                return Err(Stop::Diverged(Divergence::LeftOut {
+                    card: Some(self.name_of(c)),
+                }));
+            }
+            None if !legal.is_empty() => {
+                return Err(Stop::Diverged(Divergence::LeftOut { card: None }));
+            }
+            _ => {}
+        }
+        if !conceded {
+            self.act(Answer::Pick(out))?;
+        }
+        let what = match out {
+            Some(c) if self.game().card(c).is_some() => self.name_of(c),
+            Some(_) => "a hidden card".into(),
+            None => "nothing".into(),
+        };
+        for k in i..j {
+            self.did(
+                k,
+                format!("the hand revealed, the card left out of it exiled: {what} (CR 701.13a)"),
             );
         }
         Ok(Next::Line(j))
@@ -6191,10 +6361,21 @@ impl Driver<'_> {
     /// card of their hand named instead is a way back. With a known one in
     /// hand, a hidden exiled card named is the way back. Each way back
     /// names a card that is taken by name when the line is followed again.
-    fn exiled_or_in_hand(&mut self, p: PlayerId, name: &str) -> Result<Option<CardId>, Stop> {
+    /// A land is looked for only among cards it may be played from exile
+    /// as (CR 116.2a, 601.3: a permission to cast plays none).
+    fn exiled_or_in_hand(
+        &mut self,
+        p: PlayerId,
+        name: &str,
+        land: bool,
+    ) -> Result<Option<CardId>, Stop> {
         let text = self.text(name)?;
         let game = self.game.as_ref().expect("set up");
-        let exiled: Vec<CardId> = game.may_play(p).collect();
+        let exiled: Vec<CardId> = if land {
+            game.may_play_lands(p).collect()
+        } else {
+            game.may_play(p).collect()
+        };
         let hand: Vec<CardId> = game.player(p).hand().iter().copied().collect();
         let called = |c: &CardId| game.card(*c).is_some_and(|t| t.name == text.name);
         let hidden = |c: &CardId| game.card(*c).is_none();
@@ -6480,6 +6661,18 @@ impl Driver<'_> {
             }
             self.act(Answer::Mode(k))?;
         }
+        // CR 601.2b, 702.174a: the line says whether its gift was
+        // promised, and to whom.
+        let gift = cast.gift.map(|q| self.seat(q));
+        match self.game().decision() {
+            Decision::Gift { .. } => self.act(Answer::Gift(gift))?,
+            _ if gift.is_some() => {
+                return Err(Stop::Diverged(Divergence::NeverOffered {
+                    what: format!("promise the gift of {name}"),
+                }))
+            }
+            _ => {}
+        }
         // CR 107.3a: an {X} in its mana cost, the X the line prints.
         if let Decision::AnnounceX { .. } = self.game().decision() {
             let Some(x) = cast.x else {
@@ -6630,7 +6823,7 @@ impl Driver<'_> {
         if matches!(kind, Kind::Land | Kind::Cast(Route::ManaCost))
             && self.game().may_play(p).next().is_some()
         {
-            return self.exiled_or_in_hand(p, name);
+            return self.exiled_or_in_hand(p, name, kind == Kind::Land);
         }
         if !matches!(
             kind,

@@ -1825,11 +1825,13 @@ pub enum Effect {
         random: bool,
     },
     /// "Target player reveals their hand. You choose a nonland card from
-    /// it. That player discards that card." (CR 701.20a, 701.9a): the
-    /// controller chooses a card the filter matches, if there is one.
-    RevealChooseDiscard {
+    /// it. That player discards that card." (CR 701.20a, 701.9a), or
+    /// "Exile that card." (CR 701.13a): the controller chooses a card the
+    /// filter matches, if there is one, and `then` says where it goes.
+    RevealChoose {
         who: Who,
         filter: CardFilter,
+        then: HandChoice,
     },
     /// CR 119.3.
     LoseLife {
@@ -1862,10 +1864,16 @@ pub enum Effect {
     /// "You may play cards exiled this way until the end of your next
     /// turn": the controller may play the cards bound to `cards` while
     /// they stay in exile (CR 400.7), a land as a land play (CR 305.2a)
-    /// and a spell as its type allows (CR 117.1a), until the cleanup of
-    /// their next turn (CR 514.2, 611.2a).
+    /// and a spell as its type allows (CR 117.1a), for as long as `until`
+    /// says. "You may cast that card for as long as it remains exiled, and
+    /// mana of any type can be spent to cast it" is one too: `lands` false,
+    /// since a land is played and never cast (CR 116.2a, 601.3), and `any_type`
+    /// changing only how its cost may be paid (CR 118.14, 609.4b).
     MayPlayExiled {
         cards: Slot,
+        lands: bool,
+        until: ExiledFor,
+        any_type: bool,
     },
     /// "You may play an additional land this turn": the controller's
     /// lands this turn go up by `n` (CR 305.2), ending in cleanup (CR
@@ -2196,6 +2204,12 @@ pub enum Effect {
         was: bool,
         then: Vec<Effect>,
     },
+    /// "If the gift was promised, …" (CR 702.174k): these instructions
+    /// only if the spell resolving was cast with an opponent chosen for its
+    /// gift.
+    Gifted {
+        then: Vec<Effect>,
+    },
     /// "If you have 5 or less life, create five of those tokens
     /// instead": these instructions only if the check holds as they are
     /// followed, or with `holds` false only if it doesn't, as the
@@ -2316,6 +2330,7 @@ impl Effect {
             | Effect::IfControl { then, .. }
             | Effect::IfAmount { then, .. }
             | Effect::Kicked { then, .. }
+            | Effect::Gifted { then }
             | Effect::IfThisTurn { then, .. }
             | Effect::IfCheck { then, .. }
             | Effect::Unless {
@@ -2346,6 +2361,26 @@ pub enum FoundIn {
     Hand,
 }
 
+/// What becomes of the card chosen from a revealed hand.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HandChoice {
+    /// Its owner discards it (CR 701.9a).
+    Discard,
+    /// It is exiled (CR 701.13a), and bound to this slot for what follows.
+    Exile(Slot),
+}
+
+/// How long a card exiled may be played from exile.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExiledFor {
+    /// "Until the end of your next turn": through the cleanup of a turn of
+    /// theirs after the one it was given in (CR 514.2, 611.2a).
+    EndOfYourNextTurn,
+    /// "For as long as it remains exiled": until it leaves, which makes it
+    /// a new object (CR 400.7, 611.2b).
+    AsLongAs,
+}
+
 /// Cards a resolution found, as an instruction names them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Cards {
@@ -2374,6 +2409,9 @@ pub enum Who {
     EventPlayer,
     /// "Its controller" of the spell in this target slot.
     SpellController(usize),
+    /// The opponent chosen for the resolving spell's gift (CR 702.174a,
+    /// 702.174e), none if it wasn't promised.
+    Gifted,
 }
 
 /// An object an instruction names: the ability's own source ("this
@@ -4058,7 +4096,7 @@ impl<'a> Scope<'a> {
                 Who::Target(s) => Ok(DamageTo::Target(s)),
                 Who::You => Ok(DamageTo::You),
                 Who::EventPlayer => Ok(DamageTo::EventPlayer),
-                Who::Defending | Who::ControllerOf(_) | Who::SpellController(_) => {
+                Who::Defending | Who::ControllerOf(_) | Who::SpellController(_) | Who::Gifted => {
                     Err("damage to the defending player or a controller".into())
                 }
             },
@@ -5092,7 +5130,12 @@ impl<'a> Scope<'a> {
                 let cards = self
                     .exiled
                     .ok_or("cards exiled by nothing the engine binds")?;
-                Effect::MayPlayExiled { cards }
+                Effect::MayPlayExiled {
+                    cards,
+                    lands: true,
+                    until: ExiledFor::EndOfYourNextTurn,
+                    any_type: false,
+                }
             }
             // "You may play an additional land this turn": a permission,
             // used or not as lands are played (CR 305.2).
@@ -5278,6 +5321,21 @@ impl<'a> Scope<'a> {
                 was: true,
                 then: self.effects(then)?,
             },
+            // "If the gift was promised, …" (CR 702.174k). A target in it
+            // would be chosen only if the gift was promised (CR 702.174m),
+            // which the casting never asks.
+            i::Effect::If {
+                cond: i::Condition::GiftPromised,
+                then,
+                ..
+            } => {
+                let slots = self.program.targets.len();
+                let then = self.effects(then)?;
+                if self.program.targets.len() != slots {
+                    return Err("a target chosen only if the gift was promised".into());
+                }
+                Effect::Gifted { then }
+            }
             // "If there are four or more chorus counters on ~", "if its
             // toughness is less than or equal to the number of cards in
             // your graveyard": two amounts compared as it is followed.
@@ -5706,37 +5764,67 @@ impl<'a> Scope<'a> {
                 let who = self.who(p)?;
                 let (
                     [card],
-                    [i::Effect::Choose(i::Choice::Objects(chosen)), i::Effect::Discard {
-                        who: discarder,
-                        what,
-                    }, rest @ ..],
+                    [i::Effect::Choose(i::Choice::Objects(chosen)), then @ (i::Effect::Discard { .. } | i::Effect::Exile(_)), rest @ ..],
                 ) = (bind.as_slice(), then.as_slice())
                 else {
                     return Err("Effect::With after RevealHand".into());
                 };
                 let blank = |o: &Objects, q: Quant| o.quant == q && o.filter.alts.is_empty();
-                if !blank(chosen, Quant::Introduced(0)) || !blank(what, Quant::Bound(0)) {
+                let (then, what) = match then {
+                    // The card comes from the revealed hand and the one
+                    // who discards is the one who revealed it.
+                    i::Effect::Discard {
+                        who: discarder,
+                        what,
+                    } => {
+                        if self.who(discarder)? != who {
+                            return Err("a card discarded by another player".into());
+                        }
+                        (HandChoice::Discard, what)
+                    }
+                    // "Exile that card." (CR 701.13a): bound for what
+                    // follows, "that card".
+                    i::Effect::Exile(what) => (HandChoice::Exile(self.new_slot()), what),
+                    _ => unreachable!("matched above"),
+                };
+                if !blank(chosen, Quant::Introduced(0))
+                    || !blank(what, Quant::Bound(0))
+                    || !what.filter.posts.is_empty()
+                {
                     return Err("a hand revealed and chosen from otherwise".into());
                 }
-                // The card comes from the revealed hand and the one who
-                // discards is the one who revealed it.
-                if self.who(discarder)? != who {
-                    return Err("a card discarded by another player".into());
-                }
-                out.push(Effect::RevealChooseDiscard {
+                out.push(Effect::RevealChoose {
                     who,
                     filter: self.card_in_hand(card, who)?,
+                    then,
                 });
-                // The card chosen or found is bound for the rest, and
-                // nothing the engine runs refers to it.
-                self.withs.push(None);
-                let rest = rest
-                    .iter()
-                    .map(|r| self.effect(r))
-                    .collect::<Result<Vec<_>, _>>();
+                // The card chosen is bound for the rest: an exiled one by
+                // its slot, a discarded one read by nothing the engine
+                // runs.
+                self.withs.push(match then {
+                    HandChoice::Exile(into) => Some(into),
+                    HandChoice::Discard => None,
+                });
+                let rest = self.effects(rest);
                 self.withs.pop();
-                out.extend(rest?.into_iter().flatten());
+                out.extend(rest?);
                 k += 2;
+                continue;
+            }
+            // "You may cast that card for as long as it remains exiled, and
+            // mana of any type can be spent to cast it": one permission,
+            // the second sentence only how it may be paid (CR 609.4b).
+            if let Some(cards) = self.cast_while_exiled(&effects[k])? {
+                let any_type = effects
+                    .get(k + 1)
+                    .is_some_and(|e| spends_as_any_type(e, cards, self));
+                out.push(Effect::MayPlayExiled {
+                    cards,
+                    lands: false,
+                    until: ExiledFor::AsLongAs,
+                    any_type,
+                });
+                k += if any_type { 2 } else { 1 };
                 continue;
             }
             // "Choose a color. White creatures you control gain protection
@@ -5969,6 +6057,44 @@ impl<'a> Scope<'a> {
 
     /// "a nonland card from it with mana value 3 or less", from `who`'s
     /// hand.
+    /// "You may cast that card for as long as it remains exiled": the slot
+    /// of the card bound, `None` for any other instruction.
+    fn cast_while_exiled(&self, e: &i::Effect) -> Result<Option<Slot>, String> {
+        let i::Effect::May {
+            who: i::Player::You,
+            then,
+        } = e
+        else {
+            return Ok(None);
+        };
+        let [i::Effect::Cast {
+            verb: i::CastVerb::Cast,
+            what,
+            payment: i::Payment::ManaCost,
+            dur: i::Duration::ForAsLongAs(cond),
+        }] = then.as_slice()
+        else {
+            return Ok(None);
+        };
+        let i::Condition::In {
+            what: remains,
+            zone: i::Zone::Exile,
+        } = cond.as_ref()
+        else {
+            return Ok(None);
+        };
+        let Some(k) = bound_card(what) else {
+            return Ok(None);
+        };
+        if bound_card(remains) != Some(k) {
+            return Ok(None);
+        }
+        match self.found(k) {
+            Some(slot) => slot.map(Some),
+            None => Err("a card cast from exile bound as the ability was put on the stack".into()),
+        }
+    }
+
     fn card_in_hand(&mut self, o: &Objects, who: Who) -> Result<CardFilter, String> {
         let mut rest = Vec::new();
         let mut mana_value = None;
@@ -5996,6 +6122,11 @@ impl<'a> Scope<'a> {
                 ..o.filter.clone()
             },
         })?;
+        // "A card", nothing more said of it: any card, where no
+        // alternatives would match none.
+        if f.0.is_empty() {
+            f = CardFilter(vec![Filter::default()]);
+        }
         if let Some(p) = mana_value {
             for alt in &mut f.0 {
                 alt.0.push(p.clone());
@@ -7102,6 +7233,20 @@ pub fn madness(k: &i::Keyword) -> Option<Result<(Alternative, Triggered), String
     }))
 }
 
+/// "Gift a card": an opponent its caster may choose as they cast it, who
+/// draws a card (CR 702.174a, 702.174e). `None` if the keyword isn't
+/// gift; any other gift is refused by name.
+pub fn gift(k: &i::Keyword) -> Option<Result<(), String>> {
+    if !k.name.eq_ignore_ascii_case("gift") {
+        return None;
+    }
+    Some(match &k.param {
+        Some(i::KeywordParam::Gift(i::Gift::Card)) => Ok(()),
+        Some(i::KeywordParam::Gift(g)) => Err(format!("gift {g:?}")),
+        _ => Err("gift without what it gives".into()),
+    })
+}
+
 /// "Kicker {4}": the optional additional cost a spell may be cast with
 /// (CR 702.33a, 601.2b). `None` if the keyword isn't kicker; the node it
 /// can't lower if its cost is more than mana.
@@ -7878,6 +8023,35 @@ pub fn typecycling(k: &i::Keyword) -> Option<Result<(crate::mana::ManaCost, Prog
             },
         ))
     })())
+}
+
+/// `Bound(k)` with no more said of it than that it is a card: "that card",
+/// "it".
+fn bound_card(o: &Objects) -> Option<u32> {
+    let Quant::Bound(k) = o.quant else {
+        return None;
+    };
+    let plain = o.filter.alts.is_empty()
+        && o.filter.posts.is_empty()
+        && o.filter.or.is_none()
+        && matches!(o.filter.kind, None | Some(i::Noun::Card));
+    plain.then_some(k.into())
+}
+
+/// "Mana of any type can be spent to cast it", of the card bound to `cards`
+/// and for as long as it remains exiled, so as long as the permission
+/// before it.
+fn spends_as_any_type(e: &i::Effect, cards: Slot, scope: &Scope) -> bool {
+    let i::Effect::SpendAsAnyType { uses, dur } = e else {
+        return false;
+    };
+    let [i::SpendUse::Cast(what)] = uses.as_slice() else {
+        return false;
+    };
+    let same = |o: &Objects| bound_card(o).and_then(|k| scope.found(k)) == Some(Ok(cards));
+    let lasting = matches!(dur, i::Duration::ForAsLongAs(c)
+        if matches!(c.as_ref(), i::Condition::In { what, zone: i::Zone::Exile } if same(what)));
+    same(what) && lasting
 }
 
 #[cfg(test)]

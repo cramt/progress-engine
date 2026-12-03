@@ -159,6 +159,7 @@ const INDEXED: &[&str] = &[
     "Aether Vial",
     "Leyline of Sanctity",
     "Lightning Bolt",
+    "Cruelclaw's Heist",
     "Gravecrawler",
     "Marang River Prowler",
     "Swords to Plowshares",
@@ -5077,4 +5078,201 @@ fn a_target_sacrificed_for_mana_unlogged_is_how_a_spell_left_for_its_targets() {
     let game = r.game.expect("set up");
     assert_eq!(on_battlefield(&game, "Goblin Lackey"), 0);
     assert_eq!(on_battlefield(&game, "Skirk Prospector"), 1);
+}
+
+/// Cruelclaw's Heist on alice's second turn, bob's hand revealed with
+/// `hand` and the lines after it `after`. `gift` is how it is cast: with
+/// the gift promised to bob, the lines "chose bob" and bob's draw.
+fn cruelclaws_heist(gift: bool, hand: &str, after: &str) -> String {
+    let cast = if gift {
+        "alice chose bob for [Cruelclaw's Heist].
+        alice casts [Cruelclaw's Heist] with Gift with a gift promised to bob targeting bob.
+        bob draws a card with [Cruelclaw's Heist]."
+    } else {
+        "alice casts [Cruelclaw's Heist] targeting bob."
+    };
+    format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Swamp].
+        {cast}
+        bob reveals their hand to [Cruelclaw's Heist], containing {hand}.
+        {after}
+    "
+    )
+}
+
+/// CR 702.174a, 702.174e, 701.13a, 118.14: the gift promised, bob draws
+/// before his hand is revealed. The log lists the hand after the exile,
+/// one card short, and never names the card exiled: alice casting the
+/// Grizzly Bears from exile names it, paid with her Swamps, mana of any
+/// type.
+#[test]
+fn cruelclaws_heist_s_exiled_card_is_cast_by_its_caster_with_mana_of_any_type() {
+    let (_, r) = run(&cruelclaws_heist(
+        true,
+        "[Lightning Bolt], [Forest], [Forest], [Forest], [Forest], [Forest], [Forest]",
+        "Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Swamp].
+        alice casts [Grizzly Bears].
+        bob has conceded from the game.",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.unwrap();
+    // Cast, and on the stack as bob concedes: his card, alice's spell.
+    let (card, controller) = game
+        .stack()
+        .iter()
+        .find_map(|o| match o {
+            StackObject::Spell {
+                card, controller, ..
+            } if game.card(*card).is_some_and(|t| t.name == "Grizzly Bears") => {
+                Some((*card, *controller))
+            }
+            _ => None,
+        })
+        .expect("the Bears on the stack");
+    assert_eq!((controller, game.owner(card)), (ALICE, BOB));
+}
+
+/// Without the gift, bob draws nothing: his hand of seven less the card
+/// exiled is listed, and the card no line names stays hidden in exile,
+/// with no permission to cast it.
+#[test]
+fn cruelclaws_heist_without_its_gift_exiles_the_card_its_list_leaves_out() {
+    let (_, r) = run(&cruelclaws_heist(
+        false,
+        "[Grizzly Bears], [Forest], [Forest], [Forest], [Forest], [Forest]",
+        "Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Grizzly Bears].
+        alice has conceded from the game.",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.unwrap();
+    assert_eq!(game.exile().len(), 1);
+    assert!(game.card(game.exile()[0]).is_none(), "never named");
+    assert_eq!(game.may_play(ALICE).count(), 0);
+}
+
+/// A hand with no nonland card is listed whole: nothing is exiled. Listed
+/// whole with a nonland card in it, the log says no card was exiled where
+/// one had to be, and the replay stops.
+#[test]
+fn cruelclaws_heist_s_hand_listed_whole_exiles_nothing() {
+    let (_, r) = run(&cruelclaws_heist(
+        false,
+        "[Forest], [Forest], [Forest], [Forest], [Forest], [Forest], [Forest]",
+        "alice has conceded from the game.",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert!(r.game.unwrap().exile().is_empty());
+    let (_, r) = run(&cruelclaws_heist(
+        false,
+        "[Grizzly Bears], [Forest], [Forest], [Forest], [Forest], [Forest], [Forest]",
+        "Turn 2: bob
+        bob draws a card.
+        alice has conceded from the game.",
+    ));
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Diverged(Divergence::LeftOut { card: None })),
+        "{:?}",
+        r.end
+    );
+}
+
+/// Bob's hand of Forests known from Duress, the list after the Heist leaves
+/// out a Forest, which a nonland card's exile can't take: the replay stops
+/// naming it rather than exiling it.
+#[test]
+fn cruelclaws_heist_s_list_leaving_out_a_land_diverges() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        alice casts [Duress] targeting bob.
+        bob reveals their hand to [Duress], containing [Forest], [Forest], [Forest], [Forest], [Forest], [Forest], and [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Swamp].
+        alice casts [Cruelclaw's Heist] targeting bob.
+        bob reveals their hand to [Cruelclaw's Heist], containing [Grizzly Bears], [Forest], [Forest], [Forest], [Forest], [Forest].
+        Turn 2: bob
+        bob draws a card.
+        alice has conceded from the game.
+    ");
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Diverged(Divergence::LeftOut {
+            card: Some("Forest".into())
+        })),
+        "{:?}",
+        r.end
+    );
+}
+
+/// A gift promised for a spell with no gift is one the engine never
+/// offers.
+#[test]
+fn a_gift_promised_for_a_spell_without_one_is_never_offered() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        alice casts [Duress] with a gift promised to bob targeting bob.
+    ");
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Diverged(Divergence::NeverOffered {
+            what: "promise the gift of Duress".into()
+        })),
+        "{:?}",
+        r.end
+    );
+}
+
+/// A gift's "chose bob" line is followed only as the cast line after it
+/// promises the gift to bob.
+#[test]
+fn a_gift_chosen_with_no_cast_promising_it_is_unfollowed() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        alice chose bob for [Cruelclaw's Heist].
+        alice casts [Cruelclaw's Heist] targeting bob.
+    ");
+    assert!(
+        matches!(r.end.stop(), Some(Stop::Unfollowed { event, .. }) if event == "Chooses"),
+        "{:?}",
+        r.end
+    );
 }

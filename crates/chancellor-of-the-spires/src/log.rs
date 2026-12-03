@@ -273,6 +273,9 @@ pub enum Choice {
     Cards(Vec<Card>),
     /// A colour, a creature type, a land's name, "Face up".
     Word(String),
+    /// A player: the opponent chosen for a gift, "chose bob for
+    /// [Cruelclaw's Heist]".
+    Player(Player),
 }
 
 /// Counters on one object or player: "two loyalty counters on [X]".
@@ -299,6 +302,9 @@ pub struct Cast {
     pub targets: Vec<Aim>,
     /// "(X is 3.)"
     pub x: Option<u32>,
+    /// "with a gift promised to bob": the opponent chosen for its gift
+    /// (CR 702.174a).
+    pub gift: Option<Player>,
     /// Older logs print the spell's text after its targets.
     pub text: Option<String>,
 }
@@ -2269,6 +2275,16 @@ impl Reader {
             }
             None => (rest, Vec::new(), None),
         };
+        // "with Gift with a gift promised to bob", or without "with Gift":
+        // the last of how it was cast, before its targets.
+        let (how, gift) = match how.split_once("with a gift promised to ") {
+            Some((before, to)) => {
+                let before = before.trim_end();
+                let before = before.strip_suffix("with Gift").unwrap_or(before);
+                (before, Some(self.whole_player(to)?))
+            }
+            None => (how, None),
+        };
         let mut via = Vec::new();
         let mut modes = Vec::new();
         let mut revealing = Vec::new();
@@ -2306,6 +2322,7 @@ impl Reader {
             revealing,
             targets,
             x,
+            gift,
             text,
         })
     }
@@ -2624,6 +2641,8 @@ impl Reader {
             r.is_empty().then_some(Choice::Cards(cs))?
         } else if what.contains('[') {
             return None;
+        } else if let Some(q) = self.whole_player(what) {
+            Choice::Player(q)
         } else {
             Choice::Word(what.to_string())
         };
@@ -2778,6 +2797,7 @@ mod tests {
                 revealing: vec![],
                 targets: vec![aim(on("Kitchen Finks"))],
                 x: None,
+                gift: None,
                 text: None,
             }
         );

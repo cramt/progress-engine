@@ -8,6 +8,7 @@ use std::sync::OnceLock;
 
 use chancellor_of_the_spires::deck::{self, CardText, DeckCards, Oracle, Side, TwoFaced};
 use chancellor_of_the_spires::game::*;
+use chancellor_of_the_spires::lower::HandChoice;
 use chancellor_of_the_spires::model::{pt, CardType, Color, Counter, PlayerId};
 use chip_scryfall::index::IndexFile;
 
@@ -376,6 +377,32 @@ fn invented(name: &str) -> Option<CardText> {
             Vec::new(),
             None,
         ),
+        // Cruelclaw's Heist's permission without its gift or its filter,
+        // so a land may be the card exiled.
+        "Land Heist Test" => (
+            "Sorcery",
+            "{B}",
+            "Target opponent reveals their hand. You choose a card from it. Exile that card. You may cast that card for as long as it remains exiled.",
+            vec![Color::Black],
+            None,
+        ),
+        // A gift whose promised part targets, which the casting would
+        // have to choose only if it was promised (CR 702.174m).
+        "Gifted Target Test" => (
+            "Sorcery",
+            "{B}",
+            "Gift a card (You may promise an opponent a gift as you cast this spell. If you do, they draw a card before its other effects.)\nIf the gift was promised, destroy target creature.",
+            vec![Color::Black],
+            None,
+        ),
+        // A gift on a permanent, a trigger as it enters (CR 702.174b).
+        "Gifted Bear Test" => (
+            "Creature — Bear",
+            "{B}",
+            "Gift a card (You may promise an opponent a gift as you cast this spell. If you do, they draw a card before its other effects.)\nWhen this creature enters, you gain 2 life.",
+            vec![Color::Black],
+            Some(pt(2, 2)),
+        ),
         // A creature with {X} in its cost and nothing else, as no printed
         // card is.
         "X Test Bear" => ("Creature — Bear", "{X}{W}", "", vec![Color::White], Some(pt(2, 2))),
@@ -702,6 +729,7 @@ fn thoughtseize_discards_the_nonland_card_chosen_from_the_revealed_hand() {
         legal,
         hand,
         unsure,
+        then: HandChoice::Discard,
     } = resolve(&mut game)
     else {
         panic!("{:?}", game.decision())
@@ -13558,4 +13586,177 @@ fn a_spell_whose_target_left_beside_an_empty_up_to_one_slot_fizzles() {
     resolve(&mut game);
     assert!(game.stack().is_empty());
     assert_eq!(game.fizzled().len(), 1, "it left without resolving");
+}
+
+/// Cast Cruelclaw's Heist from my hand at them, promising its gift to
+/// `gift`, and pay for it.
+fn cast_heist(game: &mut Game, gift: Option<PlayerId>) {
+    let c = in_hand(game, ME, "Cruelclaw's Heist").expect("in hand");
+    let d = step(game, Answer::Act(Action::Cast(c)));
+    let Decision::Gift {
+        player, opponents, ..
+    } = d
+    else {
+        panic!("{d:?}")
+    };
+    assert_eq!((player, opponents), (ME, vec![THEM]));
+    // CR 702.174a: only an opponent is chosen.
+    assert!(game.clone().step(Answer::Gift(Some(ME))).is_err());
+    step(game, Answer::Gift(gift));
+    let d = step(game, Answer::Targets(vec![Target::Player(THEM)]));
+    pay(game, d);
+}
+
+/// Their hand's card named `name` chosen from it, as the Heist resolves.
+fn heist_takes(game: &mut Game, name: &str) -> CardId {
+    let d = resolve(game);
+    let Decision::ChooseFromHand {
+        legal,
+        then: HandChoice::Exile(_),
+        ..
+    } = d
+    else {
+        panic!("{d:?}")
+    };
+    let c = *legal
+        .iter()
+        .find(|c| game.card(**c).is_some_and(|t| t.name == name))
+        .unwrap_or_else(|| panic!("{name} among {legal:?}"));
+    step(game, Answer::Pick(Some(c)));
+    c
+}
+
+/// CR 702.174a, 702.174e, 702.174j, 701.13a, 611.2a, 118.14: Cruelclaw's
+/// Heist with its gift promised has them draw first, then I exile a
+/// nonland card of their hand, and may cast it for as long as it remains
+/// exiled, my next turns too, paying its {1}{G} with Swamps.
+#[test]
+fn cruelclaws_heist_promised_lets_me_cast_the_card_it_exiled_with_mana_of_any_type() {
+    let mut game = deal_both(
+        &[("Swamp", 40), ("Cruelclaw's Heist", 20)],
+        &[("Forest", 40), ("Grizzly Bears", 20)],
+        &[("Swamp", 2), ("Cruelclaw's Heist", 1)],
+        &[("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    let before = game.player(THEM).hand().len();
+    let library = game.player(THEM).library().len();
+    cast_heist(&mut game, Some(THEM));
+    let bears = heist_takes(&mut game, "Grizzly Bears");
+    assert_eq!(game.player(THEM).library().len(), library - 1, "drew first");
+    assert_eq!(
+        game.player(THEM).hand().len(),
+        before,
+        "one drawn, one exiled"
+    );
+    assert!(game.exile().contains(&bears));
+    assert_eq!(game.may_play(ME).collect::<Vec<_>>(), [bears]);
+    // Still mine to cast two turns on, which "until the end of your next
+    // turn" wouldn't be.
+    my_next_main(&mut game);
+    my_next_main(&mut game);
+    assert!(offered(&game).contains(&Action::Cast(bears)));
+    cast_card(&mut game, bears, None);
+    resolve(&mut game);
+    let id = creature(&game, "Grizzly Bears").expect("the Bears entered");
+    assert_eq!(game.characteristics()[&id].controller, ME);
+    assert_eq!(game.may_play(ME).count(), 0);
+}
+
+/// Without the gift they draw nothing, and the card is exiled with no
+/// permission to cast it.
+#[test]
+fn cruelclaws_heist_unpromised_exiles_the_card_for_good() {
+    let mut game = deal_both(
+        &[("Swamp", 40), ("Cruelclaw's Heist", 20)],
+        &[("Forest", 40), ("Grizzly Bears", 20)],
+        &[("Swamp", 2), ("Cruelclaw's Heist", 1)],
+        &[("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    let before = game.player(THEM).hand().len();
+    let library = game.player(THEM).library().len();
+    cast_heist(&mut game, None);
+    let bears = heist_takes(&mut game, "Grizzly Bears");
+    assert_eq!(game.player(THEM).library().len(), library);
+    assert_eq!(game.player(THEM).hand().len(), before - 1);
+    assert!(game.exile().contains(&bears));
+    assert_eq!(game.may_play(ME).count(), 0);
+}
+
+/// CR 116.2a, 601.3: "you may cast that card" lets no land be played, where Escape
+/// to the Wilds' "play" does.
+#[test]
+fn a_permission_to_cast_an_exiled_land_never_plays_it() {
+    let mut game = deal(
+        &[("Swamp", 40), ("Land Heist Test", 20)],
+        &[("Forest", 60)],
+        &[("Swamp", 1), ("Land Heist Test", 1)],
+    );
+    play(&mut game, "Swamp");
+    cast(
+        &mut game,
+        "Land Heist Test",
+        Some(vec![Target::Player(THEM)]),
+    );
+    let d = resolve(&mut game);
+    let Decision::ChooseFromHand { ref legal, .. } = d else {
+        panic!("{d:?}")
+    };
+    let forest = *legal.first().unwrap_or_else(|| panic!("{d:?}"));
+    step(&mut game, Answer::Pick(Some(forest)));
+    assert_eq!(game.may_play(ME).collect::<Vec<_>>(), [forest]);
+    my_next_main(&mut game);
+    assert!(!offered(&game).contains(&Action::PlayLand(forest)));
+    assert!(!offered(&game).contains(&Action::Cast(forest)));
+}
+
+/// CR 118.14, 107.4f: a Phyrexian symbol paid by mana of any type or 2
+/// life is no cost the engine pays, so casting Gut Shot from exile
+/// that way is refused by name.
+#[test]
+fn a_phyrexian_symbol_paid_with_mana_of_any_type_is_refused() {
+    let mut game = deal_both(
+        &[("Swamp", 40), ("Cruelclaw's Heist", 20)],
+        &[("Mountain", 40), ("Gut Shot", 20)],
+        &[("Swamp", 2), ("Cruelclaw's Heist", 1)],
+        &[("Gut Shot", 1)],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast_heist(&mut game, Some(THEM));
+    let shot = heist_takes(&mut game, "Gut Shot");
+    match game.step(Answer::Act(Action::Cast(shot))) {
+        Err(Rejected::Refused { refusal, .. }) => {
+            assert_eq!(refusal.node, "mana of any type for a Phyrexian symbol")
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// CR 702.174b, 702.174m: a permanent's gift, and a target chosen only if
+/// the gift was promised, are refused by name.
+#[test]
+fn a_gift_the_engine_cannot_run_is_refused() {
+    for (name, node) in [
+        (
+            "Gifted Target Test",
+            "a target chosen only if the gift was promised",
+        ),
+        ("Gifted Bear Test", "gift on a permanent"),
+    ] {
+        let game = deal(
+            &[("Swamp", 40), (name, 20)],
+            &[("Forest", 60)],
+            &[(name, 1)],
+        );
+        let c = in_hand(&game, ME, name).unwrap();
+        let r = game.refusal(c).expect(name);
+        assert_eq!(r.node, node, "{name}");
+    }
 }
