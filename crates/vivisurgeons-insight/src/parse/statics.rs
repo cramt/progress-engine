@@ -697,6 +697,28 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
             let k = keyword_list(p)?;
             Some(vec![Static::YouHave(k.clone()), Static::Modify { what, pt: None, has: k, per: None }])
         },
+        // "You, planeswalkers you control, and other creatures you control
+        // have hexproof" (Shalai, Voice of Plenty): a list of three or more,
+        // each permanent group with the keywords as the pair above
+        // ([you-and-have]).
+        |p| {
+            p.word("you")?;
+            p.tok(&Tok::Comma)?;
+            let mut whats = vec![objects(p)?];
+            loop {
+                p.tok(&Tok::Comma)?;
+                let last = p.attempt(|p| p.word("and")).is_some();
+                whats.push(objects(p)?);
+                if last {
+                    break;
+                }
+            }
+            p.word("have")?;
+            let k = keyword_list(p)?;
+            let mut v = vec![Static::YouHave(k.clone())];
+            v.extend(whats.into_iter().map(|what| Static::Modify { what, pt: None, has: k.clone(), per: None }));
+            Some(v)
+        },
         |p| p.words("~ can be your commander").map(|_| vec![Static::CanBeCommander]),
         |p| {
             p.words("a deck can have")?;

@@ -16470,26 +16470,44 @@ fn unsaid(o: &mut Out, s: &Static) {
 /// same keywords of the permanents, said once ([you-and-have]). The index
 /// after the pair, if `ss[i]` starts one.
 fn you_and_have(o: &mut Out, ss: &[Static], i: usize) -> Option<usize> {
-    let (
-        Static::YouHave(k),
-        Some(Static::Modify {
-            what,
-            pt: None,
-            has,
-            per: None,
-        }),
-    ) = (&ss[i], ss.get(i + 1))
-    else {
+    let Static::YouHave(k) = &ss[i] else {
         return None;
     };
-    if has != k {
-        return None;
+    // "You, planeswalkers you control, and other creatures you control
+    // have hexproof" (Shalai): every group that follows with the same
+    // keywords.
+    let whats: Vec<&Objects> = ss[i + 1..]
+        .iter()
+        .map_while(|s| match s {
+            Static::Modify {
+                what,
+                pt: None,
+                has,
+                per: None,
+            } if has == k => Some(what),
+            _ => None,
+        })
+        .collect();
+    match whats[..] {
+        [] => return None,
+        [what] => {
+            o.w("you and");
+            objects(o, what);
+        }
+        _ => {
+            o.w("you");
+            for (n, what) in whats.iter().enumerate() {
+                o.w(",");
+                if n + 1 == whats.len() {
+                    o.w("and");
+                }
+                objects(o, what);
+            }
+        }
     }
-    o.w("you and");
-    objects(o, what);
     o.w("have");
     keyword_list(o, k);
-    Some(i + 2)
+    Some(i + 1 + whats.len())
 }
 
 fn play_from_run(o: &mut Out, ss: &[Static], i: usize) -> Option<usize> {

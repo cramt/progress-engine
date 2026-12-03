@@ -4794,4 +4794,23 @@ mod round_b66 {
             "{two}"
         );
     }
+    #[test]
+    fn you_and_a_list_of_permanents_have_the_keywords() {
+        let shalai = bound(
+            "Legendary Creature — Angel",
+            "You, planeswalkers you control, and other creatures you control have hexproof.",
+        );
+        assert_eq!(
+            shalai.matches("has: [Keyword { name: \"hexproof\"").count(),
+            2,
+            "{shalai}"
+        );
+        assert!(shalai.starts_with("Static([YouHave("), "{shalai}");
+        // Near miss: an "or" list is one of them, which no static says.
+        let or = bound(
+            "Legendary Creature — Angel",
+            "You, planeswalkers you control, or other creatures you control have hexproof.",
+        );
+        assert!(!or.contains("YouHave"), "{or}");
+    
 }
