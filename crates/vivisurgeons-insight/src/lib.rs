@@ -3452,6 +3452,39 @@ mod round_nine_d {
         );
     }
 
+    /// [controller-said-again]: "Those players" says the exiled creatures
+    /// again only to name their controllers, so "those cards" is what each
+    /// pass searched for ([pass-pile]). A description said again outside a
+    /// controller still introduces: Nettling Curse's two "enchanted
+    /// creature" events are both what "its controller" may mean.
+    #[test]
+    fn a_controller_said_again_introduces_nothing() {
+        let tree = |type_line: &str, text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line,
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree(
+            "Sorcery",
+            "Exile target creature you don't control. For each creature exiled this way, its controller searches their library for a basic land card. Those players put those cards onto the battlefield tapped, then shuffle.",
+        );
+        assert!(s.contains("With { bind: [Objects { quant: Made"), "{s}");
+        let s = tree(
+            "Enchantment — Aura Curse",
+            "Whenever enchanted creature attacks or blocks, its controller loses 3 life.",
+        );
+        assert!(s.contains("quant: Bounds([Bound(1), Bound(0)])"), "{s}");
+    }
+
     /// [different-values-among]
     #[test]
     fn the_number_of_different_mana_values_among() {

@@ -520,6 +520,18 @@ impl Collect {
         }
     }
 
+    /// "For each creature exiled this way, its controller searches …. Those
+    /// players put those cards onto the battlefield" (Winds of Abandon):
+    /// "those players" says the exiled creatures again only to name their
+    /// controllers, so it introduces nothing a later "those cards" could
+    /// mean ([controller-said-again]).
+    fn said_before(&self, o: &Objects) -> bool {
+        let root = self.roots.last().map_or(0, |r| r.0);
+        self.evs
+            .iter()
+            .any(|x| x.role == Role::Intro && x.scope_root == root && x.obj.as_ref() == Some(o))
+    }
+
     fn trigger_option(&self, decl: Option<usize>) -> Option<(usize, usize)> {
         let d = decl?;
         self.trigger_options
@@ -633,7 +645,9 @@ impl Visitor for Collect {
             }
         } else if o.quant == Quant::SelfRef {
             Role::SelfMention
-        } else if introduces(Node::Object(o), place) {
+        } else if introduces(Node::Object(o), place)
+            && !(self.controller_next && self.said_before(o))
+        {
             Role::Intro
         } else {
             Role::Skip
