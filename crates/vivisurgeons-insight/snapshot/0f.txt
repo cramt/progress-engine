@@ -751,7 +751,7 @@ cost: {U}
 > When this creature enters from your hand, if it's attacking, create a token that's a copy of another target attacking creature. The token enters tapped and attacking.
 = Keywords([Keyword { name: "ninjutsu", param: Some(Cost([Mana(Mana(["2", "U", "U"]))])) }])
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "." after: when this creature enters from your hand , if it's attacking , create a token that's a copy of another target attacking creature . the token enters tapped and attacking
+= Triggered { trigger: InterveningIf(When(PutInto { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Battlefield, from: Hand(You) }), Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Attacking)]], kind: None, posts: [], or: None } }), effect: [CreateCopy { n: N(1), tapped: true, attacking: Some(ControllerChooses), of: Objects { quant: AnotherTarget, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }, except: [] }], limits: [] }
 
 ## Toxic Iguanar
 face: Toxic Iguanar

@@ -433,7 +433,7 @@ cost: {1}{R}
 > First strike, menace
 > Whenever Kari Zev attacks, create Ragavan, a legendary 2/1 red Monkey creature token. Ragavan enters tapped and attacking. Exile that token at end of combat.
 = Keywords([Keyword { name: "first strike", param: None }, Keyword { name: "menace", param: None }])
-= BROKE at "enters" after: whenever ~ attacks , create ragavan , a legendary <pt> red monkey creature token . ragavan
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [CreateNamed { who: You, n: N(1), token: Token { tapped: true, pt: Some(Pt { power: N(2), toughness: N(1), signed: false }), colors: [Red], types: ["legendary", "monkey", "creature"], keywords: [], abilities: [], named: None, attacking: Some(ControllerChooses) }, name: "ragavan" }, Delayed { step: EndOfCombat(The), then: [Exile(Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: Some(Token), posts: [], or: None } })] }] }], limits: [] }
 
 ## Keiga, the Tide Star
 face: Keiga, the Tide Star

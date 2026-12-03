@@ -1939,6 +1939,27 @@ mod syn {
         alt(o, vec![with, it_has]);
     }
 
+    /// Named rewrite [enters-tapped-and-attacking]: "create Ragavan, a
+    /// legendary 2/1 red Monkey creature token. Ragavan enters tapped and
+    /// attacking" (Kari Zev) is "create Ragavan, … token that's tapped and
+    /// attacking": the token is put onto the battlefield tapped and
+    /// attacking as it is created (CR 508.4), whichever sentence says so.
+    pub fn enters_tapped_and_attacking(o: &mut Out, clause: Out, sentence: Out) {
+        alt(o, vec![clause, sentence]);
+    }
+
+    /// The token just created, said again: "the token", "it", or its name.
+    pub fn the_created_token(o: &mut Out, n: Num, name: Option<&str>) {
+        let mut forms: Vec<Out> = match n {
+            Num::Sg => vec![of("the token"), of("it")],
+            _ => vec![of("the tokens"), of("they"), of("the token"), of("it")],
+        };
+        if let Some(name) = name {
+            forms.push(of(name));
+        }
+        alt(o, forms);
+    }
+
     /// "becomes a 2/2 creature that's still a land until end of turn" and
     /// "becomes a 2/2 creature until end of turn. It's still a land.": what
     /// it keeps, said inside the clause or as a sentence of its own.
@@ -8783,8 +8804,51 @@ fn prevent_dealt(
 fn effect(o: &mut Out, e: &Effect, cx: &Cx) {
     let chosen_to_move = cx.chosen_to_move && matches!(e, Effect::Choose(Choice::Objects(_)));
     zone_from(chosen_to_move || moves_from_a_zone(e), || {
-        effect_said(o, e, cx)
+        created_attacking(o, e, cx)
     })
+}
+
+/// A token created tapped and attacking, said in the clause or as a
+/// sentence of its own ([enters-tapped-and-attacking]).
+fn created_attacking(o: &mut Out, e: &Effect, cx: &Cx) {
+    let mut bare = e.clone();
+    let (n, r, name) = match &mut bare {
+        Effect::Create { n, token, .. } | Effect::CreateNamed { n, token, .. }
+            if token.tapped && token.attacking.is_some() =>
+        {
+            token.tapped = false;
+            let r = token.attacking.take();
+            let name = match e {
+                Effect::CreateNamed { name, .. } => Some(name.clone()),
+                _ => None,
+            };
+            (n.clone(), r, name)
+        }
+        Effect::CreateCopy {
+            n,
+            tapped,
+            attacking,
+            ..
+        } if *tapped && attacking.is_some() => {
+            *tapped = false;
+            (n.clone(), attacking.take(), None)
+        }
+        _ => return effect_said(o, e, cx),
+    };
+    let Some(r) = r else {
+        return effect_said(o, e, cx);
+    };
+    let clause = out(|o| effect_said(o, e, cx));
+    let sentence = out(|o| {
+        effect_said(o, &bare, cx);
+        o.tok(Tok::Period);
+        let num = amount_num(&n);
+        syn::the_created_token(o, num, name.as_deref());
+        o.verb("enter", num);
+        o.w("tapped and attacking");
+        recipient(o, &r);
+    });
+    syn::enters_tapped_and_attacking(o, clause, sentence);
 }
 
 /// "~ deals 3 damage to any target", "deals damage equal to …".

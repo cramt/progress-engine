@@ -1746,6 +1746,39 @@ pub(super) fn sentence(p: &mut P) -> Option<Vec<Effect>> {
             // created, said as a sentence of its own.
             // "If you do, create three 1/1 … Scion creature tokens. They have
             // "…"": the plural, and a token made in a branch.
+            // "Create Ragavan, a legendary 2/1 red Monkey creature token.
+            // Ragavan enters tapped and attacking" (Kari Zev): the token
+            // is created tapped and attacking (CR 508.4), as "a token
+            // that's tapped and attacking" is ([enters-tapped-and-attacking]).
+            if let Some(c) = last_created(&mut e) {
+                let name = match c {
+                    Effect::CreateNamed { name, .. } => Some(name.clone()),
+                    _ => None,
+                };
+                if let Some(r) = p.attempt(|p| {
+                    alt!(p;
+                        |p| p.one_of(&["the token", "the tokens", "it", "they"]).map(|_| ()),
+                        |p| p.words(name.as_deref()?),
+                    )?;
+                    p.one_of(&["enters", "enter"])?;
+                    p.words("tapped and attacking")?;
+                    let r = p.attempt(super::effects::recipient);
+                    p.end_sentence()?;
+                    Some(r.unwrap_or(Recipient::ControllerChooses))
+                }) {
+                    match c {
+                        Effect::Create { token, .. } | Effect::CreateNamed { token, .. } => {
+                            token.tapped = true;
+                            token.attacking = Some(r);
+                        }
+                        Effect::CreateCopy { tapped, attacking, .. } => {
+                            *tapped = true;
+                            *attacking = Some(r);
+                        }
+                        _ => unreachable!("last_created"),
+                    }
+                }
+            }
             if let Some(token) = last_token(&mut e) {
                 if token.abilities.is_empty() && token.keywords.is_empty() {
                     if let Some(a) = p.attempt(|p| { p.one_of(&["it has", "they have"])?; let a = quoted(p)?; p.end_sentence()?; Some(a) }) {
@@ -2869,6 +2902,27 @@ fn source_of_ability(v: &mut [Effect]) {
                 *it = of(Filter::default());
             }
         }
+    }
+}
+
+/// The last effect, in the branch it ends with, when it creates a token
+/// not yet said to attack.
+fn last_created(e: &mut [Effect]) -> Option<&mut Effect> {
+    match e.last_mut()? {
+        c @ (Effect::Create { .. } | Effect::CreateNamed { .. } | Effect::CreateCopy { .. }) => {
+            let fresh = match &*c {
+                Effect::Create { token, .. } | Effect::CreateNamed { token, .. } => {
+                    token.attacking.is_none()
+                }
+                Effect::CreateCopy { attacking, .. } => attacking.is_none(),
+                _ => false,
+            };
+            fresh.then_some(c)
+        }
+        Effect::May { then, .. } | Effect::IfYouDo(then) | Effect::If { then, .. } => {
+            last_created(then)
+        }
+        _ => None,
     }
 }
 

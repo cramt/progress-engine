@@ -3518,6 +3518,33 @@ mod round_nine_d {
         }
     }
 
+    /// [enters-tapped-and-attacking]: "Ragavan enters tapped and
+    /// attacking" after creating Ragavan is the token created tapped and
+    /// attacking. A sentence naming something else does not fold in.
+    #[test]
+    fn a_created_token_that_enters_tapped_and_attacking() {
+        let face = |text| Face {
+            name: "Some Card",
+            type_line: "Legendary Creature — Human Pirate",
+            text,
+        };
+        let lines = read_face(
+            &face("Whenever Some Card attacks, create Ragavan, a legendary 2/1 red Monkey creature token. Ragavan enters tapped and attacking. Exile that token at end of combat."),
+            "Some Card",
+        );
+        let s = format!("{:?}", lines[0].parsed.as_ref().ok());
+        assert!(
+            s.contains("tapped: true") && s.contains("attacking: Some(ControllerChooses)"),
+            "{s}"
+        );
+        let lines = read_face(
+            &face("Whenever Some Card attacks, create Ragavan, a legendary 2/1 red Monkey creature token. Kari enters tapped and attacking. Exile that token at end of combat."),
+            "Some Card",
+        );
+        let s = format!("{:?}", lines[0].parsed.as_ref().ok());
+        assert!(!s.contains("attacking: Some"), "{s}");
+    }
+
     /// [different-values-among]
     #[test]
     fn the_number_of_different_mana_values_among() {
