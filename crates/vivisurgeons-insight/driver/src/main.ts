@@ -17,6 +17,7 @@ import {
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { type CiState, ciOnMain, ciSection } from "./ci.ts";
 import {
   describe,
   type Guarded,
@@ -352,6 +353,7 @@ async function brief(
   s: Extract<MilestoneStatus, { kind: "working" }>,
   dir: string,
   adopted: string,
+  ci: CiState,
 ): Promise<string> {
   const list = await failing(paths, s.milestone);
   const failingPath = join(dir, "failing.txt");
@@ -366,6 +368,7 @@ async function brief(
   return render(join(DRIVER, "brief.md"), {
     batch,
     batchDir: dir,
+    ciRed: ciSection(ci),
     scratchDir: scratchDir(batch),
     startedAt,
     repo: REPO,
@@ -719,7 +722,14 @@ async function start(): Promise<number> {
   const adopted = adoptable
     ? await adoptParked(batch, adoptable, baseline.head)
     : "None.";
-  const text = await brief(batch, startedAt, baseline, s, dir, adopted);
+  const ci = await ciOnMain(REPO);
+  log(
+    "ci",
+    ci.kind === "unknown"
+      ? `unknown: ${ci.reason}`
+      : `${ci.kind} at ${ci.sha.slice(0, 7)}`,
+  );
+  const text = await brief(batch, startedAt, baseline, s, dir, adopted, ci);
   writeFileSync(join(dir, "brief.md"), text);
   saveState({
     ...state,
@@ -1157,7 +1167,15 @@ async function dryRun(state: State): Promise<number> {
     );
     return OK;
   }
-  const text = await brief(state.nextBatch, now(), baseline, s, dir, "None.");
+  const text = await brief(
+    state.nextBatch,
+    now(),
+    baseline,
+    s,
+    dir,
+    "None.",
+    await ciOnMain(REPO),
+  );
   writeFileSync(join(dir, "brief.md"), text);
   out(
     `Dry run: nothing pushed, state.json untouched. Brief at ${join(dir, "brief.md")}:\n`,

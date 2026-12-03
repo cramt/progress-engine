@@ -46,6 +46,12 @@ Forty-five threads in a row then found the tree dirty and stopped.
    -p chancellor-of-the-spires --bin chancellor-logs`, then write the baseline:
    `target/release/chancellor-logs replay --top 40 --json <state>/batches/<n>/baseline.json > <state>/batches/<n>/baseline.txt`.
    Read `<state>/handoff.md` (the last writer's notes) whole.
+   Then ask CI: `gh run list --workflow CI --branch main --event push --limit 5`.
+   If the newest finished run failed, your cargo gates can be green while
+   `nix flake check` is not (187feeb0 kept main red for three days that way).
+   Read `gh run view <id> --log-failed`. If Chancellor or the replay broke it,
+   the fix is your first card. Otherwise say so at the top of your handoff and
+   carry on.
 2. **Write.** Work the milestone's worklist from the top: the card blocking the
    most games first, unless the handoff says why not. For each, find the
    general rule the card needs, not a special case for it, as the crate's

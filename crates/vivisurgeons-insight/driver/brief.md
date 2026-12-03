@@ -7,7 +7,7 @@ CLAUDE.md and the crate's README.md and SEMANTICS.md before changing anything.
 The `gate` and `finish` subcommands judge your commits, not your prose: what
 they read is the commits, `{{handoffPath}}` and `{{batchDir}}/report.json`.
 
-## This batch
+{{ciRed}}## This batch
 
 - Milestone: **{{milestone}}**. {{milestoneRow}}
 - Baseline at {{baselineHead}}: {{baseline}}
