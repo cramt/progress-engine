@@ -4715,3 +4715,55 @@ mod round_b61 {
         );
     }
 }
+
+#[cfg(test)]
+mod round_b66 {
+    use super::*;
+
+    fn bound(type_line: &str, text: &str) -> String {
+        let face = Face {
+            name: "Some Card",
+            type_line,
+            text,
+        };
+        read_face(&face, "Some Card")
+            .into_iter()
+            .filter_map(|l| l.parsed.ok())
+            .map(|a| format!("{a:?}"))
+            .collect()
+    }
+
+    #[test]
+    fn a_repeated_controller_leaves_it_the_searched_card() {
+        let field = bound(
+            "Land",
+            "{2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. That land's controller may search their library for a basic land card, put it onto the battlefield, then shuffle.",
+        );
+        assert!(
+            field.contains("then: [With { bind: [Objects { quant: One"),
+            "{field}"
+        );
+        assert!(
+            field.contains("Performed { by: ControllerOf(Objects { quant: Bound(1)"),
+            "{field}"
+        );
+        assert!(
+            field.contains("effect: Move { what: Objects { quant: Bound(0)"),
+            "{field}"
+        );
+        // Near miss: a controller said in the text names its object again,
+        // so "it" is the spell, not the creature exchanged with it.
+        let swap = bound(
+            "Instant",
+            "Exchange control of target noncreature spell and target creature. Then the spell's controller may choose new targets for it.",
+        );
+        assert!(
+            swap.contains("May { who: ControllerOf(Objects { quant: Bound(0), filter: Filter { alts: [], kind: Some(Spell)"),
+            "{swap}"
+        );
+        assert!(
+            swap.contains("then: [ChooseNewTargets(Objects { quant: Bound(0)"),
+            "{swap}"
+        );
+    }
+}

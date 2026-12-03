@@ -259,6 +259,9 @@ struct Ev {
     subject: bool,
     /// It is the object of a `ControllerOf`: "its controller".
     controller_of: bool,
+    /// It is the object of a `ControllerOf` that repeats one already said in
+    /// this ability: the tree says the player again where the text doesn't.
+    repeated: bool,
     /// It is itself what a `Damage` is dealt to, or what a `DamageDivided`
     /// divides among: not an object said inside the recipient ("its
     /// controller", "the player it's attacking").
@@ -566,6 +569,7 @@ impl Collect {
             each_of_loop,
             subject: false,
             controller_of: false,
+            repeated: false,
             recipient: false,
             attached: false,
             attack: None,
@@ -642,6 +646,11 @@ impl Visitor for Collect {
             self.evs[id].attached = d == self.here();
         }
         self.evs[id].controller_of = std::mem::take(&mut self.controller_next);
+        let root = self.evs[id].scope_root;
+        self.evs[id].repeated = self.evs[id].controller_of
+            && self.evs[..id]
+                .iter()
+                .any(|x| x.controller_of && x.scope_root == root && x.obj.as_ref() == Some(o));
         if !self.evs[id].subject && !self.evs[id].controller_of {
             if let Some(i) = self.recipient_next.iter().position(|x| x == o) {
                 self.recipient_next.remove(i);
@@ -1472,7 +1481,12 @@ fn resolve_pass(lds: &[LineData], type_line: &str) -> Vec<Resolved> {
                             // controller named after a bare "it" leaves the
                             // nearest object where it was; "the spell's
                             // controller … for it" names the spell again.
-                            if !(e.controller_of && r.filter == Filter::default()) {
+                            // "That land's controller may search … put it
+                            // onto the battlefield" (Demolition Field): the
+                            // player said again for the put (`Performed`)
+                            // is not said in the text, so "it" stays the
+                            // searched card.
+                            if !(e.controller_of && (r.filter == Filter::default() || e.repeated)) {
                                 earlier.push((at, pick.iter().cloned().collect(), r.clone()));
                             }
                             if let Some(p) = &pick {
@@ -3029,6 +3043,7 @@ pub fn fits(r: &Objects, b: &Objects) -> bool {
         each_of_loop: false,
         subject: false,
         controller_of: false,
+        repeated: false,
         recipient: false,
         attached: false,
         attack: None,
