@@ -1119,8 +1119,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-03 227 of the 500 replay to
-the end and 68.30% of their lines are followed** (21,622 of 31,659), 3
+Worked card by card from there, **on 2026-12-04 229 of the 500 replay to
+the end and 68.35% of their lines are followed** (21,638 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
 and 221 games have no card the engine refuses before any game (from 21). The
@@ -1644,6 +1644,10 @@ controller as the instruction resolves, as many as they have, refused
 inside a "may" whose "if you do" it pays (CR 608.2d, 400.3, 609.3:
 Wayward Guide-Beast, two of whose 3 games go to the end, and the karoo
 lands).
+And a target player's graveyard exiled bound as "exiled this way", so a
+life gained for each card exiled this way counts them, "exiled this way"
+refused after more than one instruction that exiles (CR 701.13a, 406.2:
+Titania's Command, two of whose 3 games go to the end).
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

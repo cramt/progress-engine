@@ -1809,8 +1809,11 @@ pub enum Effect {
         n: Amount,
     },
     /// "Exile target player's graveyard": every card in it moved to exile
-    /// (CR 701.13a, 406.2).
-    ExileGraveyard(Who),
+    /// (CR 701.13a, 406.2), bound to `into`, "exiled this way".
+    ExileGraveyard {
+        who: Who,
+        into: Slot,
+    },
     /// "Each opponent exiles a card from their hand": each of those
     /// players, in APNAP order, chooses one card of their own hand, and
     /// then the chosen cards are exiled at once (CR 101.4, 701.13a).
@@ -2484,6 +2487,12 @@ pub enum Amount {
         each: u32,
         slot: Slot,
         filter: CardFilter,
+    },
+    /// "You gain 1 life for each card exiled this way": `each` for each
+    /// card bound to `slot`, whatever it is.
+    PerBound {
+        each: u32,
+        slot: Slot,
     },
     /// "The number of Goblins on the battlefield": the permanents the
     /// filter matches as it is followed, read from the ability's source
@@ -3749,8 +3758,11 @@ struct Scope<'a> {
     /// "discarded this way".
     discarded: Option<Slot>,
     /// The slot the cards an instruction before exiled from the top of a
-    /// library are bound to, "exiled this way".
+    /// library, or from a graveyard, are bound to, "exiled this way".
     exiled: Option<Slot>,
+    /// How many instructions before exiled anything: past one, "exiled
+    /// this way" could mean any of them, and only one is bound.
+    exiles: u32,
     /// The cards an instruction before separated into two piles, and the
     /// slot of the first pile, which "one pile" chooses between.
     piles: Option<(Slot, Slot)>,
@@ -3788,6 +3800,7 @@ impl<'a> Scope<'a> {
             x: None,
             discarded: None,
             exiled: None,
+            exiles: 0,
             piles: None,
             cost_x: false,
         }
@@ -4040,6 +4053,17 @@ impl<'a> Scope<'a> {
         }
     }
 
+    /// The cards "exiled this way" names: those the one instruction before
+    /// that exiled anything bound.
+    fn exiled_this_way(&self) -> Result<Slot, String> {
+        if self.exiles > 1 {
+            return Err("cards exiled this way by more than one instruction".into());
+        }
+        Ok(self
+            .exiled
+            .ok_or("cards exiled by nothing the engine binds")?)
+    }
+
     fn who(&mut self, p: &i::Player) -> Result<Who, String> {
         let opponent = match p {
             i::Player::You => return Ok(Who::You),
@@ -4178,7 +4202,15 @@ impl<'a> Scope<'a> {
                     random,
                 }
             }
-            i::Effect::ExileZone(i::Zone::Graveyard(who)) => Effect::ExileGraveyard(self.who(who)?),
+            i::Effect::ExileZone(i::Zone::Graveyard(who)) => {
+                let into = self.new_slot();
+                self.exiled = Some(into);
+                self.exiles += 1;
+                Effect::ExileGraveyard {
+                    who: self.who(who)?,
+                    into,
+                }
+            }
             i::Effect::LoseLife {
                 who: i::Player::EachOpponent,
                 n: k,
@@ -4321,13 +4353,17 @@ impl<'a> Scope<'a> {
             {
                 let into = self.new_slot();
                 self.exiled = Some(into);
+                self.exiles += 1;
                 Effect::ExileTop {
                     whose: Who::You,
                     n: n(k)?,
                     into,
                 }
             }
-            i::Effect::Exile(what) => Effect::Exile(self.on(what)?),
+            i::Effect::Exile(what) => {
+                self.exiles += 1;
+                Effect::Exile(self.on(what)?)
+            }
             i::Effect::DamageCantBePrevented(i::Duration::ThisTurn) => {
                 Effect::DamageCantBePreventedThisTurn
             }
@@ -4885,6 +4921,29 @@ impl<'a> Scope<'a> {
                     _ => return Err(format!("{} discarded this way", node())),
                 }
             }
+            // Titania's Command's "Exile target player's graveyard. You
+            // gain 1 life for each card exiled this way.": every card the
+            // exile bound, read of none of them.
+            i::Effect::ForEach { each, then, .. }
+                if each.filter
+                    == (i::Filter {
+                        kind: Some(i::Noun::Card),
+                        posts: vec![Post::Marked(i::Marked::Exiled)],
+                        ..i::Filter::default()
+                    }) =>
+            {
+                let slot = self.exiled_this_way()?;
+                match then.as_slice() {
+                    [i::Effect::GainLife {
+                        who: i::Player::You,
+                        n: i::Amount::N(k),
+                    }] => Effect::GainLife {
+                        who: Who::You,
+                        n: Amount::PerBound { each: *k, slot },
+                    },
+                    _ => return Err(format!("{} for each card exiled this way", node())),
+                }
+            }
             // "For each of those cards, …": the set a binder holds, at
             // most as many as the instruction that bound it chose, the
             // instructions once for each.
@@ -5168,9 +5227,7 @@ impl<'a> Scope<'a> {
                         }
             ) =>
             {
-                let cards = self
-                    .exiled
-                    .ok_or("cards exiled by nothing the engine binds")?;
+                let cards = self.exiled_this_way()?;
                 Effect::MayPlayExiled {
                     cards,
                     lands: true,

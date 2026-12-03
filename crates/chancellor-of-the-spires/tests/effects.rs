@@ -403,6 +403,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             Some(pt(2, 2)),
         ),
+        // Titania's Command for one mana, so a test casts it on its
+        // first turn.
+        "Titania's Quick Command" => (
+            "Sorcery",
+            "{G}",
+            "Choose two —\n• Exile target player's graveyard. You gain 1 life for each card exiled this way.\n• Search your library for up to two land cards, put them onto the battlefield tapped, then shuffle.\n• Create two 2/2 green Bear creature tokens.\n• Put two +1/+1 counters on each creature you control.",
+            vec![Color::Green],
+            None,
+        ),
         // Wayward Guide-Beast's trigger for an artifact, which a test
         // controls none of, at one mana.
         "Artifact Guide-Beast Test" => (
@@ -13896,4 +13905,82 @@ fn a_may_s_return_is_refused() {
         refused.expect("refused").node,
         "returning a permanent as a \"may\""
     );
+}
+
+/// CR 701.13a, 406.2, 608.2c: Titania's Command's "Exile target player's
+/// graveyard. You gain 1 life for each card exiled this way." gains a
+/// life for each card that graveyard held, and an empty one gains none.
+#[test]
+fn titanias_command_gains_a_life_for_each_card_it_exiled() {
+    let mut game = deal(
+        &[("Forest", 40), ("Titania's Quick Command", 20)],
+        &[("Island", 60)],
+        &[("Forest", 1), ("Titania's Quick Command", 1)],
+    );
+    play(&mut game, "Forest");
+    // They never play a land, so they discard to hand size each turn.
+    my_next_main(&mut game);
+    my_next_main(&mut game);
+    let theirs: Vec<CardId> = game.player(THEM).graveyard().iter().copied().collect();
+    assert!(theirs.len() >= 2, "{theirs:?}");
+    assert!(game.player(ME).graveyard().is_empty());
+    let cast_at = |game: &mut Game, whose: PlayerId| {
+        let command = in_hand(game, ME, "Titania's Quick Command").unwrap();
+        let Decision::Mode { .. } = step(game, Answer::Act(Action::Cast(command))) else {
+            panic!("{:?}", game.decision())
+        };
+        step(game, Answer::Mode(modes(&[0, 2])));
+        let mut d = step(game, Answer::Targets(vec![Target::Player(whose)]));
+        while let Decision::Pay { actions, .. } = d {
+            d = step(game, Answer::Pay(actions[0]));
+        }
+        resolve(game);
+    };
+    let mut empty = game.clone();
+    cast_at(&mut game, THEM);
+    assert_eq!(game.player(ME).life(), 20 + theirs.len() as i32);
+    assert!(game.player(THEM).graveyard().is_empty());
+    assert!(theirs.iter().all(|c| game.exile().contains(c)));
+    cast_at(&mut empty, ME);
+    assert_eq!(empty.player(ME).life(), 20, "none exiled, none gained");
+}
+
+/// "For each creature card exiled this way" counts only some of them,
+/// which the engine doesn't, so it is refused rather than every card
+/// counted.
+#[test]
+fn a_life_for_each_card_of_a_kind_exiled_is_refused() {
+    let text = CardText {
+        oracle: Oracle::OneFace(
+            "Exile target player's graveyard. You gain 1 life for each creature card exiled this way.".into(),
+        ),
+        ..card("Titania's Quick Command")
+    };
+    let (refused, _) = Game::reads(&text);
+    assert_eq!(
+        refused.expect("counted every card").node,
+        "a filter over a kind of object"
+    );
+}
+
+/// "Each card exiled this way" after two instructions that exile could
+/// mean the cards of either, and only one is bound, so it is refused
+/// rather than counted short.
+#[test]
+fn cards_exiled_this_way_by_two_instructions_are_refused() {
+    for text in [
+        "Exile target creature. Exile target player's graveyard. You gain 1 life for each card exiled this way.",
+        "Exile the top card of your library. Exile target player's graveyard. You gain 1 life for each card exiled this way.",
+    ] {
+        let card = CardText {
+            oracle: Oracle::OneFace(text.into()),
+            ..card("Titania's Quick Command")
+        };
+        let (refused, _) = Game::reads(&card);
+        assert_eq!(
+            refused.expect(text).node,
+            "cards exiled this way by more than one instruction",
+            "{text}"
+        );
+    }
 }

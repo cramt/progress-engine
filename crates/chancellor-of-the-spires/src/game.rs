@@ -7927,9 +7927,10 @@ impl Game {
                         return;
                     }
                 }
-                Effect::ExileGraveyard(w) => {
+                Effect::ExileGraveyard { who: w, into } => {
                     let Some(q) = who(w) else { continue };
                     let cards = std::mem::take(&mut self.players[q.0 as usize].graveyard);
+                    at.found.insert(into, cards.iter().copied().collect());
                     let linked = (!matches!(at.what, Instructions::Spell { .. }))
                         .then_some(at.object)
                         .flatten();
@@ -9457,6 +9458,11 @@ impl Game {
                 }
             },
             lower::Amount::CountOf(f) => self.objects_on(at, &lower::On::Each(f)).len() as u32,
+            // Bound only by an instruction that ran: none bound is none
+            // exiled.
+            lower::Amount::PerBound { each, slot } => {
+                each * at.found.get(&slot).map_or(0, Vec::len) as u32 // zero: no card was exiled this way
+            }
             lower::Amount::PerFound { each, slot, filter } => {
                 let matching = at
                     .found
