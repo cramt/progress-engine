@@ -4841,6 +4841,11 @@ impl Driver<'_> {
                 ..
             } if *q == player && c.name() == spell)
         };
+        // An instruction's return, followed as its line is (Wayward
+        // Guide-Beast's), is named by that line.
+        if is_it(i) {
+            return Some(i);
+        }
         let before = (0..i).rev().find(|j| !quiet(&self.entries[*j]));
         let after = (i + 1..self.entries.len()).find(|j| !quiet(&self.entries[*j]));
         before.filter(|j| is_it(*j)).or(after.filter(|j| is_it(*j)))
@@ -5617,6 +5622,22 @@ impl Driver<'_> {
         self.act(Answer::Name(Box::new(text)))
     }
 
+    /// Whether the line being followed returns permanents to a hand that
+    /// the engine hasn't returned yet this turn: more than the lines before
+    /// it this turn named, and the engine has returned.
+    fn names_returns_left(&self) -> bool {
+        let Event::ReturnsToHand { cards, .. } = &self.entries[self.at].event else {
+            return false;
+        };
+        let game = self.game.as_ref().expect("set up");
+        let before = if self.returned.0 == game.turn() {
+            self.returned.1
+        } else {
+            0
+        };
+        game.returned() < before + cards.len() as u32
+    }
+
     /// Pass priority while something on the stack resolves this turn, and
     /// answer what `pass` answers, until a choice a line has to show.
     fn until_choice(&mut self) -> Result<Decision, Stop> {
@@ -5648,6 +5669,11 @@ impl Driver<'_> {
                 | Decision::UntapUpTo { .. }
                 | Decision::Arrange { .. }
                 | Decision::PutFromHand { .. } => self.pass()?,
+                // An instruction's return (Wayward Guide-Beast's), answered
+                // from the line being followed while it names more than
+                // have gone back this turn; a second return there is the
+                // next line's to name, and handed back.
+                Decision::ReturnToHand { .. } if self.names_returns_left() => self.pass()?,
                 d => return Ok(d),
             }
         }

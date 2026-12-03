@@ -1000,14 +1000,17 @@ enum AfterSacrifice {
     Resolving(Resuming),
 }
 
-/// What paying a return to hand is part of.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// What a return to hand is part of.
+#[derive(Clone, Debug, PartialEq, Eq)]
 enum AfterReturn {
     /// A spell's cost, the last of it, so the spell becomes cast (CR
     /// 601.2h–i).
     Spell,
     /// An activated ability's cost, the last of it (CR 602.2b).
     Ability,
+    /// An instruction the spell or ability is following, which goes on
+    /// after it (CR 608.2c, 608.2d).
+    Resolving(Resuming),
 }
 
 /// What comes after the cards a cost names are paid.
@@ -1541,7 +1544,8 @@ enum Waiting {
         then: AfterSacrifice,
     },
     /// CR 601.2h: `player` returns the permanents `returned` says to
-    /// their owner's hand to pay for `spell`: Gush's cost, or sneak's.
+    /// their owner's hand to pay for `spell`: Gush's cost, or sneak's. Or,
+    /// with `then` resolving, as `spell`'s instruction says (CR 608.2d).
     ReturnToHand {
         player: PlayerId,
         spell: CardId,
@@ -1923,7 +1927,9 @@ pub enum Decision {
     },
     /// CR 601.2h: return exactly `count` of `legal`, the permanents
     /// `player` controls that the cost names, to their owner's hand to pay
-    /// for `spell`, answered `Answer::ReturnToHand`.
+    /// for `spell`, answered `Answer::ReturnToHand`. Or, as `spell`'s
+    /// instruction resolves, those it names (CR 608.2d): Wayward
+    /// Guide-Beast's "return a land you control".
     ReturnToHand {
         player: PlayerId,
         spell: CardId,
@@ -5033,6 +5039,7 @@ impl Game {
                 match then {
                     AfterReturn::Spell => self.cast_done(player, spell),
                     AfterReturn::Ability => self.ability_activated(player),
+                    AfterReturn::Resolving(resume) => self.follow(resume),
                 }
             }
             (
@@ -8303,6 +8310,22 @@ impl Game {
                     };
                     return;
                 }
+                // CR 608.2d: its controller chooses as it resolves, as
+                // many as they control (CR 609.3).
+                Effect::ReturnChosen { n, filter } => {
+                    let legal = self.sacrificable(p, &filter);
+                    let count = self.amount(&at, n).min(legal.len() as u32);
+                    if count == 0 {
+                        continue;
+                    }
+                    self.waiting = Waiting::ReturnToHand {
+                        player: p,
+                        spell: at.what.card(),
+                        returned: lower::Returned::Permanents(count, filter),
+                        then: AfterReturn::Resolving(resume),
+                    };
+                    return;
+                }
                 // CR 111.2: its creator owns and controls it.
                 Effect::Create {
                     n,
@@ -10282,6 +10305,10 @@ impl Game {
             | Waiting::ChooseColor { resume: at, .. }
             | Waiting::Sacrifice {
                 then: AfterSacrifice::Resolving(at),
+                ..
+            }
+            | Waiting::ReturnToHand {
+                then: AfterReturn::Resolving(at),
                 ..
             } => at,
             _ => return None,

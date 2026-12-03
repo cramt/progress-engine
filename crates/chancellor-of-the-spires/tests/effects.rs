@@ -403,6 +403,23 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             Some(pt(2, 2)),
         ),
+        // Wayward Guide-Beast's trigger for an artifact, which a test
+        // controls none of, at one mana.
+        "Artifact Guide-Beast Test" => (
+            "Creature — Beast",
+            "{R}",
+            "Haste\nWhenever this creature deals combat damage to a player, return an artifact you control to its owner's hand.",
+            vec![Color::Red],
+            Some(pt(2, 2)),
+        ),
+        // "A land" with no one said to control it.
+        "Anyone's Guide-Beast Test" => (
+            "Creature — Beast",
+            "{R}",
+            "Haste\nWhenever this creature deals combat damage to a player, return a land to its owner's hand.",
+            vec![Color::Red],
+            Some(pt(2, 2)),
+        ),
         // A creature with {X} in its cost and nothing else, as no printed
         // card is.
         "X Test Bear" => ("Creature — Bear", "{X}{W}", "", vec![Color::White], Some(pt(2, 2))),
@@ -13759,4 +13776,124 @@ fn a_gift_the_engine_cannot_run_is_refused() {
         let r = game.refusal(c).expect(name);
         assert_eq!(r.node, node, "{name}");
     }
+}
+
+/// Attack with `beast` and pass until the game asks something other than
+/// priority or blockers, or the combat is over.
+fn attack_until_asked(
+    game: &mut Game,
+    beast: chancellor_of_the_spires::model::ObjectId,
+) -> Decision {
+    to_attackers(game);
+    step(game, Answer::Attack(vec![(beast, THEM)]));
+    while game.step_now() <= Step::EndOfCombat {
+        match game.decision() {
+            Decision::Blockers { .. } => step(game, Answer::Block(vec![])),
+            Decision::Priority { .. } => step(game, Answer::Act(Action::Pass)),
+            d => return d,
+        };
+    }
+    game.decision()
+}
+
+/// CR 608.2d, 400.3, 510.2, 603.2: Wayward Guide-Beast's "return a land
+/// you control to its owner's hand" asks its controller, as it resolves,
+/// which of their lands: never their creature, nor the opponent's land.
+#[test]
+fn wayward_guide_beast_returns_a_land_its_controller_chooses() {
+    let mut game = deal_both(
+        &[("Mountain", 40), ("Wayward Guide-Beast", 20)],
+        &[("Forest", 60)],
+        &[("Mountain", 3), ("Wayward Guide-Beast", 1)],
+        &[("Forest", 1)],
+    );
+    play(&mut game, "Mountain");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Wayward Guide-Beast", None);
+    resolve(&mut game);
+    let beast = creature(&game, "Wayward Guide-Beast").unwrap();
+    let mountains: std::collections::BTreeSet<_> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).unwrap().name == "Mountain")
+        .map(|(o, _)| *o)
+        .collect();
+    assert_eq!(mountains.len(), 3);
+    let d = attack_until_asked(&mut game, beast);
+    let Decision::ReturnToHand {
+        player,
+        count,
+        legal,
+        ..
+    } = d
+    else {
+        panic!("a return: {d:?}")
+    };
+    assert_eq!((player, count), (ME, 1));
+    assert_eq!(
+        legal
+            .iter()
+            .copied()
+            .collect::<std::collections::BTreeSet<_>>(),
+        mountains,
+        "my lands, not my creature or their Forest"
+    );
+    let mountain = legal[0];
+    let card = game.permanents()[&mountain].card;
+    step(&mut game, Answer::ReturnToHand(vec![mountain]));
+    assert!(game.player(ME).hand().contains(&card));
+    assert!(!game.permanents().contains_key(&mountain));
+    assert_eq!(game.player(THEM).life(), 18, "dealt its 2 damage");
+}
+
+/// CR 609.3: with nothing it can return, the instruction does nothing,
+/// and nothing is asked.
+#[test]
+fn a_return_of_a_permanent_its_controller_has_none_of_asks_nothing() {
+    let mut game = deal_both(
+        &[("Mountain", 40), ("Artifact Guide-Beast Test", 20)],
+        &[("Forest", 60)],
+        &[("Mountain", 1), ("Artifact Guide-Beast Test", 1)],
+        &[],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Artifact Guide-Beast Test", None);
+    resolve(&mut game);
+    let beast = creature(&game, "Artifact Guide-Beast Test").unwrap();
+    let d = attack_until_asked(&mut game, beast);
+    assert!(
+        !matches!(d, Decision::ReturnToHand { .. }),
+        "nothing to return: {d:?}"
+    );
+    assert_eq!(game.player(THEM).life(), 18);
+    assert_eq!(game.step_now(), Step::PostcombatMain);
+}
+
+/// "Return a land to its owner's hand" says no one controls it, so whose
+/// lands its controller chooses among is refused, not read as theirs.
+#[test]
+fn a_return_of_a_permanent_no_one_is_said_to_control_is_refused() {
+    let (refused, _) = Game::reads(&card("Anyone's Guide-Beast Test"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "returning a permanent chosen from others than yours"
+    );
+}
+
+/// Geothermal Kami's "you may return an enchantment you control to its
+/// owner's hand. If you do, you gain 3 life": a "may"'s return is the
+/// price of what follows, which returning none doesn't pay, so it is
+/// refused rather than its life gained for nothing.
+#[test]
+fn a_may_s_return_is_refused() {
+    let (refused, _) = Game::reads(&card("Geothermal Kami"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "returning a permanent as a \"may\""
+    );
 }

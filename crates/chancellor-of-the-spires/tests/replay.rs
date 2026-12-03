@@ -132,6 +132,7 @@ fn scalding_viper() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Wayward Guide-Beast",
     "Savannah Lions",
     "Skirk Prospector",
     "Benevolent Bodyguard",
@@ -5275,4 +5276,98 @@ fn a_gift_chosen_with_no_cast_promising_it_is_unfollowed() {
         "{:?}",
         r.end
     );
+}
+
+/// CR 608.2d: Wayward Guide-Beast's "return a land you control to its
+/// owner's hand" returns the land the line after its trigger names, of
+/// two its controller could choose; one they don't control is never
+/// offered.
+#[test]
+fn a_land_an_instruction_returns_is_the_one_its_line_names() {
+    let lines = "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Mountain].
+        alice casts [Wayward Guide-Beast].
+        Turn 1: bob
+        bob plays [Forest].
+        Turn 2: alice
+        alice plays [Forest].
+        bob is being attacked by [Wayward Guide-Beast]
+        alice puts triggered ability from [Wayward Guide-Beast] onto the stack (Whenever this creature deals combat damage to a player, return a land you control to its owner's han...).
+        alice returns [Forest] to its owner's hand with [Wayward Guide-Beast]'s ability.
+        Turn 2: bob
+        alice has conceded from the game.
+    ";
+    let (_, r) = run(lines);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.unwrap();
+    assert_eq!(game.player(BOB).life(), 18);
+    let hand: Vec<String> = game
+        .player(ALICE)
+        .hand()
+        .iter()
+        .filter_map(|c| game.card(*c).map(|t| t.name.clone()))
+        .collect();
+    assert_eq!(hand, ["Forest"], "the Forest named, not the Mountain");
+    let (_, r) = run(&lines.replace("alice returns [Forest]", "alice returns [Mountain]"));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.unwrap();
+    let hand: Vec<String> = game
+        .player(ALICE)
+        .hand()
+        .iter()
+        .filter_map(|c| game.card(*c).map(|t| t.name.clone()))
+        .collect();
+    assert_eq!(hand, ["Mountain"]);
+    // A land of bob's isn't one of alice's to return: with alice's
+    // Forest never played, the Forest named is only bob's.
+    let (_, r) = run(&lines.replace("        alice plays [Forest].\n", ""));
+    assert!(
+        matches!(
+            r.end.stop(),
+            Some(Stop::Diverged(Divergence::NeverOffered { .. }))
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// Two Wayward Guide-Beasts' triggers on one combat's damage: each return
+/// is the land its own line names, the second never read from the first's
+/// line.
+#[test]
+fn two_returns_of_one_source_are_each_their_own_line_s() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Mountain].
+        alice casts [Wayward Guide-Beast].
+        Turn 1: bob
+        bob plays [Forest].
+        Turn 2: alice
+        alice plays [Mountain].
+        alice casts [Wayward Guide-Beast].
+        Turn 2: bob
+        bob plays [Forest].
+        Turn 3: alice
+        alice plays [Forest].
+        bob is being attacked by [Wayward Guide-Beast] and [Wayward Guide-Beast]
+        alice puts triggered ability from [Wayward Guide-Beast] onto the stack (Whenever this creature deals combat damage to a player, return a land you control to its owner's han...).
+        alice puts triggered ability from [Wayward Guide-Beast] onto the stack (Whenever this creature deals combat damage to a player, return a land you control to its owner's han...).
+        alice returns [Forest] to its owner's hand with [Wayward Guide-Beast]'s ability.
+        alice returns [Mountain] to its owner's hand with [Wayward Guide-Beast]'s ability.
+        Turn 3: bob
+        alice has conceded from the game.
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.unwrap();
+    let mut hand: Vec<String> = game
+        .player(ALICE)
+        .hand()
+        .iter()
+        .filter_map(|c| game.card(*c).map(|t| t.name.clone()))
+        .collect();
+    hand.sort();
+    assert_eq!(hand, ["Forest", "Mountain"]);
 }

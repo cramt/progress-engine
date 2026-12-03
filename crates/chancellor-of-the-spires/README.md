@@ -454,7 +454,7 @@ non-mana activated ability
 the engine can't run (a limit, another cost, another effect) is
 carried and never offered, so the card plays and the ability doesn't.
 
-**46 of Loam's 90 distinct cards are played or cast and resolved, 36 of
+**48 of Loam's 90 distinct cards are played or cast and resolved, 38 of
 them with every ability running** (the basics, Birds of Paradise, Elvish
 Mystic, Command Tower, Karplusan Forest, Yavimaya, Cradle of Growth, the
 fetchlands Misty Rainforest, Prismatic Vista, Scalding Tarn and Wooded
@@ -475,10 +475,12 @@ work from a graveyard, 33, and Frantic Search, since "untap up to three
 lands" is chosen as it resolves, 34, and Cephalid Coliseum, since an
 activated ability can be limited to threshold, 35, 2026-11-24, and
 Ramunap Ruins, since damage can be dealt to each opponent, 36,
-2026-11-28), Blast Zone played too since it
+2026-11-28, and Izzet Boilerworks and Simic Growth Chamber, since "return
+a land you control to its owner's hand" is chosen as it resolves, 38,
+2026-12-03), Blast Zone played too since it
 enters with its counter, its abilities carried, and Glint-Horn
 Buccaneer since a trigger can wait for a discard, its activated ability
-carried, 46, 2026-11-29:
+carried, 46, 2026-11-29, 48, 2026-12-03:
 `cargo test -p chancellor-of-the-spires --test game loam_coverage --
 --nocapture` plays each in a game of its own and prints the rest by the
 node refused. The most refused: discarding more than a card, milling and
@@ -1117,11 +1119,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-03 225 of the 500 replay to
-the end and 68.07% of their lines are followed** (21,550 of 31,659), 3
+Worked card by card from there, **on 2026-12-03 227 of the 500 replay to
+the end and 68.30% of their lines are followed** (21,622 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 220 games have no card the engine refuses before any game (from 21). The
+and 221 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1637,8 +1639,15 @@ as long as it remains exiled, which plays no land, with mana of any type,
 a cost with a Phyrexian symbol refused (CR 701.13a, 611.2a, 116.2a,
 601.3, 118.14, 609.4b: Cruelclaw's Heist, whose 6 games go on, three to
 the end).
+And a permanent "you control" returned to its owner's hand, chosen by its
+controller as the instruction resolves, as many as they have, refused
+inside a "may" whose "if you do" it pays (CR 608.2d, 400.3, 609.3:
+Wayward Guide-Beast, two of whose 3 games go to the end, and the karoo
+lands).
 And
-the replay's inferences: the card an instruction exiled from a revealed
+the replay's inferences: the permanent an instruction returned, the one
+its "returns" line names, each line answering only as many returns as it
+names; the card an instruction exiled from a revealed
 hand, which no line names, the one the hand listed after it leaves out,
 hidden until a line casts it from exile; the colour chosen, which few logs print, tried
 first among the colours of the opponent's spells and abilities on the

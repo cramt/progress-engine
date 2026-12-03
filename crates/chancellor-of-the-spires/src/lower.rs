@@ -1944,6 +1944,14 @@ pub enum Effect {
         n: Amount,
         filter: Filter,
     },
+    /// Wayward Guide-Beast's "return a land you control to its owner's
+    /// hand": `n` of the permanents the controller controls that `filter`
+    /// matches, chosen by them as it resolves (CR 608.2d), each to its
+    /// owner's hand (CR 400.3), as many as there are (CR 609.3).
+    ReturnChosen {
+        n: Amount,
+        filter: Filter,
+    },
     /// "Counter target spell", "counter target activated or triggered
     /// ability" (CR 701.6a): the spell or ability in this target slot.
     Counter(usize),
@@ -4454,6 +4462,39 @@ impl<'a> Scope<'a> {
                             "putting other than one target on the bottom of a library".into()
                         )
                     }
+                }
+            }
+            i::Effect::Move {
+                what,
+                from: None,
+                to: i::Zone::OwnersHand,
+                tapped: false,
+                transformed: false,
+                under: None,
+                order: None,
+            } if what.quant == Quant::One => {
+                // "Return a land you control to its owner's hand": one the
+                // controller chooses as it resolves (CR 608.2d). Who
+                // chooses among whose permanents is said only by "you
+                // control"; any other is refused.
+                // A "may"'s return is the price of what follows "if you
+                // do" (Geothermal Kami's), which returning none doesn't
+                // pay, as a "may"'s sacrifice isn't.
+                if self.in_may {
+                    return Err("returning a permanent as a \"may\"".into());
+                }
+                let mut chosen = what.clone();
+                let before = chosen.filter.posts.len();
+                chosen
+                    .filter
+                    .posts
+                    .retain(|p| *p != Post::Controller(i::Player::You));
+                if chosen.filter.posts.len() + 1 != before {
+                    return Err("returning a permanent chosen from others than yours".into());
+                }
+                Effect::ReturnChosen {
+                    n: Amount::N(1),
+                    filter: sacrificed(&chosen)?,
                 }
             }
             i::Effect::Move {
