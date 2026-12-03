@@ -277,7 +277,7 @@ face: Early Harvest
 type: Instant
 cost: {1}{G}{G}
 > Target player untaps all basic lands they control.
-= BROKE at "control" after: target player untaps all basic lands they
+= Spell([Performed { by: Target, effect: Untap(Objects { quant: All, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: None, posts: [Controller(That)], or: None } }) }])
 
 ## Elegant Entourage
 face: Elegant Entourage

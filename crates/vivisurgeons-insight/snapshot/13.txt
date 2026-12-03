@@ -733,7 +733,7 @@ cost: {3}
 > Fading 4 (This artifact enters with four fade counters on it. At the beginning of your upkeep, remove a fade counter from it. If you can't, sacrifice it.)
 > At the beginning of each player's upkeep, that player taps an untapped artifact, creature, or land they control for each fade counter on this artifact.
 = Keywords([Keyword { name: "fading", param: Some(N(N(4))) }])
-= BROKE at "an" after: at the beginning of each player 's upkeep , that player taps
+= Triggered { trigger: At(Upkeep(Each)), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("fade"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, then: [Performed { by: That, effect: Tap(Objects { quant: One, filter: Filter { alts: [[State(Untapped), Type("artifact")], [State(Untapped), Type("creature")], [State(Untapped), Type("land")]], kind: None, posts: [Controller(That)], or: None } }) }] }], limits: [] }
 
 ## Tarrian's Journal // The Tomb of Aclazotz
 face: Tarrian's Journal

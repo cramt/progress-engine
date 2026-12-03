@@ -4919,4 +4919,30 @@ mod round_b67 {
             "{prisoners}"
         );
     }
+
+    #[test]
+    fn a_player_who_untaps_performs_it() {
+        let hokori = bound(
+            "Legendary Creature — Spirit",
+            "At the beginning of each player's upkeep, that player untaps a land they control.",
+        );
+        assert!(
+            hokori.contains("Performed { by: That, effect: Untap(Objects { quant: One"),
+            "{hokori}"
+        );
+        let wire = bound(
+            "Artifact",
+            "At the beginning of each player's upkeep, that player taps an untapped artifact, creature, or land they control for each fade counter on this artifact.",
+        );
+        assert!(
+            wire.contains("Performed { by: That, effect: Tap("),
+            "{wire}"
+        );
+        // Near miss: "untap" as the rule a static changes, no player doing it.
+        let waters = bound(
+            "Enchantment",
+            "Lands don't untap during their controllers' untap steps.",
+        );
+        assert!(!waters.contains("Performed"), "{waters}");
+    }
 }

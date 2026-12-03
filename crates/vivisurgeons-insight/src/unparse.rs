@@ -11496,6 +11496,14 @@ fn performed_said(o: &mut Out, e: &Effect, n: Num) {
             objects(o, x);
             o.w("face down");
         }
+        Effect::Tap(x) => {
+            o.verb("tap", n);
+            objects(o, x);
+        }
+        Effect::Untap(x) => {
+            o.verb("untap", n);
+            objects(o, x);
+        }
         // "Each player turns face up all cards they own exiled with this
         // artifact": the verb's particle before a long object.
         Effect::TurnFaceUp(x) => {

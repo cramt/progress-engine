@@ -374,7 +374,7 @@ cost: {2}{W}{W}
 > Lands don't untap during their controllers' untap steps.
 > At the beginning of each player's upkeep, that player untaps a land they control.
 = Let { bind: [/* it */ Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }], ability: Static([Restrict { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntap(ControllerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }]) }
-= BROKE at "a" after: at the beginning of each player 's upkeep , that player untaps
+= Triggered { trigger: At(Upkeep(Each)), effect: [Performed { by: That, effect: Untap(Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(That)], or: None } }) }], limits: [] }
 
 ## Hostile Takeover
 face: Hostile Takeover

@@ -166,7 +166,7 @@ cost: {1}{G}
 > Enchant player
 > Whenever enchanted player is attacked, untap all nonland permanents you control. Each opponent attacking that player untaps all nonland permanents they control.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } })) }])
-= BROKE at "all" after: whenever enchanted player is attacked , untap all nonland permanents you control . each opponent attacking that player untaps
+= Triggered { trigger: When(IsAttacked(Enchanted)), effect: [Untap(Objects { quant: All, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [Controller(You)], or: None } }), Performed { by: Attacking { who: EachOpponent, attacked: That }, effect: Untap(Objects { quant: All, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [Controller(That)], or: None } }) }], limits: [] }
 
 ## Daraja Griffin
 face: Daraja Griffin

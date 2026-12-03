@@ -1982,6 +1982,12 @@ fn effect_main(p: &mut P) -> Option<Effect> {
                     let what = objects(p)?;
                     Some(to.moving(what, None, None))
                 },
+                // "that player untaps a land they control" (Hokori, Dust
+                // Drinker), "Target player untaps all basic lands they
+                // control" (Early Harvest): the player taps or untaps, as
+                // they would sacrifice ([player-taps]).
+                |p| { p.verb("untap")?; objects(p).map(Effect::Untap) },
+                |p| { p.verb("tap")?; objects(p).map(Effect::Tap) },
                 // "puts a number of +1/+1 counters on it equal to …" (Oversimplify).
                 |p| { p.verb("put")?; number_of_counters(p) },
                 |p| {
