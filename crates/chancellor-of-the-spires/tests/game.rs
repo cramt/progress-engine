@@ -533,6 +533,7 @@ fn a_creature_cast_at_sorcery_speed_resolves_onto_the_battlefield() {
             controller: ME,
             via: Via::ManaCost,
             kicked: false,
+            from_graveyard: false,
             mode: Modes::default(),
             x: None,
         }]

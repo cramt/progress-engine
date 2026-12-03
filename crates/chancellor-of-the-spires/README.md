@@ -1117,11 +1117,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-02 218 of the 500 replay to
-the end and 67.19% of their lines are followed** (21,272 of 31,659), 3
+Worked card by card from there, **on 2026-12-03 219 of the 500 replay to
+the end and 67.65% of their lines are followed** (21,417 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 217 games have no card the engine refuses before any game (from 21). The
+and 218 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1614,8 +1614,18 @@ any of the permanent types, one with {X} refused by name since the
 permission would bound its X, and a card two permissions allow a line
 the replay doesn't follow (CR 601.3, 110.4b, 202.3e: Lurrus of the
 Dream-Den, whose 4 games go on, none to the end).
+And an "instead" asked as its spell resolves, the instruction it replaces
+followed only when it doesn't hold: fateful hour's life total, refused
+after an instruction that could change it, and "if this spell was cast
+from a graveyard", the stack recording the zone each spell was cast from
+(CR 614.1a, 608.2c, 207.2c, 601.2a: Gather the Townsfolk and Plunder the
+Trollshaws, whose 6 games go on, one to the end).
 And
-the replay's inferences: a card played or cast while its player may
+the replay's inferences: a draw by a spell under another that resolves
+first, whose shock land's choice no line shows, made on the way (Izzet
+Charm under Archdruid's Charm), and any other choice of that spell's
+still stopping the draw, since its answer would be read from lines after
+it; a card played or cast while its player may
 play cards from exile taken from there before the hand, the hand the
 way back when what is left in it says so; a mana ability adding mana
 for each permanent it counts (Gaea's Cradle) tapped last of a spell's

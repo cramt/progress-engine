@@ -132,6 +132,8 @@ fn scalding_viper() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Izzet Charm",
+    "Archdruid's Charm",
     "Lurrus of the Dream-Den",
     "Spectral Sailor",
     "Force Spike",
@@ -4824,4 +4826,45 @@ fn a_sieges_protector_line_is_followed_once_it_enters() {
         "{:?}",
         r.end
     );
+}
+
+/// A draw printed for a spell under another that resolved first: the
+/// shock land Archdruid's Charm put onto the battlefield asks its pay-life
+/// choice, which no line shows, before Izzet Charm resolves and draws.
+#[test]
+fn a_draw_under_a_spell_that_asks_a_lineless_choice_is_followed() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 3: alice
+        alice draws a card.
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Forest].
+        alice casts [Izzet Charm] choosing \"Draw 2 cards, then discard 2 cards.\".
+        bob casts [Archdruid's Charm] choosing \"Search your library for a creature or land card and reveal it. Put it onto the battlefield tapped if it's a land card. Otherwise, put it into your hand. Then shuffle.\".
+        bob reveals [Stomping Ground].
+        alice draws two cards with [Izzet Charm].
+        alice discards [Island].
+        alice discards [Island].
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Stomping Ground"), 1);
 }

@@ -790,6 +790,8 @@ pub enum StackObject {
         via: Via,
         /// Its kicker was paid (CR 702.33d).
         kicked: bool,
+        /// It was put on the stack from a graveyard (CR 601.2a).
+        from_graveyard: bool,
         /// The modes chosen of a modal spell (CR 700.2a); none for one
         /// that isn't.
         mode: Modes,
@@ -868,6 +870,7 @@ enum Instructions {
         card: CardId,
         via: Via,
         kicked: bool,
+        from_graveyard: bool,
         mode: Modes,
         x: Option<u32>,
     },
@@ -2968,6 +2971,7 @@ impl Game {
                 | Effect::IfCard { then: effects, .. }
                 | Effect::IfTarget { then: effects, .. }
                 | Effect::IfThisTurn { then: effects, .. }
+                | Effect::IfCheck { then: effects, .. }
                 | Effect::Kicked { then: effects, .. }
                 | Effect::IfControl { then: effects, .. }
                 | Effect::IfAmount { then: effects, .. }
@@ -6161,6 +6165,7 @@ impl Game {
                     targets: Vec::new(),
                     via: Via::FaceDown,
                     kicked: false,
+                    from_graveyard: false,
                     mode: Modes::default(),
                     x: None,
                 });
@@ -6619,6 +6624,7 @@ impl Game {
         if evoked {
             self.evoked.insert(card);
         }
+        let from_graveyard = self.players.iter().any(|q| q.graveyard.contains(&card));
         let player = &mut self.players[p.0 as usize];
         player.hand.retain(|c| *c != card);
         player.graveyard.retain(|c| *c != card);
@@ -6628,6 +6634,7 @@ impl Game {
             targets: Vec::new(),
             via,
             kicked: false,
+            from_graveyard,
             mode: Modes::default(),
             x: None,
         });
@@ -7184,6 +7191,7 @@ impl Game {
                 targets,
                 via,
                 kicked,
+                from_graveyard,
                 mode,
                 x,
             }) => {
@@ -7222,6 +7230,7 @@ impl Game {
                             card,
                             via,
                             kicked,
+                            from_graveyard,
                             mode,
                             x,
                         },
@@ -8895,6 +8904,23 @@ impl Game {
                 Effect::Kicked { was, .. } => {
                     let kicked = matches!(at.what, Instructions::Spell { kicked: true, .. });
                     if kicked == was {
+                        at = here;
+                        at.next.push(0);
+                    }
+                }
+                Effect::IfCheck { check, holds, .. } => {
+                    let held = match check {
+                        lower::Check::YourLife(cmp, n) => cmp
+                            .holds_signed(i64::from(self.players[p.0 as usize].life), i64::from(n)),
+                        lower::Check::CastFromGraveyard => match at.what {
+                            Instructions::Spell { from_graveyard, .. } => from_graveyard,
+                            _ => {
+                                self.refuse_reading(&at, "zone it was cast from");
+                                false
+                            }
+                        },
+                    };
+                    if held == holds {
                         at = here;
                         at.next.push(0);
                     }

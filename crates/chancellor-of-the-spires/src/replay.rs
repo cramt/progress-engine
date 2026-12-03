@@ -5609,7 +5609,16 @@ impl Driver<'_> {
         // Presence triggers with an Argothian Enchantress trigger between
         // them, the line is the top one's draw.
         while on_stack(self.game()) == waiting {
-            if !matches!(self.game().decision(), Decision::Priority { .. }) {
+            // A choice of a spell above it that no line shows and none
+            // after this one answers, a shock land Archdruid's Charm put
+            // onto the battlefield, is made as `pass` makes it, with a way
+            // back. One read from later lines would take them out of order,
+            // so it stops the loop.
+            let lineless = matches!(
+                self.game().decision(),
+                Decision::Priority { .. } | Decision::PayOrEnterTapped { .. }
+            );
+            if !lineless {
                 break;
             }
             self.pass()?;

@@ -1710,6 +1710,19 @@ pub enum ThisTurn {
     PermanentLeft(Filter),
 }
 
+/// What an "instead" asks of the game as its spell resolves, other than
+/// kicker and what happened this turn: the instruction before it is
+/// replaced when it holds (CR 614.1a, 608.2c).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Check {
+    /// Fateful hour's "If you have 5 or less life" (an ability word, CR
+    /// 207.2c): the controller's life total compared with the number.
+    YourLife(Cmp, u32),
+    /// "If this spell was cast from a graveyard": the resolving spell was
+    /// put on the stack from one (CR 601.2a).
+    CastFromGraveyard,
+}
+
 /// One instruction of a spell or an ability, as it resolves (CR 608.2c).
 /// Each names what it acts on through the ability's own [`Who`] and
 /// [`Obj`], never a guess: a target by its slot, chosen as the ability
@@ -2163,6 +2176,15 @@ pub enum Effect {
         was: bool,
         then: Vec<Effect>,
     },
+    /// "If you have 5 or less life, create five of those tokens
+    /// instead": these instructions only if the check holds as they are
+    /// followed, or with `holds` false only if it doesn't, as the
+    /// instruction an "instead" replaces is.
+    IfCheck {
+        check: Check,
+        holds: bool,
+        then: Vec<Effect>,
+    },
     /// "If there are four or more chorus counters on ~, …", "if its
     /// mana value is 2 or less": these instructions, only if `n` compares
     /// with `than` as `cmp` says, both worked out as they are followed,
@@ -2267,6 +2289,7 @@ impl Effect {
             | Effect::IfAmount { then, .. }
             | Effect::Kicked { then, .. }
             | Effect::IfThisTurn { then, .. }
+            | Effect::IfCheck { then, .. }
             | Effect::Unless {
                 otherwise: then, ..
             }
@@ -5759,6 +5782,35 @@ impl<'a> Scope<'a> {
             // the state-based actions after the spell resolves (CR 704.3),
             // so only damage is lowered so.
             if let Some(i::Effect::Instead { cond, then }) = effects.get(k + 1) {
+                if let Some(check) = check(cond) {
+                    let replaced = self.effect(&effects[k])?;
+                    // Asked twice, once for each, which is one answer only
+                    // while the first can't change it: no instruction of a
+                    // spell changes where it was cast from, and only these
+                    // leave its controller's life alone. A draw replaced by
+                    // life (Words of Worship) would break that, and the
+                    // engine has no draw replacement yet.
+                    let still = |e: &[Effect]| {
+                        e.iter()
+                            .all(|e| matches!(e, Effect::Create { .. } | Effect::Draw { .. }))
+                    };
+                    if matches!(check, Check::YourLife(..)) && !still(&replaced) {
+                        return Err("an instead, for your life, after what may change it".into());
+                    }
+                    let instead = self.instead(&effects[k], &replaced, then)?;
+                    out.push(Effect::IfCheck {
+                        check: check.clone(),
+                        holds: false,
+                        then: replaced,
+                    });
+                    out.push(Effect::IfCheck {
+                        check,
+                        holds: true,
+                        then: instead,
+                    });
+                    k += 2;
+                    continue;
+                }
                 if let Some(cond) = this_turn(cond) {
                     let cond = cond?;
                     let replaced = self.effect(&effects[k])?;
@@ -7193,6 +7245,21 @@ fn mark_blind(effects: &mut [Effect], slot: Slot) {
                 *blind = true;
             }
         }
+    }
+}
+
+/// What an "instead" asks of the game as its spell resolves, `None` if
+/// it asks something the engine doesn't check.
+fn check(cond: &i::Condition) -> Option<Check> {
+    match cond {
+        i::Condition::LifeAtMost(n) => Some(Check::YourLife(Cmp::AtMost, *n)),
+        i::Condition::CastFrom {
+            what,
+            zone: i::Zone::AGraveyard,
+        } if what.quant == Quant::SelfRef && what.filter == i::Filter::default() => {
+            Some(Check::CastFromGraveyard)
+        }
+        _ => None,
     }
 }
 

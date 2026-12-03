@@ -333,6 +333,17 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             Some(pt(2, 1)),
         ),
+        // Life to lose at no cost, so a test reaches fateful hour.
+        "Toll Test" => ("Sorcery", "{0}", "You lose 14 life.", Vec::new(), None),
+        "Small Toll Test" => ("Sorcery", "{0}", "You lose 1 life.", Vec::new(), None),
+        // An instead for my life after an instruction that changes it.
+        "Toll Then Mend Test" => (
+            "Sorcery",
+            "{0}",
+            "You lose 2 life. If you have 5 or less life, you gain 10 life instead.",
+            Vec::new(),
+            None,
+        ),
         // A creature with {X} in its cost and nothing else, as no printed
         // card is.
         "X Test Bear" => ("Creature — Bear", "{X}{W}", "", vec![Color::White], Some(pt(2, 2))),
@@ -13191,4 +13202,112 @@ fn a_battle_that_isnt_a_siege_is_refused() {
         Err(Rejected::Refused { refusal, .. }) => assert_eq!(refusal.node, "Battle"),
         other => panic!("{other:?}"),
     }
+}
+
+/// CR 614.1a, 608.2c, 207.2c: Gather the Townsfolk makes two Humans, or
+/// five instead while its caster has 5 or less life as it resolves, and
+/// never both. Six life is still two.
+#[test]
+fn gather_the_townsfolk_makes_five_humans_instead_at_five_life_or_less() {
+    let mut game = deal(
+        &[
+            ("Plains", 40),
+            ("Gather the Townsfolk", 10),
+            ("Toll Test", 5),
+            ("Small Toll Test", 5),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 2),
+            ("Gather the Townsfolk", 3),
+            ("Toll Test", 1),
+            ("Small Toll Test", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    assert_eq!(game.player(ME).life(), 20);
+    cast(&mut game, "Gather the Townsfolk", None);
+    resolve(&mut game);
+    assert_eq!(game.created(), 2, "two at 20 life");
+
+    my_next_main(&mut game);
+    cast(&mut game, "Toll Test", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 6);
+    cast(&mut game, "Gather the Townsfolk", None);
+    resolve(&mut game);
+    assert_eq!(game.created(), 2, "two at 6 life");
+
+    my_next_main(&mut game);
+    cast(&mut game, "Small Toll Test", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 5);
+    cast(&mut game, "Gather the Townsfolk", None);
+    resolve(&mut game);
+    assert_eq!(game.created(), 5, "five instead at 5 life, not seven");
+}
+
+/// An instead asked of my life after an instruction that changes it is
+/// refused by name, not asked twice with two answers.
+#[test]
+fn an_instead_for_my_life_after_losing_life_is_refused() {
+    let game = deal(
+        &[("Plains", 40), ("Toll Then Mend Test", 20)],
+        &[("Forest", 60)],
+        &[("Toll Then Mend Test", 1)],
+    );
+    let c = in_hand(&game, ME, "Toll Then Mend Test").unwrap();
+    let r = game.refusal(c).expect("refused");
+    assert!(r.node.contains("an instead, for your life"), "{r:?}");
+}
+
+/// CR 601.2a, 614.1a, 702.34a: Plunder the Trollshaws draws one from my
+/// hand, and two instead cast from my graveyard for its flashback cost.
+#[test]
+fn plunder_the_trollshaws_draws_two_instead_cast_from_a_graveyard() {
+    let mut game = deal(
+        &[("Island", 40), ("Plunder the Trollshaws", 20)],
+        &[("Forest", 60)],
+        &[("Island", 4), ("Plunder the Trollshaws", 1)],
+    );
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    let plunder = in_hand(&game, ME, "Plunder the Trollshaws").unwrap();
+    let hand = game.player(ME).hand().len();
+    cast(&mut game, "Plunder the Trollshaws", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).hand().len(), hand, "one cast, one drawn");
+    assert!(game.player(ME).graveyard().contains(&plunder));
+    for _ in 0..2 {
+        my_next_main(&mut game);
+        play(&mut game, "Island");
+    }
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let fb = actions
+        .into_iter()
+        .find(|a| matches!(a, Action::CastAlternative(c, _) if *c == plunder))
+        .expect("flashback offered");
+    let hand = game.player(ME).hand().len();
+    step(&mut game, Answer::Act(fb));
+    while let Decision::Pay { actions, .. } = game.decision() {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a way to pay");
+        step(&mut game, Answer::Pay(pay));
+    }
+    resolve(&mut game);
+    assert_eq!(
+        game.player(ME).hand().len(),
+        hand + 2,
+        "two drawn, not three"
+    );
+    assert!(game.exile().contains(&plunder));
 }
