@@ -744,8 +744,20 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             // Basilisk), "Until end of turn, target land becomes a 3/3":
             // one effect that lasts takes the duration as its own, the same
             // as when it trails ([lead-permission-duration]).
+            // "Until end of turn, you may have this artifact become an X/X
+            // …, where X is the result" (Ebony Fly): a lone "may" or "where"
+            // around that one effect leaves it the one that lasts.
+            fn lone(e: &mut Effect) -> &mut Effect {
+                if !matches!(e, Effect::May { then, .. } | Effect::Where { then, .. } if then.len() == 1) {
+                    return e;
+                }
+                match e {
+                    Effect::May { then, .. } | Effect::Where { then, .. } => lone(&mut then[0]),
+                    e => e,
+                }
+            }
             if let [e] = &mut then[..] {
-                if let Some(d @ Duration::Permanent) = e.dur_mut() {
+                if let Some(d @ Duration::Permanent) = lone(e).dur_mut() {
                     *d = dur;
                     return Some(then);
                 }

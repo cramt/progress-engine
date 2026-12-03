@@ -894,7 +894,7 @@ cost: {1}{W}{U}
 > +1: Until your next turn, you may cast sorcery spells as though they had flash.
 > −3: Return up to one target artifact, creature, or enchantment to its owner's hand. Draw a card.
 = Static([CastOnlyAsSorcery { who: EachOpponent, what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }])
-= Loyalty { change: N(1), effect: [During { dur: UntilYourNextTurn, then: [May { who: You, then: [CastAsThoughFlash { what: Objects { quant: Plural, filter: Filter { alts: [[Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }, dur: Permanent }] }] }] }
+= Loyalty { change: N(1), effect: [May { who: You, then: [CastAsThoughFlash { what: Objects { quant: Plural, filter: Filter { alts: [[Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }, dur: UntilYourNextTurn }] }] }
 = Loyalty { change: N(-3), effect: [Move { what: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("artifact")], [Type("creature")], [Type("enchantment")]], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, Draw { who: You, n: N(1) }] }
 
 ## The Binding of the Titans

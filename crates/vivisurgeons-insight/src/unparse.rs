@@ -7064,8 +7064,20 @@ fn clauses(o: &mut Out, es: &[Effect], cx: &Cx) {
 /// "Until end of turn, target creature gains "…"": an effect's own
 /// duration said leading its sentence ([lead-permission-duration]).
 fn lead_duration(e: &Effect, cx: &Cx) -> Option<Out> {
+    // "Until end of turn, you may have this artifact become …, where X is
+    // the result" (Ebony Fly): the duration of the one effect inside a lone
+    // "may" or "where".
+    fn lone(e: &mut Effect) -> &mut Effect {
+        if !matches!(e, Effect::May { then, .. } | Effect::Where { then, .. } if then.len() == 1) {
+            return e;
+        }
+        match e {
+            Effect::May { then, .. } | Effect::Where { then, .. } => lone(&mut then[0]),
+            e => e,
+        }
+    }
     let mut bare = e.clone();
-    let d = bare.dur_mut()?;
+    let d = lone(&mut bare).dur_mut()?;
     if matches!(d, Duration::Permanent) {
         return None;
     }

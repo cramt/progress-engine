@@ -297,14 +297,14 @@ cost: {2}{W}{W}{W}
 > −8: Until end of turn, creatures you control gain flying and get +X/+X, where X is your devotion to white.
 = Loyalty { change: N(2), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Target { n: N(2), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }] }
 = Loyalty { change: N(-2), effect: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [NamedCard("sunlit hoplite")], or: None } }], then: [Search { who: You, zones: [Library(You), Graveyard(You)], what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }, If { order: Leading, cond: ThisWay(Searches { who: You, zone: Library(You) }), then: [Shuffle(You)] }] }] }
-= Loyalty { change: N(-8), effect: [During { dur: UntilEndOfTurn, then: [Where { then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: X, toughness: X, signed: true }), gains: [Keyword { name: "flying", param: None }], dur: Permanent }], x: Devotion { who: You, to: Listed([White]) } }] }] }
+= Loyalty { change: N(-8), effect: [Where { then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: X, toughness: X, signed: true }), gains: [Keyword { name: "flying", param: None }], dur: UntilEndOfTurn }], x: Devotion { who: You, to: Listed([White]) } }] }
 
 ## Elvish Branchbender
 face: Elvish Branchbender
 type: Creature — Elf Druid
 cost: {2}{G}
 > {T}: Until end of turn, target Forest becomes an X/X Treefolk creature in addition to its other types, where X is the number of Elves you control.
-= Activated { cost: [Tap], effect: [During { dur: UntilEndOfTurn, then: [Where { then: [Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("forest")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: X, toughness: X, signed: false }), types: [Subtype("treefolk"), Type("creature")], gains: [], keeps: OtherTypes, dur: Permanent }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("elf")]], kind: None, posts: [Controller(You)], or: None } }) }] }], limits: [] }
+= Activated { cost: [Tap], effect: [Where { then: [Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("forest")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: X, toughness: X, signed: false }), types: [Subtype("treefolk"), Type("creature")], gains: [], keeps: OtherTypes, dur: UntilEndOfTurn }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("elf")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [] }
 
 ## Evolving Wilds
 face: Evolving Wilds

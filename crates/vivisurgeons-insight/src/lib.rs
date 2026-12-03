@@ -982,7 +982,12 @@ mod tests {
             "Sorcery",
             "Until end of turn, creatures you control gain trample and get +X/+X, where X is the greatest power among creatures you control.",
         );
-        assert!(matches!(&a[0], Ability::Spell(e) if matches!(e[0], Effect::During { .. })));
+        // The one bonus inside the "where" takes the duration ([lead-
+        // permission-duration], b66).
+        assert!(
+            matches!(&a[0], Ability::Spell(e) if matches!(&e[0], Effect::Where { then, .. }
+            if matches!(then[..], [Effect::Modify { dur: Duration::UntilEndOfTurn, .. }])))
+        );
         // Without the leading duration, the first bonus would last forever.
         let lines = read_face(
             &Face {
@@ -4764,6 +4769,29 @@ mod round_b66 {
         assert!(
             swap.contains("then: [ChooseNewTargets(Objects { quant: Bound(0)"),
             "{swap}"
+        );
+    }
+
+    #[test]
+    fn a_lead_duration_reaches_through_a_lone_may_or_where() {
+        let fly = bound(
+            "Artifact Creature — Insect",
+            "{4}: Roll a d6. Until end of turn, you may have this artifact become an X/X Insect artifact creature with flying, where X is the result.",
+        );
+        assert!(!fly.contains("During"), "{fly}");
+        assert!(
+            fly.contains("dur: UntilEndOfTurn }], x: DieResult"),
+            "{fly}"
+        );
+        // Near miss: two effects inside the "where" share the duration, so
+        // the `During` stays.
+        let two = bound(
+            "Creature — Construct",
+            "When this creature enters, until end of turn, target creature you control gets +X/+0 and target creature an opponent controls gets -0/-X, where X is the number of artifacts you control.",
+        );
+        assert!(
+            two.contains("During { dur: UntilEndOfTurn, then: [Where"),
+            "{two}"
         );
     }
 }
