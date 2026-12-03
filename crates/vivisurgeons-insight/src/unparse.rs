@@ -2599,6 +2599,9 @@ pub fn ability(a: &Ability) -> Out {
             if let Quant::NFromEach(n) = &o.quant {
                 o.quant = Quant::N(n.clone());
             }
+            if let Quant::UpToFromEach(n) = &o.quant {
+                o.quant = Quant::UpTo(n.clone());
+            }
             true
         }
         fn ability(&mut self, _: &mut Ability) -> bool {
@@ -4646,6 +4649,7 @@ fn obj_num(x: &Objects) -> Num {
         | Quant::N(n)
         | Quant::NFromEach(n)
         | Quant::UpTo(n)
+        | Quant::UpToFromEach(n)
         | Quant::AnyTarget { n } => amount_num(n),
         // "one or more creatures … deals": the verb may agree with "one".
         Quant::AtLeast(Amount::N(1)) => Num::Any,
@@ -5117,6 +5121,13 @@ fn objects_plain(o: &mut Out, x: &Objects) {
             o,
             &Objects {
                 quant: Quant::N(k.clone()),
+                filter: f.clone(),
+            },
+        ),
+        Quant::UpToFromEach(k) => objects_plain(
+            o,
+            &Objects {
+                quant: Quant::UpTo(k.clone()),
                 filter: f.clone(),
             },
         ),

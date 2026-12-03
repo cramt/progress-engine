@@ -1025,7 +1025,7 @@ face: Weird Harvest
 type: Sorcery
 cost: {X}{G}{G}
 > Each player may search their library for up to X creature cards, reveal those cards, put them into their hand, then shuffle.
-= Spell([May { who: Each, then: [With { bind: [/* found */ Objects { quant: UpTo(X), filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: Each, zones: [Library(That)], what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Reveal { who: Each, what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, Performed { by: Each, effect: Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(That), tapped: false, transformed: false, under: None, order: None } }, Shuffle(Each)] }] }])
+= Spell([May { who: Each, then: [With { bind: [/* found */ Objects { quant: UpToFromEach(X), filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: Each, zones: [Library(That)], what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Reveal { who: Each, what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, Performed { by: Each, effect: Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(That), tapped: false, transformed: false, under: None, order: None } }, Shuffle(Each)] }] }])
 
 ## Xathrid Slyblade
 face: Xathrid Slyblade

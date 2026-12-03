@@ -1996,6 +1996,7 @@ fn resolve_one(
                                 Quant::One
                                     | Quant::N(_)
                                     | Quant::UpTo(_)
+                                    | Quant::UpToFromEach(_)
                                     | Quant::AnyNumber
                                     | Quant::Target { .. }
                             )

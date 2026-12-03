@@ -850,6 +850,10 @@ pub enum Quant {
     /// "the top card of each player's library": that many from each
     /// player's zone, so as many sets as there are players.
     NFromEach(Amount),
+    /// "each player may search their library for up to two basic land
+    /// cards" (Veteran Explorer): up to that many from each player's own
+    /// zone, each player's own choice of how many ([n-from-each]).
+    UpToFromEach(Amount),
     OneOrMore,
     AnyNumber,
     /// "any number of target creatures": as many targets as the player

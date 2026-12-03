@@ -2575,6 +2575,9 @@ impl Walk for Quant {
             Quant::NFromEach(f0) => {
                 Walk::walk(f0, v);
             }
+            Quant::UpToFromEach(f0) => {
+                Walk::walk(f0, v);
+            }
             Quant::UpTo(f0) => {
                 Walk::walk(f0, v);
             }

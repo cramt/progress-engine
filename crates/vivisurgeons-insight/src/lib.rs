@@ -3420,6 +3420,38 @@ mod round_nine_d {
         }
     }
 
+    /// [n-from-each]: "up to two" from each player's own search is up to
+    /// two from each library, not two for the whole table. A search by
+    /// one player in a sentence that also says "each player" stays `UpTo`.
+    #[test]
+    fn each_players_up_to_search_binds_up_to_from_each() {
+        let tree = |text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line: "Creature",
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree(
+            "When this creature dies, each player may search their library for up to two basic land cards, put them onto the battlefield, then shuffle.",
+        );
+        assert!(s.contains("quant: UpToFromEach(N(2))"), "{s}");
+        let s = tree(
+            "When this creature dies, each player draws a card. You may search your library for up to two basic land cards, put them onto the battlefield, then shuffle.",
+        );
+        assert!(
+            s.contains("quant: UpTo(N(2))") && !s.contains("UpToFromEach"),
+            "{s}"
+        );
+    }
+
     /// [different-values-among]
     #[test]
     fn the_number_of_different_mana_values_among() {

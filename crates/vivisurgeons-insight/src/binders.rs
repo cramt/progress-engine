@@ -138,6 +138,7 @@ pub(crate) fn delayed_binds(o: &Objects) -> bool {
             | Quant::AtLeast(_)
             | Quant::AtMost(_)
             | Quant::UpTo(_)
+            | Quant::UpToFromEach(_)
             | Quant::Next
             | Quant::NthEachTurn { .. }
             | Quant::NthDuringTurns { .. }
@@ -974,15 +975,19 @@ fn digs_each(e: &Effect) -> bool {
 
 /// One card found in each library, bound outside the dig.
 fn dig_each(o: &mut Objects) {
-    if o.quant == Quant::One {
-        o.quant = Quant::NFromEach(Amount::N(1));
+    match &o.quant {
+        Quant::One => o.quant = Quant::NFromEach(Amount::N(1)),
+        Quant::UpTo(n) => o.quant = Quant::UpToFromEach(n.clone()),
+        _ => {}
     }
 }
 
 /// `dig_each` undone, where the dig says it.
 fn undig_each(o: &mut Objects) {
-    if o.quant == Quant::NFromEach(Amount::N(1)) {
-        o.quant = Quant::One;
+    match &o.quant {
+        Quant::NFromEach(Amount::N(1)) => o.quant = Quant::One,
+        Quant::UpToFromEach(n) => o.quant = Quant::UpTo(n.clone()),
+        _ => {}
     }
 }
 
