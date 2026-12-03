@@ -2561,8 +2561,10 @@ fn resolve_one(
     // replaces never happens (CR 614.6), so a reference from after the
     // `Instead` is whichever of the two was done: what the replacement's
     // verb found and what the same verb found before it
-    // ([instead-either-object]).
-    if antecedent {
+    // ([instead-either-object]). "Put two of them into your hand" after
+    // "look at the top eight cards … instead" (Farsight Ritual) picks
+    // from whichever look was done the same way.
+    if antecedent || k == Kind::Text(Hint::Pool) {
         let frames = &ld.c.frames;
         let first = match cands.first() {
             Some(t @ Target::Intro(l, i)) if *l == li => Some((t.clone(), get((*l, *i)))),

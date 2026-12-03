@@ -3516,6 +3516,19 @@ mod round_nine_d {
             let s = tree(text);
             assert!(!s.contains("Bounds("), "{s}");
         }
+        // "Two of them" picks from whichever look was done (Farsight
+        // Ritual); a replacement by another verb is no alternative look.
+        let s = tree(
+            "Look at the top four cards of your library. If this spell was kicked, look at the top eight cards of your library instead. Put two of them into your hand and the rest on the bottom of your library in a random order.",
+        );
+        assert!(
+            s.contains("FromAmong(Objects { quant: Bounds([Bound(1), Bound(0)])"),
+            "{s}"
+        );
+        let s = tree(
+            "Look at the top four cards of your library. If this spell was kicked, reveal the top eight cards of your library instead. Put two of them into your hand and the rest on the bottom of your library in a random order.",
+        );
+        assert!(!s.contains("Bounds("), "{s}");
     }
 
     /// [enters-tapped-and-attacking]: "Ragavan enters tapped and
