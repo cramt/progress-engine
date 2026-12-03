@@ -215,6 +215,288 @@ pub fn bind(lines: &mut [crate::Line], type_line: &str) {
             crate::lint::plural::each_itself(a, &said);
         }
     }
+    // `each_itself` can leave a binder with nothing pointing back at it.
+    let linked = |said: bool| -> BTreeSet<(usize, usize)> {
+        let mut out = BTreeSet::new();
+        for l in lines.iter() {
+            let a = if said { l.said.as_ref() } else { None };
+            for a in a.into_iter().chain(l.parsed.as_ref().ok()) {
+                out.extend(linked_bounds(a));
+            }
+        }
+        out
+    };
+    let (lp, ls) = (linked(false), linked(true));
+    let mut moved_p: Vec<Option<BTreeMap<usize, usize>>> = Vec::new();
+    let mut moved_s: Vec<Option<BTreeMap<usize, usize>>> = Vec::new();
+    for (l, line) in lines.iter_mut().enumerate() {
+        let keep = |set: &BTreeSet<(usize, usize)>| -> BTreeSet<usize> {
+            set.iter()
+                .filter(|(x, _)| *x == l)
+                .map(|(_, b)| *b)
+                .collect()
+        };
+        let p = line
+            .parsed
+            .as_mut()
+            .ok()
+            .and_then(|a| drop_unused(a, &keep(&lp)));
+        let s = match line.said.as_mut() {
+            Some(a) => drop_unused(a, &keep(&ls)),
+            None => p.clone(),
+        };
+        moved_p.push(p);
+        moved_s.push(s);
+    }
+    if moved_p.iter().chain(&moved_s).any(Option::is_some) {
+        for line in lines.iter_mut() {
+            if let Ok(a) = line.parsed.as_mut() {
+                a.walk(&mut Relink { moved: &moved_p });
+            }
+            if let Some(a) = line.said.as_mut() {
+                a.walk(&mut Relink { moved: &moved_s });
+            }
+        }
+    }
+}
+
+/// Every (line, binder) a `LinkedBound` of `a` names.
+fn linked_bounds(a: &Ability) -> BTreeSet<(usize, usize)> {
+    struct L(BTreeSet<(usize, usize)>);
+    impl Visitor for L {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            match &o.quant {
+                Quant::LinkedBound { line, binder } => {
+                    self.0.insert((usize::from(*line), usize::from(*binder)));
+                }
+                Quant::Bounds(ps) => {
+                    for p in ps {
+                        if let Pointer::LinkedBound { line, binder } = p {
+                            self.0.insert((usize::from(*line), usize::from(*binder)));
+                        }
+                    }
+                }
+                _ => {}
+            }
+            true
+        }
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            true
+        }
+    }
+    let mut v = L(BTreeSet::new());
+    a.clone().walk(&mut v);
+    v.0
+}
+
+/// "Each of those creatures can't attack you or planeswalkers you control"
+/// (Promise of Loyalty): a `With` binds an object only for something to
+/// point back at it ([binders]). Where nothing does, the object is said
+/// where the text says it and its binder goes; every other reference is
+/// counted again. A binder another line names (`keep`), or whose words
+/// hold a reference, stays. Returns each binder's new place in the line
+/// by its old one when any went.
+fn drop_unused(a: &mut Ability, keep: &BTreeSet<usize>) -> Option<BTreeMap<usize, usize>> {
+    let b = bindings(a);
+    let mut uses: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for (d, v) in &b.refs {
+        for id in v.iter().flatten() {
+            uses.entry(*id).or_default().push(*d);
+        }
+    }
+    let mut said: BTreeMap<usize, Objects> = BTreeMap::new();
+    let mut dropped: BTreeSet<usize> = BTreeSet::new();
+    for (i, info) in b.binders.iter().enumerate() {
+        let span = info.decl..info.decl + count_objects(&info.what);
+        let [d] = uses.get(&i).map(Vec::as_slice).unwrap_or(&[]) else {
+            continue;
+        };
+        if info.site != SiteKind::With
+            || keep.contains(&i)
+            || matches!(info.what.quant, Quant::Made)
+            || !matches!(b.words[d].quant, Quant::Introduced(_))
+            || b.in_bind.iter().any(|r| span.contains(r))
+        {
+            continue;
+        }
+        let mut w = info.what.clone();
+        let _ = take_mark(&mut w);
+        said.insert(*d, w);
+        dropped.insert(i);
+    }
+    if dropped.is_empty() {
+        return None;
+    }
+    let mut out = a.clone();
+    let mut abs = Absolute {
+        decl: 0,
+        b: &b,
+        said,
+        ok: true,
+    };
+    out.walk(&mut abs);
+    let mut cut = Cut {
+        dropped: &dropped,
+        ok: abs.ok,
+    };
+    out.walk(&mut cut);
+    if !cut.ok {
+        return None;
+    }
+    let mut scope = Scope::default();
+    out.walk(&mut scope);
+    // A mark `Scope` did not take is a binder it does not count.
+    if scope.misses > 0 || count_marks(&out) > 0 {
+        return None;
+    }
+    *a = out;
+    Some(scope.ordinal)
+}
+
+/// Writes each reference with its binder's index in `bindings`, and marks
+/// each binder with it, so `Scope` counts them again.
+struct Absolute<'a> {
+    decl: usize,
+    b: &'a Bindings,
+    /// A dropped binder's words, by where they were first said.
+    said: BTreeMap<usize, Objects>,
+    ok: bool,
+}
+
+impl Visitor for Absolute<'_> {
+    fn enter(&mut self, o: &mut Objects) -> bool {
+        let d = self.decl;
+        self.decl += 1;
+        if let Some(w) = self.said.remove(&d) {
+            self.decl += count_objects(o) - 1;
+            *o = w;
+            return false;
+        }
+        if let Some(v) = self.b.refs.get(&d) {
+            let id = |k: usize| -> Option<u8> {
+                v.get(k)
+                    .copied()
+                    .flatten()
+                    .and_then(|i| u8::try_from(i).ok())
+            };
+            match &mut o.quant {
+                Quant::Bound(i) | Quant::Introduced(i) | Quant::Rest { of: i } => match id(0) {
+                    Some(x) => *i = x,
+                    None => self.ok = false,
+                },
+                Quant::Bounds(ps) => {
+                    let mut k = 0;
+                    for p in ps.iter_mut() {
+                        if let Pointer::Bound(i) = p {
+                            match id(k) {
+                                Some(x) => *i = x,
+                                None => self.ok = false,
+                            }
+                            k += 1;
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        if let Some(i) = self.b.binders.iter().position(|x| x.decl == d) {
+            mark(o, i);
+        }
+        true
+    }
+    fn ability(&mut self, _: &mut Ability) -> bool {
+        true
+    }
+}
+
+/// Takes the dropped binders out of their `With`, and a `With` left with
+/// none out of its list.
+struct Cut<'a> {
+    dropped: &'a BTreeSet<usize>,
+    ok: bool,
+}
+
+fn marked(o: &Objects) -> Option<usize> {
+    take_mark(&mut o.clone())
+}
+
+fn count_marks(a: &Ability) -> usize {
+    struct M(usize);
+    impl Visitor for M {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            self.0 += usize::from(marked(o).is_some());
+            true
+        }
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            true
+        }
+    }
+    let mut m = M(0);
+    a.clone().walk(&mut m);
+    m.0
+}
+
+impl Visitor for Cut<'_> {
+    fn enter(&mut self, _: &mut Objects) -> bool {
+        true
+    }
+    fn ability(&mut self, _: &mut Ability) -> bool {
+        true
+    }
+    fn effect(&mut self, e: &mut Effect) {
+        while let Effect::With { bind, then } = e {
+            let n = bind.len();
+            bind.retain(|o| !marked(o).is_some_and(|i| self.dropped.contains(&i)));
+            if bind.len() == n || !bind.is_empty() {
+                return;
+            }
+            // A `With` ends its list, so one effect stands in its place;
+            // more would need the list itself.
+            if then.len() != 1 {
+                self.ok = false;
+                return;
+            }
+            let only = then.remove(0);
+            *e = only;
+        }
+    }
+}
+
+/// Moves each `LinkedBound` to its binder's new place in its line.
+struct Relink<'a> {
+    moved: &'a [Option<BTreeMap<usize, usize>>],
+}
+
+impl Relink<'_> {
+    fn place(&self, line: u8, binder: u8) -> u8 {
+        match self.moved.get(usize::from(line)) {
+            Some(Some(m)) => m
+                .get(&usize::from(binder))
+                .and_then(|&o| u8::try_from(o).ok())
+                .unwrap_or(u8::MAX),
+            _ => binder,
+        }
+    }
+}
+
+impl Visitor for Relink<'_> {
+    fn enter(&mut self, o: &mut Objects) -> bool {
+        match &mut o.quant {
+            Quant::LinkedBound { line, binder } => *binder = self.place(*line, *binder),
+            Quant::Bounds(ps) => {
+                for p in ps.iter_mut() {
+                    if let Pointer::LinkedBound { line, binder } = p {
+                        *binder = self.place(*line, *binder);
+                    }
+                }
+            }
+            _ => {}
+        }
+        true
+    }
+    fn ability(&mut self, _: &mut Ability) -> bool {
+        true
+    }
 }
 
 fn run(lines: &mut [crate::Line], type_line: &str, said: bool) {

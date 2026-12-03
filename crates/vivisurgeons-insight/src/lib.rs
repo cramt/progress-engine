@@ -4832,3 +4832,54 @@ mod round_b66 {
         assert!(vizier.contains("from: Graveyard(You) })"), "{vizier}");
     }
 }
+
+#[cfg(test)]
+mod round_b67 {
+    use super::*;
+
+    fn bound(type_line: &str, text: &str) -> String {
+        let face = Face {
+            name: "Some Card",
+            type_line,
+            text,
+        };
+        read_face(&face, "Some Card")
+            .into_iter()
+            .filter_map(|l| l.parsed.ok())
+            .map(|a| format!("{a:?}"))
+            .collect()
+    }
+
+    #[test]
+    fn a_binder_nothing_points_back_at_goes() {
+        // CR 611.2c: the restriction covers planeswalkers you control
+        // later, so no `With` fixes them as the spell resolves.
+        let promise = bound(
+            "Sorcery",
+            "Each player puts a vow counter on a creature they control and sacrifices the rest. Each of those creatures can't attack you or planeswalkers you control for as long as it has a vow counter on it.",
+        );
+        assert!(!promise.contains("Type(\"planeswalker\")], kind: None, posts: [Controller(You)], or: None } }], then"), "{promise}");
+        assert!(
+            promise.contains("Objects(Objects { quant: Plural, filter: Filter { alts: [[Type(\"planeswalker\")]]"),
+            "{promise}"
+        );
+        let vaults = bound(
+            "Sorcery",
+            "Return all artifact and enchantment cards from all graveyards to the battlefield under their owners' control.",
+        );
+        assert!(
+            vaults.starts_with("Spell([Move { what: Objects { quant: All"),
+            "{vaults}"
+        );
+        // Near miss: "They gain haste" points back at the returned cards,
+        // so their binder stays.
+        let wake = bound(
+            "Sorcery",
+            "Return all artifact cards from your graveyard to the battlefield. They gain haste until end of turn.",
+        );
+        assert!(
+            wake.starts_with("Spell([With { bind: [Objects { quant: All"),
+            "{wake}"
+        );
+    }
+}
