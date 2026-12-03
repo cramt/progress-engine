@@ -1579,6 +1579,13 @@ pub(super) fn after_clause(clause: &Effect, cond: &mut Condition) {
     let mut named = Named(Vec::new());
     clause.clone().walk(&mut named);
     let [one] = named.0.as_slice() else { return };
+    // "Then destroy all other creatures if its power is exactly 20" (Amalia
+    // Benavides Aguirre): a one-shot "if" is asked once, so its "it" is no
+    // one of all the objects the clause names ([trailing-if-not-all]); the
+    // resolver reads it.
+    if one.quant == Quant::All {
+        return;
+    }
     // "counter that spell if it has the same mana value as the revealed
     // card" (Counterbalance): the condition's "it" is the clause's "that
     // spell", the one object the clause names. The tree holds the condition

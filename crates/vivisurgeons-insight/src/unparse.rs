@@ -1939,6 +1939,13 @@ mod syn {
         alt(o, vec![with, it_has]);
     }
 
+    /// Named rewrite [exactly]: "if its power is exactly 20" (Amalia
+    /// Benavides Aguirre) is "if its power is 20": a number compared equal
+    /// is that number and no other, said with or without "exactly".
+    pub fn exactly(o: &mut Out) {
+        alt(o, vec![Out::default(), of("exactly")]);
+    }
+
     /// Named rewrite [enters-tapped-and-attacking]: "create Ragavan, a
     /// legendary 2/1 red Monkey creature token. Ragavan enters tapped and
     /// attacking" (Kari Zev) is "create Ragavan, … token that's tapped and
@@ -6699,6 +6706,9 @@ fn compare_words(o: &mut Out, c: &Compare) {
 
 fn comparison(o: &mut Out, op: Op, value: &Amount) {
     if !is_measure(value) && !matches!(op, Op::Lt | Op::Gt) {
+        if op == Op::Eq {
+            syn::exactly(o);
+        }
         amount(o, value);
         match op {
             Op::Le => o.w("or less"),

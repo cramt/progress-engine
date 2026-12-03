@@ -3545,6 +3545,41 @@ mod round_nine_d {
         assert!(!s.contains("attacking: Some"), "{s}");
     }
 
+    /// [exactly], [trailing-if-not-all]: "if its power is exactly 20" is
+    /// "is 20", and after "destroy all other creatures" the "its" of a
+    /// one-shot "if" is the card, not each creature in turn. A static's
+    /// "each … if it …" is still each in turn (Pollywog Symbiote).
+    #[test]
+    fn exactly_twenty_and_its_after_all() {
+        let tree = |type_line: &str, text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line,
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree(
+            "Legendary Creature — Human Scout",
+            "Whenever you gain life, Some Card explores. Then destroy all other creatures if its power is exactly 20.",
+        );
+        assert!(
+            s.contains("PowerOf(Objects { quant: SelfRef") && s.contains("op: Eq, value: N(20)"),
+            "{s}"
+        );
+        let s = tree(
+            "Creature — Frog",
+            "Each creature spell you cast costs {1} less to cast if it has mutate.",
+        );
+        assert!(s.contains("quant: Itself"), "{s}");
+    }
+
     /// [different-values-among]
     #[test]
     fn the_number_of_different_mana_values_among() {

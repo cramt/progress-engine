@@ -91,9 +91,9 @@ reports every one. The lists in `milestones/` say where they came from, and
 | My decks: every card in the 20 decks of cramt/mtg | 1199/1207 (99.3%) | 2496/2504 (99.7%) | reopened by 3 new decks; 1023 cards pinned |
 | Standard after the early-2027 rotation | 3126/3517 (88.9%) | 6643/7055 (94.2%) | |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
-| All of Standard | 4423/5157 (85.8%) | 9640/10421 (92.5%) | |
+| All of Standard | 4424/5157 (85.8%) | 9641/10421 (92.5%) | |
 | EDHREC top 2000 | 1852/1987 (93.2%) | 3689/3848 (95.9%) | |
-| EDHREC top 5000 | 4280/4977 (86.0%) | 9320/10105 (92.2%) | |
+| EDHREC top 5000 | 4281/4977 (86.0%) | 9321/10105 (92.2%) | |
 | Commander precons | 4927/6151 (80.1%) | 10889/12228 (89.0%) | |
 
 Cards tagged `unique-cr-reference` are left out of the lists too, so Karn
@@ -161,7 +161,7 @@ or all, may or must) is a node; a difference only in wording is a synonym.
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
 | EDHREC top 2000 | 3688/3689 (99.97%) |
-| All parsed abilities | 52829/52854 (99.95%) |
+| All parsed abilities | 52830/52855 (99.95%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading

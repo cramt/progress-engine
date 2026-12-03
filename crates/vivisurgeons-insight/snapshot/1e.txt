@@ -54,7 +54,7 @@ cost: {W}{B}
 > Ward—Pay 3 life.
 > Whenever you gain life, Amalia Benavides Aguirre explores. Then destroy all other creatures if its power is exactly 20. (To have this creature explore, reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)
 = Keywords([Keyword { name: "ward", param: Some(Cost([PayLife(N(3))])) }])
-= BROKE at "exactly" after: whenever you gain life , ~ explores . then destroy all other creatures if its power is
+= Triggered { trigger: When(GainsLife(You)), effect: [Action { by: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), name: "explore", n: None }, If { order: Trailing, cond: AmountIs { n: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), op: Eq, value: N(20) }, then: [Destroy { what: Objects { quant: All, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }] }], limits: [] }
 
 ## Arcbound Condor
 face: Arcbound Condor

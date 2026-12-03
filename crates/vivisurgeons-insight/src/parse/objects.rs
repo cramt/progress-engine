@@ -816,6 +816,13 @@ pub(super) fn comparison(p: &mut P) -> Option<(Op, Amount)> {
             // "3 or less", "3 or greater" are a bound, read below.
             Some((Op::Eq, Amount::AnyOf(v)))
         },
+        // "if its power is exactly 20" (Amalia Benavides Aguirre): "is 20"
+        // ([exactly]).
+        |p| {
+            p.word("exactly")?;
+            let value = amount(p)?;
+            Some((Op::Eq, value))
+        },
         |p| {
             let value = amount(p)?;
             let op = alt!(p;

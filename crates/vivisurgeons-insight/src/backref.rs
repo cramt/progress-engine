@@ -2304,6 +2304,39 @@ fn resolve_one(
             note = "one object's property, not the cards a draw made".into();
         }
     }
+    // "Then destroy all other creatures if its power is exactly 20"
+    // (Amalia Benavides Aguirre): a trailing "if" is asked once, before
+    // its clause is done, so "its" is no one of all the creatures the
+    // clause names ([trailing-if-not-all]).
+    let cond_at = e
+        .frames
+        .iter()
+        .rposition(|&f| ld.c.frames[f].kind == Fk::Cond);
+    if let Some(ci) = cond_at.filter(|&ci| ci > 0) {
+        let (holder, cond) = (e.frames[ci - 1], e.frames[ci]);
+        let trailing_if =
+            ld.c.frames[holder].verb == "If" && ld.c.frames[holder].trail == Trail::CondLast;
+        let all_in_clause = |t: &Target| {
+            matches!(t, Target::Intro(l, i) if *l == li && {
+                let x = get((*l, *i));
+                x.frames.contains(&holder)
+                    && !x.frames.contains(&cond)
+                    && x.obj.as_ref().is_some_and(|o| o.quant == Quant::All)
+            })
+        };
+        if trailing_if && cands.iter().any(all_in_clause) {
+            let others = cands.iter().any(|t| !all_in_clause(t));
+            // With nothing else said, the card the ability said before it
+            // ("~ explores").
+            if others || self_at.is_some() {
+                cands.retain(|t| !all_in_clause(t));
+                if cands.is_empty() {
+                    cands.push(Target::SelfCard);
+                }
+                note = "a trailing condition is asked once, not of each of a set".into();
+            }
+        }
+    }
     // "Whenever an Archer you control deals damage to a creature, that
     // Archer deals that much damage …" (Greatbow Doyen): a reference that
     // names a subtype is the object said with that subtype, not a nearer one
