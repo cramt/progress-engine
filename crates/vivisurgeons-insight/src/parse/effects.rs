@@ -2879,7 +2879,8 @@ pub(super) fn recipient(p: &mut P) -> Option<Recipient> {
             // "a player or battle": the article said once for both.
             let quant = match pl {
                 Player::Target | Player::TargetOpponent => Quant::Target { n: Amount::N(1), up_to: false },
-                Player::APlayer => Quant::One,
+                // "an opponent or battle" (Bloodfeather Phoenix) the same way.
+                Player::APlayer | Player::AnOpponent => Quant::One,
                 _ => return None,
             };
             p.word("or")?;

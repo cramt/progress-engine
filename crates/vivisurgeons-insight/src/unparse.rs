@@ -2379,6 +2379,14 @@ mod syn {
         alt(o, v);
     }
 
+    /// Named rewrite [article-said-once]: "deals damage to an opponent or
+    /// battle" (Bloodfeather Phoenix) is "to an opponent or a battle": one
+    /// article for both nouns of the `Or`, which names one recipient of
+    /// either kind either way.
+    pub fn article_said_once(o: &mut Out, full: Out, once: Out) {
+        alt(o, vec![full, once]);
+    }
+
     pub fn when_is_whenever(o: &mut Out) {
         alt(o, vec![of("whenever"), of("when")]);
     }
@@ -8281,6 +8289,23 @@ fn recipient(o: &mut Out, r: &Recipient) {
             {
                 o.w("a player or");
                 filter(o, &x.filter, Num::Sg);
+            }
+            // "an opponent or battle" (Bloodfeather Phoenix) is "an
+            // opponent or a battle" with the article said once
+            // ([article-said-once]).
+            [Recipient::Player(Player::AnOpponent), Recipient::Objects(x)]
+                if x.quant == Quant::One =>
+            {
+                let opponent = Recipient::Player(Player::AnOpponent);
+                let mut full = Out::default();
+                recipient(&mut full, &opponent);
+                full.w("or");
+                objects(&mut full, x);
+                let mut once = Out::default();
+                recipient(&mut once, &opponent);
+                once.w("or");
+                filter(&mut once, &x.filter, Num::Sg);
+                syn::article_said_once(o, full, once);
             }
             v => {
                 for (i, r) in v.iter().enumerate() {

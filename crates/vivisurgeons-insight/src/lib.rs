@@ -3687,6 +3687,38 @@ mod round_nine_d {
         assert!(s.contains("})] }, WhenYouDo([GainLife"), "{s}");
     }
 
+    /// [article-said-once]: "deals damage to an opponent or battle" is one
+    /// recipient of either kind, "an" said once for both. "Each opponent
+    /// or battle" is no such pair.
+    #[test]
+    fn an_opponent_or_battle_is_one_recipient() {
+        let tree = |text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line: "Creature",
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree(
+            "Whenever an instant or sorcery spell you control deals damage to an opponent or battle, you gain 2 life.",
+        );
+        assert!(
+            s.contains("to: [Or([Player(AnOpponent), Objects(Objects { quant: One, filter: Filter { alts: [[Type(\"battle\")]]"),
+            "{s}"
+        );
+        let s = tree(
+            "Whenever an instant or sorcery spell you control deals damage to each opponent or battle, you gain 2 life.",
+        );
+        assert!(!s.contains("Or([Player(EachOpponent)"), "{s}");
+    }
+
     /// [different-values-among]
     #[test]
     fn the_number_of_different_mana_values_among() {
