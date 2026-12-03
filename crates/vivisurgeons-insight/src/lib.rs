@@ -4882,4 +4882,41 @@ mod round_b67 {
             "{wake}"
         );
     }
+
+    #[test]
+    fn kotose_plays_any_one_of_every_card_it_exiled() {
+        let kotose = bound(
+            "Legendary Creature — Human Ninja",
+            "When Some Card enters, exile target card other than a basic land card from an opponent's graveyard. Search that player's graveyard, hand, and library for any number of cards with the same name as that card and exile them. Then that player shuffles. For as long as you control Some Card, you may play one of the exiled cards, and you may spend mana as though it were mana of any color to cast it.",
+        );
+        // The pool is the target and the found cards ([marked-pool]).
+        assert!(
+            kotose.contains("FromAmong(Objects { quant: Bounds([Bound(1), Bound(0)])"),
+            "{kotose}"
+        );
+        // The one card is picked as it is played ([spend-on-one-of]).
+        assert!(
+            kotose.contains("Cast { verb: Play, what: Objects { quant: N(N(1))"),
+            "{kotose}"
+        );
+        assert!(
+            kotose.contains("uses: [Cast(Objects { quant: Itself"),
+            "{kotose}"
+        );
+        // Near miss: one exile, so "the exiled cards" is that one binder.
+        let doom = bound(
+            "Enchantment",
+            "When the fifth plan counter is put on this enchantment, sacrifice it. When you do, target opponent exiles the top five cards of their library. You may cast up to two spells from among the exiled cards without paying their mana costs.",
+        );
+        assert!(doom.contains("FromAmong(Objects { quant: Bound("), "{doom}");
+        // Near miss: a card chosen as the ability resolves is that card.
+        let prisoners = bound(
+            "Sorcery",
+            "Exile the top three cards of target opponent's library. Choose one of them. Until the end of your next turn, you may play that card, and you may spend mana as though it were mana of any color to cast it.",
+        );
+        assert!(
+            prisoners.contains("uses: [Cast(Objects { quant: Bound("),
+            "{prisoners}"
+        );
+    }
 }

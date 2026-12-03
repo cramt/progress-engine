@@ -4711,7 +4711,10 @@ fn obj_num(x: &Objects) -> Num {
 fn of_those(o: &mut Out, f: &Filter, n: Num) {
     if let ([], None, [Post::FromAmong(among)], None) = (&f.alts[..], &f.kind, &f.posts[..], &f.or)
     {
+        // "one of the exiled cards" (Kotose): a pool several binders
+        // make up is said as one reference ([marked-pool]).
         if among.quant == Quant::Unresolved(Hint::Antecedent)
+            || matches!(among.quant, Quant::Bounds(_))
             || (among.quant == Quant::Each && among.filter.posts == [Post::Marked(Marked::Chosen)])
         {
             o.w("of");

@@ -1793,6 +1793,38 @@ fn resolve_one(
             "the subject of the effect it replaces".into(),
         );
     }
+    // "exile target card …. Search … for any number of cards with the same
+    // name as that card and exile them. … you may play one of the exiled
+    // cards" (Kotose, the Silent Spider): a pool said by what was done to
+    // it is every object this ability did that to, not the last one
+    // ([marked-pool]).
+    if let (Some(how), Some(&parent)) = (marked_how(&r.filter), e.anc.last()) {
+        let pool = ld.c.evs[parent].obj.as_ref().is_some_and(|o| {
+            o.filter
+                .posts
+                .iter()
+                .any(|p| matches!(p, Post::FromAmong(_)))
+        });
+        if pool && k == Kind::Text(Hint::Antecedent) {
+            let set: Vec<Target> = intros
+                .iter()
+                .filter(|&&(l, i)| {
+                    l == li
+                        && (verb_matches(how, &get((l, i)).verb) && compat(r, get((l, i)))
+                            || named_so((l, i)))
+                })
+                .map(|&(l, i)| Target::Intro(l, i))
+                .collect();
+            if set.len() >= 2 {
+                return (
+                    Some(Target::Set(set.clone())),
+                    Class::Determined,
+                    vec![Target::Set(set)],
+                    "every object the ability did that to".into(),
+                );
+            }
+        }
+    }
     if let Some(t) = replaced_damage(ld, li, ei, r) {
         return (
             Some(t.clone()),

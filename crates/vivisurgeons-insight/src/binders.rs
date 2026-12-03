@@ -215,6 +215,14 @@ pub fn bind(lines: &mut [crate::Line], type_line: &str) {
             crate::lint::plural::each_itself(a, &said);
         }
     }
+    for line in lines.iter_mut() {
+        if let Ok(a) = line.parsed.as_mut() {
+            spend_on_one_of(a);
+        }
+        if let Some(a) = line.said.as_mut() {
+            spend_on_one_of(a);
+        }
+    }
     // `each_itself` can leave a binder with nothing pointing back at it.
     let linked = |said: bool| -> BTreeSet<(usize, usize)> {
         let mut out = BTreeSet::new();
@@ -260,6 +268,104 @@ pub fn bind(lines: &mut [crate::Line], type_line: &str) {
     }
 }
 
+/// "you may play one of the exiled cards, and you may spend mana as though
+/// it were mana of any color to cast it" (Kotose, the Silent Spider): the
+/// card is picked as you play it, not as the ability resolves, so "it" is
+/// whichever card of the pool is cast, each in turn: `Itself`
+/// ([spend-on-one-of]). Its binder then has nothing pointing back at it.
+fn spend_on_one_of(a: &mut Ability) {
+    let b = bindings(a);
+    // Binders first said as what a `Cast` permission plays, by binder.
+    struct Played<'a> {
+        b: &'a Bindings,
+        decl: usize,
+        cast: Vec<bool>,
+        found: BTreeSet<usize>,
+    }
+    impl Visitor for Played<'_> {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            let d = self.decl;
+            self.decl += 1;
+            if self.cast.last() == Some(&true) && matches!(o.quant, Quant::Introduced(_)) {
+                if let Some([Some(k)]) = self.b.refs.get(&d).map(Vec::as_slice) {
+                    self.found.insert(*k);
+                }
+            }
+            true
+        }
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            true
+        }
+        fn effect(&mut self, e: &mut Effect) {
+            self.cast.push(matches!(e, Effect::Cast { .. }));
+        }
+        fn effect_done(&mut self, _: &mut Effect) {
+            self.cast.pop();
+        }
+    }
+    let mut played = Played {
+        b: &b,
+        decl: 0,
+        cast: Vec::new(),
+        found: BTreeSet::new(),
+    };
+    a.clone().walk(&mut played);
+    let uses = |i: usize| b.refs.values().filter(|v| v.contains(&Some(i))).count();
+    // A card chosen or exiled as the ability resolves ("Choose one of
+    // them. … you may play that card", You Find Some Prisoners) is that
+    // card, said before the permission: its binder has another use.
+    let one_of = |i: usize| {
+        played.found.contains(&i)
+            && uses(i) == 2
+            && b.binders.get(i).is_some_and(|x| {
+                x.site == SiteKind::With
+                    && x.what.quant == Quant::N(Amount::N(1))
+                    && x.what
+                        .filter
+                        .posts
+                        .iter()
+                        .any(|p| matches!(p, Post::FromAmong(_)))
+            })
+    };
+    struct V<'a, F: Fn(usize) -> bool> {
+        b: &'a Bindings,
+        one_of: F,
+        decl: usize,
+        spend: Vec<bool>,
+    }
+    impl<F: Fn(usize) -> bool> Visitor for V<'_, F> {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            let d = self.decl;
+            self.decl += 1;
+            if self.spend.last() == Some(&true)
+                && matches!(o.quant, Quant::Bound(_))
+                && matches!(self.b.refs.get(&d).map(Vec::as_slice), Some([Some(k)]) if (self.one_of)(*k))
+            {
+                o.quant = Quant::Itself;
+            }
+            true
+        }
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            true
+        }
+        fn effect(&mut self, e: &mut Effect) {
+            self.spend.push(matches!(e, Effect::SpendAsAnyColor { .. }));
+        }
+        fn effect_done(&mut self, _: &mut Effect) {
+            self.spend.pop();
+        }
+    }
+    if !(0..b.binders.len()).any(one_of) {
+        return;
+    }
+    a.walk(&mut V {
+        b: &b,
+        one_of,
+        decl: 0,
+        spend: Vec::new(),
+    });
+}
+
 /// Every (line, binder) a `LinkedBound` of `a` names.
 fn linked_bounds(a: &Ability) -> BTreeSet<(usize, usize)> {
     struct L(BTreeSet<(usize, usize)>);
@@ -293,8 +399,7 @@ fn linked_bounds(a: &Ability) -> BTreeSet<(usize, usize)> {
 /// (Promise of Loyalty): a `With` binds an object only for something to
 /// point back at it ([binders]). Where nothing does, the object is said
 /// where the text says it and its binder goes; every other reference is
-/// counted again. A binder another line names (`keep`), or whose words
-/// hold a reference, stays. Returns each binder's new place in the line
+/// counted again. A binder another line names (`keep`) stays. Returns each binder's new place in the line
 /// by its old one when any went.
 fn drop_unused(a: &mut Ability, keep: &BTreeSet<usize>) -> Option<BTreeMap<usize, usize>> {
     let b = bindings(a);
@@ -304,10 +409,8 @@ fn drop_unused(a: &mut Ability, keep: &BTreeSet<usize>) -> Option<BTreeMap<usize
             uses.entry(*id).or_default().push(*d);
         }
     }
-    let mut said: BTreeMap<usize, Objects> = BTreeMap::new();
     let mut dropped: BTreeSet<usize> = BTreeSet::new();
     for (i, info) in b.binders.iter().enumerate() {
-        let span = info.decl..info.decl + count_objects(&info.what);
         let [d] = uses.get(&i).map(Vec::as_slice).unwrap_or(&[]) else {
             continue;
         };
@@ -315,13 +418,9 @@ fn drop_unused(a: &mut Ability, keep: &BTreeSet<usize>) -> Option<BTreeMap<usize
             || keep.contains(&i)
             || matches!(info.what.quant, Quant::Made)
             || !matches!(b.words[d].quant, Quant::Introduced(_))
-            || b.in_bind.iter().any(|r| span.contains(r))
         {
             continue;
         }
-        let mut w = info.what.clone();
-        let _ = take_mark(&mut w);
-        said.insert(*d, w);
         dropped.insert(i);
     }
     if dropped.is_empty() {
@@ -331,10 +430,20 @@ fn drop_unused(a: &mut Ability, keep: &BTreeSet<usize>) -> Option<BTreeMap<usize
     let mut abs = Absolute {
         decl: 0,
         b: &b,
-        said,
         ok: true,
     };
     out.walk(&mut abs);
+    // The dropped binders' words, their own references already written by
+    // binder, go back where the text first says them.
+    let mut words = Words {
+        dropped: &dropped,
+        found: BTreeMap::new(),
+    };
+    out.walk(&mut words);
+    out.walk(&mut Said {
+        dropped: &dropped,
+        found: &words.found,
+    });
     let mut cut = Cut {
         dropped: &dropped,
         ok: abs.ok,
@@ -358,20 +467,56 @@ fn drop_unused(a: &mut Ability, keep: &BTreeSet<usize>) -> Option<BTreeMap<usize
 struct Absolute<'a> {
     decl: usize,
     b: &'a Bindings,
-    /// A dropped binder's words, by where they were first said.
-    said: BTreeMap<usize, Objects>,
     ok: bool,
+}
+
+/// Collects the words of each dropped binder, unmarked.
+struct Words<'a> {
+    dropped: &'a BTreeSet<usize>,
+    found: BTreeMap<usize, Objects>,
+}
+
+impl Visitor for Words<'_> {
+    fn enter(&mut self, o: &mut Objects) -> bool {
+        if let Some(i) = marked(o).filter(|i| self.dropped.contains(i)) {
+            let mut w = o.clone();
+            let _ = take_mark(&mut w);
+            self.found.insert(i, w);
+        }
+        true
+    }
+    fn ability(&mut self, _: &mut Ability) -> bool {
+        true
+    }
+}
+
+/// Puts each dropped binder's words in place of its `Introduced`.
+struct Said<'a> {
+    dropped: &'a BTreeSet<usize>,
+    found: &'a BTreeMap<usize, Objects>,
+}
+
+impl Visitor for Said<'_> {
+    fn enter(&mut self, o: &mut Objects) -> bool {
+        if let Quant::Introduced(i) = o.quant {
+            if self.dropped.contains(&usize::from(i)) {
+                if let Some(w) = self.found.get(&usize::from(i)) {
+                    *o = w.clone();
+                    return false;
+                }
+            }
+        }
+        true
+    }
+    fn ability(&mut self, _: &mut Ability) -> bool {
+        true
+    }
 }
 
 impl Visitor for Absolute<'_> {
     fn enter(&mut self, o: &mut Objects) -> bool {
         let d = self.decl;
         self.decl += 1;
-        if let Some(w) = self.said.remove(&d) {
-            self.decl += count_objects(o) - 1;
-            *o = w;
-            return false;
-        }
         if let Some(v) = self.b.refs.get(&d) {
             let id = |k: usize| -> Option<u8> {
                 v.get(k)
