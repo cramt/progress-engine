@@ -2522,6 +2522,56 @@ fn resolve_one(
             }
         }
     }
+    // "Search your library for up to two basic Forest cards. If you control
+    // a Nissa planeswalker, instead search your library for up to three land
+    // cards. Reveal those cards" (Nissa's Triumph): an effect "instead"
+    // replaces never happens (CR 614.6), so a reference from after the
+    // `Instead` is whichever of the two was done: what the replacement's
+    // verb found and what the same verb found before it
+    // ([instead-either-object]).
+    if antecedent {
+        let frames = &ld.c.frames;
+        let first = match cands.first() {
+            Some(t @ Target::Intro(l, i)) if *l == li => Some((t.clone(), get((*l, *i)))),
+            _ => None,
+        };
+        let instead = first.as_ref().and_then(|(_, x)| {
+            x.frames
+                .iter()
+                .rev()
+                .copied()
+                .find(|&f| frames[f].verb == "Instead")
+                .filter(|f| !e.frames.contains(f))
+        });
+        // Aang's Journey's "instead search … for a basic land card and a
+        // Shrine card" finds two objects, which a pair can't say.
+        let lone = instead.is_some_and(|f| {
+            cands
+                .iter()
+                .filter(|c| matches!(c, Target::Intro(l, i) if *l == li && get((*l, *i)).frames.contains(&f)))
+                .count()
+                == 1
+        });
+        // A target "instead" chooses (Expel the Unworthy) is left: lint
+        // `plural-bound-property` can't yet tell a pair of alternatives
+        // from a set of two.
+        let found = first
+            .as_ref()
+            .is_some_and(|(_, x)| !x.obj.as_ref().is_some_and(targeted));
+        if let (Some((t, x)), Some(f), true, true) = (first, instead, lone, found) {
+            let replaced = cands.iter().skip(1).find(|c| {
+                matches!(c, Target::Intro(l, i) if *l == li && {
+                    let y = get((*l, *i));
+                    !y.frames.contains(&f) && y.verb == x.verb
+                })
+            });
+            if let Some(y) = replaced.cloned() {
+                cands.retain(|c| *c != t && *c != y);
+                cands.insert(0, Target::Set(vec![y, t]));
+                note = "whichever of the replaced effect and its replacement was done".into();
+            }
+        }
+    }
     // "For each of those creatures, its controller reveals cards … until
     // they reveal a creature card, puts that card onto the battlefield,
     // then shuffles the rest" (Divergent Transformations): a card in a

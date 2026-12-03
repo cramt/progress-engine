@@ -3485,6 +3485,39 @@ mod round_nine_d {
         assert!(s.contains("quant: Bounds([Bound(1), Bound(0)])"), "{s}");
     }
 
+    /// [instead-either-object]: after "instead search …", "those cards"
+    /// is whichever search was done. Near misses keep one binder: a
+    /// replacement that finds two objects (Aang's Journey), and a target
+    /// "instead" chooses (Expel the Unworthy).
+    #[test]
+    fn a_reference_after_instead_is_whichever_was_done() {
+        let tree = |text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line: "Sorcery",
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree(
+            "Search your library for up to two basic Forest cards. If you control a Nissa planeswalker, instead search your library for up to three land cards. Reveal those cards, put them into your hand, then shuffle.",
+        );
+        assert!(s.contains("quant: Bounds([Bound(1), Bound(0)])"), "{s}");
+        for text in [
+            "Search your library for a basic land card. If this spell was kicked, instead search your library for a basic land card and a Shrine card. Reveal those cards, put them into your hand, then shuffle.",
+            "Choose target creature with mana value 3 or less. If this spell was kicked, instead choose target creature. Exile the chosen creature, then its controller gains life equal to its mana value.",
+        ] {
+            let s = tree(text);
+            assert!(!s.contains("Bounds("), "{s}");
+        }
+    }
+
     /// [different-values-among]
     #[test]
     fn the_number_of_different_mana_values_among() {
