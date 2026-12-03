@@ -879,6 +879,17 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
                     let joiner = p.one_of(&[", then", ", and then", ", and", "and then", "and", ","])?;
                     if !p.peek_word().is_some_and(|w| IMPERATIVE.contains(&w)) { return None; }
                     let e = effect(p)?;
+                    // "each other player may search their library for a land
+                    // card and put that card onto the battlefield" (Hired
+                    // Giant): a `Move` has no player of its own, so the
+                    // player who may is the one who puts it
+                    // ([continued-subject]).
+                    let e = match (e, p.implied.clone()) {
+                        (m @ Effect::Move { .. }, Some(by)) if by != Player::You => {
+                            Effect::Performed { by, effect: Box::new(m) }
+                        }
+                        (e, _) => e,
+                    };
                     // "You may reveal up to two creature and/or land cards
                     // from among them, then put the rest on the bottom"
                     // (Zimone's Experiment): the rest goes whether or not

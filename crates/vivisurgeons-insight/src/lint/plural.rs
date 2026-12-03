@@ -221,6 +221,13 @@ impl Visitor for Find<'_> {
     fn cost(&mut self, c: &mut Cost) {
         self.property = matches!(c, Cost::ManaCostOf(_));
     }
+    // "Each of those creatures can't attack you … for as long as it has a
+    // vow counter on it" (Promise of Loyalty): counters are on one
+    // permanent (CR 122.1), so the counter each creature is checked for is
+    // its own.
+    fn condition(&mut self, c: &mut Condition) {
+        self.property = matches!(c, Condition::HasCounter { .. });
+    }
     fn player(&mut self, p: &mut Player) {
         if std::mem::take(&mut self.those) {
             return;

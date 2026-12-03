@@ -9956,6 +9956,9 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 o.add(said);
                 o.add(rest(Num::Pl));
             } else if cx.implied.as_ref() == Some(by) || continues_player(cx, by) {
+                // "each other player may search … and put that card …"
+                // (Hired Giant): after "may" the verb is bare.
+                let n = if cx.modal { Num::Pl } else { n };
                 syn::subject(o, said, rest(n), rest(n));
             } else {
                 o.add(said);

@@ -4661,4 +4661,57 @@ mod round_b61 {
         let exile = lines("Sorcery", "Tap and exile target creature.");
         assert!(exile[0].parsed.is_err());
     }
+
+    fn bound(type_line: &str, text: &str) -> String {
+        let face = Face {
+            name: "Some Card",
+            type_line,
+            text,
+        };
+        read_face(&face, "Some Card")
+            .into_iter()
+            .filter_map(|l| l.parsed.ok())
+            .map(|a| format!("{a:?}"))
+            .collect()
+    }
+
+    #[test]
+    fn the_player_who_may_search_puts_the_card() {
+        let giant = bound(
+            "Creature — Giant",
+            "When this creature enters, each other player may search their library for a land card and put that card onto the battlefield.",
+        );
+        assert!(
+            giant.contains("Performed { by: EachOtherPlayer, effect: Move"),
+            "{giant}"
+        );
+        // Near miss: your own may leaves the move bare, yours.
+        let yours = bound(
+            "Sorcery",
+            "You may search your library for a land card and put that card onto the battlefield.",
+        );
+        assert!(yours.contains("Move {"), "{yours}");
+        assert!(!yours.contains("Performed"), "{yours}");
+    }
+
+    #[test]
+    fn each_creature_has_its_own_counter() {
+        let promise = bound(
+            "Sorcery",
+            "Each player puts a vow counter on a creature they control and sacrifices the rest. Each of those creatures can't attack you or planeswalkers you control for as long as it has a vow counter on it.",
+        );
+        assert!(
+            promise.contains("ForAsLongAs(HasCounter { what: Objects { quant: Itself"),
+            "{promise}"
+        );
+        // Near miss: one target's counter is that target's, no set's.
+        let morgul = bound(
+            "Land",
+            "{3}{B}, {T}: Put a shadow counter on target creature. For as long as that creature has a shadow counter on it, it's a Wraith in addition to its other types.",
+        );
+        assert!(
+            morgul.contains("ForAsLongAs(HasCounter { what: Objects { quant: Bound(0)"),
+            "{morgul}"
+        );
+    }
 }
