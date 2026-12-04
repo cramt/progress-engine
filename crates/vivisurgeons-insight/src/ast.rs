@@ -4139,6 +4139,16 @@ pub enum Static {
     DamageCantBePrevented {
         combat: bool,
     },
+    /// "All damage is dealt to you as though its source had infect"
+    /// (Phyrexian Unlife), "All damage is dealt as though its source had
+    /// wither" (Everlasting Torment): every source deals its damage, to
+    /// `to` or to anything, with the results that keyword gives damage
+    /// (CR 120.3), wherever the source is (Everlasting Torment's ruling:
+    /// "Wither works everywhere") ([damage-as-though-had]).
+    DamageAsThoughSourceHad {
+        to: Option<Player>,
+        keyword: Keyword,
+    },
     /// "Damage that would reduce your life total to less than 1 reduces it
     /// to 1 instead" (Worship, Ali from Cairo; `floor` 7 for Elderscale
     /// Wurm): damage dealt to `who` can't take their life total below

@@ -16056,6 +16056,15 @@ fn static_other(o: &mut Out, s: &Static) {
         }
         Static::CanBeCommander => o.w("~ can be your commander"),
         Static::DamageLifeFloor { who, floor } => damage_life_floor(o, who, *floor),
+        Static::DamageAsThoughSourceHad { to, keyword: k } => {
+            o.w("all damage is dealt");
+            if let Some(to) = to {
+                o.w("to");
+                player(o, to);
+            }
+            o.w("as though its source had");
+            keyword(o, k);
+        }
         Static::DamageCantBePrevented { combat } => {
             if *combat {
                 o.w("combat");

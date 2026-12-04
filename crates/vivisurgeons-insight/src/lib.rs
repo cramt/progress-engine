@@ -3546,6 +3546,38 @@ mod round_nine_d {
         assert!(!s.contains("CantCastMoreThanEachTurn"), "{s}");
     }
 
+    /// [damage-as-though-had]: "all damage is dealt to you as though its
+    /// source had infect" is a rule about damage, to you only; "all damage
+    /// is dealt to you" alone says no keyword and is no such rule.
+    #[test]
+    fn damage_dealt_as_though_its_source_had_a_keyword() {
+        let tree = |text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line: "Enchantment",
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree("All damage is dealt to you as though its source had infect.");
+        assert!(
+            s.contains(
+                "DamageAsThoughSourceHad { to: Some(You), keyword: Keyword { name: \"infect\""
+            ),
+            "{s}"
+        );
+        let s = tree("All damage is dealt as though its source had wither.");
+        assert!(s.contains("DamageAsThoughSourceHad { to: None"), "{s}");
+        let s = tree("All damage is dealt as though its source had.");
+        assert!(!s.contains("DamageAsThoughSourceHad"), "{s}");
+    }
+
     /// [controller-said-again]: "Those players" says the exiled creatures
     /// again only to name their controllers, so "those cards" is what each
     /// pass searched for ([pass-pile]). A description said again outside a

@@ -664,6 +664,18 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
                 rules: vec![PlayerRule::CantCastMoreThanEachTurn { n: 1, what }],
             }])
         },
+        // "All damage is dealt to you as though its source had infect"
+        // (Phyrexian Unlife) ([damage-as-though-had]).
+        |p| {
+            p.words("all damage is dealt")?;
+            let to = p.attempt(|p| {
+                p.word("to")?;
+                player(p)
+            });
+            p.words("as though its source had")?;
+            let keyword = super::keywords::keyword(p)?;
+            Some(vec![Static::DamageAsThoughSourceHad { to, keyword }])
+        },
         // "You don't lose the game for having 0 or less life" (Phyrexian
         // Unlife, Lich) ([no-loss-at-zero-life]).
         |p| {
