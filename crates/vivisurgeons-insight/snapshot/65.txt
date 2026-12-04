@@ -739,7 +739,7 @@ face: Practiced Tactics
 type: Instant
 cost: {W}
 > Choose target attacking or blocking creature. Practiced Tactics deals damage to that creature equal to twice the number of creatures in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
-= BROKE at "party" after: choose target attacking or blocking creature . ~ deals damage to that creature equal to twice the number of creatures in your
+= BROKE at "." after: choose target attacking or blocking creature . ~ deals damage to that creature equal to twice the number of creatures in your party
 
 ## Quicksilver Amulet
 face: Quicksilver Amulet

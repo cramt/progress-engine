@@ -924,7 +924,7 @@ face: Thundering Sparkmage
 type: Creature — Human Wizard
 cost: {3}{R}
 > When this creature enters, it deals X damage to target creature or planeswalker, where X is the number of creatures in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
-= BROKE at "party" after: when this creature enters , it deals x damage to target creature or planeswalker , where x is the number of creatures in your
+= BROKE at "." after: when this creature enters , it deals x damage to target creature or planeswalker , where x is the number of creatures in your party
 
 ## Tilling Treefolk
 face: Tilling Treefolk

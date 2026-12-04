@@ -276,7 +276,7 @@ face: Drana's Silencer
 type: Creature — Vampire Rogue
 cost: {5}{B}
 > When this creature enters, target creature an opponent controls gets -X/-X until end of turn, where X is the number of creatures in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
-= BROKE at "party" after: when this creature enters , target creature an opponent controls gets <pt> until end of turn , where x is the number of creatures in your
+= BROKE at "." after: when this creature enters , target creature an opponent controls gets <pt> until end of turn , where x is the number of creatures in your party
 
 ## Dungeon Shade
 face: Dungeon Shade

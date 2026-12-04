@@ -2440,6 +2440,9 @@ impl Walk for Post {
             Post::FromAmong(f0) => {
                 Walk::walk(&mut **f0, v);
             }
+            Post::InPile(f0) => {
+                Walk::walk(&mut **f0, v);
+            }
             Post::DidThisWay(f0) => {
                 Walk::walk(&mut **f0, v);
             }

@@ -3,7 +3,7 @@ face: Allied Assault
 type: Instant
 cost: {2}{W}
 > Up to two target creatures each get +X/+X until end of turn, where X is the number of creatures in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
-= BROKE at "party" after: up to two target creatures each get <pt> until end of turn , where x is the number of creatures in your
+= BROKE at "." after: up to two target creatures each get <pt> until end of turn , where x is the number of creatures in your party
 
 ## Argothian Opportunist
 face: Argothian Opportunist

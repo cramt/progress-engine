@@ -1120,6 +1120,12 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             Some(Post::CrewedThisTurn { what: Box::new(what), saddle })
         },
         |p| { p.one_of(&["that was", "that were"])?; p.words("put there from the battlefield this turn").map(|_| Post::PutThereFromBattlefieldThisTurn) },
+        // [in-pile]: "all permanents in the pile of their choice".
+        |p| {
+            p.word("in")?;
+            let pile = objects(p)?;
+            (pile.filter.kind == Some(Noun::Pile)).then(|| Post::InPile(Box::new(pile)))
+        },
         // "a nonland card from it": the hand just revealed, said by pronoun.
         |p| {
             p.word("from")?;

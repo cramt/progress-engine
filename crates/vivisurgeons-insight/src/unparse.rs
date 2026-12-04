@@ -6587,6 +6587,10 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             o.w("from");
             objects(o, x);
         }
+        Post::InPile(x) => {
+            o.w("in");
+            objects(o, x);
+        }
         Post::FromHand(_) => o.w("from it"),
         Post::GreatestAmong { stat, among } => {
             o.w("with the greatest");

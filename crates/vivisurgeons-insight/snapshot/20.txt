@@ -741,7 +741,7 @@ face: Sea Gate Colossus
 type: Artifact Creature — Golem Warrior
 cost: {7}
 > This spell costs {1} less to cast for each creature in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
-= BROKE at "party" after: this spell costs {1} less to cast for each creature in your
+= BROKE at "." after: this spell costs {1} less to cast for each creature in your party
 
 ## Season of Gathering
 face: Season of Gathering

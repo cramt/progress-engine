@@ -74,7 +74,7 @@ type: Creature — Human Cleric
 cost: {W}
 > Archpriest of Iona's power is equal to the number of creatures in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
 > At the beginning of combat on your turn, if you have a full party, target creature gets +1/+1 and gains flying until end of turn.
-= BROKE at "party" after: ~ 's power is equal to the number of creatures in your
+= BROKE at "." after: ~ 's power is equal to the number of creatures in your party
 = BROKE at "a" after: at the beginning of combat on your turn , if you have
 
 ## Argothian Elder

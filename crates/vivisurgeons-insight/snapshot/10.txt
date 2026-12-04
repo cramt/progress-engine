@@ -757,7 +757,7 @@ cost: {1}{B}{B}
 > Flying, deathtouch, lifelink
 > Nighthawk Scavenger's power is equal to 1 plus the number of card types among cards in your opponents' graveyards.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "deathtouch", param: None }, Keyword { name: "lifelink", param: None }])
-= BROKE at "opponents" after: ~ 's power is equal to 1 plus the number of card types among cards in your
+= BROKE at "'s" after: ~ 's power is equal to 1 plus the number of card types among cards in your opponents
 
 ## Octoprophet
 face: Octoprophet

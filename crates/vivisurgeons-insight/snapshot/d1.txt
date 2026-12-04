@@ -938,7 +938,7 @@ face: Synchronized Spellcraft
 type: Instant
 cost: {4}{R}
 > Synchronized Spellcraft deals 4 damage to target creature and X damage to that creature's controller, where X is the number of creatures in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
-= BROKE at "party" after: ~ deals 4 damage to target creature and x damage to that creature 's controller , where x is the number of creatures in your
+= BROKE at "." after: ~ deals 4 damage to target creature and x damage to that creature 's controller , where x is the number of creatures in your party
 
 ## Teething Wurmlet
 face: Teething Wurmlet

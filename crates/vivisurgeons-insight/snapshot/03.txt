@@ -951,7 +951,7 @@ face: Strength of Solidarity
 type: Sorcery
 cost: {G}
 > Choose target creature you control. Put a +1/+1 counter on it for each creature in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
-= BROKE at "party" after: choose target creature you control . put a <pt> counter on it for each creature in your
+= BROKE at "." after: choose target creature you control . put a <pt> counter on it for each creature in your party
 
 ## Super Intelligence
 face: Super Intelligence

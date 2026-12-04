@@ -454,7 +454,7 @@ face: Kabira Outrider
 type: Creature — Human Warrior
 cost: {3}{W}
 > When this creature enters, target creature gets +1/+1 until end of turn for each creature in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
-= BROKE at "party" after: when this creature enters , target creature gets <pt> until end of turn for each creature in your
+= BROKE at "." after: when this creature enters , target creature gets <pt> until end of turn for each creature in your party
 
 ## Kaijin of the Vanishing Touch
 face: Kaijin of the Vanishing Touch

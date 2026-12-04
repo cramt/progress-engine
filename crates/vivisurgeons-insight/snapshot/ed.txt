@@ -840,7 +840,7 @@ cost: {4}{W}
 > Flying
 > When this creature enters, you gain 2 life for each creature in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "party" after: when this creature enters , you gain 2 life for each creature in your
+= BROKE at "." after: when this creature enters , you gain 2 life for each creature in your party
 
 ## Shipbreaker Kraken
 face: Shipbreaker Kraken

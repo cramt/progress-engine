@@ -755,7 +755,7 @@ type: Creature — Minotaur Warrior
 cost: {4}{R}{R}
 > This spell costs {1} less to cast for each creature in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
 > Haste
-= BROKE at "party" after: this spell costs {1} less to cast for each creature in your
+= BROKE at "." after: this spell costs {1} less to cast for each creature in your party
 = Keywords([Keyword { name: "haste", param: None }])
 
 ## Soothing of Sméagol

@@ -637,7 +637,7 @@ cost: {1}{B}{R}
 > Equipped creature gets +1/+0 for each creature in your party and has menace. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
 > Equip {2}{B}{R}
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Attach { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
-= BROKE at "party" after: equipped creature gets <pt> for each creature in your
+= BROKE at "and" after: equipped creature gets <pt> for each creature in your party
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["2", "B", "R"]))])) }])
 
 ## Regal Force

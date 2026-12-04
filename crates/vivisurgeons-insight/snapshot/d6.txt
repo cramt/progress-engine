@@ -679,7 +679,7 @@ face: Malakir Blood-Priest
 type: Creature — Vampire Cleric
 cost: {1}{B}
 > When this creature enters, each opponent loses X life and you gain X life, where X is the number of creatures in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
-= BROKE at "party" after: when this creature enters , each opponent loses x life and you gain x life , where x is the number of creatures in your
+= BROKE at "." after: when this creature enters , each opponent loses x life and you gain x life , where x is the number of creatures in your party
 
 ## Mask of Avacyn
 face: Mask of Avacyn
@@ -972,7 +972,7 @@ face: Seafloor Stalker
 type: Creature — Merfolk Rogue
 cost: {2}{U}
 > {4}{U}: This creature gets +1/+0 until end of turn and can't be blocked this turn. This ability costs {1} less to activate for each creature in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
-= BROKE at "party" after: {4} {U} : this creature gets <pt> until end of turn and can't be blocked this turn . this ability costs {1} less to activate for each creature in your
+= BROKE at "." after: {4} {U} : this creature gets <pt> until end of turn and can't be blocked this turn . this ability costs {1} less to activate for each creature in your party
 
 ## Searing Light
 face: Searing Light

@@ -1067,7 +1067,7 @@ face: Wight of Precinct Six
 type: Creature — Zombie
 cost: {1}{B}
 > This creature gets +1/+1 for each creature card in your opponents' graveyards.
-= BROKE at "opponents" after: this creature gets <pt> for each creature card in your
+= BROKE at "'s" after: this creature gets <pt> for each creature card in your opponents
 
 ## Wild Swing
 face: Wild Swing

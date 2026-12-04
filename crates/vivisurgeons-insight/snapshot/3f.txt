@@ -975,7 +975,7 @@ face: Skyclave Plunder
 type: Sorcery
 cost: {4}{U}
 > Look at the top X cards of your library, where X is three plus the number of creatures in your party. Put three of those cards into your hand and the rest on the bottom of your library in a random order. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
-= BROKE at "party" after: look at the top x cards of your library , where x is three plus the number of creatures in your
+= BROKE at "." after: look at the top x cards of your library , where x is three plus the number of creatures in your party
 
 ## Smokespew Invoker
 face: Smokespew Invoker

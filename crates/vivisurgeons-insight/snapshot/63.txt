@@ -186,7 +186,7 @@ face: Do or Die
 type: Sorcery
 cost: {1}{B}
 > Separate all creatures target player controls into two piles. Destroy all creatures in the pile of that player's choice. They can't be regenerated.
-= BROKE at "." after: separate all creatures target player controls into two piles . destroy all creatures in the pile of that player 's choice
+= Spell([With { bind: [/* chosen */ Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(Target)], or: None } }], then: [SeparatePiles { who: You, what: Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: 2 }, Destroy { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [InPile(Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Pile), posts: [ChosenBy(That)], or: None } })], or: None } }, no_regen: true }] }])
 
 ## Dockside Extortionist
 face: Dockside Extortionist

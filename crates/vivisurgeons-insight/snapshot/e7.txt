@@ -813,7 +813,7 @@ type: Creature — Kor Warrior
 cost: {3}{W}
 > When this creature enters, create a 1/1 white Kor Warrior creature token for each creature in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
 > At the beginning of combat on your turn, if you have a full party, creatures you control get +1/+0 and gain indestructible until end of turn.
-= BROKE at "party" after: when this creature enters , create a <pt> white kor warrior creature token for each creature in your
+= BROKE at "." after: when this creature enters , create a <pt> white kor warrior creature token for each creature in your party
 = BROKE at "a" after: at the beginning of combat on your turn , if you have
 
 ## Subversion

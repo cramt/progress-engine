@@ -1063,7 +1063,7 @@ cost: {5}{G}
 > This spell costs {1} less to cast for each creature in your party.
 > Vigilance
 = BROKE at "," after: ~ is also a cleric
-= BROKE at "party" after: this spell costs {1} less to cast for each creature in your
+= BROKE at "." after: this spell costs {1} less to cast for each creature in your party
 = Keywords([Keyword { name: "vigilance", param: None }])
 
 ## Veteran Soldier

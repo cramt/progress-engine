@@ -6144,4 +6144,22 @@ mod round_b76 {
         );
         assert!(!wrong.contains("Spell("), "{wrong}");
     }
+
+    #[test]
+    fn what_is_in_a_pile_keeps_its_own_noun() {
+        let liliana = bound(
+            "Sorcery",
+            "Separate all permanents target player controls into two piles. That player sacrifices all permanents in the pile of their choice.",
+        );
+        assert!(
+            liliana.contains("posts: [InPile(Objects { quant: Bound(0)"),
+            "{liliana}"
+        );
+        // Near miss: "in" before what is no pile is not this post.
+        let near = bound(
+            "Sorcery",
+            "Separate all permanents target player controls into two piles. That player sacrifices all permanents in the graveyard of their choice.",
+        );
+        assert!(!near.contains("InPile"), "{near}");
+    }
 }

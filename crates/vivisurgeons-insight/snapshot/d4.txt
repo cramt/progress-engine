@@ -165,7 +165,7 @@ face: Concerted Defense
 type: Instant
 cost: {U}
 > Counter target noncreature spell unless its controller pays {1} plus an additional {1} for each creature in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
-= BROKE at "party" after: counter target noncreature spell unless its controller pays {1} plus an additional {1} for each creature in your
+= BROKE at "." after: counter target noncreature spell unless its controller pays {1} plus an additional {1} for each creature in your party
 
 ## Corsair Captain
 face: Corsair Captain

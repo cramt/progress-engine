@@ -308,7 +308,7 @@ cost: {1}{R}
 > Trample
 > Whenever this creature attacks, it gets +1/+0 until end of turn for each creature in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "party" after: whenever this creature attacks , it gets <pt> until end of turn for each creature in your
+= BROKE at "." after: whenever this creature attacks , it gets <pt> until end of turn for each creature in your party
 
 ## Guerrilla Gorilla
 face: Guerrilla Gorilla

@@ -1340,6 +1340,9 @@ pub enum Post {
     EnteredUnderThisTurn(Player),
     /// "from among the nonland cards exiled this way".
     FromAmong(Box<Objects>),
+    /// "all permanents in the pile of their choice" (Liliana of the Veil):
+    /// the objects of that pile, which is no zone ([in-pile]).
+    InPile(Box<Objects>),
     /// "with the greatest mana value or tied for the greatest mana value".
     Greatest {
         stat: Stat,

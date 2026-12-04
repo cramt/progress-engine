@@ -399,7 +399,7 @@ face: Ghastly Conscription
 type: Sorcery
 cost: {5}{B}{B}
 > Exile all creature cards from target player's graveyard in a face-down pile, shuffle that pile, then manifest those cards. (To manifest a card, put it onto the battlefield face down as a 2/2 creature. Turn it face up any time for its mana cost if it's a creature card.)
-= BROKE at "that" after: exile all creature cards from target player 's graveyard in a face-down pile , shuffle
+= BROKE at "manifest" after: exile all creature cards from target player 's graveyard in a face-down pile , shuffle that pile , then
 
 ## Ghost-Lit Stalker
 face: Ghost-Lit Stalker

@@ -184,7 +184,7 @@ face: Cascade Seer
 type: Creature — Merfolk Wizard
 cost: {3}{U}
 > When this creature enters, scry X, where X is the number of creatures in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
-= BROKE at "party" after: when this creature enters , scry x , where x is the number of creatures in your
+= BROKE at "." after: when this creature enters , scry x , where x is the number of creatures in your party
 
 ## Choking Miasma
 face: Choking Miasma

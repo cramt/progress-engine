@@ -502,7 +502,7 @@ type: Enchantment
 cost: {4}{W}
 > This spell costs {1} less to cast for each creature in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
 > When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
-= BROKE at "party" after: this spell costs {1} less to cast for each creature in your
+= BROKE at "." after: this spell costs {1} less to cast for each creature in your party
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [ExileUntilLeaves { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [Controller(AnOpponent)], or: None } }, until: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Joven's Tools
