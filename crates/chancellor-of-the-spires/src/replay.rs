@@ -1744,10 +1744,19 @@ impl Driver<'_> {
                     // "discards [Masticore]." then "activates an ability of
                     // [Survival of the Fittest]": the discard is that
                     // ability's cost, which the engine doesn't pay yet, and
-                    // never what is resolving.
+                    // never what is resolving. Bomat Courier's "Discard
+                    // your hand" prints a line for each card before it.
+                    let mut run = false;
                     let next = self.entries[i + 1..]
                         .iter()
-                        .find(|e| !matches!(e.event, Chat { .. } | Watching { .. }))
+                        .find(|e| match &e.event {
+                            Chat { .. } | Watching { .. } => false,
+                            Discards { player: q, cards } if q == player && cards.len() == 1 => {
+                                run = true;
+                                false
+                            }
+                            _ => true,
+                        })
                         .and_then(|e| match &e.event {
                             Activates(a) if a.player == *player => match &a.card {
                                 Object::Card(x) => Some(x.name().to_string()),
@@ -1755,11 +1764,13 @@ impl Driver<'_> {
                             },
                             _ => None,
                         });
+                    // A run of them only for a cost of the whole hand.
+                    let said = if run { "Discard your hand" } else { "Discard" };
                     let costs_a_discard = |t: &CardText| {
                         matches!(&t.oracle, crate::deck::Oracle::OneFace(_))
                             && t.rules_text().lines().any(|l| {
                                 l.split_once(':')
-                                    .is_some_and(|(cost, _)| cost.contains("Discard"))
+                                    .is_some_and(|(cost, _)| cost.contains(said))
                             })
                     };
                     let paid_by = match next {
@@ -1954,6 +1965,9 @@ impl Driver<'_> {
                 self.resolve_what_its_cost_exiles(i, card.name())?;
                 self.aim_alike(i, &a.targets)?;
                 let activation = self.activation(p, card.name(), &said, paid, on_stack)?;
+                if self.game().discards_hand(&activation) {
+                    self.name_discarded_hand(i, p)?;
+                }
                 self.tap_what_a_return_uncounts(i, card.name())?;
                 self.act(Answer::Act(Action::Activate(activation)))?;
                 // An {X} in its cost: the X the line prints (CR 107.3a).
@@ -4833,6 +4847,56 @@ impl Driver<'_> {
             }
         };
         self.act(Answer::Choose(chosen))
+    }
+
+    /// The hand an activation's "Discard your hand" discards (Bomat
+    /// Courier's), which the lines before line `i` name a card each: each
+    /// a card of `p`'s hand, of its name or hidden and named now. A hand
+    /// holding more than the lines name is one the log shows otherwise.
+    fn name_discarded_hand(&mut self, i: usize, p: PlayerId) -> Followed {
+        let q = self.player_of(p);
+        let mut names = Vec::new();
+        for e in self.entries[..i].iter().rev() {
+            match &e.event {
+                Event::Chat { .. } | Event::Watching { .. } => {}
+                // A line a card each, as the lines before an activation
+                // are read as its cost (`follow`'s `Discards`).
+                Event::Discards { player, cards } if Some(*player) == q => match cards.as_slice() {
+                    [Object::Card(c)] => names.push(c.name().to_string()),
+                    _ => break,
+                },
+                _ => break,
+            }
+        }
+        names.reverse();
+        let mut chosen: Vec<CardId> = Vec::new();
+        for name in &names {
+            let text = self.text(name)?;
+            let game = self.game();
+            let hand = game.player(p).hand().clone();
+            let free = |c: &&CardId| !chosen.contains(*c);
+            let c = hand
+                .iter()
+                .filter(free)
+                .find(|c| game.card(**c).is_some_and(|t| t.name == text.name))
+                .or_else(|| hand.iter().filter(free).find(|c| game.card(**c).is_none()))
+                .copied();
+            let Some(c) = c else {
+                return Err(Stop::Diverged(Divergence::NotInHand { card: name.clone() }));
+            };
+            if game.card(c).is_none() {
+                name_hidden(game, c, text)?;
+            }
+            chosen.push(c);
+        }
+        let engine = self.game().player(p).hand().len();
+        if engine != names.len() {
+            return Err(Stop::Diverged(Divergence::Discards {
+                log: names.len(),
+                engine,
+            }));
+        }
+        Ok(())
     }
 
     /// A spell whose cost sacrifices permanents the player has no more of

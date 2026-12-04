@@ -1129,7 +1129,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-04 232 of the 500 replay to
-the end and 68.80% of their lines are followed** (21,781 of 31,659), 3
+the end and 68.93% of their lines are followed** (21,822 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
 and 225 games have no card the engine refuses before any game (from 21). The
@@ -1681,6 +1681,16 @@ reveal, so the replay reveals nothing unless a later play can't be made
 otherwise, then a card the hand shows or a hidden one named as a land
 its player plays in the match, and stops at the land by name when none
 explains it.
+And the top card of a library exiled face down, which no one may look at
+and which has no abilities there, linked to the object whose ability
+exiled it, so "put all cards exiled with this creature into their
+owners' hands" returns only its own cards, refused with no object;
+"Discard your hand" as an activation cost, paid by an empty hand too
+and refused beside a target in a graveyard, the cards it discards
+named by the run of lines before the activation, one card each, a hand
+of another size a divergence (CR 406.3, 406.3a, 607.2a, 701.9a: Bomat
+Courier, whose 3 games go on to Shadows' Verdict, Feldon, Ronom
+Excavator and Mirrex).
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

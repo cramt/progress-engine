@@ -2457,6 +2457,10 @@ pub struct Game {
     /// exiled again loses its link, so one counts only while it is in
     /// `exile` from that exile.
     exiled_with: OrdMap<CardId, ObjectId>,
+    /// The cards exiled face down, which no player may look at and which
+    /// have no characteristics there (CR 406.3, 406.3a). One exiled again
+    /// is a new object, face up unless that exile says otherwise.
+    exiled_face_down: OrdSet<CardId>,
     /// Each card exiled "until" this permanent leaves the battlefield,
     /// which returns it then (CR 610.3).
     exiled_until: OrdMap<CardId, ObjectId>,
@@ -2706,6 +2710,7 @@ impl Game {
             exile: Vector::new(),
             exile_stamps: OrdMap::new(),
             exiled_with: OrdMap::new(),
+            exiled_face_down: OrdSet::new(),
             exiled_until: OrdMap::new(),
             adventuring: OrdMap::new(),
             suspended: OrdMap::new(),
@@ -3185,6 +3190,25 @@ impl Game {
             })
     }
 
+    /// Whether the card is in exile face down (CR 406.3).
+    pub fn exiled_face_down(&self, c: CardId) -> bool {
+        self.exile.contains(&c) && self.exiled_face_down.contains(&c)
+    }
+
+    /// Whether the activation's cost discards its activator's hand (Bomat
+    /// Courier's "Discard your hand").
+    pub fn discards_hand(&self, a: &Activation) -> bool {
+        let Ability::Unread(n) = a.ability else {
+            return false;
+        };
+        self.permanents
+            .get(&a.source)
+            .and_then(|perm| self.known(perm.card))
+            .and_then(|k| k.runs.as_ref().ok())
+            .and_then(|r| r.activated.get(&n))
+            .is_some_and(|d| d.as_ref().is_ok_and(|d| d.cost.discard_hand))
+    }
+
     /// How many cards an instruction that chose none of them discarded
     /// this turn ("discards all cards with that name").
     pub fn discarded(&self) -> u32 {
@@ -3324,6 +3348,7 @@ impl Game {
         let stamp = self.battlefield.stamp();
         self.exile_stamps.insert(card, stamp);
         self.exiled_with.remove(&card);
+        self.exiled_face_down.remove(&card);
         self.plotted.remove(&card);
         self.exiled_until.remove(&card);
         self.exile.push_back(card);
@@ -6614,6 +6639,10 @@ impl Game {
                 if cost.exile_itself {
                     self.leave_battlefield(a.source, Zone::Exile);
                 }
+                if cost.discard_hand {
+                    let hand: Vec<CardId> = self.player(p).hand.iter().copied().collect();
+                    self.discard(p, &hand);
+                }
                 if cost.x > 0 {
                     self.waiting = Waiting::AnnounceX {
                         player: p,
@@ -9018,7 +9047,12 @@ impl Game {
                 }
                 // CR 406.3: exiled face up. A card the engine doesn't
                 // know stays hidden to it until a line names it.
-                Effect::ExileTop { whose, n, into } => {
+                Effect::ExileTop {
+                    whose,
+                    n,
+                    into,
+                    face_down,
+                } => {
                     let Some(q) = who(whose) else { continue };
                     let cards: Vec<CardId> = self
                         .player(q)
@@ -9027,11 +9061,53 @@ impl Game {
                         .take(n as usize)
                         .copied()
                         .collect();
+                    // CR 607.2a: an ability's exile is linked to its
+                    // object's other abilities; a spell's to none.
+                    let linked = (!matches!(at.what, Instructions::Spell { .. }))
+                        .then_some(at.object)
+                        .flatten();
                     for c in &cards {
                         self.players[q.0 as usize].library.keep(|x| x != c);
                         self.put_in_exile(*c);
+                        if let Some(source) = linked {
+                            self.exiled_with.insert(*c, source);
+                        }
+                        if face_down {
+                            self.exiled_face_down.insert(*c);
+                        }
                     }
                     at.found.insert(into, cards);
+                }
+                // CR 607.2a: the cards still in exile from an exile of
+                // this object's, each to its owner's hand (CR 400.7).
+                Effect::ExiledWithToHands => {
+                    let Some(object) = at.object else {
+                        self.halted = Some(Rejected::Refused {
+                            card: self
+                                .face_name(at.what.card())
+                                .unwrap_or("a card")
+                                .to_string(),
+                            refusal: Unrunnable::new(
+                                "ExiledWithToHands with no object",
+                                "returns the cards exiled with an object, and the ability \
+                                 resolving has none",
+                            ),
+                        });
+                        return;
+                    };
+                    let cards: Vec<CardId> = self
+                        .exile
+                        .iter()
+                        .copied()
+                        .filter(|c| self.exiled_with.get(c) == Some(&object))
+                        .collect();
+                    for c in cards {
+                        self.exile.keep(|x| *x != c);
+                        self.exiled_with.remove(&c);
+                        self.exiled_face_down.remove(&c);
+                        let owner = self.owner(c);
+                        self.players[owner.0 as usize].hand.push_back(c);
+                    }
                 }
                 Effect::MayPlayExiled {
                     cards,
@@ -10957,14 +11033,20 @@ impl Game {
             // caller presumes hidden cards inert (`presume_graveyard_inert`):
             // a trigger of its would be a line of its own, which a replay
             // then can't follow and stops at by name.
-            let unread = self.exile.iter().find_map(|c| match self.known(*c) {
-                None if self.presume_inert => None,
-                None => Some(("a hidden card".to_string(), None)),
-                Some(k) => match &k.runs {
-                    Err(why) if k.in_exile => Some((k.text.name.clone(), Some(why.clone()))),
-                    _ => None,
-                },
-            });
+            // A card exiled face down has no abilities there (CR 406.3a).
+            let face_up = |c: &&CardId| !self.exiled_face_down.contains(*c);
+            let unread = self
+                .exile
+                .iter()
+                .filter(face_up)
+                .find_map(|c| match self.known(*c) {
+                    None if self.presume_inert => None,
+                    None => Some(("a hidden card".to_string(), None)),
+                    Some(k) => match &k.runs {
+                        Err(why) if k.in_exile => Some((k.text.name.clone(), Some(why.clone()))),
+                        _ => None,
+                    },
+                });
             if let Some((card, why)) = unread {
                 self.halted = Some(Rejected::Refused {
                     card,
@@ -10978,7 +11060,7 @@ impl Game {
                 });
                 return;
             }
-            for c in self.exile.iter() {
+            for c in self.exile.iter().filter(face_up) {
                 let Some(runs) = self.known(*c).and_then(|k| k.runs.as_ref().ok()) else {
                     continue;
                 };

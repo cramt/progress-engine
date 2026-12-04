@@ -106,6 +106,23 @@ fn invented(name: &str) -> Option<CardText> {
     let (type_line, mana_cost, oracle, colors, power) = match name {
         // Kolaghan's Command and Atarka's Command for one mana, so a test
         // casts them on its first turn.
+        // A "Discard your hand" cost beside a target in a graveyard.
+        "Hand Dump Raiser" => (
+            "Artifact",
+            "{1}",
+            "{R}, Discard your hand: Return target creature card from your graveyard to the battlefield.",
+            vec![],
+            None,
+        ),
+        // Bomat Courier's return on a spell, which has no object to have
+        // exiled anything with.
+        "Courier's Recall" => (
+            "Instant",
+            "{R}",
+            "Put all cards exiled with this spell into their owners' hands.",
+            vec![Color::Red],
+            None,
+        ),
         "Kolaghan's Quick Command" => (
             "Instant",
             "{R}",
@@ -3083,6 +3100,112 @@ fn activate(game: &mut Game, source: chancellor_of_the_spires::model::ObjectId) 
     step(game, Answer::Act(a))
 }
 
+/// CR 406.3, 607.2a, 602.2b, 701.9a: Bomat Courier's "Whenever this
+/// creature attacks, exile the top card of your library face down" and
+/// "{R}, Discard your hand, Sacrifice this creature: Put all cards exiled
+/// with this creature into their owners' hands". Each Courier has its own
+/// cache: the one that never attacked returns nothing, and my hand
+/// discarded for it leaves the other's card in exile. The one that
+/// attacked returns its card to my hand after its cost discards the rest.
+#[test]
+fn bomat_courier_returns_only_the_cards_it_exiled_face_down() {
+    let mut game = deal(
+        &[("Mountain", 30), ("Bomat Courier", 30)],
+        &[("Forest", 60)],
+        &[("Mountain", 2), ("Bomat Courier", 2)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Bomat Courier", None);
+    resolve(&mut game);
+    let first = creature(&game, "Bomat Courier").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Bomat Courier", None);
+    resolve(&mut game);
+    let second = game
+        .permanents()
+        .iter()
+        .find(|(id, p)| {
+            **id != first && game.card(p.card).is_some_and(|t| t.name == "Bomat Courier")
+        })
+        .map(|(id, _)| *id)
+        .unwrap();
+    let top = game.player(ME).library()[0];
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(first, THEM)]));
+    resolve(&mut game);
+    assert!(game.exiled_face_down(top), "exiled face down");
+    assert!(!game.player(ME).library().contains(&top));
+    through_combat(&mut game);
+
+    let hand = game.player(ME).hand().clone();
+    assert!(!hand.is_empty());
+    let d = activate(&mut game, second);
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    assert!(game.exiled_face_down(top), "the other Courier's card stays");
+    assert!(game.player(ME).hand().is_empty(), "my hand discarded");
+    for c in &hand {
+        assert!(game.player(ME).graveyard().contains(c));
+    }
+
+    my_next_main(&mut game);
+    for c in game.player(ME).hand().clone() {
+        let t = game.card(c).unwrap().name.clone();
+        if t == "Mountain" {
+            step(&mut game, Answer::Act(Action::PlayLand(c)));
+            break;
+        }
+    }
+    let d = activate(&mut game, first);
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    assert!(!game.exile().contains(&top));
+    assert_eq!(
+        game.player(ME).hand().iter().collect::<Vec<_>>(),
+        vec![&top]
+    );
+    assert!(creature(&game, "Bomat Courier").is_none());
+}
+
+/// CR 601.2c, 601.2h: the engine discards a hand paid as a cost before
+/// the ability's targets are chosen, so one beside a target card in a
+/// graveyard would offer the cards just discarded: refused by name.
+#[test]
+fn a_hand_discarded_beside_a_graveyard_target_is_refused() {
+    let game = deal(
+        &[("Mountain", 30), ("Hand Dump Raiser", 30)],
+        &[("Forest", 60)],
+        &[("Hand Dump Raiser", 1)],
+    );
+    let c = in_hand(&game, ME, "Hand Dump Raiser").unwrap();
+    assert_eq!(
+        game.activation_refusal(c).expect("refused").node,
+        "an activation cost moving cards to a graveyard beside a target card in a graveyard"
+    );
+}
+
+/// CR 607.2a: "cards exiled with this" reads the cards an object's own
+/// abilities exiled, and a spell resolving is no such object: refused by
+/// name as it resolves rather than returning nothing.
+#[test]
+fn cards_exiled_with_a_spell_are_refused() {
+    let mut game = deal(
+        &[("Mountain", 30), ("Courier's Recall", 30)],
+        &[("Forest", 60)],
+        &[("Mountain", 1), ("Courier's Recall", 1)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Courier's Recall", None);
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { refusal, .. }) => {
+            assert_eq!(refusal.node, "ExiledWithToHands with no object")
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
 /// CR 602.2b, 601.2c, 701.21a: Mogg Fanatic's "Sacrifice this creature:
 /// It deals 1 damage to any target" chooses its target as it is
 /// activated, and deals the damage as it last existed.
@@ -3330,7 +3453,7 @@ fn activated_abilities_whose_source_moves_out_of_order_are_refused() {
     );
     assert_eq!(
         node("Priest of Fell Rites"),
-        "an activation cost sacrificing its source beside a target card in a graveyard"
+        "an activation cost moving cards to a graveyard beside a target card in a graveyard"
     );
 }
 

@@ -1901,12 +1901,19 @@ pub enum Effect {
     Exile(On),
     /// "Exile the top five cards of your library": the top `n` of
     /// `whose` library go to exile, face up (CR 406.3), bound to `into`,
-    /// which "cards exiled this way" reads.
+    /// which "cards exiled this way" reads. Bomat Courier's "exile the top
+    /// card of your library face down" is `face_down`: no player may look
+    /// at it, and it has no characteristics there (CR 406.3, 406.3a).
     ExileTop {
         whose: Who,
         n: u32,
         into: Slot,
+        face_down: bool,
     },
+    /// Bomat Courier's "Put all cards exiled with this creature into their
+    /// owners' hands": the cards in exile that an ability of the same
+    /// object exiled, which its abilities are linked to (CR 607.2a).
+    ExiledWithToHands,
     /// "You may play cards exiled this way until the end of your next
     /// turn": the controller may play the cards bound to `cards` while
     /// they stay in exile (CR 400.7), a land as a land play (CR 305.2a)
@@ -4409,6 +4416,10 @@ impl<'a> Scope<'a> {
             i::Effect::Exile(Objects {
                 quant: Quant::N(k),
                 filter,
+            })
+            | i::Effect::ExileFaceDown(Objects {
+                quant: Quant::N(k),
+                filter,
             }) if *filter
                 == (i::Filter {
                     kind: Some(i::Noun::Card),
@@ -4423,7 +4434,24 @@ impl<'a> Scope<'a> {
                     whose: Who::You,
                     n: n(k)?,
                     into,
+                    face_down: matches!(e, i::Effect::ExileFaceDown(_)),
                 }
+            }
+            i::Effect::Move {
+                what,
+                from: None,
+                to: i::Zone::OwnersHand,
+                tapped: false,
+                transformed: false,
+                under: None,
+                order: None,
+            } if what.quant == Quant::All
+                && what.filter.alts.is_empty()
+                && what.filter.or.is_none()
+                && what.filter.kind == Some(i::Noun::Card)
+                && matches!(what.filter.posts.as_slice(), [Post::ExiledWith(w)] if itself(w)) =>
+            {
+                Effect::ExiledWithToHands
             }
             i::Effect::Exile(what) => {
                 self.exiles += 1;
@@ -6667,6 +6695,9 @@ pub struct ActivationCost {
     /// it is activated, the same X for each (CR 107.3a, 107.3i). Pernicious
     /// Deed's "{X}" is 1, Blast Zone's "{X}{X}" 2.
     pub x: u32,
+    /// Bomat Courier's "Discard your hand": every card in it (CR 701.9a),
+    /// which an empty hand pays too, by the card's ruling.
+    pub discard_hand: bool,
 }
 
 /// Cards an activated ability's cost moves out of a zone of its
@@ -6757,10 +6788,11 @@ pub fn activated(
     if moves_itself_from_graveyard(&effects) {
         return Err("an activated ability that functions from its card's graveyard".into());
     }
-    // The engine pays a cost moving the source before its targets are
-    // chosen, so a source sacrificed would be in the graveyard among the
-    // cards a target there can be (CR 601.2c comes before 601.2h).
-    if cost.sacrifice
+    // The engine pays a cost moving the source or the hand before its
+    // targets are chosen, so a source sacrificed or a hand discarded would
+    // be in the graveyard among the cards a target there can be (CR 601.2c
+    // comes before 601.2h).
+    if (cost.sacrifice || cost.discard_hand)
         && scope
             .program
             .targets
@@ -6768,7 +6800,8 @@ pub fn activated(
             .any(|t| matches!(t, TargetSpec::GraveyardCard { .. }))
     {
         return Err(
-            "an activation cost sacrificing its source beside a target card in a graveyard".into(),
+            "an activation cost moving cards to a graveyard beside a target card in a graveyard"
+                .into(),
         );
     }
     scope.program.effects = effects;
@@ -6854,6 +6887,7 @@ fn activation_cost(cost: &[i::Cost]) -> Result<ActivationCost, String> {
             i::Cost::Sacrifice(o) if itself(o) => paid.sacrifice = true,
             i::Cost::ReturnToHand(o) if itself(o) => paid.return_itself = true,
             i::Cost::Exile(o) if itself(o) => paid.exile_itself = true,
+            i::Cost::DiscardHand => paid.discard_hand = true,
             i::Cost::ReturnToHand(o) if paid.return_others.is_none() => {
                 paid.return_others = Some(permanents_paid(o)?)
             }

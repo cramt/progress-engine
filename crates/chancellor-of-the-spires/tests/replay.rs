@@ -151,6 +151,7 @@ const INDEXED: &[&str] = &[
     "Raging Goblin",
     "Stomping Ground",
     "Fortified Village",
+    "Bomat Courier",
     "Plains",
     "Duress",
     "Fact or Fiction",
@@ -710,6 +711,101 @@ fn fortified_village_reveals_a_card_only_when_what_follows_needs_it() {
             End::Stopped { stop: Stop::Unfollowed { event, card: Some(card) }, .. }
                 if event == "a card revealed from a hand that no line names"
                     && card == "Fortified Village"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// CR 602.2b, 701.9a, 607.2a: Bomat Courier's "Discard your hand" prints
+/// a line for each card, before the line activating it, which name the
+/// hand alice held hidden; its card exiled face down, which no line
+/// names, comes back to her hand. Lines naming fewer cards than the hand
+/// holds are a hand the log shows otherwise.
+#[test]
+fn bomat_courier_discards_the_hand_the_lines_before_it_name() {
+    let lines = |discards: usize| {
+        let mut l = String::from(
+            "
+            alice chooses to play first.
+            Turn 1: alice
+            alice plays [Mountain].
+            alice casts [Bomat Courier].
+            Turn 1: bob
+            bob plays [Island].
+            Turn 2: alice
+            alice plays [Mountain].
+            bob is being attacked by [Bomat Courier]
+            alice puts triggered ability from [Bomat Courier] onto the stack (Whenever this creature attacks, exile the top card of your library face down.).
+            ",
+        );
+        for _ in 0..discards {
+            l.push_str("alice discards [Lightning Bolt].\n");
+        }
+        l.push_str(
+            "alice activates an ability of [Bomat Courier] (Put all cards exiled with this creature into their owners' hands.)
+            Turn 2: bob
+            bob plays [Island].
+            bob has conceded from the game.",
+        );
+        l
+    };
+    let (_, r) = run(&lines(5));
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    let game = r.game.unwrap();
+    assert_eq!(game.player(ALICE).hand().len(), 1);
+    let graveyard = game.player(ALICE).graveyard();
+    assert_eq!(
+        graveyard
+            .iter()
+            .filter(|c| game.card(**c).is_some_and(|t| t.name == "Lightning Bolt"))
+            .count(),
+        5
+    );
+
+    let (_, r) = run(&lines(4));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Diverged(Divergence::Discards { log: 4, engine: 5 }),
+                ..
+            }
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// A run of discard lines before an activation is its cost only if the
+/// cost discards the whole hand: before Survival of the Fittest's
+/// "Discard a creature card", a discard no instruction made is a line
+/// the replay can't follow, not a second card its cost took.
+#[test]
+fn a_run_of_discards_is_no_one_card_cost() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Forest].
+        Turn 1: bob
+        bob plays [Swamp].
+        Turn 2: alice
+        alice plays [Forest].
+        alice casts [Survival of the Fittest].
+        Turn 2: bob
+        bob plays [Swamp].
+        Turn 3: alice
+        alice discards [Forest].
+        alice discards [Llanowar Elves].
+        alice activates an ability of [Survival of the Fittest] ( Search your library for a creature card, reveal that card, put it into your hand, then shuffle.).
+        alice reveals [Wall of Roots].
+        bob has conceded from the game.
+    ");
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped { stop: Stop::Unfollowed { event, card: Some(card) }, .. }
+                if event == "Discards" && card == "Forest"
         ),
         "{:?}",
         r.end

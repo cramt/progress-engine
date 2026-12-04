@@ -1460,6 +1460,40 @@ fn a_reveal_land_of_a_creature_type_is_refused() {
     }
 }
 
+/// CR 406.3a: a card exiled face down has no abilities there. Bomat
+/// Courier attacking exiles a hidden card face down, and as it goes
+/// unblocked, that card isn't one an ability in exile could trigger from,
+/// so the game goes on: it deals its 1 damage.
+#[test]
+fn a_hidden_card_exiled_face_down_has_no_ability_in_exile() {
+    let mut game = constructed(vec![hidden(30), forests(30)], false);
+    play_named(&mut game, "Mountain");
+    let c = name_in_hand(&mut game, ME, "Bomat Courier");
+    cast(&mut game, c);
+    resolve_stack(&mut game);
+    let courier = permanent(&game, c).unwrap();
+    let top = game.player(ME).library()[0];
+    loop {
+        match game.decision() {
+            Decision::Attackers { .. } => break,
+            _ => {
+                game.step(Answer::Act(Action::Pass)).unwrap();
+            }
+        }
+    }
+    game.step(Answer::Attack(vec![(courier, THEM)])).unwrap();
+    while game.step_now() <= Step::EndOfCombat {
+        match game.decision() {
+            Decision::Blockers { .. } => game.step(Answer::Block(vec![])),
+            _ => game.step(Answer::Act(Action::Pass)),
+        }
+        .unwrap_or_else(|e| panic!("{e}"));
+    }
+    assert!(game.exiled_face_down(top));
+    assert!(game.card(top).is_none(), "still hidden");
+    assert_eq!(game.player(THEM).life(), 19);
+}
+
 /// CR 614.12a: a card hidden in my hand isn't one Fortified Village may
 /// reveal until it is named.
 #[test]
