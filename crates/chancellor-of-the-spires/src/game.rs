@@ -1351,6 +1351,16 @@ enum Waiting {
         cards: Option<lower::CardsPaid>,
         owed: Option<ManaCost>,
     },
+    /// CR 702.29a, 602.2b, 107.3a: `player` cycling `card`, whose cycling
+    /// cost has `symbols` {X}, announces X before `owed` is paid. The
+    /// card is in the graveyard already and no permanent is the source, so
+    /// there are no targets to choose (`AnnounceX`'s).
+    CyclingX {
+        player: PlayerId,
+        card: CardId,
+        symbols: u32,
+        owed: Option<ManaCost>,
+    },
     /// CR 514.1, or an instruction (CR 701.9a), which `then` goes on with,
     /// the cards discarded bound to its slot.
     Discard {
@@ -3868,12 +3878,12 @@ impl Game {
                 card: *card,
                 modes: self.choosable_modes(*player, *card),
             },
-            Waiting::AnnounceX { player, card, .. } | Waiting::SpellX { player, card, .. } => {
-                Decision::AnnounceX {
-                    player: *player,
-                    card: *card,
-                }
-            }
+            Waiting::AnnounceX { player, card, .. }
+            | Waiting::SpellX { player, card, .. }
+            | Waiting::CyclingX { player, card, .. } => Decision::AnnounceX {
+                player: *player,
+                card: *card,
+            },
             Waiting::Gift { player, card, .. } => Decision::Gift {
                 player: *player,
                 card: *card,
@@ -4924,6 +4934,26 @@ impl Game {
                 let owed = owed.unwrap_or_default().plus_generic(more);
                 let owed = (owed != ManaCost::default()).then_some(owed);
                 self.ability_targets(player, card, object, slots, cards, owed);
+            }
+            (
+                Waiting::CyclingX {
+                    player,
+                    card,
+                    symbols,
+                    owed,
+                },
+                Answer::X(x),
+            ) => {
+                let Some(more) = x.checked_mul(symbols) else {
+                    return Err(Rejected::Illegal(answer));
+                };
+                if let Some(StackObject::Ability { x: announced, .. }) = self.stack.back_mut() {
+                    *announced = Some(*x);
+                }
+                let owed = owed.unwrap_or_default().plus_generic(more);
+                let owed = (owed != ManaCost::default()).then_some(owed);
+                self.cycled(player, card, Some(*x));
+                self.pay_ability(player, card, None, owed);
             }
             (
                 Waiting::Gift {
@@ -6551,30 +6581,17 @@ impl Game {
                     x: None,
                     seq: self.abilities,
                 });
-                // "When you cycle this card": from the graveyard it went
-                // to, put on the stack the next time a player would get
-                // priority (CR 603.3).
-                let cycled: Vec<u16> = self
-                    .runs_of(card)
-                    .triggered
-                    .iter()
-                    .filter(|(_, t)| t.event.parts().contains(&&TriggerEvent::CyclesItself))
-                    .map(|(n, _)| *n)
-                    .collect();
-                for k in cycled {
-                    self.pending.push_back(Pending {
-                        source: card,
-                        object: None,
-                        ability: TriggerOf::Printed(Printed::Face(Side::Front), k),
-                        controller: p,
-                        triggering: None,
-                        amount: None,
-                        player: None,
-                        ordered: false,
-                        exiled: None,
-                    });
+                if def.cost.x > 0 {
+                    self.waiting = Waiting::CyclingX {
+                        player: p,
+                        card,
+                        symbols: def.cost.x,
+                        owed: def.cost.mana,
+                    };
+                } else {
+                    self.cycled(p, card, None);
+                    self.pay_ability(p, card, None, def.cost.mana);
                 }
-                self.pay_ability(p, card, None, def.cost.mana);
             }
             Action::Activate(a) => {
                 let card = self.permanents[&a.source].card;
@@ -6687,6 +6704,33 @@ impl Game {
                     owed,
                 },
             };
+        }
+    }
+
+    /// "When you cycle this card": its triggers from the graveyard it went
+    /// to, put on the stack the next time a player would get priority (CR
+    /// 603.3), each carrying the X announced for an {X} in the cycling
+    /// cost, which "an X/X Shark" reads (CR 107.3e).
+    fn cycled(&mut self, p: PlayerId, card: CardId, x: Option<u32>) {
+        let cycled: Vec<u16> = self
+            .runs_of(card)
+            .triggered
+            .iter()
+            .filter(|(_, t)| t.event.parts().contains(&&TriggerEvent::CyclesItself))
+            .map(|(n, _)| *n)
+            .collect();
+        for k in cycled {
+            self.pending.push_back(Pending {
+                source: card,
+                object: None,
+                ability: TriggerOf::Printed(Printed::Face(Side::Front), k),
+                controller: p,
+                triggering: None,
+                amount: x,
+                player: None,
+                ordered: false,
+                exiled: None,
+            });
         }
     }
 
@@ -9723,6 +9767,27 @@ impl Game {
                     .count() as u32
             }
             lower::Amount::ThatMuch => at.amount.unwrap_or(0),
+            lower::Amount::CycledX => match at.amount {
+                Some(n) => n,
+                // A cycling cost with no {X} sets none: its controller
+                // would choose one (CR 107.3f), which the engine doesn't
+                // ask.
+                None => {
+                    self.unknowable
+                        .borrow_mut()
+                        .get_or_insert_with(|| Rejected::Refused {
+                            card: self
+                                .face_name(at.what.card())
+                                .unwrap_or("an instruction")
+                                .to_string(),
+                            refusal: Unrunnable::new(
+                                "an X no cycling cost set",
+                                "reads the X of a cycling cost with no {X}",
+                            ),
+                        });
+                    0
+                }
+            },
             lower::Amount::CastSpellManaValue => match at.amount {
                 Some(n) => n,
                 None => {
@@ -13275,15 +13340,20 @@ fn hand_keyword(k: &i::Keyword) -> bool {
         )
 }
 
-/// "Cycling {2}": its mana cost, if that is all its cost is; landcycling
-/// and the like search instead (`lower::typecycling`).
-fn cycling_cost(k: &i::Keyword) -> Option<ManaCost> {
+/// "Cycling {2}": its mana cost, if that is all its cost is, and how many
+/// {X} it has, announced as it is cycled (CR 107.3a); landcycling and the
+/// like search instead (`lower::typecycling`).
+fn cycling_cost(k: &i::Keyword) -> Option<(ManaCost, u32)> {
     if !k.name.eq_ignore_ascii_case("cycling") {
         return None;
     }
     match k.param.as_ref()? {
         i::KeywordParam::Cost(c) => match c.as_slice() {
-            [i::Cost::Mana(m)] => ManaCost::from_symbols(m).ok(),
+            [i::Cost::Mana(m)] => {
+                let (xs, rest): (Vec<_>, Vec<_>) = m.0.iter().cloned().partition(|s| s == "X");
+                let cost = ManaCost::from_symbols(&i::Mana(rest)).ok()?;
+                Some((cost, xs.len() as u32))
+            }
             _ => None,
         },
         _ => None,
@@ -13420,12 +13490,13 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                 for k in ks {
                     if k.name.eq_ignore_ascii_case("flash") {
                         runs.flash = true;
-                    } else if let Some(cost) = cycling_cost(k) {
+                    } else if let Some((cost, x)) = cycling_cost(k) {
                         runs.cycling = Some((
                             n,
                             Activated {
                                 cost: lower::ActivationCost {
                                     mana: Some(cost),
+                                    x,
                                     ..Default::default()
                                 },
                                 program: lower::Program {

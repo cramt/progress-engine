@@ -1128,11 +1128,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-04 233 of the 500 replay to
-the end and 69.34% of their lines are followed** (21,952 of 31,659), 3
+Worked card by card from there, **on 2026-12-04 234 of the 500 replay to
+the end and 69.48% of their lines are followed** (21,997 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 226 games have no card the engine refuses before any game (from 21). The
+and 227 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1705,6 +1705,13 @@ cast, X its number, read past any binder nearer than the trigger's, and an
 X/X token sized by it once as it is made, the trigger's spell filtered by
 its own binder rather than matching any spell (CR 202.3e, 608.2h: Shark
 Typhoon's cast trigger, whose games still stop at its cycling trigger's X).
+And an {X} in a cycling cost, announced as the card is cycled and read by
+its "when you cycle this card" trigger, which a cycling cost with no {X}
+refuses by name; the log never prints that X, so the replay announces the
+most its cycler can pay and goes back down to 0 when a later line can't
+be followed (CR 702.29a, 107.3a, 107.3e: Shark Typhoon, one of whose 3
+games goes to the end and the others on to Kozilek, Butcher of Truth and
+Lamplight Phoenix).
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

@@ -190,8 +190,8 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             Some(pt(1, 1)),
         ),
-        // Shark Typhoon's cast trigger alone, for one mana: its cycling
-        // trigger's X is the cycling cost's, which the engine refuses.
+        // Shark Typhoon's cast trigger alone, for one mana, apart from its
+        // cycling.
         "Typhoon Test" => (
             "Enchantment",
             "{U}",
@@ -205,6 +205,15 @@ fn invented(name: &str) -> Option<CardText> {
             "{W}",
             "Enchant creature\nEnchanted creature gets +1/+1 for each Aura attached to it.",
             vec![Color::White],
+            None,
+        ),
+        // Shark Typhoon's cycle trigger on a cycling cost with no {X}, so
+        // nothing sets the X it reads.
+        "Cycled X Test" => (
+            "Enchantment",
+            "{U}",
+            "Cycling {2}\nWhen you cycle this card, create an X/X blue Shark creature token with flying.",
+            vec![Color::Blue],
             None,
         ),
         // A cycle trigger alone, without "or discard".
@@ -14756,4 +14765,83 @@ fn a_shark_is_as_big_as_the_spell_cast() {
     assert_eq!(sharks(&game), vec![pt(3, 3)]);
     let shark = creature(&game, "Shark Token").unwrap();
     assert!(game.characteristics()[&shark].has(chancellor_of_the_spires::model::Keyword::Flying));
+}
+
+/// CR 702.29a, 107.3a, 107.3e: Shark Typhoon's "Cycling {X}{1}{U}"
+/// announces X as it is cycled, and "When you cycle this card, create an
+/// X/X blue Shark creature token with flying" makes a Shark that size: a
+/// 2/2 for X = 2, paid with four lands, and a 0/0 for X = 0 that dies at
+/// once (CR 704.5f), by the card's ruling.
+#[test]
+fn a_shark_typhoon_cycled_for_x_makes_an_x_x_shark() {
+    let mut game = deal(
+        &[("Island", 40), ("Shark Typhoon", 20)],
+        &[("Forest", 60)],
+        &[("Island", 4), ("Shark Typhoon", 2)],
+    );
+    let sharks = |game: &Game| {
+        game.permanents()
+            .iter()
+            .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Shark Token"))
+            .map(|(id, _)| pt_of(game, *id))
+            .collect::<Vec<_>>()
+    };
+    play(&mut game, "Island");
+    for _ in 0..3 {
+        my_next_main(&mut game);
+        play(&mut game, "Island");
+    }
+    let typhoon = in_hand(&game, ME, "Shark Typhoon").unwrap();
+    let Decision::AnnounceX { card, .. } = step(&mut game, Answer::Act(Action::Cycle(typhoon)))
+    else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(card, typhoon);
+    let d = step(&mut game, Answer::X(2));
+    let Decision::Pay { owed, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert_eq!((owed.generic, owed.shards.len()), (3, 1), "{{2}}{{1}}{{U}}");
+    pay_all(&mut game, d);
+    assert!(game.player(ME).graveyard().contains(&typhoon));
+    resolve(&mut game);
+    assert_eq!(sharks(&game), vec![pt(2, 2)]);
+    let shark = creature(&game, "Shark Token").unwrap();
+    assert!(game.characteristics()[&shark].has(chancellor_of_the_spires::model::Keyword::Flying));
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let typhoon = in_hand(&game, ME, "Shark Typhoon").unwrap();
+    step(&mut game, Answer::Act(Action::Cycle(typhoon)));
+    let d = step(&mut game, Answer::X(0));
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    assert_eq!(game.created(), 1, "a Shark is made this turn");
+    assert_eq!(sharks(&game), vec![pt(2, 2)], "the 0/0 dies (CR 704.5f)");
+}
+
+/// CR 107.3e: a cycle trigger's X is the X of its cycling cost; one with
+/// no {X} sets none, and the trigger is refused by name as it resolves
+/// rather than making a 0/0.
+#[test]
+fn a_cycle_trigger_reading_an_x_its_cycling_cost_lacks_is_refused() {
+    let mut game = deal(
+        &[("Island", 40), ("Cycled X Test", 20)],
+        &[("Forest", 60)],
+        &[("Island", 2), ("Cycled X Test", 1)],
+    );
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    let card = in_hand(&game, ME, "Cycled X Test").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cycle(card)));
+    assert!(matches!(d, Decision::Pay { .. }), "no X to announce: {d:?}");
+    pay_all(&mut game, d);
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Cycled X Test");
+            assert_eq!(refusal.node, "an X no cycling cost set");
+        }
+        other => panic!("{other:?}"),
+    }
 }

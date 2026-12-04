@@ -132,6 +132,7 @@ fn scalding_viper() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Shark Typhoon",
     "Wayward Guide-Beast",
     "Gitaxian Probe",
     "Savannah Lions",
@@ -5688,4 +5689,94 @@ fn two_returns_of_one_source_are_each_their_own_line_s() {
         .collect();
     hand.sort();
     assert_eq!(hand, ["Forest", "Mountain"]);
+}
+
+/// Shark Typhoon's sharks, by power and toughness.
+fn sharks(game: &chancellor_of_the_spires::game::Game) -> Vec<(i32, i32)> {
+    game.permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Shark Token"))
+        .filter_map(|(o, _)| game.characteristics()[o].pt.map(|v| (v.power, v.toughness)))
+        .collect()
+}
+
+/// The lines of alice's four land drops, then `rest` on her fourth turn.
+fn four_lands_then(fourth: &str, rest: &str) -> String {
+    format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Island].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Island].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [{fourth}].
+        alice discards [Shark Typhoon].
+        alice cycles [Shark Typhoon].
+        alice puts a triggered ability from [Shark Typhoon] onto the stack (When you cycle this card, create an X/X blue Shark creature token with flying.).
+        alice's [Shark Typhoon] creates a Shark Token.
+        alice draws a card with [Shark Typhoon].
+        {rest}
+        Turn 4: bob
+        bob draws a card.
+        bob plays [Forest].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    "
+    )
+}
+
+/// CR 107.3a, 107.3e: the log never prints the X Shark Typhoon's
+/// "Cycling {X}{1}{U}" announces, so the replay announces the most its
+/// cycler can pay, with four Islands X = 2, and its "X/X" Shark is 2/2.
+#[test]
+fn a_shark_typhoon_cycled_with_no_x_printed_is_cycled_for_all_the_mana() {
+    let (_, r) = run(&four_lands_then("Island", ""));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(sharks(&game), vec![(2, 2)]);
+    assert!(
+        r.trace.iter().any(|t| t.did.contains("announced X = 2")),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// The X a later line can't follow is gone back past: with three Islands
+/// and a Forest, Grizzly Bears cast after the cycling leaves room for an
+/// X of 0 only, after X = 2 and X = 1 leave too little, and the 0/0
+/// Shark dies (CR 704.5f).
+#[test]
+fn a_cycling_x_a_later_cast_cant_afford_is_gone_back_past() {
+    let (_, r) = run(&four_lands_then("Forest", "alice casts [Grizzly Bears]."));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(sharks(&game), Vec::<(i32, i32)>::new());
+    assert!(game
+        .permanents()
+        .values()
+        .any(|p| game.card(p.card).is_some_and(|c| c.name == "Grizzly Bears")));
+    assert!(
+        r.trace.iter().any(|t| t.did.contains("announced X = 0")),
+        "{:?}",
+        r.trace
+    );
 }

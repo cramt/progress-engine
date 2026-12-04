@@ -2569,6 +2569,10 @@ pub enum Amount {
     /// Shark Typhoon's "where X is that spell's mana value": of the spell
     /// whose casting triggered the ability, as it was cast.
     CastSpellManaValue,
+    /// Shark Typhoon's "When you cycle this card, create an X/X …": the X
+    /// announced for the {X} in the cycling cost it triggered from (CR
+    /// 107.3e).
+    CycledX,
     /// "Its mana value": of the card bound there.
     ManaValueOf(Slot),
     /// "That card's mana value": of the card in a graveyard targeted in
@@ -3180,6 +3184,10 @@ pub fn triggered(
         return Err("an intervening if of WasKicked of other than its own entering".into());
     }
     let mut scope = Scope::new(bind);
+    scope.cycled_x = event
+        .parts()
+        .iter()
+        .all(|e| **e == TriggerEvent::CyclesItself);
     scope.amount = matches!(
         event,
         TriggerEvent::DealtDamage(_)
@@ -3902,6 +3910,9 @@ struct Scope<'a> {
     /// Whether a cost sets these instructions' X (CR 107.3a): a spell's,
     /// or an activated ability's with {X} in its activation cost.
     cost_x: bool,
+    /// Whether these are a "when you cycle this card" trigger's, whose X
+    /// is the one announced for its cycling cost (CR 107.3e).
+    cycled_x: bool,
 }
 
 impl<'a> Scope<'a> {
@@ -3937,6 +3948,7 @@ impl<'a> Scope<'a> {
             exiles: 0,
             piles: None,
             cost_x: false,
+            cycled_x: false,
         }
     }
 
@@ -6309,6 +6321,7 @@ impl<'a> Scope<'a> {
             // in an activation cost. One with none set refuses as it
             // reads it.
             i::Amount::X if self.cost_x => Amount::X,
+            i::Amount::X if self.cycled_x => Amount::CycledX,
             i::Amount::N(n) => Amount::N(*n),
             i::Amount::CountOf(o) => match (counters_on_itself(o), cards_in_graveyards(o)) {
                 (Some(kind), _) => Amount::CountersOnItself(kind?),

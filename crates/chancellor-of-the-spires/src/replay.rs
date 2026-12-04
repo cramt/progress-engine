@@ -342,6 +342,7 @@ pub fn replay_searching(
         activated: (0, Vec::new()),
         pick: None,
         aim_pick: None,
+        x_pick: None,
         early: None,
         late: None,
         untapped: None,
@@ -467,6 +468,7 @@ struct Knew {
     activated: (u32, Vec<ObjectId>),
     pick: Option<(usize, usize)>,
     aim_pick: Option<(usize, usize)>,
+    x_pick: Option<(usize, u32)>,
     early: Option<usize>,
     late: Option<usize>,
     untapped: Option<usize>,
@@ -487,6 +489,9 @@ enum Retry {
     /// Follow the line again, its spell targeting this one of the
     /// permanents of the name it targets (`aim`).
     Aim(usize),
+    /// Follow the line again, cycling its card with this X announced
+    /// (`cycling_x`).
+    CyclingX(u32),
     /// Follow the line again, casting its spell once this many of what is
     /// on the stack above what it answers have resolved
     /// (`above_answered`).
@@ -542,6 +547,9 @@ struct Driver<'a> {
     /// The line, and which of the permanents of a name its spell targets,
     /// when it is followed again (`Retry::Aim`).
     aim_pick: Option<(usize, usize)>,
+    /// The line, and the X its cycling announces when it is followed again
+    /// (`Retry::CyclingX`).
+    x_pick: Option<(usize, u32)>,
     /// The line whose spell is cast in its caster's beginning phase
     /// (`Retry::Early`).
     early: Option<usize>,
@@ -632,6 +640,7 @@ impl Driver<'_> {
             activated: self.activated.clone(),
             pick: self.pick,
             aim_pick: self.aim_pick,
+            x_pick: self.x_pick,
             early: self.early,
             late: self.late,
             untapped: self.untapped,
@@ -657,6 +666,7 @@ impl Driver<'_> {
         self.activated = knew.activated;
         self.pick = knew.pick;
         self.aim_pick = knew.aim_pick;
+        self.x_pick = knew.x_pick;
         self.early = knew.early;
         self.late = knew.late;
         self.untapped = knew.untapped;
@@ -952,6 +962,12 @@ impl Driver<'_> {
                                 }
                                 Retry::Aim(k) => {
                                     self.aim_pick = Some((entry, k));
+                                    self.game = Some(game);
+                                    i = resume;
+                                    continue;
+                                }
+                                Retry::CyclingX(x) => {
+                                    self.x_pick = Some((entry, x));
                                     self.game = Some(game);
                                     i = resume;
                                     continue;
@@ -4124,7 +4140,11 @@ impl Driver<'_> {
                             unreachable!("naming a card changes no decision")
                         };
                         if actions.contains(&Action::Cycle(c)) {
+                            let before = self.game().clone();
                             self.act(Answer::Act(Action::Cycle(c)))?;
+                            if let Decision::AnnounceX { .. } = self.game().decision() {
+                                self.cycling_x(from, i, before, name)?;
+                            }
                             self.aim_and_pay(i, &[], name)?;
                             return Ok(());
                         }
@@ -4144,6 +4164,72 @@ impl Driver<'_> {
             }
             self.pass()?;
         }
+    }
+
+    /// The X announced for an {X} in a cycling cost (CR 107.3a), which the
+    /// log never prints: the largest its cycler can pay for first, as a
+    /// Shark Typhoon is cycled for all the mana there is, and each smaller
+    /// one down to 0 kept to go back to, from `before` it was cycled, the
+    /// lines followed again from the discard at `from`. A larger X can't
+    /// be paid if a smaller one can't, so the payable ones are every X up
+    /// to the first that can't be.
+    fn cycling_x(&mut self, from: usize, i: usize, before: Game, name: &str) -> Followed {
+        let now = self.game().clone();
+        let payable = |x: u32| -> Result<bool, Stop> {
+            let mut g = now.clone();
+            if g.step(Answer::X(x)).is_err() {
+                return Ok(false);
+            }
+            match g.decision() {
+                Decision::Pay { player, owed, .. } => Ok(!solve(
+                    &owed,
+                    *g.player(player).pool(),
+                    g.player(player).life(),
+                    &unlogged_mana(&g, player),
+                )
+                .is_empty()),
+                _ if x == 0 => Ok(true),
+                // Nothing owed for an X above 0 would leave every X
+                // payable, with nothing to bound the search.
+                _ => Err(Stop::Unfollowed {
+                    event: "Cycles for an X whose cost owes nothing".into(),
+                    card: Some(name.to_string()),
+                }),
+            }
+        };
+        if !payable(0)? {
+            return Err(Stop::Diverged(Divergence::Unpayable {
+                card: name.to_string(),
+            }));
+        }
+        let mut most = 0;
+        while payable(most + 1)? {
+            most += 1;
+        }
+        let x = match self.x_pick {
+            Some((at, x)) if at == i && x <= most => x,
+            _ => {
+                if most > 0 {
+                    self.checkpoints.push(Checkpoint {
+                        game: before,
+                        entry: i,
+                        trace: self.trace.len(),
+                        resume: from,
+                        others: (0..most).rev().map(Retry::CyclingX).collect(),
+                        knew: self.knew(),
+                        back: Back::Any,
+                    });
+                }
+                most
+            }
+        };
+        self.did(
+            i,
+            format!(
+                "announced X = {x} for its cycling cost, which the log never prints (CR 107.3a)"
+            ),
+        );
+        self.act(Answer::X(x))
     }
 
     /// A spell being cast or an ability activated: the targets the log
