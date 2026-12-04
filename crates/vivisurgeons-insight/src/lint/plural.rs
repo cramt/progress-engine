@@ -94,6 +94,7 @@ fn plural(q: &Quant) -> bool {
         | Quant::OneOrMore
         | Quant::NFromEach(_)
         | Quant::UpToFromEach(_)
+        | Quant::OneNamedAsEach(_)
         | Quant::AnyNumberOfTarget
         | Quant::AnyNumberOfOtherTarget
         | Quant::WithOthers(_)

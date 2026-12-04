@@ -3452,6 +3452,43 @@ mod round_nine_d {
         );
     }
 
+    /// [search-by-names]: "for each creature, you may search for a card with
+    /// the same name as that creature" is one search for a card named as
+    /// each (Clarion Ultimatum's ruling), not a search per creature, and the
+    /// sentence after it is outside the "may": you shuffle either way. "Up
+    /// to two cards with the same name as that creature" is no card per
+    /// creature, so it stays a loop.
+    #[test]
+    fn a_card_named_as_each_is_one_search() {
+        let tree = |text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line: "Sorcery",
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree(
+            "For each creature you control, you may search your library for a creature card with the same name as that creature. Put those cards onto the battlefield, then shuffle.",
+        );
+        assert!(s.contains("quant: OneNamedAsEach("), "{s}");
+        assert!(!s.contains("ForEach") && !s.contains("SameNameAs"), "{s}");
+        assert!(s.contains("and: [] }] }, Move {"), "{s}");
+        let s = tree(
+            "For each creature you control, you may search your library for up to two creature cards with the same name as that creature. Put those cards onto the battlefield, then shuffle.",
+        );
+        assert!(
+            s.contains("ForEach") && !s.contains("OneNamedAsEach"),
+            "{s}"
+        );
+    }
+
     /// [controller-said-again]: "Those players" says the exiled creatures
     /// again only to name their controllers, so "those cards" is what each
     /// pass searched for ([pass-pile]). A description said again outside a

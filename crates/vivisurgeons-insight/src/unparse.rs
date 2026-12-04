@@ -2652,6 +2652,14 @@ pub fn ability(a: &Ability) -> Out {
             }
         }
         fn effect(&mut self, e: &mut Effect) {
+            if let Some(each) = searched_by_names(e) {
+                *e = Effect::ForEach {
+                    order: ClauseOrder::Leading,
+                    each,
+                    then: vec![std::mem::replace(e, Effect::Shuffle(Player::You))],
+                };
+                return;
+            }
             if let Effect::Repeat {
                 times: Amount::EntriesThisTurn { what, under },
                 then,
@@ -2664,6 +2672,50 @@ pub fn ability(a: &Ability) -> Out {
                 };
             }
         }
+    }
+    // "For each creature you control, you may search your library for a
+    // creature card with the same name as that creature": the one search
+    // said as the loop it was read from ([search-by-names]), its set the
+    // loop's and each card named as "that creature".
+    fn searched_by_names(e: &mut Effect) -> Option<Objects> {
+        let search = match e {
+            Effect::May { then, .. } if then.len() == 1 => &mut then[0],
+            e => e,
+        };
+        let Effect::Search { what, .. } = search else {
+            return None;
+        };
+        let Quant::OneNamedAsEach(each) = &what.quant else {
+            return None;
+        };
+        let each = (**each).clone();
+        let noun = match each.filter.kind {
+            Some(_) => Filter {
+                kind: each.filter.kind.clone(),
+                ..Filter::default()
+            },
+            None => Filter {
+                alts: each
+                    .filter
+                    .alts
+                    .first()
+                    .map(|a| {
+                        vec![a
+                            .iter()
+                            .filter(|x| matches!(x, Adj::Type(_) | Adj::Subtype(_)))
+                            .cloned()
+                            .collect()]
+                    })
+                    .unwrap_or_default(),
+                ..Filter::default()
+            },
+        };
+        what.quant = Quant::One;
+        what.filter.posts.push(Post::SameNameAs(Box::new(Objects {
+            quant: Quant::Unresolved(Hint::Antecedent),
+            filter: noun,
+        })));
+        Some(each)
     }
     fn entered_under(what: &Objects, under: &Player) -> Objects {
         let mut o = what.clone();
@@ -4718,6 +4770,7 @@ fn obj_num(x: &Objects) -> Num {
         | Quant::Additional
         | Quant::WithOthers(_)
         | Quant::SelfAnd(_)
+        | Quant::OneNamedAsEach(_)
         | Quant::Unresolved(Hint::OriginalAndCopies) => Num::Pl,
         // "one or more creatures … deals": the verb may agree with "one".
         Quant::Unresolved(Hint::Antecedent)
@@ -4888,6 +4941,14 @@ fn objects_plain(o: &mut Out, x: &Objects) {
         Quant::Last => {
             o.w("the last");
             filter(o, f, n);
+        }
+        // Said as the loop it was read from where it is a search's
+        // (`Said`); anywhere else, the one search's words.
+        Quant::OneNamedAsEach(each) => {
+            o.w("a");
+            filter(o, f, Num::Sg);
+            o.w("with the same name as each of");
+            objects(o, each);
         }
         Quant::Target { n: k, up_to } => {
             if *k != Amount::N(1) {

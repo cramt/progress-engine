@@ -2578,6 +2578,9 @@ impl Walk for Quant {
             Quant::UpToFromEach(f0) => {
                 Walk::walk(f0, v);
             }
+            Quant::OneNamedAsEach(f0) => {
+                Walk::walk(&mut **f0, v);
+            }
             Quant::UpTo(f0) => {
                 Walk::walk(f0, v);
             }

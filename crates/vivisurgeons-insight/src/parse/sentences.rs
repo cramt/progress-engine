@@ -789,7 +789,10 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
                 objects,
             )?;
             p.tok(&Tok::Comma)?;
-            let then = clauses(p)?;
+            let mut then = clauses(p)?;
+            if search_by_names(&each, &mut then) {
+                return Some(then);
+            }
             Some(vec![Effect::ForEach { order: ClauseOrder::Leading, each, then }])
         },
         // "the owner of each card exiled with this Saga puts that card on
@@ -2126,10 +2129,17 @@ pub fn effects(p: &mut P) -> Option<Vec<Effect>> {
             v.last(),
             Some(Effect::IfYouDo(_) | Effect::WhenYouDo(_) | Effect::WhenYouDoIf { .. })
         );
+        // "For each creature you control, you may search … for a creature
+        // card with the same name as that creature. Put those cards onto the
+        // battlefield, then shuffle" (Doubling Chant): the "may" was each
+        // pass's, said inside the loop, and the sentence after it never was
+        // ([search-by-names]); you shuffle whether or not you searched.
+        let by_names = matches!(v.last(), Some(Effect::May { then, .. })
+            if matches!(&then[..], [Effect::Search { what, .. }] if matches!(what.quant, Quant::OneNamedAsEach(_))));
         if let Some(branch) = v
             .last_mut()
             .and_then(branch_with_new_object)
-            .filter(|_| !cases && !both)
+            .filter(|_| !cases && !both && !by_names)
         {
             // "Otherwise, …" is the other branch of the "if" before it, so
             // it goes where that "if" went (Thunderous Debut).
@@ -3115,4 +3125,35 @@ impl Visitor for UnBeforeEach {
         }
         true
     }
+}
+
+/// "For each creature you control, you may search your library for a
+/// creature card with the same name as that creature" (Doubling Chant): one
+/// search, for a card named as each of them, not a search per creature
+/// (Clarion Ultimatum's ruling: "You make just one search"). The loop's body
+/// becomes that search alone, its `what` `Quant::OneNamedAsEach(each)`
+/// ([search-by-names]).
+fn search_by_names(each: &Objects, then: &mut [Effect]) -> bool {
+    let search = match then {
+        [Effect::May { then: inner, .. }] => match &mut inner[..] {
+            [s @ Effect::Search { .. }] => s,
+            _ => return false,
+        },
+        [s @ Effect::Search { .. }] => s,
+        _ => return false,
+    };
+    let Effect::Search { what, and, .. } = search else {
+        return false;
+    };
+    let named =
+        |p: &Post| matches!(p, Post::SameNameAs(x) if matches!(x.quant, Quant::Unresolved(_)));
+    if !and.is_empty()
+        || what.quant != Quant::One
+        || what.filter.posts.iter().filter(|p| named(p)).count() != 1
+    {
+        return false;
+    }
+    what.filter.posts.retain(|p| !named(p));
+    what.quant = Quant::OneNamedAsEach(Box::new(each.clone()));
+    true
 }

@@ -854,6 +854,13 @@ pub enum Quant {
     /// cards" (Veteran Explorer): up to that many from each player's own
     /// zone, each player's own choice of how many ([n-from-each]).
     UpToFromEach(Amount),
+    /// "For each of those permanents, you may search your library for a
+    /// card with the same name as that permanent" (Clarion Ultimatum): one
+    /// object for each object of the set, each with that object's name, so
+    /// up to two Archangels for two chosen Archangels. Only a `Search`'s
+    /// `what`, which finds them all in one search, as the ruling says ("You
+    /// make just one search") ([search-by-names]).
+    OneNamedAsEach(Box<Objects>),
     OneOrMore,
     AnyNumber,
     /// "any number of target creatures": as many targets as the player
