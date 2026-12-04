@@ -1236,6 +1236,11 @@ impl Walk for Effect {
                     Walk::walk(x0, v);
                 }
             }
+            Effect::Run(f0) => {
+                for x0 in (f0).iter_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
             Effect::Or(f0) => {
                 for x0 in (f0).iter_mut() {
                     Walk::walk(x0, v);

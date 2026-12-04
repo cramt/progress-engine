@@ -1446,10 +1446,43 @@ mod tests {
         a
     }
 
+    /// Careful Consideration before b75: the restated draw and discard
+    /// siblings of the `Instead`, no `Run` around them.
+    fn careful_before(mut a: Ability) -> Ability {
+        let es = effects(&mut a);
+        let Some(Effect::Run(run)) = es.first().cloned() else {
+            panic!("Careful Consideration starts with no Run: {es:?}");
+        };
+        es.splice(0..1, run);
+        a
+    }
+
+    /// [instead-restates]: an `Instead` that says the instructions before
+    /// it again in their order replaces them together, through a `Run`.
+    /// Said in another order it restates nothing, and stays after them.
+    #[test]
+    fn a_restated_run_goes_in_one_run_only_in_its_own_order() {
+        let a = read("Careful Consideration", "Instant", CAREFUL, 0);
+        assert!(
+            matches!(&effects(&mut a.clone())[..], [Effect::Run(r), Effect::Instead { then, .. }] if r.len() == 2 && then.len() == 2),
+            "{a:?}"
+        );
+        let a = read(
+            "Test",
+            "Instant",
+            "Target player draws four cards, then discards three cards. If you cast this spell during your main phase, instead that player discards two cards, then draws four cards.",
+            0,
+        );
+        assert!(!format!("{a:?}").contains("Run("), "{a:?}");
+        assert!(format!("{a:?}").contains("Instead {"), "{a:?}");
+    }
+
     #[test]
     fn an_instead_restating_two_instructions_it_stands_after_is_flagged() {
         let careful = read("Careful Consideration", "Instant", CAREFUL, 0);
-        assert_eq!(restates_partial(&careful), 1, "{careful:?}");
+        assert_eq!(restates_partial(&careful), 0, "{careful:?}");
+        let before = careful_before(careful);
+        assert_eq!(restates_partial(&before), 1, "{before:?}");
         let grow = read("Grow from the Ashes", "Sorcery", GROW, 0);
         assert_eq!(restates_partial(&grow), 0, "{grow:?}");
         let before = grow_before(grow);

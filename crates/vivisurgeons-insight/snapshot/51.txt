@@ -1055,7 +1055,7 @@ cost: {2}{B}
 > Lifelink
 > The Seven-fold Chant — At the beginning of your end step, if a creature died this turn, you draw a card and you lose 1 life. If seven or more creatures died this turn, instead you draw seven cards and you lose 7 life.
 = Keywords([Keyword { name: "lifelink", param: None }])
-= Labelled { label: "the seven-fold chant", ability: Triggered { trigger: InterveningIf(At(EndStep(Yours)), DidThisTurn(Dies(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }))), effect: [Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }, Instead { cond: DidThisTurn(Dies(Objects { quant: AtLeast(N(7)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), then: [Draw { who: You, n: N(7) }, LoseLife { who: You, n: N(7) }] }], limits: [] } }
+= Labelled { label: "the seven-fold chant", ability: Triggered { trigger: InterveningIf(At(EndStep(Yours)), DidThisTurn(Dies(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }))), effect: [Run([Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }]), Instead { cond: DidThisTurn(Dies(Objects { quant: AtLeast(N(7)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), then: [Draw { who: You, n: N(7) }, LoseLife { who: You, n: N(7) }] }], limits: [] } }
 
 ## Talus Paladin
 face: Talus Paladin

@@ -2556,6 +2556,63 @@ fn other_than_named_before(effect: &mut [Effect]) {
     }
 }
 
+/// "Target player draws four cards, then discards three cards. If you cast
+/// this spell during your main phase, instead that player draws four
+/// cards, then discards two cards" (Careful Consideration): an `Instead`
+/// whose instructions say again, in order, the k >= 2 instructions right
+/// before it replaces all of them, so they go in one `Run` it stands after
+/// ([instead-restates]). Only where no object of them or of the `Instead`
+/// refers back: the binders' `With` holds a restated run that names one
+/// (Flow State), and `binders::restated_after` places that `Instead`.
+fn restated_run(es: &mut Vec<Effect>) {
+    struct Refers(bool);
+    impl Visitor for Refers {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            if matches!(
+                o.quant,
+                Quant::BackRef { .. }
+                    | Quant::LinkedBackRef { .. }
+                    | Quant::BackRefs(_)
+                    | Quant::Unresolved(_)
+                    | Quant::Bound(_)
+                    | Quant::Introduced(_)
+                    | Quant::LinkedBound { .. }
+                    | Quant::Bounds(_)
+                    | Quant::Made
+                    | Quant::Rest { .. }
+                    | Quant::RestOfEither(_)
+                    | Quant::Itself
+            ) {
+                self.0 = true;
+            }
+            true
+        }
+    }
+    let Some(i) = es.iter().position(|e| matches!(e, Effect::Instead { .. })) else {
+        return;
+    };
+    let Effect::Instead { then: again, .. } = &es[i] else {
+        unreachable!("found above");
+    };
+    let k = again.len();
+    if k < 2 || k > i {
+        return;
+    }
+    let same = es[i - k..i]
+        .iter()
+        .zip(again)
+        .all(|(a, b)| std::mem::discriminant(a) == std::mem::discriminant(b));
+    let mut v = Refers(false);
+    for e in es[i - k..=i].iter_mut() {
+        e.walk(&mut v);
+    }
+    if !same || v.0 {
+        return;
+    }
+    let run: Vec<Effect> = es.drain(i - k..i).collect();
+    es.insert(i - k, Effect::Run(run));
+}
+
 /// "Each player chooses six lands they control. Destroy all other
 /// permanents." (Urza's Sylex), "Choose up to three Doctors. You may exile
 /// all other creatures." (The Day of the Doctor): in a permanent's ability
@@ -3453,6 +3510,7 @@ pub fn parse_line(
                 if !a_spell {
                     other_than_chosen_before(es);
                 }
+                restated_run(es);
                 crate::ast::each_player_creates(es);
                 crate::ast::each_player_chose(es);
                 crate::ast::counter_chosen_in_loop(es);

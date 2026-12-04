@@ -15,4 +15,4 @@ sort-mismatch 1
 branch-binder-outside 0
 plural-bound-property 1
 pass-binder-outside 1
-instead-restates-partial 3
+instead-restates-partial 0

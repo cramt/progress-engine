@@ -2110,6 +2110,13 @@ pub enum Effect {
         cond: Condition,
         then: Vec<Effect>,
     },
+    /// "Target player draws four cards, then discards three cards. If …,
+    /// instead that player draws four cards, then discards two cards"
+    /// (Careful Consideration): instructions the `Instead` right after
+    /// them says again, in order, so it replaces all of them together
+    /// ([instead-restates]); never anywhere but before such an `Instead`.
+    /// Said as its instructions, in the sentence they stand in.
+    Run(Vec<Effect>),
     /// "create a Food token or a Treasure token": one of them, by choice.
     Or(Vec<Effect>),
     /// "it creates twice that many of those tokens": more of tokens an event

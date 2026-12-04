@@ -10,7 +10,9 @@
 //! replaces the `Discard` alone and the player draws eight. A restating
 //! `Instead` after a `With` that holds every instruction it says again
 //! replaces that `With` whole, which is what `binders` makes of the `With`
-//! case; one after instructions no binder wraps is this lint's.
+//! case, and one after instructions no binder wraps goes after the `Run`
+//! the parser puts them in (`parse::restated_run`). What is left is this
+//! lint's.
 //!
 //! "The same instructions" is the same verbs in the same order, each
 //! effect's variant, never its arguments: the replacement exists to change

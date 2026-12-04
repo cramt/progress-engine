@@ -550,6 +550,7 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::Repeat { .. }
         | Effect::RepeatUntil(_)
         | Effect::Process(_)
+        | Effect::Run(_)
         | Effect::ShuffleZones { .. }
         | Effect::NoMaxHandSize { .. }
         | Effect::EntersWithCounters { .. }

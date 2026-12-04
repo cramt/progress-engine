@@ -9120,7 +9120,7 @@ fn damage(o: &mut Out, source: &Option<Objects>, n: &Amount, to: &[Recipient], c
 
 fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
     match e {
-        Effect::With { then, .. } => clauses(o, then, cx),
+        Effect::With { then, .. } | Effect::Run(then) => clauses(o, then, cx),
         Effect::Draw { who, n } => {
             subj(o, who, "draw", cx);
             cards(o, n);
