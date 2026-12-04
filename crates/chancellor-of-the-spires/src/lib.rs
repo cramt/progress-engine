@@ -15,5 +15,6 @@ pub mod mana;
 pub mod model;
 pub mod ratchet;
 pub mod replay;
+pub mod vector;
 
 pub use layers::characteristics;

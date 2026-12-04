@@ -5,6 +5,8 @@ use std::collections::BTreeSet;
 
 use imbl::{OrdMap, OrdSet, Vector};
 
+use crate::vector::Keep;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ObjectId(pub u32);
 
@@ -902,7 +904,7 @@ impl State {
     /// Continuous effects that end, "until end of turn" ones in cleanup
     /// (CR 514.2).
     pub fn end(&mut self, ended: &[Timestamp]) {
-        self.resolved.retain(|r| !ended.contains(&r.timestamp));
+        self.resolved.keep(|r| !ended.contains(&r.timestamp));
     }
 
     pub fn put_counters(&mut self, on: ObjectId, kind: Counter, n: u32) {

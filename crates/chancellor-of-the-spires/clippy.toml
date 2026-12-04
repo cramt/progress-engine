@@ -1,0 +1,14 @@
+# imbl's FocusMut::swap, pair and triplet (and Vector::retain, which swaps
+# with it) index a chunk from its storage's start, not its first element
+# (imbl-sized-chunks' Chunk::as_mut_slice_ptr ignores `left`), so on a
+# vector of several chunks, one of them filled from the front, they read
+# and write the wrong slots. Found in imbl 7.0.2, 7.0.1, 7.0.0 and 6.1.0;
+# no upstream issue yet. src/vector.rs's `Keep::keep` stands in for retain.
+# Remove these bans, and that trait, once `imbl_retain_is_still_wrong` in
+# tests/vector.rs fails on a new imbl.
+disallowed-methods = [
+    { path = "imbl::vector::GenericVector::retain", reason = "wrong on a vector with a chunk filled from the front (imbl <= 7.0.2); use crate::vector::Keep::keep" },
+    { path = "imbl::vector::FocusMut::swap", reason = "wrong on a vector with a chunk filled from the front (imbl <= 7.0.2)" },
+    { path = "imbl::vector::FocusMut::pair", reason = "wrong on a vector with a chunk filled from the front (imbl <= 7.0.2)" },
+    { path = "imbl::vector::FocusMut::triplet", reason = "wrong on a vector with a chunk filled from the front (imbl <= 7.0.2)" },
+]

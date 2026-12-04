@@ -67,6 +67,7 @@ use crate::model::{
     self, Ability, CardType, Chars, Cmp, Color, Counter, Filter, Keyword, ObjectId, PlayerId, Pred,
     Seen, State, Subtype, Supertype, Timestamp, WardCost, YouControl,
 };
+use crate::vector::Keep;
 
 /// CR 103.4.
 pub const STARTING_LIFE: i32 = 20;
@@ -3240,7 +3241,7 @@ impl Game {
             .flatten();
         for c in chosen {
             let owner = self.owner(c);
-            self.players[owner.0 as usize].hand.retain(|x| *x != c);
+            self.players[owner.0 as usize].hand.keep(|x| *x != c);
             self.put_in_exile(c);
             if let Some(source) = linked {
                 self.exiled_with.insert(c, source);
@@ -4060,7 +4061,7 @@ impl Game {
                 for c in cards {
                     match self.opening(*c).cloned() {
                         Some(Opening::Begins) => {
-                            self.players[player.0 as usize].hand.retain(|x| x != c);
+                            self.players[player.0 as usize].hand.keep(|x| x != c);
                             self.arrive(*c, player, false);
                         }
                         // CR 103.6b, 603.7: revealed, it stays in the hand,
@@ -4099,7 +4100,7 @@ impl Game {
                 Answer::Bottom(cards),
             ) if self.chosen_from_hand(player, count, cards) => {
                 let p = &mut self.players[player.0 as usize];
-                p.hand.retain(|c| !cards.contains(c));
+                p.hand.keep(|c| !cards.contains(c));
                 p.library.extend(cards.iter().copied());
                 self.bottom_next(then);
             }
@@ -4150,7 +4151,7 @@ impl Game {
                             .as_ref()
                             .expect("only a card with suspend is offered")
                             .counters;
-                        self.players[player.0 as usize].hand.retain(|c| *c != spell);
+                        self.players[player.0 as usize].hand.keep(|c| *c != spell);
                         self.put_in_exile(spell);
                         self.suspended.insert(spell, counters);
                         self.give_priority(player, 0);
@@ -4161,7 +4162,7 @@ impl Game {
                         let pool = &mut self.players[player.0 as usize].pool;
                         *pool = pool.minus(&spent);
                         self.before_cast = None;
-                        self.players[player.0 as usize].hand.retain(|c| *c != spell);
+                        self.players[player.0 as usize].hand.keep(|c| *c != spell);
                         self.put_in_exile(spell);
                         self.plotted.insert(spell, self.turn);
                         self.give_priority(player, 0);
@@ -4326,7 +4327,7 @@ impl Game {
                         // CR 701.13a, 400.7: from the hand to exile, the
                         // card in exile the one "that card" names.
                         lower::HandChoice::Exile(into) => {
-                            self.players[whose.0 as usize].hand.retain(|h| h != c);
+                            self.players[whose.0 as usize].hand.keep(|h| h != c);
                             self.put_in_exile(*c);
                             resume.found.insert(into, vec![*c]);
                         }
@@ -4579,7 +4580,7 @@ impl Game {
                 };
                 match pick {
                     Some(c) if legal.contains(c) => {
-                        self.players[player.0 as usize].hand.retain(|x| x != c);
+                        self.players[player.0 as usize].hand.keep(|x| x != c);
                         self.enter(*c, player, tapped, Then::Resume(resume));
                     }
                     None if legal.is_empty() && unsure == 0 => self.follow(resume),
@@ -4696,7 +4697,7 @@ impl Game {
                     return Err(Rejected::Illegal(answer));
                 }
                 let library = &mut self.players[player.0 as usize].library;
-                library.retain(|c| !cards.contains(c));
+                library.keep(|c| !cards.contains(c));
                 for c in top.iter().rev() {
                     library.push_front(*c);
                 }
@@ -4712,12 +4713,12 @@ impl Game {
                 },
                 Answer::CommandZone(to_command),
             ) => {
-                self.commanders_moved.retain(|c| *c != card);
+                self.commanders_moved.keep(|c| *c != card);
                 if *to_command {
                     self.players[owner.0 as usize]
                         .graveyard
-                        .retain(|c| *c != card);
-                    self.exile.retain(|c| *c != card);
+                        .keep(|c| *c != card);
+                    self.exile.keep(|c| *c != card);
                     self.command.push_back(card);
                 }
                 self.give_priority(then, passes);
@@ -5068,14 +5069,14 @@ impl Game {
                     lower::PaidWith::Discard => self.discard(player, chosen),
                     lower::PaidWith::ExileFromGraveyard => {
                         let p = &mut self.players[player.0 as usize];
-                        p.graveyard.retain(|c| !chosen.contains(c));
+                        p.graveyard.keep(|c| !chosen.contains(c));
                         for c in chosen {
                             self.put_in_exile(*c);
                         }
                     }
                     lower::PaidWith::ExileFromHand => {
                         let p = &mut self.players[player.0 as usize];
-                        p.hand.retain(|c| !chosen.contains(c));
+                        p.hand.keep(|c| !chosen.contains(c));
                         for c in chosen {
                             self.put_in_exile(*c);
                         }
@@ -6321,7 +6322,7 @@ impl Game {
             // to a face-down spell (CR 708.4, 601.2f).
             Action::CastFaceDown(card) => {
                 self.before_cast = Some(Box::new(self.clone()));
-                self.players[p.0 as usize].hand.retain(|c| *c != card);
+                self.players[p.0 as usize].hand.keep(|c| *c != card);
                 self.stack.push_back(StackObject::Spell {
                     card,
                     controller: p,
@@ -6670,10 +6671,10 @@ impl Game {
         })?;
         self.turn_up(card, side);
         if self.may_play.remove(&card).is_some() {
-            self.exile.retain(|c| *c != card);
+            self.exile.keep(|c| *c != card);
         }
         let player = &mut self.players[p.0 as usize];
-        player.hand.retain(|c| *c != card);
+        player.hand.keep(|c| *c != card);
         player.lands_played += 1;
         // CR 117.3c.
         self.enter(card, p, false, Then::Priority(p));
@@ -6787,14 +6788,14 @@ impl Game {
         let before = self.clone();
         self.turn_up(card, side);
         // CR 601.2a: from wherever it is.
-        self.command.retain(|c| *c != card);
+        self.command.keep(|c| *c != card);
         if self.adventuring.remove(&card).is_some()
             || via == Via::Suspend
             || madness
             || self.plotted.remove(&card).is_some()
             || self.may_play.remove(&card).is_some()
         {
-            self.exile.retain(|c| *c != card);
+            self.exile.keep(|c| *c != card);
         }
         if via == Via::Suspend && creature {
             self.hasty.insert(card);
@@ -6804,8 +6805,8 @@ impl Game {
         }
         let from_graveyard = self.players.iter().any(|q| q.graveyard.contains(&card));
         let player = &mut self.players[p.0 as usize];
-        player.hand.retain(|c| *c != card);
-        player.graveyard.retain(|c| *c != card);
+        player.hand.keep(|c| *c != card);
+        player.graveyard.keep(|c| *c != card);
         self.stack.push_back(StackObject::Spell {
             card,
             controller: p,
@@ -7800,7 +7801,7 @@ impl Game {
                 Effect::MadnessToGraveyard => {
                     let card = at.what.card();
                     if self.madness.remove(&card).is_some() && self.exile.contains(&card) {
-                        self.exile.retain(|c| *c != card);
+                        self.exile.keep(|c| *c != card);
                         let owner = self.owner(card);
                         self.put_into_graveyard(owner, card);
                     }
@@ -7861,7 +7862,7 @@ impl Game {
                         let owner = self.owner(c);
                         let graveyard = &mut self.players[owner.0 as usize].graveyard;
                         if graveyard.contains(&c) {
-                            graveyard.retain(|x| *x != c);
+                            graveyard.keep(|x| *x != c);
                             self.entering.get_or_insert_with(Vec::new);
                             self.enter(c, p, tapped, Then::Resume(here));
                             return;
@@ -7879,7 +7880,7 @@ impl Game {
                     let Some(q) = who(w) else { continue };
                     if let Some(c) = self.still_in_library(&at, cards).first().copied() {
                         let owner = self.owner(c);
-                        self.players[owner.0 as usize].library.retain(|x| *x != c);
+                        self.players[owner.0 as usize].library.keep(|x| *x != c);
                         self.entering.get_or_insert_with(Vec::new);
                         self.enter(c, q, tapped, Then::Resume(here));
                         return;
@@ -7895,7 +7896,7 @@ impl Game {
                         .copied()
                     {
                         let owner = self.owner(c);
-                        self.players[owner.0 as usize].hand.retain(|x| *x != c);
+                        self.players[owner.0 as usize].hand.keep(|x| *x != c);
                         self.entering.get_or_insert_with(Vec::new);
                         self.enter(c, owner, tapped, Then::Resume(here));
                         return;
@@ -8052,7 +8053,7 @@ impl Game {
                     if let lower::On::One(Obj::Target(s)) = on {
                         if let Some(Target::Card(c)) = at.targets[s] {
                             for player in &mut self.players {
-                                player.graveyard.retain(|g| *g != c);
+                                player.graveyard.keep(|g| *g != c);
                             }
                             self.put_in_exile(c);
                             exiled.push(c);
@@ -8148,7 +8149,7 @@ impl Game {
                     let owner = self.owner(card);
                     let player = &mut self.players[owner.0 as usize];
                     if player.graveyard.contains(&card) {
-                        player.graveyard.retain(|c| *c != card);
+                        player.graveyard.keep(|c| *c != card);
                         player.hand.push_back(card);
                     }
                 }
@@ -8189,7 +8190,7 @@ impl Game {
                         });
                         return;
                     }
-                    self.exile.retain(|c| *c != card);
+                    self.exile.keep(|c| *c != card);
                     self.exiled_with.remove(&card);
                     self.entering.get_or_insert_with(Vec::new);
                     self.arrive(card, owner, tapped);
@@ -8236,7 +8237,7 @@ impl Game {
                         }
                         self.players[owner.0 as usize]
                             .graveyard
-                            .retain(|c| *c != card);
+                            .keep(|c| *c != card);
                         self.arrive_with(card, owner, tapped, None, None, Some((counter, 1)));
                     }
                 }
@@ -8816,7 +8817,7 @@ impl Game {
                     let Some(q) = who(w) else { continue };
                     for c in self.still_in_library(&at, cards) {
                         let owner = self.owner(c);
-                        self.players[owner.0 as usize].library.retain(|x| *x != c);
+                        self.players[owner.0 as usize].library.keep(|x| *x != c);
                         self.players[q.0 as usize].hand.push_back(c);
                     }
                 }
@@ -8927,7 +8928,7 @@ impl Game {
                         .copied()
                         .collect();
                     for c in &cards {
-                        self.players[q.0 as usize].library.retain(|x| x != c);
+                        self.players[q.0 as usize].library.keep(|x| x != c);
                         self.put_in_exile(*c);
                     }
                     at.found.insert(into, cards);
@@ -8962,8 +8963,8 @@ impl Game {
                     for c in self.still_found(&at, cards, from) {
                         let owner = self.owner(c);
                         let player = &mut self.players[owner.0 as usize];
-                        player.library.retain(|x| *x != c);
-                        player.hand.retain(|x| *x != c);
+                        player.library.keep(|x| *x != c);
+                        player.hand.keep(|x| *x != c);
                         self.put_into_graveyard(owner, c);
                     }
                 }
@@ -9408,8 +9409,8 @@ impl Game {
         for c in cards {
             let owner = self.owner(*c);
             let player = &mut self.players[owner.0 as usize];
-            player.library.retain(|x| x != c);
-            player.hand.retain(|x| x != c);
+            player.library.keep(|x| x != c);
+            player.hand.keep(|x| x != c);
         }
         if top {
             for c in cards.iter().rev() {
@@ -10121,7 +10122,7 @@ impl Game {
                     break;
                 };
                 if mine.len() > 1 && !first.ordered {
-                    self.pending.retain(|t| t.controller != p);
+                    self.pending.keep(|t| t.controller != p);
                     self.waiting = Waiting::Order {
                         player: p,
                         pending: mine,
@@ -12098,7 +12099,7 @@ impl Game {
     /// 702.29a, 702.29d).
     fn discard_as(&mut self, p: PlayerId, cards: &[CardId], cycled: bool) {
         let player = &mut self.players[p.0 as usize];
-        player.hand.retain(|c| !cards.contains(c));
+        player.hand.keep(|c| !cards.contains(c));
         for c in cards {
             // A card the engine refuses may still have madness, which
             // would replace this discard.
@@ -12492,11 +12493,11 @@ impl Game {
             }) || self.exile.iter().any(token);
             if elsewhere {
                 for p in &mut self.players {
-                    p.hand.retain(|c| !token(c));
-                    p.graveyard.retain(|c| !token(c));
-                    p.library.retain(|c| !token(c));
+                    p.hand.keep(|c| !token(c));
+                    p.graveyard.keep(|c| !token(c));
+                    p.library.keep(|c| !token(c));
                 }
-                self.exile.retain(|c| !token(c));
+                self.exile.keep(|c| !token(c));
                 checked = Checked::Performed;
             }
             let losers: Vec<PlayerId> = (0..self.players.len())
@@ -12821,7 +12822,7 @@ impl Game {
                 });
                 return;
             }
-            self.exile.retain(|x| *x != c);
+            self.exile.keep(|x| *x != c);
             self.exiled_with.remove(&c);
             self.arrive(c, owner, tapped);
         }
@@ -12839,17 +12840,17 @@ impl Game {
         player.hand.clear();
         player.graveyard.clear();
         player.pool = ManaPool::default();
-        self.command.retain(|c| !owned(c));
-        self.exile.retain(|c| !owned(c));
-        self.commanders_moved.retain(|c| !owned(c));
+        self.command.keep(|c| !owned(c));
+        self.exile.keep(|c| !owned(c));
+        self.commanders_moved.keep(|c| !owned(c));
         // CR 800.4a: their spells and abilities on the stack cease to exist.
-        self.stack.retain(|o| match o {
+        self.stack.keep(|o| match o {
             StackObject::Spell { card, .. } => !owned(card),
             StackObject::Ability { controller, .. } | StackObject::Trigger { controller, .. } => {
                 *controller != p
             }
         });
-        self.pending.retain(|t| t.controller != p);
+        self.pending.keep(|t| t.controller != p);
         let gone: Vec<ObjectId> = self
             .permanents
             .iter()
