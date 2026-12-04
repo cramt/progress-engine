@@ -1290,13 +1290,15 @@ fn static_part<'a>(
         }
         // "This creature gets +1/+1 for each creature card in your
         // graveyard": the bonus once for each thing counted, as the
-        // layers reach 7c (CR 613.4c). Abilities it also has are refused.
+        // layers reach 7c (CR 613.4c). Ethereal Armor's "… and has first
+        // strike" is a keyword beside it, granted in layer 6 (CR 613.1f),
+        // which the count doesn't touch.
         i::Static::Modify {
             what,
             pt: Some(p),
             has,
             per: Some(per @ i::Amount::CountOf(_)),
-        } if has.is_empty() => {
+        } => {
             let each = fixed(p).filter(|_| p.signed).ok_or_else(unlowered)?;
             let count = match per {
                 // Kor Spiritdancer's "This creature gets +2/+2 for each Aura
@@ -1325,7 +1327,13 @@ fn static_part<'a>(
                     return Err("a bonus for each permanent with a power".into());
                 }
             }
-            (what, vec![Op::ModifyPtPer { each, count }])
+            let mut ops = vec![Op::ModifyPtPer { each, count }];
+            for k in has {
+                for k in keyword(k).ok_or_else(unlowered)? {
+                    ops.push(Op::Grant(Ability::Keyword(k)));
+                }
+            }
+            (what, ops)
         }
         i::Static::BasePt { what, pt: p } => {
             let p = fixed(p).filter(|_| !p.signed).ok_or_else(unlowered)?;

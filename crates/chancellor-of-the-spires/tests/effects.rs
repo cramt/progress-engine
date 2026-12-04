@@ -14617,3 +14617,75 @@ fn a_granted_mana_ability_that_counts_says_so() {
         "only the granted one counts"
     );
 }
+
+/// CR 613.4c, 613.1f: Ethereal Armor's "Enchanted creature gets +1/+1 for
+/// each enchantment you control and has first strike" counts the
+/// enchantments its controller controls, itself among them, and not an
+/// artifact or an opponent's enchantment; the first strike is granted
+/// beside the count.
+#[test]
+fn ethereal_armor_counts_your_enchantments_and_grants_first_strike() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 30),
+            ("Savannah Lions", 8),
+            ("Ethereal Armor", 8),
+            ("Holy Strength", 7),
+            ("Bonesplitter", 7),
+        ],
+        &[("Plains", 40), ("Glorious Anthem", 20)],
+        &[
+            ("Plains", 3),
+            ("Savannah Lions", 1),
+            ("Ethereal Armor", 1),
+            ("Holy Strength", 1),
+            ("Bonesplitter", 1),
+        ],
+        &[("Plains", 3), ("Glorious Anthem", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    let lions = creature(&game, "Savannah Lions").unwrap();
+    assert!(
+        !game.characteristics()[&lions].has(chancellor_of_the_spires::model::Keyword::FirstStrike)
+    );
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Plains");
+    cast(
+        &mut game,
+        "Ethereal Armor",
+        Some(vec![Target::Object(lions)]),
+    );
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, lions), pt(3, 2), "the Armor counts itself");
+    assert!(
+        game.characteristics()[&lions].has(chancellor_of_the_spires::model::Keyword::FirstStrike)
+    );
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Plains");
+    cast(&mut game, "Bonesplitter", None);
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, lions), pt(3, 2), "an artifact isn't counted");
+    cast(
+        &mut game,
+        "Holy Strength",
+        Some(vec![Target::Object(lions)]),
+    );
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, lions), pt(5, 5), "+1/+2, and +2/+2 for two");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    cast_as(&mut game, THEM, "Glorious Anthem", None);
+    resolve(&mut game);
+    assert_eq!(game.permanents().len(), 11, "their Anthem is out");
+    assert_eq!(
+        pt_of(&game, lions),
+        pt(5, 5),
+        "their enchantment isn't mine"
+    );
+}

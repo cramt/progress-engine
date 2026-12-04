@@ -1128,11 +1128,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-04 232 of the 500 replay to
-the end and 69.12% of their lines are followed** (21,883 of 31,659), 3
+Worked card by card from there, **on 2026-12-04 233 of the 500 replay to
+the end and 69.34% of their lines are followed** (21,952 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 225 games have no card the engine refuses before any game (from 21). The
+and 226 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1696,6 +1696,10 @@ own while the static applies, read from the granting source's text,
 refused for any other granted ability and for one activated only once
 each turn (CR 113.10, 113.7, 613.1f: Abundant Growth, whose 3 games go on
 to Ethereal Armor and Sheltered by Ghosts).
+And a keyword granted beside a bonus counted for each permanent, in
+layer 6 while the count waits for 7c (CR 613.1f, 613.4c: Ethereal
+Armor, one of whose 4 games goes to the end and the others on to
+Shardmage's Rescue and Spider Umbra).
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it
