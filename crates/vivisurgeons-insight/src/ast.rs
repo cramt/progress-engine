@@ -4149,6 +4149,16 @@ pub enum Static {
     MaxHandSize,
     AdditionalCost(Vec<Cost>),
     AlternativeCost(Vec<Cost>),
+    /// "Any player may pay {2} for that player to ignore this effect until
+    /// end of turn" (Leonin Arbiter): a special action, taken any time the
+    /// player has priority, after which this ability's effect does not
+    /// apply to that player for the duration (CR 116.2d)
+    /// ([ignore-this-effect]).
+    IgnoreThisEffect {
+        who: Player,
+        cost: Vec<Cost>,
+        dur: Duration,
+    },
     CanBeCommander,
     /// "Damage can't be prevented.", "Combat damage can't be prevented."
     /// (`combat`): prevention effects still apply to it but prevent none

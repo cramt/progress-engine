@@ -16268,6 +16268,17 @@ fn static_other(o: &mut Out, s: &Static) {
             costs_said(o, c);
             o.w("rather than pay this spell's mana cost");
         }
+        Static::IgnoreThisEffect { who, cost, dur: d } => {
+            let said = out(|o| player(o, who));
+            match any_player(who) {
+                Some(any) => syn::any_player_may(o, said, any),
+                None => o.add(said),
+            }
+            o.w("may");
+            costs_said(o, cost);
+            o.w("for that player to ignore this effect");
+            dur(o, d);
+        }
         Static::CanBeCommander => o.w("~ can be your commander"),
         Static::DamageLifeFloor { who, floor } => damage_life_floor(o, who, *floor),
         Static::DamageAsThoughSourceHad { to, keyword: k } => {

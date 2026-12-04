@@ -2867,6 +2867,13 @@ impl Walk for Static {
                     Walk::walk(x0, v);
                 }
             }
+            Static::IgnoreThisEffect { who, cost, dur } => {
+                Walk::walk(who, v);
+                for x0 in (cost).iter_mut() {
+                    Walk::walk(x0, v);
+                }
+                Walk::walk(dur, v);
+            }
             Static::DamageAsThoughSourceHad { to, keyword } => {
                 if let Some(x0) = (to).as_mut() {
                     Walk::walk(x0, v);

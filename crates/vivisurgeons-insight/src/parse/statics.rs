@@ -772,6 +772,19 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
             }
             Some(vec![Static::AdditionalCost(c)])
         },
+        // "Any player may pay {2} for that player to ignore this effect
+        // until end of turn" (Leonin Arbiter, CR 116.2d).
+        |p| {
+            let who = alt!(p;
+                |p| { p.word("any")?; p.word("player").map(|_| Player::Each) },
+                player,
+            )?;
+            p.word("may")?;
+            let cost = costs(p)?;
+            p.words("for that player to ignore this effect")?;
+            let dur = duration(p)?;
+            Some(vec![Static::IgnoreThisEffect { who, cost, dur }])
+        },
         |p| {
             p.words("you may")?;
             let c = costs(p)?;

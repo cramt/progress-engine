@@ -429,7 +429,7 @@ face: Leonin Arbiter
 type: Creature — Cat Cleric
 cost: {1}{W}
 > Players can't search libraries. Any player may pay {2} for that player to ignore this effect until end of turn.
-= BROKE at "may" after: players can't search libraries . any player
+= Static([PlayerRestrict { who: Each, rules: [CantSearchLibraries] }, IgnoreThisEffect { who: Each, cost: [Mana(Mana(["2"]))], dur: UntilEndOfTurn }])
 
 ## Lifecraft Cavalry
 face: Lifecraft Cavalry

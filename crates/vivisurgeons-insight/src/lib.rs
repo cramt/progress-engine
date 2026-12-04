@@ -2220,6 +2220,23 @@ mod tests {
             .parsed
             .as_ref()
             .map_or(true, |a| !format!("{a:?}").contains("Reveal")),);
+        // [ignore-this-effect]: Leonin Arbiter (CR 116.2d).
+        let a = one(
+            "Creature — Cat Cleric",
+            "Players can't search libraries. Any player may pay {2} for that player to ignore this effect until end of turn.",
+        );
+        assert!(
+            a.contains("IgnoreThisEffect { who: Each, cost: [Mana(")
+                && a.contains("dur: UntilEndOfTurn"),
+            "{a}"
+        );
+        // Near miss: ignoring the effect for someone else is not read.
+        let face = Face {
+            name: "Some Card",
+            type_line: "Creature — Cat Cleric",
+            text: "Players can't search libraries. Any player may pay {2} for you to ignore this effect until end of turn.",
+        };
+        assert!(read_face_unresolved(&face, "Some Card")[0].parsed.is_err());
         // A quoted ability in a list ends at the list's comma.
         let a = one(
             "Artifact — Equipment",
