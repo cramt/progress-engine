@@ -181,6 +181,8 @@ enum To {
     One(Ptr),
     Several(Vec<Ptr>),
     Rest(usize),
+    /// [instead-either-object]'s "the rest": of whichever was chosen.
+    RestOfEither(Vec<usize>),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -531,7 +533,7 @@ impl Visitor for Absolute<'_> {
                     Some(x) => *i = x,
                     None => self.ok = false,
                 },
-                Quant::Bounds(ps) => {
+                Quant::Bounds(ps) | Quant::RestOfEither(ps) => {
                     let mut k = 0;
                     for p in ps.iter_mut() {
                         if let Pointer::Bound(i) = p {
@@ -712,6 +714,19 @@ fn run(lines: &mut [crate::Line], type_line: &str, said: bool) {
                 })
             };
             let to = match (r.kind, pick) {
+                (Kind::Rest, Target::Set(v)) => {
+                    let mut ids = Vec::new();
+                    for t in v {
+                        let Some(Ptr::Here(id)) = ptr(t, &mut binders) else {
+                            break;
+                        };
+                        ids.push(id);
+                    }
+                    if ids.len() != v.len() {
+                        continue;
+                    }
+                    To::RestOfEither(ids)
+                }
                 (Kind::Rest, t) => match ptr(t, &mut binders) {
                     Some(Ptr::Here(id)) => To::Rest(id),
                     _ => continue,
@@ -915,6 +930,11 @@ impl Visitor for Refs<'_> {
                     Pointer::Back(_) | Pointer::Linked { .. } => unreachable!("not written here"),
                 },
                 To::Several(ps) => Quant::Bounds(ps.iter().map(|p| ptr_quant(*p)).collect()),
+                To::RestOfEither(ids) => Quant::RestOfEither(
+                    ids.iter()
+                        .map(|id| Pointer::Bound(u8::try_from(*id).unwrap_or(u8::MAX)))
+                        .collect(),
+                ),
             };
         }
         self.decl += 1;
@@ -1101,7 +1121,7 @@ fn says<T: Walk + Clone>(x: &T, ids: &BTreeSet<usize>, first_only: bool) -> bool
             self.2 |= match &o.quant {
                 Quant::Introduced(i) => id(i),
                 Quant::Bound(i) | Quant::Rest { of: i } if !self.1 => id(i),
-                Quant::Bounds(ps) if !self.1 => {
+                Quant::Bounds(ps) | Quant::RestOfEither(ps) if !self.1 => {
                     ps.iter().any(|p| matches!(p, Pointer::Bound(i) if id(i)))
                 }
                 _ => false,
@@ -1280,6 +1300,9 @@ fn only_bound<T: Walk + Clone>(x: &T, ids: &BTreeSet<usize>, rest: bool) -> bool
             self.1 &= match &o.quant {
                 Quant::Introduced(i) => !id(i),
                 Quant::Rest { of: i } => self.2 || !id(i),
+                Quant::RestOfEither(ps) => {
+                    self.2 || !ps.iter().any(|p| matches!(p, Pointer::Bound(i) if id(i)))
+                }
                 Quant::Bounds(ps) => !ps.iter().any(|p| matches!(p, Pointer::Bound(i) if id(i))),
                 _ => true,
             };
@@ -1299,7 +1322,13 @@ fn says_rest<T: Walk + Clone>(x: &T, ids: &BTreeSet<usize>) -> bool {
     struct Rest<'a>(&'a BTreeSet<usize>, bool);
     impl Visitor for Rest<'_> {
         fn enter(&mut self, o: &mut Objects) -> bool {
-            self.1 |= matches!(o.quant, Quant::Rest { of } if self.0.contains(&usize::from(of)));
+            self.1 |= match &o.quant {
+                Quant::Rest { of } => self.0.contains(&usize::from(*of)),
+                Quant::RestOfEither(ps) => ps
+                    .iter()
+                    .any(|p| matches!(p, Pointer::Bound(i) if self.0.contains(&usize::from(*i)))),
+                _ => false,
+            };
             true
         }
         fn ability(&mut self, _: &mut Ability) -> bool {
@@ -1327,6 +1356,15 @@ impl Visitor for Repoint<'_> {
                 o.quant = Quant::Rest { of: self.to };
             }
             _ => {}
+        }
+        if let Quant::RestOfEither(ps) = &mut o.quant {
+            for p in ps.iter_mut() {
+                if let Pointer::Bound(i) = p {
+                    if self.ids.contains(&usize::from(*i)) {
+                        *i = self.to;
+                    }
+                }
+            }
         }
         true
     }
@@ -1503,7 +1541,7 @@ fn branches(e: &mut Effect) -> Vec<&mut Vec<Effect>> {
     match e {
         Effect::Modal { modes, .. } => modes.iter_mut().collect(),
         Effect::May { then, .. } | Effect::IfYouDo(then) | Effect::IfYouDont(then) => vec![then],
-        Effect::If { then, .. } => vec![then],
+        Effect::If { then, .. } | Effect::Instead { then, .. } => vec![then],
         _ => Vec::new(),
     }
 }
@@ -1512,7 +1550,7 @@ fn branches(e: &mut Effect) -> Vec<&mut Vec<Effect>> {
 /// condition).
 fn says_outside_branches(e: &Effect, ids: &BTreeSet<usize>) -> bool {
     match e {
-        Effect::If { cond, .. } => says(cond, ids, false),
+        Effect::If { cond, .. } | Effect::Instead { cond, .. } => says(cond, ids, false),
         _ => false,
     }
 }
@@ -1572,6 +1610,57 @@ fn into_branch(es: &mut Vec<Effect>) {
     } else {
         es.push(Effect::With { bind: kept, then });
     }
+}
+
+/// "Put one of them into your hand and the rest on the bottom of your
+/// library in any order. If …, instead put two of them into your hand and
+/// the rest on the bottom of your library in any order" (Flow State),
+/// "Search your library for a basic land card, put it onto the
+/// battlefield, then shuffle. If this spell was kicked, instead search …,
+/// put them onto the battlefield, then shuffle" (Grow from the Ashes): an
+/// `Instead` that says every instruction of the `With` it ends again, in
+/// order, replaces all of them, so it goes after that `With` and replaces
+/// it whole ([instead-restates]), with what follows it ("Then shuffle",
+/// Increasing Ambition). Only if none of those names the `With`'s
+/// binders, which the replaced instructions' objects are.
+fn restated_after(es: &mut Vec<Effect>) {
+    fn verbs(es: &[Effect], out: &mut Vec<std::mem::Discriminant<Effect>>) {
+        for e in es {
+            match e {
+                Effect::With { then, .. } => verbs(then, out),
+                e => out.push(std::mem::discriminant(e)),
+            }
+        }
+    }
+    let Some(Effect::With { then, .. }) = es.last_mut() else {
+        return;
+    };
+    restated_after(then);
+    let Some(Effect::With { bind, then }) = es.last() else {
+        unreachable!("matched above");
+    };
+    let ids = bind_ids(bind);
+    let Some(k) = then
+        .iter()
+        .position(|e| matches!(e, Effect::Instead { .. }))
+    else {
+        return;
+    };
+    let Effect::Instead { then: again, .. } = &then[k] else {
+        unreachable!("found above");
+    };
+    let (mut was, mut is) = (Vec::new(), Vec::new());
+    verbs(&then[..k], &mut was);
+    verbs(again, &mut is);
+    if is.len() < 2 || was != is || then[k..].iter().any(|e| says(e, &ids, false)) {
+        return;
+    }
+    let Some(Effect::With { bind, mut then }) = es.pop() else {
+        unreachable!("matched above");
+    };
+    let after = then.split_off(k);
+    es.push(Effect::With { bind, then });
+    es.extend(after);
 }
 
 /// Which binders of `With { bind, then }` belong inside one branch of
@@ -1767,7 +1856,7 @@ impl Visitor for Renumber<'_> {
                 Quant::Bound(i) | Quant::Introduced(i) | Quant::Rest { of: i } => {
                     *i = id(named.first().copied().flatten())
                 }
-                Quant::Bounds(ps) => {
+                Quant::Bounds(ps) | Quant::RestOfEither(ps) => {
                     let mut named = named.iter().copied();
                     for p in ps.iter_mut() {
                         if let Pointer::Bound(i) = p {
@@ -1799,6 +1888,7 @@ impl Visitor for IntoLoops {
             into_loops(es, &mut self.fresh);
             into_reflexive(es);
             into_branch(es);
+            restated_after(es);
         }
         true
     }
@@ -1811,6 +1901,7 @@ impl Visitor for IntoLoops {
         }
         for list in branches(e) {
             into_branch(list);
+            restated_after(list);
         }
     }
     fn statik(&mut self, s: &mut Static) {
@@ -2050,7 +2141,7 @@ impl Visitor for Scope {
             Quant::Bound(i) => *i = self.bound_index(*i),
             Quant::Introduced(i) => *i = self.index(*i),
             Quant::Rest { of } => *of = self.index(*of),
-            Quant::Bounds(ps) => {
+            Quant::Bounds(ps) | Quant::RestOfEither(ps) => {
                 for p in ps.iter_mut() {
                     if let Pointer::Bound(i) = p {
                         *i = self.index(*i);
@@ -2252,7 +2343,7 @@ impl Visitor for Read {
             Quant::Bound(i) | Quant::Introduced(i) | Quant::Rest { of: i } => {
                 Some(vec![self.at(*i)])
             }
-            Quant::Bounds(ps) => Some(
+            Quant::Bounds(ps) | Quant::RestOfEither(ps) => Some(
                 ps.iter()
                     .filter_map(|p| match p {
                         Pointer::Bound(i) => Some(self.at(*i)),
@@ -2477,13 +2568,20 @@ impl Visitor for Subst {
 
 struct Unwrap;
 
+/// Every `With` of `es` replaced by its `then`: the last, and one an
+/// `Instead` that restates it follows ([instead-restates]).
 fn splice(es: &mut Vec<Effect>) {
-    if let Some(Effect::With { .. }) = es.last() {
-        if let Some(Effect::With { mut then, .. }) = es.pop() {
-            splice(&mut then);
-            es.extend(then);
+    let mut out = Vec::with_capacity(es.len());
+    for e in es.drain(..) {
+        match e {
+            Effect::With { mut then, .. } => {
+                splice(&mut then);
+                out.extend(then);
+            }
+            e => out.push(e),
         }
     }
+    *es = out;
 }
 
 impl Visitor for Unwrap {
@@ -2503,7 +2601,8 @@ impl Visitor for Unwrap {
         | Effect::May { then, .. }
         | Effect::IfYouDo(then)
         | Effect::IfYouDont(then)
-        | Effect::If { then, .. } = e
+        | Effect::If { then, .. }
+        | Effect::Instead { then, .. } = e
         {
             splice(then);
         }
@@ -2654,7 +2753,13 @@ pub fn annotate(a: &Ability, dbg: &str) -> String {
                 .join(", ")
         })
         .collect();
-    const PATS: [&str; 4] = ["Bounds([", "Bound(", "Introduced(", "Rest { of: "];
+    const PATS: [&str; 5] = [
+        "Bounds([",
+        "RestOfEither([",
+        "Bound(",
+        "Introduced(",
+        "Rest { of: ",
+    ];
     let mut out = String::new();
     let mut rest = dbg;
     let mut k = 0;
@@ -2664,7 +2769,7 @@ pub fn annotate(a: &Ability, dbg: &str) -> String {
         .min_by_key(|x| (x.0, std::cmp::Reverse(x.1.len())))
     {
         let close = match p {
-            "Bounds([" => "])",
+            "Bounds([" | "RestOfEither([" => "])",
             "Bound(" | "Introduced(" => ")",
             _ => "}",
         };

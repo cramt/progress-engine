@@ -261,7 +261,7 @@ fn said(a: &Ability) -> String {
                 | Quant::LinkedBound { .. }
                 | Quant::BackRefs(_)
                 | Quant::Bounds(_) => o.quant = Quant::BackRef { back: 0 },
-                Quant::Rest { .. } => o.quant = Quant::Rest { of: 0 },
+                Quant::Rest { .. } | Quant::RestOfEither(_) => o.quant = Quant::Rest { of: 0 },
                 _ => {}
             }
             true

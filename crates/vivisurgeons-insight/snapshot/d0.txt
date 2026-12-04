@@ -421,7 +421,7 @@ cost: {2}{B}{B}
 > Target player discards two cards.
 > Morbid — If a creature died this turn, instead that player reveals their hand, you choose two cards from it, then that player discards those cards.
 = Spell([Discard { who: Target, what: Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }])
-= Labelled { label: "morbid", ability: Spell([With { bind: [/* chosen */ Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [FromHand(That)], or: None } }], then: [Instead { cond: DidThisTurn(Dies(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), then: [RevealHand(That), Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Discard { who: That, what: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }] }]) }
+= Labelled { label: "morbid", ability: Spell([Instead { cond: DidThisTurn(Dies(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), then: [RevealHand(That), With { bind: [/* chosen */ Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [FromHand(That)], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Discard { who: That, what: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }] }]) }
 
 ## Heat Wave
 face: Heat Wave

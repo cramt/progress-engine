@@ -101,7 +101,8 @@ fn plural(q: &Quant) -> bool {
         | Quant::WithOthers(_)
         | Quant::SelfAnd(_)
         | Quant::WithAllOthers(_)
-        | Quant::Rest { .. } => true,
+        | Quant::Rest { .. }
+        | Quant::RestOfEither(_) => true,
         Quant::N(n) | Quant::UpTo(n) => many(n),
         Quant::Target { n, .. } | Quant::OtherTarget { n, .. } => many(n),
         _ => false,

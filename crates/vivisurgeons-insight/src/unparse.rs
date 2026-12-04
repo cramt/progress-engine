@@ -4789,6 +4789,7 @@ fn obj_num(x: &Objects) -> Num {
         | Quant::AtLeast(_)
         | Quant::AtMost(_)
         | Quant::Rest { .. }
+        | Quant::RestOfEither(_)
         | Quant::Additional
         | Quant::WithOthers(_)
         | Quant::SelfAnd(_)
@@ -5363,7 +5364,7 @@ fn objects_plain(o: &mut Out, x: &Objects) {
             of_those(o, f, n);
         }
         // "the rest of the exiled cards".
-        Quant::Rest { .. }
+        Quant::Rest { .. } | Quant::RestOfEither(_)
             if matches!(
                 (&f.alts[..], &f.kind, &f.posts[..]),
                 ([], None, [p @ Post::FromAmong(_)]) if !p.is_pool()
@@ -5374,7 +5375,7 @@ fn objects_plain(o: &mut Out, x: &Objects) {
                 objects(o, x);
             }
         }
-        Quant::Rest { .. } => {
+        Quant::Rest { .. } | Quant::RestOfEither(_) => {
             syn::the_rest(o);
             filter(o, f, n);
         }

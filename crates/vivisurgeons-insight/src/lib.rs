@@ -3963,6 +3963,74 @@ mod round_nine_d {
         assert!(!s.contains("quant: Made") && !s.contains("ForEach"), "{s}");
     }
 
+    /// [instead-either-object]'s "the rest": after an `Instead` whose
+    /// choice replaced the one before it, the rest is of whichever was
+    /// made (Consult the Star Charts). Not Flow State's own "and the rest"
+    /// inside the `Instead`, which is its own choice's.
+    #[test]
+    fn the_rest_after_an_instead_is_of_whichever_choice_was_made() {
+        let tree = |text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line: "Instant",
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree(
+            "Look at the top X cards of your library, where X is the number of lands you control. Put one of those cards into your hand. If this spell was kicked, put two of those cards into your hand instead. Put the rest on the bottom of your library in a random order.",
+        );
+        assert!(
+            s.contains("quant: RestOfEither([Bound(1), Bound(0)])"),
+            "{s}"
+        );
+        let s = tree(
+            "Look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order. If there is an instant card and a sorcery card in your graveyard, instead put two of them into your hand and the rest on the bottom of your library in any order.",
+        );
+        assert!(!s.contains("RestOfEither"), "{s}");
+        assert_eq!(s.matches("quant: Rest { of: 0 }").count(), 2, "{s}");
+    }
+
+    /// [instead-restates]: an `Instead` that says every instruction of the
+    /// `With` it ends again replaces that `With` whole, so it stands after
+    /// it (Flow State, Grow from the Ashes). One that says another verb
+    /// ("exile the rest") does not restate the sentence and stays.
+    #[test]
+    fn an_instead_that_restates_the_sentence_replaces_all_of_it() {
+        let tree = |text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line: "Sorcery",
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree(
+            "Search your library for a basic land card, put it onto the battlefield, then shuffle. If this spell was kicked, instead search your library for two basic land cards, put them onto the battlefield, then shuffle.",
+        );
+        assert!(
+            s.contains("Shuffle(You)] }, Instead { cond: WasKicked, then: [With {"),
+            "{s}"
+        );
+        let s = tree(
+            "Look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order. If you control a Wizard, instead put two of them into your hand and exile the rest.",
+        );
+        assert!(s.contains("Instead {"), "{s}");
+        assert!(!s.contains("Some(Any) }] }, Instead {"), "{s}");
+    }
+
     /// [pass-pile] over card types: Atraxa, Grand Unifier puts one card
     /// of each type into your hand, and "the rest" is the revealed cards
     /// less every pass's card: the pile says the pool it was chosen from.

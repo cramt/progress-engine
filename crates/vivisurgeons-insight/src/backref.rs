@@ -103,7 +103,7 @@ pub fn reference(o: &Objects) -> Option<Kind> {
         Quant::BackRef { .. } => Kind::BackRef,
         Quant::LinkedBackRef { .. } => Kind::LinkedBackRef,
         Quant::BackRefs(_) => Kind::BackRefs,
-        Quant::Rest { .. } => Kind::Rest,
+        Quant::Rest { .. } | Quant::RestOfEither(_) => Kind::Rest,
         Quant::Bound(_) | Quant::Introduced(_) | Quant::LinkedBound { .. } | Quant::Bounds(_) => {
             Kind::Bound
         }
@@ -1790,6 +1790,15 @@ fn resolve_one(
     match (&r.quant, k) {
         (Quant::BackRef { back: b }, _) => back(*b, &mut cands, &mut note, true),
         (Quant::Rest { of: b }, _) => back(*b, &mut cands, &mut note, false),
+        (Quant::RestOfEither(ps), _) => {
+            let mut set = Vec::new();
+            for p in ps {
+                if let Pointer::Back(b) = p {
+                    back(*b, &mut set, &mut note, false);
+                }
+            }
+            cands.push(Target::Set(set));
+        }
         (Quant::LinkedBackRef { line, nth }, _) => linked(*line, *nth, &mut cands, &mut note),
         (Quant::BackRefs(ps), _) => {
             let mut set = Vec::new();
@@ -2015,8 +2024,7 @@ fn resolve_one(
         // "the rest": what the nearest choice left, of the pool it chose
         // from.
         Kind::Text(Hint::Rest) => {
-            let choice = intros.iter().rev().find(|&&(l, i)| {
-                let x = get((l, i));
+            let chose = |x: &Ev| {
                 // A dig's pile is the pool its found card was chosen from,
                 // not a choice (Curse of Unbinding's "the rest of the
                 // revealed cards" is what the found card left).
@@ -2036,9 +2044,46 @@ fn resolve_one(
                                     | Quant::Target { .. }
                             )
                     })
-            });
-            if let Some(&(l, i)) = choice {
-                cands.push(Target::Intro(l, i));
+            };
+            let choice = intros.iter().rev().position(|&(l, i)| chose(get((l, i))));
+            if let Some(at) = choice {
+                let (l, i) = intros[intros.len() - 1 - at];
+                // "Put one of those cards into your hand. If this spell was
+                // kicked, put two of those cards into your hand instead.
+                // Put the rest …" (Consult the Star Charts): the choice an
+                // `Instead` makes replaces the one before it, which is then
+                // never made (CR 614.6), so the rest is of whichever was
+                // made ([instead-either-object]). Not from inside the
+                // `Instead` (Flow State's own "and the rest").
+                let x = get((l, i));
+                let frames = &ld.c.frames;
+                let instead = x
+                    .frames
+                    .iter()
+                    .rev()
+                    .copied()
+                    .find(|&f| frames[f].verb == "Instead")
+                    .filter(|f| !e.frames.contains(f));
+                let replaced = instead.and_then(|f| {
+                    intros[..intros.len() - 1 - at]
+                        .iter()
+                        .rev()
+                        .copied()
+                        .find(|&(l2, i2)| {
+                            let y = get((l2, i2));
+                            l2 == l && !y.frames.contains(&f) && y.verb == x.verb && chose(y)
+                        })
+                });
+                match replaced {
+                    Some((l2, i2)) => {
+                        cands.push(Target::Set(vec![
+                            Target::Intro(l2, i2),
+                            Target::Intro(l, i),
+                        ]));
+                        note = "the rest of whichever of the replaced choice and its replacement was made".into();
+                    }
+                    None => cands.push(Target::Intro(l, i)),
+                }
             }
         }
         // Antecedent, OriginalAndCopies: any earlier object that fits.
@@ -2896,6 +2941,9 @@ fn new_quant(r: &Resolved, o: &Objects) -> Option<Quant> {
     }
     Some(match (h, r.pointer.as_deref()) {
         (Hint::Rest, Some([Pointer::Back(b)])) => Quant::Rest { of: *b },
+        (Hint::Rest, Some(ps @ [Pointer::Back(_), Pointer::Back(_)])) => {
+            Quant::RestOfEither(ps.to_vec())
+        }
         (Hint::Rest, _) | (_, None | Some([])) => Quant::Unresolved(h),
         (_, Some([Pointer::Back(b)])) => Quant::BackRef { back: *b },
         (_, Some([Pointer::ThisCard])) => Quant::SelfRef,

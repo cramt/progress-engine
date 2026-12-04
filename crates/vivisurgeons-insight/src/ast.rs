@@ -943,6 +943,12 @@ pub enum Quant {
     Rest {
         of: u8,
     },
+    /// "Put one of those cards into your hand. If this spell was kicked,
+    /// put two of those cards into your hand instead. Put the rest …"
+    /// (Consult the Star Charts): the rest of whichever of these choices
+    /// was made, the one an `Instead` replaced or its replacement
+    /// ([instead-either-object]). Each pointer counts as `Rest`'s `of`.
+    RestOfEither(Vec<Pointer>),
     /// "this creature or another Ally you control": itself, as the first
     /// object says it, or one the filter names.
     SelfOrAnother(Box<Objects>),
