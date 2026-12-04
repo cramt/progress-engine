@@ -3698,6 +3698,45 @@ mod round_nine_d {
         assert!(s.contains("Triggered") && !s.contains("OtherThan("), "{s}");
     }
 
+    /// Aang's Journey: "those cards" after an "instead" search that finds
+    /// two cards is whichever search was done, the one land or the land
+    /// and the Shrine ([instead-either-object]).
+    #[test]
+    fn those_cards_after_an_instead_that_finds_two_are_either_search() {
+        let tree = |text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line: "Sorcery",
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree(
+            "Search your library for a basic land card. If this spell was kicked, instead search your library for a basic land card and a Shrine card. Reveal those cards, put them into your hand, then shuffle.",
+        );
+        assert!(
+            s.contains(
+                "Reveal { who: You, what: Objects { quant: Bounds([Bound(2), Bound(1), Bound(0)])"
+            ),
+            "{s}"
+        );
+        // Near miss: what the replacement does with another verb is no
+        // card it found.
+        let s = tree(
+            "Search your library for a basic land card. If this spell was kicked, instead exile a card from your graveyard and search your library for a basic land card. Reveal those cards, put them into your hand, then shuffle.",
+        );
+        assert!(
+            s.contains("Spell(") && !s.contains("Bounds([Bound(2), Bound(1), Bound(0)])"),
+            "{s}"
+        );
+    }
+
     /// Hazel of the Rootbloom: what the effect "instead" replaces would have
     /// made never exists, so "that token" inside the `Instead` is the
     /// target, not the copy that was never created ([instead-never-made]).
@@ -3983,9 +4022,9 @@ mod round_nine_d {
     }
 
     /// [instead-either-object]: after "instead search …", "those cards"
-    /// is whichever search was done. Near misses keep one binder: a
-    /// replacement that finds two objects (Aang's Journey), and a target
-    /// "instead" chooses (Expel the Unworthy).
+    /// is whichever search was done. Near miss keeping one binder: a
+    /// target "instead" chooses (Expel the Unworthy). A replacement that
+    /// finds two objects (Aang's Journey) has its own test since b75.
     #[test]
     fn a_reference_after_instead_is_whichever_was_done() {
         let tree = |text: &str| {
@@ -4006,13 +4045,10 @@ mod round_nine_d {
             "Search your library for up to two basic Forest cards. If you control a Nissa planeswalker, instead search your library for up to three land cards. Reveal those cards, put them into your hand, then shuffle.",
         );
         assert!(s.contains("quant: Bounds([Bound(1), Bound(0)])"), "{s}");
-        for text in [
-            "Search your library for a basic land card. If this spell was kicked, instead search your library for a basic land card and a Shrine card. Reveal those cards, put them into your hand, then shuffle.",
+        let s = tree(
             "Choose target creature with mana value 3 or less. If this spell was kicked, instead choose target creature. Exile the chosen creature, then its controller gains life equal to its mana value.",
-        ] {
-            let s = tree(text);
-            assert!(!s.contains("Bounds("), "{s}");
-        }
+        );
+        assert!(!s.contains("Bounds("), "{s}");
         // "Two of them" picks from whichever look was done (Farsight
         // Ritual); a replacement by another verb is no alternative look.
         let s = tree(

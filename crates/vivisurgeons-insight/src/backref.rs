@@ -2683,14 +2683,21 @@ fn resolve_one(
                 .filter(|f| !e.frames.contains(f))
         });
         // Aang's Journey's "instead search … for a basic land card and a
-        // Shrine card" finds two objects, which a pair can't say.
-        let lone = instead.is_some_and(|f| {
-            cands
-                .iter()
-                .filter(|c| matches!(c, Target::Intro(l, i) if *l == li && get((*l, *i)).frames.contains(&f)))
-                .count()
-                == 1
-        });
+        // Shrine card" finds two objects: the set is the replaced find and
+        // every object the replacement's same verb found.
+        let inside: Vec<Target> = instead
+            .map(|f| {
+                cands
+                    .iter()
+                    .filter(|c| matches!(c, Target::Intro(l, i) if *l == li && {
+                        let y = get((*l, *i));
+                        y.frames.contains(&f) && first.as_ref().is_some_and(|(_, x)| y.verb == x.verb)
+                    }))
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default();
+        let lone = !inside.is_empty();
         // A target "instead" chooses (Expel the Unworthy) is left: lint
         // `plural-bound-property` can't yet tell a pair of alternatives
         // from a set of two.
@@ -2705,8 +2712,10 @@ fn resolve_one(
                 })
             });
             if let Some(y) = replaced.cloned() {
-                cands.retain(|c| *c != t && *c != y);
-                cands.insert(0, Target::Set(vec![y, t]));
+                cands.retain(|c| *c != t && *c != y && !inside.contains(c));
+                let mut set = vec![y, t.clone()];
+                set.extend(inside.into_iter().filter(|c| *c != t));
+                cands.insert(0, Target::Set(set));
                 note = "whichever of the replaced effect and its replacement was done".into();
             }
         }
