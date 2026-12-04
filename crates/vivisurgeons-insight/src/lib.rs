@@ -3660,6 +3660,44 @@ mod round_nine_d {
         assert!(!s.contains("LosesUnspentMana"), "{s}");
     }
 
+    /// Brudiclad, Telchor Engineer: "each other token" after a choice you
+    /// may make is other than the chosen token ([other-than-named-before]),
+    /// and "that token" in what they become a copy of is the chosen one,
+    /// never the copying tokens themselves ([copy-of-not-itself]).
+    #[test]
+    fn each_other_token_becomes_a_copy_of_the_one_you_may_choose() {
+        let tree = |type_line: &str, text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line,
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree(
+            "Legendary Artifact Creature — Phyrexian Artificer",
+            "At the beginning of combat on your turn, create a 2/1 blue Phyrexian Myr artifact creature token. Then you may choose a token you control. If you do, each other token you control becomes a copy of that token.",
+        );
+        assert!(
+            s.contains("BecomesCopy { what: Objects { quant: Each, filter: Filter { alts: [[OtherThan(Objects { quant: Bound(0)")
+                && s.contains("of: Objects { quant: Bound(0), filter: Filter { alts: [], kind: Some(Token)"),
+            "{s}"
+        );
+        // Near miss: a color you may choose is no object, so "each other"
+        // after it stays other than this permanent.
+        let s = tree(
+            "Creature — Shapeshifter",
+            "At the beginning of combat on your turn, you may choose a color. If you do, each other creature you control gains protection from the chosen color until end of turn.",
+        );
+        assert!(s.contains("Triggered") && !s.contains("OtherThan("), "{s}");
+    }
+
     /// Hazel of the Rootbloom: what the effect "instead" replaces would have
     /// made never exists, so "that token" inside the `Instead` is the
     /// target, not the copy that was never created ([instead-never-made]).

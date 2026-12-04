@@ -2626,6 +2626,9 @@ fn other_than_chosen_before(effect: &mut [Effect]) {
             Effect::Choose(Choice::Objects(_)) => true,
             Effect::Performed { effect, .. } => chose(effect),
             Effect::StartingWith { then, .. } => then.iter().any(chose),
+            // "Then you may choose a token you control. If you do, each other
+            // token you control becomes a copy of that token" (Brudiclad).
+            Effect::May { then, .. } => then.iter().any(chose),
             _ => false,
         }
     }

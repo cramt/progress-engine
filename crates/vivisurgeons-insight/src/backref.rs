@@ -2230,6 +2230,21 @@ fn resolve_one(
         }
         _ => true,
     });
+    // "each other token you control becomes a copy of that token"
+    // (Brudiclad, Telchor Engineer): what becomes a copy is never what it
+    // copies, so the reference in a copy's "of" leaves the copying object
+    // said in its own clause to the one before it ([copy-of-not-itself]).
+    if let Some(f) = e.effect_frame {
+        if ld.c.frames[f].verb == "BecomesCopy" {
+            let own = |t: &Target| match t {
+                Target::Intro(l, i) => *l == li && get((*l, *i)).effect_frame == Some(f),
+                _ => false,
+            };
+            if cands.iter().any(|t| !own(t)) {
+                cands.retain(|t| !own(t));
+            }
+        }
+    }
     let mut seen = BTreeSet::new();
     cands.retain(|t| seen.insert(t.clone()));
     // "Creatures can't attack you or planeswalkers you control unless their

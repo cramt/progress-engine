@@ -235,7 +235,7 @@ face: Cytoshape
 type: Instant
 cost: {1}{G}{U}
 > Choose a nonlegendary creature on the battlefield. Target creature becomes a copy of that creature until end of turn.
-= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Choose(Objects(Objects { quant: One, filter: Filter { alts: [[Non("legendary"), Type("creature")]], kind: None, posts: [In(Battlefield)], or: None } })), BecomesCopy { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, of: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, dur: UntilEndOfTurn, except: [] }]) }
+= Spell([With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[Non("legendary"), Type("creature")]], kind: None, posts: [In(Battlefield)], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), BecomesCopy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, of: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, dur: UntilEndOfTurn, except: [] }] }])
 
 ## Death Rattle
 face: Death Rattle
