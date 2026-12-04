@@ -2426,6 +2426,9 @@ pub struct Game {
     /// Spells cast for their evoke cost, and the permanents they became,
     /// which evoke's trigger sacrifices (CR 702.74a).
     evoked: OrdSet<CardId>,
+    /// Permanents that were kicked spells, as their abilities can read
+    /// (CR 400.7d, 702.33d).
+    kicked: OrdSet<CardId>,
     /// Cards madness exiled as they were discarded (CR 702.35a), read only
     /// while the trigger it gave each is waiting, on the stack or
     /// resolving.
@@ -2654,6 +2657,7 @@ impl Game {
             extra_lands_this_turn: OrdMap::new(),
             hasty: OrdSet::new(),
             evoked: OrdSet::new(),
+            kicked: OrdSet::new(),
             madness: OrdSet::new(),
             cast_resolving: None,
             command,
@@ -7280,6 +7284,7 @@ impl Game {
         }
         self.hasty.remove(&card);
         self.evoked.remove(&card);
+        self.kicked.remove(&card);
         let exiled = match via {
             Via::Alternative(n) => self.runs_of(card).alternatives[&n].exiled,
             // CR 708.9: revealed as it leaves the stack.
@@ -7399,6 +7404,9 @@ impl Game {
                     .known(card)
                     .and_then(|k| k.runs.as_ref().ok())
                     .is_some_and(|r| is_permanent(&r.lowered.chars));
+                if permanent && kicked {
+                    self.kicked.insert(card);
+                }
                 let enchant = self.runs_of(card).enchant.clone();
                 if let (true, Some(filter), [to]) = (permanent, enchant, targets.as_slice()) {
                     // CR 608.3b: an Aura whose target is illegal doesn't
@@ -10965,6 +10973,14 @@ impl Game {
                     .get(&source)
                     .is_some_and(|p| self.evoked.contains(&p.card))
             }
+            // CR 608.2h: as it last existed, if it has left as its
+            // trigger resolves.
+            lower::Intervening::Kicked => {
+                return match self.permanents.get(&source) {
+                    Some(p) => self.kicked.contains(&p.card),
+                    None => self.last_known.get(&source).is_some_and(|l| l.kicked),
+                }
+            }
             // Only a "dies" trigger of its own has it (`lower::keyword_trigger`),
             // so the source has left and has a last known state.
             lower::Intervening::HadNo(counter) => {
@@ -12676,6 +12692,7 @@ impl Game {
         };
         self.hasty.remove(&perm.card);
         self.evoked.remove(&perm.card);
+        let kicked = self.kicked.remove(&perm.card).is_some();
         let object = self.battlefield.objects.get(&id).cloned();
         let token = object.as_ref().is_some_and(|o| o.token);
         self.last_known.insert(
@@ -12686,6 +12703,7 @@ impl Game {
                 card: perm.card,
                 printed: self.printed_up(perm.card),
                 token,
+                kicked,
             },
         );
         self.left_this_turn.push_back(chars.clone());
@@ -13628,6 +13646,9 @@ struct LastKnown {
     /// it had as a copy (CR 707.2).
     printed: Printed,
     token: bool,
+    /// It was a kicked spell (CR 400.7d), which "if it was kicked" still
+    /// reads of it once it has left (CR 608.2h).
+    kicked: bool,
 }
 
 /// Damage one source dealt at once (CR 120.3): to each permanent, how

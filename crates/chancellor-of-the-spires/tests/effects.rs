@@ -9492,6 +9492,127 @@ fn overload_kicked_destroys_a_bigger_artifact() {
     }
 }
 
+const GATEKEEPER: &str = "Gatekeeper of Malakir";
+
+/// CR 603.4, 400.7d, 702.33d: Gatekeeper of Malakir's "When this creature
+/// enters, if it was kicked, target player sacrifices a creature of their
+/// choice" triggers only off the kicked spell it was: kicked, their
+/// Savannah Lions is sacrificed; unkicked, nothing triggers.
+#[test]
+fn gatekeeper_triggers_only_if_the_spell_was_kicked() {
+    let mut game = deal_both(
+        &[("Swamp", 40), (GATEKEEPER, 20)],
+        &[("Plains", 40), ("Savannah Lions", 20)],
+        &[("Swamp", 3), (GATEKEEPER, 1)],
+        &[("Plains", 1), ("Savannah Lions", 1)],
+    );
+    play(&mut game, "Swamp");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    cast_as(&mut game, THEM, "Savannah Lions", None);
+    resolve(&mut game);
+    for _ in 0..2 {
+        my_next_main(&mut game);
+        play(&mut game, "Swamp");
+    }
+    let gatekeeper = in_hand(&game, ME, GATEKEEPER).unwrap();
+    for kicked in [false, true] {
+        let mut game = game.clone();
+        let d = step(&mut game, Answer::Act(Action::Cast(gatekeeper)));
+        assert!(matches!(d, Decision::Kicker { .. }), "{d:?}");
+        let mut d = step(&mut game, Answer::Kick(kicked));
+        while let Decision::Pay { actions, .. } = d {
+            let pay = actions
+                .iter()
+                .find(|a| matches!(a, Payment::Spend(_)))
+                .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+                .copied()
+                .unwrap();
+            d = step(&mut game, Answer::Pay(pay));
+        }
+        let d = resolve(&mut game);
+        assert!(creature(&game, GATEKEEPER).is_some());
+        if !kicked {
+            assert!(game.stack().is_empty(), "no trigger unkicked: {d:?}");
+            assert!(creature(&game, "Savannah Lions").is_some());
+            continue;
+        }
+        let Decision::Targets { slots, .. } = d else {
+            panic!("its trigger's target: {d:?}")
+        };
+        assert!(slots[0].contains(&Target::Player(THEM)), "{slots:?}");
+        step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+        let d = resolve(&mut game);
+        if let Decision::Sacrifice { legal, .. } = d {
+            step(&mut game, Answer::Sacrifice(legal));
+        }
+        assert!(creature(&game, "Savannah Lions").is_none(), "sacrificed");
+    }
+}
+
+/// CR 603.4, 608.2h: Gatekeeper of Malakir's "if it was kicked" is read
+/// again as its trigger resolves, of Gatekeeper as it last existed once a
+/// Lightning Bolt has killed it in response: it was kicked, so their
+/// Savannah Lions is still sacrificed.
+#[test]
+fn gatekeeper_killed_in_response_was_still_kicked() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 30),
+            ("Mountain", 10),
+            (GATEKEEPER, 10),
+            ("Lightning Bolt", 10),
+        ],
+        &[("Plains", 40), ("Savannah Lions", 20)],
+        &[
+            ("Swamp", 3),
+            ("Mountain", 1),
+            (GATEKEEPER, 1),
+            ("Lightning Bolt", 1),
+        ],
+        &[("Plains", 1), ("Savannah Lions", 1)],
+    );
+    play(&mut game, "Swamp");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    cast_as(&mut game, THEM, "Savannah Lions", None);
+    resolve(&mut game);
+    for land in ["Swamp", "Swamp", "Mountain"] {
+        my_next_main(&mut game);
+        play(&mut game, land);
+    }
+    let gatekeeper = in_hand(&game, ME, GATEKEEPER).unwrap();
+    step(&mut game, Answer::Act(Action::Cast(gatekeeper)));
+    let mut d = step(&mut game, Answer::Kick(true));
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Mana(m) if format!("{m:?}").contains("Swamp")))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Spend(_))))
+            .copied()
+            .unwrap_or_else(|| panic!("{actions:?}"));
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    let Decision::Targets { .. } = resolve(&mut game) else {
+        panic!("its trigger's target: {:?}", game.decision())
+    };
+    step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    let on_battlefield = creature(&game, GATEKEEPER).unwrap();
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(on_battlefield)]),
+    );
+    resolve(&mut game);
+    assert!(creature(&game, GATEKEEPER).is_none(), "bolted");
+    assert_eq!(game.stack().len(), 1, "its trigger still waits");
+    let d = resolve(&mut game);
+    if let Decision::Sacrifice { legal, .. } = d {
+        step(&mut game, Answer::Sacrifice(legal));
+    }
+    assert!(creature(&game, "Savannah Lions").is_none(), "sacrificed");
+}
+
 const RAUBAHN: &str = "Raubahn, Bull of Ala Mhigo";
 
 /// CR 702.21a–b, 119.4: Raubahn's "Ward—Pay life equal to Raubahn's

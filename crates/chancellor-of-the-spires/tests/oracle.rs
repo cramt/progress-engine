@@ -723,3 +723,66 @@ you control have haste.",
         );
     }
 }
+
+/// The kicked triggered ability of a card's text, lowered with the `Let`
+/// that binds its objects.
+fn kicked_trigger(card: &Card) -> Result<lower::Triggered, String> {
+    let lowered = read(card);
+    let mut a = lowered
+        .unread
+        .iter()
+        .find(|a| format!("{a:?}").contains("WasKicked"))
+        .expect("an ability reading \"if it was kicked\"");
+    let mut bind: &[ast::Objects] = &[];
+    loop {
+        match a {
+            ast::Ability::Labelled { ability, .. } => a = ability,
+            ast::Ability::Let { ability, bind: b } => {
+                bind = b;
+                a = ability
+            }
+            _ => break,
+        }
+    }
+    let ast::Ability::Triggered {
+        trigger,
+        effect,
+        limits,
+    } = a
+    else {
+        panic!("a triggered ability: {a:?}")
+    };
+    lower::triggered(bind, trigger, effect, limits)
+}
+
+/// CR 400.7d, 603.4: "if it was kicked" is read of the permanent as the
+/// spell it was, which its own entering sees (Gatekeeper of Malakir). A
+/// card no one printed, whose dying would read it as it last existed, which
+/// keeps no kicker, is refused by name instead.
+#[test]
+fn if_it_was_kicked_is_read_only_of_its_own_entering() {
+    let gatekeeper = Card {
+        name: "Gatekeeper of Malakir",
+        type_line: "Creature — Vampire Warrior",
+        oracle_text: "Kicker {B} (You may pay an additional {B} as you cast this spell.)\n\
+When this creature enters, if it was kicked, target player sacrifices a creature of their choice.",
+        mana_value: 2,
+        colors: &[Color::Black],
+        pt: Some(pt(2, 2)),
+    };
+    let t = kicked_trigger(&gatekeeper).unwrap();
+    assert_eq!(t.condition, Some(lower::Intervening::Kicked));
+    let unprinted = Card {
+        name: "Unprinted Kicked Dier",
+        type_line: "Creature — Vampire",
+        oracle_text: "Kicker {B}\nWhen this creature dies, if it was kicked, you draw a card.",
+        mana_value: 2,
+        colors: &[Color::Black],
+        pt: Some(pt(2, 2)),
+    };
+    let refused = kicked_trigger(&unprinted).unwrap_err();
+    assert!(
+        refused.contains("WasKicked of other than its own entering"),
+        "{refused}"
+    );
+}

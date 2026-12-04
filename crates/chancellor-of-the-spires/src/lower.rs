@@ -2836,6 +2836,10 @@ pub enum Intervening {
     /// Evoke's "if its evoke cost was paid": the permanent was the spell
     /// cast for it (CR 702.74a).
     Evoked,
+    /// "If it was kicked", of its own entering: the permanent was a spell
+    /// that was kicked (CR 702.33d), which a permanent's ability can read
+    /// of the spell it was (CR 400.7d).
+    Kicked,
     /// "If this card is exiled": the ability's own card is in exile, the
     /// zone the ability functions in (CR 113.6b).
     Exiled,
@@ -3062,6 +3066,17 @@ pub fn triggered(
             .any(|e| matches!(e, TriggerEvent::CastsItself))
     {
         return Err("an intervening if of a trigger on casting this spell".into());
+    }
+    // Only its own entering is sure to see the permanent as the spell it
+    // was: its dying or leaving would read it as it last existed, which
+    // keeps no kicker.
+    if condition == Some(Intervening::Kicked)
+        && event
+            .parts()
+            .iter()
+            .any(|e| **e != TriggerEvent::Enters(Filter(vec![Pred::Itself])))
+    {
+        return Err("an intervening if of WasKicked of other than its own entering".into());
     }
     let mut scope = Scope::new(bind);
     scope.amount = matches!(
@@ -3452,6 +3467,9 @@ pub fn mana_trigger(
 /// 603.4), of those lowered: "if you control at least five other
 /// Mountains", "other" than the object a `Let` binds being the event's.
 fn intervening(cond: &i::Condition, bind: &[Objects]) -> Result<Intervening, String> {
+    if *cond == i::Condition::WasKicked {
+        return Ok(Intervening::Kicked);
+    }
     if let i::Condition::In {
         what,
         zone: i::Zone::Exile,
