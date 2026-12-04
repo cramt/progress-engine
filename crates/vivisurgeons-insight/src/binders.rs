@@ -139,6 +139,7 @@ pub(crate) fn delayed_binds(o: &Objects) -> bool {
             | Quant::AtMost(_)
             | Quant::UpTo(_)
             | Quant::UpToFromEach(_)
+            | Quant::AnyNumberFromEach
             | Quant::Next
             | Quant::NthEachTurn { .. }
             | Quant::NthDuringTurns { .. }
@@ -981,6 +982,7 @@ fn dig_each(o: &mut Objects) {
         Quant::One => o.quant = Quant::NFromEach(Amount::N(1)),
         Quant::N(n) if *n != Amount::N(1) => o.quant = Quant::NFromEach(n.clone()),
         Quant::UpTo(n) => o.quant = Quant::UpToFromEach(n.clone()),
+        Quant::AnyNumber => o.quant = Quant::AnyNumberFromEach,
         _ => {}
     }
 }
@@ -991,6 +993,7 @@ fn undig_each(o: &mut Objects) {
         Quant::NFromEach(Amount::N(1)) => o.quant = Quant::One,
         Quant::NFromEach(n) => o.quant = Quant::N(n.clone()),
         Quant::UpToFromEach(n) => o.quant = Quant::UpTo(n.clone()),
+        Quant::AnyNumberFromEach => o.quant = Quant::AnyNumber,
         _ => {}
     }
 }

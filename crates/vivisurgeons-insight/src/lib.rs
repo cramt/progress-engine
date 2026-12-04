@@ -3451,6 +3451,38 @@ mod round_nine_d {
         }
     }
 
+    /// Slaughter the Strong: each player's own any number of creatures, each
+    /// with their own total power of 4, not one set for the whole table.
+    #[test]
+    fn each_players_any_number_binds_any_number_from_each() {
+        let tree = |text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line: "Sorcery",
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree(
+            "Each player chooses any number of creatures they control with total power 4 or less, then sacrifices all other creatures they control.",
+        );
+        assert!(s.contains("quant: AnyNumberFromEach"), "{s}");
+        // Near miss: one player's choice is one set.
+        let s = tree(
+            "You choose any number of creatures you control with total power 4 or less, then sacrifice all other creatures you control.",
+        );
+        assert!(
+            s.contains("quant: AnyNumber") && !s.contains("AnyNumberFromEach"),
+            "{s}"
+        );
+    }
+
     /// [n-from-each]: "up to two" from each player's own search is up to
     /// two from each library, not two for the whole table. A search by
     /// one player in a sentence that also says "each player" stays `UpTo`.

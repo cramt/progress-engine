@@ -2656,6 +2656,9 @@ pub fn ability(a: &Ability) -> Out {
             if let Quant::UpToFromEach(n) = &o.quant {
                 o.quant = Quant::UpTo(n.clone());
             }
+            if o.quant == Quant::AnyNumberFromEach {
+                o.quant = Quant::AnyNumber;
+            }
             true
         }
         fn ability(&mut self, _: &mut Ability) -> bool {
@@ -4780,6 +4783,7 @@ fn obj_num(x: &Objects) -> Num {
         | Quant::Plural
         | Quant::PrimeNumber
         | Quant::AnyNumber
+        | Quant::AnyNumberFromEach
         | Quant::AnyNumberOfTarget
         | Quant::AnyNumberOfOtherTarget
         | Quant::AtLeast(_)
@@ -5160,7 +5164,7 @@ fn objects_plain(o: &mut Out, x: &Objects) {
             o.w("one or more");
             filter(o, f, n);
         }
-        Quant::AnyNumber => {
+        Quant::AnyNumber | Quant::AnyNumberFromEach => {
             o.w("any number of");
             filter(o, f, n);
         }

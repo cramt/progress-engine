@@ -851,7 +851,7 @@ face: Slaughter the Strong
 type: Sorcery
 cost: {1}{W}{W}
 > Each player chooses any number of creatures they control with total power 4 or less, then sacrifices all other creatures they control.
-= Spell([With { bind: [/* chosen */ Objects { quant: AnyNumber, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That), Total(Compare { stat: Power, op: Le, value: N(4) })], or: None } }], then: [Performed { by: Each, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, Sacrifice { who: Each, what: Objects { quant: All, filter: Filter { alts: [[OtherThan(Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Type("creature")]], kind: None, posts: [Controller(That)], or: None } } }] }])
+= Spell([With { bind: [/* chosen */ Objects { quant: AnyNumberFromEach, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That), Total(Compare { stat: Power, op: Le, value: N(4) })], or: None } }], then: [Performed { by: Each, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, Sacrifice { who: Each, what: Objects { quant: All, filter: Filter { alts: [[OtherThan(Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Type("creature")]], kind: None, posts: [Controller(That)], or: None } } }] }])
 
 ## Slimebind
 face: Slimebind
