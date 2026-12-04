@@ -5326,6 +5326,7 @@ impl<'a> Scope<'a> {
                 zones,
                 what,
                 and,
+                ..
             } if and.is_empty() => {
                 let Cards::Bound(into) = self.cards(what)? else {
                     return Err(node());

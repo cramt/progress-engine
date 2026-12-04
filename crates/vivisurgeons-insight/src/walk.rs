@@ -851,6 +851,7 @@ impl Walk for Effect {
                 zones,
                 what,
                 and,
+                ..
             } => {
                 Walk::walk(who, v);
                 for x0 in (zones).iter_mut() {

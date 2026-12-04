@@ -539,7 +539,7 @@ face: Lifespinner
 type: Creature — Spirit
 cost: {3}{G}
 > {T}, Sacrifice three Spirits: Search your library for a legendary Spirit permanent card, put it onto the battlefield, then shuffle.
-= Activated { cost: [Tap, Sacrifice(Objects { quant: N(N(3)), filter: Filter { alts: [[Subtype("spirit")]], kind: None, posts: [], or: None } })], effect: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Supertype("legendary"), Subtype("spirit")]], kind: Some(PermanentCard), posts: [], or: None } }], then: [Search { who: You, zones: [Library(You)], what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }, Shuffle(You)] }], limits: [] }
+= Activated { cost: [Tap, Sacrifice(Objects { quant: N(N(3)), filter: Filter { alts: [[Subtype("spirit")]], kind: None, posts: [], or: None } })], effect: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Supertype("legendary"), Subtype("spirit")]], kind: Some(PermanentCard), posts: [], or: None } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }, Shuffle(You)] }], limits: [] }
 
 ## Lobelia, Defender of Bag End
 face: Lobelia, Defender of Bag End

@@ -1783,8 +1783,15 @@ pub enum Effect {
     AddMana(ManaAdd),
     Search {
         who: Player,
-        /// Whose library, and the other zones "and/or graveyard" adds.
+        /// The zones searched, in the order said: whose library, and the
+        /// others a list adds ("library and/or graveyard", Memoricide's
+        /// "graveyard, hand, and library").
         zones: Vec<Zone>,
+        /// "and/or": the searcher chooses which of `zones` to search, one or
+        /// more of them (Invasion of Arcavios's "If you search your library
+        /// this way, shuffle" asks which); without it every zone is searched
+        /// ([search-zones]).
+        either: bool,
         what: Objects,
         /// "for a Forest card and a Plains card" (Krosan Verge): more cards
         /// the one search finds, each by its own filter, where one filter

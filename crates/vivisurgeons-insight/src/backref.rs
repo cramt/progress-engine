@@ -986,7 +986,12 @@ fn verb_matches(how: Marked, verb: &str) -> bool {
     let has = |s: &str| verb.contains(s);
     match how {
         Marked::Exiled => has("Exile"),
-        Marked::Chosen => has("Choose") || has("Choice") || has("Pile") || has("Vote"),
+        // A search's cards are chosen as they are found: Doomsday's "Search
+        // your library and graveyard for five cards and exile the rest. Put
+        // the chosen cards on top of your library" ([search-chosen]).
+        Marked::Chosen => {
+            has("Choose") || has("Choice") || has("Pile") || has("Vote") || has("Search")
+        }
         Marked::Revealed => has("Reveal"),
         Marked::Sacrificed => has("Sacrifice"),
         Marked::Copied => has("Copy"),

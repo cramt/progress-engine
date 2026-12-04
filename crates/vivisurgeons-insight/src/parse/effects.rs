@@ -1716,10 +1716,23 @@ fn effect_main(p: &mut P) -> Option<Effect> {
                 Player::Target | Player::TargetOpponent => Player::That,
                 ref w => w.clone(),
             };
-            let zones = alt!(p;
-                |p| p.words("library and/or graveyard").map(|_| vec![Zone::Library(whose.clone()), Zone::Graveyard(then.clone())]),
-                |p| p.words("graveyard , hand , and library").map(|_| vec![Zone::Graveyard(whose.clone()), Zone::Hand(then.clone()), Zone::Library(then.clone())]),
-                |p| p.word("library").map(|_| vec![Zone::Library(whose.clone())]),
+            // [search-zones]: "library and/or graveyard", "graveyard, hand,
+            // and library" (Memoricide), "library, graveyard, and/or outside
+            // the game" (Invasion of Arcavios): the first zone is the
+            // player's said, the rest are that player's too.
+            let (zones, any_zone) = alt!(p;
+                |p| {
+                    let mut zones = vec![searched_zone(p, &whose)?];
+                    while let Some(z) = p.attempt(|p| { p.tok(&Tok::Comma)?; searched_zone(p, &then) }) { zones.push(z); }
+                    // A list of three or more has its serial comma, as Oracle
+                    // writes all but one ("graveyard, hand and/or library",
+                    // Magnifying Glass's searcher, would render with one).
+                    if zones.len() > 1 { p.tok(&Tok::Comma)?; }
+                    let either = p.one_of(&["and/or", "and"])? == "and/or";
+                    zones.push(searched_zone(p, &then)?);
+                    Some((zones, either))
+                },
+                |p| p.word("library").map(|_| (vec![Zone::Library(whose.clone())], false)),
             )?;
             p.word("for")?;
             let mut what = objects(p)?;
@@ -1738,7 +1751,7 @@ fn effect_main(p: &mut P) -> Option<Effect> {
                     x.quant = Quant::UpTo(Amount::N(1));
                 }
             }
-            Some(Effect::Search { who, zones, what, and })
+            Some(Effect::Search { who, zones, either: any_zone, what, and })
         },
         |p| {
             let who = subject_player(p);
@@ -3100,4 +3113,15 @@ pub(super) fn cant_be_regenerated(p: &mut P, what: &[Objects]) -> bool {
         p.words("can't be regenerated")
     })
     .is_some()
+}
+
+/// One zone of a search's list ([search-zones]): a library, graveyard or
+/// hand of `whose`, said by its noun alone, or outside the game (CR 400.11).
+fn searched_zone(p: &mut P, whose: &Player) -> Option<Zone> {
+    alt!(p;
+        |p| p.word("library").map(|_| Zone::Library(whose.clone())),
+        |p| p.word("graveyard").map(|_| Zone::Graveyard(whose.clone())),
+        |p| p.word("hand").map(|_| Zone::Hand(whose.clone())),
+        |p| p.words("outside the game").map(|_| Zone::OutsideTheGame),
+    )
 }

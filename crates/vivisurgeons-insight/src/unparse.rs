@@ -9324,25 +9324,40 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
         Effect::Search {
             who,
             zones,
+            either: any_zone,
             what,
             and,
         } => {
             subj(o, who, "search", cx);
-            match &zones[..] {
-                [Zone::Library(w), Zone::Graveyard(_)] => {
+            // [search-zones]: the first zone's owner, then each zone by its
+            // noun, the last after "and" or "and/or".
+            let noun = |z: &Zone| match z {
+                Zone::Library(_) => Some("library"),
+                Zone::Graveyard(_) => Some("graveyard"),
+                Zone::Hand(_) => Some("hand"),
+                Zone::OutsideTheGame => Some("outside the game"),
+                _ => None,
+            };
+            let owner = match zones.first() {
+                Some(Zone::Library(w) | Zone::Graveyard(w) | Zone::Hand(w)) => Some(w),
+                _ => None,
+            };
+            match (owner, zones.iter().map(noun).collect::<Option<Vec<_>>>()) {
+                (Some(w), Some(nouns)) if nouns.len() > 1 || zones.len() == 1 => {
                     whose(o, w);
-                    o.w("library and/or graveyard");
+                    let last = nouns.len() - 1;
+                    for (k, n) in nouns.iter().enumerate() {
+                        if k == last && k > 0 {
+                            o.w(if *any_zone { "and/or" } else { "and" });
+                        }
+                        o.w(n);
+                        if last > 1 && k < last {
+                            o.w(",");
+                        }
+                    }
                 }
-                [Zone::Graveyard(w), Zone::Hand(_), Zone::Library(_)] => {
-                    whose(o, w);
-                    o.w("graveyard, hand, and library");
-                }
-                [Zone::Library(w)] => {
-                    whose(o, w);
-                    o.w("library");
-                }
-                zs => {
-                    for z in zs {
+                _ => {
+                    for z in zones {
                         zone(o, z);
                     }
                 }

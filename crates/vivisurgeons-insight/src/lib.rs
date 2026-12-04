@@ -6042,3 +6042,66 @@ mod round_b67 {
         assert!(!past.contains("WillCastThisTurn"), "{past}");
     }
 }
+
+#[cfg(test)]
+mod round_b76 {
+    use super::*;
+
+    fn bound(type_line: &str, text: &str) -> String {
+        let face = Face {
+            name: "Some Card",
+            type_line,
+            text,
+        };
+        read_face(&face, "Some Card")
+            .into_iter()
+            .filter_map(|l| l.parsed.ok())
+            .map(|a| format!("{a:?}"))
+            .collect()
+    }
+
+    #[test]
+    fn a_search_names_its_zones_and_whether_each_must_be_searched() {
+        let arcavios = bound(
+            "Enchantment — Siege",
+            "When this Siege enters, search your library, graveyard, and/or outside the game for an instant or sorcery card you own, reveal it, and put it into your hand. If you search your library this way, shuffle.",
+        );
+        assert!(
+            arcavios
+                .contains("zones: [Library(You), Graveyard(You), OutsideTheGame], either: true"),
+            "{arcavios}"
+        );
+        let both = bound(
+            "Sorcery",
+            "Search your library and graveyard for a basic land card, reveal it, put it into your hand, then shuffle.",
+        );
+        assert!(
+            both.contains("zones: [Library(You), Graveyard(You)], either: false"),
+            "{both}"
+        );
+        // Near miss: a list of three without its serial comma would render
+        // with one, so it is not read.
+        let glass = bound(
+            "Creature — Human",
+            "When this creature enters, you may search your graveyard, hand and/or library for an Aura card and put it onto the battlefield.",
+        );
+        assert!(!glass.contains("Search {"), "{glass}");
+    }
+
+    #[test]
+    fn the_chosen_cards_after_a_search_are_the_cards_found() {
+        let doomsday = bound(
+            "Sorcery",
+            "Search your library and graveyard for five cards and exile the rest. Put the chosen cards on top of your library in any order. You lose half your life, rounded up.",
+        );
+        assert!(doomsday.contains("Spell("), "{doomsday}");
+        assert!(!doomsday.contains("Unresolved"), "{doomsday}");
+        // Near miss: cards a draw moved were never chosen.
+        let drawn = bound(
+            "Sorcery",
+            "Draw two cards. Put the chosen cards on top of your library in any order.",
+        );
+        assert!(drawn.contains("Spell("), "{drawn}");
+        assert!(drawn.contains("Unresolved"), "{drawn}");
+    }
+}
