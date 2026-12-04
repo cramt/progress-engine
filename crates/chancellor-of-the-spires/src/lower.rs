@@ -1462,7 +1462,7 @@ fn each_players_amount(k: &i::Amount) -> Result<Amount, String> {
 /// "Cards named Accumulated Knowledge in all graveyards", "creature cards
 /// in your graveyard": `None` if what is counted isn't cards in
 /// graveyards.
-fn cards_in_graveyards(o: &Objects) -> Option<Result<Amount, String>> {
+pub fn cards_in_graveyards(o: &Objects) -> Option<Result<Amount, String>> {
     let f = &o.filter;
     let whose = f.posts.iter().find_map(|p| match p {
         Post::In(i::Zone::Graveyard(w)) => Some(w),

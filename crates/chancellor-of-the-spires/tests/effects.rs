@@ -129,6 +129,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             None,
         ),
+        // Diregraf Colossus counting every graveyard, not its
+        // controller's.
+        "Every Yard Colossus" => (
+            "Creature — Zombie Giant",
+            "{2}{B}",
+            "This creature enters with a +1/+1 counter on it for each Zombie card in all graveyards.",
+            vec![Color::Black],
+            Some(pt(2, 2)),
+        ),
         // A predefined token not read yet (CR 111.10w), and one with more
         // said of it (CR 111.10).
         "Vibranium Test" => (
@@ -7641,6 +7650,252 @@ fn a_hidden_card_in_a_graveyard_presumed_inert_goes_on() {
         Err(Rejected::Refused { card, refusal }) => {
             assert_eq!(card, "Accumulated Knowledge");
             assert_eq!(refusal.node, "Amount::CardsInGraveyards");
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// CR 614.1c, 122.6, 109.5: Diregraf Colossus's "This creature enters
+/// with a +1/+1 counter on it for each Zombie card in your graveyard"
+/// counts the Zombie cards in its controller's graveyard as it enters: my
+/// Gravecrawler, not the Thoughtseize and Dark Ritual beside it, nor
+/// their Gravecrawler.
+#[test]
+fn diregraf_colossus_enters_with_a_counter_for_each_zombie_card_in_my_graveyard() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 25),
+            ("Thoughtseize", 5),
+            ("Gravecrawler", 10),
+            ("Dark Ritual", 10),
+            ("Diregraf Colossus", 10),
+        ],
+        &[
+            ("Mountain", 30),
+            ("Lightning Bolt", 20),
+            ("Gravecrawler", 10),
+        ],
+        &[
+            ("Swamp", 3),
+            ("Thoughtseize", 1),
+            ("Gravecrawler", 1),
+            ("Dark Ritual", 1),
+            ("Diregraf Colossus", 1),
+        ],
+        &[("Mountain", 2), ("Lightning Bolt", 1), ("Gravecrawler", 1)],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Thoughtseize", Some(vec![Target::Player(THEM)]));
+    let Decision::ChooseFromHand { hand, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    let theirs = *hand
+        .iter()
+        .find(|c| game.card(**c).unwrap().name == "Gravecrawler")
+        .expect("dealt");
+    step(&mut game, Answer::Pick(Some(theirs)));
+    assert!(game.player(THEM).graveyard().contains(&theirs));
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Gravecrawler", None);
+    resolve(&mut game);
+    let mine = creature(&game, "Gravecrawler").expect("entered");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Object(mine)]),
+    );
+    resolve(&mut game);
+    assert_eq!(named(&game, game.player(ME).graveyard(), "Gravecrawler"), 1);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Dark Ritual", None);
+    resolve(&mut game);
+    cast(&mut game, "Diregraf Colossus", None);
+    resolve(&mut game);
+    let colossus = creature(&game, "Diregraf Colossus").expect("entered");
+    assert_eq!(game.counters_on(colossus, &Counter::PlusOne), 1);
+}
+
+/// CR 604.3, 614.1c: a changeling card is every creature type in a
+/// graveyard too, which the engine doesn't read, so Colossus entering
+/// beside Changeling Outcast is refused rather than count it as no Zombie.
+#[test]
+fn diregraf_colossus_cant_count_a_changeling_card_in_my_graveyard() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 40),
+            ("Changeling Outcast", 10),
+            ("Diregraf Colossus", 10),
+        ],
+        &[("Swamp", 40), ("Thoughtseize", 20)],
+        &[
+            ("Swamp", 3),
+            ("Changeling Outcast", 1),
+            ("Diregraf Colossus", 1),
+        ],
+        &[("Swamp", 1), ("Thoughtseize", 1)],
+    );
+    play(&mut game, "Swamp");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Swamp");
+    cast_as(
+        &mut game,
+        THEM,
+        "Thoughtseize",
+        Some(vec![Target::Player(ME)]),
+    );
+    let Decision::ChooseFromHand { hand, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    let outcast = *hand
+        .iter()
+        .find(|c| game.card(**c).unwrap().name == "Changeling Outcast")
+        .expect("dealt");
+    step(&mut game, Answer::Pick(Some(outcast)));
+    assert!(game.player(ME).graveyard().contains(&outcast));
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Diregraf Colossus", None);
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Diregraf Colossus");
+            assert_eq!(
+                refusal.node,
+                "EntersWithCounters for each card in a graveyard"
+            );
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// CR 614.1c: a Colossus returned from my graveyard counts itself there,
+/// as the zones were just before it moved, which the engine can't, having
+/// taken it out first: refused rather than one counter short.
+#[test]
+fn diregraf_colossus_reanimated_from_my_graveyard_is_refused() {
+    let mut game = deal_both(
+        &[("Swamp", 40), ("Reanimate", 10), ("Diregraf Colossus", 10)],
+        &[("Swamp", 40), ("Thoughtseize", 20)],
+        &[("Swamp", 3), ("Reanimate", 1), ("Diregraf Colossus", 1)],
+        &[("Swamp", 1), ("Thoughtseize", 1)],
+    );
+    play(&mut game, "Swamp");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Swamp");
+    cast_as(
+        &mut game,
+        THEM,
+        "Thoughtseize",
+        Some(vec![Target::Player(ME)]),
+    );
+    let Decision::ChooseFromHand { hand, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    let colossus = *hand
+        .iter()
+        .find(|c| game.card(**c).unwrap().name == "Diregraf Colossus")
+        .expect("dealt");
+    step(&mut game, Answer::Pick(Some(colossus)));
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    cast(&mut game, "Reanimate", Some(vec![Target::Card(colossus)]));
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Diregraf Colossus");
+            assert_eq!(
+                refusal.node,
+                "FromGraveyardToBattlefield of a card counting its own graveyard"
+            );
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// CR 109.5, 614.1c: their Colossus, reanimated under my control, counts
+/// my graveyard, which it never was in: it enters, with none.
+#[test]
+fn diregraf_colossus_reanimated_from_their_graveyard_counts_mine() {
+    let mut game = deal(
+        &[("Swamp", 30), ("Reanimate", 30)],
+        &[("Diregraf Colossus", 60)],
+        &[("Swamp", 1), ("Reanimate", 1)],
+    );
+    play(&mut game, "Swamp");
+    // They play no land, so their hand overflows into their graveyard.
+    my_next_main(&mut game);
+    let theirs = game
+        .player(THEM)
+        .graveyard()
+        .iter()
+        .copied()
+        .find(|c| game.card(*c).is_some_and(|t| t.name == "Diregraf Colossus"))
+        .expect("discarded to hand size");
+    cast(&mut game, "Reanimate", Some(vec![Target::Card(theirs)]));
+    resolve(&mut game);
+    let id = creature(&game, "Diregraf Colossus").expect("on the battlefield");
+    assert_eq!(game.characteristics()[&id].controller, ME);
+    assert_eq!(game.counters_on(id, &Counter::PlusOne), 0);
+}
+
+/// Counters for each card in a graveyard other than its controller's
+/// alone are refused by name, not counted from theirs.
+#[test]
+fn entering_with_counters_for_each_card_in_all_graveyards_is_refused() {
+    let game = deal(
+        &[("Swamp", 30), ("Every Yard Colossus", 30)],
+        &[("Island", 60)],
+        &[("Every Yard Colossus", 1)],
+    );
+    let c = in_hand(&game, ME, "Every Yard Colossus").unwrap();
+    let refusal = game.refusal(c).expect("refused");
+    assert!(
+        refusal
+            .node
+            .contains("EntersWithCounters for each of other than cards in your graveyard"),
+        "{refusal:?}"
+    );
+}
+
+/// CR 614.1c: a Colossus entering beside a hidden card in its controller's
+/// graveyard can't count the Zombies there, and is refused rather than
+/// read as none.
+#[test]
+fn diregraf_colossus_cant_count_a_hidden_card_in_my_graveyard() {
+    let mut game = planned(
+        &[
+            ("Forest", 4),
+            ("Island", 4),
+            ("Swamp", 4),
+            ("Diregraf Colossus", 4),
+            ("Strategic Planning", 4),
+        ],
+        true,
+    );
+    assert!(game
+        .player(ME)
+        .graveyard()
+        .iter()
+        .any(|c| game.card(*c).is_none()));
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Diregraf Colossus", None);
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Diregraf Colossus");
+            assert_eq!(
+                refusal.node,
+                "EntersWithCounters for each card in a graveyard"
+            );
         }
         other => panic!("{other:?}"),
     }

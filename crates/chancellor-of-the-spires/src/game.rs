@@ -585,6 +585,15 @@ enum Enters {
     /// "This land enters with three mining counters on it" (CR 614.1c,
     /// 122.6).
     WithCounters(Counter, u32),
+    /// Diregraf Colossus's "This creature enters with a +1/+1 counter on
+    /// it for each Zombie card in your graveyard": one for each card in
+    /// its controller's graveyard of that name, if one is given, that the
+    /// filter matches, counted as it enters (CR 614.1c, 122.6).
+    WithCountersPerCard {
+        counter: Counter,
+        named: Option<String>,
+        filter: CardFilter,
+    },
     /// "As this enchantment enters, choose a creature type" (CR 614.12a).
     ChooseCreatureType,
     /// Vesuva's "You may have this land enter tapped as a copy of any land
@@ -7860,6 +7869,29 @@ impl Game {
                             return;
                         }
                         let owner = self.owner(c);
+                        // Diregraf Colossus's count is of the zones as they
+                        // were just before it moved (CR 614.1c), itself
+                        // among them when it leaves the graveyard it counts,
+                        // and that graveyard has lost it by the time it is
+                        // counted.
+                        if owner == p
+                            && self
+                                .runs_of(c)
+                                .enters
+                                .values()
+                                .any(|e| matches!(e, Enters::WithCountersPerCard { .. }))
+                        {
+                            self.halted = Some(Rejected::Refused {
+                                card: self.card(c).expect("a target is known").name.clone(),
+                                refusal: Unrunnable::new(
+                                    "FromGraveyardToBattlefield of a card counting its own graveyard",
+                                    "it enters with counters for each card in the graveyard it \
+                                     leaves, itself among them, which the game counts only after \
+                                     it has left",
+                                ),
+                            });
+                            return;
+                        }
                         let graveyard = &mut self.players[owner.0 as usize].graveyard;
                         if graveyard.contains(&c) {
                             graveyard.keep(|x| *x != c);
@@ -11647,7 +11679,10 @@ impl Game {
                 Enters::TappedIf(cond) => tapped |= holds(cond),
                 Enters::TappedUnlessPaysLife(life) => pays = Some(*life),
                 Enters::DiscardOrGraveyard(f) => discard = Some(f.clone()),
-                Enters::WithCounters(..) | Enters::ChooseCreatureType | Enters::AsCopy(_) => {}
+                Enters::WithCounters(..)
+                | Enters::WithCountersPerCard { .. }
+                | Enters::ChooseCreatureType
+                | Enters::AsCopy(_) => {}
             }
         }
         (tapped, pays, discard)
@@ -11915,6 +11950,42 @@ impl Game {
             .values()
             .filter_map(|e| match e {
                 Enters::WithCounters(c, n) => Some((c.clone(), *n)),
+                Enters::WithCountersPerCard {
+                    counter,
+                    named,
+                    filter,
+                } => {
+                    let yard = &self.players[controller.0 as usize].graveyard;
+                    // A hidden card there may be one it counts: the game
+                    // refuses, and no counters are put on it.
+                    if self.unread(
+                        yard.iter().copied(),
+                        self.face_name(card).unwrap_or("a permanent"),
+                        "EntersWithCounters for each card in a graveyard",
+                    ) {
+                        return None;
+                    }
+                    // A card whose type line the engine couldn't read, or
+                    // with an ability it can't, which may define what it is
+                    // there (CR 604.3: changeling), may be one it counts.
+                    let mut known = Vec::new();
+                    for c in yard {
+                        match self.known(*c) {
+                            Some(k) if k.runs.is_ok() => match &k.printed {
+                                Some(ch) => known.push((&k.text.name, ch)),
+                                None => return self.unreadable_in_graveyard(card),
+                            },
+                            _ => return self.unreadable_in_graveyard(card),
+                        }
+                    }
+                    let n = known
+                        .into_iter()
+                        .filter(|(name, ch)| {
+                            named.as_ref().is_none_or(|n| *name == n) && filter.matches(ch)
+                        })
+                        .count() as u32;
+                    Some((counter.clone(), n))
+                }
                 _ => None,
             })
             .chain(extra)
@@ -11933,6 +12004,23 @@ impl Game {
             Some(batch) => batch.push(id),
             None => self.trigger_on(Event::Entered(id)),
         }
+    }
+
+    /// A permanent entering with counters for each card in a graveyard of
+    /// some kind, where a card there may be of it or not: refused, and no
+    /// counters put on it.
+    fn unreadable_in_graveyard<T>(&self, card: CardId) -> Option<T> {
+        self.unknowable
+            .borrow_mut()
+            .get_or_insert_with(|| Rejected::Refused {
+                card: self.face_name(card).unwrap_or("a permanent").to_string(),
+                refusal: Unrunnable::new(
+                    "EntersWithCounters for each card in a graveyard",
+                    "counts the cards in a graveyard by what they are, and one of them has an \
+                     ability or a type line the engine can't read",
+                ),
+            });
+        None
     }
 
     /// A battle's protector and the defense counters it enters with, or
@@ -13557,6 +13645,28 @@ fn enters(parts: &[i::Static], line: Option<&str>) -> Result<Enters, String> {
         }] if itself(what) => lower::counter(kind)
             .map(|c| Enters::WithCounters(c, *n))
             .ok_or_else(|| "EntersWithCounters".to_string()),
+        [i::Static::EntersWithCounters {
+            what,
+            n: i::Amount::CountOf(o),
+            kind,
+        }] if itself(what) => {
+            let counter = lower::counter(kind).ok_or("EntersWithCounters")?;
+            match lower::cards_in_graveyards(o) {
+                Some(Ok(lower::Amount::CardsInGraveyards {
+                    whose: lower::Whose::Yours,
+                    named,
+                    filter,
+                })) => Ok(Enters::WithCountersPerCard {
+                    counter,
+                    named,
+                    filter,
+                }),
+                Some(Err(e)) => Err(e),
+                _ => {
+                    Err("EntersWithCounters for each of other than cards in your graveyard".into())
+                }
+            }
+        }
         [i::Static::EntersAsCopy {
             may,
             tapped,

@@ -1119,11 +1119,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-04 231 of the 500 replay to
-the end and 68.62% of their lines are followed** (21,723 of 31,659), 3
+Worked card by card from there, **on 2026-12-04 232 of the 500 replay to
+the end and 68.73% of their lines are followed** (21,759 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 223 games have no card the engine refuses before any game (from 21). The
+and 225 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1655,6 +1655,12 @@ left as the trigger resolves, refused on any other trigger (CR 603.4,
 And a hand looked at, its hidden cards named by the line that lists them
 and left hidden when the log never prints the look (CR 701.20e: Gitaxian
 Probe, whose 2 games go to the end).
+And entering with a counter for each card of a kind in its controller's
+graveyard, counted as it enters, refused when a card there is hidden or
+has an ability the engine can't read, which may define what it is, as
+changeling does, and when it is returned from the graveyard it counts,
+itself among those cards (CR 614.1c, 122.6, 604.3: Diregraf Colossus,
+one of whose 2 games goes to the end).
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it
