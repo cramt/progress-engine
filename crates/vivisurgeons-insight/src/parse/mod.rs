@@ -2556,6 +2556,39 @@ fn other_than_named_before(effect: &mut [Effect]) {
     }
 }
 
+/// "Each player chooses six lands they control. Destroy all other
+/// permanents." (Urza's Sylex), "Choose up to three Doctors. You may exile
+/// all other creatures." (The Day of the Doctor): in a permanent's ability
+/// too, "all other" after a choice of objects is other than the chosen ones,
+/// not the permanent, or the chosen die with the rest
+/// ([other-than-named-before]). Only after that choice: "Destroy all other
+/// permanents" alone keeps `State::Other`.
+fn other_than_chosen_before(effect: &mut [Effect]) {
+    fn chose(e: &Effect) -> bool {
+        match e {
+            Effect::Choose(Choice::Objects(_)) => true,
+            Effect::Performed { effect, .. } => chose(effect),
+            Effect::StartingWith { then, .. } => then.iter().any(chose),
+            _ => false,
+        }
+    }
+    struct V;
+    impl Visitor for V {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            if matches!(o.quant, Quant::All | Quant::Each) {
+                other_than(o, &antecedent(), None);
+            }
+            true
+        }
+    }
+    let Some(at) = effect.iter().position(chose) else {
+        return;
+    };
+    for x in &mut effect[at + 1..] {
+        x.walk(&mut V);
+    }
+}
+
 /// "The first spell you cast from exile each turn has cascade", "Players
 /// can't cast spells from graveyards": a spell is a card on the stack (CR
 /// 112.1), so a zone said of one is where it was cast from, as `casts`
@@ -3415,7 +3448,11 @@ pub fn parse_line(
             a.walk(&mut FromAmongAfterShares);
             a.walk(&mut EntriesThisTurn);
             a.walk(&mut MeldListed::default());
+            let a_spell = matches!(a, Ability::Spell(_));
             if let Some(es) = a.effects_mut() {
+                if !a_spell {
+                    other_than_chosen_before(es);
+                }
                 crate::ast::each_player_creates(es);
                 crate::ast::each_player_chose(es);
                 crate::ast::counter_chosen_in_loop(es);

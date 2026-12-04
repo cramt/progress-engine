@@ -3054,6 +3054,37 @@ mod round_nine_d {
         assert!(s.contains("quant: Another"), "{s}");
     }
 
+    /// Urza's Sylex: in a permanent's ability, "all other" after a choice of
+    /// objects is other than the chosen, so they survive.
+    #[test]
+    fn all_other_after_a_permanents_choice_spares_the_chosen() {
+        let s = format!(
+            "{:?}",
+            read(
+                "Legendary Artifact",
+                "{2}{W}{W}, {T}: Each player chooses six lands they control. Destroy all other permanents."
+            )
+        );
+        assert!(
+            s.contains("OtherThan(Objects { quant: Unresolved(Antecedent)")
+                && !s.contains("State(Other)"),
+            "{s}"
+        );
+        // Near miss: a color is no object, so "other" is still other than
+        // the artifact.
+        let s = format!(
+            "{:?}",
+            read(
+                "Artifact",
+                "{2}{W}{W}, {T}: Choose a color. Destroy all other permanents."
+            )
+        );
+        assert!(
+            s.contains("State(Other)") && !s.contains("OtherThan"),
+            "{s}"
+        );
+    }
+
     #[test]
     fn the_payer_of_an_unless_decides_before_the_player_who_may() {
         let s = format!(

@@ -301,7 +301,7 @@ cost: {2}{W}
 > III — Each player chooses three nonland permanents they control. Destroy all other nonland permanents.
 = Chapter { chapters: [1], effect: [Draw { who: EachOf([You, TargetOpponent]), n: N(2) }] }
 = Chapter { chapters: [2], effect: [Exile(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [Controller(AnOpponent)], or: None } })] }
-= Chapter { chapters: [3], effect: [Performed { by: Each, effect: Choose(Objects(Objects { quant: N(N(3)), filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [Controller(That)], or: None } })) }, Destroy { what: Objects { quant: All, filter: Filter { alts: [[State(Other), Non("land")]], kind: Some(Permanent), posts: [], or: None } }, no_regen: false }] }
+= Chapter { chapters: [3], effect: [With { bind: [/* chosen */ Objects { quant: NFromEach(N(3)), filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [Controller(That)], or: None } }], then: [Performed { by: Each, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, Destroy { what: Objects { quant: All, filter: Filter { alts: [[OtherThan(Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Non("land")]], kind: Some(Permanent), posts: [], or: None } }, no_regen: false }] }] }
 
 ## Feast of Worms
 face: Feast of Worms
