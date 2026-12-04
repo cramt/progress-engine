@@ -2305,6 +2305,10 @@ pub enum Effect {
     /// "Target player reveals their hand" (CR 701.20a): every card of it
     /// seen, so a hidden one is named.
     RevealHand(Who),
+    /// "Look at target player's hand": its controller looks, so every card
+    /// of it is seen, by them alone (CR 701.20e), and a hidden one is
+    /// named as a revealed one is.
+    LookAtHand(Who),
     /// "Discards all cards with that name": each card of the player's
     /// hand with the name chosen (CR 701.9a).
     DiscardNamed(Who),
@@ -5054,6 +5058,10 @@ impl<'a> Scope<'a> {
                 _ => return Err(node()),
             },
             i::Effect::RevealHand(p) => Effect::RevealHand(self.who(p)?),
+            i::Effect::LookAtHand {
+                who: i::Player::You,
+                whose,
+            } => Effect::LookAtHand(self.who(whose)?),
             // CR 201.4a.
             i::Effect::Choose(i::Choice::CardName(f))
                 if f.kind == Some(i::Noun::Card) && f.posts.is_empty() && f.or.is_none() =>

@@ -2895,13 +2895,22 @@ impl Driver<'_> {
                         // in it, so nothing to name: the engine's has as
                         // many cards, with those the instruction discarded
                         // since.
-                        let Event::Reveals {
-                            cards,
-                            how: log::Reveal::HandTo(log::Source::Card(by)),
-                            ..
-                        } = &entry.event
-                        else {
-                            return Err(unfollowed(None));
+                        let (cards, by, looked) = match &entry.event {
+                            Event::Reveals {
+                                cards,
+                                how: log::Reveal::HandTo(log::Source::Card(by)),
+                                ..
+                            } => (cards, by, false),
+                            Event::Reveals {
+                                cards,
+                                how:
+                                    log::Reveal::Many {
+                                        with: log::Source::Card(by),
+                                        ..
+                                    },
+                                ..
+                            } => (cards, by, true),
+                            _ => return Err(unfollowed(None)),
                         };
                         let game = self.game.as_ref().expect("set up");
                         let resolved = game
@@ -2919,13 +2928,38 @@ impl Driver<'_> {
                             return Err(unfollowed(None));
                         }
                         let shown =
-                            split_halves_once(cards.iter().map(|c| c.name().to_string()).collect())
-                                .len();
-                        if held != shown {
+                            split_halves_once(cards.iter().map(|c| c.name().to_string()).collect());
+                        if held != shown.len() {
                             return Err(Stop::Diverged(Divergence::HandSize {
-                                log: shown,
+                                log: shown.len(),
                                 engine: held,
                             }));
+                        }
+                        // "Reveals 5 cards with [Gitaxian Probe]" from the
+                        // look that just resolved is the hand looked at
+                        // (CR 701.20e): each card it lists is one of the
+                        // engine's, by the name the log prints, a
+                        // two-faced card's front face's.
+                        if looked {
+                            let mut hand: Vec<&CardText> = Vec::new();
+                            for c in game.player(p).hand() {
+                                match game.card(*c) {
+                                    Some(t) => hand.push(t),
+                                    None => return Err(unfollowed(None)),
+                                }
+                            }
+                            for n in &shown {
+                                match hand.iter().position(|t| t.is_called(n)) {
+                                    Some(k) => {
+                                        hand.swap_remove(k);
+                                    }
+                                    None => {
+                                        return Err(Stop::Diverged(Divergence::NotInHand {
+                                            card: n.clone(),
+                                        }))
+                                    }
+                                }
+                            }
                         }
                         self.did(i, "the hand revealed, nothing in it hidden (CR 701.20a)");
                     }
@@ -7975,7 +8009,7 @@ impl Driver<'_> {
         let count = cards.len();
         let game = self.game.as_ref().expect("set up");
         if cards.iter().all(|c| game.player(p).hand().contains(c)) {
-            return self.reveal_hand(p);
+            return self.reveal_hand(p, blind);
         }
         let by = game
             .resolving()
@@ -8034,12 +8068,13 @@ impl Driver<'_> {
         self.act(Answer::Reveal(texts))
     }
 
-    /// `p`'s hand, revealed by a resolving instruction with hidden cards in
-    /// it (CR 701.20a): the log's "reveals their hand to [Cabal Therapy],
-    /// containing …" line, from the line being followed to the end of the
+    /// `p`'s hand, revealed or looked at by a resolving instruction with
+    /// hidden cards in it (CR 701.20a, 701.20e): the log's "reveals their
+    /// hand to [Cabal Therapy], containing …" line, or "reveals 5 cards
+    /// with [Gitaxian Probe]: …", from the line being followed to the end of the
     /// turn, names all of it, the hidden cards the names no known card
     /// takes, and the engine's hand must have as many cards.
-    fn reveal_hand(&mut self, p: PlayerId) -> Followed {
+    fn reveal_hand(&mut self, p: PlayerId, blind: bool) -> Followed {
         let game = self.game.as_ref().expect("set up");
         let by = game
             .resolving()
@@ -8052,10 +8087,18 @@ impl Driver<'_> {
             .skip(self.at)
             .take_while(|(k, e)| *k == self.at || !matches!(e.event, Event::TurnBegins(_)))
             .find_map(|(k, e)| match &e.event {
+                // A hand looked at (Gitaxian Probe's) is shown by its
+                // owner "revealing" all of it "with" the card: "reveals 5
+                // cards with [X]: …".
                 Event::Reveals {
                     player,
                     cards,
-                    how: log::Reveal::HandTo(log::Source::Card(s)),
+                    how:
+                        log::Reveal::HandTo(log::Source::Card(s))
+                        | log::Reveal::Many {
+                            with: log::Source::Card(s),
+                            ..
+                        },
                 } if self.seat(*player) == p && s.name() == by && !self.consumed.contains(&k) => {
                     Some((
                         k,
@@ -8068,6 +8111,11 @@ impl Driver<'_> {
                 _ => None,
             });
         let Some((k, names)) = said else {
+            // A hand looked at, which a log may not print: nothing after
+            // reads it, so it stays hidden.
+            if blind {
+                return self.act(Answer::Unsaid);
+            }
             return Err(Stop::Diverged(Divergence::Unlogged {
                 what: format!("the hand revealed to {by}"),
             }));

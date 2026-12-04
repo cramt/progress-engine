@@ -133,6 +133,7 @@ fn scalding_viper() -> CardText {
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
     "Wayward Guide-Beast",
+    "Gitaxian Probe",
     "Savannah Lions",
     "Skirk Prospector",
     "Benevolent Bodyguard",
@@ -704,6 +705,138 @@ fn a_mode_said_twice_is_not_chosen() {
     );
     assert!(
         format!("{:?}", r.end).contains("a mode of Kolaghan's Command chosen twice"),
+        "{:?}",
+        r.end
+    );
+}
+
+/// Gitaxian Probe's "Look at target player's hand": bob's hand, looked at
+/// by alice (CR 701.20e), shown in the log as bob revealing all of it with
+/// the Probe, which names its hidden cards; the cards bob plays after are
+/// those, and a hand a card shorter than the engine's diverges.
+#[test]
+fn a_hand_looked_at_names_its_cards() {
+    let lines = "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        alice casts [Gitaxian Probe] targeting bob.
+        bob reveals 7 cards with [Gitaxian Probe]: [Plains], [Plains], [Savannah Lions], [Elite Vanguard], [Plains], [Plains], [Plains].
+        alice draws a card with [Gitaxian Probe].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Plains].
+        bob casts [Savannah Lions].
+        alice has conceded from the game.
+    ";
+    let (_, r) = run(lines);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.unwrap();
+    let named: Vec<String> = game
+        .player(BOB)
+        .hand()
+        .iter()
+        .filter_map(|c| game.card(*c).map(|t| t.name.clone()))
+        .collect();
+    // The seven looked at, less the Plains and Lions played; the card
+    // drawn after is no line's.
+    assert_eq!(named.len(), 5, "{named:?}");
+    assert!(named.contains(&"Elite Vanguard".to_string()), "{named:?}");
+    // A log that never prints the look leaves the hand hidden: it was
+    // shown to alice alone, and nothing reads it (CR 701.20e).
+    let unprinted = lines.replacen(
+        "\n        bob reveals 7 cards with [Gitaxian Probe]: [Plains], [Plains], [Savannah Lions], [Elite Vanguard], [Plains], [Plains], [Plains].",
+        "",
+        1,
+    );
+    assert_ne!(unprinted, lines);
+    let (_, r) = run(&unprinted);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.unwrap();
+    assert!(
+        !game
+            .player(BOB)
+            .hand()
+            .iter()
+            .any(|c| game.card(*c).is_some_and(|t| t.name == "Elite Vanguard")),
+        "nothing named it"
+    );
+    // A second Probe, paid with 2 life, looks at the hand the first named:
+    // nothing is hidden, so nothing is asked, and the line lists the hand.
+    let probe = "alice casts [Gitaxian Probe] targeting bob.
+        bob reveals 7 cards with [Gitaxian Probe]: [Plains], [Plains], [Savannah Lions], [Elite Vanguard], [Plains], [Plains], [Plains].
+        alice draws a card with [Gitaxian Probe].";
+    let twice = lines.replacen(probe, &format!("{probe}\n{probe}"), 1);
+    assert_ne!(twice, lines);
+    let (_, r) = run(&twice);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did.contains("nothing in it hidden")),
+        "{:?}",
+        r.trace
+    );
+    // The look that just resolved listing a card the hand hasn't, or fewer
+    // than it holds, disagrees with the engine.
+    let other = lines.replacen(
+        probe,
+        &format!(
+            "{probe}\n{}",
+            probe.replace("[Elite Vanguard]", "[Savannah Lions]")
+        ),
+        1,
+    );
+    let (_, r) = run(&other);
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Diverged(Divergence::NotInHand {
+            card: "Savannah Lions".into()
+        })),
+        "{:?}",
+        r.end
+    );
+    let fewer = lines.replacen(
+        probe,
+        &format!(
+            "{probe}\n{}",
+            probe
+                .replace("7 cards", "6 cards")
+                .replace("[Elite Vanguard], ", "")
+        ),
+        1,
+    );
+    let (_, r) = run(&fewer);
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Diverged(Divergence::HandSize { log: 6, engine: 7 })),
+        "{:?}",
+        r.end
+    );
+    // A two-faced card is listed by its front face's name.
+    let delver = twice.replace("[Elite Vanguard]", "[Delver of Secrets]");
+    let (_, r) = run(&delver);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did.contains("nothing in it hidden")),
+        "{:?}",
+        r.trace
+    );
+    let short = lines.replace("[Plains], [Plains], [Plains].\n", "[Plains], [Plains].\n");
+    let short = short.replace(
+        "7 cards with [Gitaxian Probe]",
+        "6 cards with [Gitaxian Probe]",
+    );
+    assert_ne!(short, lines);
+    let (_, r) = run(&short);
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Diverged(Divergence::HandSize { log: 6, engine: 7 })),
         "{:?}",
         r.end
     );

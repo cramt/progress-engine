@@ -1119,11 +1119,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-04 229 of the 500 replay to
-the end and 68.51% of their lines are followed** (21,691 of 31,659), 3
+Worked card by card from there, **on 2026-12-04 231 of the 500 replay to
+the end and 68.62% of their lines are followed** (21,723 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 222 games have no card the engine refuses before any game (from 21). The
+and 223 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1652,6 +1652,9 @@ And an enters trigger's intervening "if it was kicked" read of the
 kicked spell the permanent was, and of it as it last existed if it has
 left as the trigger resolves, refused on any other trigger (CR 603.4,
 400.7d, 608.2h: Gatekeeper of Malakir, whose 3 games go on).
+And a hand looked at, its hidden cards named by the line that lists them
+and left hidden when the log never prints the look (CR 701.20e: Gitaxian
+Probe, whose 2 games go to the end).
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

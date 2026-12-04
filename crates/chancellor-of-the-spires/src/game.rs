@@ -9122,8 +9122,9 @@ impl Game {
                     };
                     return;
                 }
-                // CR 701.20a: seen by all, so a hidden card of it is named.
-                Effect::RevealHand(w) => {
+                // CR 701.20a: seen by all, so a hidden card of it is named;
+                // CR 701.20e: looked at, seen by one, named the same.
+                Effect::RevealHand(w) | Effect::LookAtHand(w) => {
                     let Some(q) = who(w) else { continue };
                     let hidden: Vec<CardId> = self
                         .player(q)
@@ -9137,7 +9138,10 @@ impl Game {
                             player: q,
                             cards: hidden,
                             looked: false,
-                            blind: false,
+                            // CR 701.20e: shown to the one who looks, and
+                            // nothing after reads what they are, so a log
+                            // that never prints them leaves them hidden.
+                            blind: matches!(e, Effect::LookAtHand(_)),
                             resume,
                         };
                         return;
