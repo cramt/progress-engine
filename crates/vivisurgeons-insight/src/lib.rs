@@ -3963,6 +3963,34 @@ mod round_nine_d {
         assert!(!s.contains("quant: Made") && !s.contains("ForEach"), "{s}");
     }
 
+    /// [exile-self-or-target]: Kaya, Ghost Assassin exiles itself or the
+    /// creature it targeted, chosen as the ability resolves, and "that
+    /// card" is whichever. Not "~ or a creature you control", no target.
+    #[test]
+    fn exile_this_or_a_target_is_a_choice_of_the_two() {
+        let tree = |text: &str| {
+            let face = Face {
+                name: "Kaya, Ghost Assassin",
+                type_line: "Legendary Planeswalker — Kaya",
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Kaya, Ghost Assassin")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree(
+            "0: Exile Kaya, Ghost Assassin or up to one target creature. Return that card to the battlefield under its owner's control at the beginning of your next upkeep. You lose 2 life.",
+        );
+        assert!(s.contains("Or([Exile(Objects { quant: SelfRef"), "{s}");
+        assert!(s.contains("Bounds("), "{s}");
+        let s = tree("0: Exile Kaya, Ghost Assassin or a creature you control.");
+        assert!(!s.contains("Or([Exile("), "{s}");
+    }
+
     /// [instead-either-object]'s "the rest": after an `Instead` whose
     /// choice replaced the one before it, the rest is of whichever was
     /// made (Consult the Star Charts). Not Flow State's own "and the rest"

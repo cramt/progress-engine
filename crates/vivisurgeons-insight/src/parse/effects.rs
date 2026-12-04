@@ -917,6 +917,18 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             Some(Effect::LoseKeywords { what, keywords, dur })
         },
         |p| { p.word("exile")?; zone(p).map(Effect::ExileZone) },
+        // "Exile ~ or up to one target creature" (Kaya, Ghost Assassin):
+        // the target is chosen as the ability is activated, and which of
+        // the two is exiled as it resolves ([exile-self-or-target]).
+        |p| {
+            p.word("exile")?;
+            let me = objects(p)?;
+            (me.quant == Quant::SelfRef).then_some(())?;
+            p.word("or")?;
+            let other = objects(p)?;
+            matches!(other.quant, Quant::Target { .. }).then_some(())?;
+            Some(Effect::Or(vec![Effect::Exile(me), Effect::Exile(other)]))
+        },
         |p| {
             p.word("exile")?;
             let what = objects(p)?;

@@ -10328,8 +10328,26 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                     _ => None,
                 })
                 .collect();
-            match creates {
-                Some(cs) => {
+            let exiles: Option<Vec<&Objects>> = v
+                .iter()
+                .map(|e| match e {
+                    Effect::Exile(what) => Some(what),
+                    _ => None,
+                })
+                .collect();
+            match (creates, exiles) {
+                // "exile ~ or up to one target creature": the verb said
+                // once ([exile-self-or-target]).
+                (None, Some(xs)) => {
+                    o.w("exile");
+                    for (i, x) in xs.iter().enumerate() {
+                        if i > 0 {
+                            o.w("or");
+                        }
+                        objects(o, x);
+                    }
+                }
+                (Some(cs), _) => {
                     subj(o, cs[0].0, "create", cx);
                     for (i, (_, n, t)) in cs.iter().enumerate() {
                         if i > 0 {
@@ -10338,7 +10356,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                         token(o, n, t);
                     }
                 }
-                None => {
+                (None, None) => {
                     for (i, e) in v.iter().enumerate() {
                         if i > 0 {
                             o.w("or");

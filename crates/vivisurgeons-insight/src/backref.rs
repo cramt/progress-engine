@@ -2614,6 +2614,29 @@ fn resolve_one(
                     }
                 }
             }
+            // "Exile ~ or up to one target creature. Return that card …"
+            // (Kaya, Ghost Assassin): this card said in another option is
+            // that option's object ([exile-self-or-target]).
+            let could_be_me = !matches!(
+                r.filter.kind,
+                Some(
+                    Noun::Token | Noun::Player | Noun::Opponent | Noun::Counter(_) | Noun::Ability
+                )
+            );
+            // Only an effect's `Or`: Scrap Trawler's trigger "dies or another
+            // artifact … is put into a graveyard" would compare "lesser mana
+            // value" with either, which lint `plural-bound-property` reads as
+            // a set of two until it learns a pair of alternatives.
+            if set.len() == 1 && could_be_me && matches!(or, OrAt::Frame(_)) {
+                let mine = mentions.iter().find(|((l, i), t)| {
+                    *t == Target::SelfCard
+                        && *l == li
+                        && option(get((*l, *i))).is_some_and(|o| !seen.contains(&o))
+                });
+                if mine.is_some() {
+                    set.insert(0, Target::SelfCard);
+                }
+            }
             if set.len() >= 2 {
                 cands.retain(|t| !set.contains(t));
                 cands.insert(0, Target::Set(set));

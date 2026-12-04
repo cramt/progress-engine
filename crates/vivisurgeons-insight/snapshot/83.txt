@@ -505,7 +505,7 @@ cost: {2}{W}{B}
 > 0: Exile Kaya or up to one target creature. Return that card to the battlefield under its owner's control at the beginning of your next upkeep. You lose 2 life.
 > −1: Each opponent loses 2 life and you gain 2 life.
 > −2: Each opponent discards a card and you draw a card.
-= BROKE at "up" after: 0 : exile ~ or
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Loyalty { change: N(0), effect: [Or([Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Exile(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })]), Delayed { step: Upkeep(YourNext), then: [Move { what: Objects { quant: Bounds([ThisCard, Bound(0)]) /* target */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: Some(OwnerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })), order: None }] }, LoseLife { who: You, n: N(2) }] } }
 = Loyalty { change: N(-1), effect: [LoseLife { who: EachOpponent, n: N(2) }, GainLife { who: You, n: N(2) }] }
 = Loyalty { change: N(-2), effect: [Discard { who: EachOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, Draw { who: You, n: N(1) }] }
 
