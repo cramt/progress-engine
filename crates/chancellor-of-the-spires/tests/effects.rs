@@ -190,6 +190,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             Some(pt(1, 1)),
         ),
+        // Shark Typhoon's cast trigger alone, for one mana: its cycling
+        // trigger's X is the cycling cost's, which the engine refuses.
+        "Typhoon Test" => (
+            "Enchantment",
+            "{U}",
+            "Whenever you cast a noncreature spell, create an X/X blue Shark creature token with flying, where X is that spell's mana value.",
+            vec![Color::Blue],
+            None,
+        ),
         // "It" the enchanted creature, not the Aura whose static it is.
         "Attached Count Test" => (
             "Enchantment — Aura",
@@ -14688,4 +14697,63 @@ fn ethereal_armor_counts_your_enchantments_and_grants_first_strike() {
         pt(5, 5),
         "their enchantment isn't mine"
     );
+}
+
+/// CR 608.2h, 202.3e, 111.1: Shark Typhoon's "create an X/X blue Shark
+/// creature token with flying, where X is that spell's mana value" makes a
+/// token as big as the spell cast, each its own size: a 3/3 for
+/// Divination, a 0/0 for Mox Pearl that dies at once (CR 704.5f), and
+/// none for a creature spell.
+#[test]
+fn a_shark_is_as_big_as_the_spell_cast() {
+    let mut game = deal(
+        &[
+            ("Island", 30),
+            ("Typhoon Test", 8),
+            ("Divination", 8),
+            ("Mox Pearl", 7),
+            ("Ornithopter", 7),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Island", 3),
+            ("Typhoon Test", 1),
+            ("Divination", 1),
+            ("Mox Pearl", 1),
+            ("Ornithopter", 1),
+        ],
+    );
+    let sharks = |game: &Game| {
+        game.permanents()
+            .iter()
+            .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Shark Token"))
+            .map(|(id, _)| pt_of(game, *id))
+            .collect::<Vec<_>>()
+    };
+    play(&mut game, "Island");
+    cast(&mut game, "Typhoon Test", None);
+    resolve(&mut game);
+    cast(&mut game, "Ornithopter", None);
+    assert_eq!(
+        game.stack().len(),
+        1,
+        "a creature spell: no trigger: {:?}",
+        game.stack()
+    );
+    resolve(&mut game);
+    cast(&mut game, "Mox Pearl", None);
+    assert_eq!(game.stack().len(), 2, "the Mox and its trigger");
+    resolve(&mut game);
+    assert_eq!(game.created(), 1, "a Shark is made");
+    assert!(sharks(&game).is_empty(), "a 0/0 Shark dies (CR 704.5f)");
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Divination", None);
+    resolve(&mut game);
+    assert_eq!(sharks(&game), vec![pt(3, 3)]);
+    let shark = creature(&game, "Shark Token").unwrap();
+    assert!(game.characteristics()[&shark].has(chancellor_of_the_spires::model::Keyword::Flying));
 }

@@ -1699,7 +1699,12 @@ to Ethereal Armor and Sheltered by Ghosts).
 And a keyword granted beside a bonus counted for each permanent, in
 layer 6 while the count waits for 7c (CR 613.1f, 613.4c: Ethereal
 Armor, one of whose 4 games goes to the end and the others on to
-Shardmage's Rescue and Spider Umbra).
+Shardmage's Rescue, Secluded Courtyard and Spider Umbra).
+And "that spell's mana value" in a cast trigger, the spell's as it was
+cast, X its number, read past any binder nearer than the trigger's, and an
+X/X token sized by it once as it is made, the trigger's spell filtered by
+its own binder rather than matching any spell (CR 202.3e, 608.2h: Shark
+Typhoon's cast trigger, whose games still stop at its cycling trigger's X).
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

@@ -2055,9 +2055,14 @@ pub enum Effect {
     /// attacking that player": with `attacking`, `n` tokens for each
     /// opponent still in the game, each attacking that opponent (CR
     /// 508.4).
+    /// Shark Typhoon's "create an X/X blue Shark creature token": with
+    /// `size`, the token's power and toughness are each that amount,
+    /// counted once as the instruction is followed (CR 608.2h), and its
+    /// text says none.
     Create {
         n: Amount,
         token: Box<crate::deck::CardText>,
+        size: Option<Amount>,
         tapped: bool,
         attacking: bool,
     },
@@ -2561,6 +2566,9 @@ pub enum On {
 pub enum Amount {
     N(u32),
     ThatMuch,
+    /// Shark Typhoon's "where X is that spell's mana value": of the spell
+    /// whose casting triggered the ability, as it was cast.
+    CastSpellManaValue,
     /// "Its mana value": of the card bound there.
     ManaValueOf(Slot),
     /// "That card's mana value": of the card in a graveyard targeted in
@@ -3202,6 +3210,11 @@ pub fn triggered(
             scope.event_object = binder(what, bind);
         }
     }
+    if let (TriggerEvent::Casts { .. }, i::Trigger::When(e)) = (&event, trigger) {
+        if let i::Event::Casts { what, .. } = &**e {
+            scope.cast_spell = binder(what, bind);
+        }
+    }
     scope.in_exile = condition == Some(Intervening::Exiled);
     // A card in exile is no permanent, so what its filter would read of
     // its source ("another", "enchanted", the type it chose) isn't there.
@@ -3435,6 +3448,13 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             what,
         } if itself(what) => TriggerEvent::CastsItself,
         i::Event::Casts { who, what } if what.quant != Quant::SelfRef => {
+            // Shark Typhoon's "a noncreature spell" is the `Let`'s binder
+            // when its effect says "that spell": the event names only the
+            // reference, whose empty filter would match any spell.
+            let what = bound(what);
+            if matches!(what.quant, Quant::Introduced(_) | Quant::Bound(_)) {
+                return Err("a spell cast named by a reference out of scope".into());
+            }
             // "A spell that targets this creature": what it targets is
             // the stack's, not the card's, so it is kept apart from the
             // filter on its characteristics.
@@ -3830,6 +3850,8 @@ struct Scope<'a> {
     /// trigger's permanent became, "that spell", or the source that dealt
     /// it damage, "that source".
     event_object: Option<usize>,
+    /// The binder of the spell whose casting is the trigger event.
+    cast_spell: Option<usize>,
     program: Program,
     /// The `With` binders in scope, outermost first: the slot each binds,
     /// or `None` for one nothing the engine runs reads.
@@ -3893,6 +3915,7 @@ impl<'a> Scope<'a> {
             in_exile: false,
             caster: false,
             event_object: None,
+            cast_spell: None,
             program: Program::default(),
             withs: Vec::new(),
             slots: 0,
@@ -3954,6 +3977,18 @@ impl<'a> Scope<'a> {
     }
 
     /// The `With` binder a reference names, if it names one.
+    /// The `Let` binder a reference names, past the `With` binders in
+    /// scope, which are nearer: `None` for one of those or none at all.
+    fn let_binder(&self, o: &Objects) -> Option<usize> {
+        match o.quant {
+            Quant::Bound(i) | Quant::Introduced(i) => {
+                let i = (i as usize).checked_sub(self.withs.len())?;
+                self.bind.len().checked_sub(1 + i)
+            }
+            _ => None,
+        }
+    }
+
     fn found(&self, i: u32) -> Option<Result<Slot, String>> {
         let i = i as usize;
         (i < self.withs.len()).then(|| {
@@ -4361,12 +4396,25 @@ impl<'a> Scope<'a> {
                 who: i::Player::You,
                 n: k,
                 token,
-            } => Effect::Create {
-                n: self.resolved_amount(k)?,
-                token: Box::new(token_text(token)?),
-                tapped: token.tapped,
-                attacking: false,
-            },
+            } => {
+                let x_by_x = token
+                    .pt
+                    .is_some_and(|p| p.power == PtPart::X && p.toughness == PtPart::X && !p.signed);
+                Effect::Create {
+                    n: self.resolved_amount(k)?,
+                    token: Box::new(token_text(&i::Token {
+                        pt: if x_by_x { None } else { token.pt },
+                        ..token.clone()
+                    })?),
+                    size: if x_by_x {
+                        Some(self.resolved_amount(&i::Amount::X)?)
+                    } else {
+                        None
+                    },
+                    tapped: token.tapped,
+                    attacking: false,
+                }
+            }
             i::Effect::Destroy { what, .. } => Effect::Destroy(self.on(what)?),
             // "Attach up to one target Equipment you control to target
             // attacking creature": a target Equipment, the only kind of
@@ -5133,6 +5181,7 @@ impl<'a> Scope<'a> {
                         attacking: None,
                         ..token.clone()
                     })?),
+                    size: None,
                     tapped: token.tapped,
                     attacking: true,
                 }
@@ -5232,6 +5281,11 @@ impl<'a> Scope<'a> {
             i::Effect::Where { then, x } => {
                 let amount = match x {
                     i::Amount::CountOf(o) => Amount::CountOf(counted(o)?),
+                    i::Amount::ManaValueOf(o)
+                        if self.cast_spell.is_some() && self.let_binder(o) == self.cast_spell =>
+                    {
+                        Amount::CastSpellManaValue
+                    }
                     other => return Err(format!("X as {}", short(other))),
                 };
                 if self.x.replace(amount).is_some() {

@@ -1085,7 +1085,8 @@ pub struct Pending {
     pub controller: PlayerId,
     /// The object its event names, exalted's attacking creature.
     pub triggering: Option<ObjectId>,
-    /// The amount its event names, the damage dealt.
+    /// The amount its event names: the damage dealt, or the mana value
+    /// of the spell cast.
     pub amount: Option<u32>,
     /// The player its event names, the caster of a spell.
     pub player: Option<EventPlayer>,
@@ -8485,11 +8486,18 @@ impl Game {
                 Effect::Create {
                     n,
                     token,
+                    size,
                     tapped,
                     attacking,
                 } => {
                     self.entering.get_or_insert_with(Vec::new);
                     let n = self.amount(&at, n);
+                    let mut token = token;
+                    if let Some(size) = size {
+                        let k = i32::try_from(self.amount(&at, size))
+                            .expect("a token's size within i32");
+                        token.pt = Some(model::pt(k, k));
+                    }
                     let defenders: Vec<Option<PlayerId>> = if attacking {
                         (0..self.players.len())
                             .map(|q| PlayerId(q as u8))
@@ -9715,6 +9723,13 @@ impl Game {
                     .count() as u32
             }
             lower::Amount::ThatMuch => at.amount.unwrap_or(0),
+            lower::Amount::CastSpellManaValue => match at.amount {
+                Some(n) => n,
+                None => {
+                    self.refuse_reading(at, "the mana value of the spell cast");
+                    0
+                }
+            },
             lower::Amount::Times(k, n) => k * self.amount(at, *n),
             lower::Amount::ThatPlayerControls(f) => {
                 let all = self.characteristics();
@@ -10823,10 +10838,20 @@ impl Game {
                                     false
                                 }
                             };
+                            // The spell's mana value, X its number (CR
+                            // 202.3e), is the event's amount: "that
+                            // spell's mana value". It is read as cast, its
+                            // mana value on the stack being fixed until it
+                            // leaves, and after it the last it had there
+                            // (CR 608.2h).
+                            let mana_value = printed
+                                .as_ref()
+                                .filter(|c| spells.matches(c))
+                                .map(|c| c.mana_value);
                             (caster
-                                && printed.is_some_and(|c| spells.matches(&c))
+                                && mana_value.is_some()
                                 && targeting.as_ref().is_none_or(targets))
-                            .then_some((None, None))
+                            .then_some((None, mana_value))
                             .into_iter()
                             .collect()
                         }
