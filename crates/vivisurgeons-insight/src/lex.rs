@@ -89,8 +89,36 @@ pub fn mark_self(text: &str, names: &[&str], legendary: bool) -> String {
     // Longest first, so the full name is not eaten by its short form.
     all.sort_by_key(|n| std::cmp::Reverse(n.len()));
     for n in all.iter().filter(|n| !n.is_empty()) {
-        out = out.replace(n.as_str(), &SELF.to_string());
+        out = replace_unless_indefinite(&out, n);
     }
+    out
+}
+
+/// Every `name` in `text` made `~`, except one after the article "a" or
+/// "an": "becomes a Coward in addition to its other types" (Coward //
+/// Killer) names the creature type, and "create a Gingerbrute token"
+/// (Ginger, Queen of Sweets) another object, since an indefinite article
+/// never names this one object ([indefinite-own-name]).
+fn replace_unless_indefinite(text: &str, name: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(i) = rest.find(name) {
+        let before = &rest[..i];
+        let word = before
+            .trim_end_matches(' ')
+            .rsplit(|c: char| !c.is_alphanumeric())
+            .next()
+            .unwrap_or("");
+        let indefinite = before.ends_with(' ') && matches!(word, "a" | "an" | "A" | "An");
+        out.push_str(before);
+        if indefinite {
+            out.push_str(name);
+        } else {
+            out.push(SELF);
+        }
+        rest = &rest[i + name.len()..];
+    }
+    out.push_str(rest);
     out
 }
 
@@ -364,5 +392,28 @@ mod tests {
         });
         assert_eq!(lex("owner's")[1], Tok::Possessive);
         assert_eq!(lex("that's")[0], Tok::Word("that's".into()));
+    }
+}
+
+#[cfg(test)]
+mod indefinite_own_name {
+    use super::*;
+
+    /// [indefinite-own-name]: "a Coward" is the creature type, not this
+    /// card; a name after a word that only ends in "a" is still this card.
+    #[test]
+    fn a_name_after_an_indefinite_article_is_not_this_card() {
+        let s = mark_self(
+            "Target creature can't block this turn and becomes a Coward in addition to its other types until end of turn.",
+            &["Coward", "Coward // Killer"],
+            false,
+        );
+        assert!(s.contains("becomes a Coward in addition"), "{s}");
+        let s = mark_self(
+            "Chimera Coward deals 1 damage to any target.",
+            &["Coward"],
+            false,
+        );
+        assert!(s.starts_with(&format!("Chimera {SELF} deals")), "{s}");
     }
 }

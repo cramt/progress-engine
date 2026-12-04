@@ -249,7 +249,7 @@ cost: {6}
 > At the beginning of each upkeep, if you're the monarch, create a Gingerbrute token. (It's a {1} 1/1 Food Golem artifact creature with haste, "{1}: This token can't be blocked this turn except by creatures with haste," and "{2}, {T}, Sacrifice this token: You gain 3 life.")
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("monarch")], limits: [] }
 = Activated { cost: [Mana(Mana(["2"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [GainLife { who: You, n: N(6) }], limits: [] }
-= BROKE at "~" after: at the beginning of each upkeep , if you're the monarch , create a
+= BROKE at "token" after: at the beginning of each upkeep , if you're the monarch , create a gingerbrute
 
 ## Golgari Grave-Troll
 face: Golgari Grave-Troll
