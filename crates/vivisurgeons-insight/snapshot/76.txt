@@ -320,7 +320,7 @@ face: Guild Artisan
 type: Legendary Enchantment — Background
 cost: {1}{R}
 > Commander creatures you own have "Whenever this creature attacks a player, if no opponent has more life than that player, you create two Treasure tokens." (They're artifacts with "{T}, Sacrifice this token: Add one mana of any color.")
-= BROKE at "opponent" after: commander creatures you own have " whenever this creature attacks a player , if no
+= BROKE at "life" after: commander creatures you own have " whenever this creature attacks a player , if no opponent has more
 
 ## Gutter Skulker // Gutter Shortcut
 face: Gutter Skulker

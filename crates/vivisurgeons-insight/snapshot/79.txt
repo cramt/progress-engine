@@ -1117,7 +1117,7 @@ type: Creature — Human Warrior
 cost: {4}{B}
 > At the beginning of each player's end step, if no creatures died this turn, this creature deals 4 damage to that player.
 > {1}{B}, Sacrifice a creature: You gain 4 life.
-= BROKE at "creatures" after: at the beginning of each player 's end step , if no
+= BROKE at "this" after: at the beginning of each player 's end step , if no creatures died
 = Activated { cost: [Mana(Mana(["1", "B"])), Sacrifice(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], effect: [GainLife { who: You, n: N(4) }], limits: [] }
 
 ## Toph, Earthbending Master

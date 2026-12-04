@@ -413,7 +413,7 @@ cost: {W}
 > + {2} — Destroy target creature if no other creature has greater power.
 = Keywords([Keyword { name: "spree", param: None }])
 = Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Nontoken), Type("creature")]], kind: None, posts: [], or: None } }], ability: Spree { cost: Mana(["1"]), effect: [Exile(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Delayed { step: EndStep(Next), then: [Move { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: Some(OwnerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), order: None }] }] } }
-= BROKE at "other" after: + {2} — destroy target creature if no
+= BROKE at "greater" after: + {2} — destroy target creature if no other creature has
 
 ## Give // Take
 face: Give

@@ -1412,6 +1412,10 @@ pub enum Post {
     XInManaCost,
     /// "a spell that's one or more colors without {X} in its mana cost".
     NoXInManaCost,
+    /// "has more than one of the same mana symbol in its mana cost"
+    /// (Jegantha, the Wellspring): some mana symbol appears twice or more
+    /// in its mana cost (CR 107.4, 202.1) ([repeated-mana-symbol]).
+    RepeatedManaSymbol,
     AttackingPlayer(Player),
     /// "counter on ~".
     On(Box<Objects>),

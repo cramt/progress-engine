@@ -853,7 +853,7 @@ type: Legendary Creature — Human Knight
 cost: {3}{B}
 > At the beginning of each player's end step, if no permanents left the battlefield this turn, that player loses X life, where X is Sarevok's power.
 > Choose a Background (You can have a Background as a second commander.)
-= BROKE at "permanents" after: at the beginning of each player 's end step , if no
+= BROKE at "left" after: at the beginning of each player 's end step , if no permanents
 = Keywords([Keyword { name: "choose a background", param: None }])
 
 ## Scathing Shadelock // Venomous Words

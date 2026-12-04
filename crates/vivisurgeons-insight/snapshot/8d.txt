@@ -484,7 +484,7 @@ face: Hardy Outlander
 type: Legendary Enchantment — Background
 cost: {1}{G}
 > Commander creatures you own have "Whenever this creature attacks a player, if no opponent has more life than that player, another target creature you control gets +X/+X until end of turn, where X is this creature's power."
-= BROKE at "opponent" after: commander creatures you own have " whenever this creature attacks a player , if no
+= BROKE at "life" after: commander creatures you own have " whenever this creature attacks a player , if no opponent has more
 
 ## Imperious Oligarch
 face: Imperious Oligarch

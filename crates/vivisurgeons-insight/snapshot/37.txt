@@ -1039,7 +1039,7 @@ cost: {4}{G}
 > This spell can't be countered.
 > This creature gets +3/+3 as long as no opponent controls a creature.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeCountered }])
-= BROKE at "opponent" after: this creature gets <pt> as long as no
+= BROKE at "controls" after: this creature gets <pt> as long as no opponent
 
 ## Vug Lizard
 face: Vug Lizard

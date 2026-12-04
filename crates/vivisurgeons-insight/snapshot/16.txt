@@ -166,7 +166,7 @@ cost: {3}{R}
 > Haste
 > At the beginning of each player's end step, if no creatures attacked this turn, put a fury counter on this creature. Then this creature deals damage equal to the number of fury counters on it to that player.
 = Keywords([Keyword { name: "haste", param: None }])
-= BROKE at "creatures" after: at the beginning of each player 's end step , if no
+= BROKE at "this" after: at the beginning of each player 's end step , if no creatures attacked
 
 ## Colossal Skyturtle
 face: Colossal Skyturtle

@@ -379,7 +379,7 @@ face: Haunting Imitation
 type: Sorcery
 cost: {2}{U}
 > Each player reveals the top card of their library. For each creature card revealed this way, create a token that's a copy of that card, except it's 1/1, it's a Spirit in addition to its other types, and it has flying. If no creature cards were revealed this way, return Haunting Imitation to its owner's hand.
-= BROKE at "creature" after: each player reveals the top card of their library . for each creature card revealed this way , create a token that's a copy of that card , except it's <pt> , it's a spirit in addition to its other types , and it has flying . if no
+= BROKE at "were" after: each player reveals the top card of their library . for each creature card revealed this way , create a token that's a copy of that card , except it's <pt> , it's a spirit in addition to its other types , and it has flying . if no creature cards
 
 ## Hawkeye's Shot
 face: Hawkeye's Shot
@@ -444,7 +444,7 @@ type: Legendary Creature — Elemental Elk
 cost: {4}{R/G}
 > Companion — No card in your starting deck has more than one of the same mana symbol in its mana cost. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)
 > {T}: Add {W}{U}{B}{R}{G}. This mana can't be spent to pay generic mana costs.
-= BROKE at "more" after: companion — no card in your starting deck has
+= Keywords([Keyword { name: "companion", param: Some(Condition(AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(StartingDeck(You)), RepeatedManaSymbol], or: None } }), op: Eq, value: N(0) })) }])
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["W", "U", "B", "R", "G"])))], limits: [SpendNot([GenericCosts])] }
 
 ## Judge of Currents

@@ -529,7 +529,7 @@ cost: {1}{W}{U}{B}
 > • Standoff — It gains double strike until end of turn.
 > • Ghost — It can't be blocked this turn.
 = Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Draw { who: You, n: N(1) }], limits: [] }
-= BROKE at "other" after: whenever a creature you control attacks a player , if no
+= BROKE at "attacking" after: whenever a creature you control attacks a player , if no other creatures are
 
 ## Kediss, Emberclaw Familiar
 face: Kediss, Emberclaw Familiar

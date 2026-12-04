@@ -1083,7 +1083,7 @@ face: Void Mirror
 type: Artifact
 cost: {2}
 > Whenever a player casts a spell, if no colored mana was spent to cast it, counter that spell.
-= BROKE at "colored" after: whenever a player casts a spell , if no
+= BROKE at "mana" after: whenever a player casts a spell , if no colored
 
 ## Whispergear Sneak
 face: Whispergear Sneak

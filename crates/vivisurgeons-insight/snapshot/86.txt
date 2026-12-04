@@ -1071,7 +1071,7 @@ face: Veteran Soldier
 type: Legendary Enchantment — Background
 cost: {1}{W}
 > Commander creatures you own have "Whenever this creature attacks a player, if no opponent has more life than that player, for each opponent, create a 1/1 white Soldier creature token that's tapped and attacking that opponent."
-= BROKE at "opponent" after: commander creatures you own have " whenever this creature attacks a player , if no
+= BROKE at "life" after: commander creatures you own have " whenever this creature attacks a player , if no opponent has more
 
 ## War Machine, Legacy of Iron
 face: War Machine, Legacy of Iron

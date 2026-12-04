@@ -1167,7 +1167,7 @@ face: Turnabout
 type: Instant
 cost: {2}{U}{U}
 > Choose artifact, creature, or land. Tap all untapped permanents of the chosen type target player controls, or untap all tapped permanents of that type that player controls.
-= BROKE at "all" after: choose artifact , creature , or land . tap all untapped permanents of the chosen type target player controls , or untap
+= Spell([Choose(CardTypeAmong(["artifact", "creature", "land"])), Or([Tap(Objects { quant: All, filter: Filter { alts: [[State(Untapped)]], kind: Some(Permanent), posts: [OfChosenType, Controller(Target)], or: None } }), Untap(Objects { quant: All, filter: Filter { alts: [[State(Tapped)]], kind: Some(Permanent), posts: [OfThatType, Controller(That)], or: None } })])])
 
 ## Uncover the Moon-Letters
 face: Uncover the Moon-Letters

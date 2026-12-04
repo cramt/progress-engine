@@ -832,7 +832,7 @@ face: Sword Coast Sailor
 type: Legendary Enchantment — Background
 cost: {1}{U}
 > Commander creatures you own have "Whenever this creature attacks a player, if no opponent has more life than that player, this creature can't be blocked this turn."
-= BROKE at "opponent" after: commander creatures you own have " whenever this creature attacks a player , if no
+= BROKE at "life" after: commander creatures you own have " whenever this creature attacks a player , if no opponent has more
 
 ## Thassa's Intervention
 face: Thassa's Intervention
@@ -900,7 +900,7 @@ cost: {2}{U}
 > As long as there is exactly one tide counter on this enchantment, all blue creatures get -2/-0.
 > As long as there are exactly three tide counters on this enchantment, all blue creatures get +2/+0.
 > Whenever there are four or more tide counters on this enchantment, remove all tide counters from it.
-= BROKE at "named" after: cast this spell only if no permanents
+= BROKE at "are" after: cast this spell only if no permanents named ~
 = Static([EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(1), kind: "tide" }])
 = Triggered { trigger: At(Upkeep(Yours)), effect: [PutCounters { n: N(1), kind: "tide", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = BROKE at "tide" after: as long as there is exactly one

@@ -39,7 +39,7 @@ face: Agent of the Shadow Thieves
 type: Legendary Enchantment — Background
 cost: {1}{B}
 > Commander creatures you own have "Whenever this creature attacks a player, if no opponent has more life than that player, put a +1/+1 counter on this creature. It gains deathtouch and indestructible until end of turn."
-= BROKE at "opponent" after: commander creatures you own have " whenever this creature attacks a player , if no
+= BROKE at "life" after: commander creatures you own have " whenever this creature attacks a player , if no opponent has more
 
 ## Aid the Fallen
 face: Aid the Fallen

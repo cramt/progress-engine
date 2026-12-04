@@ -547,7 +547,7 @@ face: Kavu Runner
 type: Creature — Kavu
 cost: {3}{R}
 > This creature has haste as long as no opponent controls a white or blue creature.
-= BROKE at "opponent" after: this creature has haste as long as no
+= BROKE at "controls" after: this creature has haste as long as no opponent
 
 ## Lavaborn Muse
 face: Lavaborn Muse

@@ -506,6 +506,19 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             let kept = p.attempt(keeps);
             alt!(p; |p| p.word("with"), |p| { p.word("and")?; p.verb("gain") })?;
             let (gains, abilities) = keywords_then_quoted(p)?;
+            // "becomes a Treasure artifact with "…" and loses all other card
+            // types and abilities" (Vraska, Betrayal's Sting): what it loses,
+            // one subject and duration with the rest ([becomes-with-loses]).
+            let lost = if abilities.is_empty() {
+                None
+            } else {
+                p.attempt(|p| {
+                    p.word("and")?;
+                    p.verb("lose")?;
+                    if p.peek_word() != Some("all") { return None; }
+                    lost(p)
+                })
+            };
             let dur = p.attempt(duration).unwrap_or(Duration::Permanent);
             let keeps = match kept {
                 Some(k) => k,
@@ -513,6 +526,9 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             };
             let mut v = vec![Effect::Becomes { what: what.clone(), pt, types, gains, keeps, dur: dur.clone() }];
             v.extend(abilities.into_iter().map(|a| Effect::GrantAbility { what: what.clone(), ability: Box::new(a), dur: dur.clone() }));
+            if let Some(lost) = lost {
+                v.push(Effect::Loses { what, lost, dur });
+            }
             Some(v)
         },
         // "gets +2/+2 and gains trample and "Whenever …"", "gains haste,
@@ -990,6 +1006,10 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             let group = subject_of(&e).is_some_and(|w| w != Player::You);
             let mut v = vec![e];
             while let Some(e) = p.attempt(|p| {
+                // "Tap all untapped permanents …, or untap all tapped
+                // permanents …" (Turnabout): the comma before "or" ends the
+                // first option said in full.
+                p.attempt(|p| p.tok(&Tok::Comma));
                 p.word("or")?;
                 if group { return None; }
                 if !p.peek_word().is_some_and(|w| w == "pay" || IMPERATIVE.contains(&w)) { return None; }

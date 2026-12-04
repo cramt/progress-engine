@@ -6728,6 +6728,11 @@ fn post(o: &mut Out, q: &Post, n: Num) {
                 o.add(in_cost);
             }
         }
+        Post::RepeatedManaSymbol => {
+            o.w("with more than one of the same mana symbol in");
+            syn::its(o);
+            o.w("mana cost");
+        }
         Post::ManaCost(v) => {
             o.w("with mana cost");
             for (i, m) in v.iter().enumerate() {
@@ -7864,6 +7869,16 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                     adj(o, a, (last && noun && n == Num::Pl).then_some(Num::Pl));
                 }
                 let len = gains.len() + granted.len();
+                // "… with "…" and loses all other card types and abilities"
+                // ([becomes-with-loses]).
+                let loses = match es.get(i + 1 + granted.len()) {
+                    Some(Effect::Loses {
+                        what: w,
+                        lost,
+                        dur: d2,
+                    }) if same_subject(what, w) && d2 == d => Some(lost),
+                    _ => None,
+                };
                 let body = out(|o| {
                     for (j, kw) in gains.iter().enumerate() {
                         list_sep(o, j, len, "and");
@@ -7873,6 +7888,11 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                         let at = gains.len() + j;
                         syn::quote_list_sep(o, at, len, j > 0);
                         quoted(o, a);
+                    }
+                    if let Some(lost) = loses {
+                        o.w("and");
+                        o.verb("lose", n);
+                        lost_words(o, lost);
                     }
                 });
                 let with = out(|o| {
@@ -7911,7 +7931,7 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                     syn::becomes_with(o, with, and_gains);
                 }
                 last = Out(o.0[start..].to_vec());
-                i += 1 + granted.len();
+                i += 1 + granted.len() + usize::from(loses.is_some());
                 continue;
             }
         }
@@ -10397,6 +10417,9 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 (None, None) => {
                     for (i, e) in v.iter().enumerate() {
                         if i > 0 {
+                            // "Tap all …, or untap all …" (Turnabout): the
+                            // comma is punctuation.
+                            syn::adj_comma(o);
                             o.w("or");
                         }
                         effect(o, e, cx);
@@ -15098,6 +15121,17 @@ fn amount_is(o: &mut Out, n: &Amount, op: Op, value: &Amount) {
                 "life"
             });
             o.w("this turn");
+        }
+        Amount::CountOf(x)
+            if op == Op::Eq
+                && *value == Amount::N(0)
+                && x.filter.posts.last() == Some(&Post::RepeatedManaSymbol) =>
+        {
+            let mut f = x.filter.clone();
+            f.posts.pop();
+            o.w("no");
+            filter(o, &f, Num::Sg);
+            o.w("has more than one of the same mana symbol in its mana cost");
         }
         Amount::CountOf(x) if op == Op::Eq && *value == Amount::N(0) => {
             if let Some(Post::In(Zone::Library(w))) = x.filter.posts.first() {

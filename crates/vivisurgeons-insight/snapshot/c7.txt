@@ -832,7 +832,7 @@ face: Skittish Kavu
 type: Creature — Kavu
 cost: {1}{R}
 > This creature gets +1/+1 as long as no opponent controls a white or blue creature.
-= BROKE at "opponent" after: this creature gets <pt> as long as no
+= BROKE at "controls" after: this creature gets <pt> as long as no opponent
 
 ## Soaring Lightbringer
 face: Soaring Lightbringer

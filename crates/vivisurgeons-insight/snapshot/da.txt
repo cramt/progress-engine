@@ -929,7 +929,7 @@ cost: {4}{B}{B/P}
 > −9: If target player has fewer than nine poison counters, they get a number of poison counters equal to the difference.
 = Keywords([Keyword { name: "compleated", param: None }])
 = Loyalty { change: N(0), effect: [Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }, Action { by: None, name: "proliferate", n: None }] }
-= BROKE at "other" after: N(-2) : target creature becomes a treasure artifact with " {T} , sacrifice this artifact : add one mana of any color " and loses all
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Loyalty { change: N(-2), effect: [Becomes { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, types: [Subtype("treasure"), Type("artifact")], gains: [], keeps: Supertypes, dur: Permanent }, GrantAbility { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, ability: Activated { cost: [Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }, dur: Permanent }, Loses { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, lost: [All { other: true, of: CardTypes }, All { other: true, of: Abilities }], dur: Permanent }] } }
 = BROKE at "poison" after: N(-9) : if target player has fewer than nine
 
 ## Windreaver

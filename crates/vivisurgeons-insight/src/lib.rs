@@ -2129,6 +2129,59 @@ mod tests {
                 && a.contains("Has { keywords: [Keyword { name: \"flying\""),
             "{a}"
         );
+        // [repeated-mana-symbol]: Jegantha's companion condition.
+        let a = one(
+            "Legendary Creature — Elemental Elk",
+            "Companion — No card in your starting deck has more than one of the same mana symbol in its mana cost.",
+        );
+        assert!(
+            a.contains("RepeatedManaSymbol") && a.contains("op: Eq, value: N(0)"),
+            "{a}"
+        );
+        // Near miss: "no card" before another predicate is not read.
+        let face = Face {
+            name: "Some Card",
+            type_line: "Legendary Creature — Elemental Elk",
+            text: "Companion — No card in your starting deck has more than one mana symbol in its mana cost.",
+        };
+        assert!(read_face_unresolved(&face, "Some Card")[0].parsed.is_err());
+        // [or-comma]: "Tap all …, or untap all …" is one choice of two.
+        let a = one(
+            "Sorcery",
+            "Tap all untapped creatures target player controls, or untap all tapped creatures that player controls.",
+        );
+        assert!(a.contains("Or([Tap(") && a.contains("Untap("), "{a}");
+        // Near miss: after ", or" a player's verb is no second option.
+        let face = Face {
+            name: "Some Card",
+            type_line: "Sorcery",
+            text: "Tap all untapped creatures target player controls, or that player draws a card.",
+        };
+        let near = read_face_unresolved(&face, "Some Card");
+        assert!(near[0]
+            .parsed
+            .as_ref()
+            .map_or(true, |a| !format!("{a:?}").contains("Or([")),);
+        // [becomes-with-loses]: what it loses after the quoted ability.
+        let a = one(
+            "Legendary Planeswalker — Vraska",
+            "−2: Target creature becomes a Treasure artifact with \"{T}, Sacrifice this artifact: Add one mana of any color\" and loses all other card types and abilities.",
+        );
+        assert!(
+            a.contains("GrantAbility") && a.contains("Loses { what") && a.contains("of: Abilities"),
+            "{a}"
+        );
+        // Near miss: "and loses" before no "all" is not this rule's.
+        let face = Face {
+            name: "Some Card",
+            type_line: "Sorcery",
+            text: "Target creature becomes a Treasure artifact with \"{T}, Sacrifice this artifact: Add one mana of any color\" and loses flying.",
+        };
+        let near = read_face_unresolved(&face, "Some Card");
+        assert!(near[0]
+            .parsed
+            .as_ref()
+            .map_or(true, |a| !format!("{a:?}").contains("Loses")),);
         // A quoted ability in a list ends at the list's comma.
         let a = one(
             "Artifact — Equipment",

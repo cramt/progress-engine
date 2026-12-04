@@ -652,6 +652,17 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             p.words("was kicked").map(|_| Condition::WasKicked)
         },
         |p| p.words("you attacked this turn").map(|_| Condition::YouAttackedThisTurn),
+        // "No card in your starting deck has more than one of the same mana
+        // symbol in its mana cost" (Jegantha, the Wellspring): there are no
+        // such cards, as "there are no Zombies" reads ([repeated-mana-symbol]).
+        |p| {
+            p.word("no")?;
+            let mut filter = filter(p)?;
+            p.words("has more than one of the same mana symbol in its mana cost")?;
+            filter.posts.push(Post::RepeatedManaSymbol);
+            let n_of = Amount::CountOf(Box::new(Objects { quant: Quant::Plural, filter }));
+            Some(Condition::AmountIs { n: n_of, op: Op::Eq, value: Amount::N(0) })
+        },
         // "if there are no Zombies on the battlefield": none of them, the
         // count "there are N or more" reads, at zero.
         |p| {
