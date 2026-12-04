@@ -918,7 +918,7 @@ face: Spellskite
 type: Artifact Creature — Phyrexian Horror
 cost: {2}
 > {U/P}: Change a target of target spell or ability to this creature. ({U/P} can be paid with either {U} or 2 life.)
-= BROKE at "a" after: {U/P} : change
+= Activated { cost: [Mana(Mana(["U/P"]))], effect: [ChangeATargetTo { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(SpellOrAbility), posts: [], or: None } }, to: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Sporoloth Ancient
 face: Sporoloth Ancient

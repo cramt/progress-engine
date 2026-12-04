@@ -2148,6 +2148,14 @@ pub enum Effect {
         what: Objects,
         to: Objects,
     },
+    /// "Change a target of target spell or ability to this creature"
+    /// (Spellskite): one of `what`'s targets, which the player picks, changed
+    /// to `to` if `to` is legal for it (CR 115.7b), where `ChangeTargetTo`
+    /// changes all of them or none (CR 115.7a) ([change-a-target]).
+    ChangeATargetTo {
+        what: Objects,
+        to: Objects,
+    },
     /// "Exile the top card of your library face down."
     ExileFaceDown(Objects),
     /// "exile the top card of your library face down and look at it", "You

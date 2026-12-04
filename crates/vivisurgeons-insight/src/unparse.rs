@@ -10398,6 +10398,12 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             o.w("to");
             objects(o, to);
         }
+        Effect::ChangeATargetTo { what, to } => {
+            o.w("change a target of");
+            objects(o, what);
+            o.w("to");
+            objects(o, to);
+        }
         Effect::ExileFaceDown(x) => {
             o.w("exile");
             objects(o, x);

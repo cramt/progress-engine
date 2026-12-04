@@ -527,6 +527,7 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::Labelled { .. }
         | Effect::ChangeTarget(_)
         | Effect::ChangeTargetTo { .. }
+        | Effect::ChangeATargetTo { .. }
         | Effect::LookAt { .. }
         | Effect::ExchangeLifeWithStat { .. }
         | Effect::ExchangeControl(_)

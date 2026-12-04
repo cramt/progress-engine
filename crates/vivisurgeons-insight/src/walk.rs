@@ -1288,6 +1288,10 @@ impl Walk for Effect {
                 Walk::walk(what, v);
                 Walk::walk(to, v);
             }
+            Effect::ChangeATargetTo { what, to } => {
+                Walk::walk(what, v);
+                Walk::walk(to, v);
+            }
             Effect::ExileFaceDown(f0) => {
                 Walk::walk(f0, v);
             }

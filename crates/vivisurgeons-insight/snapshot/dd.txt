@@ -607,7 +607,7 @@ cost: {2}{U}
 > Flash (You may cast this spell any time you could cast an instant.)
 > When this creature enters, you may change a target of target spell or ability to this creature.
 = Keywords([Keyword { name: "flash", param: None }])
-= BROKE at "a" after: when this creature enters , you may change
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [ChangeATargetTo { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(SpellOrAbility), posts: [], or: None } }, to: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }], limits: [] }
 
 ## Morbid Curiosity
 face: Morbid Curiosity

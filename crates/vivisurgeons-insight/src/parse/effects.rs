@@ -874,6 +874,15 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             let to = objects(p)?;
             Some(Effect::ChangeTargetTo { what, to })
         },
+        // "Change a target of target spell or ability to this creature"
+        // (Spellskite): only one of its targets ([change-a-target]).
+        |p| {
+            p.words("change a target of")?;
+            let what = objects(p)?;
+            p.word("to")?;
+            let to = objects(p)?;
+            Some(Effect::ChangeATargetTo { what, to })
+        },
         |p| { p.words("change the target of")?; objects(p).map(Effect::ChangeTarget) },
         // "you untap all lands you control": an imperative said with its
         // subject, which is the "you" it implies anyway.

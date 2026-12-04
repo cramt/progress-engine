@@ -3489,6 +3489,33 @@ mod round_nine_d {
         );
     }
 
+    /// [change-a-target]: "change a target of" is one of the spell's
+    /// targets (CR 115.7b); "change the target of" stays all or none.
+    #[test]
+    fn a_target_changed_is_one_of_them() {
+        let tree = |text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line: "Artifact Creature",
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree("{U}: Change a target of target spell or ability to this creature.");
+        assert!(s.contains("ChangeATargetTo {"), "{s}");
+        let s = tree("{U}: Change the target of target spell or ability to this creature.");
+        assert!(
+            s.contains("ChangeTargetTo {") && !s.contains("ChangeATargetTo"),
+            "{s}"
+        );
+    }
+
     /// [controller-said-again]: "Those players" says the exiled creatures
     /// again only to name their controllers, so "those cards" is what each
     /// pass searched for ([pass-pile]). A description said again outside a
