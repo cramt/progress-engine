@@ -2671,14 +2671,47 @@ pub(super) fn keyword_action_verb(p: &mut P) -> Option<String> {
 /// copy has that its original does not.
 pub(super) fn exceptions(p: &mut P) -> Option<Vec<Exception>> {
     p.words(", except")?;
-    let mut v = vec![exception(p)?];
+    let mut v = Vec::new();
+    let mut first = true;
     while let Some(e) = p.attempt(|p| {
-        p.one_of(&[", and", ",", "and"])?;
+        if !first {
+            p.one_of(&[", and", ",", "and"])?;
+        }
         exception(p)
     }) {
+        first = false;
+        let is = matches!(e, Exception::Is { .. });
+        let typed = matches!(&e, Exception::Is { adjs, .. } if adjs.iter().any(|a| matches!(a, Adj::Type(_))));
         v.push(e);
+        // "except it's a 6/6 green Dinosaur creature with trample" (Dino
+        // DNA): what the copy is, and the keywords it has ([copy-is-with]).
+        let with = is
+            .then(|| {
+                p.attempt(|p| {
+                    p.word("with")?;
+                    keyword_list(p)
+                })
+            })
+            .flatten();
+        if let Some(keywords) = with {
+            v.push(Exception::Has {
+                keywords,
+                abilities: vec![],
+            });
+            // "except it's a Vehicle artifact with crew 3 and it loses all
+            // other card types" (Imposter Mech): part of the `Is`, as
+            // without the keywords ([copy-exception-is]).
+            if typed {
+                p.attempt(|p| {
+                    p.one_of(&[
+                        "and it loses all other card types",
+                        "and loses all other card types",
+                    ])
+                });
+            }
+        }
     }
-    Some(v)
+    (!v.is_empty()).then_some(v)
 }
 
 /// "it's", "the copy is", "they're": the copy or copies an exception is
@@ -2739,7 +2772,16 @@ fn exception(p: &mut P) -> Option<Exception> {
                 Tok::Pt(pt) if !pt.signed => { let pt = *pt; p.bump(); Some(pt) }
                 _ => None,
             });
-            let adjs = p.attempt(group).unwrap_or_default();
+            let mut adjs = p.attempt(group).unwrap_or_default();
+            // "a 1/1 black and green Insect" (Grist): two colors joined by
+            // "and" are both the copy's.
+            while matches!(adjs.last(), Some(Adj::Color(_))) {
+                let Some(more) = p.attempt(|p| {
+                    p.word("and")?;
+                    group(p).filter(|g| matches!(g.first(), Some(Adj::Color(_))))
+                }) else { break };
+                adjs.extend(more);
+            }
             if pt.is_none() && adjs.is_empty() { return None; }
             if p.peek_word() == Some("in") { return None; }
             // "except it's an artifact and it loses all other card types":

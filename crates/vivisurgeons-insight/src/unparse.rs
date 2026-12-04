@@ -2412,6 +2412,29 @@ mod syn {
         alt(o, vec![of("you control"), of("you already control")]);
     }
 
+    /// Named rewrite [copy-is-with]: "except it's a 6/6 green Dinosaur
+    /// creature with trample" (Dino DNA) is "except it's a 6/6 green
+    /// Dinosaur creature and it has trample": both are values the copy has
+    /// in place of the copied ones (CR 707.9b).
+    /// After an `Is` that sets a card type, "and it loses all other card
+    /// types" may follow the keywords (Imposter Mech).
+    pub fn copy_is_with(o: &mut Out, has: Out, keywords: &[Keyword], typed: bool) {
+        let mut with = of("with");
+        super::keyword_list(&mut with, keywords);
+        let mut said = vec![has, with.clone()];
+        if typed {
+            for f in [
+                "and it loses all other card types",
+                "and loses all other card types",
+            ] {
+                let mut w = with.clone();
+                w.w(f);
+                said.push(w);
+            }
+        }
+        alt(o, said);
+    }
+
     pub fn when_is_whenever(o: &mut Out) {
         alt(o, vec![of("whenever"), of("when")]);
     }
@@ -12223,6 +12246,24 @@ fn exceptions(o: &mut Out, es: &[Exception]) {
     }
     o.w(", except");
     for (i, e) in es.iter().enumerate() {
+        // "except it's a 6/6 green Dinosaur creature with trample".
+        let after_is = i > 0 && matches!(es[i - 1], Exception::Is { .. });
+        match e {
+            Exception::Has {
+                keywords,
+                abilities,
+            } if after_is && abilities.is_empty() => {
+                let mut full = Out::default();
+                list_sep(&mut full, i, es.len(), "and");
+                syn::anaphor(&mut full, "token");
+                full.w("has");
+                keyword_list(&mut full, keywords);
+                let typed = matches!(&es[i - 1], Exception::Is { adjs, .. } if adjs.iter().any(|a| matches!(a, Adj::Type(_))));
+                syn::copy_is_with(o, full, keywords, typed);
+                continue;
+            }
+            _ => {}
+        }
         list_sep(o, i, es.len(), "and");
         match e {
             Exception::StatIs { stat, equal_to } => {
@@ -12262,7 +12303,11 @@ fn exceptions(o: &mut Out, es: &[Exception]) {
                 if let Some(pt) = pt {
                     o.tok(Tok::Pt(*pt));
                 }
-                for a in adjs {
+                for (j, a) in adjs.iter().enumerate() {
+                    // "a 1/1 black and green Insect".
+                    if j > 0 && matches!((&adjs[j - 1], a), (Adj::Color(_), Adj::Color(_))) {
+                        o.w("and");
+                    }
                     adj(o, a, None);
                 }
                 if adjs.iter().any(|a| matches!(a, Adj::Type(_))) {

@@ -461,7 +461,7 @@ type: Artifact — Vehicle
 cost: {1}{U}
 > You may have this Vehicle enter as a copy of a creature an opponent controls, except it's a Vehicle artifact with crew 3 and it loses all other card types.
 > Crew 3
-= BROKE at "with" after: you may have this vehicle enter as a copy of a creature an opponent controls , except it's a vehicle artifact
+= Static([EntersAsCopy { may: true, tapped: false, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, of: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }, except: [Is { pt: None, adjs: [Subtype("vehicle"), Type("artifact")] }, Has { keywords: [Keyword { name: "crew", param: Some(N(N(3))) }], abilities: [] }] }])
 = Keywords([Keyword { name: "crew", param: Some(N(N(3))) }])
 
 ## Insolence

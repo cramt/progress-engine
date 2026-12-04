@@ -1045,7 +1045,7 @@ cost: {5}{U}
 > Choose one. If you control a commander as you cast this spell, you may choose both instead.
 > • Create a token that's a copy of target permanent, except it's a 4/4 Dragon creature with flying in addition to its other types.
 > • Target player draws cards equal to the greatest mana value among permanents you control.
-= BROKE at "with" after: choose one . if you control a commander as you cast this spell , you may choose both instead . • create a token that's a copy of target permanent , except it's a <pt> dragon creature
+= BROKE at "in" after: choose one . if you control a commander as you cast this spell , you may choose both instead . • create a token that's a copy of target permanent , except it's a <pt> dragon creature with flying
 
 ## Wing Commando
 face: Wing Commando

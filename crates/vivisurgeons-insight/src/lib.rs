@@ -2084,6 +2084,51 @@ mod tests {
             a.contains("Has { keywords: [Keyword { name: \"haste\""),
             "{a}"
         );
+        // [copy-is-with]: what the copy is, then the keywords it has; two
+        // colors joined by "and" are both the copy's.
+        let a = one(
+            "Artifact",
+            "{6}: Create a token that's a copy of target creature card exiled with this artifact, except it's a 6/6 green Dinosaur creature with trample. Activate only as a sorcery.",
+        );
+        assert!(
+            a.contains("Is { pt: Some(")
+                && a.contains("Has { keywords: [Keyword { name: \"trample\""),
+            "{a}"
+        );
+        let a = one(
+            "Artifact — Vehicle",
+            "You may have this Vehicle enter as a copy of a creature an opponent controls, except it's a Vehicle artifact with crew 3 and it loses all other card types.",
+        );
+        assert!(
+            a.contains("Has { keywords: [Keyword { name: \"crew\"") && !a.contains("Loses"),
+            "{a}"
+        );
+        let a = one(
+            "Legendary Planeswalker — Grist",
+            "−6: For each creature card in your graveyard, create a token that's a copy of it, except it's a 1/1 black and green Insect.",
+        );
+        assert!(
+            a.contains("adjs: [Color(Black), Color(Green), Subtype(\"insect\")]"),
+            "{a}"
+        );
+        // Near misses: "with" before no keyword is no `Has` (eternalize's
+        // "with no mana cost" is reminder text), and "and" before no color
+        // starts the next exception.
+        let face = Face {
+            name: "Some Card",
+            type_line: "Sorcery",
+            text: "Create a token that's a copy of target creature card in your graveyard, except it's a 4/4 black Zombie with no mana cost.",
+        };
+        assert!(read_face_unresolved(&face, "Some Card")[0].parsed.is_err());
+        let a = one(
+            "Sorcery",
+            "Create a token that's a copy of target creature card in your graveyard, except it's a 1/1 black Insect and it has flying.",
+        );
+        assert!(
+            a.contains("adjs: [Color(Black), Subtype(\"insect\")]")
+                && a.contains("Has { keywords: [Keyword { name: \"flying\""),
+            "{a}"
+        );
         // A quoted ability in a list ends at the list's comma.
         let a = one(
             "Artifact — Equipment",

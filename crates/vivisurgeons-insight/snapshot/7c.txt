@@ -232,7 +232,7 @@ cost: {1}
 > Imprint — {1}, {T}: Exile target creature card from a graveyard. Activate only as a sorcery.
 > {6}: Create a token that's a copy of target creature card exiled with this artifact, except it's a 6/6 green Dinosaur creature with trample. Activate only as a sorcery.
 = Labelled { label: "imprint", ability: Activated { cost: [Mana(Mana(["1"])), Tap], effect: [Exile(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(AGraveyard)], or: None } })], limits: [SorcerySpeed] } }
-= BROKE at "with" after: {6} : create a token that's a copy of target creature card exiled with this artifact , except it's a <pt> green dinosaur creature
+= Activated { cost: [Mana(Mana(["6"]))], effect: [CreateCopy { n: N(1), tapped: false, attacking: None, of: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, except: [Is { pt: Some(Pt { power: N(6), toughness: N(6), signed: false }), adjs: [Color(Green), Subtype("dinosaur"), Type("creature")] }, Has { keywords: [Keyword { name: "trample", param: None }], abilities: [] }] }], limits: [SorcerySpeed] }
 
 ## Domri's Ambush
 face: Domri's Ambush
