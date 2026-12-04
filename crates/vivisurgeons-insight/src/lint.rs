@@ -13,6 +13,7 @@ use crate::walk::{Visitor, Walk};
 
 pub mod pass;
 pub mod plural;
+pub mod restates;
 pub mod sorts;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -70,10 +71,17 @@ pub enum Kind {
     /// that loop but bound outside it: one object for every pass, where
     /// the text chooses one per pass ([dig-per-pass]).
     PassBinderOutside,
+    /// An `Instead` whose replacement says again, in order, the verbs of
+    /// two or more instructions just before it in its list, standing after
+    /// them as a sibling, so it replaces only the last: "draws four cards,
+    /// then discards three cards. If …, instead that player draws four
+    /// cards, then discards two cards" (Careful Consideration) draws eight
+    /// ([instead-restates]).
+    InsteadRestatesPartial,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 15] = [
+    pub const ALL: [Kind; 16] = [
         Kind::UnresolvedReference,
         Kind::DanglingThatPlayer,
         Kind::SelfComparison,
@@ -89,6 +97,7 @@ impl Kind {
         Kind::BranchBinderOutside,
         Kind::PluralBoundProperty,
         Kind::PassBinderOutside,
+        Kind::InsteadRestatesPartial,
     ];
 
     pub fn name(self) -> &'static str {
@@ -108,6 +117,7 @@ impl Kind {
             Kind::BranchBinderOutside => "branch-binder-outside",
             Kind::PluralBoundProperty => "plural-bound-property",
             Kind::PassBinderOutside => "pass-binder-outside",
+            Kind::InsteadRestatesPartial => "instead-restates-partial",
         }
     }
 
@@ -227,6 +237,9 @@ pub fn lint(a: &Ability, cx: Context) -> Vec<Kind> {
     }
     for _ in 0..pass::count(a) {
         out.push(Kind::PassBinderOutside);
+    }
+    for _ in 0..restates::count(a) {
+        out.push(Kind::InsteadRestatesPartial);
     }
     out
 }
@@ -1405,5 +1418,65 @@ mod tests {
             0,
         );
         assert_eq!(pass_outside(&a), 0, "{a:?}");
+    }
+
+    fn restates_partial(a: &Ability) -> usize {
+        lint(a, Context::default())
+            .into_iter()
+            .filter(|k| *k == Kind::InsteadRestatesPartial)
+            .count()
+    }
+
+    const CAREFUL: &str = "Target player draws four cards, then discards three cards. If you cast this spell during your main phase, instead that player draws four cards, then discards two cards.";
+
+    const GROW: &str = "Search your library for a basic land card, put it onto the battlefield, then shuffle. If this spell was kicked, instead search your library for two basic land cards, put them onto the battlefield, then shuffle.";
+
+    /// Grow from the Ashes before b73: the restating `Instead` inside the
+    /// first search's `With`, after its three instructions, where it
+    /// replaced only the shuffle.
+    fn grow_before(mut a: Ability) -> Ability {
+        let es = effects(&mut a);
+        let Some(Effect::Instead { cond, then: again }) = es.pop() else {
+            panic!("Grow from the Ashes ends in no Instead");
+        };
+        let Some(Effect::With { then, .. }) = es.last_mut() else {
+            panic!("the Instead follows no With");
+        };
+        then.push(Effect::Instead { cond, then: again });
+        a
+    }
+
+    #[test]
+    fn an_instead_restating_two_instructions_it_stands_after_is_flagged() {
+        let careful = read("Careful Consideration", "Instant", CAREFUL, 0);
+        assert_eq!(restates_partial(&careful), 1, "{careful:?}");
+        let grow = read("Grow from the Ashes", "Sorcery", GROW, 0);
+        assert_eq!(restates_partial(&grow), 0, "{grow:?}");
+        let before = grow_before(grow);
+        assert_eq!(restates_partial(&before), 1, "{before:?}");
+    }
+
+    #[test]
+    fn an_instead_replacing_the_one_instruction_before_it_is_not_flagged() {
+        // The ordinary "… instead": one verb said again.
+        let a = read(
+            "Test",
+            "Sorcery",
+            "Draw a card, then discard a card. If you control a Wizard, instead discard two cards.",
+            0,
+        );
+        assert!(format!("{a:?}").contains("Instead {"), "{a:?}");
+        assert_eq!(restates_partial(&a), 0, "{a:?}");
+        // Kirtar's Wrath's shape in one ability: the replacement says the
+        // destroy again and adds the tokens, so it restates only the one
+        // instruction before it.
+        let a = read(
+            "Test",
+            "Sorcery",
+            "Destroy all creatures. If you control a Wizard, instead destroy all creatures, then create two 1/1 white Spirit creature tokens with flying.",
+            0,
+        );
+        assert!(format!("{a:?}").contains("Instead {"), "{a:?}");
+        assert_eq!(restates_partial(&a), 0, "{a:?}");
     }
 }
