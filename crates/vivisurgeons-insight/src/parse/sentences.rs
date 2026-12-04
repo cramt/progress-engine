@@ -451,6 +451,20 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
                 Effect::Becomes { what, pt: Some(pt), types: vec![], gains: vec![], keeps: Keeps::implied_by(&[]), dur },
             ])
         },
+        // "instead that card is revealed and put on the bottom of that
+        // player's library" (Wheel of Sun and Moon): the passive of "reveal
+        // that card and put it …", done by this ability's controller as any
+        // instruction without a subject is ([passive-reveal-put]).
+        |p| {
+            let what = objects(p)?;
+            if !matches!(what.quant, Quant::Unresolved(_)) { return None; }
+            p.words("is revealed and put")?;
+            let to = put_to(p)?;
+            Some(vec![
+                Effect::Reveal { who: Player::You, what: what.clone() },
+                to.moving(what, None, None),
+            ])
+        },
         // "Until end of turn, target creature loses all abilities and
         // becomes a blue Frog with base power and toughness 1/1" (Turn to
         // Frog, [loses-and-becomes]): the abilities lost and the new

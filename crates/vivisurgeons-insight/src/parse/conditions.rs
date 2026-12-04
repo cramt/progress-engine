@@ -663,6 +663,17 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             let n_of = Amount::CountOf(Box::new(Objects { quant: Quant::Plural, filter }));
             Some(Condition::AmountIs { n: n_of, op: Op::Eq, value: Amount::N(0) })
         },
+        // "if no creatures are on the battlefield" (Pestilence): "there are
+        // no creatures on the battlefield" ([no-x-on-battlefield]).
+        |p| {
+            p.word("no")?;
+            let mut filter = filter(p)?;
+            p.one_of(&["are on the battlefield", "is on the battlefield"])?;
+            if filter.posts.iter().any(|q| matches!(q, Post::In(_))) { return None; }
+            filter.posts.push(Post::In(Zone::Battlefield));
+            let n_of = Amount::CountOf(Box::new(Objects { quant: Quant::Plural, filter }));
+            Some(Condition::AmountIs { n: n_of, op: Op::Eq, value: Amount::N(0) })
+        },
         // "if there are no Zombies on the battlefield": none of them, the
         // count "there are N or more" reads, at zero.
         |p| {

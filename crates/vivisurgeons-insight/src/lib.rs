@@ -2182,6 +2182,44 @@ mod tests {
             .parsed
             .as_ref()
             .map_or(true, |a| !format!("{a:?}").contains("Loses")),);
+        // [no-x-on-battlefield]: "no creatures are on the battlefield" is
+        // the count at zero.
+        let a = one(
+            "Enchantment",
+            "At the beginning of the end step, if no creatures are on the battlefield, sacrifice this enchantment.",
+        );
+        assert!(
+            a.contains("posts: [In(Battlefield)]") && a.contains("op: Eq, value: N(0)"),
+            "{a}"
+        );
+        // Near miss: a filter that already names a zone is not this rule's.
+        let face = Face {
+            name: "Some Card",
+            type_line: "Enchantment",
+            text: "At the beginning of the end step, if no creature cards in your graveyard are on the battlefield, sacrifice this enchantment.",
+        };
+        assert!(read_face_unresolved(&face, "Some Card")[0].parsed.is_err());
+        // [passive-reveal-put]: Wheel of Sun and Moon.
+        let a = one(
+            "Enchantment — Aura",
+            "Enchant player\nIf a card would be put into enchanted player's graveyard from anywhere, instead that card is revealed and put on the bottom of that player's library.",
+        );
+        assert!(
+            a.contains("Reveal { who: You") && a.contains("to: BottomOfLibrary(That)"),
+            "{a}"
+        );
+        // Near miss: a described object, not a reference, is no passive of
+        // this effect's.
+        let face = Face {
+            name: "Some Card",
+            type_line: "Enchantment",
+            text: "If a card would be put into your graveyard from anywhere, instead a card is revealed and put on the bottom of your library.",
+        };
+        let near = read_face_unresolved(&face, "Some Card");
+        assert!(near[0]
+            .parsed
+            .as_ref()
+            .map_or(true, |a| !format!("{a:?}").contains("Reveal")),);
         // A quoted ability in a list ends at the list's comma.
         let a = one(
             "Artifact — Equipment",

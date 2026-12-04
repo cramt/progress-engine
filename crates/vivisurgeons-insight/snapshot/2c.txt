@@ -900,7 +900,7 @@ cost: {2}{U}
 > As long as there is exactly one tide counter on this enchantment, all blue creatures get -2/-0.
 > As long as there are exactly three tide counters on this enchantment, all blue creatures get +2/+0.
 > Whenever there are four or more tide counters on this enchantment, remove all tide counters from it.
-= BROKE at "are" after: cast this spell only if no permanents named ~
+= Static([CastOnly([OnlyIf(AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Named(PrintedName("Tidal Influence")), In(Battlefield)], or: None } }), op: Eq, value: N(0) })])])
 = Static([EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(1), kind: "tide" }])
 = Triggered { trigger: At(Upkeep(Yours)), effect: [PutCounters { n: N(1), kind: "tide", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = BROKE at "tide" after: as long as there is exactly one

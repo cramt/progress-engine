@@ -630,7 +630,7 @@ type: Enchantment
 cost: {2}{R}{R}
 > At the beginning of the end step, if no creatures are on the battlefield, sacrifice this enchantment.
 > {R}: This enchantment deals 1 damage to each creature and each player.
-= BROKE at "on" after: at the beginning of the end step , if no creatures are
+= Triggered { trigger: InterveningIf(At(EndStep(Each)), AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [In(Battlefield)], or: None } }), op: Eq, value: N(0) }), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Activated { cost: [Mana(Mana(["R"]))], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), Player(Each)] }], limits: [] }
 
 ## Rage Forger

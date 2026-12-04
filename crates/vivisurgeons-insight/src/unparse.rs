@@ -2435,6 +2435,21 @@ mod syn {
         alt(o, said);
     }
 
+    /// Named rewrite [no-x-on-battlefield]: "if no creatures are on the
+    /// battlefield" (Pestilence) is "if there are no creatures on the
+    /// battlefield": both count the creatures there at zero.
+    pub fn no_x_on_battlefield(o: &mut Out, there: Out, are: Out) {
+        alt(o, vec![there, are]);
+    }
+
+    /// Named rewrite [passive-reveal-put]: "that card is revealed and put
+    /// on the bottom of that player's library" (Wheel of Sun and Moon) is
+    /// "reveal that card and put it on the bottom of that player's library",
+    /// done by the ability's controller.
+    pub fn passive_reveal_put(o: &mut Out, active: Out, passive: Out) {
+        alt(o, vec![active, passive]);
+    }
+
     pub fn when_is_whenever(o: &mut Out) {
         alt(o, vec![of("whenever"), of("when")]);
     }
@@ -7454,6 +7469,43 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
             syn::joiner(o, ends_in_quote(&last));
         }
         let start = o.0.len();
+        // "instead that card is revealed and put on the bottom of that
+        // player's library" (Wheel of Sun and Moon, [passive-reveal-put]).
+        if let (
+            Effect::Reveal {
+                who: Player::You,
+                what,
+            },
+            Some(Effect::Move {
+                what: w2,
+                from: None,
+                to,
+                tapped,
+                transformed,
+                under,
+                order: None,
+            }),
+        ) = (e, es.get(i + 1))
+        {
+            // Only a list that is the two of them: a search's "reveal it,
+            // put it into your hand" keeps its own joins.
+            if es.len() == 2 && same_subject(what, w2) {
+                let active = out(|o| {
+                    effect(o, e, &cx);
+                    o.w("and put it");
+                    put_to(o, to, *tapped, *transformed, under, false);
+                });
+                let passive = out(|o| {
+                    objects(o, what);
+                    o.w("is revealed and put");
+                    put_to(o, to, *tapped, *transformed, under, false);
+                });
+                syn::passive_reveal_put(o, active, passive);
+                last = Out(o.0[start..].to_vec());
+                i += 2;
+                continue;
+            }
+        }
         // "You and permanents you control gain hexproof until end of turn":
         // one verb for a player and for objects, two clauses in the tree.
         if let (
@@ -15139,8 +15191,23 @@ fn amount_is(o: &mut Out, n: &Amount, op: Op, value: &Amount) {
                 o.w("library has no cards in it");
             } else {
                 // "there are no Zombies on the battlefield".
-                o.w("there are no");
-                filter(o, &x.filter, Num::Pl);
+                let there = out(|o| {
+                    o.w("there are no");
+                    filter(o, &x.filter, Num::Pl);
+                });
+                match x.filter.posts.last() {
+                    Some(Post::In(Zone::Battlefield)) => {
+                        let mut f = x.filter.clone();
+                        f.posts.pop();
+                        let are = out(|o| {
+                            o.w("no");
+                            filter(o, &f, Num::Pl);
+                            o.w("are on the battlefield");
+                        });
+                        syn::no_x_on_battlefield(o, there, are);
+                    }
+                    _ => o.add(there),
+                }
             }
         }
         Amount::CountOf(x) if op == Op::Ge && matches!(x.filter.kind, Some(Noun::Counter(_))) => {

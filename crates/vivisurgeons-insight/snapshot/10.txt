@@ -115,7 +115,7 @@ cost: {4}{B}
 > At the beginning of each player's upkeep, that player sacrifices a non-Zombie creature of their choice.
 > At the beginning of the end step, if no creatures are on the battlefield, sacrifice this enchantment.
 = Triggered { trigger: At(Upkeep(Each)), effect: [Sacrifice { who: That, what: Objects { quant: One, filter: Filter { alts: [[Non("zombie"), Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }], limits: [] }
-= BROKE at "on" after: at the beginning of the end step , if no creatures are
+= Triggered { trigger: InterveningIf(At(EndStep(Each)), AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [In(Battlefield)], or: None } }), op: Eq, value: N(0) }), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Capricopian
 face: Capricopian
