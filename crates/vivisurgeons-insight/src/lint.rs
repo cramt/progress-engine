@@ -1339,15 +1339,38 @@ mod tests {
         assert_eq!(pass_outside(&before), 1, "{before:?}");
         // "that type" of each card type, read once for all of them.
         let atraxa = "When Atraxa enters, reveal the top ten cards of your library. For each card type, you may put a card of that type from among the revealed cards into your hand. Put the rest on the bottom of your library in a random order.";
-        assert_eq!(
-            pass_outside(&read(
-                "Atraxa, Grand Unifier",
-                "Legendary Creature — Phyrexian Angel",
-                atraxa,
-                0
-            )),
-            1
+        let atraxa = read(
+            "Atraxa, Grand Unifier",
+            "Legendary Creature — Phyrexian Angel",
+            atraxa,
+            0,
         );
+        assert_eq!(pass_outside(&atraxa), 0, "{atraxa:?}");
+        let before = atraxa_before(atraxa);
+        assert_eq!(pass_outside(&before), 1, "{before:?}");
+    }
+
+    /// Atraxa before b72: one card bound around `ForEachCardType` for
+    /// every card type, "the rest" that card's rest.
+    fn atraxa_before(mut a: Ability) -> Ability {
+        let Some(Effect::With { then, .. }) = effects(&mut a).get_mut(0) else {
+            panic!("Atraxa's trigger is no With");
+        };
+        let Some(Effect::With { bind, then: inner }) = then.get_mut(1) else {
+            panic!("the reveal is followed by no pile");
+        };
+        let Effect::ForEachCardType(body) = &mut inner[0] else {
+            panic!("the pile holds no ForEachCardType");
+        };
+        let Effect::May { then: may, .. } = &mut body[0] else {
+            panic!("the pass is no May");
+        };
+        let Effect::Move { what, .. } = &mut may[0] else {
+            panic!("the pass moves nothing");
+        };
+        // No loop binder inside the pass, so the With's is 0.
+        bind[0] = std::mem::replace(what, introduced(0));
+        a
     }
 
     #[test]

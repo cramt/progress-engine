@@ -3963,6 +3963,49 @@ mod round_nine_d {
         assert!(!s.contains("quant: Made") && !s.contains("ForEach"), "{s}");
     }
 
+    /// [pass-pile] over card types: Atraxa, Grand Unifier puts one card
+    /// of each type into your hand, and "the rest" is the revealed cards
+    /// less every pass's card: the pile says the pool it was chosen from.
+    /// A "the rest" with no loop keeps its one choice's rest.
+    #[test]
+    fn a_card_per_card_type_is_chosen_in_each_pass() {
+        let tree = |text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line: "Sorcery",
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree(
+            "Reveal the top ten cards of your library. For each card type, you may put a card of that type from among the revealed cards into your hand. Put the rest on the bottom of your library in a random order.",
+        );
+        assert!(
+            s.contains("quant: Made, filter: Filter { alts: [], kind: None, posts: [FromAmong(")
+                && s.contains(
+                    "ForEachCardType([May { who: You, then: [Move { what: Objects { quant: One"
+                )
+                && s.contains("quant: Rest { of: 0 }"),
+            "{s}"
+        );
+        let s = tree(
+            "Reveal the top ten cards of your library. You may put a card from among the revealed cards into your hand. Put the rest on the bottom of your library in a random order.",
+        );
+        assert!(
+            s.contains("quant: Rest")
+                && !s.contains(
+                    "quant: Made, filter: Filter { alts: [], kind: None, posts: [FromAmong("
+                ),
+            "{s}"
+        );
+    }
+
     /// Lightning Storm's "You may choose a new target for it" is the
     /// spell's new targets, as many as it has; "a new target" without
     /// "for" names no spell, and is no `ChooseNewTargets`.

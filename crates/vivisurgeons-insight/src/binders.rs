@@ -1138,9 +1138,18 @@ fn into_loops(es: &mut Vec<Effect>, fresh: &mut usize) {
     };
     let ids = bind_ids(bind);
     let movable = ids.len() == bind.len()
-        && matches!(leading_loop(then), Some(Effect::ForEach { each, then: body, .. })
-            if !says(each, &ids, false)
-                && body.first().is_some_and(|f| says(f, &ids, true)));
+        && match leading_loop(then) {
+            Some(Effect::ForEach {
+                each, then: body, ..
+            }) => !says(each, &ids, false) && body.first().is_some_and(|f| says(f, &ids, true)),
+            // "For each card type, you may put a card of that type from
+            // among the revealed cards into your hand" (Atraxa, Grand
+            // Unifier): the loop has no object of its own.
+            Some(Effect::ForEachCardType(body)) => {
+                body.first().is_some_and(|f| says(f, &ids, true))
+            }
+            _ => false,
+        };
     if !movable {
         return;
     }
@@ -1157,8 +1166,22 @@ fn into_loops(es: &mut Vec<Effect>, fresh: &mut usize) {
     if after
         && !then[1..]
             .iter()
-            .all(|e| only_bound(e, &ids) && !reflexive(e))
+            .all(|e| only_bound(e, &ids, true) && !reflexive(e))
     {
+        return;
+    }
+    // "Put the rest on the bottom of your library" after the loop is what
+    // every pass left of the pool they chose from ([pass-pile]): the pile
+    // says that pool, so its rest is the pool less every pass's card.
+    let rest_after = then[1..].iter().any(|e| says_rest(e, &ids));
+    let pool = match bind.as_slice() {
+        [b] => b.filter.posts.iter().find_map(|p| match p {
+            Post::FromAmong(x) => Some(x.clone()),
+            _ => None,
+        }),
+        _ => None,
+    };
+    if rest_after && pool.is_none() {
         return;
     }
     let Some(Effect::With { bind, mut then }) = es.pop() else {
@@ -1173,18 +1196,20 @@ fn into_loops(es: &mut Vec<Effect>, fresh: &mut usize) {
         } => (Some((order, cond)), inner.remove(0)),
         e => (None, e),
     };
-    let Effect::ForEach {
-        order,
-        each,
-        then: body,
-    } = lp
-    else {
-        unreachable!("checked above");
-    };
-    let mut looped = Effect::ForEach {
-        order,
-        each,
-        then: vec![Effect::With { bind, then: body }],
+    let mut looped = match lp {
+        Effect::ForEach {
+            order,
+            each,
+            then: body,
+        } => Effect::ForEach {
+            order,
+            each,
+            then: vec![Effect::With { bind, then: body }],
+        },
+        Effect::ForEachCardType(body) => {
+            Effect::ForEachCardType(vec![Effect::With { bind, then: body }])
+        }
+        _ => unreachable!("checked above"),
     };
     if let Some((order, cond)) = guard {
         looped = Effect::If {
@@ -1204,6 +1229,11 @@ fn into_loops(es: &mut Vec<Effect>, fresh: &mut usize) {
         quant: Quant::Made,
         filter: Filter::default(),
     };
+    if rest_after {
+        if let Some(x) = pool {
+            made.filter.posts.push(Post::FromAmong(x));
+        }
+    }
     mark(&mut made, pile);
     let mut rest = vec![looped];
     for mut e in then {
@@ -1225,9 +1255,13 @@ fn into_loops(es: &mut Vec<Effect>, fresh: &mut usize) {
 /// Magic: Meteor).
 fn leading_loop(then: &[Effect]) -> Option<&Effect> {
     match then.first()? {
-        e @ Effect::ForEach { .. } => Some(e),
+        e @ (Effect::ForEach { .. } | Effect::ForEachCardType(_)) => Some(e),
         Effect::If { then: inner, .. }
-            if inner.len() == 1 && matches!(inner[0], Effect::ForEach { .. }) =>
+            if inner.len() == 1
+                && matches!(
+                    inner[0],
+                    Effect::ForEach { .. } | Effect::ForEachCardType(_)
+                ) =>
         {
             Some(&inner[0])
         }
@@ -1236,14 +1270,16 @@ fn leading_loop(then: &[Effect]) -> Option<&Effect> {
 }
 
 /// Whether every reference `x` makes to a binder of `ids` is a plain
-/// `Bound` (never its place, the rest of it, or one of several).
-fn only_bound<T: Walk + Clone>(x: &T, ids: &BTreeSet<usize>) -> bool {
-    struct Only<'a>(&'a BTreeSet<usize>, bool);
+/// `Bound` (never its place or one of several), or the rest of it where
+/// `rest` allows.
+fn only_bound<T: Walk + Clone>(x: &T, ids: &BTreeSet<usize>, rest: bool) -> bool {
+    struct Only<'a>(&'a BTreeSet<usize>, bool, bool);
     impl Visitor for Only<'_> {
         fn enter(&mut self, o: &mut Objects) -> bool {
             let id = |i: &u8| self.0.contains(&usize::from(*i));
             self.1 &= match &o.quant {
-                Quant::Introduced(i) | Quant::Rest { of: i } => !id(i),
+                Quant::Introduced(i) => !id(i),
+                Quant::Rest { of: i } => self.2 || !id(i),
                 Quant::Bounds(ps) => !ps.iter().any(|p| matches!(p, Pointer::Bound(i) if id(i))),
                 _ => true,
             };
@@ -1253,7 +1289,24 @@ fn only_bound<T: Walk + Clone>(x: &T, ids: &BTreeSet<usize>) -> bool {
             true
         }
     }
-    let mut s = Only(ids, true);
+    let mut s = Only(ids, true, rest);
+    x.clone().walk(&mut s);
+    s.1
+}
+
+/// Whether `x` says the rest of a binder of `ids`.
+fn says_rest<T: Walk + Clone>(x: &T, ids: &BTreeSet<usize>) -> bool {
+    struct Rest<'a>(&'a BTreeSet<usize>, bool);
+    impl Visitor for Rest<'_> {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            self.1 |= matches!(o.quant, Quant::Rest { of } if self.0.contains(&usize::from(of)));
+            true
+        }
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            true
+        }
+    }
+    let mut s = Rest(ids, false);
     x.clone().walk(&mut s);
     s.1
 }
@@ -1266,10 +1319,14 @@ struct Repoint<'a> {
 
 impl Visitor for Repoint<'_> {
     fn enter(&mut self, o: &mut Objects) -> bool {
-        if let Quant::Bound(i) = o.quant {
-            if self.ids.contains(&usize::from(i)) {
+        match o.quant {
+            Quant::Bound(i) if self.ids.contains(&usize::from(i)) => {
                 o.quant = Quant::Bound(self.to);
             }
+            Quant::Rest { of } if self.ids.contains(&usize::from(of)) => {
+                o.quant = Quant::Rest { of: self.to };
+            }
+            _ => {}
         }
         true
     }

@@ -45,15 +45,9 @@ fn pinned_trees_have_no_lint() {
 
 /// Pinned trees a lint added after they were pinned finds wrong, once per
 /// golden file that holds them: each is fixed and taken out of the list,
-/// and the list only shrinks. The trees read each object's own owner,
-/// controller or mana cost off the whole set ([each-itself]), or test a
-/// card against itself. Atraxa and Portent of Calamity bind one card for
-/// every card type outside `ForEachCardType` (`pass-binder-outside`, b69's
-/// overseer review).
-const PINNED_FAULTS: &[(&str, &str)] = &[
-    ("pass-binder-outside", "Atraxa, Grand Unifier"),
-    ("pass-binder-outside", "Portent of Calamity"),
-];
+/// and the list only shrinks. Atraxa and Portent of Calamity, the last two,
+/// bind their card per card type since b72 ([pass-pile]).
+const PINNED_FAULTS: &[(&str, &str)] = &[];
 
 const BASELINE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/lint-baseline.txt");
 
