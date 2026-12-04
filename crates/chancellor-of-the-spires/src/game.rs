@@ -578,6 +578,10 @@ enum Enters {
     /// "As this land enters, you may pay 2 life. If you don't, it enters
     /// tapped."
     TappedUnlessPaysLife(u32),
+    /// Fortified Village's "As this land enters, you may reveal a Forest
+    /// or Plains card from your hand. If you don't, this land enters
+    /// tapped": the cards it may reveal.
+    TappedUnlessReveals(CardFilter),
     /// Mox Diamond's "If this artifact would enter, you may discard a
     /// land card instead. If you do, put this artifact onto the
     /// battlefield. If you don't, put it into its owner's graveyard."
@@ -611,6 +615,28 @@ struct AsCopy {
     tapped: bool,
     of: Filter,
     except: Vec<lower::Except>,
+}
+
+/// How a card would enter, by its own replacement effects (CR 614.12):
+/// whether one has it enter tapped, and the choices one asks of its
+/// controller before it enters (CR 614.12a).
+#[derive(Default)]
+struct HowEnters {
+    tapped: bool,
+    /// "You may pay 2 life. If you don't, it enters tapped."
+    pays: Option<u32>,
+    /// "You may discard a land card instead."
+    discard: Option<CardFilter>,
+    /// "You may reveal a Forest or Plains card from your hand. If you
+    /// don't, this land enters tapped."
+    reveals: Option<CardFilter>,
+}
+
+impl HowEnters {
+    /// Whether entering asks its controller a choice.
+    fn chooses(&self) -> bool {
+        self.pays.is_some() || self.discard.is_some() || self.reveals.is_some()
+    }
 }
 
 /// Why the engine refuses a card: the node of Insight's tree (or the rule)
@@ -1520,6 +1546,17 @@ enum Waiting {
         tapped: bool,
         then: Then,
     },
+    /// CR 614.1c, 614.12a: as `card` enters under `player`'s control,
+    /// they may reveal a card of their hand `filter` matches; if they
+    /// don't, it enters tapped. Then `then`.
+    RevealOrEnterTapped {
+        player: PlayerId,
+        card: CardId,
+        filter: CardFilter,
+        /// Whether it enters tapped all the same.
+        tapped: bool,
+        then: Then,
+    },
     /// CR 614.1a, 614.12: `card` would enter under `player`'s control,
     /// who may discard a card `filter` matches instead; it enters if they
     /// do and goes to its owner's graveyard if not.
@@ -1745,6 +1782,16 @@ pub enum Decision {
         player: PlayerId,
         card: CardId,
         life: u32,
+    },
+    /// CR 614.1c, 614.12a: as `card` enters, `player` may reveal a card
+    /// of `legal` from their hand, answered `Pick`; `None` has it enter
+    /// tapped. `unsure` counts the hidden cards in hand, which may be one
+    /// they could reveal once named.
+    RevealOrEnterTapped {
+        player: PlayerId,
+        card: CardId,
+        legal: Vec<CardId>,
+        unsure: usize,
     },
     /// CR 614.1a: `card` enters only if `player` discards a card of
     /// `legal` instead, answered `Pick`, `None` to put it into its
@@ -3764,20 +3811,26 @@ impl Game {
                 filter,
                 ..
             } => {
-                let hand = &self.player(*player).hand;
+                let (legal, unsure) = self.in_hand_matching(*player, filter);
                 Decision::DiscardToEnter {
                     player: *player,
                     card: *card,
-                    legal: hand
-                        .iter()
-                        .copied()
-                        .filter(|c| {
-                            self.known(*c)
-                                .and_then(|k| k.printed.as_ref())
-                                .is_some_and(|ch| filter.matches(ch))
-                        })
-                        .collect(),
-                    unsure: hand.iter().filter(|c| self.known(**c).is_none()).count(),
+                    legal,
+                    unsure,
+                }
+            }
+            Waiting::RevealOrEnterTapped {
+                player,
+                card,
+                filter,
+                ..
+            } => {
+                let (legal, unsure) = self.in_hand_matching(*player, filter);
+                Decision::RevealOrEnterTapped {
+                    player: *player,
+                    card: *card,
+                    legal,
+                    unsure,
                 }
             }
             Waiting::Mode { player, card, .. } => Decision::Mode {
@@ -4745,6 +4798,24 @@ impl Game {
                     self.put_in_graveyard(*id);
                 }
                 self.give_priority(then, passes);
+            }
+            (
+                Waiting::RevealOrEnterTapped {
+                    player,
+                    card,
+                    filter,
+                    tapped,
+                    then,
+                },
+                Answer::Pick(pick),
+            ) => {
+                let reveals = match pick {
+                    None => false,
+                    // CR 701.20b: revealing it moves nothing.
+                    Some(c) if self.in_hand_matching(player, &filter).0.contains(c) => true,
+                    Some(_) => return Err(Rejected::Illegal(answer)),
+                };
+                self.place(card, player, tapped || !reveals, then);
             }
             (
                 Waiting::DiscardToEnter {
@@ -7430,7 +7501,7 @@ impl Game {
                                 .legal_targets(&spec, controller, source.as_ref(), None)
                                 .contains(to) =>
                         {
-                            let (tapped, _, _) = self.entering(card, controller);
+                            let tapped = self.entering(card, controller).tapped;
                             self.arrive_attached(card, controller, tapped, Some(*o));
                             self.proceed(then);
                         }
@@ -8200,10 +8271,10 @@ impl Game {
                         .map(|q| PlayerId(q as u8))
                         .filter(|q| *q != self.active && !self.player(*q).left)
                         .collect();
-                    let (tapped, pays, discard) = self.entering(card, owner);
+                    let how = self.entering(card, owner);
+                    let tapped = how.tapped;
                     let chooses = defending.len() > 1
-                        || pays.is_some()
-                        || discard.is_some()
+                        || how.chooses()
                         || self.chooses_type(card, owner)
                         || self.as_copy(card, owner).is_some();
                     if chooses {
@@ -8248,15 +8319,12 @@ impl Game {
                         && became.is_some()
                         && self.graveyard_stamps.get(&card) == became;
                     if still {
-                        let (tapped, pays, discard) = self.entering(card, owner);
+                        let how = self.entering(card, owner);
+                        let tapped = how.tapped;
                         let copies = self
                             .as_copy(card, owner)
                             .is_some_and(|(_, of)| !of.is_empty());
-                        if copies
-                            || pays.is_some()
-                            || discard.is_some()
-                            || self.chooses_type(card, owner)
-                        {
+                        if copies || how.chooses() || self.chooses_type(card, owner) {
                             self.halted = Some(Rejected::Refused {
                                 card: self.card(card).expect("a card in a graveyard is known").name.clone(),
                                 refusal: Unrunnable::new(
@@ -11596,7 +11664,12 @@ impl Game {
         put_tapped: bool,
         then: Then,
     ) {
-        let (tapped, pays, discard) = self.entering(card, controller);
+        let HowEnters {
+            tapped,
+            pays,
+            discard,
+            reveals,
+        } = self.entering(card, controller);
         let tapped = tapped || put_tapped;
         if let Some(filter) = discard {
             self.waiting = Waiting::DiscardToEnter {
@@ -11622,8 +11695,58 @@ impl Game {
             }
             // CR 119.4: unable to pay the life, so nothing to choose.
             Some(_) => self.place(card, controller, true, then),
-            None => self.place(card, controller, tapped, then),
+            // CR 614.12a: the choice is made before it enters, among the
+            // cards in hand, by their types. A card whose type line the
+            // engine can't read may be one to reveal or not.
+            None => match reveals {
+                Some(_)
+                    if self
+                        .player(controller)
+                        .hand
+                        .iter()
+                        .any(|c| self.known(*c).is_some_and(|k| k.printed.is_none())) =>
+                {
+                    self.halted = Some(Rejected::Refused {
+                        card: self.face_name(card).unwrap_or("a land").to_string(),
+                        refusal: Unrunnable::new(
+                            "RevealOrEnterTapped with an unread card in hand",
+                            "may reveal a card from the hand by its types, and the type line \
+                             of one there is one the engine can't read",
+                        ),
+                    });
+                }
+                Some(filter) => {
+                    self.waiting = Waiting::RevealOrEnterTapped {
+                        player: controller,
+                        card,
+                        filter,
+                        tapped,
+                        then,
+                    };
+                }
+                None => self.place(card, controller, tapped, then),
+            },
         }
+    }
+
+    /// The cards in `player`'s hand `filter` matches, by their printed
+    /// characteristics, and how many cards there are hidden, which it may
+    /// or may not match.
+    fn in_hand_matching(&self, player: PlayerId, filter: &CardFilter) -> (Vec<CardId>, usize) {
+        let hand = &self.player(player).hand;
+        let legal = hand
+            .iter()
+            .copied()
+            .filter(|c| {
+                self.known(*c)
+                    .and_then(|k| k.printed.as_ref())
+                    .is_some_and(|ch| filter.matches(ch))
+            })
+            .collect();
+        (
+            legal,
+            hand.iter().filter(|c| self.known(**c).is_none()).count(),
+        )
     }
 
     /// Which of the card's own replacement effects on how it enters apply,
@@ -11631,11 +11754,7 @@ impl Game {
     /// 614.12): whether one has it enter tapped, and the life one offers to
     /// pay instead. A condition counts the permanents its controller
     /// controls, never itself, since it isn't on the battlefield yet.
-    fn entering(
-        &self,
-        card: CardId,
-        controller: PlayerId,
-    ) -> (bool, Option<u32>, Option<CardFilter>) {
+    fn entering(&self, card: CardId, controller: PlayerId) -> HowEnters {
         let runs = self.runs_of(card);
         let mut chars = runs.lowered.chars.clone();
         chars.controller = controller;
@@ -11666,26 +11785,25 @@ impl Game {
                 .count();
             cond.count.holds(n as u32)
         };
-        let mut tapped = false;
-        let mut pays = None;
-        let mut discard = None;
+        let mut how = HowEnters::default();
         for (n, e) in &runs.enters {
             if !me.abilities.contains(&Ability::Unread(*n)) {
                 continue;
             }
             match e {
-                Enters::Tapped => tapped = true,
-                Enters::TappedUnless(cond) => tapped |= !holds(cond),
-                Enters::TappedIf(cond) => tapped |= holds(cond),
-                Enters::TappedUnlessPaysLife(life) => pays = Some(*life),
-                Enters::DiscardOrGraveyard(f) => discard = Some(f.clone()),
+                Enters::Tapped => how.tapped = true,
+                Enters::TappedUnless(cond) => how.tapped |= !holds(cond),
+                Enters::TappedIf(cond) => how.tapped |= holds(cond),
+                Enters::TappedUnlessPaysLife(life) => how.pays = Some(*life),
+                Enters::TappedUnlessReveals(f) => how.reveals = Some(f.clone()),
+                Enters::DiscardOrGraveyard(f) => how.discard = Some(f.clone()),
                 Enters::WithCounters(..)
                 | Enters::WithCountersPerCard { .. }
                 | Enters::ChooseCreatureType
                 | Enters::AsCopy(_) => {}
             }
         }
-        (tapped, pays, discard)
+        how
     }
 
     /// Whether the card's own "as this enters, choose a creature type"
@@ -12893,10 +13011,10 @@ impl Game {
                 .chars
                 .subtypes
                 .contains(&Subtype::Other("Aura".into()));
-            let (tapped, pays, discard) = self.entering(c, owner);
+            let how = self.entering(c, owner);
+            let tapped = how.tapped;
             if aura
-                || pays.is_some()
-                || discard.is_some()
+                || how.chooses()
                 || self.chooses_type(c, owner)
                 || self.as_copy(c, owner).is_some()
             {
@@ -13684,9 +13802,16 @@ fn enters(parts: &[i::Static], line: Option<&str>) -> Result<Enters, String> {
         {
             Ok(Enters::ChooseCreatureType)
         }
-        [i::Static::AsEnters { what, then }] if itself(what) => lower::pays_life_or_tapped(then)
-            .map(Enters::TappedUnlessPaysLife)
-            .ok_or_else(|| "AsEnters".to_string()),
+        [i::Static::AsEnters { what, then }] if itself(what) => {
+            match (
+                lower::pays_life_or_tapped(then),
+                lower::reveals_or_tapped(then),
+            ) {
+                (Some(life), _) => Ok(Enters::TappedUnlessPaysLife(life)),
+                (None, Some(filter)) => Ok(Enters::TappedUnlessReveals(filter)),
+                (None, None) => Err("AsEnters".to_string()),
+            }
+        }
         [one] => Err(short(one)),
         _ => Err("a static ability of several parts".into()),
     }

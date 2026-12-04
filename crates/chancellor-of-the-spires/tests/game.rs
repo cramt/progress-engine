@@ -1356,6 +1356,130 @@ fn a_shock_land_enters_untapped_for_2_life_or_tapped() {
     }
 }
 
+/// CR 614.1c, 614.12a, 701.20b: as Fortified Village enters I may reveal
+/// a Forest or Plains card from my hand, chosen before it is on the
+/// battlefield; if I don't, it enters tapped. The card revealed stays in
+/// my hand. A land with either type counts whatever its name (Stomping
+/// Ground is a Mountain Forest); an Island, or the Village itself, isn't
+/// one to reveal, and a hidden card is only counted as maybe one.
+#[test]
+fn fortified_village_enters_untapped_revealing_a_forest_or_plains() {
+    for (other, can) in [
+        ("Plains", true),
+        ("Stomping Ground", true),
+        ("Island", false),
+        ("Fortified Village", false),
+    ] {
+        for reveal in [true, false] {
+            let mut game = constructed(vec![hidden(20), forests(20)], false);
+            my_next_main(&mut game);
+            let c = name_in_hand(&mut game, ME, "Fortified Village");
+            let shown = name_in_hand(&mut game, ME, other);
+            let hidden = game.player(ME).hand().len() - 2;
+            let d = act(&mut game, Action::PlayLand(c));
+            assert_eq!(
+                d,
+                Decision::RevealOrEnterTapped {
+                    player: ME,
+                    card: c,
+                    legal: if can { vec![shown] } else { vec![] },
+                    unsure: hidden,
+                },
+                "{other}"
+            );
+            assert_eq!(permanent(&game, c), None, "chosen before it enters");
+            if reveal && !can {
+                assert!(
+                    matches!(
+                        game.step(Answer::Pick(Some(shown))),
+                        Err(Rejected::Illegal(_))
+                    ),
+                    "{other}"
+                );
+                continue;
+            }
+            let d = game.step(Answer::Pick(reveal.then_some(shown))).unwrap();
+            assert_eq!(priority(&d).0, ME);
+            let id = permanent(&game, c).unwrap();
+            assert_eq!(tapped(&game, id), !reveal, "{other}");
+            assert!(
+                game.player(ME).hand().contains(&shown),
+                "revealed, not moved"
+            );
+        }
+    }
+}
+
+/// CR 614.12a: a card in my hand whose type line the engine can't read
+/// may be a Forest or not, so Fortified Village is refused by name as it
+/// would enter, and the land play is taken back.
+#[test]
+fn fortified_village_with_an_unread_card_in_hand_is_refused() {
+    let mut game = constructed(vec![hidden(20), forests(20)], false);
+    my_next_main(&mut game);
+    let c = name_in_hand(&mut game, ME, "Fortified Village");
+    let odd = *game
+        .player(ME)
+        .hand()
+        .iter()
+        .find(|x| game.card(**x).is_none())
+        .unwrap();
+    let mut text = CardText::basic("Forest");
+    text.name = "Unreadable Grove".into();
+    text.type_line = "Grovething — Forest".into();
+    text.oracle = chancellor_of_the_spires::deck::Oracle::OneFace("Frobnicate the grove.".into());
+    game.reveal(odd, text).unwrap();
+    match game.step(Answer::Act(Action::PlayLand(c))) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Fortified Village");
+            assert_eq!(
+                refusal.node,
+                "RevealOrEnterTapped with an unread card in hand"
+            );
+        }
+        other => panic!("{other:?}"),
+    }
+    assert!(game.player(ME).hand().contains(&c));
+}
+
+/// CR 614.12a, 702.73a: a reveal land's card is read by its types, so one
+/// whose type could be a characteristic-defining ability's (Gilt-Leaf
+/// Palace's "Elf card", which a changeling is) is refused by name, while
+/// Fortified Village's basic land types are lowered.
+#[test]
+fn a_reveal_land_of_a_creature_type_is_refused() {
+    for (name, runs) in [("Fortified Village", true), ("Gilt-Leaf Palace", false)] {
+        let mut game = constructed(vec![hidden(20), hidden(20)], false);
+        let c = game.player(ME).hand()[0];
+        game.reveal(c, card(name)).unwrap();
+        let refused = game.refusal(c);
+        assert_eq!(refused.is_none(), runs, "{name}: {refused:?}");
+        if let Some(r) = refused {
+            assert_eq!(r.node, "AsEnters", "{name}");
+        }
+    }
+}
+
+/// CR 614.12a: a card hidden in my hand isn't one Fortified Village may
+/// reveal until it is named.
+#[test]
+fn fortified_village_cant_reveal_a_hidden_card() {
+    let mut game = constructed(vec![hidden(20), forests(20)], false);
+    my_next_main(&mut game);
+    let c = name_in_hand(&mut game, ME, "Fortified Village");
+    let h = *game
+        .player(ME)
+        .hand()
+        .iter()
+        .find(|x| game.card(**x).is_none())
+        .unwrap();
+    act(&mut game, Action::PlayLand(c));
+    assert!(matches!(
+        game.step(Answer::Pick(Some(h))),
+        Err(Rejected::Illegal(_))
+    ));
+}
+
 /// CR 608.2c, 614.12a: a shock land a fetchland finds asks its choice as
 /// it enters, partway through the ability's resolution, and the ability
 /// goes on after it: the library shuffled and the active player given

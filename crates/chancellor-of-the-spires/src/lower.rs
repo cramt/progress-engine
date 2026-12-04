@@ -391,7 +391,9 @@ fn not_characteristics(s: &i::Static) -> bool {
     match s {
         AsEnters { what, then } => {
             what.quant == Quant::SelfRef
-                && (pays_life_or_tapped(then).is_some() || chooses_creature_type(then))
+                && (pays_life_or_tapped(then).is_some()
+                    || reveals_or_tapped(then).is_some()
+                    || chooses_creature_type(then))
         }
         // "You may have this land enter tapped as a copy of any land on
         // the battlefield": a replacement effect on its own entering (CR
@@ -427,9 +429,6 @@ pub fn chooses_creature_type(then: &[i::Effect]) -> bool {
     matches!(then, [i::Effect::Choose(i::Choice::CreatureType)])
 }
 
-/// "As this land enters, you may pay 2 life. If you don't, it enters
-/// tapped": the life, for a replacement effect whose choice is made before
-/// the permanent enters (CR 614.1c, 614.12a).
 /// Mox Diamond's "If this artifact would enter, you may discard a land
 /// card instead. If you do, put this artifact onto the battlefield. If
 /// you don't, put it into its owner's graveyard.": the card discarded.
@@ -468,6 +467,50 @@ pub fn discard_to_enter(event: &i::Event, instead: &[i::Effect]) -> Option<CardF
     }
 }
 
+/// "As this land enters, you may reveal a Forest or Plains card from your
+/// hand. If you don't, this land enters tapped": the cards it may reveal,
+/// for a replacement effect whose choice is made before the permanent
+/// enters (CR 614.1c, 614.12a). Revealing moves nothing (CR 701.20b).
+pub fn reveals_or_tapped(then: &[i::Effect]) -> Option<CardFilter> {
+    let [i::Effect::May {
+        who: i::Player::You,
+        then: reveal,
+    }, i::Effect::IfYouDont(otherwise)] = then
+    else {
+        return None;
+    };
+    let (
+        [i::Effect::Reveal {
+            who: i::Player::You,
+            what,
+        }],
+        [i::Effect::EntersTapped(o)],
+    ) = (reveal.as_slice(), otherwise.as_slice())
+    else {
+        return None;
+    };
+    if o.quant != Quant::SelfRef || what.filter.posts != [Post::In(i::Zone::Hand(i::Player::You))] {
+        return None;
+    }
+    // Only basic land types: a card's are read off its printed type line,
+    // and changeling, a characteristic-defining ability that works in a
+    // hand, makes a card every creature type (CR 702.73a, 205.3i), which
+    // Gilt-Leaf Palace's "Elf card" would have to read.
+    let basic = |alt: &Vec<Adj>| {
+        matches!(alt.as_slice(), [Adj::Subtype(t)]
+            if ["forest", "island", "mountain", "plains", "swamp"].contains(&t.as_str()))
+    };
+    if what.filter.alts.is_empty() || !what.filter.alts.iter().all(basic) {
+        return None;
+    }
+    let mut card = what.clone();
+    card.filter.posts.clear();
+    card_filter(&card).ok()
+}
+
+/// "As this land enters, you may pay 2 life. If you don't, it enters
+/// tapped": the life, for a replacement effect whose choice is made before
+/// the permanent enters (CR 614.1c, 614.12a).
 pub fn pays_life_or_tapped(then: &[i::Effect]) -> Option<u32> {
     match then {
         [i::Effect::May {

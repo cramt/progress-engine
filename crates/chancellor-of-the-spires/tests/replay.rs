@@ -150,6 +150,7 @@ const INDEXED: &[&str] = &[
     "Wooded Foothills",
     "Raging Goblin",
     "Stomping Ground",
+    "Fortified Village",
     "Plains",
     "Duress",
     "Fact or Fiction",
@@ -625,6 +626,94 @@ fn a_shock_land_is_paid_for_only_when_what_follows_needs_it() {
         .iter()
         .any(|t| t.did == "Stomping Ground enters tapped, no life paid"));
     assert_eq!(r.game.unwrap().player(ALICE).life(), 20);
+}
+
+/// CR 614.12a, 701.20a: the log never says whether Fortified Village
+/// revealed a card. The replay reveals none, so it enters tapped, unless a
+/// spell that turn can't be paid for otherwise: here Elite Vanguard, cast
+/// off it the turn it is played. The hand is hidden, so a card in it is
+/// named as one it may reveal, by a land its player plays in the match:
+/// the Plains played the next turn.
+#[test]
+fn fortified_village_reveals_a_card_only_when_what_follows_needs_it() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Fortified Village].
+        alice casts [Elite Vanguard].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Plains].
+        bob has conceded from the game.
+    ");
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    assert!(r.trace.iter().any(|t| t.did
+        == "revealed Plains, a card the hand hid, for Fortified Village to enter untapped"));
+
+    // The Plains named for the first is in the hand still, so the second
+    // reveals it, and two Elite Vanguards are cast off two Villages.
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Fortified Village].
+        alice casts [Elite Vanguard].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Fortified Village].
+        alice casts [Elite Vanguard].
+        alice casts [Elite Vanguard].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice plays [Plains].
+        bob has conceded from the game.
+    ");
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    assert!(r
+        .trace
+        .iter()
+        .any(|t| t.did == "chose again: revealed Plains for Fortified Village to enter untapped"));
+
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Fortified Village].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice casts [Elite Vanguard].
+        bob has conceded from the game.
+    ");
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    assert!(r
+        .trace
+        .iter()
+        .any(|t| t.did == "Fortified Village enters tapped, no card revealed"));
+
+    // Only alice's own lands name her hidden card: bob's Plains doesn't,
+    // and the card she revealed may be one no line names, so the replay
+    // stops at the Village by name rather than diverge.
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Fortified Village].
+        alice casts [Elite Vanguard].
+        Turn 1: bob
+        bob plays [Plains].
+        bob has conceded from the game.
+    ");
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped { stop: Stop::Unfollowed { event, card: Some(card) }, .. }
+                if event == "a card revealed from a hand that no line names"
+                    && card == "Fortified Village"
+        ),
+        "{:?}",
+        r.end
+    );
 }
 
 /// CR 700.2a, 608.2c: Kolaghan's Command's two modes, quoted on the cast

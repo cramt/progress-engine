@@ -80,6 +80,15 @@ on. Turn-based and state-based actions are never decisions.
   enters, you may pay 2 life. If you don't, it enters tapped", asked
   before it enters (CR 614.1c, 614.12a) and only of a player with the life
   to pay (CR 119.4), answered `PayLife(bool)`.
+- `RevealOrEnterTapped { player, card, legal, unsure }`: Fortified
+  Village's "As this land enters, you may reveal a Forest or Plains card
+  from your hand. If you don't, this land enters tapped", asked before it
+  enters (CR 614.1c, 614.12a), answered `Pick`: a card of `legal`, which
+  stays in the hand (CR 701.20b), or `None` to have it enter tapped.
+  `unsure` counts the hidden cards in hand. Only basic land types are
+  read: "an Elf card" could be a changeling's (CR 702.73a) and is
+  refused by name, as is a hand holding a card whose type line the engine
+  can't read.
 - `DiscardToEnter { player, card, legal, unsure }`: Mox Diamond's "If
   this artifact would enter, you may discard a land card instead",
   answered `Pick`: it enters for the card discarded, and goes to its
@@ -1120,7 +1129,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-04 232 of the 500 replay to
-the end and 68.73% of their lines are followed** (21,759 of 31,659), 3
+the end and 68.80% of their lines are followed** (21,781 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
 and 225 games have no card the engine refuses before any game (from 21). The
@@ -1661,6 +1670,17 @@ has an ability the engine can't read, which may define what it is, as
 changeling does, and when it is returned from the graveyard it counts,
 itself among those cards (CR 614.1c, 122.6, 604.3: Diregraf Colossus,
 one of whose 2 games goes to the end).
+And a land that enters tapped unless its controller reveals a card of a
+basic land type from their hand, chosen before it enters, the card
+staying in the hand, refused for any other kind of card, which a
+changeling's types could match, and for a hand holding a card whose type
+line the engine can't read (CR 614.1c, 614.12a, 701.20b, 702.73a:
+Fortified Village and Frostboil Snarl, whose 4 games go on to Spider
+Umbra, Abundant Growth and Electrodominance); the log never prints the
+reveal, so the replay reveals nothing unless a later play can't be made
+otherwise, then a card the hand shows or a hidden one named as a land
+its player plays in the match, and stops at the land by name when none
+explains it.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

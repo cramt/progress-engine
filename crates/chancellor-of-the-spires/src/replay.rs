@@ -2579,6 +2579,7 @@ impl Driver<'_> {
                                 | Decision::Order { .. }
                                 | Decision::Search { .. }
                                 | Decision::PayOrEnterTapped { .. }
+                                | Decision::RevealOrEnterTapped { .. }
                                 | Decision::EnterAsCopy { .. } => true,
                                 _ => false,
                             };
@@ -3468,6 +3469,12 @@ impl Driver<'_> {
                 Ok(())
             }
             Decision::PayOrEnterTapped { card, life, .. } => self.pay_or_tap(card, life),
+            Decision::RevealOrEnterTapped {
+                player,
+                card,
+                legal,
+                unsure,
+            } => self.reveal_or_tap(player, card, &legal, unsure),
             Decision::EnterAsCopy {
                 player,
                 card,
@@ -5684,6 +5691,7 @@ impl Driver<'_> {
                 }
                 Decision::Search { .. }
                 | Decision::PayOrEnterTapped { .. }
+                | Decision::RevealOrEnterTapped { .. }
                 | Decision::EnterAsCopy { .. }
                 | Decision::May { .. }
                 | Decision::ChooseName { .. }
@@ -5725,6 +5733,7 @@ impl Driver<'_> {
                 }
                 Decision::Search { .. }
                 | Decision::PayOrEnterTapped { .. }
+                | Decision::RevealOrEnterTapped { .. }
                 | Decision::EnterAsCopy { .. }
                 | Decision::May { .. }
                 | Decision::ChooseName { .. }
@@ -5818,6 +5827,7 @@ impl Driver<'_> {
                 | Decision::UntapUpTo { .. }
                 | Decision::Arrange { .. }
                 | Decision::PayOrEnterTapped { .. }
+                | Decision::RevealOrEnterTapped { .. }
                 | Decision::EnterAsCopy { .. }
                     if game.turn() == turn =>
                 {
@@ -5886,7 +5896,9 @@ impl Driver<'_> {
             // so it stops the loop.
             let lineless = matches!(
                 self.game().decision(),
-                Decision::Priority { .. } | Decision::PayOrEnterTapped { .. }
+                Decision::Priority { .. }
+                    | Decision::PayOrEnterTapped { .. }
+                    | Decision::RevealOrEnterTapped { .. }
             );
             if !lineless {
                 break;
@@ -7693,6 +7705,122 @@ impl Driver<'_> {
         Ok(())
     }
 
+    /// The line after `p`'s next turn, from the line being followed, which
+    /// may be the turn's that a choice resolves before (a trigger resolved
+    /// lazily): how far a choice of theirs no line shows may explain a
+    /// line of theirs that can't be followed (`Retry::Stop`).
+    fn their_next_turn_ends(&self, p: PlayerId) -> usize {
+        let mut p_turns = 0;
+        self.entries
+            .iter()
+            .enumerate()
+            .skip(self.at)
+            .find(|(_, e)| match &e.event {
+                Event::TurnBegins(t) if self.seat(t.active) == p => {
+                    p_turns += 1;
+                    false
+                }
+                Event::TurnBegins(_) => p_turns > 0,
+                _ => false,
+            })
+            .map_or(self.entries.len(), |(k, _)| k)
+    }
+
+    /// Fortified Village's choice, which the log never shows: no line says
+    /// a card was revealed. As for a shock land's, nothing is revealed,
+    /// so it enters tapped, unless that leaves a later spell or play that
+    /// can't be made; then it goes back and reveals. Any card the hand
+    /// shows it may reveal makes the same game, since revealing moves and
+    /// records nothing (CR 701.20b), so the first of them. With none, a
+    /// card hidden in the hand is named as one it may reveal: each land
+    /// the log shows its player playing in the match that the engine lets
+    /// it reveal, every one a way back of its own, gone back to from any
+    /// line that can't be followed, since the name decides what is left in
+    /// the hand. The card may be one no line ever names, so a spell or
+    /// play of theirs that can't be made by the end of their next turn
+    /// stops at the Village by name once every way has failed there.
+    fn reveal_or_tap(
+        &mut self,
+        p: PlayerId,
+        card: CardId,
+        legal: &[CardId],
+        unsure: usize,
+    ) -> Followed {
+        let name = self.name_of(card);
+        if let Some(c) = legal.first() {
+            let shown = self.name_of(*c);
+            let game = self.game().clone();
+            self.checkpoints.push(Checkpoint {
+                game,
+                entry: self.at,
+                trace: self.trace.len(),
+                resume: self.at,
+                others: vec![Retry::Answer(
+                    Answer::Pick(Some(*c)),
+                    format!("revealed {shown} for {name} to enter untapped"),
+                )],
+                knew: self.knew(),
+                back: Back::Unplayable,
+            });
+        } else if unsure > 0 {
+            let until = self.their_next_turn_ends(p);
+            let game = self.game().clone();
+            self.checkpoints.push(Checkpoint {
+                game,
+                entry: self.at,
+                trace: self.trace.len(),
+                resume: self.at,
+                others: vec![Retry::Stop {
+                    stop: Stop::Unfollowed {
+                        event: "a card revealed from a hand that no line names".into(),
+                        card: Some(name.clone()),
+                    },
+                    chooser: p,
+                    // Made before the line being followed does what it
+                    // says: a land play is answered as the next line is
+                    // followed, which it may explain.
+                    after: self.at.saturating_sub(1),
+                    until,
+                }],
+                knew: self.knew(),
+                back: Back::Any,
+            });
+            let lands = self.lands[p.0 as usize].clone();
+            let game = self.game.as_ref().expect("set up");
+            let hidden = game
+                .player(p)
+                .hand()
+                .iter()
+                .copied()
+                .find(|c| game.card(*c).is_none())
+                .expect("a hidden card in hand");
+            for shown in lands {
+                let text = self.text(&shown)?;
+                let mut game = self.game().clone();
+                if name_hidden(&mut game, hidden, text).is_err()
+                    || game.step(Answer::Pick(Some(hidden))).is_err()
+                {
+                    continue;
+                }
+                self.checkpoints.push(Checkpoint {
+                    game,
+                    entry: self.at,
+                    trace: self.trace.len(),
+                    resume: self.at,
+                    others: vec![Retry::Take(format!(
+                        "revealed {shown}, a card the hand hid, for {name} to enter untapped"
+                    ))],
+                    knew: self.knew(),
+                    back: Back::Any,
+                });
+            }
+        }
+        self.act(Answer::Pick(None))?;
+        let at = self.at;
+        self.did(at, format!("{name} enters tapped, no card revealed"));
+        Ok(())
+    }
+
     /// Which permanent a card entering as a copy copies (Vesuva's "You may
     /// have this land enter tapped as a copy of any land on the
     /// battlefield"), which the log never says: it shows only what the
@@ -7990,6 +8118,7 @@ impl Driver<'_> {
                     | Decision::DiscardUnless { .. }
                     | Decision::SacrificeUnless { .. }
                     | Decision::PayOrEnterTapped { .. }
+                    | Decision::RevealOrEnterTapped { .. }
                     | Decision::EnterAsCopy { .. } => true,
                     _ => false,
                 };
@@ -8569,23 +8698,7 @@ impl Driver<'_> {
         // the trigger's source that put it, rather than diverge.
         let hidden = cards.iter().any(|c| before.card(*c).is_none());
         if candidates.is_empty() && up_to > 0 && hidden {
-            let mut p_turns = 0;
-            let until = self
-                .entries
-                .iter()
-                .enumerate()
-                // The line being followed may be the turn's that the
-                // choice resolves before (a trigger resolved lazily).
-                .skip(self.at)
-                .find(|(_, e)| match &e.event {
-                    Event::TurnBegins(t) if self.seat(t.active) == p => {
-                        p_turns += 1;
-                        false
-                    }
-                    Event::TurnBegins(_) => p_turns > 0,
-                    _ => false,
-                })
-                .map_or(self.entries.len(), |(k, _)| k);
+            let until = self.their_next_turn_ends(p);
             let card = before
                 .resolving()
                 .and_then(|c| before.card(c))
@@ -8789,6 +8902,7 @@ impl Driver<'_> {
                 Decision::Priority { .. }
                 | Decision::Search { .. }
                 | Decision::PayOrEnterTapped { .. }
+                | Decision::RevealOrEnterTapped { .. }
                 | Decision::EnterAsCopy { .. } => self.pass()?,
                 _ => {
                     return Err(Stop::Diverged(Divergence::NeverOffered {
