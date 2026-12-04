@@ -11,6 +11,7 @@ use crate::ast::*;
 use crate::golden::Entry;
 use crate::walk::{Visitor, Walk};
 
+pub mod pass;
 pub mod plural;
 pub mod sorts;
 
@@ -63,10 +64,16 @@ pub enum Kind {
     /// a set: "return those cards under their owner's control" is each
     /// card's own owner, `OwnerOf(Itself)`, not one for all ([each-itself]).
     PluralBoundProperty,
+    /// A `With` or `Let` binder whose description says a loop's pass
+    /// ("that player" of a loop over players, "of that type" of
+    /// `ForEachCardType`, "of that color" of `ForEachColor`), said inside
+    /// that loop but bound outside it: one object for every pass, where
+    /// the text chooses one per pass ([dig-per-pass]).
+    PassBinderOutside,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 14] = [
+    pub const ALL: [Kind; 15] = [
         Kind::UnresolvedReference,
         Kind::DanglingThatPlayer,
         Kind::SelfComparison,
@@ -81,6 +88,7 @@ impl Kind {
         Kind::SortMismatch,
         Kind::BranchBinderOutside,
         Kind::PluralBoundProperty,
+        Kind::PassBinderOutside,
     ];
 
     pub fn name(self) -> &'static str {
@@ -99,6 +107,7 @@ impl Kind {
             Kind::SortMismatch => "sort-mismatch",
             Kind::BranchBinderOutside => "branch-binder-outside",
             Kind::PluralBoundProperty => "plural-bound-property",
+            Kind::PassBinderOutside => "pass-binder-outside",
         }
     }
 
@@ -215,6 +224,9 @@ pub fn lint(a: &Ability, cx: Context) -> Vec<Kind> {
     }
     for _ in 0..plural::count(a) {
         out.push(Kind::PluralBoundProperty);
+    }
+    for _ in 0..pass::count(a) {
+        out.push(Kind::PassBinderOutside);
     }
     out
 }
@@ -1250,5 +1262,125 @@ mod tests {
         assert_eq!(itself("Mirror Box", "Artifact", mirror, 2), 0);
         let coat = "Each creature gets +1/+1 for each other creature on the battlefield that shares at least one creature type with it.";
         assert_eq!(itself("Coat of Arms", "Artifact", coat, 0), 0);
+    }
+
+    fn pass_outside(a: &Ability) -> usize {
+        lint(a, Context::default())
+            .into_iter()
+            .filter(|k| *k == Kind::PassBinderOutside)
+            .count()
+    }
+
+    fn introduced(i: u8) -> Objects {
+        objects(Quant::Introduced(i), vec![], None, vec![])
+    }
+
+    const METEOR: &str = "Ultimate Magic: Meteor deals 7 damage to each creature. If this spell was cast from exile, for each opponent, choose an artifact or land that player controls. Destroy the chosen permanents.\nForetell {5}{R} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)";
+
+    const NIHILOOR: &str = "When Nihiloor enters, for each opponent, tap up to one untapped creature you control. When you do, gain control of target creature that player controls with power less than or equal to the tapped creature's power for as long as you control Nihiloor.\nWhenever you attack with a creature an opponent owns, you gain 2 life and that player loses 2 life.";
+
+    /// Meteor before 5ab8b303: the pass's "artifact or land that player
+    /// controls" bound in place of the pile around the `If`, so one
+    /// permanent is chosen for every opponent.
+    fn meteor_before(mut a: Ability) -> Ability {
+        let Some(Effect::With { bind, then }) = effects(&mut a).get_mut(1) else {
+            panic!("Meteor's second effect is no With");
+        };
+        let Effect::If { then: inner, .. } = &mut then[0] else {
+            panic!("the With starts with no If");
+        };
+        let Effect::ForEach { then: body, .. } = &mut inner[0] else {
+            panic!("the If holds no ForEach");
+        };
+        let Effect::Choose(Choice::Objects(chosen)) = &mut body[0] else {
+            panic!("the pass chooses nothing");
+        };
+        // Inside the pass the loop's own binder is 0, so the With's is 1.
+        bind[0] = std::mem::replace(chosen, introduced(1));
+        a
+    }
+
+    /// Nihiloor before 5ab8b303: the tapped creature bound around the
+    /// loop, the "When you do" after it.
+    fn nihiloor_before(mut a: Ability) -> Ability {
+        let es = effects(&mut a);
+        let Some(Effect::ForEach { order, each, then }) = es.pop() else {
+            panic!("Nihiloor's trigger is no ForEach");
+        };
+        let [Effect::With { bind, then: inner }] = <[Effect; 1]>::try_from(then).ok().unwrap()
+        else {
+            panic!("the pass is no With");
+        };
+        let mut inner = inner.into_iter();
+        let mut tap = inner.next().expect("the pass taps");
+        let Effect::Tap(o) = &mut tap else {
+            panic!("the pass's first effect is no Tap");
+        };
+        *o = introduced(1);
+        let mut outer = vec![Effect::ForEach {
+            order,
+            each,
+            then: vec![tap],
+        }];
+        outer.extend(inner);
+        es.push(Effect::With { bind, then: outer });
+        a
+    }
+
+    #[test]
+    fn a_passs_own_object_bound_outside_the_loop_is_flagged() {
+        let meteor = read("Ultimate Magic: Meteor", "Sorcery", METEOR, 0);
+        assert_eq!(pass_outside(&meteor), 0, "{meteor:?}");
+        let before = meteor_before(meteor);
+        assert_eq!(pass_outside(&before), 1, "{before:?}");
+        let nihiloor = read("Nihiloor", "Legendary Creature — Horror", NIHILOOR, 0);
+        assert_eq!(pass_outside(&nihiloor), 0, "{nihiloor:?}");
+        let before = nihiloor_before(nihiloor);
+        assert_eq!(pass_outside(&before), 1, "{before:?}");
+        // "that type" of each card type, read once for all of them.
+        let atraxa = "When Atraxa enters, reveal the top ten cards of your library. For each card type, you may put a card of that type from among the revealed cards into your hand. Put the rest on the bottom of your library in a random order.";
+        assert_eq!(
+            pass_outside(&read(
+                "Atraxa, Grand Unifier",
+                "Legendary Creature — Phyrexian Angel",
+                atraxa,
+                0
+            )),
+            1
+        );
+    }
+
+    #[test]
+    fn a_target_the_loop_uses_in_every_pass_is_not_flagged() {
+        // The target is chosen once and deals damage in every pass: its
+        // words say no pass.
+        let a = read(
+            "Test",
+            "Sorcery",
+            "For each opponent, target creature you control deals 1 damage to that player. Untap that creature.",
+            0,
+        );
+        let sites: Vec<_> = crate::binders::bindings(&a)
+            .binders
+            .iter()
+            .map(|i| i.site)
+            .collect();
+        assert_eq!(
+            sites,
+            [
+                crate::binders::SiteKind::Let,
+                crate::binders::SiteKind::Each
+            ],
+            "{a:?}"
+        );
+        assert_eq!(pass_outside(&a), 0, "{a:?}");
+        // "that player" said in the pass of the loop the binder is inside.
+        let a = read(
+            "Test",
+            "Sorcery",
+            "For each opponent, search that player's library for a card and exile it. Then that player shuffles.",
+            0,
+        );
+        assert_eq!(pass_outside(&a), 0, "{a:?}");
     }
 }

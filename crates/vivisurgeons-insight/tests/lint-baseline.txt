@@ -14,3 +14,4 @@ types-without-card-type 0
 sort-mismatch 1
 branch-binder-outside 0
 plural-bound-property 1
+pass-binder-outside 14
