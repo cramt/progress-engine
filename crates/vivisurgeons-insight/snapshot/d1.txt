@@ -756,7 +756,7 @@ face: Power Sink
 type: Instant
 cost: {X}{U}
 > Counter target spell unless its controller pays {X}. If that player doesn't, they tap all lands with mana abilities they control and lose all unspent mana.
-= BROKE at "all" after: counter target spell unless its controller pays {X} . if that player doesn't , they tap all lands with mana abilities they control and lose
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }], ability: Spell([Counter { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: Some((ControllerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), [Mana(Mana(["X"]))])) }, IfYouDont([Performed { by: That, effect: Tap(Objects { quant: All, filter: Filter { alts: [[Type("land")]], kind: None, posts: [WithAbilityOf(Mana), Controller(That)], or: None } }) }, LosesUnspentMana(That)])]) }
 
 ## Prairie Dog
 face: Prairie Dog

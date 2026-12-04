@@ -908,6 +908,7 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             Some(Effect::DamageLifeFloor { who, floor, dur })
         },
         |p| { let who = subject_player(p); p.verb("lose")?; p.words("the game")?; Some(Effect::LoseGame(who)) },
+        |p| { let who = subject_player(p); p.verb("lose")?; p.words("all unspent mana")?; Some(Effect::LosesUnspentMana(who)) },
         |p| {
             let what = objects(p)?;
             p.verb("lose")?;

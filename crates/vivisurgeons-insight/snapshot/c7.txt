@@ -174,7 +174,7 @@ face: Dance of the Skywise
 type: Instant
 cost: {1}{U}
 > Until end of turn, target creature you control becomes a blue Dragon Illusion with base power and toughness 4/4, loses all abilities, and gains flying.
-= BROKE at "all" after: until end of turn , target creature you control becomes a blue dragon illusion with base power and toughness <pt> , loses
+= BROKE at "abilities" after: until end of turn , target creature you control becomes a blue dragon illusion with base power and toughness <pt> , loses all
 
 ## Deflecting Swat
 face: Deflecting Swat

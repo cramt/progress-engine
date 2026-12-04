@@ -1195,5 +1195,5 @@ face: Worldpurge
 type: Sorcery
 cost: {4}{W/U}{W/U}{W/U}{W/U}
 > Return all permanents to their owners' hands. Each player chooses up to seven cards in their hand, then shuffles the rest into their library. Each player loses all unspent mana.
-= BROKE at "unspent" after: return all permanents to their owners 's hands . each player chooses up to seven cards in their hand , then shuffles the rest into their library . each player loses all
+= Spell([Move { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, With { bind: [/* chosen */ Objects { quant: UpToFromEach(N(7)), filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None } }], then: [Performed { by: Each, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, ShuffleInto { who: Each, what: Objects { quant: Rest { of: 0 } /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, LosesUnspentMana(Each)] }])
 

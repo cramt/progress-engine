@@ -536,6 +536,7 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::CastAsThoughFlash { .. }
         | Effect::LoseKeywords { .. }
         | Effect::LoseGame(_)
+        | Effect::LosesUnspentMana(_)
         | Effect::ExtraLandPlays { .. }
         | Effect::InsteadOf { .. }
         | Effect::ActionOn { .. }

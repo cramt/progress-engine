@@ -851,7 +851,7 @@ face: Soul Sculptor
 type: Creature — Human
 cost: {2}{W}
 > {1}{W}, {T}: Target creature becomes an enchantment and loses all abilities until a player casts a creature spell.
-= BROKE at "all" after: {1} {W} , {T} : target creature becomes an enchantment and loses
+= BROKE at "abilities" after: {1} {W} , {T} : target creature becomes an enchantment and loses all
 
 ## Sourbread Auntie
 face: Sourbread Auntie

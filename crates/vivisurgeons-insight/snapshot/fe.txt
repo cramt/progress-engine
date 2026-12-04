@@ -115,7 +115,7 @@ cost: {4}{W}{U}{B}
 = Keywords([Keyword { name: "flash", param: None }])
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeCountered }])
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "all" after: discard a card : until end of turn , ~ becomes a human with base power and toughness <pt> , loses
+= BROKE at "abilities" after: discard a card : until end of turn , ~ becomes a human with base power and toughness <pt> , loses all
 
 ## Citadel Castellan
 face: Citadel Castellan

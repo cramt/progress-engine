@@ -511,7 +511,7 @@ face: Mana Short
 type: Instant
 cost: {2}{U}
 > Tap all lands target player controls and that player loses all unspent mana.
-= BROKE at "unspent" after: tap all lands target player controls and that player loses all
+= Spell([Tap(Objects { quant: All, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(Target)], or: None } }), LosesUnspentMana(That)])
 
 ## Master Symmetrist
 face: Master Symmetrist

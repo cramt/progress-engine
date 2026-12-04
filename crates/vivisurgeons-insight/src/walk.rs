@@ -1335,6 +1335,9 @@ impl Walk for Effect {
             Effect::LoseGame(f0) => {
                 Walk::walk(f0, v);
             }
+            Effect::LosesUnspentMana(f0) => {
+                Walk::walk(f0, v);
+            }
             Effect::ExtraLandPlays { n, dur } => {
                 Walk::walk(n, v);
                 Walk::walk(dur, v);

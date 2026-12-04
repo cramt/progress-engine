@@ -929,7 +929,7 @@ cost: {4}{B}{B/P}
 > −9: If target player has fewer than nine poison counters, they get a number of poison counters equal to the difference.
 = Keywords([Keyword { name: "compleated", param: None }])
 = Loyalty { change: N(0), effect: [Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }, Action { by: None, name: "proliferate", n: None }] }
-= BROKE at "all" after: N(-2) : target creature becomes a treasure artifact with " {T} , sacrifice this artifact : add one mana of any color " and loses
+= BROKE at "other" after: N(-2) : target creature becomes a treasure artifact with " {T} , sacrifice this artifact : add one mana of any color " and loses all
 = BROKE at "poison" after: N(-9) : if target player has fewer than nine
 
 ## Windreaver

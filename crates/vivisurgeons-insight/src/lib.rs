@@ -3451,6 +3451,34 @@ mod round_nine_d {
         }
     }
 
+    /// Power Sink: "lose all unspent mana" empties the player's mana pool
+    /// (CR 106.4) ([loses-unspent-mana]).
+    #[test]
+    fn a_player_loses_all_unspent_mana() {
+        let s = format!(
+            "{:?}",
+            read(
+                "Instant",
+                "Tap all lands target player controls and that player loses all unspent mana."
+            )
+        );
+        assert!(s.contains("LosesUnspentMana(That)"), "{s}");
+        // Near miss: "all mana" without "unspent" is no such effect.
+        let face = Face {
+            name: "Some Card",
+            type_line: "Instant",
+            text: "Target player loses all mana.",
+        };
+        let s = format!(
+            "{:?}",
+            read_face(&face, "Some Card")
+                .iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        );
+        assert!(!s.contains("LosesUnspentMana"), "{s}");
+    }
+
     /// Hazel of the Rootbloom: what the effect "instead" replaces would have
     /// made never exists, so "that token" inside the `Instead` is the
     /// target, not the copy that was never created ([instead-never-made]).

@@ -10491,6 +10491,10 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             subj(o, who, "lose", cx);
             o.w("the game");
         }
+        Effect::LosesUnspentMana(who) => {
+            subj(o, who, "lose", cx);
+            o.w("all unspent mana");
+        }
         Effect::WinGame(who) => {
             subj(o, who, "win", cx);
             o.w("the game");

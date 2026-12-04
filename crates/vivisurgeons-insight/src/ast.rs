@@ -2208,6 +2208,9 @@ pub enum Effect {
         dur: Duration,
     },
     LoseGame(Player),
+    /// "that player loses all unspent mana" (Power Sink, Mana Short): the
+    /// player's mana pool empties (CR 106.4) ([loses-unspent-mana]).
+    LosesUnspentMana(Player),
     /// "You may play an additional land this turn".
     ExtraLandPlays {
         n: Amount,
