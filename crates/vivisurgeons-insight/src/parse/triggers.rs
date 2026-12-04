@@ -127,8 +127,15 @@ fn player_predicate(p: &mut P, who: &Player) -> Option<Event> {
             p.verb("draw")?;
             whose_pronoun(p)?;
             let n = ordinal(p)?;
+            // "your first or second card each turn" (Lady Octopus): either
+            // draw triggers it ([draws-nth-or]).
+            let or = p.attempt(|p| { p.word("or")?; ordinal(p) });
             p.words("card each turn")?;
-            Some(Event::DrawsNth { who: who.clone(), n })
+            let one = |n| Event::DrawsNth { who: who.clone(), n };
+            Some(match or {
+                Some(m) => Event::Or(vec![one(n), one(m)]),
+                None => one(n),
+            })
         },
         // "you play a land", "you play another land" (City of Traitors), "you
         // play a land from exile" (Pia Nalaar): a land, and the zone it was
@@ -273,10 +280,17 @@ pub(super) fn single_event(p: &mut P) -> Option<Event> {
             let who = player(p)?;
             p.verb("draw")?;
             whose_pronoun(p)?;
-            let n = ["first", "second", "third"].iter().position(|w| p.word(w).is_some())? as u32 + 1;
+            let nth = |p: &mut P| ["first", "second", "third"].iter().position(|w| p.word(w).is_some()).map(|i| i as u32 + 1);
+            let n = nth(p)?;
+            // "your first or second card each turn" (Lady Octopus): either
+            // draw triggers it ([draws-nth-or]).
+            let or = p.attempt(|p| { p.word("or")?; nth(p) });
             // "your third card in a turn": the same count as "each turn".
             p.one_of(&["card each turn", "card in a turn"])?;
-            Some(Event::DrawsNth { who, n })
+            Some(match or {
+                Some(m) => Event::Or(vec![Event::DrawsNth { who: who.clone(), n }, Event::DrawsNth { who, n: m }]),
+                None => Event::DrawsNth { who, n },
+            })
         },
         // "you cast or copy an instant or sorcery spell": two verbs, one object.
         |p| {

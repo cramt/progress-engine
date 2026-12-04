@@ -12973,6 +12973,22 @@ fn event(o: &mut Out, e: &Event) {
                 }
             }
         }
+        // "you draw your first or second card each turn": one player, two
+        // counts, said once ([draws-nth-or]).
+        Event::Or(v) if matches!(&v[..], [Event::DrawsNth { who: a, .. }, Event::DrawsNth { who: b, .. }] if a == b) =>
+        {
+            let [Event::DrawsNth { who, n }, Event::DrawsNth { n: m, .. }] = &v[..] else {
+                unreachable!("matched above");
+            };
+            player(o, who);
+            o.verb("draw", player_num(who));
+            o.w(if *who == Player::You { "your" } else { "their" });
+            o.w(ordinal_word(*n));
+            o.w("or");
+            o.w(ordinal_word(*m));
+            o.w("card");
+            syn::each_turn(o);
+        }
         Event::Or(v) => event_list(o, v),
         Event::Copies { who, what } => {
             player(o, who);

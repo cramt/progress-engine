@@ -651,7 +651,7 @@ type: Legendary Creature — Human Scientist Villain
 cost: {U}
 > Whenever you draw your first or second card each turn, put an ingenuity counter on Lady Octopus.
 > {T}: You may cast an artifact spell from your hand with mana value less than or equal to the number of ingenuity counters on Lady Octopus without paying its mana cost.
-= BROKE at "card" after: whenever you draw your first or second
+= Triggered { trigger: When(Or([DrawsNth { who: You, n: 1 }, DrawsNth { who: You, n: 2 }])), effect: [PutCounters { n: N(1), kind: "ingenuity", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Activated { cost: [Tap], effect: [May { who: You, then: [Cast { verb: Cast, what: Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [CastFrom(Hand(You)), With(Compare { stat: ManaValue, op: Le, value: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("ingenuity"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }) })], or: None } }, payment: Free, dur: Permanent }] }], limits: [] }
 
 ## Leery Fogbeast

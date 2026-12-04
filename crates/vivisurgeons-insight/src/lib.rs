@@ -3451,6 +3451,34 @@ mod round_nine_d {
         }
     }
 
+    /// Lady Octopus: "your first or second card each turn" is either draw
+    /// ([draws-nth-or]).
+    #[test]
+    fn a_first_or_second_draw_is_either_draw() {
+        let tree = |text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line: "Creature",
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree("Whenever you draw your first or second card each turn, put a +1/+1 counter on this creature.");
+        assert!(
+            s.contains("Or([DrawsNth { who: You, n: 1 }, DrawsNth { who: You, n: 2 }])"),
+            "{s}"
+        );
+        // Near miss: "or" before no count is not a second draw.
+        let s = tree("Whenever you draw your second or more card each turn, put a +1/+1 counter on this creature.");
+        assert!(!s.contains("DrawsNth"), "{s}");
+    }
+
     /// Power Sink: "lose all unspent mana" empties the player's mana pool
     /// (CR 106.4) ([loses-unspent-mana]).
     #[test]
