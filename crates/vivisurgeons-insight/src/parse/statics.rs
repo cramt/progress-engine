@@ -650,6 +650,20 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
             p.words("life total can't change")?;
             Some(vec![Static::PlayerRestrict { who, rules: vec![PlayerRule::CantGainLife, PlayerRule::CantLoseLife] }])
         },
+        // "Each player who has cast a nonartifact spell this turn can't
+        // cast additional nonartifact spells" (Ethersworn Canonist): no more
+        // than one such spell each turn ([cast-additional]).
+        |p| {
+            p.words("each player who has cast")?;
+            p.one_of(&["a", "an"])?;
+            let what = filter(p)?;
+            p.words("this turn can't cast additional")?;
+            (filter(p)? == what).then_some(())?;
+            Some(vec![Static::PlayerRestrict {
+                who: Player::Each,
+                rules: vec![PlayerRule::CantCastMoreThanEachTurn { n: 1, what }],
+            }])
+        },
         // "You don't lose the game for having 0 or less life" (Phyrexian
         // Unlife, Lich) ([no-loss-at-zero-life]).
         |p| {

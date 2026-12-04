@@ -258,7 +258,7 @@ face: Ethersworn Canonist
 type: Artifact Creature — Human Cleric
 cost: {1}{W}
 > Each player who has cast a nonartifact spell this turn can't cast additional nonartifact spells.
-= BROKE at "spell" after: each player who has cast a nonartifact
+= Static([PlayerRestrict { who: Each, rules: [CantCastMoreThanEachTurn { n: 1, what: Filter { alts: [[Non("artifact")]], kind: Some(Spell), posts: [], or: None } }] }])
 
 ## Ezuri, Claw of Progress
 face: Ezuri, Claw of Progress

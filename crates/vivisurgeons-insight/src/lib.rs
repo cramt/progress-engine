@@ -3516,6 +3516,36 @@ mod round_nine_d {
         );
     }
 
+    /// [cast-additional]: "each player who has cast a nonartifact spell
+    /// this turn can't cast additional nonartifact spells" is one such
+    /// spell each turn; a second filter that differs is no such rule.
+    #[test]
+    fn cast_additional_is_no_more_than_one() {
+        let tree = |text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line: "Artifact Creature",
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree("Each player who has cast a nonartifact spell this turn can't cast additional nonartifact spells.");
+        assert!(
+            s.contains(
+                "CantCastMoreThanEachTurn { n: 1, what: Filter { alts: [[Non(\"artifact\")]]"
+            ),
+            "{s}"
+        );
+        let s = tree("Each player who has cast a nonartifact spell this turn can't cast additional artifact spells.");
+        assert!(!s.contains("CantCastMoreThanEachTurn"), "{s}");
+    }
+
     /// [controller-said-again]: "Those players" says the exiled creatures
     /// again only to name their controllers, so "those cards" is what each
     /// pass searched for ([pass-pile]). A description said again outside a

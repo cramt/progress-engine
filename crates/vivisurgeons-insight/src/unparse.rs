@@ -2387,6 +2387,16 @@ mod syn {
         alt(o, vec![full, once]);
     }
 
+    /// Named rewrite [cast-additional]: "Each player who has cast a
+    /// nonartifact spell this turn can't cast additional nonartifact
+    /// spells" (Ethersworn Canonist) is "Each player can't cast more than
+    /// one nonartifact spell each turn": its ruling, "each player can cast
+    /// … a maximum of one nonartifact spell", counting the spells cast
+    /// before it entered.
+    pub fn cast_additional(o: &mut Out, more_than_one: Out, additional: Out) {
+        alt(o, vec![more_than_one, additional]);
+    }
+
     pub fn when_is_whenever(o: &mut Out) {
         alt(o, vec![of("whenever"), of("when")]);
     }
@@ -15942,6 +15952,16 @@ fn static_other(o: &mut Out, s: &Static) {
                     o.w("life total can't change");
                 });
                 syn::life_total_cant_change(o, each, total);
+            } else if let (Player::Each, [PlayerRule::CantCastMoreThanEachTurn { n: 1, what }]) =
+                (who, &rules[..])
+            {
+                let additional = out(|o| {
+                    o.w("each player who has cast a");
+                    filter(o, what, Num::Sg);
+                    o.w("this turn can't cast additional");
+                    filter(o, what, Num::Pl);
+                });
+                syn::cast_additional(o, each, additional);
             } else {
                 o.add(each);
             }
