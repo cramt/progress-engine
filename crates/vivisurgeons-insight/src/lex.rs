@@ -77,6 +77,15 @@ pub fn mark_self(text: &str, names: &[&str], legendary: bool) -> String {
             }
         }
     }
+    // "As long as you control a Gideon planeswalker" (Gideon of the
+    // Trials): a short name before "planeswalker" is the planeswalker type
+    // (CR 205.3j), which names every Gideon, not this card. Lower case, the
+    // case-sensitive replace below leaves it, and the lexer reads it the
+    // same ([short-name-planeswalker-type]).
+    for short in &all[names.len()..] {
+        let typed = format!("{short} planeswalker");
+        out = out.replace(&typed, &typed.to_lowercase());
+    }
     // Longest first, so the full name is not eaten by its short form.
     all.sort_by_key(|n| std::cmp::Reverse(n.len()));
     for n in all.iter().filter(|n| !n.is_empty()) {
@@ -311,6 +320,24 @@ mod tests {
         let toks = lex(&text);
         assert!(toks.contains(&Tok::SelfRef));
         assert!(!toks.contains(&Tok::Word("blocked".into())));
+    }
+
+    /// [short-name-planeswalker-type]: "a Gideon planeswalker" is the
+    /// type, not the card; "Gideon" alone is still the card.
+    #[test]
+    fn a_short_name_before_planeswalker_is_the_type() {
+        let text = mark_self(
+            "As long as you control a Gideon planeswalker, Gideon deals 1 damage.",
+            &["Gideon of the Trials"],
+            true,
+        );
+        let toks = lex(&text);
+        assert!(toks.contains(&Tok::Word("gideon".into())), "{toks:?}");
+        assert_eq!(
+            toks.iter().filter(|t| **t == Tok::SelfRef).count(),
+            1,
+            "{toks:?}"
+        );
     }
 
     #[test]
