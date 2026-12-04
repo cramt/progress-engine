@@ -3963,6 +3963,53 @@ mod round_nine_d {
         assert!(!s.contains("quant: Made") && !s.contains("ForEach"), "{s}");
     }
 
+    /// [pass-target]: Mass Mutiny's "for each opponent, gain control of up
+    /// to one target creature that player controls" is a target per
+    /// opponent, bound in the pass, and "those creatures" after the loop is
+    /// what every pass targeted. A target whose words don't say the pass's
+    /// player, or that says "that player" with no loop over players, is
+    /// bound once in the `Let`.
+    #[test]
+    fn a_target_that_says_the_pass_is_bound_in_each_pass() {
+        let tree = |type_line: &str, text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line,
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree(
+            "Sorcery",
+            "For each opponent, gain control of up to one target creature that player controls until end of turn. Untap those creatures. They gain haste until end of turn.",
+        );
+        assert!(
+            s.contains("then: [GainControl { what: Objects { quant: Target")
+                && s.contains("quant: Made")
+                && !s.contains("Let {"),
+            "{s}"
+        );
+        let s = tree(
+            "Sorcery",
+            "For each opponent, target creature you control deals 1 damage to that player. Untap that creature.",
+        );
+        assert!(
+            s.contains("Some(Let {") && !s.contains("quant: Made"),
+            "{s}"
+        );
+        let s = tree(
+            "Creature",
+            "Whenever an opponent casts a spell, tap up to one target creature that player controls. Put a stun counter on it.",
+        );
+        assert!(s.contains("Some(Let {") && !s.contains("With {"), "{s}");
+    }
+
     /// [pass-reflexive]: Nihiloor's "When you do" after "for each
     /// opponent, tap up to one …" triggers for each creature tapped, so it
     /// goes into the pass with its tapped creature. One that names nothing

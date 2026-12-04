@@ -115,6 +115,27 @@ pub fn reference(o: &Objects) -> Option<Kind> {
 /// Reflexive triggers' effects, by `verb_of`.
 const REFLEXIVE: [&str; 3] = ["WhenYouDo", "WhenYouDoIf", "WhenThisWay"];
 
+/// Whether an object's words say "that player" ("that player controls",
+/// "from that player's graveyard"): a pass's player, inside a loop over
+/// players.
+fn says_that_player(o: &Objects) -> bool {
+    struct Says(bool);
+    impl Visitor for Says {
+        fn enter(&mut self, _: &mut Objects) -> bool {
+            true
+        }
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            false
+        }
+        fn player(&mut self, p: &mut Player) {
+            self.0 |= *p == Player::That;
+        }
+    }
+    let mut s = Says(false);
+    o.clone().walk(&mut s);
+    s.0
+}
+
 pub(crate) fn targeted(o: &Objects) -> bool {
     matches!(
         o.quant,
@@ -3113,6 +3134,12 @@ pub struct IntroInfo {
     pub cast_time: bool,
     /// A `ForEach`'s loop object.
     pub each_of_loop: bool,
+    /// A target said in a pass of a loop over players, whose words say
+    /// that pass's player: "For each opponent, gain control of up to one
+    /// target creature that player controls" (Mass Mutiny) is a target per
+    /// opponent, chosen as the spell is cast (CR 601.2c), but bound in the
+    /// pass like what the pass finds ([pass-target]).
+    pub pass_target: bool,
 }
 
 impl Analysis {
@@ -3131,7 +3158,34 @@ impl Analysis {
                     c.kind == Fk::Effect && REFLEXIVE.contains(&c.verb.as_str())
                 }),
             each_of_loop: e.each_of_loop,
+            pass_target: self.pass_target(line, ev),
         }
+    }
+
+    /// See `IntroInfo::pass_target`.
+    fn pass_target(&self, line: usize, ev: usize) -> bool {
+        let c = &self.lines[line].c;
+        let e = &c.evs[ev];
+        if e.each_of_loop
+            || !e
+                .obj
+                .as_ref()
+                .is_some_and(|o| targeted(o) && says_that_player(o))
+        {
+            return false;
+        }
+        // The loop it is said in, innermost: one over players.
+        e.frames.iter().rev().any(|&f| {
+            c.frames[f].kind == Fk::Effect
+                && c.frames[f].verb == "ForEach"
+                && c.evs.iter().any(|l| {
+                    l.each_of_loop
+                        && l.frames.last() == Some(&f)
+                        && l.obj.as_ref().is_some_and(|o| {
+                            matches!(o.filter.kind, Some(Noun::Player | Noun::Opponent))
+                        })
+                })
+        })
     }
 
     /// Whether the event `ev` of `line` is said inside the loop whose

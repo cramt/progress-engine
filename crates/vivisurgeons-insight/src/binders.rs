@@ -664,7 +664,7 @@ fn run(lines: &mut [crate::Line], type_line: &str, said: bool) {
             *ids[l].entry(ev).or_insert_with(|| {
                 let info = an.intro_info(l, ev);
                 let lifted = match info.top_effect {
-                    Some(top) if !info.cast_time => Site::With {
+                    Some(top) if !info.cast_time || info.pass_target => Site::With {
                         root: info.scope_root,
                         top,
                     },
