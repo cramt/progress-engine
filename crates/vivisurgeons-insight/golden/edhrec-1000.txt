@@ -5907,7 +5907,7 @@ cost: {2}{U}{U}
 > Kicker {5} (You may pay an additional {5} as you cast this spell.)
 > Create a token that's a copy of target creature. If this spell was kicked, create five of those tokens instead.
 = Keywords([Keyword { name: "kicker", param: Some(Cost([Mana(Mana(["5"]))])) }])
-= Spell([With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [CreateCopy { n: N(1), tapped: false, attacking: None, of: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, except: [] }, Instead { cond: WasKicked, then: [CreateCopy { n: N(5), tapped: false, attacking: None, of: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, except: [] }] }] }])
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([CreateCopy { n: N(1), tapped: false, attacking: None, of: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, except: [] }, Instead { cond: WasKicked, then: [CreateCopy { n: N(5), tapped: false, attacking: None, of: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, except: [] }] }]) }
 
 ## Riverglide Pathway // Lavaglide Pathway
 face: Riverglide Pathway

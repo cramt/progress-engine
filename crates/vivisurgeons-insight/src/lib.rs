@@ -3451,6 +3451,42 @@ mod round_nine_d {
         }
     }
 
+    /// Hazel of the Rootbloom: what the effect "instead" replaces would have
+    /// made never exists, so "that token" inside the `Instead` is the
+    /// target, not the copy that was never created ([instead-never-made]).
+    #[test]
+    fn inside_an_instead_the_replaced_effects_result_is_never_named() {
+        let tree = |type_line: &str, text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line,
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree(
+            "Legendary Creature — Squirrel Druid",
+            "At the beginning of your end step, create a token that's a copy of target token you control. If that token is a Squirrel, instead create two tokens that are copies of it.",
+        );
+        assert!(
+            s.contains("Let { bind: [Objects { quant: Target") && !s.contains("quant: Made"),
+            "{s}"
+        );
+        // Near miss: a choice made again by another player instead names
+        // what the replaced choice chose (Mythos of Snapdax).
+        let s = tree(
+            "Sorcery",
+            "Each player chooses an artifact, a creature, an enchantment, and a planeswalker from among the nonland permanents they control, then sacrifices the rest. If {B}{R} was spent to cast this spell, you choose the permanents for each player instead.",
+        );
+        assert!(s.contains("bind: [Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then"), "{s}");
+    }
+
     /// Slaughter the Strong: each player's own any number of creatures, each
     /// with their own total power of 4, not one set for the whole table.
     #[test]

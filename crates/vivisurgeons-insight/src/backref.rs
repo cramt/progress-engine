@@ -2607,6 +2607,48 @@ fn resolve_one(
             }
         }
     }
+    // "Create a token that's a copy of target token you control. If that
+    // token is a Squirrel, instead create two tokens that are copies of it"
+    // (Hazel of the Rootbloom), "Put one of those cards into your hand ….
+    // Put each of those cards into your hand instead" (Accumulate Wisdom):
+    // the effect "instead" replaces never happens (CR 614.6), so what it
+    // would have made or chosen is never there to be named inside the
+    // `Instead`; the reference is to what it acted on. A target was chosen
+    // at cast (CR 601.2c), before anything was replaced, and stays
+    // ([instead-never-made]). Not a choice made again by another player
+    // ("you choose the permanents for each player instead", Mythos of
+    // Snapdax): that names what the replaced choice would have chosen.
+    if let Some(f) = e
+        .frames
+        .iter()
+        .rev()
+        .copied()
+        .find(|&f| ld.c.frames[f].verb == "Instead")
+        .filter(|_| !e.verb.starts_with("Choose"))
+    {
+        let verbs: Vec<&str> =
+            ld.c.evs
+                .iter()
+                .filter(|x| x.frames.contains(&f))
+                .map(|x| x.verb.as_str())
+                .collect();
+        let never = |t: &Target| {
+            matches!(t, Target::Intro(l, i) if *l == li && {
+                let x = get((*l, *i));
+                !x.frames.contains(&f)
+                    && verbs.contains(&x.verb.as_str())
+                    && (x.role == Role::Made
+                        || x.obj.as_ref().is_some_and(|o| {
+                            !targeted(o)
+                                && matches!(o.quant, Quant::One | Quant::N(_) | Quant::UpTo(_) | Quant::AnyNumber)
+                        }))
+            })
+        };
+        if cands.iter().any(never) && cands.iter().any(|t| !never(t)) {
+            cands.retain(|t| !never(t));
+            note = "not what the replaced effect would have made or chosen".into();
+        }
+    }
     // "For each of those creatures, its controller reveals cards … until
     // they reveal a creature card, puts that card onto the battlefield,
     // then shuffles the rest" (Divergent Transformations): a card in a
