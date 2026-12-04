@@ -161,6 +161,7 @@ function loadState(): State {
       lifetimeCostUsd: 0,
       inFlight: null,
       stopped: null,
+      handOver: null,
     };
   }
   const s = JSON.parse(readFileSync(p, "utf8")) as State;
@@ -170,7 +171,7 @@ function loadState(): State {
       `${p} holds batch ${(s.inFlight as { batch: number }).batch} in flight from the loop driver, which this one can't resume. Finish it with that driver, or set inFlight to null.`,
     );
   }
-  return { ...s, stopped: s.stopped ?? null };
+  return { ...s, stopped: s.stopped ?? null, handOver: s.handOver ?? null };
 }
 
 function saveState(s: State): void {
@@ -599,23 +600,13 @@ async function recover(
   }
 }
 
-/** The brief's line on a dead batch's gated work this batch takes over. */
-async function adoptParked(
-  batch: number,
-  parked: string,
-  base: string,
-): Promise<string> {
+/** The brief's line on an earlier batch's gated work this batch takes over. */
+async function adoptParked(parked: string, base: string): Promise<string> {
   const a = await adopt(REPO, parked);
-  if (a.kind === "conflict") {
-    escalate(
-      batch,
-      "adopt",
-      `${parked} passed its gates but does not cherry-pick onto origin; land or drop it by hand:\n${a.detail}`,
-    );
-    return `None: ${parked} conflicts with origin and waits for a human.`;
-  }
+  if (a.kind === "conflict")
+    return `\`${parked}\` holds an earlier batch's gated commits that do not cherry-pick onto the baseline (${a.detail.split("\n")[0]}). Land them first: cherry-pick them onto ${base.slice(0, 7)}, resolving the conflict by keeping origin's text and adding theirs, then gate. They are this batch's now: its gates and reviewers judge them with yours.`;
   if (a.commits.length === 0) return `None: origin already holds ${parked}.`;
-  return `${a.commits.length} commits from \`${parked}\`, a batch whose thread died after its gates passed, are on top of the baseline. They are this batch's now: its gates and reviewers judge them with yours. Read them first (\`git log ${base.slice(0, 7)}..${a.commits.at(-1)?.slice(0, 7)}\`).`;
+  return `${a.commits.length} commits from \`${parked}\`, an earlier batch's gated work that never reached origin, are on top of the baseline. They are this batch's now: its gates and reviewers judge them with yours. Read them first (\`git log ${base.slice(0, 7)}..${a.commits.at(-1)?.slice(0, 7)}\`).`;
 }
 
 // ---------- subcommands ----------
@@ -719,9 +710,8 @@ async function start(): Promise<number> {
     );
   log("milestone", `${s.milestone.name}: ${rowLine(s)}`);
   // After the baseline, so this batch's gates and reviewers cover it.
-  const adopted = adoptable
-    ? await adoptParked(batch, adoptable, baseline.head)
-    : "None.";
+  const parked = adoptable ?? state.handOver;
+  const adopted = parked ? await adoptParked(parked, baseline.head) : "None.";
   const ci = await ciOnMain(REPO);
   log(
     "ci",
@@ -733,6 +723,7 @@ async function start(): Promise<number> {
   writeFileSync(join(dir, "brief.md"), text);
   saveState({
     ...state,
+    handOver: null,
     inFlight: {
       step: "write",
       batch,
@@ -973,8 +964,9 @@ async function finish(): Promise<number> {
           escalate(
             f.batch,
             "push",
-            `The batch passed its gates but could not be pushed: ${unpushedLine(p.cause)}. Its ${commits} commits are on ${p.branch}; ${branchName()} was reset to origin ${p.resetTo.slice(0, 7)}. Rebase and push them by hand, or drop the branch.`,
+            `The batch passed its gates but could not be pushed: ${unpushedLine(p.cause)}. Its ${commits} commits are on ${p.branch}; ${branchName()} was reset to origin ${p.resetTo.slice(0, 7)}. The next batch takes them over.`,
           );
+          state = { ...state, handOver: p.branch };
           outcome = {
             kind: "unpushed",
             branch: p.branch,

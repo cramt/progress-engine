@@ -69,7 +69,8 @@ recorded without findings. If its last gate passed at the HEAD it died on, on
 a clean tree, the new batch adopts the branch: after its baseline is measured,
 `start` cherry-picks the commits origin doesn't already hold, and the brief
 says so, so the new batch's gates and reviewers judge them as its own. A
-conflict leaves main at origin and escalates the branch.
+conflict leaves main at origin and the brief tells the writer to land the
+branch by hand before its own work.
 
 ## The gates
 
@@ -91,7 +92,10 @@ then pushed, up to three rebases. A rebase over commits that touch only
 `.claude/` (the overseer's or the other product's skill edits) skips the
 re-gate: nothing built or measured reads them. A conflict, a failed re-gate, a fourth
 rejection or a git error parks the commits on `insight/unpushed-<n>`, resets
-to origin and escalates. After a rebase, review and metrics compare against
+to origin, escalates and sets `handOver` in `state.json`: the next `start`
+adopts that branch the way it adopts a dead batch's (below), and when it
+does not cherry-pick cleanly the brief tells the writer to land it first
+(b71's five green commits otherwise waited on a hand rebase). After a rebase, review and metrics compare against
 origin's baseline, so the human's commits are not counted as the batch's. A
 `finish` that finds HEAD already rebased past the baseline (a push that
 rebased and died before pushing) measures the baseline at the origin commit

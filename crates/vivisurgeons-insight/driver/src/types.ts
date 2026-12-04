@@ -199,4 +199,11 @@ export type State = {
    * exits 3, and `resume` clears it.
    */
   stopped: { reason: string; at: string } | null;
+  /**
+   * Gated commits a finished batch could not push (`insight/unpushed-<n>`),
+   * which the next `start` takes over. Before this, b71's five green commits
+   * conflicted with an overseer push in SEMANTICS.md and waited on a hand
+   * rebase that only happened because its writer left a note in the handoff.
+   */
+  handOver: string | null;
 };
