@@ -201,7 +201,7 @@ face: Consuming Tide
 type: Sorcery
 cost: {2}{U}{U}
 > Each player chooses a nonland permanent they control. Return all nonland permanents not chosen this way to their owners' hands. Then you draw a card for each opponent who has more cards in their hand than you.
-= BROKE at "chosen" after: each player chooses a nonland permanent they control . return all nonland permanents not
+= BROKE at "has" after: each player chooses a nonland permanent they control . return all nonland permanents not chosen this way to their owners 's hands . then you draw a card for each opponent who
 
 ## Corpse Knight
 face: Corpse Knight

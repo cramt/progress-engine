@@ -865,7 +865,7 @@ cost: {2}{R}{R}
 > 20 | Thunderwave deals 6 damage to each creature your opponents control.
 = Spell([RollDie { sides: 20, add: None }])
 = DieRow { from: 1, to: Some(9), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }] }
-= BROKE at "chosen" after: 10 — 19 | you may choose a creature . ~ deals 3 damage to each creature not
+= DieRow { from: 10, to: Some(19), effect: [May { who: You, then: [Choose(Objects(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }))] }, Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Not(Marked(Chosen))], or: None } })] }] }
 = DieRow { from: 20, to: Some(20), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(6), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } })] }] }
 
 ## Tiana, Ship's Caretaker

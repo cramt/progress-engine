@@ -1075,7 +1075,7 @@ cost: {4}{W}{W}
 = BROKE at "~" after: no more than one creature can attack
 = BROKE at "next" after: N(1) : exile up to one target artifact or creature . return that card to the battlefield under its owner 's control at the beginning of that player 's
 = Loyalty { change: N(0), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [White], types: ["samurai", "creature"], keywords: [Keyword { name: "double strike", param: None }], abilities: [], named: None, attacking: None } }] }
-= BROKE at "chosen" after: N(-4) : for each player , choose a creature that player controls . each player sacrifices all creatures they control not
+= Loyalty { change: N(-4), effect: [ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } }, then: [Choose(Objects(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } }))] }, Sacrifice { who: Each, what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That), Not(Marked(Chosen))], or: None } } }] }
 
 ## Theorist's Proxy
 face: Theorist's Proxy

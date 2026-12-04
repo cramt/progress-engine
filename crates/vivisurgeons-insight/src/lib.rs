@@ -3991,6 +3991,35 @@ mod round_nine_d {
         assert!(!s.contains("Or([Exile("), "{s}");
     }
 
+    /// [not-marked-this-way]: "the exiled cards not cast this way" is
+    /// "that weren't cast this way". Without "this way" it says nothing
+    /// of this ability's casting and is not read so.
+    #[test]
+    fn not_cast_this_way_is_that_werent_cast_this_way() {
+        let tree = |text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line: "Sorcery",
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree(
+            "Exile the top six cards of your library. You may cast up to two sorcery spells with mana value 3 or less from among them without paying their mana costs. Put the exiled cards not cast this way on the bottom of your library in a random order.",
+        );
+        assert!(s.contains("Not(Marked(Cast))"), "{s}");
+        let s = tree(
+            "Exile the top six cards of your library. Put the exiled cards not cast on the bottom of your library in a random order.",
+        );
+        assert!(!s.contains("Not(Marked(Cast))"), "{s}");
+    }
+
     /// [instead-either-object]'s "the rest": after an `Instead` whose
     /// choice replaced the one before it, the rest is of whichever was
     /// made (Consult the Star Charts). Not Flow State's own "and the rest"

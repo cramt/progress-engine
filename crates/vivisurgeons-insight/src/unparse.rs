@@ -588,6 +588,13 @@ mod syn {
         alt(o, vec![spelled, oracle]);
     }
 
+    /// Named rewrite [not-marked-this-way]: "the exiled cards not cast
+    /// this way" (Collected Conjuring) is "the exiled cards that weren't
+    /// cast this way" (Chaos Wand), the relative clause shortened.
+    pub fn not_marked_this_way(o: &mut Out, that: Out, not: Out) {
+        alt(o, vec![that, not]);
+    }
+
     /// "a permanent that isn't historic" and "that's not historic"
     /// (Desynchronization): one contraction or the other, the same words.
     pub fn that_isnt(o: &mut Out) {
@@ -6247,13 +6254,21 @@ fn post(o: &mut Out, q: &Post, n: Num) {
         Post::OfThatColor => o.w("of that color"),
         Post::Not(q) if matches!(&**q, Post::Marked(_)) => {
             if let Post::Marked(m) = &**q {
-                o.w(if n == Num::Sg {
-                    "that wasn't"
-                } else {
-                    "that weren't"
+                let that = out(|o| {
+                    o.w(if n == Num::Sg {
+                        "that wasn't"
+                    } else {
+                        "that weren't"
+                    });
+                    o.w(marked_word(*m));
+                    o.w("this way");
                 });
-                o.w(marked_word(*m));
-                o.w("this way");
+                let not = out(|o| {
+                    o.w("not");
+                    o.w(marked_word(*m));
+                    o.w("this way");
+                });
+                syn::not_marked_this_way(o, that, not);
             }
         }
         Post::Not(q) if matches!(&**q, Post::ThatIs(_)) => {
