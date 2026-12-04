@@ -3963,6 +3963,36 @@ mod round_nine_d {
         assert!(!s.contains("quant: Made") && !s.contains("ForEach"), "{s}");
     }
 
+    /// Lightning Storm's "You may choose a new target for it" is the
+    /// spell's new targets, as many as it has; "a new target" without
+    /// "for" names no spell, and is no `ChooseNewTargets`.
+    #[test]
+    fn a_new_target_for_a_spell_chooses_its_new_targets() {
+        let tree = |text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line: "Instant",
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let s = tree(
+            "Discard a land card: Put two charge counters on this card. You may choose a new target for it. Any player may activate this ability but only if this card is on the stack.",
+        );
+        assert!(
+            s.contains("ChooseNewTargets(Objects { quant: SelfRef"),
+            "{s}"
+        );
+        let s = tree("You may choose a new target creature you control.");
+        assert!(!s.contains("ChooseNewTargets"), "{s}");
+    }
+
     /// [pass-target]: Mass Mutiny's "for each opponent, gain control of up
     /// to one target creature that player controls" is a target per
     /// opponent, bound in the pass, and "those creatures" after the loop is

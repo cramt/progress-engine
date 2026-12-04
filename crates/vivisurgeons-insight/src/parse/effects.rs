@@ -1808,7 +1808,10 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             }).is_some();
             Some(Effect::Copy { what, may_choose_new_targets })
         },
-        |p| { p.words("choose new targets for")?; objects(p).map(Effect::ChooseNewTargets) },
+        // "choose new targets for the copy", "You may choose a new target
+        // for it" (Lightning Storm): as many as the spell has, which the
+        // number of the noun only agrees with (`syn::new_targets`).
+        |p| { p.word("choose")?; p.one_of(&["new targets for", "a new target for"])?; objects(p).map(Effect::ChooseNewTargets) },
         |p| {
             p.word("play")?;
             let n = amount_a(p)?;

@@ -27,7 +27,7 @@ type: Sorcery
 cost: {1}{G}
 > When you cast this spell while you control your commander, copy this spell. You may choose a new target for the copy.
 > Return target permanent card from your graveyard to your hand.
-= BROKE at "target" after: when you cast this spell while you control your commander , copy this spell . you may choose a new
+= Triggered { trigger: When(While { event: Casts { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, cond: YouControl(Objects { quant: Possessive(You), filter: Filter { alts: [], kind: Some(Commander), posts: [], or: None } }) }), effect: [Copy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: true }], limits: [] }
 = Spell([Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }])
 
 ## Anoint with Affliction

@@ -9449,7 +9449,9 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             dur(o, d);
         }
         Effect::ChooseNewTargets(x) => {
-            o.w("choose new targets for");
+            o.w("choose");
+            syn::new_targets(o);
+            o.w("for");
             objects(o, x);
         }
         Effect::ClassLevel(n) => {
