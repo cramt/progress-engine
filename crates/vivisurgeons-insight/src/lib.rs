@@ -3578,6 +3578,31 @@ mod round_nine_d {
         assert!(!s.contains("DamageAsThoughSourceHad"), "{s}");
     }
 
+    /// [already-control]: "each Angel you already control" is the Angels
+    /// you control; another player "already controls" is not read.
+    #[test]
+    fn already_control_is_control() {
+        let tree = |text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line: "Creature",
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")
+                    .iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let a = tree("Each other Angel you control enters with an additional +1/+1 counter on it for each Angel you already control.");
+        let b = tree("Each other Angel you control enters with an additional +1/+1 counter on it for each Angel you control.");
+        assert!(a.contains("Some(") && a == b, "{a}\n{b}");
+        let s = tree("Each other Angel you control enters with an additional +1/+1 counter on it for each Angel your opponents already control.");
+        assert!(!s.contains("Some("), "{s}");
+    }
+
     /// [controller-said-again]: "Those players" says the exiled creatures
     /// again only to name their controllers, so "those cards" is what each
     /// pass searched for ([pass-pile]). A description said again outside a

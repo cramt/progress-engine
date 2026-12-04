@@ -887,6 +887,10 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
         // "a spell they don't own" (Gonti, Night Minister).
         |p| { let pl = player_simple(p)?; if pl == Player::You { return None; } p.one_of(&["doesn't own", "don't own"])?; Some(Post::NotOwnedBy(pl)) },
         |p| { let pl = player_simple(p)?; p.one_of(&["controls", "control"])?; Some(Post::Controller(pl)) },
+        // "enters with an additional +1/+1 counter on it for each Angel you
+        // already control" (Giada, Font of Hope): the ones on the
+        // battlefield as it enters, which "you control" is ([already-control]).
+        |p| { p.words("you already control")?; Some(Post::Controller(Player::You)) },
         // "of that player's choice that one of your opponents controls"
         // (Bladegriff Prototype), "permanents you own that your opponents
         // control" (Zedruu): the relative "that" after another clause.

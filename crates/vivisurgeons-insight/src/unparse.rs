@@ -2397,6 +2397,14 @@ mod syn {
         alt(o, vec![more_than_one, additional]);
     }
 
+    /// Named rewrite [already-control]: "for each Angel you already
+    /// control" (Giada, Font of Hope) is "for each Angel you control": a
+    /// count a permanent's entering replacement takes is taken before it
+    /// is on the battlefield (CR 614.1c), so it never counts itself.
+    pub fn already_control(o: &mut Out) {
+        alt(o, vec![of("you control"), of("you already control")]);
+    }
+
     pub fn when_is_whenever(o: &mut Out) {
         alt(o, vec![of("whenever"), of("when")]);
     }
@@ -6045,7 +6053,7 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             }
             o.w("source");
         }
-        Post::Controller(Player::You) => o.w("you control"),
+        Post::Controller(Player::You) => syn::already_control(o),
         Post::Controller(p) => {
             player(o, p);
             o.verb("control", player_num(p));
