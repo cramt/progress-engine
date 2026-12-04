@@ -133,6 +133,7 @@ fn scalding_viper() -> CardText {
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
     "Shark Typhoon",
+    "Decree of Justice",
     "Wayward Guide-Beast",
     "Gitaxian Probe",
     "Savannah Lions",
@@ -5779,4 +5780,184 @@ fn a_cycling_x_a_later_cast_cant_afford_is_gone_back_past() {
         "{:?}",
         r.trace
     );
+}
+
+/// alice's five Plains and a cycled Decree of Justice, its trigger's
+/// tokens `creates` (none printed if empty).
+fn decree_with_plains(creates: &str) -> String {
+    decree_for("alice", "bob", creates)
+}
+
+/// As `decree_with_plains`, the Plains and the Decree `me`'s, who plays
+/// first, against `them`'s Forests.
+fn decree_for(me: &str, them: &str, creates: &str) -> String {
+    let lines = "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 4: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 5: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice discards [Decree of Justice].
+        alice cycles [Decree of Justice].
+        alice puts a triggered ability from [Decree of Justice] onto the stack (When you cycle this card, you may pay {X}. If you do, create X 1/1 white Soldier creature tokens.).
+        \u{2}
+        alice draws a card with [Decree of Justice]'s ability.
+        Turn 5: bob
+        bob draws a card.
+        bob plays [Forest].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ";
+    // The names swapped before `creates`, which names its players as given.
+    let lines = lines.replace("alice", "\u{1}").replace("bob", them);
+    lines.replace('\u{1}', me).replace('\u{2}', creates)
+}
+
+fn soldiers(game: &chancellor_of_the_spires::game::Game) -> usize {
+    game.permanents()
+        .values()
+        .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Soldier Token"))
+        .count()
+}
+
+/// CR 107.3f, 118.12: the log never prints the X paid for Decree of
+/// Justice's "you may pay {X}", only the Soldiers made, so the X is the
+/// one that makes as many: two, of the two Plains the cycling left.
+#[test]
+fn a_decree_of_justice_pays_the_x_its_soldiers_count() {
+    let (_, r) = run(&decree_with_plains(
+        "alice's [Decree of Justice] creates two Soldier Tokens.",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(soldiers(&game), 2);
+    assert!(
+        r.trace.iter().any(|t| t.did.contains("paid X = 2")),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// No Soldier printed, the "may" was declined, and nothing is paid.
+#[test]
+fn a_decree_of_justice_with_no_soldiers_printed_is_declined() {
+    let (_, r) = run(&decree_with_plains(""));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(soldiers(&game), 0);
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did.contains("declined Decree of Justice")),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// More Soldiers than the mana left pays for: a divergence named for the
+/// X, not an X guessed.
+#[test]
+fn a_decree_of_justice_making_more_soldiers_than_its_mana_pays_for_diverges() {
+    let (_, r) = run(&decree_with_plains(
+        "alice's [Decree of Justice] creates three Soldier Tokens.",
+    ));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Diverged(Divergence::Unlogged { what }),
+                ..
+            } if what.contains("Decree of Justice")
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// With no draw line to resolve it at, Decree of Justice's trigger
+/// resolves as the turn passes, and with no Soldier printed this turn its
+/// "may pay {X}" was declined.
+#[test]
+fn a_decree_of_justice_resolved_by_the_turn_passing_with_no_soldiers_is_declined() {
+    let lines = decree_with_plains("")
+        .replace("alice draws a card with [Decree of Justice]'s ability.", "");
+    let (_, r) = run(&lines);
+    let game = r.game.as_ref().expect("set up");
+    assert_eq!(soldiers(game), 0);
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did.contains("for which no line creates tokens")),
+        "{:?} {:?}",
+        r.end,
+        r.trace
+    );
+}
+
+/// The player who cycles is the one who chooses and pays: bob's Decree of
+/// Justice, bob playing first, pays bob's X.
+#[test]
+fn a_decree_of_justice_cycled_by_the_second_seat_pays_its_own_x() {
+    let lines = decree_for(
+        "bob",
+        "alice",
+        "bob's [Decree of Justice] creates a Soldier Token.",
+    );
+    let (_, r) = run(&lines);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(soldiers(&game), 1);
+    assert!(
+        r.trace.iter().any(|t| t.did.contains("paid X = 1")),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// Another player's Soldiers are not the X this player paid: alice's
+/// Decree of Justice can't take bob's line, so hers is declined and the
+/// line isn't followed.
+#[test]
+fn a_decree_of_justice_never_reads_another_players_soldiers() {
+    let (_, r) = run(&decree_with_plains(
+        "bob's [Decree of Justice] creates two Soldier Tokens.",
+    ));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Unfollowed { event, .. },
+                ..
+            } if event == "Creates"
+        ),
+        "{:?}",
+        r.end
+    );
+    assert_eq!(soldiers(r.game.as_ref().expect("set up")), 0);
 }

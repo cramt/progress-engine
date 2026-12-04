@@ -1024,8 +1024,12 @@ struct Resuming {
     /// What each "if" of a card answered, by its place (`next`), which
     /// the "Otherwise" after it reads.
     held: OrdMap<Vec<usize>, bool>,
-    /// The card name an instruction chose (CR 201.4), "that name".
-    name: Option<String>,
+    /// The card name an instruction chose (CR 201.4), "that name". Boxed
+    /// to keep `Resuming`, carried in several enums, small.
+    name: Option<Box<str>>,
+    /// The X chosen and paid for a "you may pay {X}. If you do" (CR
+    /// 107.3f), which the instructions after it read.
+    paid_x: Option<u32>,
 }
 
 /// What paying a sacrifice is part of.
@@ -1637,6 +1641,23 @@ enum Waiting {
         owed: ManaCost,
         at: Resuming,
     },
+    /// CR 107.3f, 118.12: `player` chooses the X for the "you may pay
+    /// {X}" instruction `at` points to, `symbols` {X} and `base` besides,
+    /// or declines it.
+    MayPayX {
+        player: PlayerId,
+        symbols: u32,
+        base: ManaCost,
+        at: Resuming,
+    },
+    /// CR 118.12: `player` pays `owed`, the X chosen being `x`, for the
+    /// "you may pay {X}" instruction `at` points to, or declines it.
+    PayX {
+        player: PlayerId,
+        owed: ManaCost,
+        x: u32,
+        at: Resuming,
+    },
     /// CR 508.1h–j: `player` pays `owed` to attack as `declared`.
     PayAttack {
         player: PlayerId,
@@ -2023,6 +2044,22 @@ pub enum Decision {
     /// abilities first, or not: answered `Answer::Pay`, `Payment::Cancel`
     /// declining, so what follows the "unless" happens.
     PayUnless {
+        player: PlayerId,
+        card: CardId,
+        owed: ManaCost,
+        actions: Vec<Payment>,
+    },
+    /// CR 107.3f, 118.12: choose the X for `card`'s "you may pay {X}" as
+    /// it resolves, answered `Answer::X`, or decline it, `Answer::May`
+    /// false.
+    MayPayX {
+        player: PlayerId,
+        card: CardId,
+    },
+    /// CR 118.12: pay `owed` for `card`'s "you may pay {X}", activating
+    /// mana abilities first, answered `Answer::Pay`, `Payment::Cancel`
+    /// declining, so what follows "if you do" isn't followed.
+    PayX {
         player: PlayerId,
         card: CardId,
         owed: ManaCost,
@@ -3127,6 +3164,7 @@ impl Game {
                 Effect::Draw { .. } => true,
                 Effect::Delayed { effects, .. }
                 | Effect::May(_, effects)
+                | Effect::MayPayX { then: effects, .. }
                 | Effect::IfCard { then: effects, .. }
                 | Effect::IfTarget { then: effects, .. }
                 | Effect::IfThisTurn { then: effects, .. }
@@ -3967,6 +4005,18 @@ impl Game {
                 ward: matches!(at.what, Instructions::Triggered(_, TriggerOf::Ward(_))),
             },
             Waiting::PayUnless { player, owed, at } => Decision::PayUnless {
+                player: *player,
+                card: at.what.card(),
+                owed: owed.clone(),
+                actions: self.payments(*player, owed),
+            },
+            Waiting::MayPayX { player, at, .. } => Decision::MayPayX {
+                player: *player,
+                card: at.what.card(),
+            },
+            Waiting::PayX {
+                player, owed, at, ..
+            } => Decision::PayX {
                 player: *player,
                 card: at.what.card(),
                 owed: owed.clone(),
@@ -5285,6 +5335,59 @@ impl Game {
                     Payment::SpendPayingLife(..) => unreachable!("its life paid"),
                 }
             }
+            (Waiting::MayPayX { at, .. }, Answer::May(false)) => {
+                let mut at = at;
+                *at.next.last_mut().expect("a cursor") += 1;
+                self.follow(at);
+            }
+            (
+                Waiting::MayPayX {
+                    player,
+                    symbols,
+                    base,
+                    at,
+                },
+                Answer::X(x),
+            ) => {
+                let Some(owed) = x
+                    .checked_mul(symbols)
+                    .and_then(|more| base.checked_plus_generic(more))
+                else {
+                    return Err(Rejected::Illegal(answer));
+                };
+                self.waiting = Waiting::PayX {
+                    player,
+                    owed,
+                    x: *x,
+                    at,
+                };
+            }
+            (
+                Waiting::PayX {
+                    player,
+                    owed,
+                    x,
+                    at,
+                },
+                Answer::Pay(pay),
+            ) if self.payments(player, &owed).contains(pay) => {
+                let mut at = at;
+                match self.pay_life(player, *pay) {
+                    Payment::Mana(a) => self.activate(player, a),
+                    Payment::Spend(spent) => {
+                        let pool = &mut self.players[player.0 as usize].pool;
+                        *pool = pool.minus(&spent);
+                        at.paid_x = Some(x);
+                        at.next.push(0);
+                        self.follow(at);
+                    }
+                    Payment::Cancel => {
+                        *at.next.last_mut().expect("a cursor") += 1;
+                        self.follow(at);
+                    }
+                    Payment::SpendPayingLife(..) => unreachable!("its life paid"),
+                }
+            }
             (Waiting::DiscardUnless { player, at, .. }, Answer::Pick(pick)) => {
                 let Decision::DiscardUnless { legal, .. } = self.decision() else {
                     unreachable!("waiting on a discard")
@@ -5347,7 +5450,7 @@ impl Game {
                     return Err(Rejected::Illegal(answer));
                 }
                 let mut resume = resume;
-                resume.name = Some(text.name.clone());
+                resume.name = Some(text.name.as_str().into());
                 self.follow(resume);
             }
             (Waiting::ChooseColor { on, resume, .. }, Answer::Color(c)) => {
@@ -7716,6 +7819,7 @@ impl Game {
             },
             held: OrdMap::new(),
             name: None,
+            paid_x: None,
         };
         // CR 115.6: a slot of "up to one" left empty is no target, so
         // one with no target chosen in any slot isn't targeted.
@@ -9298,6 +9402,21 @@ impl Game {
                         .collect();
                     at.found.insert(into, card);
                 }
+                Effect::MayPayX {
+                    who: w,
+                    symbols,
+                    base,
+                    ..
+                } => {
+                    let Some(q) = who(w) else { continue };
+                    self.waiting = Waiting::MayPayX {
+                        player: q,
+                        symbols,
+                        base,
+                        at: here,
+                    };
+                    return;
+                }
                 Effect::Unless { who: w, cost, .. } => {
                     let Some(q) = who(w) else { continue };
                     self.waiting = match cost {
@@ -9403,7 +9522,7 @@ impl Game {
                         .filter(|c| {
                             at.name
                                 .as_ref()
-                                .is_some_and(|n| self.card(*c).is_some_and(|t| &t.name == n))
+                                .is_some_and(|n| self.card(*c).is_some_and(|t| *t.name == **n))
                         })
                         .collect();
                     self.discard(q, &cards);
@@ -9767,6 +9886,24 @@ impl Game {
                     .count() as u32
             }
             lower::Amount::ThatMuch => at.amount.unwrap_or(0),
+            lower::Amount::PaidX => match at.paid_x {
+                Some(n) => n,
+                None => {
+                    self.unknowable
+                        .borrow_mut()
+                        .get_or_insert_with(|| Rejected::Refused {
+                            card: self
+                                .face_name(at.what.card())
+                                .unwrap_or("an instruction")
+                                .to_string(),
+                            refusal: Unrunnable::new(
+                                "an X no payment set",
+                                "reads the X of a \"you may pay {X}\" not paid",
+                            ),
+                        });
+                    0
+                }
+            },
             lower::Amount::CycledX => match at.amount {
                 Some(n) => n,
                 // A cycling cost with no {X} sets none: its controller

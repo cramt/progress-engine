@@ -2450,7 +2450,8 @@ impl Driver<'_> {
                             | Decision::Reveal { .. }
                             | Decision::Targets { .. }
                             | Decision::Order { .. }
-                            | Decision::PayUnless { .. } => true,
+                            | Decision::PayUnless { .. }
+                            | Decision::MayPayX { .. } => true,
                             _ => false,
                         };
                     if !passing {
@@ -2601,6 +2602,7 @@ impl Driver<'_> {
                                 | Decision::ChooseMana { .. }
                                 | Decision::ChooseColor { .. }
                                 | Decision::PayUnless { .. }
+                                | Decision::MayPayX { .. }
                                 | Decision::DiscardUnless { .. }
                                 | Decision::SacrificeUnless { .. }
                                 | Decision::PayLifeOr { .. }
@@ -3445,6 +3447,7 @@ impl Driver<'_> {
             Decision::PayUnless {
                 player, card, owed, ..
             } => self.pay_unless(player, card, owed),
+            Decision::MayPayX { player, card } => self.may_pay_x(player, card),
             Decision::PayAttack { player, owed, .. } => self.pay_attack(player, owed, "an attack"),
             Decision::PayLifeOr {
                 player, card, ward, ..
@@ -3512,6 +3515,7 @@ impl Driver<'_> {
                 may,
             } => self.enter_as_copy(player, card, &of, may),
             d @ (Decision::Pay { .. }
+            | Decision::PayX { .. }
             | Decision::Gift { .. }
             | Decision::Kicker { .. }
             | Decision::AnnounceX { .. }
@@ -5663,6 +5667,136 @@ impl Driver<'_> {
         Ok(())
     }
 
+    /// A "you may pay {X}. If you do, create X …" (Decree of Justice):
+    /// the log never prints the X, only the tokens made, so it is the
+    /// least X whose payment makes as many of the tokens a line of this
+    /// turn from that card names, the first such line that some X
+    /// explains (a Decree cast the same turn prints its Angels too), and
+    /// the line is taken. With no line,
+    /// the "may" was declined (CR 107.3f, 118.12); with lines none
+    /// explains, the replay can't say what was paid, and stops by name.
+    /// The mana is paid as a cast's is, the other payments kept to go
+    /// back to.
+    fn may_pay_x(&mut self, p: PlayerId, card: CardId) -> Followed {
+        let name = self.name_of(card);
+        let lines: Vec<(usize, u32, String)> = self
+            .entries
+            .iter()
+            .enumerate()
+            .skip(self.at)
+            .take_while(|(k, e)| *k == self.at || !matches!(e.event, Event::TurnBegins(_)))
+            .filter(|(k, _)| !self.consumed.contains(k))
+            .filter_map(|(k, e)| match &e.event {
+                Event::Creates {
+                    player,
+                    source,
+                    count,
+                    what,
+                    ..
+                } if self.seat(*player) == p && source.name() == name => {
+                    Some((k, *count, what.clone()))
+                }
+                _ => None,
+            })
+            .collect();
+        if lines.is_empty() {
+            self.act(Answer::May(false))?;
+            let at = self.at;
+            self.did(
+                at,
+                format!("declined {name}'s \"you may pay {{X}}\", for which no line creates tokens (CR 118.12)"),
+            );
+            return Ok(());
+        }
+        for (k, count, what) in lines {
+            let token = what.strip_suffix('s').unwrap_or(&what).to_string();
+            let Some(x) = self.x_making(p, &name, &token, count)? else {
+                continue;
+            };
+            self.consumed.insert(k);
+            self.act(Answer::X(x))?;
+            let payments = self.payments()?;
+            let Some((first, rest)) = payments.split_first() else {
+                unreachable!("x_making paid it")
+            };
+            if !rest.is_empty() {
+                let game = self.game().clone();
+                self.checkpoints.push(Checkpoint {
+                    game,
+                    entry: self.at,
+                    trace: self.trace.len(),
+                    resume: self.at,
+                    others: rest.iter().cloned().map(Retry::Pay).collect(),
+                    knew: self.knew(),
+                    back: Back::Unplayable,
+                });
+            }
+            pay_with(self.game(), first)?;
+            let at = self.at;
+            self.did(
+                at,
+                format!(
+                    "paid X = {x} for {name}, {}, as many as the {count} {what} it creates (CR 107.3f)",
+                    describe(first)
+                ),
+            );
+            return Ok(());
+        }
+        Err(Stop::Diverged(Divergence::Unlogged {
+            what: format!(
+                "an X for {name}'s \"you may pay {{X}}\" that makes the tokens a line of its shows"
+            ),
+        }))
+    }
+
+    /// The least X that, paid for the "you may pay {X}" waiting, makes
+    /// `count` tokens named `token`, or `None` if paying more makes
+    /// too many or none pays enough. Each X costs at least one more
+    /// mana, so the search ends where none pays.
+    fn x_making(
+        &self,
+        p: PlayerId,
+        name: &str,
+        token: &str,
+        count: u32,
+    ) -> Result<Option<u32>, Stop> {
+        let now = self.game.as_ref().expect("set up");
+        // Every card of its name, so a token that died at once counts.
+        let tokens = |g: &Game| {
+            (0..g.card_count())
+                .filter(|c| g.card(CardId(*c as u32)).is_some_and(|t| t.name == token))
+                .count() as u32
+        };
+        let before = tokens(now);
+        for x in 0.. {
+            let mut paid = now.clone();
+            paid.step(Answer::X(x)).map_err(|_| Stop::Illegal {
+                what: format!("announcing X = {x} for {name}"),
+            })?;
+            let Decision::PayX { owed, .. } = paid.decision() else {
+                unreachable!("an X announced is paid")
+            };
+            let payments = solve(
+                &owed,
+                *paid.player(p).pool(),
+                paid.player(p).life(),
+                &unlogged_mana(&paid, p),
+            );
+            let Some(first) = payments.first() else {
+                return Ok(None);
+            };
+            pay_with(&mut paid, first)?;
+            let made = tokens(&paid).saturating_sub(before);
+            if made == count {
+                return Ok(Some(x));
+            }
+            if made > count {
+                return Ok(None);
+            }
+        }
+        unreachable!("an X too large to pay ends the search")
+    }
+
     /// A target named by a name two permanents share: nothing the log
     /// says tells them apart (Naturalize on one of two Mox Diamonds,
     /// Rishadan Port on one of two Forests), so the other is tried if a
@@ -5849,6 +5983,7 @@ impl Driver<'_> {
                 | Decision::ChooseMana { .. }
                 | Decision::ChooseColor { .. }
                 | Decision::PayUnless { .. }
+                | Decision::MayPayX { .. }
                 | Decision::DiscardUnless { .. }
                 | Decision::SacrificeUnless { .. }
                 | Decision::PayLifeOr { .. }
@@ -5891,6 +6026,7 @@ impl Driver<'_> {
                 | Decision::ChooseMana { .. }
                 | Decision::ChooseColor { .. }
                 | Decision::PayUnless { .. }
+                | Decision::MayPayX { .. }
                 | Decision::DiscardUnless { .. }
                 | Decision::SacrificeUnless { .. }
                 | Decision::PayLifeOr { .. }
@@ -5963,6 +6099,7 @@ impl Driver<'_> {
                 | Decision::ChooseMana { .. }
                 | Decision::ChooseColor { .. }
                 | Decision::PayUnless { .. }
+                | Decision::MayPayX { .. }
                 | Decision::DiscardUnless { .. }
                 | Decision::SacrificeUnless { .. }
                 | Decision::PayLifeOr { .. }
@@ -6054,6 +6191,21 @@ impl Driver<'_> {
                 break;
             }
             self.pass()?;
+        }
+        // Decree of Justice's cycle trigger above its own draw: the
+        // tokens a paid X makes are printed before the draw, so with the
+        // draw reached it was declined (CR 118.12), and the draw is
+        // followed on.
+        if let Decision::MayPayX { card, .. } = self.game().decision() {
+            if named(self.game(), &card) {
+                self.act(Answer::May(false))?;
+                let at = self.at;
+                self.did(
+                    at,
+                    format!("declined {name}'s \"you may pay {{X}}\", whose tokens no line before its draw shows (CR 118.12)"),
+                );
+                return self.drawn_by(p, name, count);
+            }
         }
         // "You may draw two additional cards": the line is the draw, so
         // the "may" was taken.
@@ -8252,6 +8404,7 @@ impl Driver<'_> {
                     | Decision::ChooseMana { .. }
                     | Decision::ChooseColor { .. }
                     | Decision::PayUnless { .. }
+                    | Decision::MayPayX { .. }
                     | Decision::PayLifeOr { .. }
                     | Decision::Reveal { .. }
                     | Decision::ChooseAmong { .. }
@@ -8985,7 +9138,9 @@ impl Driver<'_> {
     /// The payments the solver finds for the spell being cast, best first.
     fn payments(&mut self) -> Result<Vec<Paid>, Stop> {
         let game = self.game();
-        let Decision::Pay { player, owed, .. } = game.decision() else {
+        let (Decision::Pay { player, owed, .. } | Decision::PayX { player, owed, .. }) =
+            game.decision()
+        else {
             unreachable!("a cast waits for its payment")
         };
         let pool = *game.player(player).pool();
@@ -9313,6 +9468,7 @@ fn pay_with(game: &mut Game, payment: &Paid) -> Followed {
     }
     let (Decision::Pay { actions, .. }
     | Decision::PayUnless { actions, .. }
+    | Decision::PayX { actions, .. }
     | Decision::PayAttack { actions, .. }) = game.decision()
     else {
         unreachable!("still paying")

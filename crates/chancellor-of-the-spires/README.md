@@ -1128,11 +1128,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-04 234 of the 500 replay to
-the end and 69.48% of their lines are followed** (21,997 of 31,659), 3
+Worked card by card from there, **on 2026-12-04 235 of the 500 replay to
+the end and 69.65% of their lines are followed** (22,052 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 227 games have no card the engine refuses before any game (from 21). The
+and 230 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1712,6 +1712,17 @@ most its cycler can pay and goes back down to 0 when a later line can't
 be followed (CR 702.29a, 107.3a, 107.3e: Shark Typhoon, one of whose 3
 games goes to the end and the others on to Kozilek, Butcher of Truth and
 Lamplight Phoenix).
+And a "you may pay {X}. If you do," whose X no cost sets, chosen and paid
+as the instruction resolves and read by what follows "if you do", only
+where that makes tokens, since the log never prints the X and the replay
+reads it back from the tokens a line of its player's says the card made:
+the least X that makes that many of that token, a line whose tokens no X
+makes passed over, the other payments kept to go back to; with no such
+line, or the card's own draw reached first, declined, and with lines no
+X explains, stopped by name. An X a "where" or the ability's cost
+already defines refuses by name (CR 107.3f, 118.12: Decree of Justice's
+cycle trigger, one of whose 3 games goes to the end and the others on to
+Duress's exile and an exile of Decree of Justice itself).
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

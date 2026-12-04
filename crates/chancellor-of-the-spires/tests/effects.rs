@@ -14845,3 +14845,103 @@ fn a_cycle_trigger_reading_an_x_its_cycling_cost_lacks_is_refused() {
         other => panic!("{other:?}"),
     }
 }
+
+/// CR 107.3f, 118.12: Decree of Justice's cycle trigger, "you may pay
+/// {X}. If you do, create X 1/1 white Soldier creature tokens": X is
+/// chosen as it resolves, then paid, and the tokens are as many as the X
+/// paid. Declined, or the payment cancelled, nothing is made.
+#[test]
+fn a_decree_of_justice_cycled_makes_as_many_soldiers_as_the_x_paid() {
+    let mut game = deal(
+        &[("Plains", 40), ("Decree of Justice", 20)],
+        &[("Forest", 60)],
+        &[("Plains", 5), ("Decree of Justice", 2)],
+    );
+    let soldiers = |game: &Game| {
+        game.permanents()
+            .values()
+            .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Soldier Token"))
+            .count()
+    };
+    play(&mut game, "Plains");
+    for _ in 0..4 {
+        my_next_main(&mut game);
+        play(&mut game, "Plains");
+    }
+    let decree = in_hand(&game, ME, "Decree of Justice").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cycle(decree)));
+    pay_all(&mut game, d);
+    let Decision::MayPayX { player, card } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!((player, card), (ME, decree));
+    let mut d = step(&mut game, Answer::X(2));
+    let Decision::PayX { owed, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(
+        (owed.generic, owed.shards.len()),
+        (2, 0),
+        "{{X}} twice is {{2}}"
+    );
+    while let Decision::PayX { actions, .. } = &d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a way to pay");
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    assert_eq!(soldiers(&game), 2);
+    assert_eq!(untapped_lands(&game, ME), 0);
+    resolve(&mut game);
+
+    my_next_main(&mut game);
+    let decree = in_hand(&game, ME, "Decree of Justice").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cycle(decree)));
+    pay_all(&mut game, d);
+    assert!(matches!(resolve(&mut game), Decision::MayPayX { .. }));
+    let d = step(&mut game, Answer::X(1));
+    assert!(matches!(d, Decision::PayX { .. }), "{d:?}");
+    step(&mut game, Answer::Pay(Payment::Cancel));
+    assert_eq!(soldiers(&game), 2, "a cancelled payment makes none");
+}
+
+/// CR 118.12: a "may pay {X}" declined outright is passed over, what
+/// follows "if you do" with it.
+#[test]
+fn a_decree_of_justice_declined_makes_no_soldier() {
+    let mut game = deal(
+        &[("Plains", 40), ("Decree of Justice", 20)],
+        &[("Forest", 60)],
+        &[("Plains", 3), ("Decree of Justice", 1)],
+    );
+    play(&mut game, "Plains");
+    for _ in 0..2 {
+        my_next_main(&mut game);
+        play(&mut game, "Plains");
+    }
+    let decree = in_hand(&game, ME, "Decree of Justice").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cycle(decree)));
+    pay_all(&mut game, d);
+    assert!(matches!(resolve(&mut game), Decision::MayPayX { .. }));
+    let d = step(&mut game, Answer::May(false));
+    assert!(matches!(d, Decision::Priority { .. }), "{d:?}");
+    assert_eq!(game.created(), 0);
+}
+
+/// Only a "may pay {X}" that makes tokens is run: Vigil for the Lost's
+/// "you may pay {X}. If you do, you gain X life" stays refused at the
+/// payment, whose X the replay couldn't read back from a log.
+#[test]
+fn a_may_pay_x_for_life_is_refused() {
+    let game = deal(
+        &[("Plains", 30), ("Vigil for the Lost", 30)],
+        &[("Island", 60)],
+        &[("Vigil for the Lost", 1)],
+    );
+    let c = in_hand(&game, ME, "Vigil for the Lost").unwrap();
+    let refusal = game.refusal(c).expect("refused");
+    assert!(refusal.node.contains("Effect::Pay"), "{refusal:?}");
+}

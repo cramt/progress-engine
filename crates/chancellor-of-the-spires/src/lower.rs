@@ -2353,6 +2353,16 @@ pub enum Effect {
         cost: UnlessCost,
         otherwise: Vec<Effect>,
     },
+    /// Decree of Justice's "you may pay {X}. If you do, create X 1/1
+    /// white Soldier creature tokens": `who` chooses X as it resolves (CR
+    /// 107.3f) and may pay `symbols` {X} of that much and `base` besides;
+    /// if they do, these are followed, their X the one paid (CR 118.12).
+    MayPayX {
+        who: Who,
+        symbols: u32,
+        base: crate::mana::ManaCost,
+        then: Vec<Effect>,
+    },
     /// "Attach this permanent to target creature you control", "attach up
     /// to one target Equipment you control to target attacking creature":
     /// the Equipment `what` names becomes attached to `to`, unless it
@@ -2434,6 +2444,7 @@ impl Effect {
     pub fn inner(&self) -> Option<&[Effect]> {
         match self {
             Effect::May(_, then)
+            | Effect::MayPayX { then, .. }
             | Effect::IfCard { then, .. }
             | Effect::IfTarget { then, .. }
             | Effect::IfControl { then, .. }
@@ -2573,6 +2584,9 @@ pub enum Amount {
     /// announced for the {X} in the cycling cost it triggered from (CR
     /// 107.3e).
     CycledX,
+    /// Decree of Justice's "you may pay {X}. If you do, create X …": the X
+    /// chosen and paid as the instruction resolved (CR 107.3f).
+    PaidX,
     /// "Its mana value": of the card bound there.
     ManaValueOf(Slot),
     /// "That card's mana value": of the card in a graveyard targeted in
@@ -5454,6 +5468,49 @@ impl<'a> Scope<'a> {
                     unreachable!("matched in the guard")
                 };
                 Effect::ExtraLandsThisTurn(n(k)?)
+            }
+            // "You may pay {X}. If you do, create X 1/1 white Soldier
+            // creature tokens" (Decree of Justice): an X no cost set,
+            // chosen as it resolves (CR 107.3f), and paid as a cost of the
+            // instructions after it (CR 118.12), which read it. Only
+            // tokens: the replay reads the X back from the tokens made,
+            // and an X paid for cards drawn or life gained it can't.
+            i::Effect::May { who, then }
+                if matches!(then.split_first(), Some((i::Effect::Pay { cost, .. }, rest))
+                    if matches!(cost.as_slice(), [i::Cost::Mana(m)] if m.0.iter().any(|s| s == "X"))
+                        && !rest.is_empty()
+                        && rest.iter().all(|e| matches!(e, i::Effect::Create { .. }))) =>
+            {
+                // CR 107.3a, 107.3c: an X a "where" or the ability's own
+                // cost defines isn't chosen. A cycle trigger's X is its
+                // cycling cost's only if that has an {X} (`CycledX`
+                // refuses otherwise), so `cycled_x` doesn't define it.
+                if self.x.is_some() || self.cost_x {
+                    return Err("a \"you may pay {X}\" within an X".into());
+                }
+                let Some((i::Effect::Pay { who: payer, cost }, rest)) = then.split_first() else {
+                    unreachable!("matched")
+                };
+                let [i::Cost::Mana(m)] = cost.as_slice() else {
+                    unreachable!("matched")
+                };
+                if payer != who {
+                    return Err(format!("a \"may\" whose {} pays", short(payer)));
+                }
+                let (xs, base): (Vec<_>, Vec<_>) = m.0.iter().cloned().partition(|s| s == "X");
+                let base = crate::mana::ManaCost::from_symbols(&i::Mana(base))?;
+                let who = self.who(who)?;
+                let outer_x = self.x.replace(Amount::PaidX);
+                let outer_may = std::mem::replace(&mut self.in_may, true);
+                let then = self.effects(rest);
+                self.in_may = outer_may;
+                self.x = outer_x;
+                Effect::MayPayX {
+                    who,
+                    symbols: xs.len() as u32,
+                    base,
+                    then: then?,
+                }
             }
             i::Effect::May { who, then } => {
                 let who = self.who(who)?;
