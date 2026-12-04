@@ -123,6 +123,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             None,
         ),
+        // Abundant Growth granting Gaea's Cradle's ability, which counts.
+        "Cradle Growth" => (
+            "Enchantment — Aura",
+            "{G}",
+            "Enchant land\nEnchanted land has \"{T}: Add {G} for each creature you control.\"",
+            vec![Color::Green],
+            None,
+        ),
         "Kolaghan's Quick Command" => (
             "Instant",
             "{R}",
@@ -14482,4 +14490,130 @@ fn cards_exiled_this_way_by_two_instructions_are_refused() {
             "{text}"
         );
     }
+}
+
+/// CR 113.10, 613.1f, 605.1a: Abundant Growth's "Enchanted land has
+/// \"{T}: Add one mana of any color.\"" is the Forest's own mana ability
+/// while the Aura is attached, beside its intrinsic {G} (CR 305.6); once
+/// Disenchant destroys the Aura, the Forest has only its {G}.
+#[test]
+fn abundant_growth_lets_its_land_tap_for_any_color_until_it_leaves() {
+    use chancellor_of_the_spires::mana::Mana;
+    let mut game = deal_both(
+        &[("Forest", 40), ("Abundant Growth", 20)],
+        &[("Plains", 40), ("Disenchant", 20)],
+        &[("Forest", 2), ("Abundant Growth", 1)],
+        &[("Plains", 3), ("Disenchant", 1)],
+    );
+    play(&mut game, "Forest");
+    let forest = creature(&game, "Forest").expect("a Forest");
+    let colors_made = |game: &Game| {
+        let mut made: Vec<Mana> = game
+            .mana_options(ME)
+            .iter()
+            .filter(|a| a.source == forest)
+            .flat_map(|a| Mana::ALL.into_iter().filter(|m| a.adds.get(*m) > 0))
+            .collect();
+        made.sort();
+        made.dedup();
+        made
+    };
+    assert_eq!(colors_made(&game), vec![Mana::Green]);
+    let hand = game.player(ME).hand().len();
+    cast(
+        &mut game,
+        "Abundant Growth",
+        Some(vec![Target::Object(forest)]),
+    );
+    resolve(&mut game);
+    let aura = creature(&game, "Abundant Growth").expect("Abundant Growth entered");
+    assert_eq!(game.attached_to(aura), Some(forest));
+    // Its enters trigger drew a card, for the Aura that left the hand.
+    resolve(&mut game);
+    assert_eq!(game.player(ME).hand().len(), hand);
+    my_next_main(&mut game);
+    let any = colors_made(&game);
+    assert_eq!(
+        any,
+        vec![Mana::White, Mana::Blue, Mana::Black, Mana::Red, Mana::Green],
+        "{any:?}"
+    );
+    let blue = game
+        .mana_options(ME)
+        .into_iter()
+        .find(|a| a.source == forest && a.adds.get(Mana::Blue) == 1)
+        .unwrap();
+    step(&mut game, Answer::Act(Action::Mana(blue)));
+    assert!(game.permanents()[&forest].tapped);
+    assert_eq!(game.player(ME).pool().total(), 1);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    cast_as(
+        &mut game,
+        THEM,
+        "Disenchant",
+        Some(vec![Target::Object(aura)]),
+    );
+    resolve(&mut game);
+    assert!(creature(&game, "Abundant Growth").is_none());
+    assert_eq!(colors_made(&game), vec![Mana::Green]);
+}
+
+/// CR 605.1a: the engine runs what a static grants only as a mana ability
+/// on the object that has it, so Elemental Mastery's granted token maker
+/// is refused by name, and so is a granted mana ability activated once
+/// each turn, whose activations it doesn't track apart from the land's own.
+#[test]
+fn a_granted_ability_the_engine_cant_run_is_refused() {
+    let (refused, _) = Game::reads(&card("Elemental Mastery"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "a granted ability that isn't a mana ability"
+    );
+    let once = CardText {
+        oracle: Oracle::OneFace(
+            "Enchant land\nEnchanted land has \"{T}: Add one mana of any color. Activate only \
+             once each turn.\""
+                .into(),
+        ),
+        ..card("Abundant Growth")
+    };
+    let (refused, _) = Game::reads(&once);
+    assert_eq!(
+        refused.expect("refused").node,
+        "a granted mana ability activated once each turn"
+    );
+}
+
+/// CR 608.2h, 605.3b: a granted mana ability that adds mana for each
+/// creature counts them as it is activated, as its own would, so what
+/// the replay asks of the activation (`mana_counts_any`) reads the
+/// granting Aura's text rather than the land's, which has none.
+#[test]
+fn a_granted_mana_ability_that_counts_says_so() {
+    let mut game = deal(
+        &[("Forest", 40), ("Cradle Growth", 20)],
+        &[("Island", 60)],
+        &[("Forest", 1), ("Cradle Growth", 1)],
+    );
+    play(&mut game, "Forest");
+    let forest = creature(&game, "Forest").expect("a Forest");
+    cast(
+        &mut game,
+        "Cradle Growth",
+        Some(vec![Target::Object(forest)]),
+    );
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let options = game.mana_options(ME);
+    let on_forest: Vec<_> = options.iter().filter(|a| a.source == forest).collect();
+    assert_eq!(on_forest.len(), 2, "{on_forest:?}");
+    assert_eq!(
+        on_forest.iter().filter(|a| game.mana_counts_any(a)).count(),
+        1,
+        "only the granted one counts"
+    );
 }

@@ -162,6 +162,15 @@ pub enum Ability {
     /// can remove it, but don't read it. The index is its place among the
     /// object's unread abilities.
     Unread(u16),
+    /// Abundant Growth's "Enchanted land has \"{T}: Add one mana of any
+    /// color.\"": an ability another object's static grants in layer 6
+    /// (CR 613.1f). `n` is its place among the abilities `from`'s rules
+    /// text grants (`lower::Lowered::granted`), where it is read, since
+    /// the granted text is the source's, not the object's.
+    Granted {
+        from: ObjectId,
+        n: u16,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -440,6 +449,10 @@ pub enum Op {
     SetColors(BTreeSet<Color>),
     /// Layer 6.
     Grant(Ability),
+    /// Layer 6: "has \"{T}: Add one mana of any color.\"", the `n`th
+    /// ability its source's rules text grants: `Ability::Granted` from
+    /// that source.
+    GrantQuoted(u16),
     Lose(Ability),
     LoseAll,
     /// Layer 7a: "~'s power is equal to the number of creatures you
@@ -528,7 +541,7 @@ impl Op {
             Op::SetController(_) => Layer::Control,
             Op::AddTypes(_) | Op::AddSubtypes(_) | Op::SetBasicLandType(_) => Layer::Type,
             Op::SetColors(_) => Layer::Color,
-            Op::Grant(_) | Op::Lose(_) | Op::LoseAll => Layer::Ability,
+            Op::Grant(_) | Op::GrantQuoted(_) | Op::Lose(_) | Op::LoseAll => Layer::Ability,
             Op::DefinePt { .. } => Layer::DefinePt,
             Op::SetBasePt(_) => Layer::SetPt,
             Op::ModifyPt(_) | Op::ModifyPtPer { .. } => Layer::ModifyPt,
@@ -536,8 +549,9 @@ impl Op {
         }
     }
 
-    /// `printed` is the object as printed, for what its rules text gives it.
-    pub fn apply(&self, c: &mut Chars, printed: &Chars) {
+    /// `printed` is the object as printed, for what its rules text gives
+    /// it; `source` is the static ability's object, if a static's effect.
+    pub fn apply(&self, c: &mut Chars, printed: &Chars, source: Option<ObjectId>) {
         match self {
             Op::SetController(p) => c.controller = *p,
             Op::AddTypes(t) => c.types.extend(t.iter().copied()),
@@ -557,6 +571,11 @@ impl Op {
             Op::LoseAll => c.abilities.clear(),
             Op::DefinePt { .. } | Op::ModifyPtPer { .. } => {
                 unreachable!("the layers count it (`Run::define`)")
+            }
+            // Only a static's lowering says it (`lower::static_part`).
+            Op::GrantQuoted(n) => {
+                let from = source.expect("only a static grants quoted text");
+                c.abilities.insert(Ability::Granted { from, n: *n });
             }
             Op::SetBasePt(v) => {
                 c.pt = Some(match v {

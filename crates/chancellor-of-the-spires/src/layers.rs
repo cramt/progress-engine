@@ -160,13 +160,19 @@ impl Run<'_> {
         let statics = self.now.iter().flat_map(|(o, c)| {
             c.abilities.iter().filter_map(move |a| match a {
                 Ability::Static(s) => Some(Effect::Static(*o, *s)),
-                Ability::Keyword(_) | Ability::Unread(_) | Ability::Intrinsic(_) => None,
+                Ability::Keyword(_)
+                | Ability::Unread(_)
+                | Ability::Intrinsic(_)
+                | Ability::Granted { .. } => None,
             })
         });
         let in_graveyards = self.state.graveyard_sources.iter().flat_map(|(o, g)| {
             g.printed.abilities.iter().filter_map(move |a| match a {
                 Ability::Static(s) => Some(Effect::Static(*o, *s)),
-                Ability::Keyword(_) | Ability::Unread(_) | Ability::Intrinsic(_) => None,
+                Ability::Keyword(_)
+                | Ability::Unread(_)
+                | Ability::Intrinsic(_)
+                | Ability::Granted { .. } => None,
             })
         });
         let resolved = (0..self.state.resolved.len()).map(Effect::Resolved);
@@ -294,7 +300,11 @@ impl Run<'_> {
             .filter_map(|o| {
                 let mut c = self.now[&o].clone();
                 for op in self.ops(e).iter().filter(|op| op.layer() == layer) {
-                    op.apply(&mut c, &self.state.objects[&o].printed);
+                    let source = match e {
+                        Effect::Static(o, _) => Some(o),
+                        Effect::Resolved(_) => None,
+                    };
+                    op.apply(&mut c, &self.state.objects[&o].printed, source);
                 }
                 (c != self.now[&o]).then_some((o, c))
             })
@@ -444,9 +454,10 @@ impl Run<'_> {
                         }
                         Op::ModifyPtPer { each, .. } => {
                             let n = per.next().expect("counted above");
-                            Op::ModifyPt(pt(each.power * n, each.toughness * n)).apply(c, printed);
+                            Op::ModifyPt(pt(each.power * n, each.toughness * n))
+                                .apply(c, printed, source);
                         }
-                        _ => op.apply(c, printed),
+                        _ => op.apply(c, printed, source),
                     }
                 }
             }

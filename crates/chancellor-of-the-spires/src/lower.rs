@@ -123,6 +123,11 @@ pub struct Lowered {
     /// The Oracle line each unread ability was read from, by the same
     /// index, so a log line's ability text can say which it is.
     pub unread_text: Vec<String>,
+    /// The quoted abilities its statics grant other objects ("enchanted
+    /// land has \"{T}: Add one mana of any color.\""), by
+    /// `Ability::Granted`'s index, for the state machine to run on the
+    /// object that has one.
+    pub granted: Vec<i::Ability>,
 }
 
 #[derive(Debug)]
@@ -256,6 +261,7 @@ pub fn card(card: &Card) -> Result<Lowered, Refusal> {
         graveyard_statics: Vec::new(),
         unread: Vec::new(),
         unread_text: Vec::new(),
+        granted: Vec::new(),
     };
     let face = Face {
         name: card.name,
@@ -299,12 +305,18 @@ impl Lowered {
             a if carried(&a) => self.unread(a),
             i::Ability::Static(parts) => match graveyard_static(&parts)? {
                 Some(s) => self.graveyard_statics.push(s),
-                None => self.statics.push(static_ability(&parts, &[])?),
+                None => {
+                    let s = static_ability(&parts, &[], &mut self.granted)?;
+                    self.statics.push(s)
+                }
             },
             // A static's objects, bound so another sentence of it can say
             // "its" ([binders] in Insight's SEMANTICS.md).
             i::Ability::Let { bind, ability } => match *ability {
-                i::Ability::Static(parts) => self.statics.push(static_ability(&parts, &bind)?),
+                i::Ability::Static(parts) => {
+                    let s = static_ability(&parts, &bind, &mut self.granted)?;
+                    self.statics.push(s)
+                }
                 // Hideaway's binder is the card it exiles, for the line that
                 // plays it (CR 702.75a).
                 i::Ability::Keywords(ks) if ks.iter().all(|k| keyword(k).is_none()) => {
@@ -1068,8 +1080,11 @@ fn graveyard_static(parts: &[i::Static]) -> Result<Option<StaticAbility>, String
         }
         _ => return Ok(None),
     };
+    // What it would grant is refused below (`Op::GrantQuoted`), so it
+    // needs no place.
+    let granted = &mut Vec::new();
     let ability = match rest.as_slice() {
-        [] => static_ability(then, &[])?,
+        [] => static_ability(then, &[], granted)?,
         [c] => static_ability(
             &[i::Static::AsLongAs {
                 order: *order,
@@ -1077,6 +1092,7 @@ fn graveyard_static(parts: &[i::Static]) -> Result<Option<StaticAbility>, String
                 then: then.clone(),
             }],
             &[],
+            granted,
         )?,
         _ => return Err("a graveyard static with more than one other condition".into()),
     };
@@ -1120,7 +1136,11 @@ fn graveyard_static(parts: &[i::Static]) -> Result<Option<StaticAbility>, String
 /// A static ability is one ability however many sentences it has: each
 /// part is an `Op` over one filter. Parts over different objects would be
 /// two effects, and nothing needs that yet.
-fn static_ability(parts: &[i::Static], scope: &[Objects]) -> Result<StaticAbility, String> {
+fn static_ability(
+    parts: &[i::Static],
+    scope: &[Objects],
+    granted: &mut Vec<i::Ability>,
+) -> Result<StaticAbility, String> {
     if let Some(op) = defines_pt(parts) {
         return Ok(StaticAbility {
             filter: Filter(vec![Pred::Itself]),
@@ -1198,7 +1218,7 @@ fn static_ability(parts: &[i::Static], scope: &[Objects]) -> Result<StaticAbilit
         };
         return Ok(StaticAbility {
             condition: Some(condition),
-            ..static_ability(then, scope)?
+            ..static_ability(then, scope, granted)?
         });
     }
     let mut filter: Option<Filter> = None;
@@ -1211,7 +1231,7 @@ fn static_ability(parts: &[i::Static], scope: &[Objects]) -> Result<StaticAbilit
             carried = true;
             continue;
         }
-        let (what, part_ops) = static_part(part)?;
+        let (what, part_ops) = static_part(part, granted)?;
         let f = objects(resolve(what, scope)?)?;
         if filter.as_ref().is_some_and(|g| *g != f) {
             return Err("parts over different objects".into());
@@ -1235,9 +1255,20 @@ fn static_ability(parts: &[i::Static], scope: &[Objects]) -> Result<StaticAbilit
     })
 }
 
-fn static_part(part: &i::Static) -> Result<(&Objects, Vec<Op>), String> {
+fn static_part<'a>(
+    part: &'a i::Static,
+    granted: &mut Vec<i::Ability>,
+) -> Result<(&'a Objects, Vec<Op>), String> {
     let unlowered = || short(part);
     Ok(match part {
+        // "Enchanted land has \"{T}: Add one mana of any color.\"": the
+        // quoted ability, kept with the source that grants it (CR 113.10,
+        // 613.1f). The state machine says which it can run.
+        i::Static::HasAbility { what, ability } => {
+            let n = u16::try_from(granted.len()).map_err(|_| unlowered())?;
+            granted.push((**ability).clone());
+            (what, vec![Op::GrantQuoted(n)])
+        }
         i::Static::Modify {
             what,
             pt: p,

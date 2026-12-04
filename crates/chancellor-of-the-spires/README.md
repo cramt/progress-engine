@@ -1129,7 +1129,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-04 232 of the 500 replay to
-the end and 68.93% of their lines are followed** (21,822 of 31,659), 3
+the end and 69.12% of their lines are followed** (21,883 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
 and 225 games have no card the engine refuses before any game (from 21). The
@@ -1691,6 +1691,11 @@ named by the run of lines before the activation, one card each, a hand
 of another size a divergence (CR 406.3, 406.3a, 607.2a, 701.9a: Bomat
 Courier, whose 3 games go on to Shadows' Verdict, Feldon, Ronom
 Excavator and Mirrex).
+And a quoted mana ability a static grants another object, the object's
+own while the static applies, read from the granting source's text,
+refused for any other granted ability and for one activated only once
+each turn (CR 113.10, 113.7, 613.1f: Abundant Growth, whose 3 games go on
+to Ethereal Armor and Sheltered by Ghosts).
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

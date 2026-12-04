@@ -404,6 +404,10 @@ enum Opening {
 struct Runnable {
     lowered: Lowered,
     mana: BTreeMap<u16, m::ManaAbility>,
+    /// The mana abilities its statics grant other objects, by
+    /// `Ability::Granted`'s index: every one it grants is one, or the card
+    /// is refused.
+    granted_mana: BTreeMap<u16, m::ManaAbility>,
     /// Its other activated abilities (CR 602): the ones the engine runs,
     /// and why it can't run the rest, which are never offered.
     activated: BTreeMap<u16, Result<Activated, Unrunnable>>,
@@ -5811,14 +5815,8 @@ impl Game {
     /// `other` leaving would add less. Only that ability: an intrinsic {G}
     /// the same land has (CR 305.6) counts nothing.
     pub fn mana_counts(&self, a: &ManaActivation, other: ObjectId) -> bool {
-        let Ability::Unread(n) = a.ability else {
+        let Some(def) = self.mana_def(a.source, a.ability) else {
             // zero: an intrinsic mana ability adds one mana, whatever leaves.
-            return false;
-        };
-        let Some(perm) = self.permanents.get(&a.source) else {
-            return false;
-        };
-        let Some(Ok(runs)) = self.known(perm.card).map(|k| &k.runs) else {
             return false;
         };
         let all = self.characteristics();
@@ -5827,8 +5825,8 @@ impl Game {
         };
         let mut one = BTreeMap::new();
         one.insert(other, seen.clone());
-        match runs.mana.get(&n).map(|m| &m.adds) {
-            Some(m::Adds::ForEach { filter, .. }) => self.count(filter, a.source, chars, &one) > 0,
+        match &def.adds {
+            m::Adds::ForEach { filter, .. } => self.count(filter, a.source, chars, &one) > 0,
             // zero: any other mana ability adds what it adds, whatever leaves.
             _ => false,
         }
@@ -5838,44 +5836,32 @@ impl Game {
     /// filter matches (Gaea's Cradle), so that what it adds changes with
     /// the battlefield (CR 608.2h, 605.3b).
     pub fn mana_counts_any(&self, a: &ManaActivation) -> bool {
-        let Ability::Unread(n) = a.ability else {
-            // zero: an intrinsic land's mana ability counts nothing (CR 305.6).
-            return false;
-        };
-        let Some(perm) = self.permanents.get(&a.source) else {
-            return false;
-        };
-        match self.known(perm.card).map(|k| &k.runs) {
-            Some(Ok(r)) => r
-                .mana
-                .get(&n)
-                .is_some_and(|m| matches!(m.adds, m::Adds::ForEach { .. })),
-            // zero: an ability the engine can't run is never offered.
-            _ => false,
-        }
+        // zero: an intrinsic land's mana ability counts nothing (CR 305.6).
+        self.mana_def(a.source, a.ability)
+            .is_some_and(|m| matches!(m.adds, m::Adds::ForEach { .. }))
     }
 
     /// The counter a mana ability takes off its source as its cost.
     pub fn mana_removes(&self, a: &ManaActivation) -> Option<Counter> {
-        let Ability::Unread(n) = a.ability else {
-            return None;
-        };
-        let card = self.permanents.get(&a.source)?.card;
-        match &self.known(card)?.runs {
-            Ok(r) => r.mana.get(&n)?.remove_counter.clone(),
-            Err(_) => None,
-        }
+        self.mana_def(a.source, a.ability)?.remove_counter.clone()
     }
 
     /// The counter a mana ability puts on its source as its cost.
     pub fn mana_counter(&self, a: &ManaActivation) -> Option<Counter> {
-        let Ability::Unread(n) = a.ability else {
-            return None;
-        };
-        let card = self.permanents.get(&a.source)?.card;
-        match &self.known(card)?.runs {
-            Ok(r) => r.mana.get(&n)?.counter.clone(),
-            Err(_) => None,
+        self.mana_def(a.source, a.ability)?.counter.clone()
+    }
+
+    /// The definition of `holder`'s mana ability `ability`: its own text's,
+    /// or the text of the static that grants it (`Ability::Granted`).
+    /// `None` for an intrinsic one (CR 305.6), which has none.
+    fn mana_def(&self, holder: ObjectId, ability: Ability) -> Option<&m::ManaAbility> {
+        match ability {
+            Ability::Unread(n) => {
+                let card = self.permanents.get(&holder)?.card;
+                self.known(card)?.runs.as_ref().ok()?.mana.get(&n)
+            }
+            Ability::Granted { from, n } => self.granted_mana(from, n),
+            Ability::Intrinsic(_) | Ability::Keyword(_) | Ability::Static(_) => None,
         }
     }
 
@@ -6004,26 +5990,36 @@ impl Game {
                         None,
                         None,
                     ),
-                    // CR 602.5, 602.5b.
-                    Ability::Unread(n)
-                        if runs
-                            .and_then(|r| r.mana.get(n))
-                            .and_then(|a| a.only_if.as_ref())
+                    Ability::Unread(_) | Ability::Granted { .. } => {
+                        let a = match ability {
+                            Ability::Unread(n) => match runs.and_then(|r| r.mana.get(n)) {
+                                // CR 602.5b.
+                                Some(a) if a.once_per_turn && self.used.contains(&(id, *n)) => {
+                                    continue
+                                }
+                                Some(a) => a,
+                                None => continue,
+                            },
+                            // CR 113.10, 113.7: granted, it is the land's
+                            // ability and the land its source; its text is
+                            // read from the static's source.
+                            Ability::Granted { from, n } => self
+                                .granted_mana(*from, *n)
+                                .expect("every ability a static grants is a mana ability"),
+                            _ => unreachable!("matched above"),
+                        };
+                        // CR 602.5; CR 118.3: a counter it hasn't can't be
+                        // removed.
+                        if a.only_if
+                            .as_ref()
                             .is_some_and(|c| !self.you_control(c, id, chars, &all))
-                            || runs
-                                .and_then(|r| r.mana.get(n))
-                                .is_some_and(|a| a.once_per_turn)
-                                && self.used.contains(&(id, *n))
-                            // CR 118.3: a counter it hasn't can't be removed.
-                            || runs
-                                .and_then(|r| r.mana.get(n))
-                                .and_then(|a| a.remove_counter.as_ref())
-                                .is_some_and(|c| self.counters_on(id, c) == 0) =>
-                    {
-                        continue
-                    }
-                    Ability::Unread(n) => match runs.and_then(|r| r.mana.get(n)) {
-                        Some(a) => (
+                            || a.remove_counter
+                                .as_ref()
+                                .is_some_and(|c| self.counters_on(id, c) == 0)
+                        {
+                            continue;
+                        }
+                        (
                             a.tap,
                             a.life,
                             a.mana.as_ref(),
@@ -6032,10 +6028,9 @@ impl Game {
                             }),
                             a.sacrifice.as_ref(),
                             a.tap_others.as_ref(),
-                        ),
-                        None => continue,
-                    },
-                    _ => continue,
+                        )
+                    }
+                    Ability::Keyword(_) | Ability::Static(_) => continue,
                 };
                 // CR 118.3, 119.4.
                 if tap && (perm.tapped || sick) || life > 0 && player.life < life as i32 {
@@ -6108,6 +6103,12 @@ impl Game {
             }
         }
         out
+    }
+
+    /// The `n`th mana ability `from`'s rules text grants (`Ability::Granted`).
+    fn granted_mana(&self, from: ObjectId, n: u16) -> Option<&m::ManaAbility> {
+        let card = self.permanents.get(&from)?.card;
+        self.known(card)?.runs.as_ref().ok()?.granted_mana.get(&n)
     }
 
     /// The untapped permanents `p` controls that `filter` matches, read
@@ -7415,6 +7416,21 @@ impl Game {
         let perm = &self.permanents[&a.source];
         let (tap, life, damage, counter, once, removes) = match a.ability {
             Ability::Intrinsic(_) => (true, 0, 0, None, None, None),
+            Ability::Granted { from, n } => {
+                let def = self
+                    .granted_mana(from, n)
+                    .expect("a listed granted ability runs");
+                (
+                    def.tap,
+                    def.life,
+                    def.damage_to_you,
+                    def.counter.clone(),
+                    None,
+                    def.remove_counter
+                        .clone()
+                        .map(|c| (c, def.sacrificed_when_none)),
+                )
+            }
             Ability::Unread(n) => {
                 let runs = self.known(perm.card).and_then(|k| k.runs.as_ref().ok());
                 let def = &runs.expect("a listed ability runs").mana[&n];
@@ -13257,6 +13273,7 @@ fn cycling_cost(k: &i::Keyword) -> Option<ManaCost> {
 fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
     let mut runs = Runnable {
         mana: BTreeMap::new(),
+        granted_mana: BTreeMap::new(),
         activated: BTreeMap::new(),
         enters: BTreeMap::new(),
         triggered: BTreeMap::new(),
@@ -13810,6 +13827,35 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
             runs.dormant
                 .push("an alternative cost moving what its additional cost moves too".into());
         }
+    }
+    // CR 605.1a: what a static grants is run only as a mana ability on
+    // the object that has it, so any other is refused by name.
+    for (n, a) in runs.lowered.granted.iter().enumerate() {
+        let def = match m::mana_ability(a) {
+            Some(Ok(def)) => def,
+            Some(Err(node)) => {
+                return Err(Unrunnable::new(
+                    node.clone(),
+                    format!("the game can't run the mana ability it grants: {node}"),
+                ))
+            }
+            None => {
+                return Err(Unrunnable::new(
+                    "a granted ability that isn't a mana ability",
+                    "the game runs only mana abilities a static grants",
+                ))
+            }
+        };
+        // "Activate only once each turn" is kept by the ability's index
+        // on its object (`Game::used`), which a granted one shares with
+        // the object's own.
+        if def.once_per_turn {
+            return Err(Unrunnable::new(
+                "a granted mana ability activated once each turn",
+                "the game can't track a granted ability's activations yet",
+            ));
+        }
+        runs.granted_mana.insert(n as u16, def);
     }
     Ok(runs)
 }
