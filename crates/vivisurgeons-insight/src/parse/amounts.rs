@@ -252,6 +252,15 @@ fn measure_bare(p: &mut P) -> Option<Amount> {
             p.words("the number of players in the game")?;
             Some(Amount::CountOf(Box::new(Objects { quant: Quant::Plural, filter: Filter { kind: Some(Noun::Player), ..Filter::default() } })))
         },
+        // [fewest-of-any-player]: "the number of lands controlled by the
+        // player who controls the fewest" (Balance).
+        |p| {
+            p.words("the number of")?;
+            let mut f = filter(p)?;
+            p.words("controlled by the player who controls the fewest")?;
+            f.posts.push(Post::Controller(Player::That));
+            Some(Amount::FewestOfAnyPlayer(Box::new(Objects { quant: Quant::Plural, filter: f })))
+        },
         |p| { p.words("the number of")?; objects(p).map(|o| Amount::CountOf(Box::new(o))) },
         // "twice the number of creatures you control".
         |p| { p.word("twice")?; measure_bare(p).map(|m| Amount::Twice(Box::new(m))) },

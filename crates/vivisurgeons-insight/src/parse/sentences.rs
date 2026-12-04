@@ -1880,6 +1880,13 @@ pub fn effects(p: &mut P) -> Option<Vec<Effect>> {
                 continue;
             }
         }
+        // [same-way]: "Players sacrifice creatures and discard cards the
+        // same way" (Balance) is the choice and the sacrifice before it
+        // again for each kind it names, spelled out.
+        if let Some(again) = p.attempt(|p| same_way(p, &v)) {
+            v.extend(again);
+            continue;
+        }
         let s = match v.last().and_then(controllers_of_each) {
             Some(each) => p.attempt(|p| those_players(p, each)),
             None => None,
@@ -3190,4 +3197,78 @@ fn search_by_names(each: &Objects, then: &mut [Effect]) -> bool {
     what.filter.posts.retain(|p| !named(p));
     what.quant = Quant::OneNamedAsEach(Box::new(each.clone()));
     true
+}
+
+/// [same-way]: after "Each player chooses a number of lands they control
+/// equal to the number of lands controlled by the player who controls the
+/// fewest, then sacrifices the rest", "Players sacrifice creatures and
+/// discard cards the same way" (Balance, Restore Balance) or "Each player
+/// discards cards the same way" (Balancing Act): the same choice of each
+/// kind named, by the fewest any player has of that kind, then the
+/// sacrifice or discard of the rest.
+fn same_way(p: &mut P, v: &[Effect]) -> Option<Vec<Effect>> {
+    let [.., Effect::Performed { by, effect: chose }, Effect::Sacrifice { who, what: rest }] = v
+    else {
+        return None;
+    };
+    let Effect::Choose(Choice::Objects(chosen)) = &**chose else {
+        return None;
+    };
+    if !matches!(chosen.quant, Quant::N(Amount::FewestOfAnyPlayer(_))) {
+        return None;
+    }
+    p.one_of(&["players", "each player"])?;
+    let mut kinds = vec![];
+    loop {
+        let sacrifice = matches!(
+            p.one_of(&["sacrifice", "sacrifices", "discard", "discards"])?,
+            "sacrifice" | "sacrifices"
+        );
+        let filter = match (sacrifice, p.one_of(&["creatures", "cards"])?) {
+            (true, "creatures") => Filter {
+                alts: vec![vec![Adj::Type("creature".into())]],
+                posts: vec![Post::Controller(Player::That)],
+                ..Filter::default()
+            },
+            (false, "cards") => Filter {
+                kind: Some(Noun::Card),
+                posts: vec![Post::In(Zone::Hand(Player::That))],
+                ..Filter::default()
+            },
+            _ => return None,
+        };
+        kinds.push((sacrifice, filter));
+        if p.attempt(|p| p.word("and")).is_none() {
+            break;
+        }
+    }
+    p.words("the same way")?;
+    p.end_sentence()?;
+    Some(
+        kinds
+            .into_iter()
+            .flat_map(|(sacrifice, filter)| {
+                let fewest = Objects {
+                    quant: Quant::Plural,
+                    filter: filter.clone(),
+                };
+                let these = Objects {
+                    quant: Quant::N(Amount::FewestOfAnyPlayer(Box::new(fewest))),
+                    filter,
+                };
+                let (who, what) = (who.clone(), rest.clone());
+                [
+                    Effect::Performed {
+                        by: by.clone(),
+                        effect: Box::new(Effect::Choose(Choice::Objects(these))),
+                    },
+                    if sacrifice {
+                        Effect::Sacrifice { who, what }
+                    } else {
+                        Effect::Discard { who, what }
+                    },
+                ]
+            })
+            .collect(),
+    )
 }

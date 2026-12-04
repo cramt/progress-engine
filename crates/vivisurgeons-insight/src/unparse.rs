@@ -416,6 +416,22 @@ mod syn {
         o
     }
 
+    /// Named rewrite [same-way]: "Players sacrifice creatures and discard
+    /// cards the same way" (Restore Balance), "Each player discards cards
+    /// the same way" (Balancing Act) is Balance's choice by the fewest and
+    /// sacrifice or discard of the rest, said again for each kind.
+    pub fn same_way(o: &mut Out, spelled: Out, kinds: &[(&str, &str)]) {
+        let said = |each: bool| {
+            let list: Vec<String> = kinds
+                .iter()
+                .map(|(v, n)| format!("{v}{} {n}", if each { "s" } else { "" }))
+                .collect();
+            let subject = if each { "each player" } else { "players" };
+            of(&format!("{subject} {} the same way", list.join(" and ")))
+        };
+        alt(o, vec![spelled, said(false), said(true)]);
+    }
+
     fn any_of(o: &mut Out, forms: &[&str]) {
         alt(o, forms.iter().map(|s| of(s)).collect());
     }
@@ -4264,6 +4280,21 @@ fn measure_said(o: &mut Out, a: &Amount) {
             o.w("among");
             objects(o, among);
         }
+        Amount::FewestOfAnyPlayer(x) => {
+            o.w("the number of");
+            let mut bare = (**x).clone();
+            match bare.filter.posts.pop() {
+                Some(Post::Controller(Player::That)) => {
+                    objects(o, &bare);
+                    o.w("controlled by the player who controls the fewest");
+                }
+                Some(Post::In(Zone::Hand(Player::That))) => {
+                    objects(o, &bare);
+                    o.w("in the hand of the player who has the fewest");
+                }
+                _ => objects(o, x),
+            }
+        }
         Amount::Devotion { who, to } => {
             whose(o, who);
             o.w("devotion to");
@@ -5115,6 +5146,15 @@ fn objects_plain(o: &mut Out, x: &Objects) {
                 syn::a_any(o);
             }
             filter_q(o, f, n, true);
+        }
+        // [fewest-of-any-player]: "a number of lands they control equal to
+        // the number of lands controlled by the player who controls the
+        // fewest" (Balance).
+        Quant::N(k) | Quant::NFromEach(k) if matches!(k, Amount::FewestOfAnyPlayer(_)) => {
+            o.w("a number of");
+            filter(o, f, Num::Pl);
+            o.w("equal to");
+            measure(o, k);
         }
         Quant::N(k) => {
             if f.kind.is_none() && f.alts.is_empty() && matches!(&f.posts[..], [p] if p.is_pool()) {
@@ -7262,6 +7302,52 @@ fn new_targets_sentence(o: &mut Out, many: bool) {
 }
 
 /// Clauses joined, with no period after the last.
+/// [same-way]: each player's pick by the fewest any player has of a kind,
+/// then the sacrifice or discard of the rest (the `With` around them
+/// already inlined): the verb said of the rest, and the kind's noun.
+fn fewest_pair(es: &[Effect]) -> Option<(&'static str, &'static str)> {
+    let [Effect::Performed { effect: chose, .. }, rest, ..] = es else {
+        return None;
+    };
+    let Effect::Choose(Choice::Objects(Objects {
+        quant:
+            Quant::N(Amount::FewestOfAnyPlayer(_)) | Quant::NFromEach(Amount::FewestOfAnyPlayer(_)),
+        filter: f,
+    })) = &**chose
+    else {
+        return None;
+    };
+    let the_rest =
+        |o: &Objects| matches!(o.quant, Quant::Rest { .. } | Quant::Unresolved(Hint::Rest));
+    let verb = match rest {
+        Effect::Sacrifice { what, .. } if the_rest(what) => "sacrifice",
+        Effect::Discard { what, .. } if the_rest(what) => "discard",
+        _ => return None,
+    };
+    let noun = match (&f.alts[..], f.kind.as_ref(), &f.posts[..]) {
+        ([a], None, [Post::Controller(Player::That)])
+            if a[..] == [Adj::Type("creature".into())] =>
+        {
+            "creatures"
+        }
+        ([], Some(Noun::Card), [Post::In(Zone::Hand(Player::That))]) => "cards",
+        _ => return None,
+    };
+    Some((verb, noun))
+}
+
+/// [same-way]: the kinds `es` says again after its first fewest pair, when
+/// nothing else follows them.
+fn same_way_kinds(es: &[Effect]) -> Option<Vec<(&'static str, &'static str)>> {
+    let mut kinds = vec![];
+    let mut rest = es;
+    while !rest.is_empty() {
+        kinds.push(fewest_pair(rest)?);
+        rest = &rest[2..];
+    }
+    (!kinds.is_empty()).then_some(kinds)
+}
+
 fn clauses(o: &mut Out, es: &[Effect], cx: &Cx) {
     clauses_in(o, es, cx, false);
 }
@@ -7354,6 +7440,23 @@ fn target_in_delayed(c: &Choice, s: &Step, then: &[Effect]) -> Option<Effect> {
 /// `top`: the clauses are an ability's or a mode's sentences, after which a
 /// copy's choice of new targets is said.
 fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
+    // [same-way]: Balance's first choice by the fewest, then the same
+    // choice of each other kind, which Oracle says "the same way". The
+    // first pair's own words may be anything, so only its shape is asked.
+    if let Some(at) = (0..es.len()).find(|&i| {
+        matches!(
+            &es[i],
+            Effect::Performed { effect, .. } if matches!(&**effect, Effect::Choose(Choice::Objects(Objects { quant: Quant::N(Amount::FewestOfAnyPlayer(_)) | Quant::NFromEach(Amount::FewestOfAnyPlayer(_)), .. })))
+        )
+    }) {
+        if let Some(kinds) = es.get(at + 2..).and_then(same_way_kinds) {
+            clauses_in(o, &es[..at + 2], cx, top);
+            syn::joiner(o, false);
+            let spelled = out(|o| clauses_in(o, &es[at + 2..], cx, false));
+            syn::same_way(o, spelled, &kinds);
+            return;
+        }
+    }
     let mut implied = cx.continues.clone();
     let mut i = 0;
     let mut last = Out::default();

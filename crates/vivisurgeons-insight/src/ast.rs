@@ -592,6 +592,11 @@ pub enum Amount {
         stat: Stat,
         among: Box<Objects>,
     },
+    /// "the number of lands controlled by the player who controls the
+    /// fewest" (Balance): the least, over the players, of how many of
+    /// these objects there are, each player in turn being `That` in their
+    /// filter ([fewest-of-any-player]).
+    FewestOfAnyPlayer(Box<Objects>),
     /// "your devotion to black".
     Devotion {
         who: Player,

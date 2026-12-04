@@ -2055,6 +2055,16 @@ fn effect_main(p: &mut P) -> Option<Effect> {
                     if picks.len() < 2 || picks.iter().any(|f| !f.posts.is_empty()) { return None; }
                     Some(Effect::Choose(Choice::OneOfEach { picks, among }))
                 },
+                // "Each player chooses a number of lands they control equal
+                // to …" (Balance).
+                |p| {
+                    p.verb("choose")?;
+                    p.words("a number of")?;
+                    let filter = filter(p)?;
+                    p.words("equal to")?;
+                    let n = measure(p)?;
+                    Some(Effect::Choose(Choice::Objects(Objects { quant: Quant::N(n), filter })))
+                },
                 // "each player chooses a creature type", "that player chooses a
                 // color", "target player chooses a card name".
                 |p| {

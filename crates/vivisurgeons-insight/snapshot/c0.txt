@@ -86,7 +86,7 @@ face: Balancing Act
 type: Sorcery
 cost: {2}{W}{W}
 > Each player chooses a number of permanents they control equal to the number of permanents controlled by the player who controls the fewest, then sacrifices the rest. Each player discards cards the same way.
-= BROKE at "they" after: each player chooses a number of permanents
+= Spell([With { bind: [/* chosen */ Objects { quant: NFromEach(FewestOfAnyPlayer(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(That)], or: None } })), filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(That)], or: None } }], then: [Performed { by: Each, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, Sacrifice { who: Each, what: Objects { quant: Rest { of: 0 } /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, With { bind: [/* chosen2 */ Objects { quant: NFromEach(FewestOfAnyPlayer(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None } })), filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None } }], then: [Performed { by: Each, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen2 */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, Discard { who: Each, what: Objects { quant: Rest { of: 0 } /* chosen2 */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }] }])
 
 ## Basalt Monolith
 face: Basalt Monolith

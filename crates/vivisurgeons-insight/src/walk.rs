@@ -285,6 +285,9 @@ impl Walk for Amount {
             Amount::Least { among, .. } => {
                 Walk::walk(&mut **among, v);
             }
+            Amount::FewestOfAnyPlayer(f0) => {
+                Walk::walk(&mut **f0, v);
+            }
             Amount::Devotion { who, to } => {
                 Walk::walk(who, v);
                 Walk::walk(to, v);

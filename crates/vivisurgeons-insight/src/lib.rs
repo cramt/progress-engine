@@ -6104,4 +6104,44 @@ mod round_b76 {
         assert!(drawn.contains("Spell("), "{drawn}");
         assert!(drawn.contains("Unresolved"), "{drawn}");
     }
+
+    const BALANCE: &str = "Each player chooses a number of lands they control equal to the number of lands controlled by the player who controls the fewest, then sacrifices the rest.";
+
+    #[test]
+    fn balance_keeps_as_many_as_the_player_with_the_fewest() {
+        let restore = bound(
+            "Sorcery",
+            &format!("{BALANCE} Players sacrifice creatures and discard cards the same way."),
+        );
+        assert!(restore.contains("Spell("), "{restore}");
+        assert_eq!(
+            restore.matches("NFromEach(FewestOfAnyPlayer(").count(),
+            3,
+            "{restore}"
+        );
+        assert_eq!(
+            restore.matches("Sacrifice { who: Each").count(),
+            2,
+            "{restore}"
+        );
+        assert_eq!(
+            restore.matches("Discard { who: Each").count(),
+            1,
+            "{restore}"
+        );
+        assert!(restore.contains(r#"posts: [In(Hand(That))]"#), "{restore}");
+        // Near miss: the player with the most is not this amount.
+        let most = bound("Sorcery", &BALANCE.replace("fewest", "most"));
+        assert!(!most.contains("FewestOfAnyPlayer"), "{most}");
+    }
+
+    #[test]
+    fn the_same_way_is_only_a_kind_its_verb_can_take() {
+        // Near miss: creatures are sacrificed, never discarded.
+        let wrong = bound(
+            "Sorcery",
+            &format!("{BALANCE} Players discard creatures the same way."),
+        );
+        assert!(!wrong.contains("Spell("), "{wrong}");
+    }
 }
