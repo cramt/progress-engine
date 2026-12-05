@@ -244,6 +244,7 @@ const INDEXED: &[&str] = &[
     "Kozilek, Butcher of Truth",
     "Mana Leak",
     "Outcaster Trailblazer",
+    "Genesis",
 ];
 
 fn index() -> &'static IndexFile {
@@ -6321,6 +6322,58 @@ fn a_draw_line_with_only_a_trigger_that_draws_nothing_diverges() {
     );
     assert!(*entry > 40, "the second draw line, {entry}");
     assert!(matches!(stop, Stop::Diverged(Divergence::Draw)), "{stop:?}");
+}
+
+/// CR 118.12: Genesis's "you may pay {2}{G}. If you do, return target
+/// creature card from your graveyard to your hand", discarded to hand
+/// size: unpaid while its controller has too few lands, then paid, which
+/// the log shows only by the return, reached by going back from declining
+/// to paying.
+#[test]
+fn a_paid_genesis_returns_its_target() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice discards [Genesis].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice puts triggered ability from [Genesis] onto the stack targeting [Genesis] (At the beginning of your upkeep, if this creature is in your graveyard, you may pay {2G}. If you do, ret...).
+        alice plays [Forest].
+        Turn 3: bob
+        bob plays [Island].
+        Turn 4: alice
+        alice puts triggered ability from [Genesis] onto the stack targeting [Genesis] (At the beginning of your upkeep, if this creature is in your graveyard, you may pay {2G}. If you do, ret...).
+        alice plays [Forest].
+        Turn 4: bob
+        bob plays [Island].
+        Turn 5: alice
+        alice puts triggered ability from [Genesis] onto the stack targeting [Genesis] (At the beginning of your upkeep, if this creature is in your graveyard, you may pay {2G}. If you do, ret...).
+        alice plays [Forest].
+        Turn 5: bob
+        bob plays [Island].
+        Turn 6: alice
+        alice puts triggered ability from [Genesis] onto the stack targeting [Genesis] (At the beginning of your upkeep, if this creature is in your graveyard, you may pay {2G}. If you do, ret...).
+        alice returns [Genesis] to its owner's hand with [Genesis]'s ability.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert!(game.player(ALICE).graveyard().is_empty());
+    assert_eq!(
+        game.permanents().values().filter(|p| !p.tapped).count(),
+        5,
+        "three Forests tapped for {{2}}{{G}}, bob's five Islands not"
+    );
 }
 
 /// CR 405.2, 405.5: a second Outcaster Trailblazer entering, the first's

@@ -3474,8 +3474,19 @@ impl Driver<'_> {
             Decision::ChooseName { player, card, .. } => self.choose_name(player, card),
             Decision::ChooseCreatureType { player, card } => self.choose_type(player, card),
             Decision::PayUnless {
-                player, card, owed, ..
+                player,
+                card,
+                owed,
+                pays_for: false,
+                ..
             } => self.pay_unless(player, card, owed),
+            Decision::PayUnless {
+                player,
+                card,
+                owed,
+                pays_for: true,
+                ..
+            } => self.may_pay(player, card, owed),
             Decision::MayPayX { player, card } => self.may_pay_x(player, card),
             Decision::PayAttack { player, owed, .. } => self.pay_attack(player, owed, "an attack"),
             Decision::PayLifeOr {
@@ -5704,6 +5715,39 @@ impl Driver<'_> {
         self.act(Answer::Pay(Payment::Cancel))?;
         let at = self.at;
         self.did(at, format!("didn't pay {owed} for {name} (CR 118.12a)"));
+        Ok(())
+    }
+
+    /// A "you may pay {2}{G}. If you do, …" (Genesis): the log prints no
+    /// payment, only what follows it, so it is declined, with a way back
+    /// that pays, for when a later line can't be followed otherwise (CR
+    /// 118.12).
+    fn may_pay(&mut self, p: PlayerId, card: CardId, owed: ManaCost) -> Followed {
+        let name = self.name_of(card);
+        let game = self.game.as_ref().expect("set up");
+        let pool = game.spendable(p);
+        let payments = solve(&owed, pool, game.player(p).life(), &unlogged_mana(game, p));
+        if let Some(first) = payments.first() {
+            let mut paid = self.game().clone();
+            pay_with(&mut paid, first)?;
+            self.checkpoints.push(Checkpoint {
+                game: paid,
+                entry: self.at,
+                trace: self.trace.len(),
+                resume: self.at,
+                others: vec![Retry::Take(format!(
+                    "paid {owed} for {name}'s \"you may pay\" (CR 118.12)"
+                ))],
+                knew: self.knew(),
+                back: Back::Any,
+            });
+        }
+        self.act(Answer::Pay(Payment::Cancel))?;
+        let at = self.at;
+        self.did(
+            at,
+            format!("didn't pay {owed} for {name}'s \"you may pay\" (CR 118.12)"),
+        );
         Ok(())
     }
 

@@ -106,6 +106,15 @@ fn invented(name: &str) -> Option<CardText> {
     let (type_line, mana_cost, oracle, colors, power) = match name {
         // Kolaghan's Command and Atarka's Command for one mana, so a test
         // casts them on its first turn.
+        // Squee's return from the graveyard, priced: a "may pay" around
+        // the instruction that says where the ability works.
+        "Priced Squee" => (
+            "Creature — Goblin",
+            "{B}",
+            "At the beginning of your upkeep, you may pay {B}. If you do, return this card from your graveyard to your hand.",
+            vec![Color::Black],
+            Some(pt(1, 1)),
+        ),
         // A "Discard your hand" cost beside a target in a graveyard.
         "Hand Dump Raiser" => (
             "Artifact",
@@ -7428,17 +7437,7 @@ fn kolaghans_command_chooses_two_modes_and_follows_both() {
     else {
         panic!("{:?}", game.decision())
     };
-    // "Return target creature card" can't be run yet: its pairs are
-    // offered, to be refused as they are chosen.
-    assert_eq!(
-        offered,
-        vec![
-            modes(&[0, 1]),
-            modes(&[0, 2]),
-            modes(&[0, 3]),
-            modes(&[1, 3])
-        ]
-    );
+    assert_eq!(offered, vec![modes(&[1, 3])]);
     assert!(
         game.clone().step(Answer::Mode(mode(1))).is_err(),
         "one mode"
@@ -7451,10 +7450,10 @@ fn kolaghans_command_chooses_two_modes_and_follows_both() {
         game.clone().step(Answer::Mode(modes(&[1, 2]))).is_err(),
         "no artifact"
     );
-    assert!(matches!(
-        game.clone().step(Answer::Mode(modes(&[0, 1]))),
-        Err(Rejected::Refused { .. })
-    ));
+    assert!(
+        game.clone().step(Answer::Mode(modes(&[0, 1]))).is_err(),
+        "no creature card in my graveyard"
+    );
     let Decision::Targets { slots, .. } = step(&mut game, Answer::Mode(modes(&[1, 3]))) else {
         panic!("{:?}", game.decision())
     };
@@ -15681,4 +15680,195 @@ fn kozilek_shuffles_the_rest_of_its_owners_graveyard_in_with_it() {
     assert!(game.player(THEM).graveyard().is_empty());
     assert_eq!(game.player(THEM).library().len(), library + 2);
     assert!(game.player(THEM).library().contains(&bears));
+}
+
+/// Three Forests of mine down, and their Thoughtseize discarding my Genesis
+/// on their next turn.
+fn genesis_discarded(game: &mut Game) -> CardId {
+    play(game, "Forest");
+    my_next_main(game);
+    play(game, "Forest");
+    my_next_main(game);
+    play(game, "Forest");
+    pass_until(game, THEM, Step::PrecombatMain);
+    play_as(game, THEM, "Swamp");
+    cast_as(game, THEM, "Thoughtseize", Some(vec![Target::Player(ME)]));
+    let Decision::ChooseFromHand { legal, .. } = resolve(game) else {
+        panic!("{:?}", game.decision())
+    };
+    let genesis = *legal
+        .iter()
+        .find(|c| game.card(**c).unwrap().name == "Genesis")
+        .expect("dealt");
+    step(game, Answer::Pick(Some(genesis)));
+    assert!(game.player(ME).graveyard().contains(&genesis));
+    genesis
+}
+
+fn genesis_game() -> Game {
+    deal_both(
+        &[("Forest", 30), ("Genesis", 30)],
+        &[("Swamp", 30), ("Thoughtseize", 30)],
+        &[("Forest", 3), ("Genesis", 1)],
+        &[("Swamp", 1), ("Thoughtseize", 1)],
+    )
+}
+
+/// CR 113.6b, 603.4, 108.4a: Genesis's "At the beginning of your upkeep,
+/// if this creature is in your graveyard, you may pay {2}{G}. If you do,
+/// return target creature card from your graveyard to your hand" works
+/// from my graveyard, its controller me, its owner: in my hand it does
+/// nothing, and discarded it triggers at my upkeep, and paid for, returns
+/// itself.
+#[test]
+fn genesis_in_my_graveyard_returns_a_creature_card_at_my_upkeep() {
+    let mut game = genesis_game();
+    let genesis = genesis_discarded(&mut game);
+    // Its target is chosen as it is put on the stack at my upkeep.
+    while !matches!(game.decision(), Decision::Targets { .. }) {
+        assert!(game.active() == THEM || game.step_now() == Step::Untap);
+        step(&mut game, Answer::Act(Action::Pass));
+    }
+    step(&mut game, Answer::Targets(vec![Target::Card(genesis)]));
+    assert_eq!(game.step_now(), Step::Upkeep);
+    assert_eq!(game.stack().len(), 1);
+    let d = resolve(&mut game);
+    let Decision::PayUnless {
+        player: ME,
+        owed,
+        pays_for: true,
+        ..
+    } = &d
+    else {
+        panic!("{d:?}")
+    };
+    assert_eq!(owed.to_string(), "{2}{G}");
+    let mut d = d;
+    while let Decision::PayUnless { actions, .. } = &d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a way to pay");
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    assert!(game.player(ME).hand().contains(&genesis));
+    assert!(game.player(ME).graveyard().is_empty());
+}
+
+/// CR 118.12: declining to pay, nothing is returned.
+#[test]
+fn genesis_unpaid_returns_nothing() {
+    let mut game = genesis_game();
+    let genesis = genesis_discarded(&mut game);
+    while !matches!(game.decision(), Decision::Targets { .. }) {
+        step(&mut game, Answer::Act(Action::Pass));
+    }
+    step(&mut game, Answer::Targets(vec![Target::Card(genesis)]));
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::PayUnless { .. }), "{d:?}");
+    step(&mut game, Answer::Pay(Payment::Cancel));
+    assert!(game.player(ME).graveyard().contains(&genesis));
+    assert!(!game.player(ME).hand().contains(&genesis));
+    assert!(game.stack().is_empty());
+}
+
+/// Genesis in my hand at my upkeep triggers nothing: the ability works
+/// only from my graveyard (CR 113.6b).
+#[test]
+fn genesis_in_my_hand_triggers_nothing_at_my_upkeep() {
+    let mut game = genesis_game();
+    play(&mut game, "Forest");
+    pass_until(&mut game, ME, Step::Upkeep);
+    assert!(in_hand(&game, ME, "Genesis").is_some());
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+}
+
+/// CR 603.4: the intervening "if" is checked again as the trigger
+/// resolves: their Cremate exiling Genesis from my graveyard in response,
+/// it is no longer there, and the ability does nothing, asking nothing.
+#[test]
+fn genesis_exiled_in_response_does_nothing() {
+    let mut game = deal_both(
+        &[("Forest", 30), ("Genesis", 30)],
+        &[("Swamp", 30), ("Thoughtseize", 15), ("Cremate", 15)],
+        &[("Forest", 3), ("Genesis", 1)],
+        &[("Swamp", 2), ("Thoughtseize", 1), ("Cremate", 1)],
+    );
+    play(&mut game, "Forest");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Swamp");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Swamp");
+    cast_as(
+        &mut game,
+        THEM,
+        "Thoughtseize",
+        Some(vec![Target::Player(ME)]),
+    );
+    let Decision::ChooseFromHand { legal, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    let genesis = *legal
+        .iter()
+        .find(|c| game.card(**c).unwrap().name == "Genesis")
+        .expect("dealt");
+    step(&mut game, Answer::Pick(Some(genesis)));
+    while !matches!(game.decision(), Decision::Targets { .. }) {
+        step(&mut game, Answer::Act(Action::Pass));
+    }
+    step(&mut game, Answer::Targets(vec![Target::Card(genesis)]));
+    step(&mut game, Answer::Act(Action::Pass));
+    cast_as(
+        &mut game,
+        THEM,
+        "Cremate",
+        Some(vec![Target::Card(genesis)]),
+    );
+    resolve(&mut game);
+    assert!(game.exile().contains(&genesis));
+    assert_eq!(game.stack().len(), 1);
+    let d = resolve(&mut game);
+    assert!(!matches!(d, Decision::PayUnless { .. }), "{d:?}");
+    assert!(game.stack().is_empty());
+    assert!(!game.player(ME).hand().contains(&genesis));
+}
+
+/// CR 113.6m: a "you may pay {B}. If you do, return this card from your
+/// graveyard to your hand" works only from the graveyard, as Squee's
+/// unpriced return does: on the battlefield at my upkeep it triggers
+/// nothing.
+#[test]
+fn a_priced_return_from_the_graveyard_doesnt_trigger_on_the_battlefield() {
+    let mut game = deal(
+        &[("Swamp", 30), ("Priced Squee", 30)],
+        &[("Island", 60)],
+        &[("Swamp", 1), ("Priced Squee", 1)],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Priced Squee", None);
+    resolve(&mut game);
+    assert!(creature(&game, "Priced Squee").is_some());
+    pass_until(&mut game, ME, Step::Upkeep);
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+}
+
+/// CR 113.6m: Masked Admirers' "Whenever you cast a creature spell, you
+/// may pay {G}{G}. If you do, return this card from your graveyard to your
+/// hand" works from the graveyard, where the engine looks for a trigger
+/// only as a step begins: the card is refused by name, rather than read as
+/// never triggering.
+#[test]
+fn a_graveyard_trigger_on_a_cast_is_refused() {
+    let (refused, _) = Game::reads(&card("Masked Admirers"));
+    let refused = refused.expect("refused");
+    assert!(
+        refused.node.contains("a trigger in a graveyard"),
+        "{refused:?}"
+    );
 }

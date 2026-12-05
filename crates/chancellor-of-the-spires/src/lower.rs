@@ -1944,6 +1944,11 @@ pub enum Effect {
         slot: usize,
         tapped: bool,
     },
+    /// Raise Dead's "Return target creature card from your graveyard to
+    /// your hand": the card targeted in that slot, if it is still there
+    /// (CR 608.2b), put into its owner's hand, who is the one following
+    /// the instruction.
+    FromGraveyardToHand(usize),
     /// "Then shuffle": a player's library (CR 701.24a).
     Shuffle(Who),
     /// "Shuffles their graveyard into their library": every card of the
@@ -2429,6 +2434,14 @@ pub enum Effect {
         base: crate::mana::ManaCost,
         then: Vec<Effect>,
     },
+    /// Genesis's "you may pay {2}{G}. If you do, return target creature
+    /// card from your graveyard to your hand": `who` may pay `owed` as it
+    /// resolves, and these are followed only if they do (CR 118.12).
+    MayPayMana {
+        who: Who,
+        owed: crate::mana::ManaCost,
+        then: Vec<Effect>,
+    },
     /// "Attach this permanent to target creature you control", "attach up
     /// to one target Equipment you control to target attacking creature":
     /// the Equipment `what` names becomes attached to `to`, unless it
@@ -2511,6 +2524,7 @@ impl Effect {
         match self {
             Effect::May(_, then)
             | Effect::MayPayX { then, .. }
+            | Effect::MayPayMana { then, .. }
             | Effect::IfCard { then, .. }
             | Effect::IfTarget { then, .. }
             | Effect::IfControl { then, .. }
@@ -2983,7 +2997,8 @@ impl Triggered {
     /// the card's going there (CR 113.6k: Kozilek, Butcher of Truth), and
     /// never on the battlefield.
     pub fn from_graveyard(&self) -> bool {
-        moves_itself_from_graveyard(&self.program.effects)
+        self.condition == Some(Intervening::InGraveyard)
+            || moves_itself_from_graveyard(&self.program.effects)
             || self
                 .event
                 .parts()
@@ -3004,7 +3019,7 @@ impl Triggered {
 fn moves_itself_from_graveyard(effects: &[Effect]) -> bool {
     effects.iter().any(|e| match e {
         Effect::SelfFromGraveyardToHand => true,
-        Effect::May(_, then) => moves_itself_from_graveyard(then),
+        Effect::May(_, then) | Effect::MayPayMana { then, .. } => moves_itself_from_graveyard(then),
         _ => false,
     })
 }
@@ -3040,6 +3055,10 @@ pub enum Intervening {
     /// "If this card is exiled": the ability's own card is in exile, the
     /// zone the ability functions in (CR 113.6b).
     Exiled,
+    /// Genesis's "if this creature is in your graveyard": the ability's own
+    /// card is in its owner's graveyard, the zone the ability functions in
+    /// (CR 113.6b), its controller that owner (CR 108.4a, 603.3a).
+    InGraveyard,
     /// Undying's "if it had no +1/+1 counters on it": its source, which
     /// has died, had none of that counter as it last existed on the
     /// battlefield (CR 702.93a, 603.10a).
@@ -3368,12 +3387,29 @@ pub fn triggered(
         return Err("a trigger in exile doing other than entering attacking".into());
     }
     scope.program.effects = lowered;
-    Ok(Triggered {
+    let triggered = Triggered {
         event,
         program: scope.program,
         condition,
         during,
-    })
+    };
+    // One that works from its owner's graveyard is looked for there only
+    // as a step begins (`Game::begin_step`'s graveyard scan) or as its own
+    // card goes there: on any other event it would never trigger (Masked
+    // Admirers' "Whenever you cast a creature spell, you may pay {G}{G}.
+    // If you do, return this card from your graveyard to your hand").
+    if triggered.from_graveyard()
+        && !matches!(
+            triggered.event,
+            TriggerEvent::Begins { .. } | TriggerEvent::PutIntoGraveyardItself
+        )
+    {
+        return Err(format!(
+            "a trigger in a graveyard on {}",
+            trigger_node(trigger)
+        ));
+    }
+    Ok(triggered)
 }
 
 /// "A source", unqualified.
@@ -3722,6 +3758,15 @@ fn intervening(cond: &i::Condition, bind: &[Objects]) -> Result<Intervening, Str
     {
         if itself(what) {
             return Ok(Intervening::Exiled);
+        }
+    }
+    if let i::Condition::In {
+        what,
+        zone: i::Zone::Graveyard(i::Player::You),
+    } = cond
+    {
+        if itself(what) {
+            return Ok(Intervening::InGraveyard);
         }
     }
     if let i::Condition::Is { what, filter } = cond {
@@ -4827,6 +4872,38 @@ impl<'a> Scope<'a> {
                     tapped: *tapped,
                 }
             }
+            // "Return target creature card from your graveyard to your
+            // hand": only from the graveyard of the player whose hand it
+            // goes to, its owner's (CR 400.3), so "your" names no other.
+            i::Effect::Move {
+                what,
+                from: None,
+                to: i::Zone::Hand(i::Player::You) | i::Zone::OwnersHand,
+                tapped: false,
+                transformed: false,
+                under: None,
+                order: None,
+            } if what.quant
+                == (Quant::Target {
+                    n: i::Amount::N(1),
+                    up_to: false,
+                })
+                && graveyard_card(what).is_some() =>
+            {
+                let spec = graveyard_card(what).expect("a graveyard card")?;
+                if !matches!(
+                    spec,
+                    TargetSpec::GraveyardCard {
+                        whose: Whose::Yours,
+                        ..
+                    }
+                ) {
+                    return Err(
+                        "a target card returned to a hand from a graveyard not yours".into(),
+                    );
+                }
+                Effect::FromGraveyardToHand(self.slot(spec))
+            }
             i::Effect::Move {
                 what,
                 from: None,
@@ -5697,6 +5774,33 @@ impl<'a> Scope<'a> {
                 let mut then = sacrifice;
                 then.push(Effect::May(lowered, vec![Effect::CopySelf]));
                 Effect::May(lowered, then)
+            }
+            // "You may pay {2}{G}. If you do, return target creature card
+            // from your graveyard to your hand" (Genesis): the mana paid
+            // as a cost of what follows (CR 118.12), offered only to a
+            // player who can pay it (CR 608.2d).
+            i::Effect::May { who, then }
+                if matches!(then.split_first(), Some((i::Effect::Pay { who: payer, cost }, rest))
+                    if payer == who
+                        && !rest.is_empty()
+                        && matches!(cost.as_slice(), [i::Cost::Mana(m)] if !m.0.iter().any(|s| s == "X"))) =>
+            {
+                let Some((i::Effect::Pay { cost, .. }, rest)) = then.split_first() else {
+                    unreachable!("matched")
+                };
+                let [i::Cost::Mana(m)] = cost.as_slice() else {
+                    unreachable!("matched")
+                };
+                let owed = crate::mana::ManaCost::from_symbols(m)?;
+                let who = self.who(who)?;
+                let outer = std::mem::replace(&mut self.in_may, true);
+                let then = self.effects(rest);
+                self.in_may = outer;
+                Effect::MayPayMana {
+                    who,
+                    owed,
+                    then: then?,
+                }
             }
             i::Effect::May { who, then } => {
                 let who = self.who(who)?;

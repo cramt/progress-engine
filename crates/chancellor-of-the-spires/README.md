@@ -1128,11 +1128,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-05 244 of the 500 replay to
-the end and 70.62% of their lines are followed** (22,359 of 31,659), 3
+Worked card by card from there, **on 2026-12-05 246 of the 500 replay to
+the end and 70.76% of their lines are followed** (22,403 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 239 games have no card the engine refuses before any game (from 21). The
+and 243 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1771,6 +1771,17 @@ happened. The replay's draw line passes over a trigger of the same name
 above it that draws nothing, its unlogged choices made as any other's,
 so Outcaster Trailblazer's mana trigger above its draw is no longer
 taken for the draw (a game on to the end).
+And an upkeep trigger whose intervening "if" says its card is in its
+owner's graveyard, which works only from there and is checked again as
+it resolves (CR 113.6b, 603.4); "you may pay {2}{G}. If you do, …", paid
+only as it resolves, what follows only if it was (CR 118.12); and
+"return target creature card from your graveyard to your hand" (CR
+608.2b: Genesis, whose 3 games go on, two to the end, the third to a
+Dark Ritual exile the replay doesn't follow; Raise Dead and Gravedigger
+run too). A trigger that works from a graveyard on any event but a
+step's beginning or its own card's going there is refused (Masked
+Admirers' "Whenever you cast a creature spell, you may pay {G}{G}"), as
+the engine looks for it nowhere else.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

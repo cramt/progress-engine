@@ -1671,10 +1671,12 @@ enum Waiting {
         at: Resuming,
     },
     /// CR 118.12a: `player` may pay `owed` for the "unless" instruction
-    /// `at` points to.
+    /// `at` points to, or, `pays_for`, for the "you may pay. If you do"
+    /// one, whose instructions are followed only if they pay (CR 118.12).
     PayUnless {
         player: PlayerId,
         owed: ManaCost,
+        pays_for: bool,
         at: Resuming,
     },
     /// CR 107.3f, 118.12: `player` chooses the X for the "you may pay
@@ -2078,11 +2080,14 @@ pub enum Decision {
     },
     /// CR 118.12a: pay `owed` for `card`'s "unless", activating mana
     /// abilities first, or not: answered `Answer::Pay`, `Payment::Cancel`
-    /// declining, so what follows the "unless" happens.
+    /// declining, so what follows the "unless" happens. With `pays_for`,
+    /// it is a "you may pay {2}{G}. If you do" (CR 118.12), and what
+    /// follows happens only if it is paid.
     PayUnless {
         player: PlayerId,
         card: CardId,
         owed: ManaCost,
+        pays_for: bool,
         actions: Vec<Payment>,
     },
     /// CR 107.3f, 118.12: choose the X for `card`'s "you may pay {X}" as
@@ -2535,8 +2540,8 @@ pub struct Game {
     died_as: OrdMap<ObjectId, model::Timestamp>,
     /// Libraries an instruction shuffled this turn.
     shuffled: u32,
-    /// Permanents returned to a hand this turn, by a cost or an
-    /// instruction.
+    /// Cards returned to a hand this turn: permanents, by a cost or an
+    /// instruction, and a card in a graveyard an instruction targeted.
     returned: u32,
     /// Permanents transformed this turn.
     transformed: u32,
@@ -3239,6 +3244,7 @@ impl Game {
                 Effect::Delayed { effects, .. }
                 | Effect::May(_, effects)
                 | Effect::MayPayX { then: effects, .. }
+                | Effect::MayPayMana { then: effects, .. }
                 | Effect::IfCard { then: effects, .. }
                 | Effect::IfTarget { then: effects, .. }
                 | Effect::IfThisTurn { then: effects, .. }
@@ -4132,10 +4138,16 @@ impl Game {
                 life: *life,
                 ward: matches!(at.what, Instructions::Triggered(_, TriggerOf::Ward(_))),
             },
-            Waiting::PayUnless { player, owed, at } => Decision::PayUnless {
+            Waiting::PayUnless {
+                player,
+                owed,
+                pays_for,
+                at,
+            } => Decision::PayUnless {
                 player: *player,
                 card: at.what.card(),
                 owed: owed.clone(),
+                pays_for: *pays_for,
                 actions: self.payments(*player, owed),
             },
             Waiting::MayPayX { player, at, .. } => Decision::MayPayX {
@@ -5439,20 +5451,34 @@ impl Game {
                 }
                 self.follow(at);
             }
-            (Waiting::PayUnless { player, owed, at }, Answer::Pay(pay))
-                if self.payments(player, &owed).contains(pay) =>
-            {
+            (
+                Waiting::PayUnless {
+                    player,
+                    owed,
+                    pays_for,
+                    at,
+                },
+                Answer::Pay(pay),
+            ) if self.payments(player, &owed).contains(pay) => {
                 let mut at = at;
+                // Into the instructions it holds, or past them.
+                let follow = |at: &mut Resuming, inside: bool| {
+                    if inside {
+                        at.next.push(0);
+                    } else {
+                        *at.next.last_mut().expect("a cursor") += 1;
+                    }
+                };
                 match self.pay_life(player, *pay) {
                     Payment::Mana(a) => self.activate(player, a),
                     Payment::Spend(spent) => {
                         let pool = &mut self.players[player.0 as usize].pool;
                         *pool = pool.minus(&spent);
-                        *at.next.last_mut().expect("a cursor") += 1;
+                        follow(&mut at, pays_for);
                         self.follow(at);
                     }
                     Payment::Cancel => {
-                        at.next.push(0);
+                        follow(&mut at, !pays_for);
                         self.follow(at);
                     }
                     Payment::SpendPayingLife(..) => unreachable!("its life paid"),
@@ -8206,6 +8232,11 @@ impl Game {
                 // CR 113.6b: read of the card in exile, where it functions.
                 let holds = if c == lower::Intervening::Exiled {
                     self.exile.contains(&card)
+                } else if c == lower::Intervening::InGraveyard {
+                    // CR 113.6b: of the card in its owner's graveyard.
+                    self.players[self.owner(card).0 as usize]
+                        .graveyard
+                        .contains(&card)
                 } else {
                     source.as_ref().is_some_and(|sc| {
                         self.intervening(
@@ -8857,6 +8888,19 @@ impl Game {
                             self.tap(o);
                         } else if let Some(perm) = self.permanents.get_mut(&o) {
                             perm.tapped = false;
+                        }
+                    }
+                }
+                // CR 608.2b: a target that has left the graveyard is
+                // illegal, and the card isn't moved.
+                Effect::FromGraveyardToHand(slot) => {
+                    if let Some(Target::Card(c)) = at.targets[slot] {
+                        let owner = self.owner(c);
+                        let player = &mut self.players[owner.0 as usize];
+                        if player.graveyard.contains(&c) {
+                            player.graveyard.keep(|x| *x != c);
+                            player.hand.push_back(c);
+                            self.returned += 1;
                         }
                     }
                 }
@@ -9831,6 +9875,18 @@ impl Game {
                         .collect();
                     at.found.insert(into, card);
                 }
+                // CR 118.12, 608.2d: paid only if it can be, and what
+                // follows only if it is.
+                Effect::MayPayMana { who: w, owed, .. } => {
+                    let Some(q) = who(w) else { continue };
+                    self.waiting = Waiting::PayUnless {
+                        player: q,
+                        owed,
+                        pays_for: true,
+                        at: here,
+                    };
+                    return;
+                }
                 Effect::MayPayX {
                     who: w,
                     symbols,
@@ -9852,6 +9908,7 @@ impl Game {
                         lower::UnlessCost::Mana(owed) => Waiting::PayUnless {
                             player: q,
                             owed,
+                            pays_for: false,
                             at: here,
                         },
                         // CR 702.24a, 608.2h: counted as it resolves.
@@ -9860,6 +9917,7 @@ impl Game {
                             Waiting::PayUnless {
                                 player: q,
                                 owed: each.times(n),
+                                pays_for: false,
                                 at: here,
                             }
                         }
@@ -11655,8 +11713,10 @@ impl Game {
             }
         }
         // CR 113.6m, 108.4a, 603.3a: a card's ability that moves it out of
-        // its owner's graveyard triggers there, its controller its owner.
-        // Only a step beginning triggers one yet.
+        // its owner's graveyard triggers there, its controller its owner,
+        // as does one whose intervening "if" says its card is in its
+        // owner's graveyard (CR 113.6b, 603.4), which holds as it is
+        // looked for there. Only a step beginning triggers one yet.
         if let Event::Begins(step) = &event {
             for (q, player) in self.players.iter().enumerate() {
                 let owner = PlayerId(q as u8);
@@ -11677,7 +11737,7 @@ impl Game {
                         if t.from_graveyard()
                             && s == step
                             && holds
-                            && t.condition.is_none()
+                            && matches!(t.condition, None | Some(lower::Intervening::InGraveyard))
                             && t.during.is_none()
                         {
                             triggered.push(Pending {
@@ -11826,8 +11886,10 @@ impl Game {
             lower::Intervening::Tapped => {
                 return self.permanents.get(&source).is_some_and(|p| p.tapped)
             }
-            lower::Intervening::Exiled => {
-                unreachable!("an ability that functions in exile is read of its card there")
+            lower::Intervening::Exiled | lower::Intervening::InGraveyard => {
+                unreachable!(
+                    "an ability that functions in exile or a graveyard is read of its card there"
+                )
             }
             lower::Intervening::Evoked => {
                 return self
