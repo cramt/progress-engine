@@ -88,7 +88,11 @@ breach after the fact:
    beside each player) or another verb. b68 gave "chooses up to two" its
    `UpToFromEach` and left "chooses five … sacrifices the rest" (Limited
    Resources, Planetary Annihilation, Watchers of the Dead) binding one
-   `N(5)` across the table. When a node's shape changes, grep SEMANTICS.md for the old shape and
+   `N(5)` across the table. Vary the loop too: b79 made domain's "gain 2 life
+   for each basic land type" one event and left about 290 trailing `ForEach`
+   and `Repeat` trees over one gain, token, counter or damage verb with no row
+   saying whether they are one event. A meaning settled for one loop node is
+   settled for its siblings, or the row says why not. When a node's shape changes, grep SEMANTICS.md for the old shape and
    rewrite every row that still shows it: b58 changed `PlaysLand` and left
    [played-a-land-this-turn] naming a variant that no longer exists. A renamed or removed node fails `tests/semantics_names.rs` (a shape change that keeps the names still needs the grep); its `STALE` list only shrinks, so fix a listed row when you are near it and delete its entry. Done when the tree is clean and every commit carries its
    measured counts.
