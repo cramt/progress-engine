@@ -6234,4 +6234,22 @@ mod round_b76 {
             "{mana}"
         );
     }
+
+    #[test]
+    fn as_you_untap_is_done_in_the_untap_step_with_no_trigger() {
+        let paradise = bound(
+            "Land",
+            "{T}: Add one mana of any color. During your next untap step, as you untap your permanents, return this land to its owner's hand.",
+        );
+        assert!(
+            paradise.contains("AsYouUntap { whose: YourNext"),
+            "{paradise}"
+        );
+        // Near miss: no other step is one you untap your permanents in.
+        let upkeep = bound(
+            "Land",
+            "{T}: Add one mana of any color. During your next upkeep, as you untap your permanents, return this land to its owner's hand.",
+        );
+        assert!(!upkeep.contains("AsYouUntap"), "{upkeep}");
+    }
 }

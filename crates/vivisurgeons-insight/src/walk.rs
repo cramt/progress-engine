@@ -1095,6 +1095,11 @@ impl Walk for Effect {
                     Walk::walk(x0, v);
                 }
             }
+            Effect::AsYouUntap { then, .. } => {
+                for x0 in (then).iter_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
             Effect::EntersTapped(f0) => {
                 Walk::walk(f0, v);
             }

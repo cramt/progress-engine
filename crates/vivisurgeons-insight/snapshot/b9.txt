@@ -416,7 +416,7 @@ cost: {2}{U}{U}
 > Flying
 > Power-up — {5}{U}{U}{U}: Put a +1/+1 counter on Kang. Take an extra turn after this one. During that turn, power-up abilities can't be activated. (Activate each power-up ability only once. Reduce the cost by his mana cost if he entered this turn.)
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "that" after: power-up — {5} {U} {U} {U} : put a <pt> counter on ~ . take an extra turn after this one . during
+= BROKE at "turn" after: power-up — {5} {U} {U} {U} : put a <pt> counter on ~ . take an extra turn after this one . during that
 
 ## Karametra's Favor
 face: Karametra's Favor

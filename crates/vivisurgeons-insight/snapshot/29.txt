@@ -1132,7 +1132,7 @@ cost: {3}{U}
 face: Undiscovered Paradise
 type: Land
 > {T}: Add one mana of any color. During your next untap step, as you untap your permanents, return this land to its owner's hand.
-= BROKE at "your" after: {T} : add one mana of any color . during
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None }), AsYouUntap { whose: YourNext, then: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }] }], limits: [] }
 
 ## Unleash Shell
 face: Unleash Shell

@@ -494,6 +494,7 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::BaseBecomes { .. }
         | Effect::Designation(_)
         | Effect::Delayed { .. }
+        | Effect::AsYouUntap { .. }
         | Effect::EntersTapped(_)
         | Effect::Choose(_)
         | Effect::GetEnergy(_)

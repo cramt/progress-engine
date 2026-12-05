@@ -767,6 +767,14 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             }])
         },
         |p| { p.words("at the beginning of")?; let step = step(p)?; p.tok(&Tok::Comma)?; let then = delayed_body(p)?; Some(vec![Effect::Delayed { step, then }]) },
+        // [as-you-untap]: only the untap step, and only the active player
+        // untapping their own permanents.
+        |p| {
+            p.word("during")?;
+            let Step::Untap(whose) = step(p)? else { return None };
+            p.words(", as you untap your permanents ,")?;
+            Some(vec![Effect::AsYouUntap { whose, then: clauses(p)? }])
+        },
         // "at end of combat, exile it" (Fortune, Loyal Steed): CR 511.2.
         |p| { p.words("at end of combat")?; p.tok(&Tok::Comma)?; let then = delayed_body(p)?; Some(vec![Effect::Delayed { step: Step::EndOfCombat(Whose::The), then }]) },
         |p| {

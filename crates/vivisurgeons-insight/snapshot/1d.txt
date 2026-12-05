@@ -13,7 +13,7 @@ cost: {1}{R}{R}
 > Take an extra turn after this one. During that turn, damage can't be prevented. [At the beginning of that turn's end step, you lose the game.]
 > Exile Alchemist's Gambit.
 = Keywords([Keyword { name: "cleave", param: Some(Cost([Mana(Mana(["4", "U", "U", "R"]))])) }])
-= BROKE at "that" after: take an extra turn after this one . during
+= BROKE at "turn" after: take an extra turn after this one . during that
 = Spell([Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 
 ## Ali Baba

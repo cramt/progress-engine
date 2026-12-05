@@ -1986,6 +1986,14 @@ pub enum Effect {
         step: Step,
         then: Vec<Effect>,
     },
+    /// "During your next untap step, as you untap your permanents, return
+    /// this land to its owner's hand" (Undiscovered Paradise): done as the
+    /// untap step's turn-based action is (CR 502.3), with no trigger and no
+    /// stack, since no player gets priority then (CR 502.4) ([as-you-untap]).
+    AsYouUntap {
+        whose: Whose,
+        then: Vec<Effect>,
+    },
     EntersTapped(Objects),
     Choose(Choice),
     GetEnergy(u32),

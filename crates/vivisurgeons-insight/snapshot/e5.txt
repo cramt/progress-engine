@@ -437,7 +437,7 @@ type: Sorcery
 cost: {2}{R}
 > Exile the top card of your library. During your next turn, you may play that card.
 > Storm (When you cast this spell, copy it for each spell cast before it this turn.)
-= BROKE at "your" after: exile the top card of your library . during
+= BROKE at "turn" after: exile the top card of your library . during your next
 = Keywords([Keyword { name: "storm", param: None }])
 
 ## Galvanoth

@@ -10701,6 +10701,12 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             o.w("when you do,");
             clauses(o, v, cx);
         }
+        Effect::AsYouUntap { whose, then } => {
+            o.w("during");
+            step(o, &Step::Untap(whose.clone()));
+            o.w(", as you untap your permanents,");
+            clauses(o, then, cx);
+        }
         Effect::Process(v) => clauses(o, v, cx),
         Effect::WhenYouDoIf { cond, then } => {
             o.w("when you do, if");
