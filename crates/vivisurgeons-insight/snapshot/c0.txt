@@ -35,7 +35,7 @@ face: Agonizing Remorse
 type: Sorcery
 cost: {1}{B}
 > Target opponent reveals their hand. You choose a nonland card from it or a card from their graveyard. Exile that card. You lose 1 life.
-= Spell([RevealHand(TargetOpponent), With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [FromHand(TargetOpponent)], or: Some(Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(That))], or: None }) } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Exile(Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }), LoseLife { who: You, n: N(1) }] }])
+= Spell([RevealHand(TargetOpponent), With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [FromHand(That)], or: Some(Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(That))], or: None }) } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Exile(Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }), LoseLife { who: You, n: N(1) }] }])
 
 ## Akoum Flameseeker
 face: Akoum Flameseeker

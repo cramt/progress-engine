@@ -5,7 +5,7 @@ cost: {X}{1}{B}
 > As an additional cost to cast this spell, discard X cards.
 > Look at target opponent's hand and choose X cards from it. That player discards those cards.
 = Static([AdditionalCost([Discard(Objects { quant: N(X), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })])])
-= Spell([LookAtHand { who: You, whose: TargetOpponent }, With { bind: [/* chosen */ Objects { quant: N(X), filter: Filter { alts: [], kind: Some(Card), posts: [FromHand(TargetOpponent)], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Discard { who: That, what: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }])
+= Spell([LookAtHand { who: You, whose: TargetOpponent }, With { bind: [/* chosen */ Objects { quant: N(X), filter: Filter { alts: [], kind: Some(Card), posts: [FromHand(That)], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Discard { who: That, what: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }])
 
 ## Absolute Law
 face: Absolute Law

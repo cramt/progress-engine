@@ -888,7 +888,7 @@ face: Talara's Bane
 type: Sorcery
 cost: {1}{B}
 > Target opponent reveals their hand. You choose a green or white creature card from it. You gain life equal to that creature card's toughness, then that player discards that card.
-= Spell([RevealHand(TargetOpponent), With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[Color(Green), Type("creature")], [Color(White), Type("creature")]], kind: Some(Card), posts: [FromHand(TargetOpponent)], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), GainLife { who: You, n: ToughnessOf(Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [], or: None } }) }, Discard { who: That, what: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }])
+= Spell([RevealHand(TargetOpponent), With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[Color(Green), Type("creature")], [Color(White), Type("creature")]], kind: Some(Card), posts: [FromHand(That)], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), GainLife { who: You, n: ToughnessOf(Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [], or: None } }) }, Discard { who: That, what: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }])
 
 ## Tasha, the Witch Queen
 face: Tasha, the Witch Queen

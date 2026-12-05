@@ -32,7 +32,7 @@ face: Appetite for Brains
 type: Sorcery
 cost: {B}
 > Target opponent reveals their hand. You choose a card from it with mana value 4 or greater and exile that card.
-= Spell([RevealHand(TargetOpponent), With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [FromHand(TargetOpponent), With(Compare { stat: ManaValue, op: Ge, value: N(4) })], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Exile(Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })] }])
+= Spell([RevealHand(TargetOpponent), With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [FromHand(That), With(Compare { stat: ManaValue, op: Ge, value: N(4) })], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Exile(Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })] }])
 
 ## Arlinn Kord // Arlinn, Embraced by the Moon
 face: Arlinn Kord

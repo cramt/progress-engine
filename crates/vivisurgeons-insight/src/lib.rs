@@ -3756,6 +3756,25 @@ mod round_nine_d {
         assert!(s.contains("x: PowerOf(Objects { quant: Bound(0)"), "{s}");
     }
 
+    /// Discordant Dirge: the hand a target player revealed or was looked at
+    /// is that player's, not a second target ([from-revealed-hand]).
+    #[test]
+    fn from_a_target_players_hand_is_that_players() {
+        let s = bound_tree(
+            "Sorcery",
+            "Look at target opponent's hand and choose up to two cards from it. That player discards those cards.",
+        );
+        assert!(s.contains("FromHand(That)"), "{s}");
+        assert!(!s.contains("FromHand(TargetOpponent)"), "{s}");
+        // Near miss: a hand its owner reveals is that player's own, not a
+        // target's.
+        let s = bound_tree(
+            "Sorcery",
+            "Reveal your hand. You may put a creature card from it onto the battlefield.",
+        );
+        assert!(s.contains("FromHand(You)"), "{s}");
+    }
+
     /// Rolling Hamsphere: what deals damage is one object, never the
     /// several tokens a creation made ([property-of-one]).
     #[test]

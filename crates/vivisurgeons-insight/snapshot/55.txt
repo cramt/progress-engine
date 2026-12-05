@@ -453,7 +453,7 @@ face: Mind Warp
 type: Sorcery
 cost: {X}{3}{B}
 > Look at target player's hand and choose X cards from it. That player discards those cards.
-= Spell([LookAtHand { who: You, whose: Target }, With { bind: [/* chosen */ Objects { quant: N(X), filter: Filter { alts: [], kind: Some(Card), posts: [FromHand(Target)], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Discard { who: That, what: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }])
+= Spell([LookAtHand { who: You, whose: Target }, With { bind: [/* chosen */ Objects { quant: N(X), filter: Filter { alts: [], kind: Some(Card), posts: [FromHand(That)], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Discard { who: That, what: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }])
 
 ## Minion's Return
 face: Minion's Return

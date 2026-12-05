@@ -347,7 +347,7 @@ cost: {B}
 > Cleave {2}{B} (You may cast this spell for its cleave cost. If you do, remove the words in square brackets.)
 > Target player reveals their hand. You choose a nonland card from it [with mana value 2 or less]. That player discards that card.
 = Keywords([Keyword { name: "cleave", param: Some(Cost([Mana(Mana(["2", "B"]))])) }])
-= Spell([RevealHand(Target), With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [FromHand(Target), Cleave([With(Compare { stat: ManaValue, op: Le, value: N(2) })])], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Discard { who: That, what: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }])
+= Spell([RevealHand(Target), With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [FromHand(That), Cleave([With(Compare { stat: ManaValue, op: Le, value: N(2) })])], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Discard { who: That, what: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }])
 
 ## Dunerider Outlaw
 face: Dunerider Outlaw

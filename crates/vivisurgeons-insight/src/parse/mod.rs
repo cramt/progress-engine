@@ -3076,8 +3076,14 @@ impl Visitor for FromRevealedHand {
     }
     fn effect_done(&mut self, e: &mut Effect) {
         match e {
+            // "Look at target opponent's hand and choose up to X cards from
+            // it" (Discordant Dirge): the player is targeted once, so the
+            // hand after is that player's ([target-opponent-choice]).
             Effect::RevealHand(who) | Effect::LookAtHand { whose: who, .. } => {
-                self.0 = Some(who.clone());
+                self.0 = Some(match who {
+                    Player::Target | Player::TargetOpponent => Player::That,
+                    w => w.clone(),
+                });
             }
             Effect::Modal { .. } => self.0 = None,
             _ => {}

@@ -276,7 +276,7 @@ face: Extortion
 type: Sorcery
 cost: {3}{B}{B}
 > Look at target player's hand and choose up to two cards from it. That player discards those cards.
-= Spell([LookAtHand { who: You, whose: Target }, With { bind: [/* chosen */ Objects { quant: UpTo(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [FromHand(Target)], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Discard { who: That, what: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }])
+= Spell([LookAtHand { who: You, whose: Target }, With { bind: [/* chosen */ Objects { quant: UpTo(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [FromHand(That)], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Discard { who: That, what: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }])
 
 ## Festering Wound
 face: Festering Wound
