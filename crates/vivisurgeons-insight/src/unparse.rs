@@ -985,6 +985,14 @@ mod syn {
         alt(o, vec![plural, one]);
     }
 
+    /// "the chosen permanents become Treasure artifacts with "…"" (Kitesail
+    /// Larcenist): a reference holds no number of its own, so what it
+    /// becomes is said for one or for several, as the verb agrees with
+    /// either ([reference-number]).
+    pub fn reference_number(o: &mut Out, one: Out, several: Out) {
+        alt(o, vec![one, several]);
+    }
+
     /// "Look at the top X cards of your library, where X is your devotion
     /// to blue. … If X is greater than or equal to …": X defined once holds
     /// in every sentence of the ability that says X (CR 107.3i, all
@@ -8365,19 +8373,30 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                 obj_subj(o, what, "become");
                 let n = obj_num(what);
                 let noun = types.last().is_some_and(is_typed);
-                if (pt.is_some() || noun) && n != Num::Pl {
-                    o.w("a");
-                }
-                if let Some(pt) = pt {
-                    o.tok(Tok::Pt(*pt));
-                }
-                for (j, a) in types.iter().enumerate() {
-                    if j > 0 && matches!(a, Adj::Color(_)) && matches!(types[j - 1], Adj::Color(_))
-                    {
-                        o.w("and");
+                let head = |o: &mut Out, n: Num| {
+                    if (pt.is_some() || noun) && n != Num::Pl {
+                        o.w("a");
                     }
-                    let last = j + 1 == types.len();
-                    adj(o, a, (last && noun && n == Num::Pl).then_some(Num::Pl));
+                    if let Some(pt) = pt {
+                        o.tok(Tok::Pt(*pt));
+                    }
+                    for (j, a) in types.iter().enumerate() {
+                        if j > 0
+                            && matches!(a, Adj::Color(_))
+                            && matches!(types[j - 1], Adj::Color(_))
+                        {
+                            o.w("and");
+                        }
+                        let last = j + 1 == types.len();
+                        adj(o, a, (last && noun && n == Num::Pl).then_some(Num::Pl));
+                    }
+                };
+                if n == Num::Any && noun {
+                    let one = out(|o| head(o, Num::Sg));
+                    let several = out(|o| head(o, Num::Pl));
+                    syn::reference_number(o, one, several);
+                } else {
+                    head(o, n);
                 }
                 let len = gains.len() + granted.len();
                 // "… with "…" and loses all other card types and abilities"

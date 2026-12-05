@@ -683,8 +683,10 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
         |p| {
             if !p.ahead("\"") { return None; }
             let what = objects(p)?;
-            // "they become 3/3 blue Bird creatures": plural, not read here.
-            if p.peek_word() != Some("becomes") && what.quant == Quant::Unresolved(Hint::Antecedent) { return None; }
+            // "they become 3/3 blue Bird creatures": a bare plural pronoun,
+            // not read here. "the chosen permanents become Treasure
+            // artifacts with "…"" (Kitesail Larcenist) says its noun.
+            if p.peek_word() != Some("becomes") && what.quant == Quant::Unresolved(Hint::Antecedent) && what.filter == Filter::default() { return None; }
             p.verb("become")?;
             p.attempt(|p| p.one_of(&["a", "an"]));
             let pt = p.attempt(|p| match p.peek()? { Tok::Pt(pt) if !pt.signed => { let pt = *pt; p.bump(); Some(pt) } _ => None });

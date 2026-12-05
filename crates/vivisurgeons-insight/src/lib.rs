@@ -3823,6 +3823,33 @@ mod round_nine_d {
         assert!(!s.contains("[Subtype(\"sphere\"), Type(\"land\")]"), "{s}");
     }
 
+    /// Kitesail Larcenist: "the chosen permanents become Treasure
+    /// artifacts with "…" and lose all other abilities"
+    /// ([becomes-with-loses], [reference-number]).
+    #[test]
+    fn chosen_permanents_become_treasures_with_an_ability() {
+        let s = bound_tree(
+            "Creature",
+            "When this creature enters, for each player, choose up to one other target artifact or creature that player controls. For as long as this creature remains on the battlefield, the chosen permanents become Treasure artifacts with \"{T}, Sacrifice this artifact: Add one mana of any color\" and lose all other abilities.",
+        );
+        assert!(
+            s.contains("types: [Subtype(\"treasure\"), Type(\"artifact\")]"),
+            "{s}"
+        );
+        assert!(s.contains("GrantAbility"), "{s}");
+        assert!(
+            s.contains("lost: [All { other: true, of: Abilities }]"),
+            "{s}"
+        );
+        // Near miss: a bare "they" says no noun, so no number, and stays
+        // unread here.
+        let s = bound_tree(
+            "Creature",
+            "When this creature enters, for each player, choose up to one other target artifact or creature that player controls. For as long as this creature remains on the battlefield, they become Treasure artifacts with \"{T}, Sacrifice this artifact: Add one mana of any color\" and lose all other abilities.",
+        );
+        assert!(!s.contains("GrantAbility"), "{s}");
+    }
+
     /// Brudiclad, Telchor Engineer: "each other token" after a choice you
     /// may make is other than the chosen token ([other-than-named-before]),
     /// and "that token" in what they become a copy of is the chosen one,
