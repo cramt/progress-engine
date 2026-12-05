@@ -3276,6 +3276,52 @@ pub fn each_player_creates(es: &mut Vec<Effect>) {
     }
 }
 
+/// "Until end of turn, other Elves you control gain vigilance and get
+/// +1/+1 for each +1/+1 counter on ~" (Haldir, Lórien Lieutenant): the
+/// "for each" counts the pump alone, so the keyword is granted once,
+/// outside the loop, even when nothing is counted ([grant-outside-loop]).
+/// A loop around one pump that also grants keywords becomes the grant,
+/// then the loop around the bare pump.
+pub fn grant_outside_loop(es: &mut Vec<Effect>) {
+    let mut i = 0;
+    while i < es.len() {
+        let body = match &mut es[i] {
+            Effect::ForEach {
+                order: ClauseOrder::Trailing,
+                then,
+                ..
+            }
+            | Effect::Repeat { then, .. } => then,
+            _ => {
+                i += 1;
+                continue;
+            }
+        };
+        let [Effect::Modify {
+            what,
+            pt: Some(_),
+            gains,
+            dur,
+        }] = body.as_mut_slice()
+        else {
+            i += 1;
+            continue;
+        };
+        if gains.is_empty() {
+            i += 1;
+            continue;
+        }
+        let grant = Effect::Modify {
+            what: what.clone(),
+            pt: None,
+            gains: std::mem::take(gains),
+            dur: dur.clone(),
+        };
+        es.insert(i, grant);
+        i += 2;
+    }
+}
+
 /// "Separate all creature cards in your graveyard into two piles. Exile
 /// the pile of an opponent's choice and return the other to the
 /// battlefield" (Death or Glory): the opponent chooses one pile, as "An

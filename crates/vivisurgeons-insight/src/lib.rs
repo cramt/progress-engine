@@ -6298,13 +6298,17 @@ mod round_b76 {
             might.contains("Repeat { times: NumberOfBasicLandTypes("),
             "{might}"
         );
-        // Near miss: a keyword granted beside the pump is granted even with
-        // no type counted, so the loop may not hold it.
+        // A keyword granted beside the pump is granted even with no type
+        // counted, so it stands before the loop ([grant-outside-loop]).
         let tromp = bound(
             "Sorcery",
             "Domain — Until end of turn, creatures you control gain trample and get +1/+1 for each basic land type among lands you control.",
         );
-        assert!(!tromp.contains("Repeat"), "{tromp}");
+        assert!(
+            tromp.contains("pt: None, gains: [Keyword { name: \"trample\", param: None }]")
+                && tromp.contains("then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type(\"creature\")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: []"),
+            "{tromp}"
+        );
     }
 
     #[test]
@@ -6343,6 +6347,31 @@ mod round_b76 {
             "Domain — Target player discards a creature card for each basic land type among lands you control.",
         );
         assert!(!described.contains("quant: N(NumberOf"), "{described}");
+    }
+
+    #[test]
+    fn a_keyword_granted_beside_a_counted_pump_is_granted_outside_the_loop() {
+        let haldir = bound(
+            "Creature",
+            "{5}{G}: Until end of turn, other Elves you control gain vigilance and get +1/+1 for each +1/+1 counter on Some Card.",
+        );
+        assert!(
+            haldir.contains("During { dur: UntilEndOfTurn, then: [Modify {")
+                && haldir
+                    .contains("pt: None, gains: [Keyword { name: \"vigilance\", param: None }]")
+                && haldir.contains("ForEach { order: Trailing"),
+            "{haldir}"
+        );
+        // Near miss: a pump with no keyword beside it stays the loop's
+        // one clause.
+        let might = bound(
+            "Instant",
+            "Until end of turn, target creature gets +1/+1 for each Forest you control.",
+        );
+        assert!(
+            !might.contains("pt: None") && might.contains("ForEach { order: Trailing"),
+            "{might}"
+        );
     }
 
     #[test]

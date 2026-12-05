@@ -962,18 +962,14 @@ mod tests {
         // player before: "that player" is never you, so the effect's own
         // player excuses nothing ([that-player-in-effect]).
         let each = |who: Player| {
-            Ability::Spell(vec![Effect::ForEach {
-                order: ClauseOrder::Trailing,
-                each: objects(
+            Ability::Spell(vec![Effect::GainLife {
+                who,
+                n: Amount::CountOf(Box::new(objects(
                     Quant::Plural,
                     vec![vec![Adj::Type("artifact".into())]],
                     None,
                     vec![Post::Controller(Player::That)],
-                ),
-                then: vec![Effect::GainLife {
-                    who,
-                    n: Amount::N(1),
-                }],
+                ))),
             }])
         };
         assert_eq!(kinds(each(Player::You)), [Kind::DanglingThatPlayer]);
@@ -1429,6 +1425,27 @@ mod tests {
             0,
         );
         assert_eq!(pass_outside(&a), 0, "{a:?}");
+    }
+
+    #[test]
+    fn a_loop_around_one_life_gain_is_a_per_pass_event() {
+        let per_pass = |text: &str| {
+            lint(&read("Test", "Sorcery", text, 0), Context::default())
+                .into_iter()
+                .filter(|k| *k == Kind::PerPassEvent)
+                .count()
+        };
+        // Five life has no product in the tree, so the loop stays.
+        assert_eq!(
+            per_pass("You gain 5 life for each creature you control."),
+            1
+        );
+        assert_eq!(
+            per_pass("You gain 2 life for each creature you control."),
+            0
+        );
+        // Near miss: a draw is a card at a time, a loop by right.
+        assert_eq!(per_pass("Draw a card for each creature you control."), 0);
     }
 
     fn restates_partial(a: &Ability) -> usize {

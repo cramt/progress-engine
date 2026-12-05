@@ -118,11 +118,8 @@ pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
             // Domain: "gets -1/-1 until end of turn for each basic land type
             // among lands you control" is the clause once per type counted
             // as it resolves, as "for each time" is ([for-each-basic-land-type]).
-            // A pump that also grants keywords would grant them only when
-            // some type is counted, so it is refused.
-            if matches!(&e, Effect::Modify { gains, .. } if !gains.is_empty()) {
-                return None;
-            }
+            // A pump that also grants keywords grants them outside the
+            // loop ([grant-outside-loop]).
             p.words("for each basic land type among")?;
             objects(p)
         }) {

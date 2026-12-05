@@ -7541,6 +7541,65 @@ fn target_in_delayed(c: &Choice, s: &Step, then: &[Effect]) -> Option<Effect> {
 
 /// `top`: the clauses are an ability's or a mode's sentences, after which a
 /// copy's choice of new targets is said.
+/// A keyword grant and then a loop around a pump of the same objects for
+/// as long ([grant-outside-loop]), with what says the loop's count.
+#[allow(clippy::type_complexity)]
+fn grant_then_loop<'a>(
+    e: &'a Effect,
+    next: Option<&'a Effect>,
+) -> Option<(
+    &'a Objects,
+    &'a [Keyword],
+    &'a Duration,
+    &'a Pt,
+    Box<dyn Fn(&mut Out) + 'a>,
+)> {
+    let Effect::Modify {
+        what,
+        pt: None,
+        gains,
+        dur: d,
+    } = e
+    else {
+        return None;
+    };
+    let (body, per): (&[Effect], Box<dyn Fn(&mut Out)>) = match next? {
+        Effect::ForEach {
+            order: ClauseOrder::Trailing,
+            each,
+            then,
+        } => (
+            then,
+            Box::new(move |o: &mut Out| {
+                o.w("for each");
+                each_objects(o, each);
+            }),
+        ),
+        Effect::Repeat {
+            times: Amount::NumberOfBasicLandTypes(among),
+            then,
+        } => (
+            then,
+            Box::new(move |o: &mut Out| {
+                o.w("for each basic land type among");
+                objects(o, among);
+            }),
+        ),
+        _ => return None,
+    };
+    match body {
+        [Effect::Modify {
+            what: w2,
+            pt: Some(pt),
+            gains: g2,
+            dur: d2,
+        }] if !gains.is_empty() && g2.is_empty() && w2 == what && d2 == d => {
+            Some((what, &gains[..], d, pt, per))
+        }
+        _ => None,
+    }
+}
+
 fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
     // [same-way]: Balance's first choice by the fewest, then the same
     // choice of each other kind, which Oracle says "the same way". The
@@ -7711,6 +7770,26 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
             syn::joiner(o, ends_in_quote(&last));
         }
         let start = o.0.len();
+        // "other Elves you control gain vigilance and get +1/+1 for each
+        // +1/+1 counter on ~" (Haldir): the grant outside the loop and the
+        // pump inside it, one subject ([grant-outside-loop]).
+        if let Some((what, gains, d, pt, per)) = grant_then_loop(e, es.get(i + 1)) {
+            objects(o, what);
+            let n = obj_num(what);
+            o.verb("gain", n);
+            for (j, k) in gains.iter().enumerate() {
+                list_sep(o, j, gains.len(), "and");
+                keyword(o, k);
+            }
+            o.w("and");
+            o.verb("get", n);
+            o.tok(Tok::Pt(*pt));
+            per(o);
+            dur(o, d);
+            last = Out(o.0[start..].to_vec());
+            i += 2;
+            continue;
+        }
         // "instead that card is revealed and put on the bottom of that
         // player's library" (Wheel of Sun and Moon, [passive-reveal-put]).
         if let (

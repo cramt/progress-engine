@@ -26,6 +26,9 @@ impl Visitor for Find {
     fn enter(&mut self, _: &mut Objects) -> bool {
         true
     }
+    fn ability(&mut self, _: &mut Ability) -> bool {
+        true
+    }
     fn effect(&mut self, e: &mut Effect) {
         if let Effect::ForEach {
             order: ClauseOrder::Trailing,

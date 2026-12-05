@@ -3241,6 +3241,24 @@ fn counters_on_itself(a: &mut Ability) {
 /// includes those that have since left ([entries-this-turn]). The objects
 /// acted on ("put a +1/+1 counter on each creature that entered …") stay
 /// permanents now on the battlefield.
+/// [grant-outside-loop] inside a duration said first ("Until end of turn,
+/// … gain vigilance and get +1/+1 for each …").
+struct GrantOutsideLoop;
+
+impl Visitor for GrantOutsideLoop {
+    fn enter(&mut self, _: &mut Objects) -> bool {
+        true
+    }
+    fn ability(&mut self, _: &mut Ability) -> bool {
+        true
+    }
+    fn effect(&mut self, e: &mut Effect) {
+        if let Effect::During { then, .. } = e {
+            crate::ast::grant_outside_loop(then);
+        }
+    }
+}
+
 struct EntriesThisTurn;
 
 impl EntriesThisTurn {
@@ -3551,6 +3569,7 @@ pub fn parse_line(
             a.walk(&mut FromAmongAfterShares);
             a.walk(&mut EntriesThisTurn);
             a.walk(&mut MeldListed::default());
+            a.walk(&mut GrantOutsideLoop);
             let a_spell = matches!(a, Ability::Spell(_));
             if let Some(es) = a.effects_mut() {
                 if !a_spell {
@@ -3562,6 +3581,7 @@ pub fn parse_line(
                 crate::ast::counter_chosen_in_loop(es);
                 crate::ast::chosen_for_each_player(es);
                 crate::ast::pile_of_choice(es);
+                crate::ast::grant_outside_loop(es);
                 if !crate::ast::choose_targets_listed(es) {
                     return Err(p.furthest);
                 }
