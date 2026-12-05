@@ -526,7 +526,7 @@ cost: {G}{U}{R}
 > Ward {1}
 > At the beginning of your upkeep, exile the top X cards of your library, where X is the number of card types among other nonland permanents you control. You may play those cards this turn.
 = Keywords([Keyword { name: "ward", param: Some(Cost([Mana(Mana(["1"]))])) }])
-= Triggered { trigger: At(Upkeep(Yours)), effect: [With { bind: [/* exiled */ Objects { quant: N(X), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } }], then: [Where { then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], x: NumberOfCardTypes(Objects { quant: Plural, filter: Filter { alts: [[State(Other), Non("land")]], kind: Some(Permanent), posts: [Controller(You)], or: None } }) }, May { who: You, then: [Cast { verb: Play, what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, payment: ManaCost, dur: ThisTurn }] }] }], limits: [] }
+= Triggered { trigger: At(Upkeep(Yours)), effect: [Where { then: [With { bind: [/* exiled */ Objects { quant: N(X), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } }], then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: You, then: [Cast { verb: Play, what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, payment: ManaCost, dur: ThisTurn }] }] }], x: NumberOfCardTypes(Objects { quant: Plural, filter: Filter { alts: [[State(Other), Non("land")]], kind: Some(Permanent), posts: [Controller(You)], or: None } }) }], limits: [] }
 
 ## Magma Giant
 face: Magma Giant

@@ -1875,6 +1875,73 @@ impl Visitor for Renumber<'_> {
 }
 /// Runs `into_loops`, `into_reflexive` and `into_branch` on every ability's own list of
 /// effects.
+/// Whether `x` says X.
+fn says_x<T: Walk + Clone>(x: &T) -> bool {
+    struct SaysX(bool);
+    impl Visitor for SaysX {
+        fn enter(&mut self, _: &mut Objects) -> bool {
+            true
+        }
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            true
+        }
+        fn amount(&mut self, a: &mut Amount) {
+            self.0 |= *a == Amount::X;
+        }
+    }
+    let mut s = SaysX(false);
+    x.clone().walk(&mut s);
+    s.0
+}
+
+/// Whether `x` holds a `Where`.
+fn has_where<T: Walk + Clone>(x: &T) -> bool {
+    struct HasWhere(bool);
+    impl Visitor for HasWhere {
+        fn enter(&mut self, _: &mut Objects) -> bool {
+            true
+        }
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            true
+        }
+        fn effect(&mut self, e: &mut Effect) {
+            self.0 |= matches!(e, Effect::Where { .. });
+        }
+    }
+    let mut s = HasWhere(false);
+    x.clone().walk(&mut s);
+    s.0
+}
+
+/// "Search your library for up to X basic land cards, where X is the
+/// number of lands you control, put them onto the battlefield tapped"
+/// (Boundless Realms): a binder whose words say X is chosen by the X its
+/// sentence defines, so it is bound inside that `Where`, and the `Where`
+/// holds everything the binder's scope held ([where-x-binds]). Only where
+/// the `With`'s list starts with that `Where` and says no other.
+fn into_where(e: &mut Effect) {
+    let Effect::With { bind, then } = e else {
+        return;
+    };
+    if !bind.iter().any(says_x)
+        || !matches!(then.first(), Some(Effect::Where { .. }))
+        || then[1..].iter().any(has_where)
+    {
+        return;
+    }
+    let Effect::With { bind, mut then } = std::mem::replace(e, Effect::Run(Vec::new())) else {
+        unreachable!("matched above");
+    };
+    let Effect::Where { then: mut inner, x } = then.remove(0) else {
+        unreachable!("matched above");
+    };
+    inner.extend(then);
+    *e = Effect::Where {
+        then: vec![Effect::With { bind, then: inner }],
+        x,
+    };
+}
+
 struct IntoLoops {
     fresh: usize,
 }
@@ -1896,6 +1963,7 @@ impl Visitor for IntoLoops {
     /// "For each land destroyed this way, its controller may search …"
     /// (From the Ashes) finds a card only on a pass where the "may" is taken.
     fn effect(&mut self, e: &mut Effect) {
+        into_where(e);
         if let Effect::ForEach { then, .. } = e {
             into_branch(then);
         }

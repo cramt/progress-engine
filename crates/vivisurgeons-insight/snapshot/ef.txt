@@ -657,7 +657,7 @@ type: Sorcery
 cost: {4}{B}{B}
 > Search target player's library for X cards, where X is the number of cards in your hand, and exile them. Then that player shuffles.
 > Epic (For the rest of the game, you can't cast spells. At the beginning of each of your upkeeps, copy this spell except for its epic ability. You may choose a new target for the copy.)
-= Spell([With { bind: [/* found */ Objects { quant: N(X), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }], then: [Where { then: [Search { who: You, zones: [Library(Target)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } }) }, Exile(Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Shuffle(That)] }])
+= Spell([Where { then: [With { bind: [/* found */ Objects { quant: N(X), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }], then: [Search { who: You, zones: [Library(Target)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Exile(Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Shuffle(That)] }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } }) }])
 = Keywords([Keyword { name: "epic", param: None }])
 
 ## Nicol Bolas, God-Pharaoh

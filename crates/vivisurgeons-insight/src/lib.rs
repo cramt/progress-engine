@@ -3670,6 +3670,66 @@ mod round_nine_d {
         assert!(!s.contains("LosesUnspentMana"), "{s}");
     }
 
+    fn bound_tree(type_line: &str, text: &str) -> String {
+        let face = Face {
+            name: "Some Card",
+            type_line,
+            text,
+        };
+        format!(
+            "{:?}",
+            read_face(&face, "Some Card")
+                .iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        )
+    }
+
+    /// Boundless Realms: a binder X chooses by is bound inside the `Where`
+    /// that defines X ([where-x-binds]).
+    #[test]
+    fn a_binder_counted_by_x_is_bound_inside_its_where() {
+        let s = bound_tree(
+            "Sorcery",
+            "Search your library for up to X basic land cards, where X is the number of lands you control, put them onto the battlefield tapped, then shuffle.",
+        );
+        assert!(
+            s.contains("Spell([Where { then: [With { bind: [Objects { quant: UpTo(X)"),
+            "{s}"
+        );
+        // Near miss: what a look makes is no count of X, so its binder
+        // stays around the `Where`.
+        let s = bound_tree(
+            "Sorcery",
+            "Look at the top X cards of your library, where X is the number of lands you control. Put one of them into your hand and the rest on the bottom of your library in a random order.",
+        );
+        assert!(
+            s.contains("Spell([With { bind: [Objects { quant: Made"),
+            "{s}"
+        );
+    }
+
+    /// Eldritch Evolution: what the definition of X names is no nearer than
+    /// what its sentence found ([where-x-not-nearer]).
+    #[test]
+    fn a_reference_in_the_definition_of_x_is_not_the_nearest() {
+        let s = bound_tree(
+            "Sorcery",
+            "As an additional cost to cast this spell, sacrifice a creature.\nSearch your library for a creature card with mana value X or less, where X is 2 plus the sacrificed creature's mana value. Put that card onto the battlefield, then shuffle.",
+        );
+        assert!(s.contains("Move { what: Objects { quant: Bound(0)"), "{s}");
+        // Near miss: the same creature said again outside the definition
+        // is nearer than the found card.
+        let s = bound_tree(
+            "Sorcery",
+            "As an additional cost to cast this spell, sacrifice a creature.\nSearch your library for a creature card with mana value X or less, where X is 2 plus the sacrificed creature's mana value. Return the sacrificed creature to its owner's hand. Put that card onto the battlefield, then shuffle.",
+        );
+        assert!(
+            !s.contains("Move { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: Some(Card)"),
+            "{s}"
+        );
+    }
+
     /// Brudiclad, Telchor Engineer: "each other token" after a choice you
     /// may make is other than the chosen token ([other-than-named-before]),
     /// and "that token" in what they become a copy of is the chosen one,

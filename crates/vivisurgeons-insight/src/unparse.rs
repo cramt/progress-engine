@@ -10489,15 +10489,30 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             syn::x_turned_face_up(o, said, bare);
         }
         Effect::Where { then, x } => {
-            let mut forms: Vec<Out> = (1..=then.len())
+            // A binder X chooses by is bound inside the `Where`
+            // ([where-x-binds]), so its list is where the definition falls.
+            let (wrap, items): (Option<&Vec<Objects>>, &[Effect]) = match &then[..] {
+                [Effect::With { bind, then: inner }] => (Some(bind), inner),
+                _ => (None, then),
+            };
+            let part = |es: &[Effect]| -> Vec<Effect> {
+                match wrap {
+                    Some(bind) => vec![Effect::With {
+                        bind: bind.clone(),
+                        then: es.to_vec(),
+                    }],
+                    None => es.to_vec(),
+                }
+            };
+            let mut forms: Vec<Out> = (1..=items.len())
                 .map(|k| {
                     out(|o| {
-                        clauses(o, &then[..k], cx);
+                        clauses(o, &part(&items[..k]), cx);
                         o.w(", where X is");
                         measure(o, x);
-                        if k < then.len() {
+                        if k < items.len() {
                             syn::joiner(o, false);
-                            clauses(o, &then[k..], cx);
+                            clauses(o, &part(&items[k..]), cx);
                         }
                     })
                 })

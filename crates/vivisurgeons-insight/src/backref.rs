@@ -1526,6 +1526,33 @@ fn resolve_pass(lds: &[LineData], type_line: &str) -> Vec<Resolved> {
                             // player said again for the put (`Performed`)
                             // is not said in the text, so "it" stays the
                             // searched card.
+                            // "Search your library for a creature card with
+                            // mana value X or less, where X is 2 plus the
+                            // sacrificed creature's mana value. Put that card
+                            // onto the battlefield" (Eldritch Evolution): the
+                            // definition of X is said after its sentence's
+                            // objects but defines it before they are found
+                            // (CR 107.3c), so what it names is said where the
+                            // `Where` starts, never nearer than what the
+                            // sentence found ([where-x-not-nearer]).
+                            let where_frame = e.frames.windows(2).rev().find_map(|w| {
+                                (ld.c.frames[w[0]].verb == "Where"
+                                    && ld.c.frames[w[1]].kind == Fk::Amount)
+                                    .then_some(w[0])
+                            });
+                            let at = match where_frame {
+                                Some(w) => {
+                                    intros
+                                        .iter()
+                                        .take_while(|&&(l, i)| {
+                                            !(l == li && ld.c.evs[i].frames.contains(&w))
+                                        })
+                                        .count() as f64
+                                        - 0.5
+                                        + ei as f64 * 1e-6
+                                }
+                                None => at,
+                            };
                             if !(e.controller_of && (r.filter == Filter::default() || e.repeated)) {
                                 earlier.push((at, pick.iter().cloned().collect(), r.clone()));
                             }
