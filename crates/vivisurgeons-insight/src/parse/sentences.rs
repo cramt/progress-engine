@@ -62,6 +62,16 @@ pub(crate) fn per_count(e: Effect, per: Amount) -> Result<Effect, Box<Effect>> {
             kind,
             on,
         },
+        // "remove a +1/+1 counter from this creature for each card in
+        // target opponent's hand" (Descendant of Masumaro): one removal of
+        // that many, as its putting half.
+        Effect::RemoveCounters { n, kind, from } if scaled(&n).is_some() => {
+            Effect::RemoveCounters {
+                n: scaled(&n).unwrap(),
+                kind,
+                from,
+            }
+        }
         Effect::Damage { source, n, to } if scaled(&n).is_some() => Effect::Damage {
             source,
             n: scaled(&n).unwrap(),
@@ -83,9 +93,13 @@ pub(crate) fn per_count(e: Effect, per: Amount) -> Result<Effect, Box<Effect>> {
 }
 
 /// Whether a clause, before binding, says a reference back to an object or
-/// a player ("it", "that creature", "its controller", "that player").
-fn names_back(e: &Effect) -> bool {
-    struct Back(bool);
+/// a player ("it", "that creature", "its controller", "that player") that
+/// may be a loop's pass's: in a loop "for each" `players` or not, any
+/// object said back, but "that player" only when the loop is over players.
+/// "For each card exiled this way, that player loses 1 life" (Suffer the
+/// Past) names the player the cards were exiled from.
+fn names_pass(e: &Effect, players: bool) -> bool {
+    struct Back(bool, bool);
     impl Visitor for Back {
         fn enter(&mut self, o: &mut Objects) -> bool {
             self.0 |= matches!(o.quant, Quant::Unresolved(_) | Quant::Itself);
@@ -95,10 +109,10 @@ fn names_back(e: &Effect) -> bool {
             true
         }
         fn player(&mut self, p: &mut Player) {
-            self.0 |= *p == Player::That;
+            self.0 |= self.1 && *p == Player::That;
         }
     }
-    let mut v = Back(false);
+    let mut v = Back(false, players);
     e.clone().walk(&mut v);
     v.0
 }
@@ -1031,11 +1045,29 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             // ([for-each-is-the-amount]). A clause that names anything back
             // ("its controller creates", "attacking that player") may name
             // the pass's object, so it keeps the loop.
-            if let [e] = &then[..] {
-                if !names_back(e) {
-                    if let Ok(e) = per_count(e.clone(), Amount::CountOf(Box::new(each.clone()))) {
-                        return Some(vec![e]);
+            // "For each card exiled this way, that player loses 1 life and
+            // you gain 1 life" (Suffer the Past): each clause that has an
+            // amount is one event of that many, and what has none ("add
+            // {C}", Spoils of Evil) loops alone, in the order said.
+            let players = matches!(each.filter.kind, Some(Noun::Player | Noun::Opponent));
+            if then.iter().all(|e| !names_pass(e, players)) {
+                let per = Amount::CountOf(Box::new(each.clone()));
+                let mut out: Vec<Effect> = Vec::new();
+                let mut folded = false;
+                for e in then.iter().cloned() {
+                    match per_count(e, per.clone()) {
+                        Ok(e) => {
+                            folded = true;
+                            out.push(e);
+                        }
+                        Err(e) => match out.last_mut() {
+                            Some(Effect::ForEach { then, .. }) => then.push(*e),
+                            _ => out.push(Effect::ForEach { order: ClauseOrder::Leading, each: each.clone(), then: vec![*e] }),
+                        },
                     }
+                }
+                if folded {
+                    return Some(out);
                 }
             }
             Some(vec![Effect::ForEach { order: ClauseOrder::Leading, each, then }])

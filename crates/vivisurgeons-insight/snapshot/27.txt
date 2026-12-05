@@ -975,7 +975,7 @@ face: Suffer the Past
 type: Instant
 cost: {X}{B}
 > Exile X target cards from target player's graveyard. For each card exiled this way, that player loses 1 life and you gain 1 life.
-= Spell([Exile(Objects { quant: Target { n: X, up_to: false }, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(Target))], or: None } }), ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Exiled)], or: None } }, then: [LoseLife { who: That, n: N(1) }, GainLife { who: You, n: N(1) }] }])
+= Spell([Exile(Objects { quant: Target { n: X, up_to: false }, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(Target))], or: None } }), LoseLife { who: That, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Exiled)], or: None } }) }, GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Exiled)], or: None } }) }])
 
 ## Sword-Point Diplomacy
 face: Sword-Point Diplomacy

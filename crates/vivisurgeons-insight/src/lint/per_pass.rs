@@ -1,6 +1,6 @@
 //! `per-pass-event`: a trailing `ForEach`, or a `Repeat`, whose one clause
-//! is a life gain, a life loss, a token creation, a counter placement,
-//! damage, a mill or a discard ([for-each-is-the-amount]).
+//! is a life gain, a life loss, a token creation, a counter placement or
+//! removal, damage, a mill or a discard ([for-each-is-the-amount]).
 //!
 //! "You gain 1 life for each creature you control" is one life gain of
 //! that many (the Ajani's Pridemate ruling: life gained "for each" of
@@ -44,6 +44,7 @@ impl Visitor for Find {
                     | Effect::Create { .. }
                     | Effect::CreateNamed { .. }
                     | Effect::PutCounters { .. }
+                    | Effect::RemoveCounters { .. }
                     | Effect::Damage { .. }
                     | Effect::Mill { .. }
                     | Effect::Discard { .. }]

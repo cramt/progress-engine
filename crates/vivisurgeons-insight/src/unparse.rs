@@ -7671,6 +7671,43 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
             return;
         }
     }
+    // [for-each-is-the-amount]: "For each card exiled this way, that
+    // player loses 1 life and you gain 1 life" (Suffer the Past) is one
+    // loss and one gain of that many, and "For each artifact or creature
+    // card …, add {C} and you gain 1 life" (Spoils of Evil) a loop of the
+    // mana beside one gain: said once, with the count first.
+    if let Some((at, len)) = counted_run(es) {
+        if at > 0 {
+            clauses_in(o, &es[..at], cx, top);
+            syn::joiner(o, false);
+        }
+        let run = &es[at..at + len];
+        let each = run
+            .iter()
+            .find_map(run_each)
+            .expect("a run has its objects");
+        let units: Vec<Effect> = run.iter().flat_map(run_units).collect();
+        let apart = out(|o| {
+            for (k, e) in run.iter().enumerate() {
+                if k > 0 {
+                    syn::joiner(o, false);
+                }
+                clauses_in(o, std::slice::from_ref(e), cx, false);
+            }
+        });
+        let once = out(|o| {
+            o.w("for each");
+            each_objects(o, each);
+            o.w(",");
+            clauses(o, &units, cx);
+        });
+        syn::for_each_is_the_amount(o, apart, once);
+        if at + len < es.len() {
+            syn::joiner(o, false);
+            clauses_in(o, &es[at + len..], cx, false);
+        }
+        return;
+    }
     let mut implied = cx.continues.clone();
     let mut i = 0;
     let mut last = Out::default();
@@ -9567,6 +9604,52 @@ fn effect(o: &mut Out, e: &Effect, cx: &Cx) {
     syn::for_each_is_the_amount(o, counted, per_each);
 }
 
+/// What a clause of a counted run counts: a counted clause's objects, or
+/// a leading loop's.
+fn run_each(e: &Effect) -> Option<&Objects> {
+    match e {
+        Effect::ForEach {
+            order: ClauseOrder::Leading,
+            each,
+            ..
+        } => Some(each),
+        _ => match per_count(e) {
+            Some((_, Amount::CountOf(each))) => Some(each),
+            _ => None,
+        },
+    }
+}
+
+/// A clause of a counted run as said once per object.
+fn run_units(e: &Effect) -> Vec<Effect> {
+    match e {
+        Effect::ForEach { then, .. } => then.clone(),
+        _ => vec![per_count(e).expect("a counted clause").0],
+    }
+}
+
+/// Two or more clauses in a row counting the same objects, one of them a
+/// counted clause: where they start and how many.
+fn counted_run(es: &[Effect]) -> Option<(usize, usize)> {
+    let counted = |e: &Effect| matches!(per_count(e), Some((_, Amount::CountOf(_))));
+    let mut i = 0;
+    while i < es.len() {
+        let Some(each) = run_each(&es[i]) else {
+            i += 1;
+            continue;
+        };
+        let len = es[i..]
+            .iter()
+            .take_while(|e| run_each(e) == Some(each))
+            .count();
+        if len >= 2 && es[i..i + len].iter().any(counted) {
+            return Some((i, len));
+        }
+        i += len;
+    }
+    None
+}
+
 fn effect_plain(o: &mut Out, e: &Effect, cx: &Cx) {
     let chosen_to_move = cx.chosen_to_move && matches!(e, Effect::Choose(Choice::Objects(_)));
     zone_from(chosen_to_move || moves_from_a_zone(e), || {
@@ -9646,6 +9729,16 @@ fn per_count(e: &Effect) -> Option<(Effect, &Amount)> {
                     n: unit(k),
                     token: token.clone(),
                     name: name.clone(),
+                },
+                a,
+            )
+        }),
+        Effect::RemoveCounters { n, kind, from } => per(n).map(|(k, a)| {
+            (
+                Effect::RemoveCounters {
+                    n: unit(k),
+                    kind: kind.clone(),
+                    from: from.clone(),
                 },
                 a,
             )

@@ -957,7 +957,7 @@ face: Selvala, Explorer Returned
 type: Legendary Creature — Elf Scout
 cost: {1}{G}{W}
 > Parley — {T}: Each player reveals the top card of their library. For each nonland card revealed this way, add {G} and you gain 1 life. Then each player draws a card. (Activate only as an instant.)
-= Labelled { label: "parley", ability: Activated { cost: [Tap], effect: [RevealTop { who: Each, whose: That, n: N(1) }, ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [Marked(Revealed)], or: None } }, then: [AddMana(Symbols(Mana(["G"]))), GainLife { who: You, n: N(1) }] }, Draw { who: Each, n: N(1) }], limits: [] } }
+= Labelled { label: "parley", ability: Activated { cost: [Tap], effect: [RevealTop { who: Each, whose: That, n: N(1) }, ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [Marked(Revealed)], or: None } }, then: [AddMana(Symbols(Mana(["G"])))] }, GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [Marked(Revealed)], or: None } }) }, Draw { who: Each, n: N(1) }], limits: [] } }
 
 ## Sensor Splicer
 face: Sensor Splicer

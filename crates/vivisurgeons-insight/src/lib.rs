@@ -3775,6 +3775,39 @@ mod round_nine_d {
         assert!(s.contains("FromHand(You)"), "{s}");
     }
 
+    /// Suffer the Past, Spoils of Evil: each clause of a leading "for each"
+    /// that has an amount is one event of that many, and the rest loops
+    /// alone ([for-each-is-the-amount]).
+    #[test]
+    fn each_counted_clause_of_a_leading_loop_is_one_event() {
+        let s = bound_tree(
+            "Sorcery",
+            "Exile X target cards from target player's graveyard. For each card exiled this way, that player loses 1 life and you gain 1 life.",
+        );
+        assert!(!s.contains("ForEach"), "{s}");
+        assert!(s.contains("LoseLife { who: That, n: CountOf("), "{s}");
+        assert!(s.contains("GainLife { who: You, n: CountOf("), "{s}");
+        let s = bound_tree(
+            "Sorcery",
+            "For each artifact or creature card in target opponent's graveyard, add {C} and you gain 1 life.",
+        );
+        assert!(s.contains("then: [AddMana("), "{s}");
+        assert!(s.contains("GainLife { who: You, n: CountOf("), "{s}");
+        // Near miss: over players, "that player" is the pass's player, so
+        // the loop stays.
+        let s = bound_tree(
+            "Sorcery",
+            "For each opponent, that player loses 1 life and you gain 1 life.",
+        );
+        assert!(s.contains("ForEach { order: Leading"), "{s}");
+        // Descendant of Masumaro: a removal "for each" is one removal.
+        let s = bound_tree(
+            "Creature",
+            "At the beginning of your upkeep, remove a +1/+1 counter from this creature for each card in target opponent's hand.",
+        );
+        assert!(s.contains("RemoveCounters { n: CountOf("), "{s}");
+    }
+
     /// Rolling Hamsphere: what deals damage is one object, never the
     /// several tokens a creation made ([property-of-one]).
     #[test]
