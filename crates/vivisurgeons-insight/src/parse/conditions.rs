@@ -582,6 +582,24 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             let among = objects(p)?;
             Some(Condition::AmountIs { n: Amount::NumberOfCardTypes(Box::new(among)), op: Op::Ge, value: Amount::N(value) })
         },
+        // [different-names-among]: "there are nine or more lands with
+        // different names among the basic, Sphere, and Locus lands you
+        // control" (Monument to Perfection), the noun the type every
+        // alternative of the set names.
+        |p| {
+            p.words("there are")?;
+            let value = number(p)?;
+            p.words("or more")?;
+            let noun = match p.peek()? { Tok::Word(w) => w.clone(), _ => return None };
+            p.bump();
+            p.words("with different names among the")?;
+            // Every such land, not lands said before.
+            let among = Objects { quant: Quant::Plural, filter: super::objects::filter(p)? };
+            let typed = !among.filter.alts.is_empty()
+                && among.filter.alts.iter().all(|a| matches!(a.last(), Some(Adj::Type(t)) if format!("{t}s") == noun));
+            typed.then_some(())?;
+            Some(Condition::AmountIs { n: Amount::DifferentNamesAmong(Box::new(among)), op: Op::Ge, value: Amount::N(value) })
+        },
         // "X is 10 or more", "its power is greater than each other creature's power".
         |p| {
             let n = measure(p)?;

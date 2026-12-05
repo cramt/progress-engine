@@ -3786,6 +3786,43 @@ mod round_nine_d {
         assert!(s.contains("NamedCard(\"fact or fiction\")"), "{s}");
     }
 
+    /// Monument to Perfection: "becomes …, loses all abilities, and gains
+    /// …" in that order ([becomes-loses-gains]), its activation counted
+    /// by distinct names ([different-names-among]), and "a basic, Sphere,
+    /// or Locus land card" a land of each ([subtypes-before-type]).
+    #[test]
+    fn monument_to_perfection_reads_whole() {
+        let s = bound_tree(
+            "Artifact",
+            "{3}: This artifact becomes a 9/9 Phyrexian Construct artifact creature, loses all abilities, and gains indestructible and toxic 9. Activate only if there are nine or more lands with different names among the basic, Sphere, and Locus lands you control.",
+        );
+        assert!(s.contains("Loses { what: Objects { quant: SelfRef"), "{s}");
+        assert!(s.contains("Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: \"indestructible\""), "{s}");
+        assert!(
+            s.contains("DifferentNamesAmong(Objects { quant: Plural"),
+            "{s}"
+        );
+        assert!(s.contains("[Subtype(\"sphere\"), Type(\"land\")]"), "{s}");
+        // Near misses: losing counters is no loss of abilities; a noun the
+        // set does not end in is no count of its names; a list with no
+        // card type after it gives none to its subtypes.
+        let s = bound_tree(
+            "Creature",
+            "{3}: This creature becomes a 1/1 Human, loses all counters, and gains hexproof.",
+        );
+        assert!(!s.contains("Loses {"), "{s}");
+        let s = bound_tree(
+            "Artifact",
+            "{3}: Draw a card. Activate only if there are nine or more creatures with different names among the basic, Sphere, and Locus lands you control.",
+        );
+        assert!(!s.contains("DifferentNamesAmong"), "{s}");
+        let s = bound_tree(
+            "Artifact",
+            "{3}, {T}: Search your library for a basic, Sphere, or Locus card, reveal it, put it into your hand, then shuffle.",
+        );
+        assert!(!s.contains("[Subtype(\"sphere\"), Type(\"land\")]"), "{s}");
+    }
+
     /// Brudiclad, Telchor Engineer: "each other token" after a choice you
     /// may make is other than the chosen token ([other-than-named-before]),
     /// and "that token" in what they become a copy of is the chosen one,

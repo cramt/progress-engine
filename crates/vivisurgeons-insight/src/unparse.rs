@@ -4418,6 +4418,10 @@ fn measure_said(o: &mut Out, a: &Amount) {
             o.w("among");
             objects(o, among);
         }
+        Amount::DifferentNamesAmong(among) => {
+            o.w("the number of different names among");
+            objects(o, among);
+        }
         Amount::DieResult => o.w("the result"),
         Amount::ThatDamage => syn::that_damage(o),
         Amount::Half { of, round_up } => {
@@ -5794,10 +5798,17 @@ fn printed_groups(alts: &[Vec<Adj>]) -> Vec<Vec<Adj>> {
         if lead > 0
             && !types.is_empty()
             && types.iter().all(|a| matches!(a, Adj::Type(_)))
-            && g[..n - 1].iter().all(|x| subtypes_then(x))
+            && g[..n - 1].iter().any(|x| subtypes_then(x))
+            // "a basic, Sphere, or Locus land card": a group of no type
+            // gave its card type back above.
+            && g[..n - 1]
+                .iter()
+                .all(|x| subtypes_then(x) || !x.iter().any(is_typed))
         {
             for x in g.iter_mut().take(n - 1) {
-                x.truncate(x.len() - types.len());
+                if subtypes_then(x) {
+                    x.truncate(x.len() - types.len());
+                }
             }
         }
     }
@@ -6102,7 +6113,17 @@ fn groups_words(
     another: bool,
 ) {
     let len = groups.len() + extra;
+    // "the basic, Sphere, and Locus lands": in a list with a group of no
+    // type at all, a group of subtypes before a last group that ends in a
+    // card type shares that type, so it is no noun. Elsewhere Oracle
+    // pluralizes each ("Officers, Artificers, … and Spacecraft creatures").
+    let shared_type = groups
+        .last()
+        .is_some_and(|l| matches!(l.last(), Some(Adj::Type(_))))
+        && groups.iter().any(|g| !g.iter().any(is_typed));
     for (i, g) in groups.iter().enumerate() {
+        let attributive =
+            shared_type && i + 1 < groups.len() && !g.iter().any(|a| matches!(a, Adj::Type(_)));
         let mut g = &g[..];
         if another && i > 0 && g.first() == Some(&Adj::State(State::Other)) {
             o.w("or another");
@@ -6116,7 +6137,7 @@ fn groups_words(
             }
             // "four or more nonlands": a lone "non-" type is the noun.
             let lone_non = g.len() == 1 && matches!(a, Adj::Non(_));
-            let is_noun = nouns && j + 1 == g.len() && (is_typed(a) || lone_non);
+            let is_noun = nouns && !attributive && j + 1 == g.len() && (is_typed(a) || lone_non);
             adj(o, a, is_noun.then_some(n));
         }
     }
@@ -8171,6 +8192,69 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                 dur(o, d);
                 last = Out(o.0[start..].to_vec());
                 i += 2;
+                continue;
+            }
+        }
+        // "This artifact becomes a 9/9 Phyrexian Construct artifact
+        // creature, loses all abilities, and gains indestructible and toxic
+        // 9" ([becomes-loses-gains]).
+        if let (
+            Effect::Becomes {
+                what,
+                pt,
+                types,
+                gains,
+                keeps: k,
+                dur: d,
+            },
+            Some(Effect::Loses {
+                what: w2,
+                lost,
+                dur: d2,
+            }),
+        ) = (e, es.get(i + 1))
+        {
+            let all = matches!(
+                lost.as_slice(),
+                [Lost::All {
+                    other: false,
+                    of: Characteristic::Abilities
+                }]
+            );
+            let gained = match es.get(i + 2) {
+                Some(Effect::Modify {
+                    what: w3,
+                    pt: None,
+                    gains: g3,
+                    dur: d3,
+                }) if same_subject(what, w3) && d3 == d && !g3.is_empty() => Some(g3),
+                _ => None,
+            };
+            if same_subject(what, w2) && d == d2 && all && gains.is_empty() && !types.is_empty() {
+                let n = obj_num(what);
+                obj_subj(o, what, "become");
+                becomes_rest(o, n, pt, types, gains, k, &Duration::Permanent);
+                match gained {
+                    Some(g3) => {
+                        o.w(",");
+                        o.verb("lose", n);
+                        lost_words(o, lost);
+                        o.w(", and");
+                        o.verb("gain", n);
+                        for (j, kw) in g3.iter().enumerate() {
+                            list_sep(o, j, g3.len(), "and");
+                            keyword(o, kw);
+                        }
+                    }
+                    None => {
+                        o.w("and");
+                        o.verb("lose", n);
+                        lost_words(o, lost);
+                    }
+                }
+                dur(o, d);
+                last = Out(o.0[start..].to_vec());
+                i += if gained.is_some() { 3 } else { 2 };
                 continue;
             }
         }
@@ -15932,6 +16016,17 @@ fn amount_is(o: &mut Out, n: &Amount, op: Op, value: &Amount) {
             amount(o, value);
             o.w("or more card types among");
             objects(o, x);
+        }
+        // [different-names-among]
+        Amount::DifferentNamesAmong(x) => {
+            o.w("there are");
+            amount(o, value);
+            o.w("or more");
+            if let Some(Adj::Type(t)) = x.filter.alts.first().and_then(|a| a.last()) {
+                o.w(&format!("{t}s"));
+            }
+            o.w("with different names among the");
+            filter(o, &x.filter, Num::Pl);
         }
         // "five or more mana was spent to cast that spell", "at least four
         // mana was spent to cast it".

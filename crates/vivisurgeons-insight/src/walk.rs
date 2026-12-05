@@ -310,6 +310,9 @@ impl Walk for Amount {
             Amount::DifferentValuesAmong { among, .. } => {
                 Walk::walk(&mut **among, v);
             }
+            Amount::DifferentNamesAmong(f0) => {
+                Walk::walk(&mut **f0, v);
+            }
             Amount::LifeTotal(f0) => {
                 Walk::walk(f0, v);
             }

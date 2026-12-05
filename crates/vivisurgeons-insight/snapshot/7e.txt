@@ -252,7 +252,7 @@ type: Instant
 cost: {1}{U}{R}
 > Until end of turn, target creature you control becomes a blue and red Dragon with base power and toughness 4/4, loses all abilities, and gains flying.
 > Overload {3}{U}{U}{R}{R} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
-= BROKE at "abilities" after: until end of turn , target creature you control becomes a blue and red dragon with base power and toughness <pt> , loses all
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Spell([During { dur: UntilEndOfTurn, then: [Becomes { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(4), toughness: N(4), signed: false }), types: [Color(Blue), Color(Red), Subtype("dragon")], gains: [], keeps: AllButSubtypesOfSet, dur: Permanent }, Loses { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, lost: [All { other: false, of: Abilities }], dur: Permanent }, Modify { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "flying", param: None }], dur: Permanent }] }]) }
 = Keywords([Keyword { name: "overload", param: Some(Cost([Mana(Mana(["3", "U", "U", "R", "R"]))])) }])
 
 ## Dune Mover

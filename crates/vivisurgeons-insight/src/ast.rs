@@ -641,6 +641,11 @@ pub enum Amount {
         stat: Stat,
         among: Box<Objects>,
     },
+    /// "there are nine or more lands with different names among the basic,
+    /// Sphere, and Locus lands you control" (Monument to Perfection): how
+    /// many distinct names the objects have between them
+    /// ([different-names-among]).
+    DifferentNamesAmong(Box<Objects>),
     /// "the result" of a die rolled before.
     DieResult,
     /// "that damage": the damage an event the trigger or replacement names

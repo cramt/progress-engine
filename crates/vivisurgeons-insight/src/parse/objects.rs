@@ -592,13 +592,18 @@ pub(super) fn filter(p: &mut P) -> Option<Filter> {
                 .take_while(|a| matches!(a, Adj::Subtype(_)))
                 .count();
         let trailing: Vec<Adj> = last[lead..].to_vec();
+        // "a basic, Sphere, or Locus land card" (Monument to Perfection): a
+        // group of no type took the card type from the rule above, and the
+        // subtypes beside it still take it here.
+        let listed = |g: &Vec<Adj>| g.len() > untyped(g) && subtypes(g);
         if !rest.is_empty()
             && lead > untyped(last)
             && !trailing.is_empty()
             && trailing.iter().all(|a| matches!(a, Adj::Type(_)))
-            && rest.iter().all(|g| g.len() > untyped(g) && subtypes(g))
+            && rest.iter().any(listed)
+            && rest.iter().all(|g| listed(g) || g.ends_with(&trailing))
         {
-            for g in rest.iter_mut() {
+            for g in rest.iter_mut().filter(|g| listed(g)) {
                 g.extend(trailing.iter().cloned());
             }
         }

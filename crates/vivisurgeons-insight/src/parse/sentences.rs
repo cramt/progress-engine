@@ -604,6 +604,45 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
                 to.moving(what, None, None),
             ])
         },
+        // "This artifact becomes a 9/9 Phyrexian Construct artifact
+        // creature, loses all abilities, and gains indestructible and toxic
+        // 9" (Monument to Perfection), "becomes an enchantment and loses all
+        // abilities" (Soul Sculptor): the new characteristics, the abilities
+        // lost, then the keywords gained, in that order, so what it gains
+        // it keeps (CR 613.7a, one effect's parts in the order written;
+        // [becomes-loses-gains]). One subject, one duration.
+        |p| {
+            let what = objects(p)?;
+            let mut becomes = effects::becomes(p, what.clone())?;
+            let Effect::Becomes { gains: g0, dur: d0, .. } = &becomes else { return None };
+            if !g0.is_empty() || *d0 != Duration::Permanent { return None; }
+            let gains = alt!(p;
+                |p| {
+                    p.one_of(&[","])?;
+                    p.verb("lose")?;
+                    p.words("all abilities")?;
+                    p.one_of(&[", and"])?;
+                    p.verb("gain")?;
+                    super::keyword_list(p)
+                },
+                |p| {
+                    p.word("and")?;
+                    p.verb("lose")?;
+                    p.words("all abilities")?;
+                    Some(vec![])
+                },
+            )?;
+            let dur = p.attempt(duration).unwrap_or(Duration::Permanent);
+            if let Effect::Becomes { dur: d, .. } = &mut becomes { *d = dur.clone(); }
+            let mut v = vec![
+                becomes,
+                Effect::Loses { what: what.clone(), lost: vec![Lost::All { other: false, of: Characteristic::Abilities }], dur: dur.clone() },
+            ];
+            if !gains.is_empty() {
+                v.push(Effect::Modify { what, pt: None, gains, dur });
+            }
+            Some(v)
+        },
         // "Until end of turn, target creature loses all abilities and
         // becomes a blue Frog with base power and toughness 1/1" (Turn to
         // Frog, [loses-and-becomes]): the abilities lost and the new

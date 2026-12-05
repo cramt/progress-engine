@@ -174,7 +174,7 @@ face: Dance of the Skywise
 type: Instant
 cost: {1}{U}
 > Until end of turn, target creature you control becomes a blue Dragon Illusion with base power and toughness 4/4, loses all abilities, and gains flying.
-= BROKE at "abilities" after: until end of turn , target creature you control becomes a blue dragon illusion with base power and toughness <pt> , loses all
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Spell([During { dur: UntilEndOfTurn, then: [Becomes { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(4), toughness: N(4), signed: false }), types: [Color(Blue), Subtype("dragon"), Subtype("illusion")], gains: [], keeps: AllButSubtypesOfSet, dur: Permanent }, Loses { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, lost: [All { other: false, of: Abilities }], dur: Permanent }, Modify { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "flying", param: None }], dur: Permanent }] }]) }
 
 ## Deflecting Swat
 face: Deflecting Swat
