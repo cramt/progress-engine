@@ -956,8 +956,13 @@ pub enum Quant {
     AtLeast(Amount),
     AtMost(Amount),
     /// "the rest", "the other": what the choice bound `of` places out
-    /// ([binders]) left of the pool it was chosen from. While the resolver
-    /// runs, `of` counts introducers back, as `BackRef` does.
+    /// ([binders]) left of the pool it was chosen from, or, when `of` is a
+    /// set the effect made (a `With` of revealed or looked-at cards), what
+    /// of that set the moves before it did not move: "Reveal the top four
+    /// cards of your library. Put all land cards revealed this way into
+    /// your hand and the rest into your graveyard" (Mulch; Garruk, Caller
+    /// of Beasts; Glimpse of Tomorrow) ([the-other]). While
+    /// the resolver runs, `of` counts introducers back, as `BackRef` does.
     Rest {
         of: u8,
     },
