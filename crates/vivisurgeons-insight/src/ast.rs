@@ -2645,6 +2645,11 @@ pub enum Effect {
     Meld {
         what: Objects,
         into: MeldInto,
+        /// "… meld them into Mishra, Lost to Phyrexia. It enters tapped and
+        /// attacking": melding puts the pair onto the battlefield (CR
+        /// 701.42a), and so it enters attacking, what it attacks its
+        /// controller's choice (CR 508.4) ([meld-attacking]).
+        tapped_and_attacking: bool,
     },
     /// "it produces {C} instead of any other type and amount".
     ProducesInstead {

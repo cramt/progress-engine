@@ -2500,7 +2500,7 @@ fn effect_more(p: &mut P) -> Option<Effect> {
             } else {
                 MeldInto::Named(card_name(p, &[])?)
             };
-            Some(Effect::Meld { what, into })
+            Some(Effect::Meld { what, into, tapped_and_attacking: false })
         },
         // "it produces {C} instead of any other type and amount".
         |p| {
@@ -2538,6 +2538,15 @@ pub(super) fn card_name(p: &mut P, stops: &[&str]) -> Option<String> {
     let mut words: Vec<String> = Vec::new();
     loop {
         match p.peek() {
+            // "a creature named Phyrexian Dragon Engine are attacking"
+            // (Mishra, Claimed by Gix): the verb after the name. "are" alone
+            // can be in one (You Are Already Dead).
+            Some(Tok::Word(w))
+                if w == "are"
+                    && matches!(p.t.get(p.i + 1), Some(Tok::Word(a)) if a == "attacking") =>
+            {
+                break
+            }
             Some(Tok::Word(w)) if !stops.contains(&w.as_str()) => {
                 words.push(w.clone());
                 p.bump();

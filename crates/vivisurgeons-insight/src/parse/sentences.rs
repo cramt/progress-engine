@@ -1903,6 +1903,7 @@ pub(super) fn sentence(p: &mut P) -> Option<Vec<Effect>> {
                     Effect::CreateNamed { name, .. } => Some(name.clone()),
                     _ => None,
                 };
+                let before = p.i;
                 if let Some(r) = p.attempt(|p| {
                     alt!(p;
                         |p| p.one_of(&["the token", "the tokens", "it", "they"]).map(|_| ()),
@@ -1923,6 +1924,13 @@ pub(super) fn sentence(p: &mut P) -> Option<Vec<Effect>> {
                             *tapped = true;
                             *attacking = Some(r);
                         }
+                        // "It enters tapped and attacking" after a meld
+                        // ([meld-attacking]): the attacked one is chosen.
+                        Effect::Meld {
+                            tapped_and_attacking,
+                            ..
+                        } if r == Recipient::ControllerChooses => *tapped_and_attacking = true,
+                        Effect::Meld { .. } => p.i = before,
                         _ => unreachable!("last_created"),
                     }
                 }
@@ -3097,6 +3105,10 @@ fn last_created(e: &mut [Effect]) -> Option<&mut Effect> {
             };
             fresh.then_some(c)
         }
+        c @ Effect::Meld {
+            tapped_and_attacking: false,
+            ..
+        } => Some(c),
         Effect::May { then, .. } | Effect::IfYouDo(then) | Effect::If { then, .. } => {
             last_created(then)
         }

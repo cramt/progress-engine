@@ -6355,6 +6355,32 @@ mod round_b76 {
     }
 
     #[test]
+    fn a_meld_of_two_attackers_enters_tapped_and_attacking() {
+        let mishra = bound(
+            "Creature",
+            "Whenever you attack, draw a card. If Some Card and a creature named Phyrexian Dragon Engine are attacking, and you both own and control them, exile them, then meld them into Some Card, Lost to Phyrexia. It enters tapped and attacking.",
+        );
+        assert!(
+            mishra.contains("alts: [[Type(\"creature\"), State(Attacking)]], kind: None, posts: [NamedCard(\"phyrexian dragon engine\")]"),
+            "{mishra}"
+        );
+        assert!(mishra.contains("OwnAndControl(["), "{mishra}");
+        assert!(mishra.contains("tapped_and_attacking: true"), "{mishra}");
+        // Near misses: controlling them is not owning and controlling them,
+        // and a meld's permanent never enters attacking a named player.
+        let control = bound(
+            "Creature",
+            "Whenever you attack, draw a card. If Some Card and a creature named Phyrexian Dragon Engine are attacking, and you control them, exile them, then meld them into Some Card, Lost to Phyrexia.",
+        );
+        assert!(!control.contains("OwnAndControl"), "{control}");
+        let player = bound(
+            "Creature",
+            "Whenever you attack, draw a card. If you both own and control Some Card and a creature named Phyrexian Dragon Engine, exile them, then meld them into Some Card, Lost to Phyrexia. It enters tapped and attacking that player.",
+        );
+        assert!(!player.contains("tapped_and_attacking: true"), "{player}");
+    }
+
+    #[test]
     fn they_after_that_player_or_controller_is_still_whichever_it_was() {
         let chain = bound(
             "Sorcery",

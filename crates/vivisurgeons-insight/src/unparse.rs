@@ -11855,7 +11855,11 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             clauses(o, then, cx);
         }
         Effect::PreventThatDamage => o.w("prevent that damage"),
-        Effect::Meld { what, into } => {
+        Effect::Meld {
+            what,
+            into,
+            tapped_and_attacking,
+        } => {
             o.w("meld");
             objects(o, what);
             o.w("into");
@@ -11866,6 +11870,10 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                     o.w(",");
                     o.w(rest);
                 }
+            }
+            if *tapped_and_attacking {
+                o.tok(Tok::Period);
+                o.w("it enters tapped and attacking");
             }
         }
         Effect::ProducesInstead { what, mana: m } => {
@@ -14307,6 +14315,32 @@ fn condition_said(o: &mut Out, c: &Condition) {
         }
         Condition::Not(c) => not_condition(o, c),
         Condition::And(v) => {
+            // "If ~ and a creature named Phyrexian Dragon Engine are
+            // attacking, and you both own and control them" ([meld-attacking]).
+            if let [Condition::Is { what: a, filter: f }, Condition::OwnAndControl(both)] = &v[..] {
+                let attacking = Adj::State(State::Attacking);
+                if let [a2, b] = &both[..] {
+                    if a == a2
+                        && f.alts == vec![vec![attacking.clone()]]
+                        && f.kind.is_none()
+                        && f.posts.is_empty()
+                        && !b.filter.alts.is_empty()
+                        && b.filter.alts.iter().all(|alt| alt.contains(&attacking))
+                    {
+                        let mut named = b.clone();
+                        for alt in &mut named.filter.alts {
+                            alt.retain(|j| *j != attacking);
+                        }
+                        objects(o, a);
+                        o.w("and");
+                        objects(o, &named);
+                        o.w("are attacking");
+                        o.w(",");
+                        o.w("and you both own and control them");
+                        return;
+                    }
+                }
+            }
             // "a Pirate and a Vehicle attacked this combat" ([attacked-each]).
             if let [Condition::Attacked {
                 what: a,

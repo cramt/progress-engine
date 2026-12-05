@@ -207,6 +207,28 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             let second = objects(p)?;
             Some(Condition::OwnAndControl(vec![first, second]))
         },
+        // "If Mishra, Claimed by Gix and a creature named Phyrexian Dragon
+        // Engine are attacking, and you both own and control them": this
+        // card attacking, and the meld's test over it and an attacking
+        // creature so named, one object said once ([meld-attacking]).
+        |p| {
+            let first = p.card_name()?;
+            p.word("and")?;
+            let mut second = objects(p)?;
+            p.words("are attacking")?;
+            p.tok(&Tok::Comma)?;
+            p.words("and you both own and control them")?;
+            for alt in &mut second.filter.alts {
+                alt.push(Adj::State(State::Attacking));
+            }
+            Some(Condition::And(vec![
+                Condition::Is {
+                    what: first.clone(),
+                    filter: Filter { alts: vec![vec![Adj::State(State::Attacking)]], ..Filter::default() },
+                },
+                Condition::OwnAndControl(vec![first, second]),
+            ]))
+        },
         // "you sacrificed a creature this way", "you sacrificed a permanent
         // this turn".
         |p| {
