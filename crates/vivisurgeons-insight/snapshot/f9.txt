@@ -589,7 +589,7 @@ face: Sauron's Ransom
 type: Instant
 cost: {1}{U}{B}
 > Choose an opponent. They look at the top four cards of your library and separate them into a face-down pile and a face-up pile. Put one pile into your hand and the other into your graveyard. The Ring tempts you.
-= BROKE at "a" after: choose an opponent . they look at the top four cards of your library and separate them into
+= Spell([Choose(Opponent), With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [LookAtTop { who: That, whose: You, n: N(4) }, SeparatePiles { who: That, what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: 2, faces: OneDown }, With { bind: [/* moved */ Objects { quant: N(N(1)), filter: Filter { alts: [], kind: Some(Pile), posts: [], or: None } }], then: [Move { what: Objects { quant: Introduced(0) /* moved */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: Rest { of: 0 } /* moved */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Graveyard(You), tapped: false, transformed: false, under: None, order: None }, Designation("ring")] }] }])
 
 ## Season of Renewal
 face: Season of Renewal

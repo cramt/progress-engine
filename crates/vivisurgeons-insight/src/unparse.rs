@@ -11192,12 +11192,22 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             player(o, who);
             o.verb("do the same", player_num(who));
         }
-        Effect::SeparatePiles { who, what, n } => {
+        Effect::SeparatePiles {
+            who,
+            what,
+            n,
+            faces,
+        } => {
             subj(o, who, "separate", cx);
             objects(o, what);
             o.w("into");
-            syn::number(o, *n);
-            o.w("piles");
+            match faces {
+                PileFaces::Up => {
+                    syn::number(o, *n);
+                    o.w("piles");
+                }
+                PileFaces::OneDown => o.w("a face-down pile and a face-up pile"),
+            }
         }
         Effect::Replacement { event: ev, instead } => {
             let w = out(|o| would(o, ev));

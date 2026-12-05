@@ -478,7 +478,7 @@ cost: {1}{B}{B}
 > −6: Separate all permanents target player controls into two piles. That player sacrifices all permanents in the pile of their choice.
 = Loyalty { change: N(1), effect: [Discard { who: Each, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }
 = Loyalty { change: N(-2), effect: [Sacrifice { who: Target, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }] }
-= Loyalty { change: N(-6), effect: [With { bind: [/* chosen */ Objects { quant: All, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(Target)], or: None } }], then: [SeparatePiles { who: You, what: Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: 2 }, Sacrifice { who: That, what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Permanent), posts: [InPile(Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Pile), posts: [ChosenBy(That)], or: None } })], or: None } } }] }] }
+= Loyalty { change: N(-6), effect: [With { bind: [/* chosen */ Objects { quant: All, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(Target)], or: None } }], then: [SeparatePiles { who: You, what: Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: 2, faces: Up }, Sacrifice { who: That, what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Permanent), posts: [InPile(Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Pile), posts: [ChosenBy(That)], or: None } })], or: None } } }] }] }
 
 ## Living Tsunami
 face: Living Tsunami

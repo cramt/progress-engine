@@ -1260,9 +1260,11 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             p.verb("separate")?;
             let what = objects(p)?;
             p.word("into")?;
-            let n = number(p)?;
-            p.word("piles")?;
-            Some(Effect::SeparatePiles { who, what, n })
+            let (n, faces) = alt!(p;
+                |p| { let n = number(p)?; p.word("piles")?; Some((n, PileFaces::Up)) },
+                |p| p.words("a face-down pile and a face-up pile").map(|_| (2, PileFaces::OneDown)),
+            )?;
+            Some(Effect::SeparatePiles { who, what, n, faces })
         },
         // "they get that many poison counters": counters on a player.
         |p| {

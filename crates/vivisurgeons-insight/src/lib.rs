@@ -6349,4 +6349,24 @@ mod round_b76 {
         );
         assert!(!third.contains("NthChosen"), "{third}");
     }
+
+    #[test]
+    fn a_face_down_and_a_face_up_pile_are_separated_by_the_player_who_looked() {
+        let favor = bound(
+            "Sorcery",
+            "Target opponent looks at the top four cards of your library and separates them into a face-down pile and a face-up pile. Put one pile into your hand and the other into your graveyard.",
+        );
+        assert!(
+            favor.contains("SeparatePiles { who: TargetOpponent, what: Objects { quant: Bound(0)"),
+            "{favor}"
+        );
+        assert!(favor.contains("n: 2, faces: OneDown"), "{favor}");
+        // Near miss: two face-down piles (Phyrexian Portal) are neither
+        // shape.
+        let portal = bound(
+            "Sorcery",
+            "Target opponent looks at the top ten cards of your library and separates them into two face-down piles.",
+        );
+        assert!(!portal.contains("SeparatePiles"), "{portal}");
+    }
 }

@@ -5605,6 +5605,7 @@ impl<'a> Scope<'a> {
                 who: i::Player::AnOpponent,
                 what,
                 n: 2,
+                faces: i::PileFaces::Up,
             } => {
                 let Cards::Bound(from) = self.cards(what)? else {
                     return Err(node());

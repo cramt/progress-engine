@@ -89,9 +89,9 @@ reports every one. The lists in `milestones/` say where they came from, and
 |---|---|---|---|
 | EDHREC top 1000 | 990/991 (99.9%) | 1800/1801 (99.9%) | pinned; Saw in Half was outside the old corpus |
 | My decks: every card in the 20 decks of cramt/mtg | 1199/1207 (99.3%) | 2496/2504 (99.7%) | reopened by 3 new decks; 1023 cards pinned |
-| Standard after the early-2027 rotation | 3132/3517 (89.1%) | 6650/7055 (94.3%) | |
+| Standard after the early-2027 rotation | 3134/3517 (89.1%) | 6652/7055 (94.3%) | |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
-| All of Standard | 4434/5157 (86.0%) | 9652/10421 (92.6%) | |
+| All of Standard | 4436/5157 (86.0%) | 9654/10421 (92.6%) | |
 | EDHREC top 2000 | 1855/1987 (93.4%) | 3695/3849 (96.0%) | |
 | EDHREC top 5000 | 4294/4977 (86.3%) | 9328/10095 (92.4%) | |
 | Commander precons | 4938/6151 (80.3%) | 10901/12228 (89.1%) | |
@@ -161,7 +161,7 @@ or all, may or must) is a node; a difference only in wording is a synonym.
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
 | EDHREC top 2000 | 3691/3692 (99.97%) |
-| All parsed abilities | 52951/52975 (99.95%) |
+| All parsed abilities | 52956/52980 (99.95%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading

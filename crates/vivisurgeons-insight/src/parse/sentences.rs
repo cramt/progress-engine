@@ -1193,6 +1193,10 @@ pub(super) const THIRD_PERSON: &[&str] = &[
     "pays",
     "adds",
     "exiles",
+    // "Target opponent looks at the top four cards of your library and
+    // separates them into a face-down pile and a face-up pile" (Fortune's
+    // Favor) ([face-down-pile]).
+    "separates",
 ];
 
 /// The player an effect's verb is said of, where it has one.
@@ -1211,6 +1215,7 @@ pub(super) fn subject_of(e: &Effect) -> Option<Player> {
         | Effect::Reveal { who, .. }
         | Effect::RevealTop { who, .. }
         | Effect::LookAtTop { who, .. }
+        | Effect::SeparatePiles { who, .. }
         | Effect::Sacrifice { who, .. }
         | Effect::Create { who, .. }
         | Effect::Pay { who, .. }
@@ -1328,6 +1333,7 @@ pub(super) fn subject_mut(e: &mut Effect) -> Option<&mut Player> {
         | Effect::Reveal { who, .. }
         | Effect::RevealTop { who, .. }
         | Effect::LookAtTop { who, .. }
+        | Effect::SeparatePiles { who, .. }
         | Effect::Sacrifice { who, .. }
         | Effect::Create { who, .. }
         | Effect::Pay { who, .. }

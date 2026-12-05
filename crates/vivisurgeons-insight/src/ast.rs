@@ -2388,6 +2388,7 @@ pub enum Effect {
         who: Player,
         what: Objects,
         n: u32,
+        faces: PileFaces,
     },
     /// "If it would leave the battlefield, exile it instead …" said by a
     /// one-shot effect: a replacement effect it creates.
@@ -4644,6 +4645,18 @@ pub enum Static {
         inner: Box<Static>,
         then: Vec<Effect>,
     },
+}
+
+/// How the piles of a `SeparatePiles` lie ([face-down-pile]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PileFaces {
+    /// "into two piles": every card seen by every player.
+    Up,
+    /// "into a face-down pile and a face-up pile" (Fortune's Favor): two
+    /// piles, the cards of the first seen only by the player who separated
+    /// them until the pile moves (Fortune's Favor's ruling); either pile may
+    /// be empty (CR 700.3d).
+    OneDown,
 }
 
 /// Which of the two choices of a `Choice::Two` a later "the first chosen
