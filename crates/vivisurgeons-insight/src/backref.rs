@@ -295,8 +295,8 @@ struct Ev {
     /// It is said in one option of a trigger event's `Or`: the `Or`'s number
     /// and the option's ([or-either-object]).
     trigger_option: Option<(usize, usize)>,
-    /// It is the cards a draw or a mill of more than one card made
-    /// ([property-of-one]).
+    /// It is the cards a draw or a mill of more than one card made, or the
+    /// tokens a creation of more than one made ([property-of-one]).
     many: bool,
 }
 
@@ -843,8 +843,7 @@ impl Visitor for Collect {
             self.evs[ev].verb = made(e).expect("introduces");
             self.evs[ev].token = token_of(e);
             self.evs[ev].top_effect = top;
-            self.evs[ev].many =
-                matches!(e, Effect::Draw { n, .. } | Effect::Mill { n, .. } if *n != Amount::N(1));
+            self.evs[ev].many = matches!(e, Effect::Draw { n, .. } | Effect::Mill { n, .. } | Effect::Create { n, .. } if *n != Amount::N(1));
             let parent = self.here();
             self.frames[parent].items.push(Item::Ev(ev));
         }
@@ -1743,21 +1742,33 @@ fn resolve_one(
     // among up to X target creatures, where X is its power" (Ravenous
     // Gigantotherium) chooses its targets by X, so "its" is the card
     // ([x-not-what-it-counts]).
+    // Nor an object its own words choose by X: "look at the top X cards
+    // …, where X is its power. You may put a permanent card with mana
+    // value X or less from among them" (Emergent Woodwurm) finds that card
+    // by X, so "its" is this creature ([x-not-what-it-counts]).
     let counted_by_x = |x: &Ev| {
         x.obj.as_ref().is_some_and(|o| {
-            matches!(
+            !matches!(
                 o.quant,
-                Quant::Target { n: Amount::X, .. } | Quant::OtherTarget { n: Amount::X, .. }
-            )
+                Quant::Unresolved(_) | Quant::SelfRef | Quant::Itself
+            ) && crate::ast::says_x(o)
         })
     };
-    let made_by_where = |x: &Ev| {
-        where_frame
-            .is_some_and(|w| (x.role == Role::Made || counted_by_x(x)) && x.frames.contains(&w))
+    // And what is said inside such an object's words: "a spell with mana
+    // value X or less from among cards revealed this way" (Sunbird's
+    // Invocation) names the cards an X revealed.
+    let made_by_where = |(l, i): (usize, usize)| {
+        let x = get((l, i));
+        where_frame.is_some_and(|w| {
+            x.frames.contains(&w)
+                && (x.role == Role::Made
+                    || counted_by_x(x)
+                    || x.anc.iter().any(|&a| counted_by_x(&lds[l].c.evs[a])))
+        })
     };
     let push_pool = |cands: &mut Vec<Target>, pred: &dyn Fn(&Ev) -> bool| {
         for &(l, i) in intros.iter().rev() {
-            if pred(get((l, i))) && compat(r, get((l, i))) && !made_by_where(get((l, i))) {
+            if pred(get((l, i))) && compat(r, get((l, i))) && !made_by_where((l, i)) {
                 cands.push(Target::Intro(l, i));
             }
         }
@@ -2410,11 +2421,14 @@ fn resolve_one(
                 "PowerOf" | "ToughnessOf" | "ManaValueOf"
             )
         });
-    if cands.len() > 1 && of_one {
+    // "create three 1/1 red Hamster creature tokens, then it deals X
+    // damage" (Rolling Hamsphere): what "deals" is one source, so never
+    // the several tokens a creation made either.
+    if cands.len() > 1 && (of_one || e.subject) {
         let many = |t: &Target| matches!(t, Target::Intro(l, i) if get((*l, *i)).many);
         if cands.iter().any(many) && !cands.iter().all(many) {
             cands.retain(|t| !many(t));
-            note = "one object's property, not the cards a draw made".into();
+            note = "one object, not the several a draw or a creation made".into();
         }
     }
     // "Then destroy all other creatures if its power is exactly 20"

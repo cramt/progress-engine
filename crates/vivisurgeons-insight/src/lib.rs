@@ -3728,6 +3728,57 @@ mod round_nine_d {
         );
     }
 
+    /// Emergent Woodwurm, Sunbird's Invocation: what X chooses by, and what
+    /// is said inside its words, is not what the definition of X names
+    /// ([x-not-what-it-counts]).
+    #[test]
+    fn the_definition_of_x_never_names_what_x_chooses() {
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature attacks, look at the top X cards of your library, where X is its power. You may put a permanent card with mana value X or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order.",
+        );
+        assert!(s.contains("x: PowerOf(Objects { quant: SelfRef"), "{s}");
+        let s = bound_tree(
+            "Enchantment",
+            "Whenever you cast a spell from your hand, reveal the top X cards of your library, where X is that spell's mana value. You may cast a spell with mana value X or less from among cards revealed this way without paying its mana cost. Put the rest on the bottom of your library in a random order.",
+        );
+        assert!(s.starts_with("[Some(Let { bind: [Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [CastFrom"), "{s}");
+        assert!(
+            s.contains("x: ManaValueOf(Objects { quant: Bound(0)"),
+            "{s}"
+        );
+        // Near miss: a target its sentence chooses with no X in its words
+        // is what "its" names.
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature attacks, put X +1/+1 counters on target creature, where X is its power.",
+        );
+        assert!(s.contains("x: PowerOf(Objects { quant: Bound(0)"), "{s}");
+    }
+
+    /// Rolling Hamsphere: what deals damage is one object, never the
+    /// several tokens a creation made ([property-of-one]).
+    #[test]
+    fn a_damage_source_is_not_several_created_tokens() {
+        let s = bound_tree(
+            "Artifact — Vehicle",
+            "Whenever this Vehicle attacks, create three 1/1 red Hamster creature tokens, then it deals X damage to any target, where X is the number of Hamsters you control.",
+        );
+        assert!(
+            s.contains("Damage { source: Some(Objects { quant: SelfRef"),
+            "{s}"
+        );
+        // Near miss: one token made is the "it" that deals.
+        let s = bound_tree(
+            "Artifact — Vehicle",
+            "Whenever this Vehicle attacks, create a 1/1 red Hamster creature token, then it deals 1 damage to any target.",
+        );
+        assert!(
+            s.contains("Damage { source: Some(Objects { quant: Bound(0)"),
+            "{s}"
+        );
+    }
+
     /// Travel Through Caradhras: each vote's search finds its own land
     /// ([dig-per-pass]).
     #[test]

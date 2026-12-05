@@ -3362,6 +3362,24 @@ pub fn instead_in_may(es: &mut Vec<Effect>) {
     }
 }
 
+/// An object whose own words say X: "up to X basic land cards", "a
+/// permanent card with mana value X or less".
+pub fn says_x(o: &Objects) -> bool {
+    struct SaysX(bool);
+    impl crate::walk::Visitor for SaysX {
+        fn enter(&mut self, _: &mut Objects) -> bool {
+            true
+        }
+        fn amount(&mut self, a: &mut Amount) {
+            self.0 |= *a == Amount::X;
+        }
+    }
+    use crate::walk::Walk;
+    let mut x = SaysX(false);
+    o.clone().walk(&mut x);
+    x.0
+}
+
 /// "Search your library for up to X basic land cards, where X is the
 /// number of lands you control, put them onto the battlefield tapped,
 /// then shuffle" (Boundless Realms): what the `Where`'s sentence finds is
@@ -3377,24 +3395,13 @@ pub fn where_holds_the_rest(es: &mut Vec<Effect>) {
                 Quant::Unresolved(_) | Quant::SelfRef | Quant::Itself
             );
             if !reference {
-                let mut x = SaysX(false);
-                o.clone().walk(&mut x);
-                self.0 |= x.0;
+                self.0 |= says_x(o);
             }
             // Its own words only: an object inside them is said there.
             false
         }
         fn ability(&mut self, _: &mut Ability) -> bool {
             true
-        }
-    }
-    struct SaysX(bool);
-    impl crate::walk::Visitor for SaysX {
-        fn enter(&mut self, _: &mut Objects) -> bool {
-            true
-        }
-        fn amount(&mut self, a: &mut Amount) {
-            self.0 |= *a == Amount::X;
         }
     }
     struct HasWhere(bool);
