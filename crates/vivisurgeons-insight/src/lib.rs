@@ -6461,6 +6461,28 @@ mod round_b76 {
     }
 
     #[test]
+    fn each_other_creature_that_becomes_a_copy_is_other_than_the_copied_one() {
+        let naga = bound(
+            "Creature",
+            "{2}{U}: Put a +1/+1 counter on target nonlegendary creature you control. Each other creature you control becomes a copy of that creature until end of turn.",
+        );
+        assert!(
+            naga.contains("alts: [[OtherThan(Objects { quant: Bound(0)"),
+            "{naga}"
+        );
+        // Near miss: the copied target said after "other" isn't a
+        // reference yet, so the "other" stays as it was read.
+        let weave = bound(
+            "Instant",
+            "Each other creature becomes a copy of target nonlegendary creature until end of turn.",
+        );
+        assert!(
+            weave.contains("State(Other)") && !weave.contains("OtherThan("),
+            "{weave}"
+        );
+    }
+
+    #[test]
     fn a_leading_for_each_on_one_event_verb_is_its_amount() {
         let bounty = bound(
             "Sorcery",

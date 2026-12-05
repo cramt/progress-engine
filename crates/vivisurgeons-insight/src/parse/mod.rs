@@ -3363,6 +3363,39 @@ impl Visitor for OtherThanTargetBefore {
     }
 }
 
+/// "Put a +1/+1 counter on target nonlegendary creature you control. Each
+/// other creature you control becomes a copy of that creature" (Naga
+/// Fleshcrafter): the creatures that become the copy are the ones other
+/// than what they copy, not other than the source, which a card in a
+/// graveyard isn't among anyway ([other-than-copied]).
+struct OtherThanCopied;
+
+impl Visitor for OtherThanCopied {
+    fn enter(&mut self, _: &mut Objects) -> bool {
+        true
+    }
+    fn ability(&mut self, _: &mut Ability) -> bool {
+        true
+    }
+    fn effect(&mut self, e: &mut Effect) {
+        // Only once the copied object was said before ("that creature"): a
+        // reference can't bind forward to Mirrorweave's target, said after
+        // it, and would fall back to the object tested itself.
+        if let Effect::BecomesCopy { what, of, .. } = e {
+            if what.quant == Quant::Each
+                && matches!(of.quant, Quant::Unresolved(_))
+                && what
+                    .filter
+                    .alts
+                    .iter()
+                    .any(|g| g.contains(&Adj::State(State::Other)))
+            {
+                other_than(what, &antecedent(), None);
+            }
+        }
+    }
+}
+
 /// "that attacking player may tap or untap target permanent of their
 /// choice" (Curse of Inertia), "that attacking player may discard a card. If
 /// the player does, they draw a card" (Curse of Chaos): `That` in such a
@@ -3564,6 +3597,7 @@ pub fn parse_line(
             a.walk(&mut DelayedX);
             a.walk(&mut OtherMarkedCards);
             a.walk(&mut OtherThanTargetBefore::default());
+            a.walk(&mut OtherThanCopied);
             a.walk(&mut TheyAttacked::default());
             a.walk(&mut TheyOneOf::default());
             a.walk(&mut FromAmongAfterShares);
