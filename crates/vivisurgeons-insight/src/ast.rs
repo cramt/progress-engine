@@ -347,6 +347,15 @@ pub enum Cost {
         n: Amount,
         mana: Mana,
     },
+    /// "pay {2}{R} any number of times", "pay {G} up to three times": the
+    /// payer picks how many times to pay `cost`, at most `max` when given,
+    /// none being the choice not to pay (Tranquil Frillback's ruling: "you
+    /// may pay {G}, {G}{G}, {G}{G}{G}, or choose not to pay"). "that many"
+    /// after it is the number of times paid ([pay-repeatedly]).
+    Repeatedly {
+        cost: Vec<Cost>,
+        max: Option<u32>,
+    },
     /// A keyword action paid as a cost: "Collect evidence 6", "blight 1".
     Action {
         name: String,
@@ -3102,6 +3111,9 @@ pub enum Choose {
     OneOrMore,
     AnyNumber,
     UpTo(u32),
+    /// "choose up to that many —" (Tranquil Frillback): a bound counted as
+    /// the ability resolves, no more modes than there are (CR 700.2).
+    UpToAmount(Amount),
     /// "Choose one. If you control a commander as you cast this spell, you
     /// may choose both instead." `may` is false for "If this spell was cast
     /// using teamwork, choose both instead.", where the caster has no choice.

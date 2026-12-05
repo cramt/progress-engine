@@ -71,7 +71,7 @@ cost: {1}{R}
 > Haste
 > When this creature enters, you may pay {2}{R} any number of times. When you pay this cost one or more times, put that many +1/+1 counters on this creature, then exile up to that many target instant and/or sorcery cards with mana value 3 or less from your graveyard and copy them. You may cast any number of the copies without paying their mana costs.
 = Keywords([Keyword { name: "haste", param: None }])
-= BROKE at "any" after: when this creature enters , you may pay {2} {R}
+= BROKE at "copies" after: when this creature enters , you may pay {2} {R} any number of times . when you pay this cost one or more times , put that many <pt> counters on this creature , then exile up to that many target instant and/or sorcery cards with mana value 3 or less from your graveyard and copy them . you may cast any number of the
 
 ## Bronzehide Lion
 face: Bronzehide Lion

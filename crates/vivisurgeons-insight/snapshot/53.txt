@@ -598,7 +598,7 @@ cost: {1}{W}
 > When this creature enters, you may pay {1}{W} any number of times. When you pay this cost one or more times, put that many valor counters on this creature.
 > Creatures you control get +1/+1 for each valor counter on this creature.
 = Keywords([Keyword { name: "lifelink", param: None }])
-= BROKE at "any" after: when this creature enters , you may pay {1} {W}
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Pay { who: You, cost: [Repeatedly { cost: [Mana(Mana(["1", "W"]))], max: None }] }] }, WhenYouDo([PutCounters { n: ThatMany, kind: "valor", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }])], limits: [] }
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: Some(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("valor"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } })) }])
 
 ## Invasion of Theros // Ephara, Ever-Sheltering

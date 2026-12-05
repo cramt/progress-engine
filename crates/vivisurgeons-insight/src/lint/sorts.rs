@@ -698,7 +698,7 @@ fn event(e: &Event, out: &mut Vec<(*const Objects, To)>) {
 }
 
 /// What a cost does to the objects it names. A cost holding others
-/// (`OneOf`) says nothing itself: the walk visits each of them.
+/// (`OneOf`, `Repeatedly`) says nothing itself: the walk visits each of them.
 fn cost(c: &Cost) -> Option<(&Objects, To)> {
     match c {
         Cost::Sacrifice(o) | Cost::Discard(o) | Cost::Exile(o) | Cost::ReturnToHand(o) => {
@@ -718,6 +718,7 @@ fn cost(c: &Cost) -> Option<(&Objects, To)> {
         | Cost::Exert(_)
         | Cost::ManaCostOf(_)
         | Cost::OneOf(_)
+        | Cost::Repeatedly { .. }
         | Cost::DiscardHand
         | Cost::PayEnergy(_)
         | Cost::ManaPer { .. }

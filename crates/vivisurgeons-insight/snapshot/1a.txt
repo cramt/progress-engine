@@ -891,7 +891,7 @@ type: Sorcery
 cost: {3}{G}
 > As an additional cost to cast this spell, you may pay {1}{G} any number of times.
 > You gain 3 life plus an additional 3 life for each additional {1}{G} you paid.
-= BROKE at "any" after: as an additional cost to cast this spell , you may pay {1} {G}
+= Static([OptionalAdditionalCost([Repeatedly { cost: [Mana(Mana(["1", "G"]))], max: None }])])
 = BROKE at "plus" after: you gain 3 life
 
 ## Tatsunari, Toad Rider

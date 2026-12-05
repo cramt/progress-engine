@@ -682,7 +682,7 @@ cost: {2}{G}
 > Trample
 > When this creature enters, you may pay {1}{G} any number of times. When you pay this cost one or more times, put that many +1/+1 counters on this creature, then up to that many target lands you control become 3/3 Wolf creatures with haste that are still lands.
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "any" after: when this creature enters , you may pay {1} {G}
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Pay { who: You, cost: [Repeatedly { cost: [Mana(Mana(["1", "G"]))], max: None }] }] }, WhenYouDo([PutCounters { n: ThatMany, kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Becomes { what: Objects { quant: Target { n: ThatMany, up_to: true }, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), types: [Subtype("wolf"), Type("creature")], gains: [Keyword { name: "haste", param: None }], keeps: Listed([Type("land")]), dur: Permanent }])], limits: [] }
 
 ## Primitive Justice
 face: Primitive Justice

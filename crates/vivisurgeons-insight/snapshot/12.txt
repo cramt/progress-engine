@@ -405,7 +405,7 @@ cost: {1}{B}
 > Whenever a Goblin or Orc you control deals combat damage to a player, you may sacrifice it. When you do, choose one —
 > • Draw a card.
 > • Create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
-= BROKE at "—" after: whenever a goblin or orc you control deals combat damage to a player , you may sacrifice it . when you do , choose one
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Subtype("goblin")], [Subtype("orc")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [May { who: You, then: [Sacrifice { who: You, what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }, WhenYouDo([Modal { choose: One, modes: [[Draw { who: You, n: N(1) }], [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }]] }])], limits: [] } }
 
 ## Grave Researcher // Reanimate
 face: Grave Researcher

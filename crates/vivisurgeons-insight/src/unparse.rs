@@ -2410,6 +2410,16 @@ mod syn {
         alt(o, vec![full, once]);
     }
 
+    /// Named rewrite [paid-one-or-more-times]: after "you may pay {1}{W} any
+    /// number of times", "When you pay this cost one or more times" (the
+    /// Adversaries) is "When you do" (Hawkeye, Master Marksman): a reflexive
+    /// trigger (CR 603.12) on having paid at all, as Tainted Adversary's
+    /// ruling says: "After you pay the {2}{B} cost one or more times, a second
+    /// ability triggers."
+    pub fn paid_one_or_more_times(o: &mut Out, said: Out, done: Out) {
+        alt(o, vec![said, done]);
+    }
+
     /// Named rewrite [cast-additional]: "Each player who has cast a
     /// nonartifact spell this turn can't cast additional nonartifact
     /// spells" (Ethersworn Canonist) is "Each player can't cast more than
@@ -3717,6 +3727,25 @@ fn by_paying(o: &mut Out, cs: &[Cost], rather: bool) {
     syn::paying_tail(o, rather);
 }
 
+/// [pay-repeatedly]: "any number of times", "up to three times".
+fn times_paid(o: &mut Out, max: Option<u32>) {
+    match max {
+        None => o.w("any number of times"),
+        Some(n) => {
+            o.w("up to");
+            syn::number(o, n);
+            o.w("times");
+        }
+    }
+}
+
+/// "You may pay {G} up to three times": the may and its repeated payment,
+/// which a following "when you do" names ([paid-one-or-more-times]).
+fn pays_repeatedly(e: &Effect) -> bool {
+    matches!(e, Effect::May { then, .. }
+        if matches!(&then[..], [Effect::Pay { cost, .. }] if matches!(&cost[..], [Cost::Repeatedly { .. }])))
+}
+
 fn cost_said(o: &mut Out, c: &Cost) {
     match c {
         Cost::Mana(m) => {
@@ -3843,6 +3872,10 @@ fn cost_one(o: &mut Out, c: &Cost) {
             o.w("pay");
             amount(o, n);
             o.tok(Tok::Sym("E".into()));
+        }
+        Cost::Repeatedly { cost, max } => {
+            costs_said(o, cost);
+            times_paid(o, *max);
         }
         Cost::ManaTimes { n, mana: m } => {
             o.w("pay");
@@ -7237,7 +7270,9 @@ fn sentences(o: &mut Out, es: &[Effect], cx: &Cx) {
     // A modal effect's modes end their own sentences, after "you may" too.
     let modal = |e: &Effect| match e {
         Effect::Modal { .. } => true,
-        Effect::May { then, .. } => matches!(then.as_slice(), [Effect::Modal { .. }]),
+        Effect::May { then, .. } | Effect::WhenYouDo(then) => {
+            matches!(then.as_slice(), [Effect::Modal { .. }])
+        }
         _ => false,
     };
     if !es.last().is_some_and(modal) {
@@ -7529,7 +7564,15 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                     });
                     out(|o| syn::regen_after_branch(o, inside, after))
                 }
-                None => out(|o| effect(o, e, &cx)),
+                None => match e {
+                    Effect::WhenYouDo(v) if i > 0 && pays_repeatedly(&es[i - 1]) => out(|o| {
+                        let said = out(|o| o.w("when you pay this cost one or more times,"));
+                        let done = out(|o| o.w("when you do,"));
+                        syn::paid_one_or_more_times(o, said, done);
+                        clauses(o, v, &cx);
+                    }),
+                    _ => out(|o| effect(o, e, &cx)),
+                },
             },
         };
         let prev = i.checked_sub(1).map(|j| &es[j]);
@@ -7873,7 +7916,7 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                     let last = j + 1 == types.len();
                     adj(o, a, (last && noun && n == Num::Pl).then_some(Num::Pl));
                 }
-                keeps_then_dur(o, k, types, d);
+                keeps_then_dur(o, k, types, d, Num::Sg);
                 last = Out(o.0[start..].to_vec());
                 i += 2;
                 continue;
@@ -8067,7 +8110,7 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                             }
                         }
                         _ if *k != Keeps::implied_by(types) || *d != Duration::Permanent => {
-                            keeps_then_dur(o, k, types, d);
+                            keeps_then_dur(o, k, types, d, Num::Sg);
                         }
                         _ => {}
                     }
@@ -8077,7 +8120,7 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                 // grant as a second verb ([becomes-and-gains]).
                 let and_gains = out(|o| {
                     if !matches!(k, Keeps::Listed(_)) {
-                        keeps_then_dur(o, k, types, &Duration::Permanent);
+                        keeps_then_dur(o, k, types, &Duration::Permanent, Num::Sg);
                     }
                     o.w("and");
                     o.verb("gain", n);
@@ -8122,7 +8165,7 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                     adj(o, a, None);
                 }
                 o.w("with all creature types");
-                keeps_then_dur(o, k, types, d);
+                keeps_then_dur(o, k, types, d, Num::Sg);
                 last = Out(o.0[start..].to_vec());
                 i += 2;
                 continue;
@@ -9782,6 +9825,10 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                     mana(o, m);
                     o.w("and");
                     life(o, n);
+                }
+                [Cost::Repeatedly { cost, max }] => {
+                    costs(o, cost);
+                    times_paid(o, *max);
                 }
                 c => costs(o, c),
             }
@@ -12360,7 +12407,7 @@ fn becomes_rest(
             });
             syn::becomes_with(o, with, and_gains);
         }
-        keeps_then_dur(o, k, types, d);
+        keeps_then_dur(o, k, types, d, n);
     });
     let keeps_said = matches!(
         k,
@@ -12380,7 +12427,7 @@ fn becomes_rest(
     syn::gains_after_keeps(o, gains_then_keeps, keeps_then_gains);
 }
 
-fn keeps_then_dur(o: &mut Out, k: &Keeps, types: &[Adj], d: &Duration) {
+fn keeps_then_dur(o: &mut Out, k: &Keeps, types: &[Adj], d: &Duration, n: Num) {
     match k {
         // "becomes an artifact creature": what CR 205.1b keeps whether
         // "in addition to its other types" is said or not.
@@ -12391,7 +12438,7 @@ fn keeps_then_dur(o: &mut Out, k: &Keeps, types: &[Adj], d: &Duration) {
         }
         Keeps::Listed(v) => {
             let clause = out(|o| {
-                keeps(o, k);
+                still_listed(o, v, n);
                 dur(o, d);
             });
             let sentence = out(|o| {
@@ -12428,12 +12475,23 @@ fn keeps(o: &mut Out, k: &Keeps) {
             syn::its(o);
             o.w("other creature types");
         }
-        Keeps::Listed(v) => {
-            o.w("that's still a");
-            for a in v {
-                adj(o, a, None);
-            }
+        Keeps::Listed(v) => still_listed(o, v, Num::Sg),
+    }
+}
+
+/// "that's still a land", and for several objects "that are still lands"
+/// (Rude Awakening, Primal Adversary).
+fn still_listed(o: &mut Out, v: &[Adj], n: Num) {
+    if n == Num::Pl {
+        o.w("that are still");
+        for (i, a) in v.iter().enumerate() {
+            adj(o, a, (i + 1 == v.len()).then_some(Num::Pl));
         }
+        return;
+    }
+    o.w("that's still a");
+    for a in v {
+        adj(o, a, None);
     }
 }
 
@@ -12692,6 +12750,10 @@ fn choose_words(o: &mut Out, c: &Choose, modes: usize) {
         Choose::UpTo(n) => {
             o.w("up to");
             syn::number(o, *n);
+        }
+        Choose::UpToAmount(n) => {
+            o.w("up to");
+            amount(o, n);
         }
         Choose::Upgrade {
             base,
@@ -16474,7 +16536,7 @@ fn static_other(o: &mut Out, s: &Static) {
                 o.w("with");
                 keyword_list(o, has);
             }
-            keeps_then_dur(o, k, types, &Duration::Permanent);
+            keeps_then_dur(o, k, types, &Duration::Permanent, Num::Sg);
         }
         Static::AsEnters { what, then } => {
             o.w("as");

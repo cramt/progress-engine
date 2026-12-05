@@ -6162,4 +6162,58 @@ mod round_b76 {
         );
         assert!(!near.contains("InPile"), "{near}");
     }
+
+    #[test]
+    fn a_cost_paid_any_number_of_times_is_one_payment_and_its_reflexive_trigger() {
+        let intrepid = bound(
+            "Creature — Human Warrior",
+            "When this creature enters, you may pay {1}{W} any number of times. When you pay this cost one or more times, put that many valor counters on this creature.",
+        );
+        assert!(
+            intrepid.contains("Repeatedly { cost: [Mana(Mana([\"1\", \"W\"]))], max: None }"),
+            "{intrepid}"
+        );
+        assert!(
+            intrepid.contains("WhenYouDo([PutCounters { n: ThatMany"),
+            "{intrepid}"
+        );
+        let frillback = bound(
+            "Creature — Dinosaur",
+            "When this creature enters, you may pay {G} up to three times. When you pay this cost one or more times, choose up to that many —\n• Destroy target artifact or enchantment.\n• You gain 4 life.",
+        );
+        assert!(frillback.contains("max: Some(3)"), "{frillback}");
+        assert!(
+            frillback.contains("WhenYouDo([Modal { choose: UpToAmount(ThatMany)"),
+            "{frillback}"
+        );
+        // Near miss: the phrase after a payment made once is not read as
+        // "when you do": only a repeated payment is paid "one or more times".
+        let once = bound(
+            "Creature — Human Warrior",
+            "When this creature enters, you may pay {1}{W}. When you pay this cost one or more times, put that many valor counters on this creature.",
+        );
+        assert!(!once.contains("Triggered"), "{once}");
+    }
+
+    #[test]
+    fn a_reflexive_trigger_can_be_modal() {
+        let gorbag = bound(
+            "Legendary Creature — Orc Soldier",
+            "Whenever a Goblin or Orc you control deals combat damage to a player, you may sacrifice it. When you do, choose one —\n• Draw a card.\n• Create a Treasure token.",
+        );
+        assert!(
+            gorbag.contains("WhenYouDo([Modal { choose: One"),
+            "{gorbag}"
+        );
+        // Near miss: a "when you do" with no modes after its "choose" is
+        // still read as clauses, never as a modal with none.
+        let near = bound(
+            "Legendary Creature — Orc Soldier",
+            "Whenever a Goblin or Orc you control deals combat damage to a player, you may sacrifice it. When you do, choose target creature. It gets +1/+1 until end of turn.",
+        );
+        assert!(
+            near.contains("Triggered") && !near.contains("Modal"),
+            "{near}"
+        );
+    }
 }

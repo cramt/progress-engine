@@ -476,7 +476,7 @@ cost: {1}{R}
 > • Explosive — Hawkeye deals 2 damage to target player.
 > • Boomerang — Discard a card, then draw a card.
 = Keywords([Keyword { name: "reach", param: None }, Keyword { name: "first strike", param: None }])
-= BROKE at "up" after: trick arrows — whenever ~ becomes tapped , you may pay {1}
+= Labelled { label: "trick arrows", ability: Triggered { trigger: When(BecomesTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [May { who: You, then: [Pay { who: You, cost: [Repeatedly { cost: [Mana(Mana(["1"]))], max: Some(3) }] }] }, WhenYouDo([Modal { choose: UpToAmount(ThatMany), modes: [[Labelled { label: "net", then: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBlock, dur: ThisTurn }] }], [Labelled { label: "explosive", then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(Target)] }] }], [Labelled { label: "boomerang", then: [Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, Draw { who: You, n: N(1) }] }]] }])], limits: [] } }
 
 ## Hellhole Flailer
 face: Hellhole Flailer

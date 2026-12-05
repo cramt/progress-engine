@@ -186,6 +186,16 @@ pub(super) fn costs(p: &mut P) -> Option<Vec<Cost>> {
     }) {
         v.push(c);
     }
+    // "pay {2}{R} any number of times", "pay {G} up to three times"
+    // ([pay-repeatedly]): the whole list again, as often as the payer picks.
+    if let Some(max) = p.attempt(|p| {
+        alt!(p;
+            |p| p.words("any number of times").map(|_| None),
+            |p| { p.words("up to")?; let n = number(p)?; p.word("times")?; Some(Some(n)) },
+        )
+    }) {
+        return Some(vec![Cost::Repeatedly { cost: v, max }]);
+    }
     Some(v)
 }
 

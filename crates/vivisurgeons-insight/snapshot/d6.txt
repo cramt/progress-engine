@@ -110,7 +110,7 @@ cost: {1}{R}{W}{B}
 > • Create two 1/1 red and white Soldier creature tokens with haste that are tapped and attacking.
 > • You draw a card and you lose 1 life.
 > • Caesar deals damage equal to the number of creature tokens you control to target opponent.
-= BROKE at "—" after: whenever you attack , you may sacrifice another creature . when you do , choose two
+= Triggered { trigger: When(YouAttack), effect: [May { who: You, then: [Sacrifice { who: You, what: Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }] }, WhenYouDo([Modal { choose: N(2), modes: [[Create { who: You, n: N(2), token: Token { tapped: true, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Red, White], types: ["soldier", "creature"], keywords: [Keyword { name: "haste", param: None }], abilities: [], named: None, attacking: Some(ControllerChooses) } }], [Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }], [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Token), posts: [Controller(You)], or: None } }), to: [Player(TargetOpponent)] }]] }])], limits: [] }
 
 ## Centaur Veteran
 face: Centaur Veteran

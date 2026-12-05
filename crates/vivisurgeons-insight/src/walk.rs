@@ -404,6 +404,9 @@ impl Walk for Choose {
     #[allow(clippy::all)]
     fn walk(&mut self, v: &mut dyn Visitor) {
         match self {
+            Choose::UpToAmount(f0) => {
+                Walk::walk(f0, v);
+            }
             Choose::Upgrade { base, cond, to, .. } => {
                 Walk::walk(&mut **base, v);
                 Walk::walk(&mut **cond, v);
@@ -713,6 +716,11 @@ impl Walk for Cost {
             }
             Cost::ManaTimes { n, .. } => {
                 Walk::walk(n, v);
+            }
+            Cost::Repeatedly { cost, .. } => {
+                for x0 in (cost).iter_mut() {
+                    Walk::walk(x0, v);
+                }
             }
             Cost::Action { n, .. } => {
                 Walk::walk(n, v);

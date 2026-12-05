@@ -1026,7 +1026,7 @@ cost: {2}{G}
 > • Destroy target artifact or enchantment.
 > • Exile target player's graveyard.
 > • You gain 4 life.
-= BROKE at "up" after: when this creature enters , you may pay {G}
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Pay { who: You, cost: [Repeatedly { cost: [Mana(Mana(["G"]))], max: Some(3) }] }] }, WhenYouDo([Modal { choose: UpToAmount(ThatMany), modes: [[Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")], [Type("enchantment")]], kind: None, posts: [], or: None } }, no_regen: false }], [ExileZone(Graveyard(Target))], [GainLife { who: You, n: N(4) }]] }])], limits: [] }
 
 ## Uglúk of the White Hand
 face: Uglúk of the White Hand

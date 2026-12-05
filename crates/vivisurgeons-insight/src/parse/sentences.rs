@@ -670,7 +670,22 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
         |p| {
             p.words("when you do")?;
             p.tok(&Tok::Comma)?;
-            Some(vec![Effect::WhenYouDo(clauses(p)?)])
+            Some(vec![Effect::WhenYouDo(reflexive_body(p)?)])
+        },
+        // "You may pay {1}{G} any number of times. When you pay this cost one
+        // or more times, …" (the Adversaries): "when you do", said right
+        // after a sentence that ends in a repeated payment
+        // ([paid-one-or-more-times]).
+        |p| {
+            let after_times = p.i >= 2
+                && matches!(p.t.get(p.i - 1), Some(Tok::Period))
+                && matches!(p.t.get(p.i - 2), Some(Tok::Word(w)) if w == "times");
+            if !after_times {
+                return None;
+            }
+            p.words("when you pay this cost one or more times")?;
+            p.tok(&Tok::Comma)?;
+            Some(vec![Effect::WhenYouDo(reflexive_body(p)?)])
         },
         // "When you next cast an instant or sorcery spell this turn, copy
         // that spell": once, the next time, this turn (CR 603.7b).
@@ -1603,6 +1618,24 @@ pub(super) fn clauses(p: &mut P) -> Option<Vec<Effect>> {
     Some(v)
 }
 
+/// What a reflexive trigger does: "When you do, choose one — • …" (Hylda
+/// of the Icy Crown) is a modal triggered ability, its modes chosen as the
+/// reflexive trigger is put on the stack (CR 603.12, 700.2); otherwise its
+/// clauses.
+fn reflexive_body(p: &mut P) -> Option<Vec<Effect>> {
+    match p.attempt(modal) {
+        Some(m) => {
+            // The last mode's period ends the sentence the trigger is in,
+            // which its caller reads.
+            if p.i > 0 && matches!(p.t.get(p.i - 1), Some(Tok::Period)) {
+                p.i -= 1;
+            }
+            Some(vec![m])
+        }
+        None => clauses(p),
+    }
+}
+
 pub(super) fn modal(p: &mut P) -> Option<Effect> {
     p.word("choose")?;
     let choose = alt!(p;
@@ -1610,6 +1643,7 @@ pub(super) fn modal(p: &mut P) -> Option<Effect> {
         |p| p.words("one or more").map(|_| Choose::OneOrMore),
         |p| p.words("any number").map(|_| Choose::AnyNumber),
         |p| { p.words("up to")?; number(p).map(Choose::UpTo) },
+        |p| p.words("up to that many").map(|_| Choose::UpToAmount(Amount::ThatMany)),
         |p| p.word("one").map(|_| Choose::One),
         |p| number(p).map(Choose::N),
     )?;
