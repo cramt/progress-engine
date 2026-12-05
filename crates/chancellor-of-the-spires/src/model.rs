@@ -639,6 +639,9 @@ pub enum Condition {
     /// creature": how many cards in exile its own abilities put there,
     /// linked to it as the object it is now (CR 607.2a, 400.7).
     ExiledWithItself(Count),
+    /// "As long as this Aura entered this turn": its source entered the
+    /// battlefield this turn, as the object it is now (CR 400.7).
+    EnteredThisTurn,
 }
 
 /// "You control a Mountain or a Plains", "you control two or fewer other
@@ -775,6 +778,9 @@ pub struct State {
     /// How many cards in exile each permanent's abilities exiled, for a
     /// condition that counts them (CR 607.2a); the game sets it too.
     pub exiled_with: OrdMap<ObjectId, u32>,
+    /// The permanents that entered the battlefield this turn, for "as
+    /// long as this Aura entered this turn"; the game sets it too.
+    pub entered_this_turn: OrdSet<ObjectId>,
     /// The cards in every graveyard, by their owner and their own
     /// characteristics, for a static that counts them; the game sets it
     /// only while a static on the battlefield reads it.

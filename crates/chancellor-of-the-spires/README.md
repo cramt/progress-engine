@@ -1128,11 +1128,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-05 248 of the 500 replay to
-the end and 71.30% of their lines are followed** (22,572 of 31,659), 3
+Worked card by card from there, **on 2026-12-05 249 of the 500 replay to
+the end and 71.37% of their lines are followed** (22,595 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 245 games have no card the engine refuses before any game (from 21). The
+and 248 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1801,6 +1801,11 @@ And a spell's X as newer logs print it, "(X is 1)." after the line's own
 full stop, which the cast line took for its route (Earthquake and Flash
 of Insight, whose 5 games now stop where they did, at the engine's
 refusals of damage to several recipients and of an amount of X).
+And "as long as this Aura entered this turn", true the turn the
+permanent entered as the object it is now, which a change of control
+leaves the same (CR 611.3a, 400.7: Shardmage's Rescue, whose 3 games go
+on, one to the end and the others to Ethereal Armor and Settle the
+Wreckage); "entered this turn" said of another object is refused.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

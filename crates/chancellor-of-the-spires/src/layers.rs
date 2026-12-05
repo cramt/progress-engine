@@ -209,6 +209,7 @@ impl Run<'_> {
         let cond = match cond {
             Condition::YouControl(c) => c,
             Condition::YourTurn => return self.state.active == Some(source_chars.controller),
+            Condition::EnteredThisTurn => return self.state.entered_this_turn.contains(&source),
             Condition::CountersOnItself(kind, count) => {
                 return count.holds(
                     self.state.objects[&source]

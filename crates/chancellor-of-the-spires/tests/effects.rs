@@ -132,6 +132,32 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             None,
         ),
+        // Control of an Aura taken a turn after it entered: the same
+        // object, so not one that entered this turn (CR 400.7).
+        "Aura Heist" => (
+            "Sorcery",
+            "{U}",
+            "Target player gains control of target enchantment.",
+            vec![Color::Blue],
+            None,
+        ),
+        // Shardmage's Rescue's condition on an Aura any player may
+        // control, so its control can change and it stays.
+        "Fleeting Boon" => (
+            "Enchantment — Aura",
+            "{G}",
+            "Enchant creature\nAs long as this Aura entered this turn, enchanted creature gets +2/+2.",
+            vec![Color::Green],
+            None,
+        ),
+        // "Entered this turn" of an object other than its source.
+        "Fresh Glory" => (
+            "Enchantment",
+            "{W}",
+            "As long as a creature entered this turn, creatures you control get +1/+1.",
+            vec![Color::White],
+            None,
+        ),
         // A filter over a keyword the layers don't name.
         "Flash Snipe" => (
             "Instant",
@@ -16115,9 +16141,96 @@ fn a_filter_over_hexproof_or_an_unnamed_keyword_is_refused() {
     for (name, node) in [
         ("Hexproof Snipe", "WithoutKeyword"),
         ("Flash Snipe", "WithKeyword"),
+        ("Fresh Glory", "AsLongAs(DidThisTurn)"),
     ] {
         let (refused, _) = Game::reads(&card(name));
         let refused = refused.unwrap_or_else(|| panic!("{name} refused"));
         assert!(refused.node.contains(node), "{name}: {refused:?}");
     }
+}
+
+/// Shardmage's Rescue's "As long as this Aura entered this turn, enchanted
+/// creature has hexproof.": the Bears it enchants have hexproof the turn
+/// it enters, and lose it as the next turn begins while keeping its
+/// "Enchanted creature gets +1/+1." (CR 611.3a, 400.7).
+#[test]
+fn shardmages_rescue_gives_hexproof_only_the_turn_it_entered() {
+    use chancellor_of_the_spires::model::Keyword;
+    let mut game = deal(
+        &[
+            ("Forest", 20),
+            ("Plains", 20),
+            ("Grizzly Bears", 10),
+            ("Shardmage's Rescue", 10),
+        ],
+        &[("Mountain", 40)],
+        &[
+            ("Forest", 1),
+            ("Plains", 2),
+            ("Grizzly Bears", 1),
+            ("Shardmage's Rescue", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(
+        &mut game,
+        "Shardmage's Rescue",
+        Some(vec![Target::Object(bears)]),
+    );
+    resolve(&mut game);
+    let chars = &game.characteristics()[&bears];
+    assert!(chars.has(Keyword::Hexproof), "it entered this turn");
+    assert_eq!(chars.pt, Some(pt(3, 3)));
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    let chars = &game.characteristics()[&bears];
+    assert!(!chars.has(Keyword::Hexproof), "it entered last turn");
+    assert_eq!(chars.pt, Some(pt(3, 3)));
+}
+
+/// Fleeting Boon (invented), "As long as this Aura entered this turn,
+/// enchanted creature gets +2/+2.", taken by another player a turn after
+/// it entered: a change of control isn't a zone change, so it is the
+/// same object, which didn't enter this turn (CR 400.7).
+#[test]
+fn an_aura_taken_later_did_not_enter_this_turn() {
+    let mut game = deal_both(
+        &[("Forest", 30), ("Grizzly Bears", 15), ("Fleeting Boon", 15)],
+        &[("Island", 30), ("Aura Heist", 10)],
+        &[("Forest", 2), ("Grizzly Bears", 1), ("Fleeting Boon", 1)],
+        &[("Island", 1), ("Aura Heist", 1)],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    my_next_main(&mut game);
+    cast(
+        &mut game,
+        "Fleeting Boon",
+        Some(vec![Target::Object(bears)]),
+    );
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, bears), pt(4, 4), "it entered this turn");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    assert_eq!(pt_of(&game, bears), pt(2, 2));
+    let boon = creature(&game, "Fleeting Boon").unwrap();
+    play_as(&mut game, THEM, "Island");
+    cast_as(
+        &mut game,
+        THEM,
+        "Aura Heist",
+        Some(vec![Target::Player(THEM), Target::Object(boon)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.characteristics()[&boon].controller, THEM);
+    assert_eq!(pt_of(&game, bears), pt(2, 2), "its control changed, not it");
 }

@@ -825,6 +825,9 @@ pub struct Permanent {
     pub tapped: bool,
     /// The turn it came under its controller's control (CR 302.6).
     pub since: u32,
+    /// The turn it entered the battlefield, which a change of control
+    /// leaves alone: it is the same object (CR 400.7).
+    pub entered: u32,
     /// Damage marked on it this turn (CR 120.3e), and whether a source
     /// with deathtouch dealt any (CR 704.5h).
     pub damage: u32,
@@ -3558,6 +3561,12 @@ impl Game {
                 *state.exiled_with.entry(*object).or_insert(0) += 1;
             }
         }
+        state.entered_this_turn = self
+            .permanents
+            .iter()
+            .filter(|(_, p)| p.entered == self.turn)
+            .map(|(o, _)| *o)
+            .collect();
         // CR 113.6b: Wonder's flying from its owner's graveyard. A hidden
         // card there has none the game runs; `refused_in_graveyard` says
         // when that can't be presumed.
@@ -12866,6 +12875,7 @@ impl Game {
                 card,
                 tapped,
                 since: self.turn,
+                entered: self.turn,
                 damage: 0,
                 deathtouched: false,
                 face_down: false,
@@ -13033,6 +13043,7 @@ impl Game {
                 card,
                 tapped: false,
                 since: self.turn,
+                entered: self.turn,
                 damage: 0,
                 deathtouched: false,
                 face_down: true,

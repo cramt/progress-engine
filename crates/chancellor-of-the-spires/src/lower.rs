@@ -1222,6 +1222,13 @@ fn static_ability(
                 Condition::YouControl(c)
             }
             i::Condition::ItsYourTurn => Condition::YourTurn,
+            // "As long as this Aura entered this turn".
+            i::Condition::DidThisTurn(e)
+                if matches!(&**e, i::Event::Enters { what, under: None, state: None }
+                    if what.quant == Quant::SelfRef && what.filter == i::Filter::default()) =>
+            {
+                Condition::EnteredThisTurn
+            }
             // "As long as this creature has three or more +1/+1 counters
             // on it".
             i::Condition::AmountIs {
