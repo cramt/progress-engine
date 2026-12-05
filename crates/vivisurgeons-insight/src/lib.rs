@@ -3770,6 +3770,22 @@ mod round_nine_d {
         assert!(s.contains("] }, Instead {"), "{s}");
     }
 
+    /// Bogbrew Witch: "a card named A or B" is either name ([named-or]).
+    #[test]
+    fn a_card_named_one_or_another_is_either_name() {
+        let s = bound_tree(
+            "Creature",
+            "{2}, {T}: Search your library for a card named Festering Newt or Bubbling Cauldron, put it onto the battlefield tapped, then shuffle.",
+        );
+        assert!(s.contains("posts: [NamedCard(\"festering newt\")], or: Some(Filter { alts: [], kind: Some(Card), posts: [NamedCard(\"bubbling cauldron\")]"), "{s}");
+        // Near miss: a name of one word either side is one card's name.
+        let s = bound_tree(
+            "Creature",
+            "{2}, {T}: Search your library for a card named Fact or Fiction, put it onto the battlefield tapped, then shuffle.",
+        );
+        assert!(s.contains("NamedCard(\"fact or fiction\")"), "{s}");
+    }
+
     /// Brudiclad, Telchor Engineer: "each other token" after a choice you
     /// may make is other than the chosen token ([other-than-named-before]),
     /// and "that token" in what they become a copy of is the chosen one,

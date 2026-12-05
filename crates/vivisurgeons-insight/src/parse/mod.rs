@@ -3533,6 +3533,42 @@ impl Visitor for FromAmongAfterShares {
     }
 }
 
+/// "Search your library for a card named Festering Newt or Bubbling
+/// Cauldron" (Bogbrew Witch): either of two names, so a second filter in
+/// the same slot, the same but for its name ([named-or]). The corpus has
+/// twelve card names with "or" in them (Fact or Fiction, Do or Die …), each
+/// one word either side, and no card names any of them after "named"; the
+/// three cards that name two have two words or more either side.
+struct NamedOr;
+
+impl Visitor for NamedOr {
+    fn enter(&mut self, o: &mut Objects) -> bool {
+        let two = |n: &str| {
+            n.split_once(" or ")
+                .is_some_and(|(a, b)| a.split(' ').count() >= 2 && b.split(' ').count() >= 2)
+        };
+        let f = &mut o.filter;
+        let at = f
+            .posts
+            .iter()
+            .position(|q| matches!(q, Post::NamedCard(n) if two(n)));
+        if let (Some(i), None) = (at, &f.or) {
+            let Post::NamedCard(n) = f.posts[i].clone() else {
+                unreachable!("found above");
+            };
+            let (a, b) = n.split_once(" or ").expect("checked above");
+            let mut other = f.clone();
+            other.posts[i] = Post::NamedCard(b.to_string());
+            f.posts[i] = Post::NamedCard(a.to_string());
+            f.or = Some(Box::new(other));
+        }
+        true
+    }
+    fn ability(&mut self, _: &mut Ability) -> bool {
+        true
+    }
+}
+
 /// "If you both own and control ~ and a creature named Bruna, the Fading
 /// Light, exile them, then meld them into Brisela" (Gisela): "them" is
 /// both objects the condition lists, not the last alone
@@ -3601,6 +3637,7 @@ pub fn parse_line(
             a.walk(&mut TheyAttacked::default());
             a.walk(&mut TheyOneOf::default());
             a.walk(&mut FromAmongAfterShares);
+            a.walk(&mut NamedOr);
             a.walk(&mut EntriesThisTurn);
             a.walk(&mut MeldListed::default());
             a.walk(&mut GrantOutsideLoop);

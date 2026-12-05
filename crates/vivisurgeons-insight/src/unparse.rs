@@ -5950,6 +5950,30 @@ fn filter(o: &mut Out, f: &Filter, n: Num) {
 /// alternative with "other" reads "or another": "a Shaman or another
 /// Wizard you control".
 fn filter_q(o: &mut Out, f: &Filter, n: Num, another: bool) {
+    // [named-or]: "a card named Festering Newt or Bubbling Cauldron", the
+    // two names of one slot said once.
+    if let Some(x) = f.or.as_deref() {
+        let named = |g: &Filter| g.posts.iter().position(|q| matches!(q, Post::NamedCard(_)));
+        if let (Some(i), Some(j)) = (named(f), named(x)) {
+            let mut same = x.clone();
+            same.posts[j] = f.posts[i].clone();
+            if i == j
+                && same.or.is_none()
+                && same
+                    == (Filter {
+                        or: None,
+                        ..f.clone()
+                    })
+            {
+                let (Post::NamedCard(a), Post::NamedCard(b)) = (&f.posts[i], &x.posts[j]) else {
+                    unreachable!("found above");
+                };
+                let mut one = same;
+                one.posts[i] = Post::NamedCard(format!("{a} or {b}"));
+                return filter_q(o, &one, n, another);
+            }
+        }
+    }
     // "player with seven or more cards in their graveyard", said by the
     // Oracle as "graveyard with seven or more cards in it".
     if let (
