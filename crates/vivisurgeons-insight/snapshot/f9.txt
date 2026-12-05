@@ -68,7 +68,7 @@ type: Creature — Human
 cost: {2}{G}
 > As an additional cost to cast this spell, choose a creature type.
 > Caller of the Hunt's power and toughness are each equal to the number of creatures of the chosen type on the battlefield.
-= BROKE at "choose" after: as an additional cost to cast this spell ,
+= Static([AdditionalCost([Choose(CreatureType)])])
 = Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [OfChosenType, In(Battlefield)], or: None } }) }])
 
 ## Captain America, Super-Soldier

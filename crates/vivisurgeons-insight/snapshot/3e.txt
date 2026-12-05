@@ -140,7 +140,7 @@ type: Instant
 cost: {1}{G}
 > As an additional cost to cast this spell, choose a creature you control or a warped creature card you own in exile.
 > Close Encounter deals damage equal to the power of the chosen creature or card to target creature.
-= BROKE at "choose" after: as an additional cost to cast this spell ,
+= BROKE at "you" after: as an additional cost to cast this spell , choose a creature
 = Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: PowerOf(Objects { quant: Unresolved(Antecedent), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Chosen)], or: Some(Filter { alts: [], kind: Some(Card), posts: [], or: None }) } }), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }])
 
 ## Cloud of Darkness

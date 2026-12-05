@@ -484,7 +484,7 @@ type: Sorcery
 cost: {4}{R}{R}
 > As an additional cost to cast this spell, choose a number between 0 and 5.
 > Liquid Fire deals X damage to target creature and 5 minus X damage to that creature's controller, where X is the chosen number.
-= BROKE at "choose" after: as an additional cost to cast this spell ,
+= BROKE at "number" after: as an additional cost to cast this spell , choose a
 = BROKE at "x" after: ~ deals x damage to target creature and 5 minus
 
 ## Lizard, Connors's Curse

@@ -646,7 +646,7 @@ face: Phyrexian Splicer
 type: Artifact
 cost: {2}
 > {2}, {T}, Choose flying, first strike, trample, or shadow: Until end of turn, target creature with the chosen ability loses it and another target creature gains it.
-= BROKE at "choose" after: {2} , {T} ,
+= BROKE at "flying" after: {2} , {T} , choose
 
 ## Plasmancer
 face: Plasmancer

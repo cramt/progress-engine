@@ -714,6 +714,9 @@ impl Walk for Cost {
             Cost::ManaPer { per, .. } => {
                 Walk::walk(per, v);
             }
+            Cost::Choose(f0) => {
+                Walk::walk(f0, v);
+            }
             Cost::ManaTimes { n, .. } => {
                 Walk::walk(n, v);
             }

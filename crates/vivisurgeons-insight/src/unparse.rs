@@ -3877,6 +3877,10 @@ fn cost_one(o: &mut Out, c: &Cost) {
             costs_said(o, cost);
             times_paid(o, *max);
         }
+        Cost::Choose(c) => {
+            o.w("choose");
+            choice(o, c);
+        }
         Cost::ManaTimes { n, mana: m } => {
             o.w("pay");
             amount(o, n);
@@ -14985,6 +14989,8 @@ fn is_predicate(o: &mut Out, f: &Filter) {
                     o.w("put onto the battlefield with");
                     objects(o, x);
                 }
+                // [is-chosen-type]: "the revealed card is the chosen type".
+                Post::OfChosenType => o.w("the chosen type"),
                 q => post(o, q, Num::Sg),
             }
         }

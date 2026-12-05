@@ -100,6 +100,8 @@ pub(super) fn cost(p: &mut P) -> Option<Cost> {
         // "behold a Goblin": reveal one from hand or choose one you control
         // (CR 701.4a).
         |p| { p.word("behold")?; objects(p).map(|what| Cost::ActionOn { name: "behold".into(), what }) },
+        // [choose-as-cost]: only a creature type, the one choice a cost names.
+        |p| p.words("choose a creature type").map(|_| Cost::Choose(Choice::CreatureType)),
         |p| {
             p.word("remove")?;
             let n = amount_a(p)?;

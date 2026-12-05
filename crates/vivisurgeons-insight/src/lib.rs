@@ -6252,4 +6252,29 @@ mod round_b76 {
         );
         assert!(!upkeep.contains("AsYouUntap"), "{upkeep}");
     }
+
+    #[test]
+    fn a_creature_type_chosen_as_a_cost_is_the_chosen_type_later() {
+        let reunion = bound(
+            "Sorcery",
+            "As an additional cost to cast this spell, you may choose a creature type and behold two creatures of that type.\nSearch your library for a creature card with mana value X or less, reveal it, put it into your hand, then shuffle. If this spell's additional cost was paid and the revealed card is the chosen type, put that card onto the battlefield instead of putting it into your hand.",
+        );
+        assert!(
+            reunion.contains("OptionalAdditionalCost([Choose(CreatureType), ActionOn"),
+            "{reunion}"
+        );
+        assert!(reunion.contains("posts: [OfChosenType]"), "{reunion}");
+        // Near misses: no other choice is read as a cost, and no other
+        // chosen quality as the chosen type.
+        let color = bound(
+            "Sorcery",
+            "As an additional cost to cast this spell, choose a color.",
+        );
+        assert!(!color.contains("Choose(Color)"), "{color}");
+        let chosen_color = bound(
+            "Sorcery",
+            "Search your library for a creature card, reveal it, put it into your hand, then shuffle. If the revealed card is the chosen color, you gain 3 life.",
+        );
+        assert!(!chosen_color.contains("OfChosenType"), "{chosen_color}");
+    }
 }

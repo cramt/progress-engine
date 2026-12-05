@@ -721,6 +721,7 @@ fn cost(c: &Cost) -> Option<(&Objects, To)> {
         | Cost::ManaCostOf(_)
         | Cost::OneOf(_)
         | Cost::Repeatedly { .. }
+        | Cost::Choose(_)
         | Cost::DiscardHand
         | Cost::PayEnergy(_)
         | Cost::ManaPer { .. }

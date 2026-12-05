@@ -342,6 +342,10 @@ pub enum Cost {
         mana: Mana,
         per: Objects,
     },
+    /// "you may choose a creature type and behold two creatures of that
+    /// type" (Celestial Reunion): a choice made as the cost is paid (CR
+    /// 601.2f), which "that type" and "the chosen type" read ([choose-as-cost]).
+    Choose(Choice),
     /// "Pay six {C}".
     ManaTimes {
         n: Amount,

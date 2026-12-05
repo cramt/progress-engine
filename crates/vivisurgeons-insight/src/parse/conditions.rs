@@ -755,6 +755,12 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                     let c = Condition::Is { what: what.clone(), filter: f };
                     Some(if not { Condition::Not(Box::new(c)) } else { c })
                 },
+                // [is-chosen-type]: "if … the revealed card is the chosen
+                // type" (Celestial Reunion): of the creature type chosen.
+                |p| {
+                    p.words("is the chosen type")?;
+                    Some(Condition::Is { what: what.clone(), filter: Filter { posts: vec![Post::OfChosenType], ..Filter::default() } })
+                },
                 // "if this land isn't a creature": the present test, negated.
                 |p| {
                     p.one_of(&["isn't", "aren't"])?;
