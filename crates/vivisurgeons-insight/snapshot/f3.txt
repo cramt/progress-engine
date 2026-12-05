@@ -488,7 +488,7 @@ face: Gerrard's Wisdom
 type: Sorcery
 cost: {2}{W}{W}
 > You gain 2 life for each card in your hand.
-= Spell([ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } }, then: [GainLife { who: You, n: N(2) }] }])
+= Spell([GainLife { who: You, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } })) }])
 
 ## Geyser Drake
 face: Geyser Drake

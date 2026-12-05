@@ -12,6 +12,7 @@ use crate::golden::Entry;
 use crate::walk::{Visitor, Walk};
 
 pub mod pass;
+pub mod per_pass;
 pub mod plural;
 pub mod restates;
 pub mod sorts;
@@ -78,10 +79,15 @@ pub enum Kind {
     /// cards, then discards two cards" (Careful Consideration) draws eight
     /// ([instead-restates]).
     InsteadRestatesPartial,
+    /// A trailing `ForEach` whose one clause is a life gain, life loss,
+    /// token creation, counter placement, damage, mill or discard: one
+    /// event per thing counted, where "for each" is the verb's own amount,
+    /// one event ([for-each-is-the-amount]).
+    PerPassEvent,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 16] = [
+    pub const ALL: [Kind; 17] = [
         Kind::UnresolvedReference,
         Kind::DanglingThatPlayer,
         Kind::SelfComparison,
@@ -98,6 +104,7 @@ impl Kind {
         Kind::PluralBoundProperty,
         Kind::PassBinderOutside,
         Kind::InsteadRestatesPartial,
+        Kind::PerPassEvent,
     ];
 
     pub fn name(self) -> &'static str {
@@ -118,6 +125,7 @@ impl Kind {
             Kind::PluralBoundProperty => "plural-bound-property",
             Kind::PassBinderOutside => "pass-binder-outside",
             Kind::InsteadRestatesPartial => "instead-restates-partial",
+            Kind::PerPassEvent => "per-pass-event",
         }
     }
 
@@ -240,6 +248,9 @@ pub fn lint(a: &Ability, cx: Context) -> Vec<Kind> {
     }
     for _ in 0..restates::count(a) {
         out.push(Kind::InsteadRestatesPartial);
+    }
+    for _ in 0..per_pass::count(a) {
+        out.push(Kind::PerPassEvent);
     }
     out
 }

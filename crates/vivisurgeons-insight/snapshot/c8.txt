@@ -147,7 +147,7 @@ face: Bountiful Harvest
 type: Sorcery
 cost: {4}{G}
 > You gain 1 life for each land you control.
-= Spell([ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, then: [GainLife { who: You, n: N(1) }] }])
+= Spell([GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }) }])
 
 ## Bountiful Landscape
 face: Bountiful Landscape
@@ -776,7 +776,7 @@ face: Renewing Dawn
 type: Sorcery
 cost: {1}{W}
 > You gain 2 life for each Mountain target opponent controls.
-= Spell([ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Subtype("mountain")]], kind: None, posts: [Controller(TargetOpponent)], or: None } }, then: [GainLife { who: You, n: N(2) }] }])
+= Spell([GainLife { who: You, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("mountain")]], kind: None, posts: [Controller(TargetOpponent)], or: None } })) }])
 
 ## Retraction Helix
 face: Retraction Helix
@@ -874,7 +874,7 @@ face: Sink into Takenuma
 type: Sorcery — Arcane
 cost: {3}{B}
 > Sweep — Return any number of Swamps you control to their owner's hand. Target player discards a card for each Swamp returned this way.
-= Labelled { label: "sweep", ability: Spell([Move { what: Objects { quant: AnyNumber, filter: Filter { alts: [[Subtype("swamp")]], kind: None, posts: [Controller(You)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Subtype("swamp")]], kind: None, posts: [Marked(Returned)], or: None } }, then: [Discard { who: Target, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }]) }
+= Labelled { label: "sweep", ability: Spell([Move { what: Objects { quant: AnyNumber, filter: Filter { alts: [[Subtype("swamp")]], kind: None, posts: [Controller(You)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, Discard { who: Target, what: Objects { quant: N(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("swamp")]], kind: None, posts: [Marked(Returned)], or: None } })), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }]) }
 
 ## Skatewing Spy
 face: Skatewing Spy

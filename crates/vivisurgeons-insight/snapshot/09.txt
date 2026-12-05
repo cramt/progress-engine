@@ -1025,7 +1025,7 @@ type: Land — Locus
 > {T}: Add {C}.
 > {3}, {T}: Target player mills a card for each Locus you control.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Mana(Mana(["3"])), Tap], effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Subtype("locus")]], kind: None, posts: [Controller(You)], or: None } }, then: [Mill { who: Target, n: N(1) }] }], limits: [] }
+= Activated { cost: [Mana(Mana(["3"])), Tap], effect: [Mill { who: Target, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("locus")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [] }
 
 ## Ugin's Binding
 face: Ugin's Binding

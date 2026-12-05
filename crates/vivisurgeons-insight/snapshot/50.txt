@@ -389,7 +389,7 @@ type: Instant
 cost: {1}{B}
 > Each player may exile any number of cards from their graveyard. Then each player loses 1 life for each card in their graveyard.
 > Draw a card.
-= Spell([May { who: Each, then: [Exile(Objects { quant: AnyNumber, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(That))], or: None } })] }, ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(That))], or: None } }, then: [LoseLife { who: Each, n: N(1) }] }])
+= Spell([May { who: Each, then: [Exile(Objects { quant: AnyNumber, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(That))], or: None } })] }, LoseLife { who: Each, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(That))], or: None } }) }])
 = Spell([Draw { who: You, n: N(1) }])
 
 ## Grell Philosopher
@@ -525,7 +525,7 @@ face: Jaddi Lifestrider
 type: Creature — Elemental
 cost: {4}{G}
 > When this creature enters, you may tap any number of untapped creatures you control. You gain 2 life for each creature tapped this way.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Tap(Objects { quant: AnyNumber, filter: Filter { alts: [[State(Untapped), Type("creature")]], kind: None, posts: [Controller(You)], or: None } })] }, ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Tapped)], or: None } }, then: [GainLife { who: You, n: N(2) }] }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Tap(Objects { quant: AnyNumber, filter: Filter { alts: [[State(Untapped), Type("creature")]], kind: None, posts: [Controller(You)], or: None } })] }, GainLife { who: You, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Tapped)], or: None } })) }], limits: [] }
 
 ## Jwari Shapeshifter
 face: Jwari Shapeshifter

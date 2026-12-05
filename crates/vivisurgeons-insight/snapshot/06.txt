@@ -383,7 +383,7 @@ face: Elvish Eulogist
 type: Creature — Elf Shaman
 cost: {G}
 > Sacrifice this creature: You gain 1 life for each Elf card in your graveyard.
-= Activated { cost: [Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Subtype("elf")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, then: [GainLife { who: You, n: N(1) }] }], limits: [] }
+= Activated { cost: [Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("elf")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }) }], limits: [] }
 
 ## Esix, Fractal Bloom
 face: Esix, Fractal Bloom

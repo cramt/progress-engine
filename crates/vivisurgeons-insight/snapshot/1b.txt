@@ -686,7 +686,7 @@ face: Rain of Daggers
 type: Sorcery
 cost: {4}{B}{B}
 > Destroy all creatures target opponent controls. You lose 2 life for each creature destroyed this way.
-= Spell([Destroy { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(TargetOpponent)], or: None } }, no_regen: false }, ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Destroyed)], or: None } }, then: [LoseLife { who: You, n: N(2) }] }])
+= Spell([Destroy { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(TargetOpponent)], or: None } }, no_regen: false }, LoseLife { who: You, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Destroyed)], or: None } })) }])
 
 ## Regathan Firecat
 face: Regathan Firecat
@@ -812,7 +812,7 @@ face: Starlight
 type: Sorcery
 cost: {1}{W}
 > You gain 3 life for each black creature target opponent controls.
-= Spell([ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Color(Black), Type("creature")]], kind: None, posts: [Controller(TargetOpponent)], or: None } }, then: [GainLife { who: You, n: N(3) }] }])
+= Spell([GainLife { who: You, n: Thrice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Color(Black), Type("creature")]], kind: None, posts: [Controller(TargetOpponent)], or: None } })) }])
 
 ## Steadfast Guard
 face: Steadfast Guard

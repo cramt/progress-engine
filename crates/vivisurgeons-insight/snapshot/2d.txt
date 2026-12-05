@@ -448,7 +448,7 @@ face: Harmony of Nature
 type: Sorcery
 cost: {2}{G}
 > Tap any number of untapped creatures you control. You gain 4 life for each creature tapped this way.
-= Spell([Tap(Objects { quant: AnyNumber, filter: Filter { alts: [[State(Untapped), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }), ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Tapped)], or: None } }, then: [GainLife { who: You, n: N(4) }] }])
+= Spell([Tap(Objects { quant: AnyNumber, filter: Filter { alts: [[State(Untapped), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }), GainLife { who: You, n: Twice(Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Tapped)], or: None } }))) }])
 
 ## Heart of Kiran
 face: Heart of Kiran

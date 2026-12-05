@@ -692,7 +692,7 @@ face: Renounce
 type: Instant
 cost: {1}{W}
 > Sacrifice any number of permanents. You gain 2 life for each permanent sacrificed this way.
-= Spell([Sacrifice { who: You, what: Objects { quant: AnyNumber, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } } }, ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Marked(Sacrificed)], or: None } }, then: [GainLife { who: You, n: N(2) }] }])
+= Spell([Sacrifice { who: You, what: Objects { quant: AnyNumber, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } } }, GainLife { who: You, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Marked(Sacrificed)], or: None } })) }])
 
 ## Reptilian Reflection
 face: Reptilian Reflection

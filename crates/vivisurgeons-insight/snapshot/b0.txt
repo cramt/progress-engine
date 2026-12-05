@@ -491,7 +491,7 @@ face: Honden of Cleansing Fire
 type: Legendary Enchantment — Shrine
 cost: {3}{W}
 > At the beginning of your upkeep, you gain 2 life for each Shrine you control.
-= Triggered { trigger: At(Upkeep(Yours)), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Subtype("shrine")]], kind: None, posts: [Controller(You)], or: None } }, then: [GainLife { who: You, n: N(2) }] }], limits: [] }
+= Triggered { trigger: At(Upkeep(Yours)), effect: [GainLife { who: You, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("shrine")]], kind: None, posts: [Controller(You)], or: None } })) }], limits: [] }
 
 ## Hydra's Growth
 face: Hydra's Growth

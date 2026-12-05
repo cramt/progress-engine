@@ -866,7 +866,7 @@ face: Crypt Incursion
 type: Instant
 cost: {2}{B}
 > Exile all creature cards from target player's graveyard. You gain 3 life for each card exiled this way.
-= Spell([Exile(Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(Target))], or: None } }), ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Exiled)], or: None } }, then: [GainLife { who: You, n: N(3) }] }])
+= Spell([Exile(Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(Target))], or: None } }), GainLife { who: You, n: Thrice(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Exiled)], or: None } })) }])
 
 ## Cryptic Coat
 face: Cryptic Coat

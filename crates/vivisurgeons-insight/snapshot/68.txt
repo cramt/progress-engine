@@ -392,7 +392,7 @@ cost: {5}{B/R}
 > This creature enters with four -1/-1 counters on it.
 > When this creature dies, put a -1/-1 counter on target creature for each -1/-1 counter on this creature.
 = Static([EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(4), kind: "-1/-1" }])
-= Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("-1/-1"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, then: [PutCounters { n: N(1), kind: "-1/-1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }] }], limits: [] }
+= Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [PutCounters { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("-1/-1"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), kind: "-1/-1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Grip of Amnesia
 face: Grip of Amnesia
@@ -565,7 +565,7 @@ face: Kithkin Zealot
 type: Creature — Kithkin Cleric
 cost: {1}{W}
 > When this creature enters, you gain 1 life for each black and/or red permanent target opponent controls.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Color(Black)], [Color(Red)]], kind: Some(Permanent), posts: [Controller(TargetOpponent)], or: None } }, then: [GainLife { who: You, n: N(1) }] }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Color(Black)], [Color(Red)]], kind: Some(Permanent), posts: [Controller(TargetOpponent)], or: None } }) }], limits: [] }
 
 ## Knight of Dusk's Shadow
 face: Knight of Dusk's Shadow

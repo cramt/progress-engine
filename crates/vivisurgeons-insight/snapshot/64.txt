@@ -216,7 +216,7 @@ cost: {2}{B}
 > When this enchantment enters, draw three cards.
 > At the beginning of your end step, you lose 2 life for each card in your hand.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Draw { who: You, n: N(3) }], limits: [] }
-= Triggered { trigger: At(EndStep(Yours)), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } }, then: [LoseLife { who: You, n: N(2) }] }], limits: [] }
+= Triggered { trigger: At(EndStep(Yours)), effect: [LoseLife { who: You, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } })) }], limits: [] }
 
 ## Diabolic Intent
 face: Diabolic Intent

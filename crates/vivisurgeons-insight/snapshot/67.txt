@@ -677,7 +677,7 @@ cost: {2}{B}{B}
 > III — Each opponent loses 1 life for each creature card in that player's graveyard.
 = BROKE at "'s" after: i — the ring tempts you , then each player mills cards equal to your ring-bearer
 = Chapter { chapters: [2], effect: [Destroy { what: Objects { quant: All, filter: Filter { alts: [[Non("legendary"), Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }] }
-= Chapter { chapters: [3], effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(That))], or: None } }, then: [LoseLife { who: EachOpponent, n: N(1) }] }] }
+= Chapter { chapters: [3], effect: [LoseLife { who: EachOpponent, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(That))], or: None } }) }] }
 
 ## Overload
 face: Overload

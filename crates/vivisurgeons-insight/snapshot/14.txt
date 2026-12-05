@@ -93,7 +93,7 @@ cost: {W}
 > You gain 1 life for each player.
 > Haunt (When this spell card is put into a graveyard after resolving, exile it haunting target creature.)
 > When the creature this card haunts dies, you gain 1 life for each player.
-= Spell([ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } }, then: [GainLife { who: You, n: N(1) }] }])
+= Spell([GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } }) }])
 = Keywords([Keyword { name: "haunt", param: None }])
 = BROKE at "," after: when the creature this card haunts dies
 

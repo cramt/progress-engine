@@ -901,7 +901,7 @@ type: Sorcery
 cost: {4}{G}
 > Create a 1/2 green Spider creature token with reach for each creature card in your graveyard.
 > Flashback {6}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
-= Spell([ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(2), signed: false }), colors: [Green], types: ["spider", "creature"], keywords: [Keyword { name: "reach", param: None }], abilities: [], named: None, attacking: None } }] }])
+= Spell([Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(2), signed: false }), colors: [Green], types: ["spider", "creature"], keywords: [Keyword { name: "reach", param: None }], abilities: [], named: None, attacking: None } }])
 = Keywords([Keyword { name: "flashback", param: Some(Cost([Mana(Mana(["6", "B"]))])) }])
 
 ## Steppe Lynx

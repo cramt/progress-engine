@@ -286,7 +286,7 @@ cost: {2}{G}
 = Keywords([Keyword { name: "reach", param: None }])
 = BROKE at "are" after: lands you control and land cards you own that aren't on the battlefield
 = Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, ability: Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] } }])
-= Activated { cost: [Tap], effect: [Mill { who: You, n: N(2) }, ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [Marked(Milled)], or: None } }, then: [GainLife { who: You, n: N(1) }] }], limits: [] }
+= Activated { cost: [Tap], effect: [Mill { who: You, n: N(2) }, GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [Marked(Milled)], or: None } }) }], limits: [] }
 
 ## Elfhame Wurm
 face: Elfhame Wurm

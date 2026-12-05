@@ -1198,6 +1198,15 @@ mod syn {
         alt(o, forms);
     }
 
+    /// Named rewrite [for-each-is-the-amount]: "you gain 1 life for each
+    /// creature you control" and "you gain life equal to the number of
+    /// creatures you control" are one life gain of that many (the Ajani's
+    /// Pridemate ruling; CR 701.9b), as are a creation, counters, a life
+    /// loss, damage, a mill and a discard "for each".
+    pub fn for_each_is_the_amount(o: &mut Out, counted: Out, per_each: Out) {
+        alt(o, vec![counted, per_each]);
+    }
+
     /// "the controller of that creature" and "that creature's controller":
     /// the two English genitives.
     pub fn genitive(o: &mut Out, of_form: Out, s_form: Out) {
@@ -9299,56 +9308,112 @@ fn prevent_dealt(
 }
 
 fn effect(o: &mut Out, e: &Effect, cx: &Cx) {
-    if let Some((unit, among)) = per_basic_land_type(e) {
+    let Some((unit, per)) = per_count(e) else {
+        return effect_plain(o, e, cx);
+    };
+    let counted = out(|o| effect_plain(o, e, cx));
+    let per_each = out(|o| {
         effect(o, &unit, cx);
-        o.w("for each basic land type among");
-        objects(o, among);
-        return;
-    }
+        match per {
+            Amount::NumberOfBasicLandTypes(among) => {
+                o.w("for each basic land type among");
+                objects(o, among);
+            }
+            Amount::CountOf(each) => {
+                o.w("for each");
+                each_objects(o, each);
+            }
+            _ => unreachable!("per_count counts only these"),
+        }
+    });
+    syn::for_each_is_the_amount(o, counted, per_each);
+}
+
+fn effect_plain(o: &mut Out, e: &Effect, cx: &Cx) {
     let chosen_to_move = cx.chosen_to_move && matches!(e, Effect::Choose(Choice::Objects(_)));
     zone_from(chosen_to_move || moves_from_a_zone(e), || {
         created_attacking(o, e, cx)
     })
 }
 
-/// A life gain, token creation or discard whose amount is a count of basic
-/// land types, as one of each and the count ([for-each-basic-land-type]).
-fn per_basic_land_type(e: &Effect) -> Option<(Effect, &Objects)> {
-    fn among(n: &Amount) -> Option<(Amount, &Objects)> {
+/// A life gain, token creation, counter placement, life loss, damage, mill
+/// or discard whose amount is a count, or two, three or four times one, as the
+/// verb's one event of a unit and what it counts ([for-each-is-the-amount],
+/// [for-each-basic-land-type]).
+fn per_count(e: &Effect) -> Option<(Effect, &Amount)> {
+    fn per(n: &Amount) -> Option<(u32, &Amount)> {
+        let counted =
+            |a: &Amount| matches!(a, Amount::NumberOfBasicLandTypes(_) | Amount::CountOf(_));
         match n {
-            Amount::NumberOfBasicLandTypes(x) => Some((Amount::N(1), &**x)),
-            Amount::Twice(a) | Amount::Thrice(a) => match &**a {
-                Amount::NumberOfBasicLandTypes(x) => Some((
-                    Amount::N(if matches!(n, Amount::Twice(_)) { 2 } else { 3 }),
-                    &**x,
-                )),
+            a if counted(a) => Some((1, a)),
+            Amount::Twice(a) if counted(a) => Some((2, &**a)),
+            Amount::Twice(a) => match &**a {
+                Amount::Twice(a) if counted(a) => Some((4, &**a)),
                 _ => None,
             },
+            Amount::Thrice(a) if counted(a) => Some((3, &**a)),
             _ => None,
         }
     }
+    let unit = |k: u32| Amount::N(k);
     match e {
-        Effect::GainLife { who, n } => among(n).map(|(n, x)| {
+        Effect::GainLife { who, n } => per(n).map(|(k, a)| {
             (
                 Effect::GainLife {
                     who: who.clone(),
-                    n,
+                    n: unit(k),
                 },
-                x,
+                a,
             )
         }),
-        Effect::Create { who, n, token } => {
-            among(n).filter(|(k, _)| *k == Amount::N(1)).map(|(n, x)| {
-                (
-                    Effect::Create {
-                        who: who.clone(),
-                        n,
-                        token: token.clone(),
-                    },
-                    x,
-                )
-            })
-        }
+        Effect::LoseLife { who, n } => per(n).map(|(k, a)| {
+            (
+                Effect::LoseLife {
+                    who: who.clone(),
+                    n: unit(k),
+                },
+                a,
+            )
+        }),
+        Effect::Create { who, n, token } => per(n).map(|(k, a)| {
+            (
+                Effect::Create {
+                    who: who.clone(),
+                    n: unit(k),
+                    token: token.clone(),
+                },
+                a,
+            )
+        }),
+        Effect::PutCounters { n, kind, on } => per(n).map(|(k, a)| {
+            (
+                Effect::PutCounters {
+                    n: unit(k),
+                    kind: kind.clone(),
+                    on: on.clone(),
+                },
+                a,
+            )
+        }),
+        Effect::Damage { source, n, to } => per(n).map(|(k, a)| {
+            (
+                Effect::Damage {
+                    source: source.clone(),
+                    n: unit(k),
+                    to: to.clone(),
+                },
+                a,
+            )
+        }),
+        Effect::Mill { who, n } => per(n).filter(|(k, _)| *k == 1).map(|(_, a)| {
+            (
+                Effect::Mill {
+                    who: who.clone(),
+                    n: unit(1),
+                },
+                a,
+            )
+        }),
         Effect::Discard {
             who,
             what:
@@ -9356,7 +9421,7 @@ fn per_basic_land_type(e: &Effect) -> Option<(Effect, &Objects)> {
                     quant: Quant::N(n),
                     filter,
                 },
-        } => among(n).filter(|(k, _)| *k == Amount::N(1)).map(|(_, x)| {
+        } => per(n).filter(|(k, _)| *k == 1).map(|(_, a)| {
             (
                 Effect::Discard {
                     who: who.clone(),
@@ -9365,7 +9430,7 @@ fn per_basic_land_type(e: &Effect) -> Option<(Effect, &Objects)> {
                         filter: filter.clone(),
                     },
                 },
-                x,
+                a,
             )
         }),
         _ => None,

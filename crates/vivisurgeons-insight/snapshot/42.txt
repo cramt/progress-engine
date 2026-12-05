@@ -367,7 +367,7 @@ cost: {2}{R/G}{R/G}
 > Trample
 > At the beginning of your end step, put a +1/+1 counter on this creature for each opponent who was dealt damage this turn.
 = Keywords([Keyword { name: "trample", param: None }])
-= Triggered { trigger: At(EndStep(Yours)), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [WasDealtDamageThisTurn { by: None, combat: false }], or: None } }, then: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }], limits: [] }
+= Triggered { trigger: At(EndStep(Yours)), effect: [PutCounters { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [WasDealtDamageThisTurn { by: None, combat: false }], or: None } }), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Gandalf, Wandering Wizard
 face: Gandalf, Wandering Wizard

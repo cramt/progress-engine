@@ -61,7 +61,7 @@ face: Burden of Greed
 type: Instant
 cost: {3}{B}
 > Target player loses 1 life for each tapped artifact they control.
-= Spell([ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[State(Tapped), Type("artifact")]], kind: None, posts: [Controller(That)], or: None } }, then: [LoseLife { who: Target, n: N(1) }] }])
+= Spell([LoseLife { who: Target, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[State(Tapped), Type("artifact")]], kind: None, posts: [Controller(That)], or: None } }) }])
 
 ## By Invitation Only
 face: By Invitation Only

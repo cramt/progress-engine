@@ -143,7 +143,7 @@ face: Congregate
 type: Instant
 cost: {3}{W}
 > Target player gains 2 life for each creature on the battlefield.
-= Spell([ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [In(Battlefield)], or: None } }, then: [GainLife { who: Target, n: N(2) }] }])
+= Spell([GainLife { who: Target, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [In(Battlefield)], or: None } })) }])
 
 ## Copperline Gorge
 face: Copperline Gorge
@@ -639,7 +639,7 @@ face: Rise from the Tides
 type: Sorcery
 cost: {5}{U}
 > Create a tapped 2/2 black Zombie creature token for each instant and sorcery card in your graveyard.
-= Spell([ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, then: [Create { who: You, n: N(1), token: Token { tapped: true, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Black], types: ["zombie", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }])
+= Spell([Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }), token: Token { tapped: true, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Black], types: ["zombie", "creature"], keywords: [], abilities: [], named: None, attacking: None } }])
 
 ## Rook Turret
 face: Rook Turret

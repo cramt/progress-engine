@@ -4601,6 +4601,13 @@ impl<'a> Scope<'a> {
             i::Effect::GainLife { who, n: k } => Effect::GainLife {
                 who: self.who(who)?,
                 n: match k {
+                    // Glimmerpost's "you gain 1 life for each Locus on the
+                    // battlefield": one gain of as many as are counted as
+                    // it resolves (CR 608.2h), Insight's
+                    // [for-each-is-the-amount].
+                    i::Amount::CountOf(_) | i::Amount::Twice(_) | i::Amount::Thrice(_) => {
+                        self.per_count(k)?
+                    }
                     i::Amount::PowerOf(o) => Amount::PowerOf(self.obj(o)?),
                     i::Amount::ToughnessOf(o) => Amount::ToughnessOf(self.obj(o)?),
                     // "You gain that much life": the event's amount.
@@ -5452,16 +5459,6 @@ impl<'a> Scope<'a> {
                         per: Some(Per::Each(counted(each)?)),
                     }
                 }
-                // Glimmerpost's "you gain 1 life for each Locus on the
-                // battlefield": as many as are counted as it resolves (CR
-                // 608.2h).
-                [i::Effect::GainLife {
-                    who,
-                    n: i::Amount::N(1),
-                }] => Effect::GainLife {
-                    who: self.who(who)?,
-                    n: Amount::CountOf(counted(each)?),
-                },
                 _ => return Err(node()),
             },
             i::Effect::RevealHand(p) => Effect::RevealHand(self.who(p)?),
@@ -6660,6 +6657,62 @@ impl<'a> Scope<'a> {
 
     /// An instruction's amount, worked out as it is followed: a number,
     /// "that much" of the event, or the X a "where X is" counts.
+    /// "You gain 3 life for each land card discarded this way", "you
+    /// gain 1 life for each card exiled this way", "2 life for each
+    /// creature you control": a count, once to four times over, of the
+    /// cards an earlier instruction bound or of permanents.
+    fn per_count(&self, k: &i::Amount) -> Result<Amount, String> {
+        let (each, o) = match k {
+            i::Amount::CountOf(o) => (1, o),
+            i::Amount::Twice(a) => match &**a {
+                i::Amount::CountOf(o) => (2, o),
+                i::Amount::Twice(a) => match &**a {
+                    i::Amount::CountOf(o) => (4, o),
+                    other => return Err(format!("an amount of {}", short(other))),
+                },
+                other => return Err(format!("an amount of {}", short(other))),
+            },
+            i::Amount::Thrice(a) => match &**a {
+                i::Amount::CountOf(o) => (3, o),
+                other => return Err(format!("an amount of {}", short(other))),
+            },
+            other => return Err(format!("an amount of {}", short(other))),
+        };
+        if matches!(
+            o.filter.posts.as_slice(),
+            [Post::Marked(i::Marked::Discarded)]
+        ) {
+            let slot = self
+                .discarded
+                .ok_or("cards discarded by nothing the engine binds")?;
+            let filter = card_filter(&Objects {
+                quant: Quant::One,
+                filter: i::Filter {
+                    posts: Vec::new(),
+                    ..o.filter.clone()
+                },
+            })?;
+            return Ok(Amount::PerFound { each, slot, filter });
+        }
+        if o.filter
+            == (i::Filter {
+                kind: Some(i::Noun::Card),
+                posts: vec![Post::Marked(i::Marked::Exiled)],
+                ..i::Filter::default()
+            })
+        {
+            return Ok(Amount::PerBound {
+                each,
+                slot: self.exiled_this_way()?,
+            });
+        }
+        let count = self.resolved_amount(&i::Amount::CountOf(o.clone()))?;
+        Ok(match each {
+            1 => count,
+            k => Amount::Times(k, Box::new(count)),
+        })
+    }
+
     fn resolved_amount(&self, k: &i::Amount) -> Result<Amount, String> {
         Ok(match k {
             i::Amount::ThatMany if self.amount => Amount::ThatMuch,

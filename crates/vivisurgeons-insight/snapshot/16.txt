@@ -880,7 +880,7 @@ face: Stern Judge
 type: Creature — Human Cleric
 cost: {2}{W}
 > {T}: Each player loses 1 life for each Swamp they control.
-= Activated { cost: [Tap], effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Subtype("swamp")]], kind: None, posts: [Controller(That)], or: None } }, then: [LoseLife { who: Each, n: N(1) }] }], limits: [] }
+= Activated { cost: [Tap], effect: [LoseLife { who: Each, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("swamp")]], kind: None, posts: [Controller(That)], or: None } }) }], limits: [] }
 
 ## Stone Quarry
 face: Stone Quarry

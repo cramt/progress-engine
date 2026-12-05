@@ -48,7 +48,7 @@ cost: {1}{G/W}{G/W}
 > Vigilance
 > At the beginning of your end step, you gain 1 life for each creature you control with vigilance.
 = Keywords([Keyword { name: "vigilance", param: None }])
-= Triggered { trigger: At(EndStep(Yours)), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), WithKeyword("vigilance")], or: None } }, then: [GainLife { who: You, n: N(1) }] }], limits: [] }
+= Triggered { trigger: At(EndStep(Yours)), effect: [GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), WithKeyword("vigilance")], or: None } }) }], limits: [] }
 
 ## Amugaba
 face: Amugaba

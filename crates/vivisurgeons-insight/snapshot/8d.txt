@@ -574,7 +574,7 @@ face: Liliana's Indignation
 type: Sorcery
 cost: {X}{B}
 > Mill X cards. Target player loses 2 life for each creature card put into your graveyard this way.
-= Spell([Mill { who: You, n: X }, ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [PutIntoThisWay(Graveyard(You))], or: None } }, then: [LoseLife { who: Target, n: N(2) }] }])
+= Spell([Mill { who: You, n: X }, LoseLife { who: Target, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [PutIntoThisWay(Graveyard(You))], or: None } })) }])
 
 ## Mardu Ascendancy
 face: Mardu Ascendancy
@@ -985,7 +985,7 @@ face: Undead Servant
 type: Creature — Zombie
 cost: {3}{B}
 > When this creature enters, create a 2/2 black Zombie creature token for each card named Undead Servant in your graveyard.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [Named(PrintedName("Undead Servant")), In(Graveyard(You))], or: None } }, then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Black], types: ["zombie", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [Named(PrintedName("Undead Servant")), In(Graveyard(You))], or: None } }), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Black], types: ["zombie", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Undercity's Embrace
 face: Undercity's Embrace

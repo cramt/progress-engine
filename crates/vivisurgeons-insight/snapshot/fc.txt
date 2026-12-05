@@ -796,7 +796,7 @@ face: Scent of Jasmine
 type: Instant
 cost: {W}
 > Reveal any number of white cards in your hand. You gain 2 life for each card revealed this way.
-= Spell([Reveal { who: You, what: Objects { quant: AnyNumber, filter: Filter { alts: [[Color(White)]], kind: Some(Card), posts: [In(Hand(You))], or: None } } }, ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Revealed)], or: None } }, then: [GainLife { who: You, n: N(2) }] }])
+= Spell([Reveal { who: You, what: Objects { quant: AnyNumber, filter: Filter { alts: [[Color(White)]], kind: Some(Card), posts: [In(Hand(You))], or: None } } }, GainLife { who: You, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Revealed)], or: None } })) }])
 
 ## Sibsig Host
 face: Sibsig Host

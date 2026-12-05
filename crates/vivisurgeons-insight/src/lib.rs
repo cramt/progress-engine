@@ -3114,10 +3114,20 @@ mod round_nine_d {
             "Instant",
             "Create a 1/1 white Ally creature token. Put a +1/+1 counter on it for each creature your opponents control.",
         );
+        // The count is the counters' amount ([for-each-is-the-amount]): no
+        // loop, and "it" is still the token, never a counted creature.
         let s = format!("{a:?}");
         assert!(
-            s.contains("on: Objects { quant: Unresolved(BeforeEach)"),
+            s.contains("PutCounters { n: CountOf(") && !s.contains("ForEach"),
             "{s}"
+        );
+        let b = read_bound(
+            "Instant",
+            "Create a 1/1 white Ally creature token. Put a +1/+1 counter on it for each creature your opponents control.",
+        );
+        assert!(
+            b.contains("on: Objects { quant: Bound(0) /* made */"),
+            "{b}"
         );
         // Said first, "it" is the object of each pass.
         let a = read(
@@ -5195,14 +5205,14 @@ mod round_nine_d {
 
     #[test]
     fn a_trailing_for_each_of_takes_a_reference() {
-        // Spoils of the Vault: one life per card the clause before exiled
-        // ([for-each-of]).
+        // Spoils of the Vault: one loss of a life per card the clause before
+        // exiled ([for-each-of], [for-each-is-the-amount]).
         let a = read_bound(
             "Instant",
             "Exile the top three cards of your library, and you lose 1 life for each of the exiled cards.",
         );
         assert!(
-            a.contains("ForEach { order: Trailing, each: Objects { quant: Bound(0)")
+            a.contains("LoseLife { who: You, n: CountOf(Objects { quant: Bound(0)")
                 && !a.contains("Unresolved"),
             "{a}"
         );
@@ -6333,6 +6343,47 @@ mod round_b76 {
             "Domain — Target player discards a creature card for each basic land type among lands you control.",
         );
         assert!(!described.contains("quant: N(NumberOf"), "{described}");
+    }
+
+    #[test]
+    fn a_trailing_for_each_on_one_event_verb_is_its_amount() {
+        let post = bound(
+            "Land",
+            "When Some Card enters, you gain 1 life for each Locus on the battlefield.",
+        );
+        assert!(post.contains("GainLife { who: You, n: CountOf("), "{post}");
+        assert!(!post.contains("ForEach"), "{post}");
+        let troops = bound(
+            "Sorcery",
+            "Tap any number of untapped creatures you control. You gain 4 life for each creature tapped this way.",
+        );
+        assert!(troops.contains("n: Twice(Twice(CountOf("), "{troops}");
+        let match_odds = bound(
+            "Instant",
+            "Create a 1/1 white Ally creature token. Put a +1/+1 counter on it for each creature your opponents control.",
+        );
+        assert!(
+            match_odds.contains("PutCounters { n: CountOf("),
+            "{match_odds}"
+        );
+        let sludge = bound(
+            "Sorcery",
+            "Target player discards a card for each Swamp you control.",
+        );
+        assert!(sludge.contains("quant: N(CountOf("), "{sludge}");
+        // Near misses: a draw is a card at a time (CR 121.2), and a
+        // sacrifice is no amount the verb holds, so both keep the loop.
+        let draw = bound("Sorcery", "Draw a card for each creature you control.");
+        assert!(draw.contains("ForEach { order: Trailing"), "{draw}");
+        let malfegor = bound(
+            "Sorcery",
+            "Each opponent sacrifices a creature of their choice for each card in your hand.",
+        );
+        assert!(malfegor.contains("ForEach { order: Trailing"), "{malfegor}");
+        // A life gain of five has no product in the tree: it loops, and
+        // the per-pass-event lint counts it.
+        let five = bound("Sorcery", "You gain 5 life for each creature you control.");
+        assert!(five.contains("ForEach { order: Trailing"), "{five}");
     }
 
     #[test]

@@ -325,7 +325,7 @@ cost: {2}{G}{G}
 > Whenever Dwynen attacks, you gain 1 life for each attacking Elf you control.
 = Keywords([Keyword { name: "reach", param: None }])
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Subtype("elf"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: None }])
-= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[State(Attacking), Subtype("elf")]], kind: None, posts: [Controller(You)], or: None } }, then: [GainLife { who: You, n: N(1) }] }], limits: [] }
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[State(Attacking), Subtype("elf")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [] }
 
 ## Elemental Augury
 face: Elemental Augury
@@ -1092,7 +1092,7 @@ face: Wellwisher
 type: Creature — Elf
 cost: {1}{G}
 > {T}: You gain 1 life for each Elf on the battlefield.
-= Activated { cost: [Tap], effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Subtype("elf")]], kind: None, posts: [In(Battlefield)], or: None } }, then: [GainLife { who: You, n: N(1) }] }], limits: [] }
+= Activated { cost: [Tap], effect: [GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("elf")]], kind: None, posts: [In(Battlefield)], or: None } }) }], limits: [] }
 
 ## Workhorse
 face: Workhorse

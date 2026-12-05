@@ -3,53 +3,72 @@
 use super::*;
 
 /// "You gain 2 life for each basic land type among lands you control"
-/// (Wandering Stream): a life gain, a token creation or a discard is one
-/// event of that many, never one event per type (the Ajani's Pridemate
-/// ruling; CR 701.9b), so the count is the verb's own amount. A draw is a
-/// card at a time anyway (CR 121.2) and a pump has no amount of its own, so
-/// those repeat ([for-each-basic-land-type]).
-pub(crate) fn per_basic_land_type(e: Effect, per: Amount) -> Effect {
+/// (Wandering Stream), "you gain 1 life for each creature you control": a
+/// life gain, a token creation, a counter placement, a life loss, damage, a
+/// mill or a discard is one event of that many, never one event per thing
+/// counted (the Ajani's Pridemate ruling; CR 701.9b), so the count is the
+/// verb's own amount ([for-each-is-the-amount]). The clause comes back
+/// unchanged when its verb has no amount of one to four to scale.
+pub(crate) fn per_count(e: Effect, per: Amount) -> Result<Effect, Box<Effect>> {
     let scaled = |n: &Amount| match n {
         Amount::N(1) => Some(per.clone()),
         Amount::N(2) => Some(Amount::Twice(Box::new(per.clone()))),
         Amount::N(3) => Some(Amount::Thrice(Box::new(per.clone()))),
+        // "You gain 4 life for each creature you control" (Marshaling the
+        // Troops): twice twice that many, there being no amount for four
+        // times.
+        Amount::N(4) => Some(Amount::Twice(Box::new(Amount::Twice(Box::new(
+            per.clone(),
+        ))))),
         _ => None,
     };
-    match e {
+    // "discards a card": a described card ("a creature card") is left
+    // looping, as [for-each-basic-land-type] first left it.
+    let one_card = |what: &Objects| {
+        what.quant == Quant::One
+            && what.filter
+                == (Filter {
+                    kind: Some(Noun::Card),
+                    ..Filter::default()
+                })
+    };
+    Ok(match e {
         Effect::GainLife { who, n } if scaled(&n).is_some() => Effect::GainLife {
             who,
             n: scaled(&n).unwrap(),
         },
-        Effect::Create {
+        Effect::LoseLife { who, n } if scaled(&n).is_some() => Effect::LoseLife {
+            who,
+            n: scaled(&n).unwrap(),
+        },
+        Effect::Create { who, n, token } if scaled(&n).is_some() => Effect::Create {
+            who,
+            n: scaled(&n).unwrap(),
+            token,
+        },
+        Effect::PutCounters { n, kind, on } if scaled(&n).is_some() => Effect::PutCounters {
+            n: scaled(&n).unwrap(),
+            kind,
+            on,
+        },
+        Effect::Damage { source, n, to } if scaled(&n).is_some() => Effect::Damage {
+            source,
+            n: scaled(&n).unwrap(),
+            to,
+        },
+        Effect::Mill {
             who,
             n: Amount::N(1),
-            token,
-        } => Effect::Create { who, n: per, token },
-        Effect::Discard {
+        } => Effect::Mill { who, n: per },
+        Effect::Discard { who, what } if one_card(&what) => Effect::Discard {
             who,
             what: Objects {
-                quant: Quant::One,
-                filter,
+                quant: Quant::N(per),
+                filter: what.filter,
             },
-        } if filter
-            == (Filter {
-                kind: Some(Noun::Card),
-                ..Filter::default()
-            }) =>
-        {
-            Effect::Discard {
-                who,
-                what: Objects {
-                    quant: Quant::N(per),
-                    filter,
-                },
-            }
-        }
-        e => Effect::Repeat {
-            times: per,
-            then: vec![e],
         },
-    }
+        e => return Err(Box::new(e)),
+    })
 }
 
 /// What can trail an effect and qualify it: "unless that player pays {1}",
@@ -107,7 +126,13 @@ pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
             p.words("for each basic land type among")?;
             objects(p)
         }) {
-            e = per_basic_land_type(e, Amount::NumberOfBasicLandTypes(Box::new(among)));
+            // A draw is a card at a time anyway (CR 121.2) and a pump has
+            // no amount of its own, so those repeat.
+            let per = Amount::NumberOfBasicLandTypes(Box::new(among));
+            e = per_count(e, per.clone()).unwrap_or_else(|e| Effect::Repeat {
+                times: per,
+                then: vec![*e],
+            });
         } else if let Some(among) = p.attempt(|p| {
             p.words("for each color among")?;
             objects(p)
@@ -173,12 +198,17 @@ pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
             // "it gets +1/+0 … for each other attacking creature": every
             // reference back in the clause was said before the loop's noun,
             // so none of them is the object a pass counts.
-            e.walk(&mut BeforeEach);
-            e = Effect::ForEach {
-                order: ClauseOrder::Trailing,
-                each,
-                then: vec![e],
-            };
+            // "You gain 1 life for each creature you control": one event of
+            // that many ([for-each-is-the-amount]).
+            e = per_count(e, Amount::CountOf(Box::new(each.clone()))).unwrap_or_else(|e| {
+                let mut e = *e;
+                e.walk(&mut BeforeEach);
+                Effect::ForEach {
+                    order: ClauseOrder::Trailing,
+                    each,
+                    then: vec![e],
+                }
+            });
         } else if let Some(x) = p.attempt(|p| {
             p.attempt(|p| p.tok(&Tok::Comma));
             p.words("where x is")?;

@@ -500,7 +500,7 @@ face: Mind Sludge
 type: Sorcery
 cost: {4}{B}
 > Target player discards a card for each Swamp you control.
-= Spell([ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Subtype("swamp")]], kind: None, posts: [Controller(You)], or: None } }, then: [Discard { who: Target, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }])
+= Spell([Discard { who: Target, what: Objects { quant: N(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("swamp")]], kind: None, posts: [Controller(You)], or: None } })), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }])
 
 ## Mindless Null
 face: Mindless Null

@@ -284,7 +284,7 @@ type: Instant
 cost: {2}{G}
 > You gain 1 life for each creature you control.
 > Flashback {1}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
-= Spell([ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, then: [GainLife { who: You, n: N(1) }] }])
+= Spell([GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }) }])
 = Keywords([Keyword { name: "flashback", param: Some(Cost([Mana(Mana(["1", "W"]))])) }])
 
 ## Fortress Kin-Guard

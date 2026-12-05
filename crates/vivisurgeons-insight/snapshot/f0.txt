@@ -85,7 +85,7 @@ face: Blunt the Assault
 type: Instant
 cost: {3}{G}
 > You gain 1 life for each creature on the battlefield. Prevent all combat damage that would be dealt this turn.
-= Spell([ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [In(Battlefield)], or: None } }, then: [GainLife { who: You, n: N(1) }] }, Prevent { combat_only: true, n: None, to: None, by: None, dur: ThisTurn, then: [] }])
+= Spell([GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [In(Battlefield)], or: None } }) }, Prevent { combat_only: true, n: None, to: None, by: None, dur: ThisTurn, then: [] }])
 
 ## Bolrac-Clan Basher
 face: Bolrac-Clan Basher
@@ -418,7 +418,7 @@ face: Gruesome Fate
 type: Sorcery
 cost: {2}{B}
 > Each opponent loses 1 life for each creature you control.
-= Spell([ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, then: [LoseLife { who: EachOpponent, n: N(1) }] }])
+= Spell([LoseLife { who: EachOpponent, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }) }])
 
 ## Haazda Marshal
 face: Haazda Marshal
@@ -473,7 +473,7 @@ face: Kessig Cagebreakers
 type: Creature — Human Rogue
 cost: {4}{G}
 > Whenever this creature attacks, create a 2/2 green Wolf creature token that's tapped and attacking for each creature card in your graveyard.
-= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, then: [Create { who: You, n: N(1), token: Token { tapped: true, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Green], types: ["wolf", "creature"], keywords: [], abilities: [], named: None, attacking: Some(ControllerChooses) } }] }], limits: [] }
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }), token: Token { tapped: true, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Green], types: ["wolf", "creature"], keywords: [], abilities: [], named: None, attacking: Some(ControllerChooses) } }], limits: [] }
 
 ## Last-Ditch Effort
 face: Last-Ditch Effort

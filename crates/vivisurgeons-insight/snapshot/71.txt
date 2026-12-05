@@ -450,7 +450,7 @@ face: Honden of Night's Reach
 type: Legendary Enchantment — Shrine
 cost: {3}{B}
 > At the beginning of your upkeep, target opponent discards a card for each Shrine you control.
-= Triggered { trigger: At(Upkeep(Yours)), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Subtype("shrine")]], kind: None, posts: [Controller(You)], or: None } }, then: [Discard { who: TargetOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }], limits: [] }
+= Triggered { trigger: At(Upkeep(Yours)), effect: [Discard { who: TargetOpponent, what: Objects { quant: N(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("shrine")]], kind: None, posts: [Controller(You)], or: None } })), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }], limits: [] }
 
 ## Howlgeist
 face: Howlgeist

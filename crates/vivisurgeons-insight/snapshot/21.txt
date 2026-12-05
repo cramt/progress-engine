@@ -35,7 +35,7 @@ cost: {4}{W}{W}
 > This spell costs {2} less to cast if a player attacked you during their last turn.
 > Destroy all creatures. You gain 1 life for each creature destroyed this way.
 = BROKE at "you" after: this spell costs {2} less to cast if a player attacked
-= Spell([Destroy { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }, ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Destroyed)], or: None } }, then: [GainLife { who: You, n: N(1) }] }])
+= Spell([Destroy { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }, GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Destroyed)], or: None } }) }])
 
 ## Black Knight
 face: Black Knight
@@ -647,7 +647,7 @@ face: Marshaling the Troops
 type: Sorcery
 cost: {1}{G}
 > Tap any number of untapped creatures you control. You gain 4 life for each creature tapped this way.
-= Spell([Tap(Objects { quant: AnyNumber, filter: Filter { alts: [[State(Untapped), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }), ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Tapped)], or: None } }, then: [GainLife { who: You, n: N(4) }] }])
+= Spell([Tap(Objects { quant: AnyNumber, filter: Filter { alts: [[State(Untapped), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }), GainLife { who: You, n: Twice(Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Tapped)], or: None } }))) }])
 
 ## Merchant of the Vale // Haggle
 face: Merchant of the Vale

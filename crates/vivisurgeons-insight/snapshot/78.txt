@@ -380,7 +380,7 @@ face: Foul-Tongue Shriek
 type: Instant
 cost: {B}
 > Target opponent loses 1 life for each attacking creature you control. You gain that much life.
-= Spell([ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, then: [LoseLife { who: TargetOpponent, n: N(1) }] }, GainLife { who: You, n: ThatMany }])
+= Spell([LoseLife { who: TargetOpponent, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }) }, GainLife { who: You, n: ThatMany }])
 
 ## Foundry Screecher
 face: Foundry Screecher

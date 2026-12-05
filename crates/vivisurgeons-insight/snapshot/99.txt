@@ -405,7 +405,7 @@ face: Fumigate
 type: Sorcery
 cost: {3}{W}{W}
 > Destroy all creatures. You gain 1 life for each creature destroyed this way.
-= Spell([Destroy { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }, ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Destroyed)], or: None } }, then: [GainLife { who: You, n: N(1) }] }])
+= Spell([Destroy { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }, GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Destroyed)], or: None } }) }])
 
 ## Gamble
 face: Gamble
@@ -519,7 +519,7 @@ face: Life Burst
 type: Instant
 cost: {1}{W}
 > Target player gains 4 life, then gains 4 life for each card named Life Burst in each graveyard.
-= Spell([GainLife { who: Target, n: N(4) }, ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [Named(PrintedName("Life Burst")), In(Graveyard(Each))], or: None } }, then: [GainLife { who: That, n: N(4) }] }])
+= Spell([GainLife { who: Target, n: N(4) }, GainLife { who: That, n: Twice(Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [Named(PrintedName("Life Burst")), In(Graveyard(Each))], or: None } }))) }])
 
 ## Lu Xun, Scholar General
 face: Lu Xun, Scholar General
@@ -617,7 +617,7 @@ type: Legendary Creature — Elemental
 cost: {4}{R}{G}
 > When Phylath enters, create a 0/1 green Plant creature token for each basic land you control.
 > Landfall — Whenever a land you control enters, put four +1/+1 counters on target Plant you control.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: None, posts: [Controller(You)], or: None } }, then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(0), toughness: N(1), signed: false }), colors: [Green], types: ["plant", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: None, posts: [Controller(You)], or: None } }), token: Token { tapped: false, pt: Some(Pt { power: N(0), toughness: N(1), signed: false }), colors: [Green], types: ["plant", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 = Labelled { label: "landfall", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [PutCounters { n: N(4), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("plant")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] } }
 
 ## Pouncing Wurm

@@ -383,7 +383,7 @@ type: Instant
 cost: {2}{G}
 > You gain 2 life for each creature card in your graveyard.
 > Flashback {2}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
-= Spell([ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, then: [GainLife { who: You, n: N(2) }] }])
+= Spell([GainLife { who: You, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } })) }])
 = Keywords([Keyword { name: "flashback", param: Some(Cost([Mana(Mana(["2", "G"]))])) }])
 
 ## Goblin Game

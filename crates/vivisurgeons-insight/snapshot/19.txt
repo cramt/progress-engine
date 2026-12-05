@@ -67,7 +67,7 @@ cost: {2}{B}{R}
 > III — Create a Treasure token for each Villain you control.
 = Chapter { chapters: [1], effect: [Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(1), signed: false }), colors: [Black], types: ["villain", "creature"], keywords: [Keyword { name: "menace", param: None }], abilities: [], named: None, attacking: None } }] }
 = Chapter { chapters: [2], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Non("villain"), Type("creature")]], kind: None, posts: [], or: None } }), Player(EachOpponent)] }] }
-= Chapter { chapters: [3], effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Subtype("villain")]], kind: None, posts: [Controller(You)], or: None } }, then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }] }] }
+= Chapter { chapters: [3], effect: [Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("villain")]], kind: None, posts: [Controller(You)], or: None } }), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }] }
 
 ## Bandage
 face: Bandage
@@ -151,7 +151,7 @@ cost: {6}{C}{C}
 > When you cast this spell, you gain 1 life for each colorless permanent you control.
 > Hexproof from each color
 > Annihilator 2 (Whenever this creature attacks, defending player sacrifices two permanents of their choice.)
-= Triggered { trigger: When(Casts { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Color(Colorless)]], kind: Some(Permanent), posts: [Controller(You)], or: None } }, then: [GainLife { who: You, n: N(1) }] }], limits: [] }
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Color(Colorless)]], kind: Some(Permanent), posts: [Controller(You)], or: None } }) }], limits: [] }
 = BROKE at "<end>" after: hexproof from each color
 = Keywords([Keyword { name: "annihilator", param: Some(N(N(2))) }])
 
@@ -441,7 +441,7 @@ type: Legendary Creature — Human Soldier
 cost: {3}{W}{W}
 > At the beginning of your upkeep, you gain 1 life for each card in target opponent's hand.
 > {3}{W}: Tap target creature. Activate only if Gerrard Capashen is attacking.
-= Triggered { trigger: At(Upkeep(Yours)), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(TargetOpponent))], or: None } }, then: [GainLife { who: You, n: N(1) }] }], limits: [] }
+= Triggered { trigger: At(Upkeep(Yours)), effect: [GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(TargetOpponent))], or: None } }) }], limits: [] }
 = Activated { cost: [Mana(Mana(["3", "W"]))], effect: [Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [OnlyIf(Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Attacking)]], kind: None, posts: [], or: None } })] }
 
 ## Gilanra, Caller of Wirewood

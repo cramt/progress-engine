@@ -57,7 +57,7 @@ face: Archangel's Light
 type: Sorcery
 cost: {7}{W}
 > You gain 2 life for each card in your graveyard, then shuffle your graveyard into your library.
-= Spell([ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, then: [GainLife { who: You, n: N(2) }] }, ShuffleZones { who: You, zones: [Graveyard(You)] }])
+= Spell([GainLife { who: You, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } })) }, ShuffleZones { who: You, zones: [Graveyard(You)] }])
 
 ## Armor of Shadows
 face: Armor of Shadows

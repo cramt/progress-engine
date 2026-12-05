@@ -395,7 +395,7 @@ face: Gerrard's Verdict
 type: Sorcery
 cost: {W}{B}
 > Target player discards two cards. You gain 3 life for each land card discarded this way.
-= Spell([Discard { who: Target, what: Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [Marked(Discarded)], or: None } }, then: [GainLife { who: You, n: N(3) }] }])
+= Spell([Discard { who: Target, what: Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, GainLife { who: You, n: Thrice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [Marked(Discarded)], or: None } })) }])
 
 ## Giott, King of the Dwarves
 face: Giott, King of the Dwarves
