@@ -6400,6 +6400,29 @@ mod round_b76 {
     }
 
     #[test]
+    fn the_other_after_the_pile_of_an_opponents_choice_is_the_rest_of_that_choice() {
+        let glory = bound(
+            "Sorcery",
+            "Separate all creature cards in your graveyard into two piles. Exile the pile of an opponent's choice and return the other to the battlefield.",
+        );
+        assert!(
+            glory.contains(
+                "Performed { by: AnOpponent, effect: Choose(Objects(Objects { quant: Introduced(0)"
+            ),
+            "{glory}"
+        );
+        assert!(glory.contains("quant: Rest { of: 0 }"), "{glory}");
+        assert!(!glory.contains("Unresolved"), "{glory}");
+        // Near miss: with no "the other" after it, the pile of a player's
+        // choice stays a described pile.
+        let alone = bound(
+            "Sorcery",
+            "Separate all creature cards in your graveyard into two piles. Exile the pile of an opponent's choice.",
+        );
+        assert!(!alone.contains("Performed"), "{alone}");
+    }
+
+    #[test]
     fn they_after_that_player_or_controller_is_still_whichever_it_was() {
         let chain = bound(
             "Sorcery",

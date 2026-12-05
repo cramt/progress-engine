@@ -2393,6 +2393,13 @@ mod syn {
         alt(o, vec![spelled, printed]);
     }
 
+    /// Named rewrite [pile-of-choice]: "Exile the pile of an opponent's
+    /// choice" (Death or Glory) is "An opponent chooses one of those piles.
+    /// Exile that pile", as Steam Augury prints it.
+    pub fn pile_of_choice(o: &mut Out, spelled: Out, printed: Out) {
+        alt(o, vec![spelled, printed]);
+    }
+
     /// Named rewrite [when-is-whenever]: a printed "When this creature
     /// enters" (Oblivion Ring) is "whenever this creature enters". CR 603.1
     /// writes every trigger "[When/Whenever/At] [trigger condition or event],
@@ -7816,6 +7823,36 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                 });
                 let joined = out(|o| effect(o, &joined, &cx));
                 syn::target_before_delayed(o, apart, joined);
+                last = Out(o.0[start..].to_vec());
+                i += 2;
+                continue;
+            }
+        }
+        // "An opponent chooses one of those piles. Exile that pile": Oracle's
+        // "Exile the pile of an opponent's choice" (Death or Glory) through
+        // one named rewrite ([pile-of-choice]).
+        if let (
+            Effect::Performed { by, effect: chosen },
+            Some(next @ (Effect::Exile(w) | Effect::Move { what: w, .. })),
+        ) = (e, es.get(i + 1))
+        {
+            let one_pile = matches!(&**chosen, Effect::Choose(Choice::Objects(c))
+                if c.quant == Quant::N(Amount::N(1))
+                    && matches!(c.filter.posts.as_slice(), [Post::FromAmong(f)] if f.filter.kind == Some(Noun::Pile)));
+            if one_pile && w.filter.kind == Some(Noun::Pile) && w.filter.posts.is_empty() {
+                let said = out(|o| effect(o, next, &cx));
+                let apart = out(|o| {
+                    o.add(full.clone());
+                    syn::joiner(o, false);
+                    o.add(said);
+                });
+                let mut of_choice = next.clone();
+                if let Effect::Exile(w) | Effect::Move { what: w, .. } = &mut of_choice {
+                    w.quant = Quant::Unresolved(Hint::Antecedent);
+                    w.filter.posts = vec![Post::ChosenBy(by.clone())];
+                }
+                let joined = out(|o| effect(o, &of_choice, &cx));
+                syn::pile_of_choice(o, apart, joined);
                 last = Out(o.0[start..].to_vec());
                 i += 2;
                 continue;

@@ -3276,6 +3276,52 @@ pub fn each_player_creates(es: &mut Vec<Effect>) {
     }
 }
 
+/// "Separate all creature cards in your graveyard into two piles. Exile
+/// the pile of an opponent's choice and return the other to the
+/// battlefield" (Death or Glory): the opponent chooses one pile, as "An
+/// opponent chooses one of those piles. Put that pile …" (Steam Augury)
+/// says, so "the other" is the rest of that choice. Only where a move of
+/// "the other" follows; "all creatures in the pile of that player's
+/// choice" (Do or Die) names no rest ([pile-of-choice]).
+pub fn pile_of_choice(es: &mut Vec<Effect>) {
+    let at = (1..es.len().saturating_sub(1)).find(|&i| {
+        matches!(&es[i - 1], Effect::SeparatePiles { .. })
+            && matches!(&es[i + 1], Effect::Move { what, .. } if what.quant == Quant::Unresolved(Hint::Rest))
+            && matches!(&es[i], Effect::Exile(o) | Effect::Move { what: o, .. }
+                if o.quant == Quant::Unresolved(Hint::Antecedent)
+                    && o.filter.kind == Some(Noun::Pile)
+                    && o.filter.alts.is_empty()
+                    && matches!(o.filter.posts.as_slice(), [Post::ChosenBy(_)]))
+    });
+    let Some(i) = at else { return };
+    let (Effect::Exile(o) | Effect::Move { what: o, .. }) = &mut es[i] else {
+        return;
+    };
+    let Some(Post::ChosenBy(by)) = o.filter.posts.pop() else {
+        return;
+    };
+    let piles = Objects {
+        quant: Quant::Unresolved(Hint::Antecedent),
+        filter: Filter {
+            kind: Some(Noun::Pile),
+            ..Filter::default()
+        },
+    };
+    es.insert(
+        i,
+        Effect::Performed {
+            by,
+            effect: Box::new(Effect::Choose(Choice::Objects(Objects {
+                quant: Quant::N(Amount::N(1)),
+                filter: Filter {
+                    posts: vec![Post::FromAmong(Box::new(piles))],
+                    ..Filter::default()
+                },
+            }))),
+        },
+    );
+}
+
 /// "Starting with you, each player chooses up to one permanent …. Exile
 /// those permanents." (The Legend of Yangchen), "Each opponent chooses a
 /// creature card in their graveyard. Put those cards onto the battlefield
