@@ -3327,6 +3327,36 @@ pub fn grant_outside_loop(es: &mut Vec<Effect>) {
     }
 }
 
+/// "you may search your library for a basic land card, reveal it, then
+/// shuffle and put that card on top. If you control a Dragon, put that
+/// card onto the battlefield tapped instead" (Embermouth Sentinel): an
+/// `Instead` after a "may" of several instructions, which says only the
+/// last of them again, replaces that one, so it goes inside the "may"
+/// after it ([instead-last-of-may]). One that restates them all is
+/// [instead-restates].
+pub fn instead_in_may(es: &mut Vec<Effect>) {
+    let mut i = 0;
+    while i + 1 < es.len() {
+        let fits = match (&es[i], &es[i + 1]) {
+            (Effect::May { then, .. }, Effect::Instead { then: again, .. }) => {
+                then.len() >= 2
+                    && again.len() == 1
+                    && then.last().is_some_and(|l| {
+                        std::mem::discriminant(l) == std::mem::discriminant(&again[0])
+                    })
+            }
+            _ => false,
+        };
+        if fits {
+            let instead = es.remove(i + 1);
+            if let Effect::May { then, .. } = &mut es[i] {
+                then.push(instead);
+            }
+        }
+        i += 1;
+    }
+}
+
 /// "Separate all creature cards in your graveyard into two piles. Exile
 /// the pile of an opponent's choice and return the other to the
 /// battlefield" (Death or Glory): the opponent chooses one pile, as "An

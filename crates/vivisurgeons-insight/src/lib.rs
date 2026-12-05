@@ -3752,6 +3752,24 @@ mod round_nine_d {
         assert!(s.contains("Repeat"), "{s}");
     }
 
+    /// Embermouth Sentinel: an "instead" that says the last instruction of
+    /// a "may" again replaces that one inside it ([instead-last-of-may]).
+    #[test]
+    fn an_instead_replaces_the_last_instruction_of_a_may() {
+        let s = bound_tree(
+            "Creature",
+            "When this creature enters, you may search your library for a basic land card, reveal it, then shuffle and put that card on top. If you control a Dragon, put that card onto the battlefield tapped instead.",
+        );
+        assert!(s.contains("to: OwnersLibraryTop, tapped: false, transformed: false, under: None, order: None }, Instead {"), "{s}");
+        // Near miss: an "instead" with another verb than the last replaces
+        // the whole option.
+        let s = bound_tree(
+            "Creature",
+            "When this creature enters, you may draw a card, then discard a card. If you control a Dragon, draw two cards instead.",
+        );
+        assert!(s.contains("] }, Instead {"), "{s}");
+    }
+
     /// Brudiclad, Telchor Engineer: "each other token" after a choice you
     /// may make is other than the chosen token ([other-than-named-before]),
     /// and "that token" in what they become a copy of is the chosen one,
