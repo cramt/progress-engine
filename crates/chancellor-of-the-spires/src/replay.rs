@@ -6202,7 +6202,7 @@ impl Driver<'_> {
                 })
                 .count()
         };
-        let waiting = on_stack(game);
+        let mut waiting = on_stack(game);
         if waiting == 0 {
             // It resolved already, drawing as it went: the line is printed
             // after a choice it asked for first, a scry before the draw.
@@ -6214,8 +6214,11 @@ impl Driver<'_> {
         let before = game.player(p).hand().len();
         // Only until one of its name has resolved: of two Enchantress's
         // Presence triggers with an Argothian Enchantress trigger between
-        // them, the line is the top one's draw.
-        while on_stack(self.game()) == waiting {
+        // them, the line is the top one's draw. One of its name whose
+        // instructions draw nothing can't be the line's, and the next of
+        // its name is looked for: Kozilek, Butcher of Truth countered,
+        // its shuffle trigger above its cast trigger's draw.
+        while waiting > 0 && on_stack(self.game()) == waiting {
             // A choice of a spell above it that no line shows and none
             // after this one answers, a shock land Archdruid's Charm put
             // onto the battlefield, is made as `pass` makes it, with a way
@@ -6230,7 +6233,29 @@ impl Driver<'_> {
             if !lineless {
                 break;
             }
+            let game = self.game();
+            let passed_over = game.stack().back().is_some_and(|o| match o {
+                StackObject::Trigger { source, .. } | StackObject::Ability { source, .. } => {
+                    named(game, source) && !game.top_may_draw()
+                }
+                StackObject::Spell { .. } => false,
+            });
             self.pass()?;
+            if passed_over && on_stack(self.game()) + 1 == waiting {
+                waiting -= 1;
+                // Still resolving, asking a choice no line shows (Outcaster
+                // Trailblazer's "add one mana of any color" above its draw
+                // trigger): made as `pass` makes it, with a way back, to
+                // the end of it, so neither its "may" nor its resolving is
+                // taken for the draw.
+                while self
+                    .game()
+                    .resolving()
+                    .is_some_and(|c| named(self.game(), &c))
+                {
+                    self.pass()?;
+                }
+            }
         }
         // Decree of Justice's cycle trigger above its own draw: the
         // tokens a paid X makes are printed before the draw, so with the

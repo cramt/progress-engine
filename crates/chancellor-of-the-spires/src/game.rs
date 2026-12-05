@@ -3463,10 +3463,64 @@ impl Game {
 
     /// Put a card on top of its owner's graveyard (CR 404.1), a new object
     /// with a new timestamp (CR 400.7, 613.7d).
+    /// Its "when this card is put into a graveyard from anywhere" triggers
+    /// there, never looking back at where it was (CR 113.6k, 603.6c), controlled by
+    /// its owner, a card in a graveyard having no controller (CR 108.4a, 603.3a).
     fn put_into_graveyard(&mut self, owner: PlayerId, card: CardId) {
         self.players[owner.0 as usize].graveyard.push_back(card);
         let stamp = self.battlefield.stamp();
         self.graveyard_stamps.insert(card, stamp);
+        // A hidden card is presumed or refused in the graveyard between
+        // steps (`refused_in_graveyard`). One that leaves again within the
+        // step goes by unchecked, its trigger here unseen.
+        let Some(k) = self.known(card) else { return };
+        let runs = match &k.runs {
+            Ok(r) => r,
+            Err(_) => {
+                // A text Insight can't take as a card may say anything.
+                let triggers = match k.text.as_card() {
+                    Ok(c) => lower::triggers_on_own_graveyard(&c),
+                    Err(_) => lower::says_goes_to_own_graveyard(&k.text.rules_text()),
+                };
+                if triggers {
+                    self.halted.get_or_insert(Rejected::Refused {
+                        card: k.text.name.clone(),
+                        refusal: Unrunnable::new(
+                            "an ability on its going to a graveyard, of a card the engine \
+                             can't run",
+                            "was put into a graveyard, which an ability of it triggers on \
+                             or replaces (CR 113.6k, 614.1a), and the engine can't run the \
+                             card",
+                        ),
+                    });
+                }
+                return;
+            }
+        };
+        let went: Vec<u16> = runs
+            .triggered
+            .iter()
+            .filter(|(_, t)| {
+                t.event
+                    .parts()
+                    .contains(&&TriggerEvent::PutIntoGraveyardItself)
+            })
+            .map(|(n, _)| *n)
+            .collect();
+        let printed = self.printed_up(card);
+        for n in went {
+            self.pending.push_back(Pending {
+                source: card,
+                object: None,
+                ability: TriggerOf::Printed(printed, n),
+                controller: owner,
+                triggering: None,
+                amount: None,
+                player: None,
+                ordered: false,
+                exiled: None,
+            });
+        }
     }
 
     /// Put a card into exile, a new object linked to none and plotted by
@@ -8271,6 +8325,7 @@ impl Game {
                 },
                 Who::Defending => defending,
                 Who::ControllerOf(o) => self.now_or_last(&at, o).map(|c| c.controller),
+                Who::OwnerOfSource => Some(self.owner(at.what.card())),
                 Who::EventPlayer => at.player,
                 // CR 702.174e: one who left the game draws nothing (CR
                 // 800.4a).
@@ -8526,6 +8581,43 @@ impl Game {
                         return;
                     }
                     self.entered();
+                }
+                // CR 701.24a, 701.24d: the graveyard's cards put into the library
+                // and the library shuffled, the cards new objects there
+                // (CR 400.7).
+                Effect::ShuffleGraveyardIntoLibrary(w) => {
+                    let Some(q) = who(w) else { continue };
+                    // CR 903.9b: its owner may put a commander there into
+                    // the command zone instead, a choice the engine doesn't
+                    // offer.
+                    if self.players[q.0 as usize]
+                        .graveyard
+                        .iter()
+                        .any(|c| self.cards[c.0 as usize].commander)
+                    {
+                        self.unknowable
+                            .borrow_mut()
+                            .get_or_insert_with(|| Rejected::Refused {
+                                card: self
+                                    .face_name(at.what.card())
+                                    .unwrap_or("an instruction")
+                                    .to_string(),
+                                refusal: Unrunnable::new(
+                                    "a commander put into a library",
+                                    "puts a commander into a library, which its owner may replace",
+                                ),
+                            });
+                        continue;
+                    }
+                    let gone = std::mem::take(&mut self.players[q.0 as usize].graveyard);
+                    for c in &gone {
+                        self.graveyard_stamps.remove(c);
+                    }
+                    let mut library = std::mem::take(&mut self.players[q.0 as usize].library);
+                    library.append(gone);
+                    self.rng.shuffle(&mut library);
+                    self.players[q.0 as usize].library = library;
+                    self.shuffled += 1;
                 }
                 // CR 701.24a.
                 Effect::Shuffle(w) => {

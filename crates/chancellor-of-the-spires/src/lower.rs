@@ -189,6 +189,63 @@ pub fn works_in_graveyard(card: &Card) -> bool {
     )
 }
 
+/// Whether an event is, or has among its "or"s, a card's own going to a
+/// graveyard.
+fn goes_to_own_graveyard(e: &i::Event) -> bool {
+    match e {
+        i::Event::PutInto { what, to, from } => {
+            what.quant == Quant::SelfRef
+                && matches!(
+                    to,
+                    i::Zone::AGraveyard | i::Zone::Graveyard(_) | i::Zone::OwnersGraveyard
+                )
+                && !matches!(from, i::Zone::Battlefield)
+        }
+        i::Event::Or(es) => es.iter().any(goes_to_own_graveyard),
+        _ => false,
+    }
+}
+
+fn triggers_going_to_graveyard(t: &i::Trigger) -> bool {
+    match t {
+        i::Trigger::When(e) | i::Trigger::WhenAndAt(e, _) => goes_to_own_graveyard(e),
+        i::Trigger::InterveningIf(t, _) => triggers_going_to_graveyard(t),
+        i::Trigger::At(_) | i::Trigger::State(_) => false,
+    }
+}
+
+/// Whether the card has an ability that triggers on its own going to a
+/// graveyard (CR 113.6k: Emrakul, the Aeons Torn's "When Emrakul is put
+/// into a graveyard from anywhere") or replaces it (CR 614.1a: Darksteel
+/// Colossus's "would be put into a graveyard from anywhere"), which a card
+/// the engine can't run would leave undone. Its words are read as well as
+/// Insight's tree.
+pub fn triggers_on_own_graveyard(card: &Card) -> bool {
+    let face = Face {
+        name: card.name,
+        type_line: card.type_line,
+        text: card.oracle_text,
+    };
+    read_face(&face, card.name).into_iter().any(|line| {
+        // Darksteel Colossus's "If Darksteel Colossus would be put into
+        // a graveyard from anywhere, ... instead" is a replacement, not
+        // a trigger, but leaves the card just as wrong in a graveyard.
+        says_goes_to_own_graveyard(&line.text)
+            || matches!(&line.parsed, Ok(i::Ability::Triggered { trigger, .. })
+                    if triggers_going_to_graveyard(trigger))
+    })
+}
+
+/// Whether words say a card goes to a graveyard from somewhere: Kozilek's
+/// "is put into a graveyard from anywhere", Darksteel Colossus's "would be
+/// put into a graveyard from anywhere", Gaea's Blessing's "is put into
+/// your graveyard from your library". Read of a card the engine can't run,
+/// so it may say more than that.
+pub fn says_goes_to_own_graveyard(text: &str) -> bool {
+    let text = text.to_lowercase();
+    text.contains("into a graveyard from") || text.contains("into your graveyard from")
+}
+
 /// Whether an ability of the card says the card is exiled (Senu,
 /// Keen-Eyed Protector's "if this card is exiled"), so it functions there
 /// (CR 113.6b). A line Insight can't read is judged by its words.
@@ -1889,6 +1946,10 @@ pub enum Effect {
     },
     /// "Then shuffle": a player's library (CR 701.24a).
     Shuffle(Who),
+    /// "Shuffles their graveyard into their library": every card of the
+    /// player's graveyard put into their library, which is then shuffled
+    /// (CR 701.24a).
+    ShuffleGraveyardIntoLibrary(Who),
     /// "Draw two cards" (CR 121.2), the number worked out as it is
     /// followed (CR 608.2h).
     Draw {
@@ -2537,6 +2598,8 @@ pub enum Who {
     /// The opponent chosen for the resolving spell's gift (CR 702.174a,
     /// 702.174e), none if it wasn't promised.
     Gifted,
+    /// "Its owner": of the card whose ability it is (CR 108.3).
+    OwnerOfSource,
 }
 
 /// An object an instruction names: the ability's own source ("this
@@ -2844,6 +2907,11 @@ pub enum TriggerEvent {
     /// them, whether it was declared as an attacker or entered attacking
     /// (CR 509.1h, 509.3g).
     AttacksUnblocked(Filter),
+    /// "When this card is put into a graveyard from anywhere": its card is
+    /// put into a graveyard from any zone, the battlefield too, the
+    /// ability triggering from the graveyard it went to, never looking
+    /// back (CR 113.6k, 603.6c).
+    PutIntoGraveyardItself,
     /// "When this creature enters or dies": any of these, once for an
     /// event that is more than one of them (CR 603.2c).
     Or(Vec<TriggerEvent>),
@@ -2911,10 +2979,15 @@ pub enum During {
 impl Triggered {
     /// Whether it functions only in its card's owner's graveyard, its
     /// effect moving the card out of there (CR 113.6m: Squee's "you may
-    /// return this card from your graveyard to your hand"), and never on
-    /// the battlefield.
+    /// return this card from your graveyard to your hand"), or its event
+    /// the card's going there (CR 113.6k: Kozilek, Butcher of Truth), and
+    /// never on the battlefield.
     pub fn from_graveyard(&self) -> bool {
         moves_itself_from_graveyard(&self.program.effects)
+            || self
+                .event
+                .parts()
+                .contains(&&TriggerEvent::PutIntoGraveyardItself)
     }
 
     /// Whether it functions only while its card is in exile: its
@@ -3175,7 +3248,10 @@ pub fn triggered(
         && event.parts().iter().any(|e| {
             matches!(
                 e,
-                TriggerEvent::Dies(_) | TriggerEvent::CyclesItself | TriggerEvent::CastsItself
+                TriggerEvent::Dies(_)
+                    | TriggerEvent::CyclesItself
+                    | TriggerEvent::CastsItself
+                    | TriggerEvent::PutIntoGraveyardItself
             )
         })
     {
@@ -3190,6 +3266,26 @@ pub fn triggered(
             .any(|e| matches!(e, TriggerEvent::CastsItself))
     {
         return Err("an intervening if of a trigger on casting this spell".into());
+    }
+    // A card's own trigger on going to a graveyard works only from the
+    // graveyard (`Triggered::from_graveyard`), where the battlefield's
+    // events beside it in an "or" would never be looked for.
+    if event.parts().len() > 1
+        && event
+            .parts()
+            .iter()
+            .any(|e| matches!(e, TriggerEvent::PutIntoGraveyardItself))
+    {
+        return Err("a trigger on going to a graveyard or another event".into());
+    }
+    // So is a card's own trigger on going to a graveyard looked for apart.
+    if condition.is_some()
+        && event
+            .parts()
+            .iter()
+            .any(|e| matches!(e, TriggerEvent::PutIntoGraveyardItself))
+    {
+        return Err("an intervening if of a trigger on going to a graveyard".into());
     }
     // Only its own entering is sure to see the permanent as the spell it
     // was: its dying or leaving would read it as it last existed, which
@@ -3423,6 +3519,11 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             },
         },
         i::Event::Dies(what) => TriggerEvent::Dies(entering(what)?),
+        i::Event::PutInto {
+            what,
+            to: i::Zone::AGraveyard,
+            from: i::Zone::Anywhere,
+        } if itself(what) => TriggerEvent::PutIntoGraveyardItself,
         i::Event::Blocks(what) => TriggerEvent::Blocks(entering(what)?),
         i::Event::BecomesBlocked(what) => TriggerEvent::BecomesBlocked(entering(what)?),
         i::Event::AttacksUnblocked { what, at: None } => {
@@ -4295,6 +4396,7 @@ impl<'a> Scope<'a> {
                 return Ok(Who::EventPlayer)
             }
             i::Player::ControllerOf(o) => return Ok(Who::ControllerOf(self.obj(o)?)),
+            i::Player::OwnerOf(o) if itself(o) => return Ok(Who::OwnerOfSource),
             other => return Err(format!("Player::{}", short(other))),
         };
         match self.player {
@@ -4339,8 +4441,12 @@ impl<'a> Scope<'a> {
                 Who::Target(s) => Ok(DamageTo::Target(s)),
                 Who::You => Ok(DamageTo::You),
                 Who::EventPlayer => Ok(DamageTo::EventPlayer),
-                Who::Defending | Who::ControllerOf(_) | Who::SpellController(_) | Who::Gifted => {
-                    Err("damage to the defending player or a controller".into())
+                Who::Defending
+                | Who::ControllerOf(_)
+                | Who::SpellController(_)
+                | Who::Gifted
+                | Who::OwnerOfSource => {
+                    Err("damage to the defending player, a controller or an owner".into())
                 }
             },
             [i::Recipient::Or(alts)] => match alts.as_slice() {
@@ -5407,6 +5513,19 @@ impl<'a> Scope<'a> {
             // A card found is named as it is found, so revealing it shows
             // no one anything the engine doesn't know.
             i::Effect::Reveal { what, .. } if self.cards(what).is_ok() => return Ok(vec![]),
+            // Kozilek, Butcher of Truth's "its owner shuffles their
+            // graveyard into their library".
+            i::Effect::ShuffleZones { who, zones } => match zones.as_slice() {
+                // "Their" is the subject's only when the subject is one
+                // player named before it.
+                [i::Zone::Graveyard(i::Player::That)] => match self.who(who)? {
+                    w @ (Who::Target(_) | Who::OwnerOfSource) => {
+                        Effect::ShuffleGraveyardIntoLibrary(w)
+                    }
+                    _ => return Err(node()),
+                },
+                _ => return Err(node()),
+            },
             i::Effect::Shuffle(p) => Effect::Shuffle(match p {
                 i::Player::ControllerOf(o) => match self.cards(o) {
                     Ok(Cards::Bound(slot)) => *self.whose.get(&slot).ok_or_else(node)?,

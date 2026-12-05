@@ -1128,11 +1128,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-05 242 of the 500 replay to
-the end and 70.41% of their lines are followed** (22,290 of 31,659), 3
+Worked card by card from there, **on 2026-12-05 244 of the 500 replay to
+the end and 70.62% of their lines are followed** (22,359 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 237 games have no card the engine refuses before any game (from 21). The
+and 239 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1758,6 +1758,19 @@ each coloured symbol of such a spell's cost paid by mana of any type,
 end, the rest to Stony Silence, Sky Tether and a Restless Cottage
 activation the replay doesn't follow). Any other shape of it (Chromatic
 Orrery's for any cost) stays refused.
+And a card's "when this card is put into a graveyard from anywhere",
+triggering from the graveyard it went to from any zone, controlled by its
+owner, with "its owner shuffles their graveyard into their library" (CR
+113.6k, 603.6c, 603.3a, 701.24a, 701.24d: Kozilek, Butcher of Truth,
+whose 3 games go on, one to the end, the others to Sanctum of Ugin and
+Portent of Calamity); a commander among the cards shuffled in is refused
+(CR 903.9b), and so is a card the engine can't run whose words say it
+goes to a graveyard from somewhere, triggered or replaced (Emrakul, the
+Aeons Torn; Darksteel Colossus), rather than go on as if nothing
+happened. The replay's draw line passes over a trigger of the same name
+above it that draws nothing, its unlogged choices made as any other's,
+so Outcaster Trailblazer's mana trigger above its draw is no longer
+taken for the draw (a game on to the end).
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

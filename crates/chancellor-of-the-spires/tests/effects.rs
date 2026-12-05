@@ -15534,3 +15534,151 @@ fn oath_of_nissa_is_read() {
     let (refused, _) = Game::reads(&card("Oath of Nissa"));
     assert!(refused.is_none(), "{refused:?}");
 }
+
+/// Thoughtseize them, choosing the first card named `name` in their hand.
+fn thoughtseize_them_for(game: &mut Game, name: &str) -> Result<Decision, Rejected> {
+    play(game, "Swamp");
+    cast(game, "Thoughtseize", Some(vec![Target::Player(THEM)]));
+    let Decision::ChooseFromHand { hand, .. } = resolve(game) else {
+        panic!("{:?}", game.decision())
+    };
+    let c = *hand
+        .iter()
+        .find(|c| game.card(**c).unwrap().name == name)
+        .expect("dealt");
+    game.step(Answer::Pick(Some(c)))
+}
+
+/// CR 603.6c, 108.4a, 701.24a: Kozilek, Butcher of Truth's "When Kozilek
+/// is put into a graveyard from anywhere, its owner shuffles their
+/// graveyard into their library" triggers as Thoughtseize discards it from
+/// their hand, never having been on the battlefield, under its owner's
+/// control; resolving, their graveyard goes into their library and mine
+/// stays.
+#[test]
+fn kozilek_put_into_a_graveyard_from_a_hand_shuffles_it_into_the_library() {
+    let mut game = deal_both(
+        &[("Swamp", 30), ("Thoughtseize", 30)],
+        &[("Forest", 50), ("Kozilek, Butcher of Truth", 10)],
+        &[("Swamp", 1), ("Thoughtseize", 1)],
+        &[("Kozilek, Butcher of Truth", 1)],
+    );
+    let library = game.player(THEM).library().len();
+    let shuffled = game.shuffled();
+    thoughtseize_them_for(&mut game, "Kozilek, Butcher of Truth").unwrap();
+    assert_eq!(
+        named(
+            &game,
+            game.player(THEM).graveyard(),
+            "Kozilek, Butcher of Truth"
+        ),
+        1
+    );
+    // The trigger goes on the stack as a player would next get priority.
+    let kozilek = game.player(THEM).graveyard()[0];
+    assert!(
+        game.stack().iter().any(|o| matches!(o,
+            StackObject::Trigger { source, controller, .. }
+                if *source == kozilek && *controller == THEM)),
+        "{:?}",
+        game.stack()
+    );
+    resolve(&mut game);
+    assert!(game.player(THEM).graveyard().is_empty());
+    assert_eq!(game.player(THEM).library().len(), library + 1);
+    assert!(game.player(THEM).library().contains(&kozilek));
+    assert_eq!(game.shuffled(), shuffled + 1);
+    assert_eq!(named(&game, game.player(ME).graveyard(), "Thoughtseize"), 1);
+}
+
+/// Grizzly Bears discarded the same way triggers nothing: the event is the
+/// card's own going there.
+#[test]
+fn another_card_put_into_a_graveyard_triggers_no_kozilek() {
+    let mut game = deal_both(
+        &[("Swamp", 30), ("Thoughtseize", 30)],
+        &[
+            ("Forest", 40),
+            ("Kozilek, Butcher of Truth", 10),
+            ("Grizzly Bears", 10),
+        ],
+        &[("Swamp", 1), ("Thoughtseize", 1)],
+        &[("Kozilek, Butcher of Truth", 1), ("Grizzly Bears", 1)],
+    );
+    thoughtseize_them_for(&mut game, "Grizzly Bears").unwrap();
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    assert_eq!(
+        named(&game, game.player(THEM).graveyard(), "Grizzly Bears"),
+        1
+    );
+}
+
+/// CR 603.6c: Emrakul, the Aeons Torn's "When Emrakul is put into a
+/// graveyard from anywhere" triggers as it is discarded, and the engine
+/// can't run the card: the game refuses by name, rather than go on as if
+/// nothing triggered.
+#[test]
+fn a_card_the_engine_cant_run_put_into_a_graveyard_where_it_triggers_is_refused() {
+    let mut game = deal_both(
+        &[("Swamp", 30), ("Thoughtseize", 30)],
+        &[("Forest", 50), ("Emrakul, the Aeons Torn", 10)],
+        &[("Swamp", 1), ("Thoughtseize", 1)],
+        &[("Emrakul, the Aeons Torn", 1)],
+    );
+    match thoughtseize_them_for(&mut game, "Emrakul, the Aeons Torn") {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Emrakul, the Aeons Torn");
+            assert!(refusal.node.contains("going to a graveyard"), "{refusal:?}");
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// CR 614.1a: Darksteel Colossus's "If Darksteel Colossus would be put
+/// into a graveyard from anywhere, reveal Darksteel Colossus and shuffle it
+/// into its owner's library instead" is a replacement the engine can't
+/// run: discarded, the game refuses by name, rather than leave it in the
+/// graveyard.
+#[test]
+fn a_card_the_engine_cant_run_whose_going_to_a_graveyard_is_replaced_is_refused() {
+    let mut game = deal_both(
+        &[("Swamp", 30), ("Thoughtseize", 30)],
+        &[("Forest", 50), ("Darksteel Colossus", 10)],
+        &[("Swamp", 1), ("Thoughtseize", 1)],
+        &[("Darksteel Colossus", 1)],
+    );
+    match thoughtseize_them_for(&mut game, "Darksteel Colossus") {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Darksteel Colossus");
+            assert!(refusal.node.contains("going to a graveyard"), "{refusal:?}");
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// CR 701.24a: Kozilek's "its owner shuffles their graveyard into their
+/// library" takes every card of that graveyard, not only Kozilek: the
+/// Grizzly Bears Thoughtseize discarded a turn before goes too.
+#[test]
+fn kozilek_shuffles_the_rest_of_its_owners_graveyard_in_with_it() {
+    let mut game = deal_both(
+        &[("Swamp", 30), ("Thoughtseize", 30)],
+        &[
+            ("Forest", 40),
+            ("Kozilek, Butcher of Truth", 10),
+            ("Grizzly Bears", 10),
+        ],
+        &[("Swamp", 2), ("Thoughtseize", 2)],
+        &[("Kozilek, Butcher of Truth", 1), ("Grizzly Bears", 1)],
+    );
+    thoughtseize_them_for(&mut game, "Grizzly Bears").unwrap();
+    let bears = game.player(THEM).graveyard()[0];
+    my_next_main(&mut game);
+    let library = game.player(THEM).library().len();
+    thoughtseize_them_for(&mut game, "Kozilek, Butcher of Truth").unwrap();
+    assert_eq!(game.player(THEM).graveyard().len(), 2);
+    resolve(&mut game);
+    assert!(game.player(THEM).graveyard().is_empty());
+    assert_eq!(game.player(THEM).library().len(), library + 2);
+    assert!(game.player(THEM).library().contains(&bears));
+}

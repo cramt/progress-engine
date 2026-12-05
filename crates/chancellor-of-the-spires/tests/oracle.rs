@@ -786,3 +786,20 @@ When this creature enters, if it was kicked, target player sacrifices a creature
         "{refused}"
     );
 }
+
+/// A card the engine can't run is judged by its words when Insight can't
+/// take it as a card: going to a graveyard from somewhere, triggered or
+/// replaced, and nothing for a creature's dying elsewhere.
+#[test]
+fn words_say_a_card_goes_to_its_own_graveyard() {
+    for text in [
+        "When Kozilek is put into a graveyard from anywhere, its owner shuffles their graveyard into their library.",
+        "If Darksteel Colossus would be put into a graveyard from anywhere, reveal Darksteel Colossus and shuffle it into its owner's library instead.",
+        "When this card is put into your graveyard from your library, shuffle your graveyard into your library.",
+    ] {
+        assert!(lower::says_goes_to_own_graveyard(text), "{text}");
+    }
+    assert!(!lower::says_goes_to_own_graveyard(
+        "Whenever another creature you control dies, draw a card."
+    ));
+}

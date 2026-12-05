@@ -1617,3 +1617,84 @@ fn a_hidden_card_cast_face_down_costs_three() {
     game.step(Answer::Pay(Payment::Cancel)).unwrap();
     assert!(game.player(ME).hand().contains(&c));
 }
+
+/// CR 903.9b: Kozilek, Butcher of Truth's "its owner shuffles their
+/// graveyard into their library" with my commander, Rograkh, left in my
+/// graveyard as it died: I may put it into the command zone instead, a
+/// choice the engine doesn't offer, so the trigger is refused by name.
+#[test]
+fn a_commander_shuffled_from_a_graveyard_into_a_library_is_refused() {
+    let deck = || DeckCards {
+        hidden: 0,
+        companion: None,
+        commander: vec![card("Rograkh, Son of Rohgahh")],
+        library: [
+            copies(&CardText::basic("Swamp"), 20),
+            copies(&card("Disfigure"), 5),
+            copies(&card("Thoughtseize"), 5),
+            copies(&card("Kozilek, Butcher of Truth"), 5),
+        ]
+        .concat(),
+    };
+    let seed = (0..)
+        .find(|s| {
+            let game = Game::new(vec![deck(), forests(20)], *s);
+            [
+                "Disfigure",
+                "Thoughtseize",
+                "Kozilek, Butcher of Truth",
+                "Swamp",
+            ]
+            .iter()
+            .all(|n| in_hand(&game, ME, n).is_some())
+        })
+        .unwrap();
+    let mut game = Game::new(vec![deck(), forests(20)], seed);
+    let rograkh = game.command()[0];
+    let drop_swamp = |game: &mut Game| {
+        let swamp = in_hand(game, ME, "Swamp").expect("a Swamp");
+        act(game, Action::PlayLand(swamp));
+    };
+    my_next_main(&mut game);
+    drop_swamp(&mut game);
+    act(&mut game, Action::Cast(rograkh));
+    assert!(pay(&mut game));
+    resolve_stack(&mut game);
+    let id = permanent(&game, rograkh).expect("on the battlefield");
+
+    my_next_main(&mut game);
+    drop_swamp(&mut game);
+    let disfigure = in_hand(&game, ME, "Disfigure").unwrap();
+    act(&mut game, Action::Cast(disfigure));
+    game.step(Answer::Targets(vec![Target::Object(id)]))
+        .unwrap();
+    assert!(pay(&mut game));
+    act(&mut game, Action::Pass);
+    let d = act(&mut game, Action::Pass);
+    assert!(matches!(d, Decision::ReturnCommander { .. }), "{d:?}");
+    game.step(Answer::CommandZone(false)).unwrap();
+    assert!(game.player(ME).graveyard().contains(&rograkh));
+
+    let thoughtseize = in_hand(&game, ME, "Thoughtseize").unwrap();
+    act(&mut game, Action::Cast(thoughtseize));
+    game.step(Answer::Targets(vec![Target::Player(ME)]))
+        .unwrap();
+    assert!(pay(&mut game));
+    act(&mut game, Action::Pass);
+    let Decision::ChooseFromHand { legal, .. } = act(&mut game, Action::Pass) else {
+        panic!("{:?}", game.decision())
+    };
+    let kozilek = *legal
+        .iter()
+        .find(|c| game.card(**c).unwrap().name == "Kozilek, Butcher of Truth")
+        .unwrap();
+    game.step(Answer::Pick(Some(kozilek))).unwrap();
+    act(&mut game, Action::Pass);
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Kozilek, Butcher of Truth");
+            assert_eq!(refusal.node, "a commander put into a library");
+        }
+        other => panic!("{other:?}"),
+    }
+}

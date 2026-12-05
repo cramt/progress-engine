@@ -241,6 +241,9 @@ const INDEXED: &[&str] = &[
     "Wall of Blossoms",
     "Yavimaya, Cradle of Growth",
     "Squee, Goblin Nabob",
+    "Kozilek, Butcher of Truth",
+    "Mana Leak",
+    "Outcaster Trailblazer",
 ];
 
 fn index() -> &'static IndexFile {
@@ -6175,4 +6178,188 @@ fn a_triggered_ability_removed_for_no_targets_is_named_by_its_source() {
         assert_eq!(on_battlefield(&game, "Memnite"), 0);
         assert_eq!(on_battlefield(&game, "Aang's Iceberg"), 1);
     }
+}
+
+/// CR 603.3, 405.2, 405.5: Kozilek, Butcher of Truth countered, its "When Kozilek
+/// is put into a graveyard from anywhere" trigger goes on the stack above
+/// its "When you cast this spell, draw four cards", and resolves first,
+/// drawing nothing: the draw line is the cast trigger's, the one of its
+/// name under it.
+#[test]
+fn a_draw_line_passes_over_a_trigger_of_its_name_that_draws_nothing() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Forest].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice plays [Forest].
+        Turn 3: bob
+        bob plays [Island].
+        Turn 4: alice
+        alice plays [Forest].
+        Turn 4: bob
+        bob plays [Island].
+        Turn 5: alice
+        alice plays [Forest].
+        Turn 5: bob
+        bob plays [Island].
+        Turn 6: alice
+        alice plays [Forest].
+        Turn 6: bob
+        bob plays [Island].
+        Turn 7: alice
+        alice plays [Forest].
+        Turn 7: bob
+        bob plays [Island].
+        Turn 8: alice
+        alice plays [Forest].
+        Turn 8: bob
+        bob plays [Island].
+        Turn 9: alice
+        alice plays [Forest].
+        Turn 9: bob
+        bob plays [Island].
+        Turn 10: alice
+        alice plays [Forest].
+        Turn 10: bob
+        bob plays [Island].
+        Turn 11: alice
+        alice plays [Forest].
+        alice casts [Kozilek, Butcher of Truth].
+        alice puts triggered ability from [Kozilek, Butcher of Truth] onto the stack (When you cast this spell, draw four cards.).
+        bob casts [Mana Leak] targeting [Kozilek, Butcher of Truth].
+        bob counters [Kozilek, Butcher of Truth] with [Mana Leak].
+        alice puts triggered ability from [Kozilek, Butcher of Truth] onto the stack (When Kozilek is put into a graveyard from anywhere, its owner shuffles their graveyard into their library.).
+        alice draws four cards with [Kozilek, Butcher of Truth].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert!(game.player(ALICE).graveyard().is_empty());
+}
+
+/// The same with the cast trigger's draw already printed: a second draw
+/// line has only the shuffle trigger of its name to be, which draws
+/// nothing, and the replay stops at it as a draw it can't follow.
+#[test]
+fn a_draw_line_with_only_a_trigger_that_draws_nothing_diverges() {
+    let (g, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Forest].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice plays [Forest].
+        Turn 3: bob
+        bob plays [Island].
+        Turn 4: alice
+        alice plays [Forest].
+        Turn 4: bob
+        bob plays [Island].
+        Turn 5: alice
+        alice plays [Forest].
+        Turn 5: bob
+        bob plays [Island].
+        Turn 6: alice
+        alice plays [Forest].
+        Turn 6: bob
+        bob plays [Island].
+        Turn 7: alice
+        alice plays [Forest].
+        Turn 7: bob
+        bob plays [Island].
+        Turn 8: alice
+        alice plays [Forest].
+        Turn 8: bob
+        bob plays [Island].
+        Turn 9: alice
+        alice plays [Forest].
+        Turn 9: bob
+        bob plays [Island].
+        Turn 10: alice
+        alice plays [Forest].
+        Turn 10: bob
+        bob plays [Island].
+        Turn 11: alice
+        alice plays [Forest].
+        alice casts [Kozilek, Butcher of Truth].
+        alice puts triggered ability from [Kozilek, Butcher of Truth] onto the stack (When you cast this spell, draw four cards.).
+        alice draws four cards with [Kozilek, Butcher of Truth].
+        bob casts [Mana Leak] targeting [Kozilek, Butcher of Truth].
+        bob counters [Kozilek, Butcher of Truth] with [Mana Leak].
+        alice puts triggered ability from [Kozilek, Butcher of Truth] onto the stack (When Kozilek is put into a graveyard from anywhere, its owner shuffles their graveyard into their library.).
+        alice draws four cards with [Kozilek, Butcher of Truth].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    let End::Stopped { entry, stop } = &r.end else {
+        panic!("{:?}", r.trace)
+    };
+    assert_eq!(
+        g.entries[*entry].text,
+        "alice draws four cards with [Kozilek, Butcher of Truth]."
+    );
+    assert!(*entry > 40, "the second draw line, {entry}");
+    assert!(matches!(stop, Stop::Diverged(Divergence::Draw)), "{stop:?}");
+}
+
+/// CR 405.2, 405.5: a second Outcaster Trailblazer entering, the first's
+/// draw trigger goes on the stack under the second's "add one mana of any
+/// color", which resolves first, asking a colour the log never prints.
+/// The draw line is the trigger under it, followed once that colour is
+/// chosen.
+#[test]
+fn a_draw_line_passes_over_a_trigger_of_its_name_that_asks_a_choice() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Forest].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice plays [Forest].
+        alice casts [Outcaster Trailblazer].
+        alice puts triggered ability from [Outcaster Trailblazer] onto the stack (When this creature enters, add one mana of any color.).
+        Turn 3: bob
+        bob plays [Island].
+        Turn 4: alice
+        alice plays [Forest].
+        alice casts [Outcaster Trailblazer].
+        alice puts triggered ability from [Outcaster Trailblazer] onto the stack (Whenever another creature you control with power 4 or greater enters, draw a card.).
+        alice puts triggered ability from [Outcaster Trailblazer] onto the stack (When this creature enters, add one mana of any color.).
+        alice draws a card with [Outcaster Trailblazer].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
 }
