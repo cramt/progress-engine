@@ -350,6 +350,26 @@ impl ManaCost {
         out
     }
 
+    /// The cost as "spend mana as though it were mana of any color" lets
+    /// it be paid (CR 609.4b): each coloured symbol by one mana of any
+    /// type, a hybrid one too, `{2/G}` by one, being the lesser. `{C}` is
+    /// no colour (CR 106.1b, 107.4c), so it still takes colourless mana.
+    /// A Phyrexian symbol, which could still be paid with life, is kept as
+    /// it is; the caller refuses a cost with one.
+    pub fn spent_as_any_color(&self) -> ManaCost {
+        let mut out = ManaCost {
+            generic: self.generic,
+            shards: Vec::new(),
+        };
+        for s in &self.shards {
+            match s {
+                Shard::Phyrexian(_) | Shard::One(Mana::Colorless) => out.shards.push(*s),
+                Shard::One(_) | Shard::Hybrid(..) | Shard::TwoOr(_) => out.generic += 1,
+            }
+        }
+        out
+    }
+
     /// Whether spending exactly this mana pays the cost: coloured and
     /// colourless symbols matched by type, generic by any (CR 202.1a,
     /// 107.4b), and nothing left over.
@@ -970,6 +990,22 @@ mod tests {
         assert_eq!(ManaCost::parse_x("{1}{G}"), Ok((Some(cost("{1}{G}")), 0)));
         assert_eq!(ManaCost::parse_x(""), Ok((None, 0)));
         assert!(ManaCost::parse_x("{Y}{G}").is_err());
+    }
+
+    /// CR 609.4b, 106.1b, 107.4c, 107.4e: spent as though any colour,
+    /// each coloured symbol takes one mana of any type, a hybrid one with a
+    /// colourless half and `{2/R}` too; `{C}` still takes colourless mana,
+    /// and a Phyrexian symbol is kept for its life.
+    #[test]
+    fn mana_spent_as_any_color_pays_coloured_symbols_and_not_colourless() {
+        let c = cost("{1}{C}{G}{W/U}{2/R}{C/G}{B/P}").spent_as_any_color();
+        assert_eq!(c.to_string(), "{5}{C}{B/P}");
+        assert!(cost("{U}{U}")
+            .spent_as_any_color()
+            .paid_by(&ManaPool::of([Mana::Colorless, Mana::Green])));
+        assert!(!cost("{C}")
+            .spent_as_any_color()
+            .paid_by(&ManaPool::of([Mana::Green])));
     }
 
     /// CR 202.1a, 107.4b, 107.4e.

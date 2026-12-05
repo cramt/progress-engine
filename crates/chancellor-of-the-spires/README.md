@@ -1128,11 +1128,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-05 241 of the 500 replay to
-the end and 70.21% of their lines are followed** (22,228 of 31,659), 3
+Worked card by card from there, **on 2026-12-05 242 of the 500 replay to
+the end and 70.41% of their lines are followed** (22,290 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 236 games have no card the engine refuses before any game (from 21). The
+and 237 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1750,6 +1750,14 @@ player's trigger removed for no legal targets (CR 115.6, 608.2b: Aang's
 Iceberg, whose 3 games go on, two to the end, and a Bone Shredder game
 on to Genesis); "other" after a target before it (Rally Maneuver) is a
 rule on choosing (CR 115.3) and stays refused.
+And "you may spend mana as though it were mana of any color to cast"
+spells of one card type, a permanent's permission to its controller:
+each coloured symbol of such a spell's cost paid by mana of any type,
+{C} still by colourless, and a Phyrexian symbol under it refused (CR
+609.4b, 106.1b, 107.4c: Oath of Nissa, whose 4 games go on, one to the
+end, the rest to Stony Silence, Sky Tether and a Restless Cottage
+activation the replay doesn't follow). Any other shape of it (Chromatic
+Orrery's for any cost) stays refused.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

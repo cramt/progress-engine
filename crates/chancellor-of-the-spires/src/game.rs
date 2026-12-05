@@ -360,6 +360,10 @@ enum ForYou {
     SkipDrawStep,
     /// "Prevent all damage that would be dealt to you" (CR 615.1a).
     PreventAllDamage,
+    /// "You may spend mana as though it were mana of any color to cast
+    /// planeswalker spells" (Oath of Nissa): how its controller may pay for
+    /// a spell of this card type, not what the spell costs (CR 609.4b).
+    SpendAsAnyColorToCast(CardType),
 }
 
 impl ForYou {
@@ -381,6 +385,25 @@ impl ForYou {
                 to: Some(to),
                 by: None,
             }] if matches!(to.as_slice(), [r] if you(r)) => Some(ForYou::PreventAllDamage),
+            [i::Static::SpendAsAnyColor { mana: None, uses }] => match uses.as_slice() {
+                [i::SpendUse::Cast(o)]
+                    if o.quant == i::Quant::Plural
+                        && o.filter.kind == Some(i::Noun::Spell)
+                        && o.filter.posts.is_empty()
+                        && o.filter.or.is_none() =>
+                {
+                    match o.filter.alts.as_slice() {
+                        [alt] => match alt.as_slice() {
+                            [i::Adj::Type(t)] => {
+                                lower::card_type(t).map(ForYou::SpendAsAnyColorToCast)
+                            }
+                            _ => None,
+                        },
+                        _ => None,
+                    }
+                }
+                _ => None,
+            },
             _ => None,
         }
     }
@@ -3923,7 +3946,7 @@ impl Game {
             } => Decision::Pay {
                 player: *player,
                 spell: *spell,
-                owed: self.payable_as(*spell, *paying, owed),
+                owed: self.payable_as(*player, *spell, *paying, owed),
                 actions: self.payments_toward(*player, *spell, *paying, owed),
             },
             Waiting::ReturnCommander { owner, card, .. } => Decision::ReturnCommander {
@@ -6515,7 +6538,7 @@ impl Game {
         owed: &ManaCost,
     ) -> Vec<Payment> {
         let held = self.held_toward(p, spell, paying);
-        let mut out = self.payments_from(p, &self.payable_as(spell, paying, owed), held);
+        let mut out = self.payments_from(p, &self.payable_as(p, spell, paying, owed), held);
         if let Some((count, filter)) = self.sacrifice_owed(spell, paying) {
             let legal = self.sacrificable(p, &filter);
             if legal.len() <= count as usize {
@@ -6529,17 +6552,33 @@ impl Game {
     }
 
     /// The mana that may pay what is owed: with "mana of any type can be
-    /// spent", its symbols by mana of any type. That changes how the cost
-    /// may be paid, not the cost (CR 118.14, 609.4b).
-    fn payable_as(&self, spell: CardId, paying: Paying, owed: &ManaCost) -> ManaCost {
+    /// spent", its symbols by mana of any type, and with a permanent's "you
+    /// may spend mana as though it were mana of any color to cast" spells
+    /// of the spell's type, its coloured symbols by mana of any type. That
+    /// changes how the cost may be paid, not the cost (CR 118.14, 609.4b).
+    fn payable_as(&self, p: PlayerId, spell: CardId, paying: Paying, owed: &ManaCost) -> ManaCost {
         let any_type = matches!(paying, Paying::Spell { .. })
             && matches!(self.stack.back(),
                 Some(StackObject::Spell { card, any_type: true, .. }) if *card == spell);
         if any_type {
             owed.spent_as_any_type()
+        } else if matches!(paying, Paying::Spell { .. }) && self.spends_as_any_color(p, spell) {
+            owed.spent_as_any_color()
         } else {
             owed.clone()
         }
+    }
+
+    /// Whether a permanent of `p`'s lets them spend mana as though it were
+    /// mana of any color to cast `spell` (CR 609.4b). A spell whose
+    /// characteristics are unknown is paid for as printed: that can only
+    /// find fewer payments, never a wrong one.
+    fn spends_as_any_color(&self, p: PlayerId, spell: CardId) -> bool {
+        self.spell_chars(spell).is_some_and(|c| {
+            c.types
+                .iter()
+                .any(|t| self.you_have(p, ForYou::SpendAsAnyColorToCast(*t)))
+        })
     }
 
     /// The permanents the rest of a spell's or ability's cost sacrifices,
@@ -7253,6 +7292,19 @@ impl Game {
             return Err(refused(Unrunnable::new(
                 "mana of any type for a Phyrexian symbol",
                 "the game can't pay a Phyrexian symbol with mana of any type yet",
+            )));
+        }
+        let any_color = runs
+            .lowered
+            .chars
+            .types
+            .iter()
+            .any(|t| self.you_have(p, ForYou::SpendAsAnyColorToCast(*t)));
+        if any_color && cost.shards.iter().any(|s| matches!(s, Shard::Phyrexian(_))) {
+            return Err(refused(Unrunnable::new(
+                "mana of any color for a Phyrexian symbol",
+                "the game can't pay a Phyrexian symbol with mana spent as though it were any \
+                 color yet",
             )));
         }
         let before = self.clone();

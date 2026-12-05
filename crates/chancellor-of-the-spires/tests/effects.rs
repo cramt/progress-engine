@@ -481,6 +481,24 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             Some(pt(2, 2)),
         ),
+        // Oath of Nissa's last ability, for a creature spell, which the
+        // engine casts as it doesn't yet a planeswalker.
+        "Oath of Bears" => (
+            "Legendary Enchantment",
+            "{G}",
+            "You may spend mana as though it were mana of any color to cast creature spells.",
+            vec![Color::Green],
+            None,
+        ),
+        // A green creature whose ability costs blue mana, as no printed
+        // card's does.
+        "Green Shade" => (
+            "Creature — Shade",
+            "{G}",
+            "{U}: This creature gets +1/+1 until end of turn.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
         // A creature with {X} in its cost and nothing else, as no printed
         // card is.
         "X Test Bear" => ("Creature — Bear", "{X}{W}", "", vec![Color::White], Some(pt(2, 2))),
@@ -15348,4 +15366,171 @@ fn an_other_target_after_another_target_is_refused() {
         refused.expect("refused").node,
         "an other target, other than a target before it"
     );
+}
+
+/// CR 609.4b: "You may spend mana as though it were mana of any color to
+/// cast creature spells", Oath of Nissa's for a creature: with it, a
+/// Forest's {G} pays Merfolk of the Pearl Trident's {U}, and not
+/// Opt's, an instant. Without it, neither. A Phyrexian symbol under
+/// it is refused by name (Porcelain Legionnaire's {2}{W/P}).
+#[test]
+fn mana_spent_as_though_any_color_pays_for_a_spell_of_the_type_said() {
+    let mut game = deal(
+        &[
+            ("Forest", 20),
+            ("Oath of Bears", 10),
+            ("Merfolk of the Pearl Trident", 10),
+            ("Opt", 10),
+            ("Porcelain Legionnaire", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Forest", 2),
+            ("Oath of Bears", 1),
+            ("Merfolk of the Pearl Trident", 1),
+            ("Opt", 1),
+            ("Porcelain Legionnaire", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    let mut without = game.clone();
+    for (name, paid) in [
+        ("Merfolk of the Pearl Trident", <&[&str]>::default()),
+        ("Opt", &[]),
+    ] {
+        let mut g = without.clone();
+        let c = in_hand(&g, ME, name).unwrap();
+        let tap = forest_mana(&g);
+        step(&mut g, Answer::Act(Action::Mana(tap)));
+        let d = step(&mut g, Answer::Act(Action::Cast(c)));
+        assert_eq!(spends(&d), paid, "without: {name}");
+    }
+    let legionnaire = in_hand(&without, ME, "Porcelain Legionnaire").unwrap();
+    assert!(without.step(Answer::Act(Action::Cast(legionnaire))).is_ok());
+
+    cast(&mut game, "Oath of Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    for (name, paid) in [
+        (
+            "Merfolk of the Pearl Trident",
+            ["{G}"].as_slice() as &[&str],
+        ),
+        ("Opt", &[]),
+    ] {
+        let mut g = game.clone();
+        let c = in_hand(&g, ME, name).unwrap();
+        let tap = forest_mana(&g);
+        step(&mut g, Answer::Act(Action::Mana(tap)));
+        let d = step(&mut g, Answer::Act(Action::Cast(c)));
+        assert_eq!(spends(&d), paid, "with: {name}");
+        if !paid.is_empty() {
+            // CR 609.4b: the {G} spent is still green mana, and pays.
+            step(
+                &mut g,
+                Answer::Pay(Payment::Spend(ManaPool::of([Mana::Green]))),
+            );
+            assert!(g.player(ME).pool().is_empty());
+            resolve(&mut g);
+            assert!(creature(&g, name).is_some(), "{name} resolved");
+        }
+    }
+    let legionnaire = in_hand(&game, ME, "Porcelain Legionnaire").unwrap();
+    let err = game
+        .step(Answer::Act(Action::Cast(legionnaire)))
+        .expect_err("refused");
+    assert!(
+        err.to_string()
+            .contains("a Phyrexian symbol with mana spent as though it were any color"),
+        "{err}"
+    );
+}
+
+/// CR 609.4b: the permission is to cast creature spells. Under my Oath of
+/// Bears, a Forest's {G} doesn't pay Green Shade's "{U}: This creature
+/// gets +1/+1 until end of turn", an ability, not a spell.
+#[test]
+fn mana_spent_as_though_any_color_doesnt_pay_an_ability() {
+    let mut game = deal(
+        &[("Forest", 20), ("Oath of Bears", 10), ("Green Shade", 10)],
+        &[("Forest", 60)],
+        &[("Forest", 3), ("Oath of Bears", 1), ("Green Shade", 1)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Oath of Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Green Shade", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let shade = creature(&game, "Green Shade").unwrap();
+    let tap = forest_mana(&game);
+    step(&mut game, Answer::Act(Action::Mana(tap)));
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    if let Some(a) = actions
+        .iter()
+        .find(|a| matches!(a, Action::Activate(x) if x.source == shade))
+        .copied()
+    {
+        let d = step(&mut game, Answer::Act(a));
+        assert_eq!(
+            spends(&d),
+            <Vec<String>>::new(),
+            "{{G}} pays no {{U}} ability"
+        );
+    }
+}
+
+/// CR 609.4b: "You may spend mana" is the permission of the permanent's
+/// controller. Under their Oath of Bears, my Forest's {G} doesn't pay
+/// Merfolk of the Pearl Trident's {U}.
+#[test]
+fn mana_spent_as_though_any_color_is_only_its_controller_s() {
+    let mut game = deal_both(
+        &[("Forest", 30), ("Merfolk of the Pearl Trident", 30)],
+        &[("Forest", 30), ("Oath of Bears", 30)],
+        &[("Forest", 1), ("Merfolk of the Pearl Trident", 1)],
+        &[("Forest", 1), ("Oath of Bears", 1)],
+    );
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Oath of Bears", None);
+    resolve(&mut game);
+    assert!(
+        creature(&game, "Oath of Bears").is_some(),
+        "their Oath resolved"
+    );
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Forest");
+    let merfolk = in_hand(&game, ME, "Merfolk of the Pearl Trident").unwrap();
+    let tap = forest_mana(&game);
+    step(&mut game, Answer::Act(Action::Mana(tap)));
+    let d = step(&mut game, Answer::Act(Action::Cast(merfolk)));
+    assert_eq!(spends(&d), <Vec<String>>::new());
+}
+
+/// The action that taps an untapped Forest of mine for {G}.
+fn forest_mana(game: &Game) -> chancellor_of_the_spires::game::ManaActivation {
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    actions
+        .iter()
+        .find_map(|a| match a {
+            Action::Mana(m) if m.adds.to_string() == "{G}" => Some(*m),
+            _ => None,
+        })
+        .expect("a Forest to tap")
+}
+
+/// CR 609.4b: Oath of Nissa's "You may spend mana as though it were mana
+/// of any color to cast planeswalker spells" is read, no longer refused.
+#[test]
+fn oath_of_nissa_is_read() {
+    let (refused, _) = Game::reads(&card("Oath of Nissa"));
+    assert!(refused.is_none(), "{refused:?}");
 }
