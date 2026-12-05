@@ -40,6 +40,10 @@ pub(super) fn attacked_list(p: &mut P) -> Option<Vec<Recipient>> {
 
 fn player_read(p: &mut P) -> Option<Player> {
     alt!(p;
+        // "Then that player or that permanent's controller may pay {R}{R}"
+        // (Chain Lightning): after "any target", whichever of the two the
+        // target was ([that-player-or-controller]).
+        that_player_or_controller,
         // "target player who was dealt combat damage by ~ this turn", "each
         // opponent who attacked you … this turn": those the post holds of.
         |p| {
@@ -2265,4 +2269,13 @@ fn itself(mut c: Compare) -> Compare {
         }
     }
     c
+}
+
+/// "that player or that permanent's controller" (Chain Lightning, Pulse of
+/// the Forge): after "any target" or "target player or planeswalker",
+/// whichever of the two the target was ([that-player-or-controller]).
+pub(super) fn that_player_or_controller(p: &mut P) -> Option<Player> {
+    p.words("that player or")?;
+    let b = player(p).filter(|b| matches!(b, Player::ControllerOf(_)))?;
+    Some(Player::OneOf(vec![Player::That, b]))
 }

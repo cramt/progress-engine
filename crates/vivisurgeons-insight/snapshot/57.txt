@@ -288,7 +288,7 @@ type: Instant
 cost: {X}{R}
 > Flaming Gambit deals X damage to target player or planeswalker. That player or that planeswalker's controller may choose a creature they control and have Flaming Gambit deal that damage to it instead.
 > Flashback {X}{R}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
-= BROKE at "planeswalker" after: ~ deals x damage to target player or planeswalker . that player or that
+= BROKE at "damage" after: ~ deals x damage to target player or planeswalker . that player or that planeswalker 's controller may choose a creature they control and have ~ deal that
 = Keywords([Keyword { name: "flashback", param: Some(Cost([Mana(Mana(["X", "R", "R"]))])) }])
 
 ## Flare

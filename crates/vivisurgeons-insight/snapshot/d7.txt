@@ -840,7 +840,7 @@ face: Pulse of the Forge
 type: Instant
 cost: {1}{R}{R}
 > Pulse of the Forge deals 4 damage to target player or planeswalker. Then if that player or that planeswalker's controller has more life than you, return Pulse of the Forge to its owner's hand.
-= BROKE at "planeswalker" after: ~ deals 4 damage to target player or planeswalker . then if that player or that
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } }], ability: Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Or([Player(Target), Objects(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })])] }, If { order: Leading, cond: HasMore { who: OneOf([That, ControllerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } })]), what: Life, than: You }, then: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }] }]) }
 
 ## Pyre Zombie
 face: Pyre Zombie

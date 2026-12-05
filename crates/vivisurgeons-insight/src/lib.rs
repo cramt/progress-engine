@@ -6296,4 +6296,23 @@ mod round_b76 {
         );
         assert!(!tromp.contains("Repeat"), "{tromp}");
     }
+
+    #[test]
+    fn that_player_or_that_permanents_controller_is_whichever_the_target_was() {
+        let chain = bound(
+            "Sorcery",
+            "Some Card deals 3 damage to any target. Then that player or that permanent's controller may pay {R}{R}. If the player does, they may copy this spell and may choose a new target for that copy.",
+        );
+        assert!(
+            chain.contains("May { who: OneOf([That, ControllerOf("),
+            "{chain}"
+        );
+        // Near miss: only the controller is the other one; an owner is
+        // not who a damaged permanent's player is.
+        let owner = bound(
+            "Sorcery",
+            "Some Card deals 3 damage to any target. Then that player or that permanent's owner may pay {R}{R}.",
+        );
+        assert!(!owner.contains("OneOf"), "{owner}");
+    }
 }

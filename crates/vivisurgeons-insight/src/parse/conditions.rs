@@ -330,7 +330,7 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
         },
         // "an opponent has more life than you".
         |p| {
-            let who = alt!(p; player_simple, |p| p.words("that opponent").map(|_| Player::That))?;
+            let who = alt!(p; that_player_or_controller, player_simple, |p| p.words("that opponent").map(|_| Player::That))?;
             p.word("has")?;
             p.word("more")?;
             let what = holding(p)?;
