@@ -183,7 +183,7 @@ cost: {3}{B}
 > I, II — This Saga deals 2 damage to each opponent and you gain 2 life.
 > III — Create an X/X black Nightmare Horror creature token, where X is half your life total, rounded up. It deals X damage to you.
 = Chapter { chapters: [1, 2], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(EachOpponent)] }, GainLife { who: You, n: N(2) }] }
-= Chapter { chapters: [3], effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [Where { then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: X, toughness: X, signed: false }), colors: [Black], types: ["nightmare", "horror", "creature"], keywords: [], abilities: [], named: None, attacking: None } }, Damage { source: Some(Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Player(You)] }], x: Half { of: LifeTotal(You), round_up: true } }] }] }
+= Chapter { chapters: [3], effect: [Where { then: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: X, toughness: X, signed: false }), colors: [Black], types: ["nightmare", "horror", "creature"], keywords: [], abilities: [], named: None, attacking: None } }, Damage { source: Some(Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Player(You)] }] }], x: Half { of: LifeTotal(You), round_up: true } }] }
 
 ## Clear Shot
 face: Clear Shot

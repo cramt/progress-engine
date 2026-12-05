@@ -3362,6 +3362,80 @@ pub fn instead_in_may(es: &mut Vec<Effect>) {
     }
 }
 
+/// "Search your library for up to X basic land cards, where X is the
+/// number of lands you control, put them onto the battlefield tapped,
+/// then shuffle" (Boundless Realms): what the `Where`'s sentence finds is
+/// counted by X, so everything said of it after is inside that `Where`
+/// too, and its binder can be bound there ([where-x-binds]). Only where
+/// nothing after defines another X.
+pub fn where_holds_the_rest(es: &mut Vec<Effect>) {
+    struct CountedByX(bool);
+    impl crate::walk::Visitor for CountedByX {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            let reference = matches!(
+                o.quant,
+                Quant::Unresolved(_) | Quant::SelfRef | Quant::Itself
+            );
+            if !reference {
+                let mut x = SaysX(false);
+                o.clone().walk(&mut x);
+                self.0 |= x.0;
+            }
+            // Its own words only: an object inside them is said there.
+            false
+        }
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            true
+        }
+    }
+    struct SaysX(bool);
+    impl crate::walk::Visitor for SaysX {
+        fn enter(&mut self, _: &mut Objects) -> bool {
+            true
+        }
+        fn amount(&mut self, a: &mut Amount) {
+            self.0 |= *a == Amount::X;
+        }
+    }
+    struct HasWhere(bool);
+    impl crate::walk::Visitor for HasWhere {
+        fn enter(&mut self, _: &mut Objects) -> bool {
+            true
+        }
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            true
+        }
+        fn effect(&mut self, e: &mut Effect) {
+            self.0 |= matches!(e, Effect::Where { .. });
+        }
+    }
+    use crate::walk::Walk;
+    let Some(i) = es.iter().position(|e| matches!(e, Effect::Where { .. })) else {
+        return;
+    };
+    if i + 1 == es.len() {
+        return;
+    }
+    let Effect::Where { then, .. } = &es[i] else {
+        unreachable!("found above");
+    };
+    let mut c = CountedByX(false);
+    for e in then.clone().iter_mut() {
+        e.walk(&mut c);
+    }
+    let mut w = HasWhere(false);
+    for e in es[i + 1..].to_vec().iter_mut() {
+        e.walk(&mut w);
+    }
+    if !c.0 || w.0 {
+        return;
+    }
+    let rest = es.split_off(i + 1);
+    if let Effect::Where { then, .. } = &mut es[i] {
+        then.extend(rest);
+    }
+}
+
 /// "Separate all creature cards in your graveyard into two piles. Exile
 /// the pile of an opponent's choice and return the other to the
 /// battlefield" (Death or Glory): the opponent chooses one pile, as "An

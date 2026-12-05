@@ -1887,67 +1887,31 @@ impl Visitor for Renumber<'_> {
 }
 /// Runs `into_loops`, `into_reflexive` and `into_branch` on every ability's own list of
 /// effects.
-/// Whether `x` says X.
-fn says_x<T: Walk + Clone>(x: &T) -> bool {
-    struct SaysX(bool);
-    impl Visitor for SaysX {
-        fn enter(&mut self, _: &mut Objects) -> bool {
-            true
-        }
-        fn ability(&mut self, _: &mut Ability) -> bool {
-            true
-        }
-        fn amount(&mut self, a: &mut Amount) {
-            self.0 |= *a == Amount::X;
-        }
-    }
-    let mut s = SaysX(false);
-    x.clone().walk(&mut s);
-    s.0
-}
-
-/// Whether `x` holds a `Where`.
-fn has_where<T: Walk + Clone>(x: &T) -> bool {
-    struct HasWhere(bool);
-    impl Visitor for HasWhere {
-        fn enter(&mut self, _: &mut Objects) -> bool {
-            true
-        }
-        fn ability(&mut self, _: &mut Ability) -> bool {
-            true
-        }
-        fn effect(&mut self, e: &mut Effect) {
-            self.0 |= matches!(e, Effect::Where { .. });
-        }
-    }
-    let mut s = HasWhere(false);
-    x.clone().walk(&mut s);
-    s.0
-}
-
 /// "Search your library for up to X basic land cards, where X is the
 /// number of lands you control, put them onto the battlefield tapped"
 /// (Boundless Realms): a binder whose words say X is chosen by the X its
-/// sentence defines, so it is bound inside that `Where`, and the `Where`
-/// holds everything the binder's scope held ([where-x-binds]). Only where
-/// the `With`'s list starts with that `Where` and says no other.
+/// sentence defines, so it is bound inside that `Where` ([where-x-binds]).
+/// Only where the `With`'s list is that `Where` alone.
 fn into_where(e: &mut Effect) {
     let Effect::With { bind, then } = e else {
         return;
     };
-    if !bind.iter().any(says_x)
-        || !matches!(then.first(), Some(Effect::Where { .. }))
-        || then[1..].iter().any(has_where)
-    {
+    // The parse already put the rest of the binder's sentences inside the
+    // `Where` (`ast::where_holds_the_rest`), so the `With` holds it alone.
+    // Any binder of such a `With` is bound inside, where its sentence is,
+    // unless X itself names it.
+    let [Effect::Where { x, .. }] = then.as_slice() else {
+        return;
+    };
+    if says(x, &bind_ids(bind), false) {
         return;
     }
     let Effect::With { bind, mut then } = std::mem::replace(e, Effect::Run(Vec::new())) else {
         unreachable!("matched above");
     };
-    let Effect::Where { then: mut inner, x } = then.remove(0) else {
+    let Effect::Where { then: inner, x } = then.remove(0) else {
         unreachable!("matched above");
     };
-    inner.extend(then);
     *e = Effect::Where {
         then: vec![Effect::With { bind, then: inner }],
         x,
@@ -1976,7 +1940,7 @@ impl Visitor for IntoLoops {
     /// (From the Ashes) finds a card only on a pass where the "may" is taken.
     fn effect(&mut self, e: &mut Effect) {
         into_where(e);
-        if let Effect::ForEach { then, .. } = e {
+        if let Effect::ForEach { then, .. } | Effect::Where { then, .. } = e {
             into_branch(then);
         }
         for list in branches(e) {
@@ -2670,6 +2634,8 @@ impl Visitor for Unwrap {
     }
     fn effect(&mut self, e: &mut Effect) {
         if let Effect::ForEach { then, .. }
+        | Effect::Repeat { then, .. }
+        | Effect::Where { then, .. }
         | Effect::WhenYouDo(then)
         | Effect::WhenYouDoIf { then, .. }
         | Effect::WhenThisWay { then, .. }

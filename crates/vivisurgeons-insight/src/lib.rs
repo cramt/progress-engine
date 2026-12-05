@@ -3697,16 +3697,14 @@ mod round_nine_d {
             s.contains("Spell([Where { then: [With { bind: [Objects { quant: UpTo(X)"),
             "{s}"
         );
-        // Near miss: what a look makes is no count of X, so its binder
-        // stays around the `Where`.
+        // Near miss: a binder X itself names is bound before X is worked
+        // out, so it stays around the `Where`.
         let s = bound_tree(
             "Sorcery",
-            "Look at the top X cards of your library, where X is the number of lands you control. Put one of them into your hand and the rest on the bottom of your library in a random order.",
+            "Reveal the top card of your library. Look at the top X cards of your library, where X is the revealed card's mana value. Put one of them into your hand and the rest on the bottom of your library in a random order.",
         );
-        assert!(
-            s.contains("Spell([With { bind: [Objects { quant: Made"),
-            "{s}"
-        );
+        assert!(s.contains("Spell([With {"), "{s}");
+        assert!(!s.contains("Spell([Where"), "{s}");
     }
 
     /// Eldritch Evolution: what the definition of X names is no nearer than
