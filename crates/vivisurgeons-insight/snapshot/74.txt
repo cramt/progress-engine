@@ -442,7 +442,7 @@ face: Grim Captain's Call
 type: Sorcery
 cost: {2}{B}
 > Return a Pirate card from your graveyard to your hand, then do the same for Vampire, Dinosaur, and Merfolk.
-= BROKE at "the" after: return a pirate card from your graveyard to your hand , then do
+= BROKE at "." after: return a pirate card from your graveyard to your hand , then do the same for vampire , dinosaur , and merfolk
 
 ## Guardian Idol
 face: Guardian Idol

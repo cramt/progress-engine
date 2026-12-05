@@ -1556,6 +1556,19 @@ pub(super) fn clauses(p: &mut P) -> Option<Vec<Effect>> {
             "then",
             ",",
         ])?;
+        // "Return all non-Aura enchantment cards from your graveyard to the
+        // battlefield, then do the same for Aura cards" (Estrid, the
+        // Masked): the move said again of another kind of card, after the
+        // first ([do-the-same-for]).
+        if joiner == ", then" {
+            if let Some(e) = p.attempt(|p| {
+                p.words("do the same for")?;
+                let f = filter(p)?;
+                do_the_same_for(v.last()?, f)
+            }) {
+                return Some((joiner, vec![e], false));
+            }
+        }
         // "any number of target players each mill a card and lose 1 life":
         // after a plural subject the verb agrees in the plural, so a bare
         // verb continues it as the third person does after a singular one.
@@ -3114,6 +3127,30 @@ fn last_created(e: &mut [Effect]) -> Option<&mut Effect> {
         }
         _ => None,
     }
+}
+
+/// "then do the same for Aura cards" after "Put all non-Aura permanent
+/// cards revealed this way onto the battlefield": the same move of all the
+/// cards the new words describe, from where the first came from. Only a
+/// move of all cards, and only cards as the new kind ([do-the-same-for]).
+fn do_the_same_for(e: &Effect, f: Filter) -> Option<Effect> {
+    let Effect::Move { what, .. } = e else {
+        return None;
+    };
+    if what.quant != Quant::All
+        || !matches!(what.filter.kind, Some(Noun::Card | Noun::PermanentCard))
+        || f.kind != Some(Noun::Card)
+        || !f.posts.is_empty()
+        || f.or.is_some()
+    {
+        return None;
+    }
+    let mut again = e.clone();
+    if let Effect::Move { what, .. } = &mut again {
+        what.filter.alts = f.alts;
+        what.filter.kind = f.kind;
+    }
+    Some(again)
 }
 
 /// The token the last effect creates, in the branch it ends with.

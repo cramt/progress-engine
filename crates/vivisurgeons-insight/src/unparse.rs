@@ -2384,6 +2384,15 @@ mod syn {
         alt(o, vec![spelled, printed]);
     }
 
+    /// Named rewrite [do-the-same-for]: "Return all non-Aura enchantment
+    /// cards from your graveyard to the battlefield, then do the same for
+    /// Aura cards" (Estrid, the Masked) is the move said again of the Aura
+    /// cards, after the first, "then return all Aura cards from your
+    /// graveyard to the battlefield".
+    pub fn do_the_same_for(o: &mut Out, spelled: Out, printed: Out) {
+        alt(o, vec![spelled, printed]);
+    }
+
     /// Named rewrite [when-is-whenever]: a printed "When this creature
     /// enters" (Oblivion Ring) is "whenever this creature enters". CR 603.1
     /// writes every trigger "[When/Whenever/At] [trigger condition or event],
@@ -7548,6 +7557,35 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
             ..cx.clone()
         };
         let full = match e {
+            // "… onto the battlefield, then do the same for Aura cards"
+            // ([do-the-same-for]): this move is the one before it, of
+            // another kind of card.
+            Effect::Move { what, .. }
+                if i > 0
+                    && what.filter.kind == Some(Noun::Card)
+                    && matches!(&es[i - 1], Effect::Move { what: w0, .. }
+                        if w0.quant == Quant::All
+                            && w0.filter.posts == what.filter.posts
+                            && w0.filter.or.is_none() && what.filter.or.is_none()
+                            && matches!(w0.filter.kind, Some(Noun::Card | Noun::PermanentCard))
+                            && { let mut again = es[i - 1].clone();
+                                 if let Effect::Move { what: w, .. } = &mut again {
+                                     w.filter.alts = what.filter.alts.clone();
+                                     w.filter.kind = what.filter.kind.clone();
+                                 }
+                                 again == *e }) =>
+            {
+                let spelled = out(|o| effect(o, e, &cx));
+                let printed = out(|o| {
+                    o.w("do the same for");
+                    let bare = Filter {
+                        posts: vec![],
+                        ..what.filter.clone()
+                    };
+                    filter(o, &bare, Num::Pl);
+                });
+                out(|o| syn::do_the_same_for(o, spelled, printed))
+            }
             // "Destroy target nonblack creature and target land. They can't
             // be regenerated.": one sentence after the last destroy of the
             // list says it of each.

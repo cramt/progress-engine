@@ -323,7 +323,7 @@ cost: {1}{G}{W}{U}
 > Estrid, the Masked can be your commander.
 = Loyalty { change: N(2), effect: [Untap(Objects { quant: Each, filter: Filter { alts: [[State(Enchanted)]], kind: Some(Permanent), posts: [Controller(You)], or: None } })] }
 = Loyalty { change: N(-1), effect: [CreateAttached { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [White], types: ["aura", "enchantment"], keywords: [Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })) }, Keyword { name: "umbra armor", param: None }], abilities: [], named: None, attacking: None }, to: Objects { quant: AnotherTarget, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }, name: Some("mask") }] }
-= BROKE at "the" after: N(-7) : mill seven cards . return all non-aura enchantment cards from your graveyard to the battlefield , then do
+= Loyalty { change: N(-7), effect: [Mill { who: You, n: N(7) }, Move { what: Objects { quant: All, filter: Filter { alts: [[Non("aura"), Type("enchantment")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: All, filter: Filter { alts: [[Subtype("aura")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }
 = Static([CanBeCommander])
 
 ## Faith of the Devoted

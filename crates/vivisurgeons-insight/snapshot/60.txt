@@ -323,7 +323,7 @@ type: Sorcery
 > Suspend 3—{R}{R}
 > Shuffle all permanents you own into your library, then reveal that many cards from the top of your library. Put all non-Aura permanent cards revealed this way onto the battlefield, then do the same for Aura cards, then put the rest on the bottom of your library in a random order.
 = Keywords([Keyword { name: "suspend", param: Some(NCost { n: N(3), cost: [Mana(Mana(["R", "R"]))] }) }])
-= BROKE at "the" after: shuffle all permanents you own into your library , then reveal that many cards from the top of your library . put all non-aura permanent cards revealed this way onto the battlefield , then do
+= Spell([ShuffleInto { who: You, what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Permanent), posts: [Owner(You)], or: None } } }, With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [RevealTop { who: You, whose: You, n: ThatMany }, Move { what: Objects { quant: All, filter: Filter { alts: [[Non("aura")]], kind: Some(PermanentCard), posts: [Marked(Revealed)], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: All, filter: Filter { alts: [[Subtype("aura")]], kind: Some(Card), posts: [Marked(Revealed)], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: Rest { of: 0 } /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: BottomOfLibrary(You), tapped: false, transformed: false, under: None, order: Some(Random) }] }])
 
 ## Gloom Surgeon
 face: Gloom Surgeon

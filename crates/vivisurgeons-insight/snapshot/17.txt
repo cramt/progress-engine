@@ -344,7 +344,7 @@ face: Gruesome Menagerie
 type: Sorcery
 cost: {3}{B}{B}
 > Choose a creature card with mana value 1 in your graveyard, then do the same for creature cards with mana value 2 and 3. Return those cards to the battlefield.
-= BROKE at "the" after: choose a creature card with mana value 1 in your graveyard , then do
+= BROKE at "and" after: choose a creature card with mana value 1 in your graveyard , then do the same for creature cards with mana value 2
 
 ## Guardian of the Guildpact
 face: Guardian of the Guildpact

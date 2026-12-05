@@ -643,7 +643,7 @@ face: Queen Kayla bin-Kroog
 type: Legendary Creature — Human Noble
 cost: {1}{R}{W}
 > {4}, {T}: Discard all the cards in your hand, then draw that many cards. You may choose an artifact or creature card with mana value 1 you discarded this way, then do the same for artifact or creature cards with mana values 2 and 3. Return those cards to the battlefield. Activate only as a sorcery.
-= BROKE at "the" after: {4} , {T} : discard all the cards in your hand , then draw that many cards . you may choose an artifact or creature card with mana value 1 you discarded this way , then do
+= BROKE at "values" after: {4} , {T} : discard all the cards in your hand , then draw that many cards . you may choose an artifact or creature card with mana value 1 you discarded this way , then do the same for artifact or creature cards with mana
 
 ## Rally the Galadhrim
 face: Rally the Galadhrim

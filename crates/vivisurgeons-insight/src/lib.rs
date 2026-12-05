@@ -6381,6 +6381,25 @@ mod round_b76 {
     }
 
     #[test]
+    fn do_the_same_for_moves_all_of_the_other_kind_after() {
+        let estrid = bound(
+            "Sorcery",
+            "Return all non-Aura enchantment cards from your graveyard to the battlefield, then do the same for Aura cards.",
+        );
+        assert!(
+            estrid.contains("Move { what: Objects { quant: All, filter: Filter { alts: [[Subtype(\"aura\")]], kind: Some(Card), posts: [In(Graveyard(You))]"),
+            "{estrid}"
+        );
+        // Near miss: "do the same" after a move of one card (Grim Captain's
+        // Call) is each named kind in turn, not this reading.
+        let one = bound(
+            "Sorcery",
+            "Return a Pirate card from your graveyard to your hand, then do the same for Vampire cards.",
+        );
+        assert!(!one.contains("Subtype(\"vampire\")"), "{one}");
+    }
+
+    #[test]
     fn they_after_that_player_or_controller_is_still_whichever_it_was() {
         let chain = bound(
             "Sorcery",
