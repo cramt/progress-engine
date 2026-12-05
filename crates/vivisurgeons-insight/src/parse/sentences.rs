@@ -2,6 +2,56 @@
 
 use super::*;
 
+/// "You gain 2 life for each basic land type among lands you control"
+/// (Wandering Stream): a life gain, a token creation or a discard is one
+/// event of that many, never one event per type (the Ajani's Pridemate
+/// ruling; CR 701.9b), so the count is the verb's own amount. A draw is a
+/// card at a time anyway (CR 121.2) and a pump has no amount of its own, so
+/// those repeat ([for-each-basic-land-type]).
+pub(crate) fn per_basic_land_type(e: Effect, per: Amount) -> Effect {
+    let scaled = |n: &Amount| match n {
+        Amount::N(1) => Some(per.clone()),
+        Amount::N(2) => Some(Amount::Twice(Box::new(per.clone()))),
+        Amount::N(3) => Some(Amount::Thrice(Box::new(per.clone()))),
+        _ => None,
+    };
+    match e {
+        Effect::GainLife { who, n } if scaled(&n).is_some() => Effect::GainLife {
+            who,
+            n: scaled(&n).unwrap(),
+        },
+        Effect::Create {
+            who,
+            n: Amount::N(1),
+            token,
+        } => Effect::Create { who, n: per, token },
+        Effect::Discard {
+            who,
+            what: Objects {
+                quant: Quant::One,
+                filter,
+            },
+        } if filter
+            == (Filter {
+                kind: Some(Noun::Card),
+                ..Filter::default()
+            }) =>
+        {
+            Effect::Discard {
+                who,
+                what: Objects {
+                    quant: Quant::N(per),
+                    filter,
+                },
+            }
+        }
+        e => Effect::Repeat {
+            times: per,
+            then: vec![e],
+        },
+    }
+}
+
 /// What can trail an effect and qualify it: "unless that player pays {1}",
 /// "for each creature you control", "where X is …", "if …", a delayed step.
 pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
@@ -57,10 +107,7 @@ pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
             p.words("for each basic land type among")?;
             objects(p)
         }) {
-            e = Effect::Repeat {
-                times: Amount::NumberOfBasicLandTypes(Box::new(among)),
-                then: vec![e],
-            };
+            e = per_basic_land_type(e, Amount::NumberOfBasicLandTypes(Box::new(among)));
         } else if let Some(among) = p.attempt(|p| {
             p.words("for each color among")?;
             objects(p)

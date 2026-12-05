@@ -167,7 +167,7 @@ face: Collapsing Borders
 type: Enchantment
 cost: {3}{R}
 > Domain — At the beginning of each player's upkeep, that player gains 1 life for each basic land type among lands they control. Then this enchantment deals 3 damage to that player.
-= Labelled { label: "domain", ability: Triggered { trigger: At(Upkeep(Each)), effect: [Repeat { times: NumberOfBasicLandTypes(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(That)], or: None } }), then: [GainLife { who: That, n: N(1) }] }, Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Player(That)] }], limits: [] } }
+= Labelled { label: "domain", ability: Triggered { trigger: At(Upkeep(Each)), effect: [GainLife { who: That, n: NumberOfBasicLandTypes(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(That)], or: None } }) }, Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Player(That)] }], limits: [] } }
 
 ## Coral Helm
 face: Coral Helm

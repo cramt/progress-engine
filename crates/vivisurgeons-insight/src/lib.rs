@@ -6298,6 +6298,44 @@ mod round_b76 {
     }
 
     #[test]
+    fn domain_life_tokens_and_discards_are_one_event_of_that_many() {
+        let stream = bound(
+            "Sorcery",
+            "Domain — You gain 2 life for each basic land type among lands you control.",
+        );
+        assert!(
+            stream.contains("GainLife { who: You, n: Twice(NumberOfBasicLandTypes("),
+            "{stream}"
+        );
+        assert!(!stream.contains("Repeat"), "{stream}");
+        let spores = bound(
+            "Sorcery",
+            "Domain — Create a 1/1 green Saproling creature token for each basic land type among lands you control.",
+        );
+        assert!(spores.contains("n: NumberOfBasicLandTypes("), "{spores}");
+        let voices = bound(
+            "Sorcery",
+            "Domain — Target player discards a card for each basic land type among lands you control.",
+        );
+        assert!(
+            voices.contains("quant: N(NumberOfBasicLandTypes("),
+            "{voices}"
+        );
+        // Near misses: an amount the tree has no product for, and a discard
+        // of a described card, keep the loop rather than guess.
+        let five = bound(
+            "Sorcery",
+            "Domain — You gain 5 life for each basic land type among lands you control.",
+        );
+        assert!(!five.contains("GainLife { who: You, n: NumberOf"), "{five}");
+        let described = bound(
+            "Sorcery",
+            "Domain — Target player discards a creature card for each basic land type among lands you control.",
+        );
+        assert!(!described.contains("quant: N(NumberOf"), "{described}");
+    }
+
+    #[test]
     fn that_player_or_that_permanents_controller_is_whichever_the_target_was() {
         let chain = bound(
             "Sorcery",

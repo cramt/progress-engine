@@ -9203,10 +9203,77 @@ fn prevent_dealt(
 }
 
 fn effect(o: &mut Out, e: &Effect, cx: &Cx) {
+    if let Some((unit, among)) = per_basic_land_type(e) {
+        effect(o, &unit, cx);
+        o.w("for each basic land type among");
+        objects(o, among);
+        return;
+    }
     let chosen_to_move = cx.chosen_to_move && matches!(e, Effect::Choose(Choice::Objects(_)));
     zone_from(chosen_to_move || moves_from_a_zone(e), || {
         created_attacking(o, e, cx)
     })
+}
+
+/// A life gain, token creation or discard whose amount is a count of basic
+/// land types, as one of each and the count ([for-each-basic-land-type]).
+fn per_basic_land_type(e: &Effect) -> Option<(Effect, &Objects)> {
+    fn among(n: &Amount) -> Option<(Amount, &Objects)> {
+        match n {
+            Amount::NumberOfBasicLandTypes(x) => Some((Amount::N(1), &**x)),
+            Amount::Twice(a) | Amount::Thrice(a) => match &**a {
+                Amount::NumberOfBasicLandTypes(x) => Some((
+                    Amount::N(if matches!(n, Amount::Twice(_)) { 2 } else { 3 }),
+                    &**x,
+                )),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+    match e {
+        Effect::GainLife { who, n } => among(n).map(|(n, x)| {
+            (
+                Effect::GainLife {
+                    who: who.clone(),
+                    n,
+                },
+                x,
+            )
+        }),
+        Effect::Create { who, n, token } => {
+            among(n).filter(|(k, _)| *k == Amount::N(1)).map(|(n, x)| {
+                (
+                    Effect::Create {
+                        who: who.clone(),
+                        n,
+                        token: token.clone(),
+                    },
+                    x,
+                )
+            })
+        }
+        Effect::Discard {
+            who,
+            what:
+                Objects {
+                    quant: Quant::N(n),
+                    filter,
+                },
+        } => among(n).filter(|(k, _)| *k == Amount::N(1)).map(|(_, x)| {
+            (
+                Effect::Discard {
+                    who: who.clone(),
+                    what: Objects {
+                        quant: Quant::One,
+                        filter: filter.clone(),
+                    },
+                },
+                x,
+            )
+        }),
+        _ => None,
+    }
 }
 
 /// A token created tapped and attacking, said in the clause or as a
