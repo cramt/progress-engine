@@ -6355,6 +6355,25 @@ mod round_b76 {
     }
 
     #[test]
+    fn they_after_that_player_or_controller_is_still_whichever_it_was() {
+        let chain = bound(
+            "Sorcery",
+            "Some Card deals 3 damage to any target. Then that player or that permanent's controller may pay {R}{R}. If the player does, they may copy this spell and may choose a new target for that copy.",
+        );
+        assert!(
+            chain.contains("IfYouDo([May { who: OneOf([That, ControllerOf("),
+            "{chain}"
+        );
+        // Near miss: "that player" said before the two are named is the
+        // targeted player alone; only a later one is carried.
+        let before = bound(
+            "Sorcery",
+            "Some Card deals 3 damage to target player or planeswalker. That player discards a card. Then that player or that planeswalker's controller may pay {R}{R}.",
+        );
+        assert!(before.contains("Discard { who: That,"), "{before}");
+    }
+
+    #[test]
     fn the_first_and_second_chosen_type_name_the_two_choices_in_order() {
         let charm = bound(
             "Instant",

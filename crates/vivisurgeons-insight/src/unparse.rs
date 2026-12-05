@@ -4858,6 +4858,14 @@ fn subj(o: &mut Out, who: &Player, verb: &str, cx: &Cx) {
 /// its subject unsaid, as a third-person verb does ([continued-subject]).
 fn may_subject(o: &mut Out, who: &Player, cx: &Cx) {
     let said = out(|o| player(o, who));
+    // "Then that player or that permanent's controller may pay {R}{R}. If
+    // the player does, they may copy this spell" (Chain Lightning): said
+    // again, whichever of the two it was is "they".
+    let said = if that_or_controller(who) && continues_player(cx, who) {
+        out(|o| syn::anaphor_player(o, out(syn::that_player), said))
+    } else {
+        said
+    };
     // "any opponent may" is "each opponent may" ([any-player-may]).
     let said = match any_player(who) {
         Some(any) => out(|o| syn::any_player_may(o, said, any)),
@@ -6593,6 +6601,14 @@ fn post(o: &mut Out, q: &Post, n: Num) {
         // "that attacking player may tap or untap target permanent of their
         // choice" (Curse of Inertia): only ever said after that player.
         Post::ChosenBy(Player::That | Player::AttackingPlayer) => {
+            o.w("of");
+            syn::their(o);
+            o.w("choice");
+        }
+        // "That player or that planeswalker's controller … sacrifices seven
+        // permanents of their choice" (Nicol Bolas, Planeswalker): whichever
+        // of the two was named ([that-player-or-controller]).
+        Post::ChosenBy(p) if that_or_controller(p) => {
             o.w("of");
             syn::their(o);
             o.w("choice");
@@ -8458,6 +8474,11 @@ fn same_player(a: &Player, b: &Player) -> bool {
                 }
                 _ => false,
             }
+}
+
+/// "that player or that permanent's controller" ([that-player-or-controller]).
+fn that_or_controller(p: &Player) -> bool {
+    matches!(p, Player::OneOf(v) if matches!(v.as_slice(), [Player::That, Player::ControllerOf(_)]))
 }
 
 /// Whether `who` continues the last clause's subject.

@@ -3393,6 +3393,47 @@ impl Visitor for TheyAttacked {
     }
 }
 
+/// "Then that player or that permanent's controller may pay {R}{R}. If the
+/// player does, they may copy this spell" (Chain Lightning), "That player or
+/// that planeswalker's controller discards seven cards, then sacrifices
+/// seven permanents of their choice" (Nicol Bolas, Planeswalker): once the
+/// one of the two who exists is named, a later "they", "their" or "the
+/// player" is still that one, never the targeted player alone, who doesn't
+/// exist when a permanent was targeted ([that-player-or-controller]).
+#[derive(Default)]
+struct TheyOneOf {
+    said: Option<Player>,
+    /// The `That` inside the `OneOf` just visited, which the walk visits
+    /// next and which stays as it is.
+    own: bool,
+}
+
+impl Visitor for TheyOneOf {
+    fn enter(&mut self, _: &mut Objects) -> bool {
+        true
+    }
+    fn ability(&mut self, _: &mut Ability) -> bool {
+        true
+    }
+    fn player(&mut self, p: &mut Player) {
+        match p {
+            Player::OneOf(v) if matches!(v.as_slice(), [Player::That, Player::ControllerOf(_)]) => {
+                self.said = Some(p.clone());
+                self.own = true;
+            }
+            Player::That if self.own => self.own = false,
+            Player::That => {
+                if let Some(said) = &self.said {
+                    // The walk goes on into the copy, whose own `That` is next.
+                    *p = said.clone();
+                    self.own = true;
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
 struct OtherMarkedCards;
 
 impl Visitor for OtherMarkedCards {
@@ -3506,6 +3547,7 @@ pub fn parse_line(
             a.walk(&mut OtherMarkedCards);
             a.walk(&mut OtherThanTargetBefore::default());
             a.walk(&mut TheyAttacked::default());
+            a.walk(&mut TheyOneOf::default());
             a.walk(&mut FromAmongAfterShares);
             a.walk(&mut EntriesThisTurn);
             a.walk(&mut MeldListed::default());
