@@ -3730,6 +3730,28 @@ mod round_nine_d {
         );
     }
 
+    /// Travel Through Caradhras: each vote's search finds its own land
+    /// ([dig-per-pass]).
+    #[test]
+    fn a_counted_repeat_searches_in_each_pass() {
+        let s = bound_tree(
+            "Sorcery",
+            "Council's dilemma — Starting with you, each player votes for Redhorn Pass or Mines of Moria. For each Redhorn Pass vote, search your library for a basic land card and put it onto the battlefield tapped. If you search your library this way, shuffle. For each Mines of Moria vote, return a card from your graveyard to your hand.",
+        );
+        assert!(
+            s.contains("Repeat { times: Votes(\"redhorn pass\"), then: [With {"),
+            "{s}"
+        );
+        // Near miss: a card chosen before the loop is copied in each pass,
+        // not chosen again.
+        let s = bound_tree(
+            "Sorcery",
+            "Exile the top ten cards of your library. Choose an instant or sorcery card exiled this way and copy it three times.",
+        );
+        assert!(!s.contains("then: [With"), "{s}");
+        assert!(s.contains("Repeat"), "{s}");
+    }
+
     /// Brudiclad, Telchor Engineer: "each other token" after a choice you
     /// may make is other than the chosen token ([other-than-named-before]),
     /// and "that token" in what they become a copy of is the chosen one,

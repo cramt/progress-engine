@@ -1168,6 +1168,12 @@ fn into_loops(es: &mut Vec<Effect>, fresh: &mut usize) {
             Some(Effect::ForEachCardType(body)) => {
                 body.first().is_some_and(|f| says(f, &ids, true))
             }
+            // "For each Redhorn Pass vote, search your library for a basic
+            // land card and put it onto the battlefield tapped" (Travel
+            // Through Caradhras): each pass searches again.
+            Some(Effect::Repeat { times, then: body }) => {
+                !says(times, &ids, false) && body.first().is_some_and(|f| says(f, &ids, true))
+            }
             _ => false,
         };
     if !movable {
@@ -1229,6 +1235,10 @@ fn into_loops(es: &mut Vec<Effect>, fresh: &mut usize) {
         Effect::ForEachCardType(body) => {
             Effect::ForEachCardType(vec![Effect::With { bind, then: body }])
         }
+        Effect::Repeat { times, then: body } => Effect::Repeat {
+            times,
+            then: vec![Effect::With { bind, then: body }],
+        },
         _ => unreachable!("checked above"),
     };
     if let Some((order, cond)) = guard {
@@ -1275,12 +1285,14 @@ fn into_loops(es: &mut Vec<Effect>, fresh: &mut usize) {
 /// Magic: Meteor).
 fn leading_loop(then: &[Effect]) -> Option<&Effect> {
     match then.first()? {
-        e @ (Effect::ForEach { .. } | Effect::ForEachCardType(_)) => Some(e),
+        e @ (Effect::ForEach { .. } | Effect::ForEachCardType(_) | Effect::Repeat { .. }) => {
+            Some(e)
+        }
         Effect::If { then: inner, .. }
             if inner.len() == 1
                 && matches!(
                     inner[0],
-                    Effect::ForEach { .. } | Effect::ForEachCardType(_)
+                    Effect::ForEach { .. } | Effect::ForEachCardType(_) | Effect::Repeat { .. }
                 ) =>
         {
             Some(&inner[0])
