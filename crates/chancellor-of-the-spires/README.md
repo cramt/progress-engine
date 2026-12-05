@@ -1797,6 +1797,10 @@ in a target, a static or a count (Quicksand, whose 2 games go on, one to
 the end and one to Flash of Insight's flashback; Favorable Winds runs
 too); a keyword the layers carry unread, and hexproof, which "hexproof
 from" also answers (CR 702.11e), are refused.
+And a spell's X as newer logs print it, "(X is 1)." after the line's own
+full stop, which the cast line took for its route (Earthquake and Flash
+of Insight, whose 5 games now stop where they did, at the engine's
+refusals of damage to several recipients and of an amount of X).
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

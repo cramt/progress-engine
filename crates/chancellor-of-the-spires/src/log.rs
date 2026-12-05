@@ -1299,14 +1299,17 @@ fn parenthesised(s: &str) -> Option<(&str, &str)> {
     Some((&inner[..end], &inner[end + 1..]))
 }
 
-/// A trailing "(X is 3.)", taken off.
+/// A trailing "(X is 3.)", taken off; some logs print it "(X is 3).",
+/// after the line's own full stop: ". (X is 3).".
 fn x_value(s: &str) -> (&str, Option<u32>) {
     if let Some(start) = s.rfind("(X is ") {
-        if let Some(n) = s[start + 6..]
+        let tail = &s[start + 6..];
+        if let Some(n) = tail
             .strip_suffix(".)")
+            .or_else(|| tail.strip_suffix(")."))
             .and_then(|n| n.parse().ok())
         {
-            return (&s[..start], Some(n));
+            return (s[..start].trim_end(), Some(n));
         }
     }
     (s, None)
@@ -2811,6 +2814,13 @@ mod tests {
         assert_eq!(rift.targets, [aim(Target::Player(ALICE))]);
         let chord = cast("alice casts [Chord of Calling].(X is 3.)");
         assert_eq!((chord.x, chord.via), (Some(3), None));
+        let quake = cast("alice casts [Earthquake]. (X is 1).");
+        assert_eq!((quake.x, quake.via), (Some(1), None));
+        let flash = cast("bob casts [Flash of Insight] from the graveyard. (X is 4).");
+        assert_eq!(
+            (flash.x, flash.via.as_deref()),
+            (Some(4), Some("from the graveyard"))
+        );
         let kolaghan = cast(
             "bob casts [Kolaghan's Command] choosing \"Target player discards a card.\" and \
              \"Kolaghan's Command deals 2 damage to any target.\" targeting alice and \
