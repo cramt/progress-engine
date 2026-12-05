@@ -82,6 +82,27 @@ pub(crate) fn per_count(e: Effect, per: Amount) -> Result<Effect, Box<Effect>> {
     })
 }
 
+/// Whether a clause, before binding, says a reference back to an object or
+/// a player ("it", "that creature", "its controller", "that player").
+fn names_back(e: &Effect) -> bool {
+    struct Back(bool);
+    impl Visitor for Back {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            self.0 |= matches!(o.quant, Quant::Unresolved(_) | Quant::Itself);
+            true
+        }
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            true
+        }
+        fn player(&mut self, p: &mut Player) {
+            self.0 |= *p == Player::That;
+        }
+    }
+    let mut v = Back(false);
+    e.clone().walk(&mut v);
+    v.0
+}
+
 /// "Create a 2/2 green Wolf creature token for each time it was kicked",
 /// "For each 1 damage prevented this way, put a +1/+1 counter on that
 /// creature", "For each odd result, create …": a lone clause counted once
@@ -963,6 +984,18 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             let mut then = clauses(p)?;
             if search_by_names(&each, &mut then) {
                 return Some(then);
+            }
+            // "For each land you control, create a Treasure token": one
+            // creation of that many, as when the count trails
+            // ([for-each-is-the-amount]). A clause that names anything back
+            // ("its controller creates", "attacking that player") may name
+            // the pass's object, so it keeps the loop.
+            if let [e] = &then[..] {
+                if !names_back(e) {
+                    if let Ok(e) = per_count(e.clone(), Amount::CountOf(Box::new(each.clone()))) {
+                        return Some(vec![e]);
+                    }
+                }
             }
             Some(vec![Effect::ForEach { order: ClauseOrder::Leading, each, then }])
         },

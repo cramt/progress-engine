@@ -6461,6 +6461,38 @@ mod round_b76 {
     }
 
     #[test]
+    fn a_leading_for_each_on_one_event_verb_is_its_amount() {
+        let bounty = bound(
+            "Sorcery",
+            "For each land you control, create a Treasure token.",
+        );
+        assert!(
+            bounty.contains("Create { who: You, n: CountOf(") && !bounty.contains("ForEach"),
+            "{bounty}"
+        );
+        let maggots = bound(
+            "Creature",
+            "When Some Card enters, discard any number of creature cards. For each card discarded this way, put two +1/+1 counters on Some Card.",
+        );
+        assert!(
+            maggots.contains("PutCounters { n: Twice(CountOf("),
+            "{maggots}"
+        );
+        // Near misses: a clause that names the pass's object or player back
+        // ("its controller", "that player") is one event per pass.
+        let souls = bound(
+            "Sorcery",
+            "Destroy all creatures. For each creature destroyed this way, its controller creates a 1/1 white Spirit creature token with flying.",
+        );
+        assert!(souls.contains("ForEach { order: Leading"), "{souls}");
+        let adeline = bound(
+            "Creature",
+            "Whenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player.",
+        );
+        assert!(adeline.contains("ForEach { order: Leading"), "{adeline}");
+    }
+
+    #[test]
     fn that_player_or_that_permanents_controller_is_whichever_the_target_was() {
         let chain = bound(
             "Sorcery",

@@ -116,7 +116,7 @@ cost: {4}
 > Flying
 > Feeder Mandibles — When this creature enters, exile target player's graveyard. For each artifact or land card exiled this way, create a 1/1 colorless Insect artifact creature token with flying.
 = Keywords([Keyword { name: "flying", param: None }])
-= Labelled { label: "feeder mandibles", ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [ExileZone(Graveyard(Target)), ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")], [Type("land")]], kind: Some(Card), posts: [Marked(Exiled)], or: None } }, then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Colorless], types: ["insect", "artifact", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [], named: None, attacking: None } }] }], limits: [] } }
+= Labelled { label: "feeder mandibles", ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [ExileZone(Graveyard(Target)), Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")], [Type("land")]], kind: Some(Card), posts: [Marked(Exiled)], or: None } }), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Colorless], types: ["insect", "artifact", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [], named: None, attacking: None } }], limits: [] } }
 
 ## Castle Raptors
 face: Castle Raptors

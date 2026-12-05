@@ -9403,7 +9403,18 @@ fn effect(o: &mut Out, e: &Effect, cx: &Cx) {
                 objects(o, among);
             })
         }),
-        Amount::CountOf(each) => out(|o| trailing(o, &|o| each_objects(o, each))),
+        // "For each land you control, create a Treasure token" said with
+        // the count first, as a loop is ([for-each-is-the-amount]).
+        Amount::CountOf(each) => {
+            let lead = out(|o| {
+                o.w("for each");
+                each_objects(o, each);
+                o.w(",");
+                effect(o, &unit, cx);
+            });
+            let trail = out(|o| trailing(o, &|o| each_objects(o, each)));
+            out(|o| syn::position(o, lead, trail))
+        }
         t @ (Amount::TimesCast { .. } | Amount::TimesCastFrom { .. } | Amount::TimesKicked) => {
             out(|o| trailing(o, &|o| each_time(o, t, false)))
         }

@@ -722,7 +722,7 @@ face: Release to Memory
 type: Instant
 cost: {3}{W}
 > Exile target opponent's graveyard. For each creature card exiled this way, create a 1/1 colorless Spirit creature token.
-= Spell([ExileZone(Graveyard(TargetOpponent)), ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [Marked(Exiled)], or: None } }, then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Colorless], types: ["spirit", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }])
+= Spell([ExileZone(Graveyard(TargetOpponent)), Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [Marked(Exiled)], or: None } }), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Colorless], types: ["spirit", "creature"], keywords: [], abilities: [], named: None, attacking: None } }])
 
 ## Rise of Extus
 face: Rise of Extus
