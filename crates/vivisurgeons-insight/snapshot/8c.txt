@@ -855,7 +855,7 @@ face: Terraformer
 type: Creature — Human Wizard
 cost: {2}{U}
 > {1}: Choose a basic land type. Each land you control becomes that type until end of turn.
-= BROKE at "that" after: {1} : choose a basic land type . each land you control becomes
+= Activated { cost: [Mana(Mana(["1"]))], effect: [Choose(BasicLandType), Becomes { what: Objects { quant: Each, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, types: [ChosenType(None)], gains: [], keeps: AllButSubtypesOfSet, dur: UntilEndOfTurn }], limits: [] }
 
 ## The Book of Exalted Deeds
 face: The Book of Exalted Deeds

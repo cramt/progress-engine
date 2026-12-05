@@ -370,6 +370,10 @@ impl Walk for Choice {
     #[allow(clippy::all)]
     fn walk(&mut self, v: &mut dyn Visitor) {
         match self {
+            Choice::Two(f0, f1) => {
+                Walk::walk(&mut **f0, v);
+                Walk::walk(&mut **f1, v);
+            }
             Choice::CardName(f0) => {
                 Walk::walk(f0, v);
             }

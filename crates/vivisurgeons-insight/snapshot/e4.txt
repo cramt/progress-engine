@@ -319,7 +319,7 @@ cost: {2}
 > When this artifact enters, draw a card.
 > Sacrifice this artifact: Choose a basic land type. Each land you control becomes that type until end of turn.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Draw { who: You, n: N(1) }], limits: [] }
-= BROKE at "that" after: sacrifice this artifact : choose a basic land type . each land you control becomes
+= Activated { cost: [Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Choose(BasicLandType), Becomes { what: Objects { quant: Each, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, types: [ChosenType(None)], gains: [], keeps: AllButSubtypesOfSet, dur: UntilEndOfTurn }], limits: [] }
 
 ## Embereth Veteran
 face: Embereth Veteran

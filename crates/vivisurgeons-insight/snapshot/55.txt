@@ -352,8 +352,8 @@ cost: {U}{U}
 > As this enchantment enters, choose two basic land types.
 > Basic lands of the first chosen type are the second chosen type.
 = Keywords([Keyword { name: "cumulative upkeep", param: Some(Cost([Mana(Mana(["2"]))])) }])
-= BROKE at "." after: as this enchantment enters , choose two basic land types
-= BROKE at "are" after: basic lands of the first chosen type
+= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Two(BasicLandType, BasicLandType))] }])
+= Static([Is { what: Objects { quant: Plural, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: None, posts: [OfNthChosenType(First)], or: None } }, types: NthChosen(Second) }])
 
 ## Intercessor's Arrest
 face: Intercessor's Arrest

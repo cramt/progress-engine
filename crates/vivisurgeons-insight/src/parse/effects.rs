@@ -48,6 +48,17 @@ pub(super) fn becomes_types(p: &mut P) -> Vec<Adj> {
         });
         return types;
     }
+    // "becomes that type", "becomes the second chosen type": a subtype
+    // chosen before ([nth-chosen-type]).
+    if let Some(n) = p.attempt(|p| {
+        alt!(p;
+            |p| p.one_of(&["that type", "the chosen type"]).map(|_| None),
+            |p| { p.word("the")?; let n = first_or_second(p)?; p.words("chosen type").map(|_| Some(n)) },
+        )
+    }) {
+        types.push(Adj::ChosenType(n));
+        return types;
+    }
     while let Some(a) = p.attempt(|p| {
         if matches!(types.last(), Some(Adj::Color(_))) && p.attempt(|p| p.word("and")).is_some() {
             return descriptor(p).filter(|a| matches!(a, Adj::Color(_)));
@@ -1435,6 +1446,28 @@ fn effect_main(p: &mut P) -> Option<Effect> {
         |p| {
             p.word("choose")?;
             let c = alt!(p;
+                // "choose two basic land types", "choose a land type and a
+                // basic land type" (Vision Charm) ([nth-chosen-type]).
+                |p| {
+                    p.word("two")?;
+                    let c = alt!(p;
+                        |p| p.words("basic land types").map(|_| Choice::BasicLandType),
+                        |p| p.words("land types").map(|_| Choice::LandType),
+                        |p| p.words("creature types").map(|_| Choice::CreatureType),
+                    )?;
+                    Some(Choice::Two(Box::new(c.clone()), Box::new(c)))
+                },
+                |p| {
+                    let one = |p: &mut P| alt!(p;
+                        |p| p.words("a creature type").map(|_| Choice::CreatureType),
+                        |p| p.words("a land type").map(|_| Choice::LandType),
+                        |p| p.words("a basic land type").map(|_| Choice::BasicLandType),
+                    );
+                    let a = one(p)?;
+                    p.word("and")?;
+                    let b = one(p)?;
+                    Some(Choice::Two(Box::new(a), Box::new(b)))
+                },
                 |p| p.words("a color").map(|_| Choice::Color),
                 |p| { p.words("a counter on")?; objects(p).map(Choice::CounterOn) },
                 |p| p.words("odd or even").map(|_| Choice::OddOrEven),

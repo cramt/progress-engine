@@ -1123,7 +1123,7 @@ cost: {U}
 > • Target player mills four cards.
 > • Choose a land type and a basic land type. Each land of the first chosen type becomes the second chosen type until end of turn.
 > • Target artifact phases out. (While it's phased out, it's treated as though it doesn't exist. It phases in before its controller untaps during their next untap step.)
-= BROKE at "." after: choose one — • target player mills four cards . • choose a land type and a basic land type
+= Spell([Modal { choose: One, modes: [[Mill { who: Target, n: N(4) }], [Choose(Two(LandType, BasicLandType)), Becomes { what: Objects { quant: Each, filter: Filter { alts: [[Type("land")]], kind: None, posts: [OfNthChosenType(First)], or: None } }, pt: None, types: [ChosenType(Some(Second))], gains: [], keeps: AllButSubtypesOfSet, dur: UntilEndOfTurn }], [PhaseOut(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } })]] }])
 
 ## Volrath's Laboratory
 face: Volrath's Laboratory

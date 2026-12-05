@@ -150,7 +150,7 @@ cost: {3}{B}{B}
 > As this enchantment enters, choose a creature type.
 > Creatures you control are the chosen type. The same is true for creature spells you control and creature cards you own that aren't on the battlefield.
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(CreatureType)] }])
-= BROKE at "." after: creatures you control are the chosen type
+= Static([Is { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, types: Chosen }, SameFor([Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [Controller(You)], or: None } }, Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [Owner(You), NotIn(Battlefield)], or: None } }])])
 
 ## Corpse Dance
 face: Corpse Dance

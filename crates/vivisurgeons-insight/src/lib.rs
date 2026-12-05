@@ -6315,4 +6315,38 @@ mod round_b76 {
         );
         assert!(!owner.contains("OneOf"), "{owner}");
     }
+
+    #[test]
+    fn the_first_and_second_chosen_type_name_the_two_choices_in_order() {
+        let charm = bound(
+            "Instant",
+            "Choose a land type and a basic land type. Each land of the first chosen type becomes the second chosen type until end of turn.",
+        );
+        assert!(
+            charm.contains("Choose(Two(LandType, BasicLandType))"),
+            "{charm}"
+        );
+        assert!(charm.contains("posts: [OfNthChosenType(First)]"), "{charm}");
+        assert!(
+            charm.contains("types: [ChosenType(Some(Second))]"),
+            "{charm}"
+        );
+        let terrain = bound("Enchantment", "Enchanted land is the chosen type.");
+        assert!(terrain.contains("Is { what"), "{terrain}");
+        assert!(terrain.contains("types: Chosen"), "{terrain}");
+        // Near misses: "two" and "and" join only type choices, and no other
+        // ordinal names a chosen type.
+        let colors = bound("Instant", "Choose two colors.");
+        assert!(!colors.contains("Two("), "{colors}");
+        let color_and_type = bound(
+            "Instant",
+            "Choose a color and a basic land type. Each land you control becomes the chosen type until end of turn.",
+        );
+        assert!(!color_and_type.contains("Two("), "{color_and_type}");
+        let third = bound(
+            "Enchantment",
+            "Basic lands of the first chosen type are the third chosen type.",
+        );
+        assert!(!third.contains("NthChosen"), "{third}");
+    }
 }

@@ -1006,6 +1006,7 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
         // Core): the same exclusion ([except-self]).
         |p| { p.word("except")?; self_noun(p).map(|_| Post::OtherThanSelf) },
         |p| p.words("of the chosen type").map(|_| Post::OfChosenType),
+        |p| { p.words("of the")?; let n = first_or_second(p)?; p.words("chosen type").map(|_| Post::OfNthChosenType(n)) },
         |p| p.words("of the chosen kind").map(|_| Post::OfChosenKind),
         |p| p.words("of that type").map(|_| Post::OfThatType),
         |p| p.words("of the chosen color").map(|_| Post::OfChosenColor),
@@ -2278,4 +2279,12 @@ pub(super) fn that_player_or_controller(p: &mut P) -> Option<Player> {
     p.words("that player or")?;
     let b = player(p).filter(|b| matches!(b, Player::ControllerOf(_)))?;
     Some(Player::OneOf(vec![Player::That, b]))
+}
+
+/// "first", "second": which of a `Choice::Two`'s types ([nth-chosen-type]).
+pub(super) fn first_or_second(p: &mut P) -> Option<Ordinal> {
+    alt!(p;
+        |p| p.word("first").map(|_| Ordinal::First),
+        |p| p.word("second").map(|_| Ordinal::Second),
+    )
 }

@@ -1095,6 +1095,16 @@ mod syn {
         any_of(o, &["the chosen type", "the chosen creature type"]);
     }
 
+    /// "the first chosen type"; the only one is "the chosen type" or, right
+    /// after the choice, "that type" ([that-type-is-chosen-type]).
+    pub fn nth_chosen_type(o: &mut Out, n: Option<Ordinal>) {
+        match n {
+            None => any_of(o, &["the chosen type", "that type"]),
+            Some(Ordinal::First) => o.w("the first chosen type"),
+            Some(Ordinal::Second) => o.w("the second chosen type"),
+        }
+    }
+
     /// "you gain half X life and draw half X cards. Round down each time."
     /// is "you gain half X life, rounded down, and draw half X cards,
     /// rounded down": a rounding said once for every half before it (CR
@@ -5762,6 +5772,9 @@ fn printed_groups(alts: &[Vec<Adj>]) -> Vec<Vec<Adj>> {
 }
 
 fn adj(o: &mut Out, a: &Adj, noun: Option<Num>) {
+    if let Adj::ChosenType(n) = a {
+        return syn::nth_chosen_type(o, *n);
+    }
     let word = match a {
         Adj::Color(c) => color_name(*c).to_string(),
         Adj::ColorFrom(p) => out(|o| palette_named(o, p)).text(),
@@ -5785,6 +5798,7 @@ fn adj(o: &mut Out, a: &Adj, noun: Option<Num>) {
         Adj::Ability(AbilityKind::Equip) => "equip".into(),
         Adj::Ability(AbilityKind::Ninjutsu) => "ninjutsu".into(),
         Adj::OtherThan(_) | Adj::OtherThanPlayer(_) => "other".into(),
+        Adj::ChosenType(_) => unreachable!("said above"),
     };
     match noun {
         Some(n) => o.noun(&word, n),
@@ -6363,6 +6377,10 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             filter(o, f, Num::Pl);
         }
         Post::OfChosenType => o.w("of the chosen type"),
+        Post::OfNthChosenType(n) => {
+            o.w("of");
+            syn::nth_chosen_type(o, Some(*n));
+        }
         Post::OfChosenKind => o.w("of the chosen kind"),
         Post::OfChosenColor => o.w("of the chosen color"),
         Post::OfThatType => o.w("of that type"),
@@ -12663,6 +12681,16 @@ fn choice(o: &mut Out, c: &Choice) {
         Choice::BasicLandType => o.w("a basic land type"),
         Choice::NonbasicLandType => o.w("a nonbasic land type"),
         Choice::PlaneswalkerType => o.w("a planeswalker type"),
+        Choice::Two(a, b) => match (&**a, &**b) {
+            (Choice::BasicLandType, Choice::BasicLandType) => o.w("two basic land types"),
+            (Choice::LandType, Choice::LandType) => o.w("two land types"),
+            (Choice::CreatureType, Choice::CreatureType) => o.w("two creature types"),
+            (a, b) => {
+                choice(o, a);
+                o.w("and");
+                choice(o, b);
+            }
+        },
         Choice::CardType => o.w("a card type"),
         Choice::PermanentType => o.w("a permanent type"),
         Choice::CardName(f)
@@ -16175,6 +16203,7 @@ fn type_set(o: &mut Out, t: &TypeSet, n: Num) {
     match t {
         TypeSet::Listed(v) | TypeSet::Subtypes(v) => type_words(o, v, n),
         TypeSet::Chosen => syn::chosen_type(o),
+        TypeSet::NthChosen(n) => syn::nth_chosen_type(o, Some(*n)),
         TypeSet::EveryBasicLandType => o.w("every basic land type"),
         TypeSet::EveryCreatureType => o.w("every creature type"),
         TypeSet::EveryNonbasicLandType => o.w("every nonbasic land type"),

@@ -1135,6 +1135,11 @@ pub enum Adj {
         set: SubtypeSet,
         who: Player,
     },
+    /// "becomes that type", "becomes the second chosen type": the subtype
+    /// chosen before (`None` for the only one), which replaces the object's
+    /// subtypes of its set as `SubtypeOfChoice` does (CR 205.1a, 305.7)
+    /// ([nth-chosen-type]).
+    ChosenType(Option<Ordinal>),
     /// "a permanent spell": one that will enter the battlefield as a
     /// permanent, an artifact, battle, creature, enchantment, or
     /// planeswalker spell (CR 110.4b).
@@ -1333,6 +1338,9 @@ pub enum Post {
     AttachedTo(Box<Objects>),
     /// "of the chosen type", "of that type".
     OfChosenType,
+    /// "of the first chosen type" (Illusionary Terrain, Vision Charm): one
+    /// of the two types a `Choice::Two` chose ([nth-chosen-type]).
+    OfNthChosenType(Ordinal),
     /// "a card of the chosen kind": a land card if land was chosen, a
     /// nonland card if nonland was ([land-or-nonland]).
     OfChosenKind,
@@ -2725,7 +2733,12 @@ impl Keeps {
                 _ => None,
             })
             .collect();
-        let subtype = |a: &Adj| matches!(a, Adj::Subtype(_) | Adj::SubtypeOfChoice { .. });
+        let subtype = |a: &Adj| {
+            matches!(
+                a,
+                Adj::Subtype(_) | Adj::SubtypeOfChoice { .. } | Adj::ChosenType(_)
+            )
+        };
         let subtypes = types.iter().any(subtype);
         let only_subtypes = !types.is_empty() && types.iter().all(subtype);
         match (&card_types[..], subtypes) {
@@ -4633,6 +4646,14 @@ pub enum Static {
     },
 }
 
+/// Which of the two choices of a `Choice::Two` a later "the first chosen
+/// type" names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ordinal {
+    First,
+    Second,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum TypeSet {
     Listed(Vec<Adj>),
@@ -4643,6 +4664,8 @@ pub enum TypeSet {
     Subtypes(Vec<Adj>),
     /// "the chosen type".
     Chosen,
+    /// "the second chosen type": one of a `Choice::Two`'s ([nth-chosen-type]).
+    NthChosen(Ordinal),
     EveryBasicLandType,
     EveryCreatureType,
     /// "This land is every nonbasic land type" (Planar Nexus): each land
@@ -4973,6 +4996,10 @@ pub enum Choice {
     NonbasicLandType,
     /// "choose a planeswalker type" (CR 205.3j).
     PlaneswalkerType,
+    /// "choose a land type and a basic land type", "choose two basic land
+    /// types": two choices made in order, which "the first chosen type" and
+    /// "the second chosen type" name ([nth-chosen-type]).
+    Two(Box<Choice>, Box<Choice>),
     CardType,
     /// "choose a permanent type": artifact, battle, creature, enchantment,
     /// land or planeswalker (CR 110.4).
