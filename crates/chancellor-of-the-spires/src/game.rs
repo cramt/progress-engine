@@ -8783,15 +8783,8 @@ impl Game {
                 }
                 // CR 702.12b.
                 Effect::Destroy(on) => {
-                    for o in self.objects_on(&at, &on) {
-                        if self
-                            .characteristics()
-                            .get(&o)
-                            .is_some_and(|c| !c.has(Keyword::Indestructible))
-                        {
-                            self.put_in_graveyard(o);
-                        }
-                    }
+                    let os = self.objects_on(&at, &on);
+                    self.destroy(&os);
                 }
                 Effect::Exile(on) => {
                     let mut exiled = Vec::new();
@@ -13534,24 +13527,31 @@ impl Game {
                     !player.left && (player.life <= 0 || player.drew_from_empty)
                 })
                 .collect();
-            // CR 704.5f, 704.5g, 704.5h.
-            let dying: Vec<ObjectId> = self
-                .characteristics()
-                .into_iter()
+            // CR 704.5f: toughness 0 or less puts a creature into its
+            // owner's graveyard, which isn't destruction, as an illegal
+            // Aura's is (CR 704.5m); lethal damage and deathtouch destroy
+            // it (CR 704.5g, 704.5h), which indestructible and umbra
+            // armor stop (`destroy`).
+            let chars = self.characteristics();
+            let dying: Vec<ObjectId> = chars
+                .iter()
+                .filter(|(_, c)| c.pt.is_some_and(|p| p.toughness <= 0))
+                .map(|(id, _)| *id)
+                .chain(self.illegal_auras())
+                .collect();
+            let destroyed: Vec<ObjectId> = chars
+                .iter()
                 .filter(|(id, c)| {
-                    let perm = &self.permanents[id];
-                    // CR 702.12b: lethal damage doesn't destroy one
-                    // with indestructible; toughness 0 isn't destruction.
-                    c.pt.is_some_and(|p| {
-                        p.toughness <= 0
-                            || c.is(CardType::Creature)
-                                && !c.has(Keyword::Indestructible)
+                    let perm = &self.permanents[*id];
+                    c.is(CardType::Creature)
+                        && !c.has(Keyword::Indestructible)
+                        && c.pt.is_some_and(|p| {
+                            p.toughness > 0
                                 && (perm.damage >= p.toughness as u32 || perm.deathtouched)
                                 && perm.damage > 0
-                    })
+                        })
                 })
-                .map(|(id, _)| id)
-                .chain(self.illegal_auras())
+                .map(|(id, _)| *id)
                 .collect();
             let loose = self.illegal_equipment();
             if !loose.is_empty() {
@@ -13579,7 +13579,7 @@ impl Game {
                 }
                 checked = Checked::Performed;
             }
-            if losers.is_empty() && dying.is_empty() {
+            if losers.is_empty() && dying.is_empty() && destroyed.is_empty() {
                 if let Some(legends) = self.legends() {
                     return legends;
                 }
@@ -13589,6 +13589,14 @@ impl Game {
                 };
             }
             checked = Checked::Performed;
+            // Destroyed first, while an Aura put into a graveyard beside
+            // them is still there to replace a destruction (CR 704.3).
+            self.destroy(&destroyed);
+            // A destruction the game refused changed nothing, so checking
+            // again would find it again; the step returns the refusal.
+            if self.halted.is_some() {
+                return checked;
+            }
             for id in dying {
                 self.put_in_graveyard(id);
             }
@@ -13702,6 +13710,73 @@ impl Game {
                 perm.tapped = true;
                 self.trigger_on(Event::BecameTapped(id));
             }
+        }
+    }
+
+    /// Destroy permanents at once (CR 701.8a): one with indestructible
+    /// isn't (CR 702.12b), and for one with an Aura with umbra armor on it
+    /// that Aura is destroyed instead and the permanent's damage removed
+    /// (CR 702.89a), the Aura's own destruction among the rest, so the
+    /// Aura saves it even when both were to be destroyed. Two such Auras
+    /// are two replacement effects its controller chooses between (CR
+    /// 616.1), which the game can't ask yet, so it refuses.
+    fn destroy(&mut self, ids: &[ObjectId]) {
+        let chars = self.characteristics();
+        let aura = Subtype::Other("Aura".into());
+        let armor = |id: ObjectId| -> Vec<ObjectId> {
+            self.battlefield
+                .objects
+                .iter()
+                .filter(|(a, o)| {
+                    o.attached_to == Some(id)
+                        && chars.get(a).is_some_and(|c| {
+                            c.subtypes.contains(&aura) && c.has(Keyword::UmbraArmor)
+                        })
+                })
+                .map(|(a, _)| *a)
+                .collect()
+        };
+        let mut pending: Vec<ObjectId> = ids.to_vec();
+        let mut seen = BTreeSet::new();
+        let mut saved = Vec::new();
+        let mut graveyard = Vec::new();
+        while let Some(id) = pending.pop() {
+            if !seen.insert(id) {
+                continue;
+            }
+            let Some(c) = chars.get(&id) else { continue };
+            if c.has(Keyword::Indestructible) {
+                continue;
+            }
+            match armor(id).as_slice() {
+                [] => graveyard.push(id),
+                [armor] => {
+                    saved.push(id);
+                    pending.push(*armor);
+                }
+                _ => {
+                    let card = self.permanents[&id].card;
+                    self.halted.get_or_insert(Rejected::Refused {
+                        card: self.face_name(card).unwrap_or("a permanent").to_string(),
+                        refusal: Unrunnable::new(
+                            "two umbra armors on one permanent",
+                            "would be destroyed with two Auras with umbra armor on it, whose \
+                             controller chooses which replaces it (CR 616.1), and the game \
+                             can't ask yet",
+                        ),
+                    });
+                    return;
+                }
+            }
+        }
+        for id in saved {
+            if let Some(perm) = self.permanents.get_mut(&id) {
+                perm.damage = 0;
+                perm.deathtouched = false;
+            }
+        }
+        for id in graveyard {
+            self.put_in_graveyard(id);
         }
     }
 

@@ -113,6 +113,10 @@ pub enum Keyword {
     /// target of a spell or ability an opponent controls, that spell or
     /// ability is countered unless its controller pays the cost.
     Ward(WardCost),
+    /// "Umbra armor" (CR 702.89a), on an Aura: if the permanent it
+    /// enchants would be destroyed, instead all damage marked on that
+    /// permanent is removed and the Aura is destroyed.
+    UmbraArmor,
 }
 
 /// What a ward asks of the player whose spell or ability targeted.

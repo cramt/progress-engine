@@ -1128,11 +1128,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-05 246 of the 500 replay to
-the end and 70.76% of their lines are followed** (22,403 of 31,659), 3
+Worked card by card from there, **on 2026-12-05 247 of the 500 replay to
+the end and 71.17% of their lines are followed** (22,532 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 243 games have no card the engine refuses before any game (from 21). The
+and 245 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1782,6 +1782,15 @@ run too). A trigger that works from a graveyard on any event but a
 step's beginning or its own card's going there is refused (Masked
 Admirers' "Whenever you cast a creature spell, you may pay {G}{G}"), as
 the engine looks for it nowhere else.
+And umbra armor, an Aura's replacement of its enchanted permanent's
+destruction, by an instruction or by lethal damage or deathtouch, with
+the Aura's own and all damage removed, decided for everything destroyed
+at once so an Aura destroyed beside its creature still saves it (CR
+702.89a, 701.8a, 704.5g, 704.5h: Spider Umbra, whose 3 games go on, one
+to the end, the others to a cast the log names a player for and
+Shardmage's Rescue); toughness 0 isn't destruction and isn't replaced
+(CR 704.5f), and two such Auras on one permanent, a choice of
+replacements (CR 616.1), are refused.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

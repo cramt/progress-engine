@@ -123,6 +123,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Akroma's Vengeance for one mana: a creature and the Aura on it
+        // destroyed at once.
+        "Cheap Vengeance" => (
+            "Sorcery",
+            "{W}",
+            "Destroy all artifacts, creatures, and enchantments.",
+            vec![Color::White],
+            None,
+        ),
         // Bomat Courier's return on a spell, which has no object to have
         // exiled anything with.
         "Courier's Recall" => (
@@ -15871,4 +15880,143 @@ fn a_graveyard_trigger_on_a_cast_is_refused() {
         refused.node.contains("a trigger in a graveyard"),
         "{refused:?}"
     );
+}
+
+/// Grizzly Bears with `umbras` Spider Umbras on it, on my third turn, and
+/// the opponent's hand of two `theirs`, their lands `land`, one a turn.
+fn bears_with_umbras(
+    umbras: usize,
+    land: &str,
+    theirs: &str,
+) -> (Game, chancellor_of_the_spires::model::ObjectId) {
+    let mut game = deal_both(
+        &[("Forest", 30), ("Grizzly Bears", 15), ("Spider Umbra", 15)],
+        &[(land, 40), (theirs, 20)],
+        &[
+            ("Forest", 3),
+            ("Grizzly Bears", 1),
+            ("Spider Umbra", umbras),
+        ],
+        &[(land, 3), (theirs, 2)],
+    );
+    play(&mut game, "Forest");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, land);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, land);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Forest");
+    for _ in 0..umbras {
+        cast(&mut game, "Spider Umbra", Some(vec![Target::Object(bears)]));
+        resolve(&mut game);
+    }
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, land);
+    (game, bears)
+}
+
+/// CR 702.89a, 704.5g: lethal damage would destroy Grizzly Bears, so
+/// Spider Umbra's umbra armor destroys the Umbra instead and removes the
+/// Bears' damage.
+#[test]
+fn umbra_armor_saves_a_creature_from_lethal_damage() {
+    let (mut game, bears) = bears_with_umbras(1, "Mountain", "Lightning Bolt");
+    assert_eq!(pt_of(&game, bears), pt(3, 3));
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Object(bears)]),
+    );
+    resolve(&mut game);
+    assert!(game.permanents().contains_key(&bears), "the Bears stay");
+    assert_eq!(game.permanents()[&bears].damage, 0, "its damage is removed");
+    assert_eq!(pt_of(&game, bears), pt(2, 2));
+    assert_eq!(named(&game, game.player(ME).graveyard(), "Spider Umbra"), 1);
+}
+
+/// CR 702.89a, 701.8a: an instruction destroying the Bears and its Umbra
+/// at once still has the Umbra destroyed instead of the Bears.
+#[test]
+fn umbra_armor_saves_a_creature_destroyed_beside_its_aura() {
+    let (mut game, bears) = bears_with_umbras(1, "Plains", "Cheap Vengeance");
+    cast_as(&mut game, THEM, "Cheap Vengeance", None);
+    resolve(&mut game);
+    assert!(game.permanents().contains_key(&bears), "the Bears stay");
+    assert_eq!(named(&game, game.player(ME).graveyard(), "Spider Umbra"), 1);
+    assert_eq!(
+        named(&game, game.player(ME).graveyard(), "Grizzly Bears"),
+        0
+    );
+}
+
+/// CR 704.5f: toughness 0 puts the Bears into the graveyard without
+/// destroying it, so umbra armor has nothing to replace.
+#[test]
+fn umbra_armor_doesnt_save_a_creature_with_toughness_0() {
+    let (mut game, bears) = bears_with_umbras(1, "Swamp", "Last Gasp");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(
+        &mut game,
+        THEM,
+        "Last Gasp",
+        Some(vec![Target::Object(bears)]),
+    );
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&bears));
+    assert_eq!(
+        named(&game, game.player(ME).graveyard(), "Grizzly Bears"),
+        1
+    );
+}
+
+/// CR 616.1: two Umbras on the Bears are two replacement effects for its
+/// destruction, whose controller chooses one, which the game can't ask.
+#[test]
+fn two_umbra_armors_on_one_creature_are_refused() {
+    let (mut game, _) = bears_with_umbras(2, "Plains", "Cheap Vengeance");
+    cast_as(&mut game, THEM, "Cheap Vengeance", None);
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Grizzly Bears");
+            assert_eq!(refusal.node, "two umbra armors on one permanent");
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// CR 616.1, 704.5g: lethal damage to the Bears with two Umbras is the
+/// same choice, refused rather than checked again and again.
+#[test]
+fn two_umbra_armors_against_lethal_damage_are_refused() {
+    let (mut game, bears) = bears_with_umbras(2, "Mountain", "Lightning Bolt");
+    assert_eq!(pt_of(&game, bears), pt(4, 4));
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Object(bears)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.permanents()[&bears].damage, 3, "not lethal yet");
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Object(bears)]),
+    );
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Grizzly Bears");
+            assert_eq!(refusal.node, "two umbra armors on one permanent");
+        }
+        other => panic!("{other:?}"),
+    }
 }

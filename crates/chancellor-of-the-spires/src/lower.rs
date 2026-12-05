@@ -997,6 +997,7 @@ fn keyword(k: &i::Keyword) -> Option<Vec<Keyword>> {
         "shroud" => Keyword::Shroud,
         "trample" => Keyword::Trample,
         "vigilance" => Keyword::Vigilance,
+        "umbra armor" => Keyword::UmbraArmor,
         "plainswalk" => Keyword::Landwalk(BasicLandType::Plains),
         "islandwalk" => Keyword::Landwalk(BasicLandType::Island),
         "swampwalk" => Keyword::Landwalk(BasicLandType::Swamp),
