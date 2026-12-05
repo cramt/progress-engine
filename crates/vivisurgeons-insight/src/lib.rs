@@ -6277,4 +6277,23 @@ mod round_b76 {
         );
         assert!(!chosen_color.contains("OfChosenType"), "{chosen_color}");
     }
+
+    #[test]
+    fn domain_does_the_clause_once_per_basic_land_type_counted() {
+        let might = bound(
+            "Instant",
+            "Domain — Target creature gets +1/+1 until end of turn for each basic land type among lands you control.",
+        );
+        assert!(
+            might.contains("Repeat { times: NumberOfBasicLandTypes("),
+            "{might}"
+        );
+        // Near miss: a keyword granted beside the pump is granted even with
+        // no type counted, so the loop may not hold it.
+        let tromp = bound(
+            "Sorcery",
+            "Domain — Until end of turn, creatures you control gain trample and get +1/+1 for each basic land type among lands you control.",
+        );
+        assert!(!tromp.contains("Repeat"), "{tromp}");
+    }
 }

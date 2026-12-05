@@ -11071,6 +11071,11 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 o.w("for each");
                 each_time(o, t, false);
             }
+            Amount::NumberOfBasicLandTypes(x) if then.len() == 1 => {
+                clauses(o, then, cx);
+                o.w("for each basic land type among");
+                objects(o, x);
+            }
             t => {
                 let process = out(|o| {
                     o.w("repeat the following process");

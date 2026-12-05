@@ -46,6 +46,22 @@ pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
                 then: vec![e],
             };
         } else if let Some(among) = p.attempt(|p| {
+            // Domain: "gets -1/-1 until end of turn for each basic land type
+            // among lands you control" is the clause once per type counted
+            // as it resolves, as "for each time" is ([for-each-basic-land-type]).
+            // A pump that also grants keywords would grant them only when
+            // some type is counted, so it is refused.
+            if matches!(&e, Effect::Modify { gains, .. } if !gains.is_empty()) {
+                return None;
+            }
+            p.words("for each basic land type among")?;
+            objects(p)
+        }) {
+            e = Effect::Repeat {
+                times: Amount::NumberOfBasicLandTypes(Box::new(among)),
+                then: vec![e],
+            };
+        } else if let Some(among) = p.attempt(|p| {
             p.words("for each color among")?;
             objects(p)
         }) {

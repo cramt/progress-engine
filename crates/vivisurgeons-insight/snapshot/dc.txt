@@ -931,7 +931,7 @@ face: Spore Burst
 type: Sorcery
 cost: {3}{G}
 > Domain — Create a 1/1 green Saproling creature token for each basic land type among lands you control.
-= BROKE at "among" after: domain — create a <pt> green saproling creature token for each basic land type
+= Labelled { label: "domain", ability: Spell([Repeat { times: NumberOfBasicLandTypes(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }), then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["saproling", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }]) }
 
 ## Storm Sculptor
 face: Storm Sculptor
