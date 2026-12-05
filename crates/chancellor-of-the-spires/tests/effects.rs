@@ -15070,3 +15070,230 @@ fn chain_of_vapor_doesnt_ask_a_player_with_no_land() {
     );
     assert!(creature(&game, "Memnite").is_some(), "the other stays");
 }
+
+/// Play Secluded Courtyard from my hand, choosing `chosen` as it enters,
+/// and tap it for its one mana of any color as `color`.
+fn courtyard_for(game: &mut Game, chosen: &str, color: &str) {
+    play(game, "Secluded Courtyard");
+    let d = game.decision();
+    let Decision::ChooseCreatureType { .. } = d else {
+        panic!("{d:?}")
+    };
+    step(game, Answer::CreatureType(chosen.into()));
+    let courtyard = creature(game, "Secluded Courtyard").expect("on the battlefield");
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    // Its {C} is the first; the colored mana is the second ability's.
+    let colored = actions
+        .iter()
+        .filter(|a| matches!(a, Action::Mana(m) if m.source == courtyard && m.adds.to_string() == color))
+        .copied()
+        .collect::<Vec<_>>();
+    let [a] = colored.as_slice() else {
+        panic!("{colored:?}")
+    };
+    step(game, Answer::Act(*a));
+}
+
+fn spends(d: &Decision) -> Vec<String> {
+    let Decision::Pay { actions, .. } = d else {
+        panic!("{d:?}")
+    };
+    actions
+        .iter()
+        .filter_map(|a| match a {
+            Payment::Spend(m) => Some(m.to_string()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// CR 106.6: Secluded Courtyard's "{T}: Add one mana of any color. Spend
+/// this mana only to cast a creature spell of the chosen type or activate
+/// an ability of a creature source of the chosen type", Human chosen. Its
+/// {W} can't pay for Savannah Lions, a Cat, and pays for Elite Vanguard, a
+/// Human. With a Plains's {W} beside it, the Courtyard's is spent on the
+/// Human first, leaving the Plains's to cast the Cat; and what is left
+/// empties at the step's end (CR 106.4).
+#[test]
+fn secluded_courtyard_s_mana_pays_only_for_a_creature_of_the_chosen_type() {
+    let mut game = deal(
+        &[
+            ("Plains", 20),
+            ("Secluded Courtyard", 10),
+            ("Elite Vanguard", 10),
+            ("Savannah Lions", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 1),
+            ("Secluded Courtyard", 1),
+            ("Elite Vanguard", 2),
+            ("Savannah Lions", 1),
+        ],
+    );
+    courtyard_for(&mut game, "Human", "{W}");
+    assert_eq!(game.player(ME).held().to_string(), "{W}");
+    assert!(game.player(ME).pool().is_empty());
+    let lions = in_hand(&game, ME, "Savannah Lions").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cast(lions)));
+    assert!(spends(&d).is_empty(), "a Cat: {:?}", spends(&d));
+    assert!(game.spendable(ME).is_empty());
+    step(&mut game, Answer::Pay(Payment::Cancel));
+    assert_eq!(game.player(ME).held().to_string(), "{W}");
+    let vanguard = in_hand(&game, ME, "Elite Vanguard").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cast(vanguard)));
+    assert_eq!(spends(&d), ["{W}"]);
+    assert_eq!(game.spendable(ME).to_string(), "{W}");
+    step(
+        &mut game,
+        Answer::Pay(Payment::Spend(ManaPool::of([Mana::White]))),
+    );
+    assert!(game.player(ME).held().is_empty());
+    resolve(&mut game);
+    assert!(creature(&game, "Elite Vanguard").is_some());
+
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    let courtyard = creature(&game, "Secluded Courtyard").unwrap();
+    let plains = creature(&game, "Plains").unwrap();
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!()
+    };
+    for a in actions.iter().filter(|a| {
+        matches!(a, Action::Mana(m)
+            if m.adds.to_string() == "{W}" && (m.source == plains || m.source == courtyard))
+    }) {
+        step(&mut game, Answer::Act(*a));
+    }
+    assert_eq!(game.player(ME).held().to_string(), "{W}");
+    assert_eq!(game.player(ME).pool().to_string(), "{W}");
+    let vanguard = in_hand(&game, ME, "Elite Vanguard").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cast(vanguard)));
+    assert_eq!(spends(&d), ["{W}"]);
+    step(
+        &mut game,
+        Answer::Pay(Payment::Spend(ManaPool::of([Mana::White]))),
+    );
+    assert!(game.player(ME).held().is_empty(), "the Courtyard's spent");
+    assert_eq!(game.player(ME).pool().to_string(), "{W}");
+    resolve(&mut game);
+    let lions = in_hand(&game, ME, "Savannah Lions").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cast(lions)));
+    assert_eq!(spends(&d), ["{W}"]);
+
+    let mut later = game.clone();
+    step(&mut later, Answer::Pay(Payment::Cancel));
+    my_next_main(&mut later);
+    let Decision::Priority { actions, .. } = later.decision() else {
+        panic!()
+    };
+    let a = actions
+        .iter()
+        .find(|a| matches!(a, Action::Mana(m) if m.source == courtyard && m.adds.to_string() == "{G}"))
+        .copied()
+        .unwrap();
+    step(&mut later, Answer::Act(a));
+    assert_eq!(later.player(ME).held().to_string(), "{G}");
+    pass_until(&mut later, ME, Step::BeginningOfCombat);
+    assert!(later.player(ME).held().is_empty(), "emptied (CR 106.4)");
+}
+
+/// CR 106.6, 602.2b: the Courtyard's mana pays for an ability of a
+/// creature source of the chosen type, Flamekin Brawler's "{R}: This
+/// creature gets +1/+0 until end of turn" with Elemental chosen, and not
+/// with Goblin chosen.
+#[test]
+fn secluded_courtyard_s_mana_pays_for_an_ability_of_a_source_of_the_chosen_type() {
+    let mut game = deal(
+        &[
+            ("Mountain", 20),
+            ("Secluded Courtyard", 10),
+            ("Flamekin Brawler", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 2),
+            ("Secluded Courtyard", 1),
+            ("Flamekin Brawler", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Flamekin Brawler", None);
+    resolve(&mut game);
+    let brawler = creature(&game, "Flamekin Brawler").expect("resolved");
+    my_next_main(&mut game);
+    for (chosen, paid) in [("Elemental", vec!["{R}"]), ("Goblin", vec![])] {
+        let mut game = game.clone();
+        courtyard_for(&mut game, chosen, "{R}");
+        let d = activate(&mut game, brawler);
+        assert_eq!(spends(&d), paid, "{chosen}");
+    }
+}
+
+/// CR 106.6: only the one restriction is read, a spell and a source of one
+/// card type. Pillar of the Paruns's "Spend this mana only to cast a
+/// multicolored spell" and Cavern of Souls's "… and that spell can't be
+/// countered" are refused by name, not read as mana for anything.
+#[test]
+fn mana_spent_only_some_other_way_is_refused() {
+    for (name, node) in [
+        (
+            "Pillar of the Paruns",
+            "mana spent only on some other use (CR 106.6)",
+        ),
+        ("Cavern of Souls", "a mana ability limited by SpendOnly"),
+    ] {
+        let (refused, _) = Game::reads(&card(name));
+        assert_eq!(refused.expect(name).node, node, "{name}");
+    }
+}
+
+/// CR 106.6: Fabrication Foundry's "{T}: Add {W}. Spend this mana only to
+/// cast an artifact spell or activate an ability of an artifact source",
+/// with no type chosen: its {W} pays for Sol Ring and not for Savannah
+/// Lions.
+#[test]
+fn fabrication_foundry_s_mana_pays_only_for_an_artifact() {
+    let mut game = deal(
+        &[
+            ("Plains", 20),
+            ("Fabrication Foundry", 10),
+            ("Sol Ring", 10),
+            ("Savannah Lions", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 2),
+            ("Fabrication Foundry", 1),
+            ("Sol Ring", 1),
+            ("Savannah Lions", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Fabrication Foundry", None);
+    resolve(&mut game);
+    let foundry = creature(&game, "Fabrication Foundry").unwrap();
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!()
+    };
+    let a = actions
+        .iter()
+        .find(|a| matches!(a, Action::Mana(m) if m.source == foundry))
+        .copied()
+        .expect("its mana ability");
+    step(&mut game, Answer::Act(a));
+    assert_eq!(game.player(ME).held().to_string(), "{W}");
+    let lions = in_hand(&game, ME, "Savannah Lions").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cast(lions)));
+    assert!(spends(&d).is_empty(), "{:?}", spends(&d));
+    step(&mut game, Answer::Pay(Payment::Cancel));
+    let ring = in_hand(&game, ME, "Sol Ring").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cast(ring)));
+    assert_eq!(spends(&d), ["{W}"]);
+}

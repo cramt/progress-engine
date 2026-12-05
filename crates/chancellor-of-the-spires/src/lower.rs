@@ -782,7 +782,7 @@ fn type_line(line: &str) -> Result<Types, Refusal> {
     Ok((types, supertypes, subtypes))
 }
 
-fn card_type(word: &str) -> Option<CardType> {
+pub(crate) fn card_type(word: &str) -> Option<CardType> {
     Some(match word.to_ascii_lowercase().as_str() {
         "artifact" => CardType::Artifact,
         "battle" => CardType::Battle,

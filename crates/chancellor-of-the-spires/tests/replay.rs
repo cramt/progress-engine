@@ -138,6 +138,7 @@ const INDEXED: &[&str] = &[
     "Wayward Guide-Beast",
     "Gitaxian Probe",
     "Savannah Lions",
+    "Secluded Courtyard",
     "Skirk Prospector",
     "Benevolent Bodyguard",
     "Izzet Charm",
@@ -6099,4 +6100,35 @@ fn a_chain_of_vapor_copy_line_after_another_cast_is_not_the_first_ones() {
         r.end,
         r.trace
     );
+}
+
+/// CR 106.6: Secluded Courtyard's colored mana, Human chosen, may pay for
+/// Elite Vanguard and not for Savannah Lions. With a Plains beside it, the
+/// first payment found for the Vanguard taps the Plains and leaves the
+/// Lions nothing to pay with but the Courtyard's {C}; the replay goes back
+/// and pays for the Vanguard with the Courtyard, the Plains left for the
+/// Lions.
+#[test]
+fn a_courtyard_s_mana_pays_only_for_the_chosen_type() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Secluded Courtyard].
+        alice chooses Human for [Secluded Courtyard].
+        Turn 1: bob
+        bob plays [Forest].
+        Turn 2: alice
+        alice plays [Plains].
+        alice casts [Elite Vanguard].
+        alice casts [Savannah Lions].
+        Turn 2: bob
+        bob plays [Forest].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Elite Vanguard"), 1);
+    assert_eq!(on_battlefield(&game, "Savannah Lions"), 1);
 }

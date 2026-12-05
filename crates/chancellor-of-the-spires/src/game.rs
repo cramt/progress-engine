@@ -720,7 +720,11 @@ pub struct Player {
     library: Vector<CardId>,
     hand: Vector<CardId>,
     graveyard: Vector<CardId>,
+    /// The mana in their pool that may pay for anything.
     pool: ManaPool,
+    /// The mana in their pool that may be spent only as the ability that
+    /// made it says, by what it may pay for (CR 106.6).
+    held: BTreeMap<SpendKey, ManaPool>,
     lands_played: u32,
     /// CR 704.5b: drew from an empty library since state-based actions
     /// were last checked.
@@ -768,6 +772,15 @@ impl Player {
     }
     pub fn pool(&self) -> &ManaPool {
         &self.pool
+    }
+    /// The mana in their pool that may be spent only on some things (CR
+    /// 106.6), of every kind together.
+    pub fn held(&self) -> ManaPool {
+        let mut out = ManaPool::default();
+        for pool in self.held.values() {
+            out.add_all(pool);
+        }
+        out
     }
     pub fn lands_played(&self) -> u32 {
         self.lands_played
@@ -2145,6 +2158,28 @@ pub struct ManaActivation {
     pub taps: Taps,
 }
 
+/// What mana a restricted mana ability made may pay for (CR 106.6): to
+/// cast a spell of this card type, or activate an ability of a source of
+/// it, of this creature type too where the ability says "of the chosen
+/// type", the one its source chose as it entered, kept with the mana.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct SpendKey {
+    card_type: CardType,
+    chosen: Option<Subtype>,
+}
+
+impl SpendKey {
+    /// Whether it may pay for a spell, or an ability of a source, with
+    /// these characteristics.
+    fn admits(&self, chars: &Chars) -> bool {
+        chars.is(self.card_type)
+            && self
+                .chosen
+                .as_ref()
+                .is_none_or(|t| chars.subtypes.contains(t))
+    }
+}
+
 /// The permanents a mana ability's cost taps besides its source's {T},
 /// in id order, at most `m::MOST_TAPPED` of them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -2709,6 +2744,7 @@ impl Game {
                 hand: Vector::new(),
                 graveyard: Vector::new(),
                 pool: ManaPool::default(),
+                held: BTreeMap::new(),
                 lands_played: 0,
                 drew_from_empty: false,
                 turn_began: None,
@@ -4293,15 +4329,13 @@ impl Game {
                     // CR 602.2b: an ability activated, its activator gets
                     // priority again (CR 117.3c).
                     (Payment::Spend(spent), Paying::Ability) => {
-                        let pool = &mut self.players[player.0 as usize].pool;
-                        *pool = pool.minus(&spent);
+                        self.spend_toward(player, spell, paying, spent);
                         self.sacrifice_for_ability(player, spell);
                     }
                     // CR 702.37e, 116.3: turned face up without the stack, and
                     // its controller gets priority again.
                     (Payment::Spend(spent), Paying::FaceUp(id)) => {
-                        let pool = &mut self.players[player.0 as usize].pool;
-                        *pool = pool.minus(&spent);
+                        self.spend_toward(player, spell, paying, spent);
                         self.before_cast = None;
                         self.turn_face_up(id);
                         self.give_priority(player, 0);
@@ -4309,8 +4343,7 @@ impl Game {
                     // CR 702.62a, 116.3: exiled with its time counters
                     // without the stack, and its owner gets priority again.
                     (Payment::Spend(spent), Paying::Suspend) => {
-                        let pool = &mut self.players[player.0 as usize].pool;
-                        *pool = pool.minus(&spent);
+                        self.spend_toward(player, spell, paying, spent);
                         self.before_cast = None;
                         let counters = self
                             .runs_of(spell)
@@ -4326,8 +4359,7 @@ impl Game {
                     // CR 702.170a–b, 116.3: exiled as a plotted card without
                     // the stack, and its owner gets priority again.
                     (Payment::Spend(spent), Paying::Plot) => {
-                        let pool = &mut self.players[player.0 as usize].pool;
-                        *pool = pool.minus(&spent);
+                        self.spend_toward(player, spell, paying, spent);
                         self.before_cast = None;
                         self.players[player.0 as usize].hand.keep(|c| *c != spell);
                         self.put_in_exile(spell);
@@ -4338,16 +4370,15 @@ impl Game {
                     // stack, no longer outside the game (CR 702.139c), and
                     // they get priority again.
                     (Payment::Spend(spent), Paying::Companion) => {
+                        self.spend_toward(player, spell, paying, spent);
                         let owner = &mut self.players[player.0 as usize];
-                        owner.pool = owner.pool.minus(&spent);
                         owner.companion = None;
                         owner.hand.push_back(spell);
                         self.before_cast = None;
                         self.give_priority(player, 0);
                     }
                     (Payment::Spend(spent), Paying::Spell { from_command }) => {
-                        let pool = &mut self.players[player.0 as usize].pool;
-                        *pool = pool.minus(&spent);
+                        self.spend_toward(player, spell, paying, spent);
                         if from_command {
                             *self.commander_casts.entry(spell).or_insert(0) += 1;
                         }
@@ -5990,6 +6021,62 @@ impl Game {
             .is_some_and(|m| matches!(m.adds, m::Adds::ForEach { .. }))
     }
 
+    /// The mana in `p`'s pool that may pay what they are paying now: all
+    /// of it that may pay for anything, and the held mana that may pay for
+    /// the spell or ability, if that is what they pay for (CR 106.6).
+    pub fn spendable(&self, p: PlayerId) -> ManaPool {
+        let mut out = self.player(p).pool;
+        if let Waiting::Paying {
+            player,
+            spell,
+            paying,
+            ..
+        } = &self.waiting
+        {
+            if *player == p {
+                out.add_all(&self.held_toward(p, *spell, *paying));
+            }
+        }
+        out
+    }
+
+    /// Whether the mana this activation makes may pay what its activator
+    /// is paying now: any mana not made to be spent only on some things,
+    /// and mana that is, only toward a spell or ability it may pay for
+    /// (CR 106.6).
+    pub fn mana_spends_here(&self, a: &ManaActivation) -> bool {
+        let Some(only) = self
+            .mana_def(a.source, a.ability)
+            .and_then(|d| d.spend_only)
+        else {
+            return true;
+        };
+        let Waiting::Paying { spell, paying, .. } = &self.waiting else {
+            return false;
+        };
+        let Some(chars) = self.paying_chars(*spell, *paying) else {
+            return false;
+        };
+        let chosen = match only.of_chosen {
+            false => None,
+            true => match self
+                .battlefield
+                .objects
+                .get(&a.source)
+                .and_then(|o| o.chosen_type.clone())
+            {
+                Some(t) => Some(t),
+                // Activated, it refuses by name.
+                None => return true,
+            },
+        };
+        SpendKey {
+            card_type: only.card_type,
+            chosen,
+        }
+        .admits(&chars)
+    }
+
     /// The counter a mana ability takes off its source as its cost.
     pub fn mana_removes(&self, a: &ManaActivation) -> Option<Counter> {
         self.mana_def(a.source, a.ability)?.remove_counter.clone()
@@ -6427,7 +6514,8 @@ impl Game {
         paying: Paying,
         owed: &ManaCost,
     ) -> Vec<Payment> {
-        let mut out = self.payments(p, &self.payable_as(spell, paying, owed));
+        let held = self.held_toward(p, spell, paying);
+        let mut out = self.payments_from(p, &self.payable_as(spell, paying, owed), held);
         if let Some((count, filter)) = self.sacrifice_owed(spell, paying) {
             let legal = self.sacrificable(p, &filter);
             if legal.len() <= count as usize {
@@ -6512,7 +6600,17 @@ impl Game {
         }
     }
 
+    /// The payments of what a spell or ability doesn't pay for: a cost
+    /// "unless", an X paid as an instruction resolves, an attack's. Mana
+    /// made to be spent only on a spell or an ability can't pay them (CR
+    /// 106.6).
     fn payments(&self, p: PlayerId, owed: &ManaCost) -> Vec<Payment> {
+        self.payments_from(p, owed, ManaPool::default())
+    }
+
+    /// The payments from `p`'s pool and `held`, the mana in it that may be
+    /// spent only on some things, and may on this (CR 106.6).
+    fn payments_from(&self, p: PlayerId, owed: &ManaCost, held: ManaPool) -> Vec<Payment> {
         let mut out: Vec<Payment> = self
             .mana_activations(p)
             .into_iter()
@@ -6524,7 +6622,9 @@ impl Game {
             if life > 0 && player.life < life as i32 {
                 continue;
             }
-            for spent in cost.payments(&player.pool) {
+            let mut pool = player.pool;
+            pool.add_all(&held);
+            for spent in cost.payments(&pool) {
                 let pay = match life {
                     0 => Payment::Spend(spent),
                     _ => Payment::SpendPayingLife(spent, life),
@@ -6536,6 +6636,103 @@ impl Game {
         }
         out.push(Payment::Cancel);
         out
+    }
+
+    /// What a spell being cast, or the source of an ability being
+    /// activated, is to the mana that may be spent only on some (CR 106.6,
+    /// 113.7a); `None` for a special action's cost, which neither is, and
+    /// for a hidden card.
+    fn paying_chars(&self, spell: CardId, paying: Paying) -> Option<Chars> {
+        match paying {
+            Paying::Spell { .. } => self.spell_chars(spell),
+            Paying::Ability => match self.stack.back() {
+                Some(StackObject::Ability { source, object, .. }) => {
+                    self.source_chars(*source, *object)
+                }
+                _ => unreachable!("an ability being activated is on top of the stack"),
+            },
+            Paying::FaceUp(_) | Paying::Suspend | Paying::Plot | Paying::Companion => None,
+        }
+    }
+
+    /// The kinds of `p`'s held mana that may pay toward this spell or
+    /// ability, those with any left (CR 106.6).
+    /// `None` when it is a spell or ability whose characteristics are
+    /// unknown, a hidden card, which the held mana may or may not pay for.
+    fn held_kinds(&self, p: PlayerId, spell: CardId, paying: Paying) -> Option<Vec<SpendKey>> {
+        let player = self.player(p);
+        if player.held.is_empty() {
+            return Some(Vec::new());
+        }
+        let chars = match (self.paying_chars(spell, paying), paying) {
+            (Some(chars), _) => chars,
+            // A special action's cost isn't a spell's or an ability's
+            // (CR 116.2): held mana pays none.
+            (None, Paying::FaceUp(_) | Paying::Suspend | Paying::Plot | Paying::Companion) => {
+                return Some(Vec::new())
+            }
+            (None, Paying::Spell { .. } | Paying::Ability) => return None,
+        };
+        Some(
+            player
+                .held
+                .iter()
+                .filter(|(k, pool)| !pool.is_empty() && k.admits(&chars))
+                .map(|(k, _)| k.clone())
+                .collect(),
+        )
+    }
+
+    /// All of `p`'s held mana that may pay toward this spell or ability.
+    fn held_toward(&self, p: PlayerId, spell: CardId, paying: Paying) -> ManaPool {
+        let mut out = ManaPool::default();
+        // Toward a hidden card, `spend_toward` refuses as it is spent.
+        // zero: until then, no held mana is offered that may not pay.
+        for k in self.held_kinds(p, spell, paying).unwrap_or_default() {
+            out.add_all(&self.player(p).held[&k]);
+        }
+        out
+    }
+
+    /// `spent` taken from `p`'s pool toward a spell or ability: the held
+    /// mana that may pay for it first, as much of each type as it can, for
+    /// that mana could pay for nothing the rest couldn't. Held mana of two
+    /// kinds that both may is a choice of which to keep, which the engine
+    /// refuses.
+    fn spend_toward(&mut self, p: PlayerId, spell: CardId, paying: Paying, spent: ManaPool) {
+        let Some(kinds) = self.held_kinds(p, spell, paying) else {
+            self.halted = Some(Rejected::Refused {
+                card: "a hidden card".into(),
+                refusal: Unrunnable::new(
+                    "SpendOnly toward a hidden card",
+                    "is paid for while mana held for some spells is in the pool, and what the \
+                     card is is unknown (CR 106.6)",
+                ),
+            });
+            return;
+        };
+        if kinds.len() > 1 {
+            self.halted = Some(Rejected::Refused {
+                card: self.face_name(spell).unwrap_or("a spell").to_string(),
+                refusal: Unrunnable::new(
+                    "SpendOnly of two kinds",
+                    "is paid for with mana held for two kinds of spell, a choice of which to \
+                     keep (CR 106.6)",
+                ),
+            });
+        }
+        let player = &mut self.players[p.0 as usize];
+        let mut left = spent;
+        for k in kinds {
+            let held = player.held.get_mut(&k).expect("listed");
+            let take = held.common(&left);
+            *held = held.minus(&take);
+            left = left.minus(&take);
+            if held.is_empty() {
+                player.held.remove(&k);
+            }
+        }
+        player.pool = player.pool.minus(&left);
     }
 
     /// A payment's life paid (CR 119.4), and the mana it spends as the
@@ -7577,6 +7774,9 @@ impl Game {
         let chars = self.characteristics();
         let source = &chars[&a.source];
         let perm = &self.permanents[&a.source];
+        let spend_only = self
+            .mana_def(a.source, a.ability)
+            .and_then(|d| d.spend_only);
         let (tap, life, damage, counter, once, removes) = match a.ability {
             Ability::Intrinsic(_) => (true, 0, 0, None, None, None),
             Ability::Granted { from, n } => {
@@ -7636,9 +7836,54 @@ impl Game {
         }
         // CR 119.4.
         self.lose_life(p, life);
+        // CR 106.6: the mana a restricted ability makes is held apart;
+        // the mana the triggered mana abilities its tapping triggers add
+        // (CR 605.1b) is theirs, and pays for anything.
+        let held = match spend_only {
+            None => None,
+            Some(only) => {
+                let extra = if a.taps_source {
+                    self.tapped_for_mana(a.source, &chars)
+                } else {
+                    ManaPool::default()
+                };
+                let chosen = match only.of_chosen {
+                    false => None,
+                    true => match self.battlefield.objects[&a.source].chosen_type.clone() {
+                        Some(t) => Some(t),
+                        None => {
+                            let card = self.permanents[&a.source].card;
+                            self.halted = Some(Rejected::Refused {
+                                card: self.face_name(card).unwrap_or("a permanent").to_string(),
+                                refusal: Unrunnable::new(
+                                    "SpendOnly of no chosen type",
+                                    "makes mana spent only on the chosen type, and no type was \
+                                     chosen",
+                                ),
+                            });
+                            None
+                        }
+                    },
+                };
+                Some((
+                    SpendKey {
+                        card_type: only.card_type,
+                        chosen,
+                    },
+                    a.adds.minus(&extra),
+                    extra,
+                ))
+            }
+        };
         let player = &mut self.players[p.0 as usize];
         player.pool = player.pool.minus(&a.pays);
-        player.pool.add_all(&a.adds);
+        match held {
+            None => player.pool.add_all(&a.adds),
+            Some((key, made, extra)) => {
+                player.held.entry(key).or_default().add_all(&made);
+                player.pool.add_all(&extra);
+            }
+        }
         // CR 120.3a, 120.3f: its damage to its controller is life lost,
         // and gained back if it has lifelink; CR 615.6: none, prevented.
         let damage = if !self.unpreventable && self.you_have(p, ForYou::PreventAllDamage) {
@@ -12981,6 +13226,7 @@ impl Game {
     fn empty_pools(&mut self) {
         for p in &mut self.players {
             p.pool = ManaPool::default();
+            p.held.clear();
         }
     }
 
@@ -13411,6 +13657,7 @@ impl Game {
         player.hand.clear();
         player.graveyard.clear();
         player.pool = ManaPool::default();
+        player.held.clear();
         self.command.keep(|c| !owned(c));
         self.exile.keep(|c| !owned(c));
         self.commanders_moved.keep(|c| !owned(c));
@@ -14126,6 +14373,14 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
             return Err(Unrunnable::new(
                 "a granted mana ability activated once each turn",
                 "the game can't track a granted ability's activations yet",
+            ));
+        }
+        // CR 106.6: whose chosen type a granted ability's "of the chosen
+        // type" means, the land's or the granter's, isn't read yet.
+        if def.spend_only.is_some() {
+            return Err(Unrunnable::new(
+                "a granted mana ability limited by SpendOnly",
+                "the game can't tell whose choice a granted ability's spending reads",
             ));
         }
         runs.granted_mana.insert(n as u16, def);

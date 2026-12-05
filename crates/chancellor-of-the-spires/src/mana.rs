@@ -116,6 +116,15 @@ impl ManaPool {
         Mana::ALL.iter().all(|m| self.get(*m) >= other.get(*m))
     }
 
+    /// Of each type, as much as both have.
+    pub fn common(&self, other: &ManaPool) -> ManaPool {
+        let mut out = ManaPool::default();
+        for m in Mana::ALL {
+            out.0[m as usize] = self.get(m).min(other.get(m));
+        }
+        out
+    }
+
     /// `other` taken out; the caller has checked `contains`.
     pub fn minus(&self, other: &ManaPool) -> ManaPool {
         let mut left = *self;
@@ -470,6 +479,22 @@ pub struct ManaAbility {
     pub sacrifice: Option<Sacrifice>,
     /// Birchlore Rangers's "Tap two untapped Elves you control".
     pub tap_others: Option<TapOthers>,
+    /// "Spend this mana only to cast …": what the mana it adds may pay
+    /// for (CR 106.6), none for mana that pays for anything.
+    pub spend_only: Option<SpendOnly>,
+}
+
+/// "Spend this mana only to cast an artifact spell or activate an ability
+/// of an artifact source" (Fabrication Foundry), "… a creature spell of the
+/// chosen type or activate an ability of a creature source of the chosen
+/// type" (Secluded Courtyard): one card type, for the spells it casts and
+/// the sources whose abilities it activates alike, and perhaps the creature
+/// type its source chose as it entered. The only shape read; any other
+/// restriction on spending is refused.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SpendOnly {
+    pub card_type: crate::model::CardType,
+    pub of_chosen: bool,
 }
 
 /// A mana ability's cost of tapping permanents besides its source: `n`
@@ -580,11 +605,15 @@ fn lower_mana_ability(
 ) -> Result<ManaAbility, String> {
     let mut only_if = None;
     let mut once_per_turn = false;
+    let mut spend_only = None;
     for l in limits {
         match l {
             i::Limit::OncePerTurn => once_per_turn = true,
             i::Limit::OnlyIf(i::Condition::YouControl(o)) if only_if.is_none() => {
                 only_if = Some(lower::you_control(o)?)
+            }
+            i::Limit::SpendOnly { uses, then: None } if spend_only.is_none() => {
+                spend_only = Some(spend_only_of(uses)?)
             }
             other => return Err(format!("a mana ability limited by {}", short(other))),
         }
@@ -603,6 +632,7 @@ fn lower_mana_ability(
         remove_counter: None,
         sacrificed_when_none: false,
         tap_others: None,
+        spend_only,
     };
     for c in cost {
         match c {
@@ -742,6 +772,41 @@ fn lower_mana_ability(
         }
     }
     Ok(ability)
+}
+
+/// "Spend this mana only to cast a creature spell of the chosen type or
+/// activate an ability of a creature source of the chosen type": a spell
+/// and a source of the same one card type, both of the chosen type or
+/// neither.
+fn spend_only_of(uses: &[i::SpendUse]) -> Result<SpendOnly, String> {
+    let refused = || "mana spent only on some other use (CR 106.6)".to_string();
+    let [i::SpendUse::Cast(spell), i::SpendUse::ActivateAbilityOf(source)] = uses else {
+        return Err(refused());
+    };
+    let one = |o: &i::Objects, kind: i::Noun| -> Option<(String, bool)> {
+        if o.quant != i::Quant::One || o.filter.kind != Some(kind) || o.filter.or.is_some() {
+            return None;
+        }
+        let [alt] = o.filter.alts.as_slice() else {
+            return None;
+        };
+        let [i::Adj::Type(t)] = alt.as_slice() else {
+            return None;
+        };
+        let of_chosen = match o.filter.posts.as_slice() {
+            [] => false,
+            [i::Post::OfChosenType] => true,
+            _ => return None,
+        };
+        Some((t.clone(), of_chosen))
+    };
+    match (one(spell, i::Noun::Spell), one(source, i::Noun::Source)) {
+        (Some(a), Some(b)) if a == b => Ok(SpendOnly {
+            card_type: lower::card_type(&a.0).ok_or_else(refused)?,
+            of_chosen: a.1,
+        }),
+        _ => Err(refused()),
+    }
 }
 
 /// "Tap two untapped Elves you control": how many, and of what.

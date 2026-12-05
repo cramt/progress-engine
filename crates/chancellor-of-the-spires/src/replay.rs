@@ -4187,7 +4187,7 @@ impl Driver<'_> {
             match g.decision() {
                 Decision::Pay { player, owed, .. } => Ok(!solve(
                     &owed,
-                    *g.player(player).pool(),
+                    g.spendable(player),
                     g.player(player).life(),
                     &unlogged_mana(&g, player),
                 )
@@ -5606,7 +5606,7 @@ impl Driver<'_> {
                 _ => None,
             });
         let game = self.game.as_ref().expect("set up");
-        let pool = *game.player(p).pool();
+        let pool = game.spendable(p);
         let payments = solve(&owed, pool, game.player(p).life(), &unlogged_mana(game, p));
         if let Some(k) = said {
             let Some(first) = payments.first() else {
@@ -5789,7 +5789,7 @@ impl Driver<'_> {
             };
             let payments = solve(
                 &owed,
-                *paid.player(p).pool(),
+                paid.spendable(p),
                 paid.player(p).life(),
                 &unlogged_mana(&paid, p),
             );
@@ -5846,7 +5846,7 @@ impl Driver<'_> {
     /// attack never offered if there is none (CR 508.1h–j).
     fn pay_attack(&mut self, p: PlayerId, owed: ManaCost, attacker: &str) -> Followed {
         let game = self.game.as_ref().expect("set up");
-        let pool = *game.player(p).pool();
+        let pool = game.spendable(p);
         let payments = solve(&owed, pool, game.player(p).life(), &unlogged_mana(game, p));
         let Some(first) = payments.first() else {
             return Err(Stop::Diverged(Divergence::NeverOffered {
@@ -9256,7 +9256,7 @@ impl Driver<'_> {
         else {
             unreachable!("a cast waits for its payment")
         };
-        let pool = *game.player(player).pool();
+        let pool = game.spendable(player);
         let life = game.player(player).life();
         let mut found = solve(&owed, pool, life, &unlogged_mana(game, player));
         // A permanent a later line this turn attacks, blocks or activates
@@ -9608,7 +9608,11 @@ fn pay_with(game: &mut Game, payment: &Paid) -> Followed {
 fn unlogged_mana(game: &Game, p: PlayerId) -> Vec<ManaActivation> {
     game.mana_options(p)
         .into_iter()
-        .filter(|a| game.mana_counter(a).is_none() && game.mana_removes(a).is_none())
+        .filter(|a| {
+            game.mana_counter(a).is_none()
+                && game.mana_removes(a).is_none()
+                && game.mana_spends_here(a)
+        })
         .collect()
 }
 

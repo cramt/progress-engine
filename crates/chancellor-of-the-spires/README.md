@@ -1128,11 +1128,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-05 237 of the 500 replay to
-the end and 69.86% of their lines are followed** (22,118 of 31,659), 3
+Worked card by card from there, **on 2026-12-05 239 of the 500 replay to
+the end and 70.10% of their lines are followed** (22,193 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 232 games have no card the engine refuses before any game (from 21). The
+and 234 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1734,6 +1734,15 @@ asked follows before the next cast of that name, and declines otherwise
 to the end and the others on to a land play the log names as a player
 and Counterspell's exile line). Any other
 "you may sacrifice" (Springbloom Druid, Reactor Raid) stays refused.
+And mana that may be spent only to cast a spell of one card type or
+activate an ability of a source of it, of the creature type its source
+chose too where it says so: held apart in the pool and emptied with it,
+offered only toward a spell or ability it may pay for, never toward an
+"unless", an X paid as an instruction resolves, an attack's cost or a
+special action, and spent before the mana that pays for anything (CR
+106.4, 106.6: Secluded Courtyard and Fabrication Foundry, whose 5 games
+go on, two to the end). Any other restriction on spending (Pillar of the
+Paruns, Cavern of Souls's "can't be countered") stays refused.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it
