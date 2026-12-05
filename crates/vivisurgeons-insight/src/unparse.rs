@@ -416,6 +416,21 @@ mod syn {
         o
     }
 
+    /// Named rewrite [repeat-process-for]: "Then repeat this process for an
+    /// enchantment and a planeswalker" (Invoke Despair) is the instructions
+    /// before said again for each, their first object made that kind.
+    pub fn repeat_process_for(o: &mut Out, spelled: Out, process: Out, kinds: Vec<Out>) {
+        let mut said = process;
+        said.add(of("repeat this process for"));
+        for (i, k) in kinds.into_iter().enumerate() {
+            if i > 0 {
+                said.add(of("and"));
+            }
+            said.add(k);
+        }
+        alt(o, vec![spelled, said]);
+    }
+
     /// Named rewrite [same-way]: "Players sacrifice creatures and discard
     /// cards the same way" (Restore Balance), "Each player discards cards
     /// the same way" (Balancing Act) is Balance's choice by the fewest and
@@ -2662,6 +2677,9 @@ struct Cx {
     /// "from" as a move's is: "choose a creature card at random from target
     /// opponent's graveyard. Put that card onto the battlefield" (Tariel).
     chosen_to_move: bool,
+    /// The list is being said as written, not as "repeat this process
+    /// for …" ([repeat-process-for]).
+    spelled: bool,
 }
 
 /// One object phrase as text, for a reader that annotates a tree
@@ -7493,6 +7511,24 @@ fn fewest_pair(es: &[Effect]) -> Option<(&'static str, &'static str)> {
 
 /// [same-way]: the kinds `es` says again after its first fewest pair, when
 /// nothing else follows them.
+/// The instructions `es` start with, and the kinds they are said again
+/// for after them ([repeat-process-for]).
+fn process_again(es: &[Effect]) -> Option<(usize, Vec<Vec<Vec<Adj>>>)> {
+    (1..=es.len() / 2).find_map(|k| {
+        if !es.len().is_multiple_of(k) {
+            return None;
+        }
+        let kinds: Vec<Vec<Vec<Adj>>> = es[k..]
+            .chunks(k)
+            .map(|chunk| {
+                let alts = crate::ast::first_one_alts(chunk)?;
+                (crate::ast::process_for(&es[..k], &alts)? == chunk).then_some(alts)
+            })
+            .collect::<Option<_>>()?;
+        Some((k, kinds))
+    })
+}
+
 fn same_way_kinds(es: &[Effect]) -> Option<Vec<(&'static str, &'static str)>> {
     let mut kinds = vec![];
     let mut rest = es;
@@ -7706,6 +7742,41 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
             syn::joiner(o, false);
             clauses_in(o, &es[at + len..], cx, false);
         }
+        return;
+    }
+    // [repeat-process-for]: Invoke Despair's instructions said again for an
+    // enchantment and a planeswalker.
+    if let Some((k, kinds)) = process_again(es).filter(|_| !cx.spelled) {
+        // Said as written, the list is its own clauses: "each opponent
+        // sacrifices a nontoken enchantment …, then sacrifices a nontoken
+        // creature …" (Vile Mutilator) continues its subject.
+        let as_written = Cx {
+            spelled: true,
+            ..cx.clone()
+        };
+        let spelled = out(|o| clauses_in(o, es, &as_written, top));
+        let again = out(|o| {
+            clauses_in(o, &es[..k], cx, top);
+            syn::joiner(o, false);
+        });
+        let names: Vec<Out> = kinds
+            .iter()
+            .map(|alts| {
+                out(|o| {
+                    objects(
+                        o,
+                        &Objects {
+                            quant: Quant::One,
+                            filter: Filter {
+                                alts: alts.clone(),
+                                ..Filter::default()
+                            },
+                        },
+                    )
+                })
+            })
+            .collect();
+        syn::repeat_process_for(o, spelled, again, names);
         return;
     }
     let mut implied = cx.continues.clone();
@@ -10357,6 +10428,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 continues: None,
                 modal: true,
                 chosen_to_move: false,
+                spelled: cx.spelled,
             };
             // "Until end of turn, you may play that card": the permission's
             // duration said first. "… If that spell would be put into your

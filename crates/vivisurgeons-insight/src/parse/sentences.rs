@@ -2180,6 +2180,13 @@ pub fn effects(p: &mut P) -> Option<Vec<Effect>> {
             v.extend(again);
             continue;
         }
+        // [repeat-process-for]: "Then repeat this process for an enchantment
+        // and a planeswalker" (Invoke Despair) is the instructions before
+        // said again for each object it names, spelled out.
+        if let Some(again) = p.attempt(|p| repeat_process_for(p, &v)) {
+            v.extend(again);
+            continue;
+        }
         let s = match v.last().and_then(controllers_of_each) {
             Some(each) => p.attempt(|p| those_players(p, each)),
             None => None,
@@ -3527,6 +3534,28 @@ fn search_by_names(each: &Objects, then: &mut [Effect]) -> bool {
 /// discards cards the same way" (Balancing Act): the same choice of each
 /// kind named, by the fewest any player has of that kind, then the
 /// sacrifice or discard of the rest.
+fn repeat_process_for(p: &mut P, v: &[Effect]) -> Option<Vec<Effect>> {
+    let process = v.to_vec();
+    if process.is_empty() || process.iter().any(|e| matches!(e, Effect::Process(_))) {
+        return None;
+    }
+    p.attempt(|p| p.word("then"));
+    p.words("repeat this process for")?;
+    let mut again = vec![];
+    loop {
+        let o = objects(p)?;
+        if o.quant != Quant::One || !o.filter.posts.is_empty() || o.filter.kind.is_some() {
+            return None;
+        }
+        again.extend(crate::ast::process_for(&process, &o.filter.alts)?);
+        if p.attempt(|p| p.word("and")).is_none() {
+            break;
+        }
+    }
+    p.end_sentence()?;
+    Some(again)
+}
+
 fn same_way(p: &mut P, v: &[Effect]) -> Option<Vec<Effect>> {
     let [.., Effect::Performed { by, effect: chose }, Effect::Sacrifice { who, what: rest }] = v
     else {

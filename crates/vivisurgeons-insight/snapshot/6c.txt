@@ -387,7 +387,7 @@ face: Firemind's Foresight
 type: Instant
 cost: {5}{U}{R}
 > Search your library for an instant card with mana value 3, reveal it, and put it into your hand. Then repeat this process for instant cards with mana values 2 and 1. Then shuffle.
-= BROKE at "instant" after: search your library for an instant card with mana value 3 , reveal it , and put it into your hand . then repeat this process for
+= BROKE at "values" after: search your library for an instant card with mana value 3 , reveal it , and put it into your hand . then repeat this process for instant cards with mana
 
 ## Freejam Regent
 face: Freejam Regent

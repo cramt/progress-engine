@@ -3808,6 +3808,26 @@ mod round_nine_d {
         assert!(s.contains("RemoveCounters { n: CountOf("), "{s}");
     }
 
+    /// Invoke Despair: "repeat this process for" spells the instructions
+    /// out again for each kind, with the target player that player
+    /// ([repeat-process-for]).
+    #[test]
+    fn a_process_repeated_for_other_kinds_is_spelled_out() {
+        let s = bound_tree(
+            "Sorcery",
+            "Target opponent sacrifices a creature of their choice. If they can't, they lose 2 life and you draw a card. Then repeat this process for an enchantment and a planeswalker.",
+        );
+        assert!(s.contains("Sacrifice { who: That, what: Objects { quant: One, filter: Filter { alts: [[Type(\"enchantment\")]]"), "{s}");
+        assert!(s.contains("Sacrifice { who: That, what: Objects { quant: One, filter: Filter { alts: [[Type(\"planeswalker\")]]"), "{s}");
+        assert_eq!(s.matches("TargetOpponent").count(), 1, "{s}");
+        // Near miss: a described kind is no plain kind to swap in.
+        let s = bound_tree(
+            "Sorcery",
+            "Target opponent sacrifices a creature of their choice. Then repeat this process for an enchantment that player controls.",
+        );
+        assert!(s.contains("[None]"), "{s}");
+    }
+
     /// Rolling Hamsphere: what deals damage is one object, never the
     /// several tokens a creation made ([property-of-one]).
     #[test]

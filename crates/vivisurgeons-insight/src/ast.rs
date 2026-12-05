@@ -3362,6 +3362,66 @@ pub fn instead_in_may(es: &mut Vec<Effect>) {
     }
 }
 
+/// "Target opponent sacrifices a creature of their choice. If they can't,
+/// they lose 2 life and you draw a card. Then repeat this process for an
+/// enchantment and a planeswalker" (Invoke Despair): the instructions said
+/// again with the first object they name made the one `alts` says, and the
+/// target player chosen once is `That` player ([repeat-process-for]).
+/// `None` where the instructions name no one object.
+pub fn process_for(process: &[Effect], alts: &[Vec<Adj>]) -> Option<Vec<Effect>> {
+    struct Swap<'a> {
+        alts: &'a [Vec<Adj>],
+        done: bool,
+    }
+    impl crate::walk::Visitor for Swap<'_> {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            if !self.done && o.quant == Quant::One {
+                o.filter.alts = self.alts.to_vec();
+                self.done = true;
+            }
+            true
+        }
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            true
+        }
+        fn player(&mut self, p: &mut Player) {
+            if matches!(p, Player::Target | Player::TargetOpponent) {
+                *p = Player::That;
+            }
+        }
+    }
+    use crate::walk::Walk;
+    let mut again = process.to_vec();
+    let mut swap = Swap { alts, done: false };
+    for e in again.iter_mut() {
+        e.walk(&mut swap);
+    }
+    swap.done.then_some(again)
+}
+
+/// The kind of the first one object instructions name: what
+/// [`process_for`] swaps.
+pub fn first_one_alts(es: &[Effect]) -> Option<Vec<Vec<Adj>>> {
+    struct First(Option<Vec<Vec<Adj>>>);
+    impl crate::walk::Visitor for First {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            if self.0.is_none() && o.quant == Quant::One {
+                self.0 = Some(o.filter.alts.clone());
+            }
+            true
+        }
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            true
+        }
+    }
+    use crate::walk::Walk;
+    let mut f = First(None);
+    for e in es.to_vec().iter_mut() {
+        e.walk(&mut f);
+    }
+    f.0
+}
+
 /// An object whose own words say X: "up to X basic land cards", "a
 /// permanent card with mana value X or less".
 pub fn says_x(o: &Objects) -> bool {

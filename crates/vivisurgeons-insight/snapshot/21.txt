@@ -495,7 +495,7 @@ face: Invoke Despair
 type: Sorcery
 cost: {1}{B}{B}{B}{B}
 > Target opponent sacrifices a creature of their choice. If they can't, they lose 2 life and you draw a card. Then repeat this process for an enchantment and a planeswalker.
-= BROKE at "an" after: target opponent sacrifices a creature of their choice . if they can't , they lose 2 life and you draw a card . then repeat this process for
+= Spell([Sacrifice { who: TargetOpponent, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }, If { order: Leading, cond: Cant(That), then: [LoseLife { who: That, n: N(2) }, Draw { who: You, n: N(1) }] }, Sacrifice { who: That, what: Objects { quant: One, filter: Filter { alts: [[Type("enchantment")]], kind: None, posts: [ChosenBy(That)], or: None } } }, If { order: Leading, cond: Cant(That), then: [LoseLife { who: That, n: N(2) }, Draw { who: You, n: N(1) }] }, Sacrifice { who: That, what: Objects { quant: One, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [ChosenBy(That)], or: None } } }, If { order: Leading, cond: Cant(That), then: [LoseLife { who: That, n: N(2) }, Draw { who: You, n: N(1) }] }])
 
 ## Iron Maiden
 face: Iron Maiden
