@@ -3207,6 +3207,10 @@ pub fn triggered(
         .parts()
         .iter()
         .all(|e| **e == TriggerEvent::CyclesItself);
+    scope.own_enters = event
+        .parts()
+        .iter()
+        .all(|e| **e == TriggerEvent::Enters(Filter(vec![Pred::Itself])));
     scope.amount = matches!(
         event,
         TriggerEvent::DealtDamage(_)
@@ -3932,6 +3936,10 @@ struct Scope<'a> {
     /// Whether these are a "when you cycle this card" trigger's, whose X
     /// is the one announced for its cycling cost (CR 107.3e).
     cycled_x: bool,
+    /// Whether these are a permanent's "when this enters" trigger's, whose
+    /// source is always the permanent that entered: the one object "other"
+    /// can mean, until a target before it names another.
+    own_enters: bool,
 }
 
 impl<'a> Scope<'a> {
@@ -3968,6 +3976,7 @@ impl<'a> Scope<'a> {
             piles: None,
             cost_x: false,
             cycled_x: false,
+            own_enters: false,
         }
     }
 
@@ -4187,6 +4196,31 @@ impl<'a> Scope<'a> {
                     Some(spec) => spec?,
                     None => TargetSpec::Permanent(target_filter(o)?),
                 };
+                Ok(Obj::Target(self.slot(if up_to {
+                    TargetSpec::UpToOne(Box::new(spec))
+                } else {
+                    spec
+                })))
+            }
+            // "up to one other target nonland permanent" (Aang's Iceberg):
+            // other than the object the text named before it, which in a
+            // permanent's own enters trigger naming no target before is
+            // that permanent. Other than an earlier target (Rally
+            // Maneuver, Phantom Blade) is a rule on choosing targets (CR
+            // 115.3) not read yet.
+            Quant::OtherTarget {
+                n: i::Amount::N(1),
+                up_to,
+            } => {
+                if !self.own_enters || !self.program.targets.is_empty() {
+                    return Err("an other target, other than a target before it".into());
+                }
+                if graveyard_card(o).is_some() {
+                    return Err("an other target card in a graveyard".into());
+                }
+                let mut f = target_filter(o)?;
+                f.0.push(Pred::Other);
+                let spec = TargetSpec::Permanent(f);
                 Ok(Obj::Target(self.slot(if up_to {
                     TargetSpec::UpToOne(Box::new(spec))
                 } else {

@@ -2688,10 +2688,21 @@ impl Driver<'_> {
             // CR 608.2b: a spell or ability whose targets are all illegal
             // doesn't resolve; the engine's leaves the stack as it would
             // resolve.
-            RemovedForNoTargets { spell, .. } => {
-                let name = match spell {
-                    log::Source::Card(c) => c.name().to_string(),
-                    log::Source::Named(n) => n.clone(),
+            RemovedForNoTargets { spell, player } => {
+                // "alice's Triggered ability from Aang's Iceberg is removed
+                // …" (or "Triggered Ability"): her trigger, by its source's
+                // name, and no spell or activated ability of that name.
+                let (name, trigger_of) = match spell {
+                    log::Source::Card(c) => (c.name().to_string(), None),
+                    log::Source::Named(n) => {
+                        const PREFIX: &str = "triggered ability from ";
+                        match n.get(..PREFIX.len()) {
+                            Some(p) if p.eq_ignore_ascii_case(PREFIX) => {
+                                (n[PREFIX.len()..].to_string(), Some(self.seat(*player)))
+                            }
+                            _ => (n.clone(), None),
+                        }
+                    }
                 };
                 // Passing until one of that name has left with its targets
                 // illegal, not one that resolved: a choice before it, such
@@ -2701,13 +2712,31 @@ impl Driver<'_> {
                 loop {
                     let game = self.game();
                     let called = |c: &CardId| game.card(*c).is_some_and(|t| t.is_called(&name));
+                    // The fizzled are cards, so with a spell or activated
+                    // ability of that name on the stack too, which left is
+                    // unknown.
+                    if trigger_of.is_some()
+                        && game.stack().iter().any(|o| match o {
+                            StackObject::Spell { card, .. }
+                            | StackObject::Ability { source: card, .. } => called(card),
+                            StackObject::Trigger { .. } => false,
+                        })
+                    {
+                        return Err(unfollowed(Some(&name)));
+                    }
                     if game.fizzled().iter().skip(before).any(called) {
                         break;
                     }
                     let there = game.stack().iter().any(|o| match o {
+                        StackObject::Trigger {
+                            source: card,
+                            controller,
+                            ..
+                        } => called(card) && trigger_of.is_none_or(|p| *controller == p),
                         StackObject::Spell { card, .. }
-                        | StackObject::Trigger { source: card, .. }
-                        | StackObject::Ability { source: card, .. } => called(card),
+                        | StackObject::Ability { source: card, .. } => {
+                            trigger_of.is_none() && called(card)
+                        }
                     });
                     if !there || game.turn() != turn {
                         return Err(unfollowed(Some(&name)));

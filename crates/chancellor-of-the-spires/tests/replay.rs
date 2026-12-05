@@ -171,6 +171,8 @@ const INDEXED: &[&str] = &[
     "Gravecrawler",
     "Marang River Prowler",
     "Swords to Plowshares",
+    "Aang's Iceberg",
+    "Memnite",
     "Mishra's Factory",
     "Cascade Bluffs",
     "Daring Apprentice",
@@ -6131,4 +6133,46 @@ fn a_courtyard_s_mana_pays_only_for_the_chosen_type() {
     let game = r.game.expect("set up");
     assert_eq!(on_battlefield(&game, "Elite Vanguard"), 1);
     assert_eq!(on_battlefield(&game, "Savannah Lions"), 1);
+}
+
+/// CR 608.2b: "alice's Triggered ability from Aang's Iceberg is removed
+/// from the stack because it has no legal targets" names the ability by
+/// its source: the Iceberg's trigger, its Memnite exiled by Swords to
+/// Plowshares in response, leaves the stack without resolving.
+#[test]
+fn a_triggered_ability_removed_for_no_targets_is_named_by_its_source() {
+    // Some logs write "Triggered Ability from".
+    for ability in ["Triggered ability", "Triggered Ability"] {
+        let (_, r) = run(&format!("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Plains].
+        alice casts [Memnite].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Plains].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice plays [Plains].
+        Turn 3: bob
+        bob plays [Island].
+        Turn 4: alice
+        alice plays [Plains].
+        alice casts [Aang's Iceberg].
+        alice puts a triggered ability from [Aang's Iceberg] onto the stack (When this enchantment enters, exile up to one other target nonland permanent until this enchantment ...) targeting [Memnite].
+        alice casts [Swords to Plowshares] targeting [Memnite].
+        alice's {ability} from Aang's Iceberg is removed from the stack because it has no legal targets.
+        Turn 4: bob
+        bob plays [Island].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    "));
+        assert_eq!(r.end, End::Finished, "{ability}: {:?}", r.trace);
+        let game = r.game.expect("set up");
+        assert_eq!(on_battlefield(&game, "Memnite"), 0);
+        assert_eq!(on_battlefield(&game, "Aang's Iceberg"), 1);
+    }
 }

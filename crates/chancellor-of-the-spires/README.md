@@ -1128,11 +1128,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-05 239 of the 500 replay to
-the end and 70.10% of their lines are followed** (22,193 of 31,659), 3
+Worked card by card from there, **on 2026-12-05 241 of the 500 replay to
+the end and 70.21% of their lines are followed** (22,228 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 234 games have no card the engine refuses before any game (from 21). The
+and 236 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1743,6 +1743,13 @@ special action, and spent before the mana that pays for anything (CR
 106.4, 106.6: Secluded Courtyard and Fabrication Foundry, whose 5 games
 go on, two to the end). Any other restriction on spending (Pillar of the
 Paruns, Cavern of Souls's "can't be countered") stays refused.
+And "up to one other target" in a permanent's own enters trigger naming
+no target before it, other than that permanent, with the replay reading
+"Triggered ability from" (or "Ability") a source's name as that
+player's trigger removed for no legal targets (CR 115.6, 608.2b: Aang's
+Iceberg, whose 3 games go on, two to the end, and a Bone Shredder game
+on to Genesis); "other" after a target before it (Rally Maneuver) is a
+rule on choosing (CR 115.3) and stays refused.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

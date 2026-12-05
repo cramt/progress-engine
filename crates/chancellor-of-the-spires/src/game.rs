@@ -10690,6 +10690,9 @@ impl Game {
                     Pred::DefendingControls => {
                         object.and_then(|o| self.defending(o)) == Some(c.controller)
                     }
+                    // "Other": not the permanent whose enters trigger it
+                    // is, the only reading lowered (`lower`'s `own_enters`).
+                    Pred::Other => object.is_some_and(|s| s != o),
                     other => Filter(vec![other.clone()]).matches_card(c),
                 })
             }),

@@ -15297,3 +15297,55 @@ fn fabrication_foundry_s_mana_pays_only_for_an_artifact() {
     let d = step(&mut game, Answer::Act(Action::Cast(ring)));
     assert_eq!(spends(&d), ["{W}"]);
 }
+
+/// CR 115.1, 115.6: Aang's Iceberg's "When this enchantment enters, exile
+/// up to one other target nonland permanent until this enchantment leaves
+/// the battlefield": its targets are Memnite or none, never the Iceberg,
+/// itself a nonland permanent, nor a land; Memnite chosen is exiled.
+#[test]
+fn aang_s_iceberg_exiles_up_to_one_other_nonland_permanent() {
+    let mut game = deal(
+        &[("Plains", 30), ("Aang's Iceberg", 15), ("Memnite", 15)],
+        &[("Forest", 60)],
+        &[("Plains", 3), ("Aang's Iceberg", 1), ("Memnite", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Aang's Iceberg", None);
+    step(&mut game, Answer::Act(Action::Pass));
+    let d = step(&mut game, Answer::Act(Action::Pass));
+    let Decision::Targets { slots, .. } = d else {
+        panic!("its enters trigger: {d:?}")
+    };
+    let memnite = creature(&game, "Memnite").unwrap();
+    let iceberg = creature(&game, "Aang's Iceberg").expect("entered");
+    let [slot] = slots.as_slice() else {
+        panic!("{slots:?}")
+    };
+    assert!(slot.contains(&Target::Object(memnite)), "{slot:?}");
+    assert!(slot.contains(&Target::Nothing), "{slot:?}");
+    assert!(!slot.contains(&Target::Object(iceberg)), "not itself");
+    assert_eq!(slot.len(), 2, "no land: {slot:?}");
+    step(&mut game, Answer::Targets(vec![Target::Object(memnite)]));
+    resolve(&mut game);
+    assert!(creature(&game, "Memnite").is_none());
+}
+
+/// CR 115.3: "other target" after a target before it (Rally Maneuver's
+/// "Target creature gets +2/+0 … Up to one other target creature gets
+/// +0/+2") is other than that target, a rule on choosing not read yet, so
+/// refused by name; only a permanent's own enters trigger naming no target
+/// before reads "other" against itself.
+#[test]
+fn an_other_target_after_another_target_is_refused() {
+    let (refused, _) = Game::reads(&card("Rally Maneuver"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "an other target, other than a target before it"
+    );
+}
