@@ -670,6 +670,7 @@ fn event(e: &Event, out: &mut Vec<(*const Objects, To)>) {
         | Event::DrawsExceptFirstInDrawStep(_)
         | Event::Searches { .. }
         | Event::TapsForMana { .. }
+        | Event::Taps { .. }
         | Event::DealsDamageTo { .. }
         | Event::BecomesLevel { .. }
         | Event::PlayerAttacks { .. }

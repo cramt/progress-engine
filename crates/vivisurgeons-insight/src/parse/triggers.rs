@@ -344,6 +344,9 @@ pub(super) fn single_event(p: &mut P) -> Option<Event> {
         |p| { let who = player(p)?; p.verb("cycle")?; let what = p.attempt(objects); Some(Event::Cycles { who, what }) },
         |p| { let who = player(p)?; p.verb("sacrifice")?; let what = objects(p)?; Some(Event::Sacrifices { who, what }) },
         |p| { let who = player(p)?; p.verb("tap")?; let what = objects(p)?; p.words("for mana")?; Some(Event::TapsForMana { who, what }) },
+        // [player-taps]: "you tap an untapped creature an opponent controls";
+        // "for mana" is the arm above.
+        |p| { let who = player(p)?; p.verb("tap")?; let what = objects(p)?; Some(Event::Taps { who, what }) },
         |p| {
             // "enters or attacks": one subject, several predicates.
             let what = objects(p)?;

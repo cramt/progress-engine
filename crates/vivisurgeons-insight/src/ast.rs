@@ -3803,6 +3803,14 @@ pub enum Event {
         who: Player,
         zone: Zone,
     },
+    /// "Whenever you tap an untapped creature an opponent controls" (Hylda
+    /// of the Icy Crown): `who` taps it, by an effect that tells them to
+    /// (its ruling: not when an opponent taps their own because of yours;
+    /// CR 701.26a) ([player-taps]).
+    Taps {
+        who: Player,
+        what: Objects,
+    },
     /// "you tap a Swamp for mana".
     TapsForMana {
         who: Player,

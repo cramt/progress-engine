@@ -342,7 +342,7 @@ cost: {2}{U}
 > Whenever you tap an untapped creature an opponent controls, this creature gets +2/+1 until end of turn.
 = Keywords([Keyword { name: "vigilance", param: None }])
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["1", "U"]))] }] }, WhenYouDo([Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } })])], limits: [] }
-= BROKE at "," after: whenever you tap an untapped creature an opponent controls
+= Triggered { trigger: When(Taps { who: You, what: Objects { quant: One, filter: Filter { alts: [[State(Untapped), Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } } }), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 
 ## Illusionary Terrain
 face: Illusionary Terrain

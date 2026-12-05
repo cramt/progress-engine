@@ -13405,6 +13405,11 @@ fn event(o: &mut Out, e: &Event) {
             o.verb("search", player_num(who));
             zone(o, z);
         }
+        Event::Taps { who, what } => {
+            player(o, who);
+            o.verb("tap", player_num(who));
+            objects(o, what);
+        }
         Event::TapsForMana { who, what } => {
             player(o, who);
             o.verb("tap", player_num(who));
@@ -13643,6 +13648,7 @@ fn event_subject(e: &Event) -> Option<Subject<'_>> {
         | Event::DrawsNth { who, .. }
         | Event::Searches { who, .. }
         | Event::TapsForMana { who, .. }
+        | Event::Taps { who, .. }
         | Event::TapsFor { who, .. }
         | Event::Puts { who, .. }
         | Event::Exiles { who, .. }

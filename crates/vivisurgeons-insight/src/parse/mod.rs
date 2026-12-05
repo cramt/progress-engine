@@ -1232,6 +1232,7 @@ fn trigger_object(e: &Event) -> Option<Objects> {
         | Event::TurnedFaceUp(what)
         | Event::TappedForMana(what)
         | Event::TapsForMana { what, .. }
+        | Event::Taps { what, .. }
         | Event::TapsFor { what, .. }
         | Event::TappedForAtLeast { what, .. }
         | Event::CounterPutOn(what)

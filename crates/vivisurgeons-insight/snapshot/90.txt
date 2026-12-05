@@ -760,7 +760,7 @@ cost: {2}{W}{U}
 > When Sharae enters, tap target creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
 > Whenever you tap one or more untapped creatures your opponents control, draw a card. This ability triggers only once each turn.
 = Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Tap(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), PutCounters { n: N(1), kind: "stun", on: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }
-= BROKE at "," after: whenever you tap one or more untapped creatures your opponents control
+= Triggered { trigger: When(Taps { who: You, what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[State(Untapped), Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } } }), effect: [Draw { who: You, n: N(1) }], limits: [OncePerTurn] }
 
 ## Shattered Sanctum
 face: Shattered Sanctum

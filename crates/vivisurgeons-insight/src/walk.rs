@@ -1870,6 +1870,10 @@ impl Walk for Event {
                 Walk::walk(who, v);
                 Walk::walk(zone, v);
             }
+            Event::Taps { who, what } => {
+                Walk::walk(who, v);
+                Walk::walk(what, v);
+            }
             Event::TapsForMana { who, what } => {
                 Walk::walk(who, v);
                 Walk::walk(what, v);

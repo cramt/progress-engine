@@ -6216,4 +6216,22 @@ mod round_b76 {
             "{near}"
         );
     }
+
+    #[test]
+    fn a_player_tapping_a_creature_is_its_own_event() {
+        let hylda = bound(
+            "Legendary Creature — Giant Wizard",
+            "Whenever you tap an untapped creature an opponent controls, this creature gets +2/+1 until end of turn.",
+        );
+        assert!(hylda.contains("When(Taps { who: You"), "{hylda}");
+        // Near miss: tapping for mana stays its own event.
+        let mana = bound(
+            "Creature — Elf",
+            "Whenever you tap a Forest for mana, this creature gets +2/+1 until end of turn.",
+        );
+        assert!(
+            mana.contains("TapsForMana") && !mana.contains("Taps {"),
+            "{mana}"
+        );
+    }
 }
