@@ -898,7 +898,7 @@ cost: {1}{B}
 > When this enchantment enters, you gain 3 life for each time it was kicked.
 > Whenever one or more creatures you control deal combat damage to a player, you may reveal the top card of your library and put it into your hand. If you do, you lose life equal to its mana value.
 = Keywords([Keyword { name: "kicker", param: Some(EitherOrBoth([Mana(["G"]), Mana(["W"])])) }])
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Repeat { times: TimesKicked, then: [GainLife { who: You, n: N(3) }] }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainLife { who: You, n: Thrice(TimesKicked) }], limits: [] }
 = Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })), effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [May { who: You, then: [RevealTop { who: You, whose: You, n: N(1) }, Move { what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }, IfYouDo([LoseLife { who: You, n: ManaValueOf(Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }])] }], limits: [] }
 
 ## Sultai Skullkeeper

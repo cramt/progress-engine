@@ -9391,20 +9391,41 @@ fn effect(o: &mut Out, e: &Effect, cx: &Cx) {
         return effect_plain(o, e, cx);
     };
     let counted = out(|o| effect_plain(o, e, cx));
-    let per_each = out(|o| {
+    let trailing = |o: &mut Out, count: &dyn Fn(&mut Out)| {
         effect(o, &unit, cx);
-        match per {
-            Amount::NumberOfBasicLandTypes(among) => {
-                o.w("for each basic land type among");
+        o.w("for each");
+        count(o);
+    };
+    let per_each = match per {
+        Amount::NumberOfBasicLandTypes(among) => out(|o| {
+            trailing(o, &|o| {
+                o.w("basic land type among");
                 objects(o, among);
-            }
-            Amount::CountOf(each) => {
-                o.w("for each");
-                each_objects(o, each);
-            }
-            _ => unreachable!("per_count counts only these"),
+            })
+        }),
+        Amount::CountOf(each) => out(|o| trailing(o, &|o| each_objects(o, each))),
+        t @ (Amount::TimesCast { .. } | Amount::TimesCastFrom { .. } | Amount::TimesKicked) => {
+            out(|o| trailing(o, &|o| each_time(o, t, false)))
         }
-    });
+        // "Put a -1/-1 counter on this creature for each 1 damage prevented
+        // this way", or with the count first.
+        Amount::DamagePrevented => {
+            let lead = out(|o| {
+                o.w("for each 1 damage prevented this way,");
+                effect(o, &unit, cx);
+            });
+            let trail = out(|o| trailing(o, &|o| o.w("1 damage prevented this way")));
+            out(|o| syn::each_point_prevented(o, lead, trail))
+        }
+        // "For each odd result, create …", "For each bribery vote, create …".
+        Amount::RolledResults(_) | Amount::Votes(_) => out(|o| {
+            o.w("for each");
+            amount(o, per);
+            o.w(",");
+            effect(o, &unit, cx);
+        }),
+        _ => unreachable!("per_count counts only these"),
+    };
     syn::for_each_is_the_amount(o, counted, per_each);
 }
 
@@ -9421,8 +9442,19 @@ fn effect_plain(o: &mut Out, e: &Effect, cx: &Cx) {
 /// [for-each-basic-land-type]).
 fn per_count(e: &Effect) -> Option<(Effect, &Amount)> {
     fn per(n: &Amount) -> Option<(u32, &Amount)> {
-        let counted =
-            |a: &Amount| matches!(a, Amount::NumberOfBasicLandTypes(_) | Amount::CountOf(_));
+        let counted = |a: &Amount| {
+            matches!(
+                a,
+                Amount::NumberOfBasicLandTypes(_)
+                    | Amount::CountOf(_)
+                    | Amount::TimesCast { .. }
+                    | Amount::TimesCastFrom { .. }
+                    | Amount::TimesKicked
+                    | Amount::DamagePrevented
+                    | Amount::RolledResults(_)
+                    | Amount::Votes(_)
+            )
+        };
         match n {
             a if counted(a) => Some((1, a)),
             Amount::Twice(a) if counted(a) => Some((2, &**a)),
@@ -9464,6 +9496,22 @@ fn per_count(e: &Effect) -> Option<(Effect, &Amount)> {
                 a,
             )
         }),
+        Effect::CreateNamed {
+            who,
+            n,
+            token,
+            name,
+        } => per(n).map(|(k, a)| {
+            (
+                Effect::CreateNamed {
+                    who: who.clone(),
+                    n: unit(k),
+                    token: token.clone(),
+                    name: name.clone(),
+                },
+                a,
+            )
+        }),
         Effect::PutCounters { n, kind, on } => per(n).map(|(k, a)| {
             (
                 Effect::PutCounters {
@@ -9484,11 +9532,11 @@ fn per_count(e: &Effect) -> Option<(Effect, &Amount)> {
                 a,
             )
         }),
-        Effect::Mill { who, n } => per(n).filter(|(k, _)| *k == 1).map(|(_, a)| {
+        Effect::Mill { who, n } => per(n).map(|(k, a)| {
             (
                 Effect::Mill {
                     who: who.clone(),
-                    n: unit(1),
+                    n: unit(k),
                 },
                 a,
             )

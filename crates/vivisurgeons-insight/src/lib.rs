@@ -5046,7 +5046,7 @@ mod round_nine_d {
         let hydra = read("If damage would be dealt to this creature, prevent that damage. Put a -1/-1 counter on this creature for each 1 damage prevented this way.");
         assert!(hydra.contains("event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source)"), "{hydra}");
         assert!(
-            hydra.contains("instead: [PreventThatDamage, Repeat { times: DamagePrevented"),
+            hydra.contains("instead: [PreventThatDamage, PutCounters { n: DamagePrevented"),
             "{hydra}"
         );
         // [damage-would-be-dealt]: "noncombat" is read, no other word is.
@@ -5054,7 +5054,7 @@ mod round_nine_d {
         assert!(!combat.contains("Replacement"), "{combat}");
         // [prevented-each-point]: once per 1 damage, not per 2.
         let two = read("If damage would be dealt to this creature, prevent that damage. Put a -1/-1 counter on this creature for each 2 damage prevented this way.");
-        assert!(!two.contains("Repeat"), "{two}");
+        assert!(!two.contains("DamagePrevented"), "{two}");
         // [prevention-rest]: a sentence led by "if" is not the effect's rest.
         let cond = read("If damage would be dealt to this creature, prevent that damage. If it's your turn, draw a card.");
         assert!(!cond.contains("PreventThatDamage, "), "{cond}");
@@ -6413,6 +6413,51 @@ mod round_b76 {
         // the per-pass-event lint counts it.
         let five = bound("Sorcery", "You gain 5 life for each creature you control.");
         assert!(five.contains("ForEach { order: Trailing"), "{five}");
+    }
+
+    #[test]
+    fn a_lone_clause_counted_per_kick_point_result_or_vote_is_its_amount() {
+        let wolfbriar = bound(
+            "Creature",
+            "When Some Card enters, create a 2/2 green Wolf creature token for each time it was kicked.",
+        );
+        assert!(
+            wolfbriar.contains("Create { who: You, n: TimesKicked")
+                && !wolfbriar.contains("Repeat"),
+            "{wolfbriar}"
+        );
+        let hydra = bound(
+            "Creature",
+            "If damage would be dealt to Some Card, prevent that damage. Put a -1/-1 counter on Some Card for each 1 damage prevented this way.",
+        );
+        assert!(
+            hydra.contains("PutCounters { n: DamagePrevented") && !hydra.contains("Repeat"),
+            "{hydra}"
+        );
+        let clown = bound(
+            "Artifact",
+            "When Some Card enters, roll X six-sided dice. For each odd result, create a 1/1 white Clown Robot artifact creature token. For each even result, put a +1/+1 counter on Some Card.",
+        );
+        assert!(
+            clown.contains("n: RolledResults(Odd)") && !clown.contains("Repeat"),
+            "{clown}"
+        );
+        // Near misses: a draw per kick is a card at a time (CR 121.2), and
+        // five tokens per result have no product in the tree, so both keep
+        // the loop.
+        let draw = bound(
+            "Creature",
+            "When Some Card enters, draw a card for each time it was kicked.",
+        );
+        assert!(draw.contains("Repeat { times: TimesKicked"), "{draw}");
+        let five = bound(
+            "Artifact",
+            "When Some Card enters, roll X six-sided dice. For each odd result, create five 1/1 white Clown Robot artifact creature tokens.",
+        );
+        assert!(
+            five.contains("Repeat { times: RolledResults(Odd)"),
+            "{five}"
+        );
     }
 
     #[test]

@@ -558,7 +558,7 @@ cost: {3}{W}
 > When this creature enters, you gain 2 life for each time it was kicked.
 = Keywords([Keyword { name: "multikicker", param: Some(Cost([Mana(Mana(["W"]))])) }])
 = Keywords([Keyword { name: "flying", param: None }])
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Repeat { times: TimesKicked, then: [GainLife { who: You, n: N(2) }] }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainLife { who: You, n: Twice(TimesKicked) }], limits: [] }
 
 ## Luminarch Ascension
 face: Luminarch Ascension

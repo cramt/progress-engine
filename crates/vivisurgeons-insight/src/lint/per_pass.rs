@@ -1,6 +1,6 @@
-//! `per-pass-event`: a trailing `ForEach` whose one clause is a life gain,
-//! a life loss, a token creation, a counter placement, damage, a mill or a
-//! discard ([for-each-is-the-amount]).
+//! `per-pass-event`: a trailing `ForEach`, or a `Repeat`, whose one clause
+//! is a life gain, a life loss, a token creation, a counter placement,
+//! damage, a mill or a discard ([for-each-is-the-amount]).
 //!
 //! "You gain 1 life for each creature you control" is one life gain of
 //! that many (the Ajani's Pridemate ruling: life gained "for each" of
@@ -12,8 +12,8 @@
 use crate::ast::*;
 use crate::walk::{Visitor, Walk};
 
-/// How many trailing `ForEach`s of an ability loop over one event-making
-/// verb.
+/// How many trailing `ForEach`s and `Repeat`s of an ability loop over one
+/// event-making verb.
 pub fn count(a: &Ability) -> usize {
     let mut v = Find(0);
     a.clone().walk(&mut v);
@@ -34,13 +34,15 @@ impl Visitor for Find {
             order: ClauseOrder::Trailing,
             then,
             ..
-        } = e
+        }
+        | Effect::Repeat { then, .. } = e
         {
             if matches!(
                 then.as_slice(),
                 [Effect::GainLife { .. }
                     | Effect::LoseLife { .. }
                     | Effect::Create { .. }
+                    | Effect::CreateNamed { .. }
                     | Effect::PutCounters { .. }
                     | Effect::Damage { .. }
                     | Effect::Mill { .. }

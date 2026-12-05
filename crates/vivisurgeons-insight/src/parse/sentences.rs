@@ -4,8 +4,8 @@ use super::*;
 
 /// "You gain 2 life for each basic land type among lands you control"
 /// (Wandering Stream), "you gain 1 life for each creature you control": a
-/// life gain, a token creation, a counter placement, a life loss, damage, a
-/// mill or a discard is one event of that many, never one event per thing
+/// life gain, a token creation (named or not), a counter placement, a life
+/// loss, damage, a mill or a discard is one event of that many, never one event per thing
 /// counted (the Ajani's Pridemate ruling; CR 701.9b), so the count is the
 /// verb's own amount ([for-each-is-the-amount]). The clause comes back
 /// unchanged when its verb has no amount of one to four to scale.
@@ -46,6 +46,17 @@ pub(crate) fn per_count(e: Effect, per: Amount) -> Result<Effect, Box<Effect>> {
             n: scaled(&n).unwrap(),
             token,
         },
+        Effect::CreateNamed {
+            who,
+            n,
+            token,
+            name,
+        } if scaled(&n).is_some() => Effect::CreateNamed {
+            who,
+            n: scaled(&n).unwrap(),
+            token,
+            name,
+        },
         Effect::PutCounters { n, kind, on } if scaled(&n).is_some() => Effect::PutCounters {
             n: scaled(&n).unwrap(),
             kind,
@@ -56,10 +67,10 @@ pub(crate) fn per_count(e: Effect, per: Amount) -> Result<Effect, Box<Effect>> {
             n: scaled(&n).unwrap(),
             to,
         },
-        Effect::Mill {
+        Effect::Mill { who, n } if scaled(&n).is_some() => Effect::Mill {
             who,
-            n: Amount::N(1),
-        } => Effect::Mill { who, n: per },
+            n: scaled(&n).unwrap(),
+        },
         Effect::Discard { who, what } if one_card(&what) => Effect::Discard {
             who,
             what: Objects {
@@ -69,6 +80,22 @@ pub(crate) fn per_count(e: Effect, per: Amount) -> Result<Effect, Box<Effect>> {
         },
         e => return Err(Box::new(e)),
     })
+}
+
+/// "Create a 2/2 green Wolf creature token for each time it was kicked",
+/// "For each 1 damage prevented this way, put a +1/+1 counter on that
+/// creature", "For each odd result, create …": a lone clause counted once
+/// per kick, point, result or vote is the verb's own amount where it has one
+/// ([for-each-is-the-amount]), and a `Repeat` of the clauses otherwise. The
+/// `Err` is the clause that keeps looping, for a caller that marks it first.
+pub(crate) fn repeat(times: Amount, then: Vec<Effect>) -> Effect {
+    match <[Effect; 1]>::try_from(then) {
+        Ok([e]) => per_count(e, times.clone()).unwrap_or_else(|e| Effect::Repeat {
+            times,
+            then: vec![*e],
+        }),
+        Err(then) => Effect::Repeat { times, then },
+    }
 }
 
 /// What can trail an effect and qualify it: "unless that player pays {1}",
@@ -162,12 +189,16 @@ pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
             each_time(p)
         }) {
             // "copy it for each time you've cast your commander": "it" was
-            // said before the commander was named.
-            e.walk(&mut BeforeEach);
-            e = Effect::Repeat {
-                times,
-                then: vec![e],
-            };
+            // said before the commander was named. "Create a 2/2 green Wolf
+            // creature token for each time it was kicked" is one creation.
+            e = per_count(e, times.clone()).unwrap_or_else(|e| {
+                let mut e = *e;
+                e.walk(&mut BeforeEach);
+                Effect::Repeat {
+                    times,
+                    then: vec![e],
+                }
+            });
         } else if p
             .attempt(|p| {
                 // "Put a -1/-1 counter on this creature for each 1 damage
@@ -179,10 +210,7 @@ pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
             })
             .is_some()
         {
-            e = Effect::Repeat {
-                times: Amount::DamagePrevented,
-                then: vec![e],
-            };
+            e = repeat(Amount::DamagePrevented, vec![e]);
         } else if let Some(each) = p.attempt(|p| {
             p.words("for each")?;
             // "you lose 1 life for each of the exiled cards" (Spoils of the
@@ -422,21 +450,21 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
                 |p| p.word("even").map(|_| Parity::Even),
             )?;
             p.words("result ,")?;
-            Some(vec![Effect::Repeat { times: Amount::RolledResults(parity), then: clauses(p)? }])
+            Some(vec![repeat(Amount::RolledResults(parity), clauses(p)?)])
         },
         // "For each evidence vote, investigate." (CR 701.38): once per vote.
         |p| {
             p.words("for each")?;
             let w = super::conditions::vote_option(p, "vote")?;
             p.words("vote ,")?;
-            Some(vec![Effect::Repeat { times: Amount::Votes(w), then: clauses(p)? }])
+            Some(vec![repeat(Amount::Votes(w), clauses(p)?)])
         },
         // "For each 1 damage prevented this way, create …": once per point.
         |p| {
             p.words("for each")?;
             (number(p)? == 1).then_some(())?;
             p.words("damage prevented this way ,")?;
-            Some(vec![Effect::Repeat { times: Amount::DamagePrevented, then: clauses(p)? }])
+            Some(vec![repeat(Amount::DamagePrevented, clauses(p)?)])
         },
         // "creatures you control have base power and toughness X/X and gain
         // all creature types": one subject, two effects. A base size is what

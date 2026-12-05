@@ -1094,7 +1094,7 @@ cost: {2}{G}{G}
 > Multikicker {G} (You may pay an additional {G} any number of times as you cast this spell.)
 > When this creature enters, create a 2/2 green Wolf creature token for each time it was kicked.
 = Keywords([Keyword { name: "multikicker", param: Some(Cost([Mana(Mana(["G"]))])) }])
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Repeat { times: TimesKicked, then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Green], types: ["wolf", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Create { who: You, n: TimesKicked, token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Green], types: ["wolf", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Zendikar Resurgent
 face: Zendikar Resurgent
