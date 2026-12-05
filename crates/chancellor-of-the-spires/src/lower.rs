@@ -1763,6 +1763,26 @@ fn objects(o: &Objects) -> Result<Filter, String> {
             // reads the battlefield already.
             Post::In(i::Zone::Battlefield) => continue,
             Post::OfChosenType => Pred::OfChosenType,
+            // Only a keyword the layers name is one a filter can see; the
+            // rest they carry unread (`keyword`).
+            Post::WithKeyword(k) | Post::WithoutKeyword(k) => {
+                let named = keyword(&i::Keyword {
+                    name: k.clone(),
+                    param: None,
+                });
+                let Some([k]) = named.as_deref() else {
+                    return Err(short(post));
+                };
+                // CR 702.11e: what looks for hexproof finds "hexproof
+                // from" too, which the layers carry unread.
+                if *k == Keyword::Hexproof {
+                    return Err(short(post));
+                }
+                match post {
+                    Post::WithKeyword(_) => Pred::HasKeyword(*k),
+                    _ => Pred::LacksKeyword(*k),
+                }
+            }
             other => return Err(short(other)),
         });
     }
@@ -6871,6 +6891,8 @@ fn target_filter(o: &Objects) -> Result<Filter, String> {
                 | Pred::YouControl
                 | Pred::OpponentsControl
                 | Pred::ManaValue(..)
+                | Pred::HasKeyword(_)
+                | Pred::LacksKeyword(_)
                 // Read from combat, not from the source (CR 508.1k).
                 | Pred::Attacking
         )

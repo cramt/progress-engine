@@ -803,3 +803,31 @@ fn words_say_a_card_goes_to_its_own_graveyard() {
         "Whenever another creature you control dies, draw a card."
     ));
 }
+
+const BIRDS_OF_PARADISE: Card = card(
+    "Birds of Paradise",
+    "Creature — Bird",
+    "Flying\n{T}: Add one mana of any color.",
+    1,
+    &[Color::Green],
+    Some(pt(0, 1)),
+);
+const FAVORABLE_WINDS: Card = card(
+    "Favorable Winds",
+    "Enchantment",
+    "Creatures you control with flying get +1/+1.",
+    2,
+    &[Color::Blue],
+    None,
+);
+
+#[test]
+fn favorable_winds_pumps_only_a_creature_with_flying() {
+    // CR 613.1f, 613.4c: the filter reads flying as layer 6 left it.
+    let mut s = State::default();
+    let birds = enter(&mut s, &BIRDS_OF_PARADISE);
+    let bears = enter(&mut s, &GRIZZLY_BEARS);
+    enter(&mut s, &FAVORABLE_WINDS);
+    assert_eq!(characteristics(&s)[&birds].pt, Some(pt(1, 2)));
+    assert_eq!(characteristics(&s)[&bears].pt, Some(pt(2, 2)));
+}

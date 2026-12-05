@@ -123,6 +123,23 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // A filter over hexproof, which "hexproof from" would also
+        // answer (CR 702.11e).
+        "Hexproof Snipe" => (
+            "Instant",
+            "{R}",
+            "Target creature without hexproof gets -1/-1 until end of turn.",
+            vec![Color::Red],
+            None,
+        ),
+        // A filter over a keyword the layers don't name.
+        "Flash Snipe" => (
+            "Instant",
+            "{R}",
+            "Target creature with flash gets -1/-1 until end of turn.",
+            vec![Color::Red],
+            None,
+        ),
         // Akroma's Vengeance for one mana: a creature and the Aura on it
         // destroyed at once.
         "Cheap Vengeance" => (
@@ -16018,5 +16035,89 @@ fn two_umbra_armors_against_lethal_damage_are_refused() {
             assert_eq!(refusal.node, "two umbra armors on one permanent");
         }
         other => panic!("{other:?}"),
+    }
+}
+
+/// Quicksand's "Target attacking creature without flying gets -1/-2 until
+/// end of turn": of Grizzly Bears and Birds of Paradise attacking, only
+/// the Bears, without flying, can be its target, and it dies.
+#[test]
+fn quicksand_targets_only_an_attacking_creature_without_flying() {
+    let mut game = deal_both(
+        &[
+            ("Forest", 30),
+            ("Grizzly Bears", 15),
+            ("Birds of Paradise", 15),
+        ],
+        &[("Quicksand", 40)],
+        &[
+            ("Forest", 2),
+            ("Grizzly Bears", 1),
+            ("Birds of Paradise", 1),
+        ],
+        &[("Quicksand", 1)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Birds of Paradise", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Quicksand");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    let birds = creature(&game, "Birds of Paradise").unwrap();
+    let quicksand = creature(&game, "Quicksand").unwrap();
+    to_attackers(&mut game);
+    step(
+        &mut game,
+        Answer::Attack(vec![(bears, THEM), (birds, THEM)]),
+    );
+    let activate = loop {
+        match game.decision() {
+            Decision::Priority {
+                player, actions, ..
+            } if player == THEM => {
+                break actions
+                    .iter()
+                    .find_map(|a| match a {
+                        Action::Activate(x) if x.source == quicksand => Some(*x),
+                        _ => None,
+                    })
+                    .expect("Quicksand's ability is offered");
+            }
+            _ => {
+                step(&mut game, Answer::Act(Action::Pass));
+            }
+        }
+    };
+    let Decision::Targets { slots, .. } = step(&mut game, Answer::Act(Action::Activate(activate)))
+    else {
+        panic!("Quicksand targets")
+    };
+    assert!(slots[0].contains(&Target::Object(bears)));
+    assert!(!slots[0].contains(&Target::Object(birds)), "it has flying");
+    let mut d = step(&mut game, Answer::Targets(vec![Target::Object(bears)]));
+    while let Decision::Pay { actions, .. } = d {
+        d = step(&mut game, Answer::Pay(actions[0]));
+    }
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&bears), "1/0, it dies");
+    assert!(game.permanents().contains_key(&birds));
+}
+
+/// A filter over hexproof, or over a keyword the layers carry unread, is
+/// refused by name rather than read as no creature having it.
+#[test]
+fn a_filter_over_hexproof_or_an_unnamed_keyword_is_refused() {
+    for (name, node) in [
+        ("Hexproof Snipe", "WithoutKeyword"),
+        ("Flash Snipe", "WithKeyword"),
+    ] {
+        let (refused, _) = Game::reads(&card(name));
+        let refused = refused.unwrap_or_else(|| panic!("{name} refused"));
+        assert!(refused.node.contains(node), "{name}: {refused:?}");
     }
 }

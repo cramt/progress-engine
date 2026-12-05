@@ -405,3 +405,20 @@ fn a_graveyard_static_applies_in_the_order_the_card_entered_the_graveyard() {
         assert_eq!(has(&s, c, flying), enters_last);
     }
 }
+
+/// CR 109.3: a card outside the battlefield "with flying" or "without
+/// flying" is matched by its own abilities.
+#[test]
+fn a_card_is_matched_with_or_without_a_keyword_by_its_own_abilities() {
+    let pt = Pt {
+        power: 1,
+        toughness: 1,
+    };
+    let mut flier = creature(pt, 1, Color::White);
+    flier.abilities.insert(Ability::Keyword(Keyword::Flying));
+    let walker = creature(pt, 1, Color::White);
+    let with = Filter(vec![Pred::HasKeyword(Keyword::Flying)]);
+    let without = Filter(vec![Pred::LacksKeyword(Keyword::Flying)]);
+    assert!(with.matches_card(&flier) && !with.matches_card(&walker));
+    assert!(without.matches_card(&walker) && !without.matches_card(&flier));
+}

@@ -1128,8 +1128,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-05 247 of the 500 replay to
-the end and 71.17% of their lines are followed** (22,532 of 31,659), 3
+Worked card by card from there, **on 2026-12-05 248 of the 500 replay to
+the end and 71.30% of their lines are followed** (22,572 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
 and 245 games have no card the engine refuses before any game (from 21). The
@@ -1791,6 +1791,12 @@ to the end, the others to a cast the log names a player for and
 Shardmage's Rescue); toughness 0 isn't destruction and isn't replaced
 (CR 704.5f), and two such Auras on one permanent, a choice of
 replacements (CR 616.1), are refused.
+And "with flying" and "without flying" in a filter, a keyword the
+layers name as the layers leave it, or a card's own (CR 613.1f, 109.3),
+in a target, a static or a count (Quicksand, whose 2 games go on, one to
+the end and one to Flash of Insight's flashback; Favorable Winds runs
+too); a keyword the layers carry unread, and hexproof, which "hexproof
+from" also answers (CR 702.11e), are refused.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

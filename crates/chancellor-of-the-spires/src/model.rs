@@ -286,6 +286,11 @@ pub enum Pred {
     /// it (CR 208.1). Layer 7 changes it, so no static's filter reads it
     /// (`lower` refuses one), which keeps layer 7 free of dependencies.
     Power(Cmp, u32),
+    /// "with flying": has the keyword among its abilities as the layers
+    /// make them (CR 613.1f), or a card's own (CR 109.3).
+    HasKeyword(Keyword),
+    /// "without flying": doesn't have it.
+    LacksKeyword(Keyword),
 }
 
 /// A comparison of a number against a fixed one.
@@ -365,6 +370,8 @@ impl Filter {
             Pred::IsNot(prop) => !prop.of(c),
             Pred::IsAny(props) => props.iter().any(|p| p.of(c)),
             Pred::ManaValue(cmp, n) => cmp.holds(c.mana_value, *n),
+            Pred::HasKeyword(k) => c.has(*k),
+            Pred::LacksKeyword(k) => !c.has(*k),
             _ => false,
         })
     }
@@ -391,6 +398,8 @@ impl Filter {
                 .chars
                 .pt
                 .is_some_and(|p| cmp.holds(p.power.max(0) as u32, *n)),
+            Pred::HasKeyword(k) => s.chars.has(*k),
+            Pred::LacksKeyword(k) => !s.chars.has(*k),
         })
     }
 }
