@@ -1128,11 +1128,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-04 235 of the 500 replay to
-the end and 69.65% of their lines are followed** (22,052 of 31,659), 3
+Worked card by card from there, **on 2026-12-05 237 of the 500 replay to
+the end and 69.86% of their lines are followed** (22,118 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 230 games have no card the engine refuses before any game (from 21). The
+and 232 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1723,6 +1723,17 @@ X explains, stopped by name. An X a "where" or the ability's cost
 already defines refuses by name (CR 107.3f, 118.12: Decree of Justice's
 cycle trigger, one of whose 3 games goes to the end and the others on to
 Duress's exile and an exile of Decree of Justice itself).
+And a "may" priced by a sacrifice whose "if the player does" buys a copy
+of the spell, offered only to a player who controls enough to pay it,
+"the player" after it the one who paid, and the copy read but not made,
+refused by name when it is chosen; the log prints neither the land nor
+the choice, so the replay pays only where a copy's line ("changes
+targets of", or the copy removed for no legal targets) of the player
+asked follows before the next cast of that name, and declines otherwise
+(CR 608.2d, 707.10, 707.10c: Chain of Vapor, two of whose 4 games go
+to the end and the others on to a land play the log names as a player
+and Counterspell's exile line). Any other
+"you may sacrifice" (Springbloom Druid, Reactor Raid) stays refused.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

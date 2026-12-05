@@ -14945,3 +14945,128 @@ fn a_may_pay_x_for_life_is_refused() {
     let refusal = game.refusal(c).expect("refused");
     assert!(refusal.node.contains("Effect::Pay"), "{refusal:?}");
 }
+
+/// I cast Chain of Vapor on their Grizzly Bears, which they control from
+/// two Forests: resolving, the Bears go to their hand.
+fn chain_of_vapor_on_their_bears() -> Game {
+    let mut game = deal_both(
+        &[("Island", 40), ("Chain of Vapor", 20)],
+        &[("Forest", 40), ("Grizzly Bears", 20)],
+        &[("Island", 2), ("Chain of Vapor", 1)],
+        &[("Forest", 2), ("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Island");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    cast(
+        &mut game,
+        "Chain of Vapor",
+        Some(vec![Target::Object(bears)]),
+    );
+    game
+}
+
+/// CR 608.2c, 608.2d, 707.10: Chain of Vapor's "Then that permanent's
+/// controller may sacrifice a land of their choice. If the player does,
+/// they may copy this spell": the Bears' controller, not its caster, is
+/// asked, though the Bears have left; they sacrifice the land they choose,
+/// and a copy, which the engine doesn't make, refuses by name.
+#[test]
+fn chain_of_vapor_asks_the_bounced_permanents_controller_to_pay_a_land_for_a_copy() {
+    let mut game = chain_of_vapor_on_their_bears();
+    let bears = named(&game, game.player(THEM).hand(), "Grizzly Bears");
+    let forests = named(&game, game.player(THEM).graveyard(), "Forest");
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::May { player: THEM, .. }), "{d:?}");
+    assert_eq!(
+        named(&game, game.player(THEM).hand(), "Grizzly Bears"),
+        bears + 1
+    );
+    let d = step(&mut game, Answer::May(true));
+    let Decision::Sacrifice {
+        player: THEM,
+        count: 1,
+        legal,
+        ..
+    } = d
+    else {
+        panic!("a land to sacrifice: {d:?}")
+    };
+    assert_eq!(legal.len(), 2, "either Forest");
+    let d = step(&mut game, Answer::Sacrifice(vec![legal[0]]));
+    assert!(!game.permanents().contains_key(&legal[0]));
+    assert_eq!(
+        named(&game, game.player(THEM).graveyard(), "Forest"),
+        forests + 1
+    );
+    assert!(matches!(d, Decision::May { player: THEM, .. }), "{d:?}");
+    let mut declined = game.clone();
+    let d = step(&mut declined, Answer::May(false));
+    assert!(matches!(d, Decision::Priority { .. }), "{d:?}");
+    match game.step(Answer::May(true)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Chain of Vapor");
+            assert_eq!(refusal.node, "CopySelf");
+        }
+        r => panic!("{r:?}"),
+    }
+}
+
+/// Declined, Chain of Vapor's sacrifice costs nothing and copies nothing.
+#[test]
+fn chain_of_vapor_declined_keeps_their_lands() {
+    let mut game = chain_of_vapor_on_their_bears();
+    let graveyard = game.player(THEM).graveyard().len();
+    resolve(&mut game);
+    let d = step(&mut game, Answer::May(false));
+    assert!(matches!(d, Decision::Priority { .. }), "{d:?}");
+    assert_eq!(game.player(THEM).graveyard().len(), graveyard);
+    assert_eq!(
+        game.permanents()
+            .values()
+            .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Forest"))
+            .count(),
+        2
+    );
+}
+
+/// CR 608.2d: a player who controls no land can't choose to sacrifice
+/// one, so they aren't asked; a Memnite, no land, doesn't pay.
+#[test]
+fn chain_of_vapor_doesnt_ask_a_player_with_no_land() {
+    let mut game = deal_both(
+        &[("Island", 40), ("Chain of Vapor", 20)],
+        &[("Memnite", 60)],
+        &[("Island", 1), ("Chain of Vapor", 1)],
+        &[("Memnite", 2)],
+    );
+    play(&mut game, "Island");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Memnite", None);
+    resolve(&mut game);
+    cast_as(&mut game, THEM, "Memnite", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let memnite = creature(&game, "Memnite").unwrap();
+    cast(
+        &mut game,
+        "Chain of Vapor",
+        Some(vec![Target::Object(memnite)]),
+    );
+    let in_hand = named(&game, game.player(THEM).hand(), "Memnite");
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::Priority { .. }), "{d:?}");
+    assert_eq!(
+        named(&game, game.player(THEM).hand(), "Memnite"),
+        in_hand + 1
+    );
+    assert!(creature(&game, "Memnite").is_some(), "the other stays");
+}

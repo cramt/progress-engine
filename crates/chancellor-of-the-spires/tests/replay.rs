@@ -134,6 +134,7 @@ fn scalding_viper() -> CardText {
 const INDEXED: &[&str] = &[
     "Shark Typhoon",
     "Decree of Justice",
+    "Chain of Vapor",
     "Wayward Guide-Beast",
     "Gitaxian Probe",
     "Savannah Lions",
@@ -5960,4 +5961,142 @@ fn a_decree_of_justice_never_reads_another_players_soldiers() {
         r.end
     );
     assert_eq!(soldiers(r.game.as_ref().expect("set up")), 0);
+}
+
+/// alice's Islands and Chain of Vapor on bob's Grizzly Bears, `after`
+/// the lines that follow the bounce.
+fn chain_of_vapor_on_bears(after: &str) -> String {
+    "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Island].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Grizzly Bears].
+        Turn 3: alice
+        alice draws a card.
+        alice casts [Chain of Vapor] targeting [Grizzly Bears].
+        alice returns [Grizzly Bears] to its owner's hand with [Chain of Vapor].
+        \u{1}
+        Turn 3: bob
+        bob draws a card.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    "
+    .replace('\u{1}', after)
+}
+
+fn forests(game: &chancellor_of_the_spires::game::Game) -> usize {
+    game.permanents()
+        .values()
+        .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Forest"))
+        .count()
+}
+
+/// The log prints neither Chain of Vapor's land sacrificed nor its "may"
+/// declined: with no copy line, bob, whose Bears it bounced, kept his
+/// lands.
+#[test]
+fn a_chain_of_vapor_with_no_copy_line_is_declined() {
+    let (_, r) = run(&chain_of_vapor_on_bears(""));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(forests(&game), 2);
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did.contains("declined Chain of Vapor's sacrifice")),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// "bob changes targets of [Chain of Vapor] to [Llanowar Elves].": the copy's
+/// line shows bob paid a land for it, and the copy, which the engine
+/// doesn't make, stops the game by name.
+#[test]
+fn a_chain_of_vapor_copied_sacrifices_a_land_and_refuses_the_copy() {
+    let (_, r) = run(&chain_of_vapor_on_bears(
+        "bob changes targets of [Chain of Vapor] to [Llanowar Elves].",
+    ));
+    assert!(
+        matches!(&r.end, End::Stopped { stop: Stop::Refused { card, node, .. }, .. }
+            if card == "Chain of Vapor" && node == "CopySelf"),
+        "{:?} {:?}",
+        r.end,
+        r.trace
+    );
+    let game = r.game.expect("set up");
+    assert_eq!(forests(&game), 1);
+    assert!(
+        r.trace.iter().any(|t| t
+            .did
+            .contains("sacrificed Forest for Chain of Vapor's copy")),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// Only the player asked copies: alice's copy line, whose Bears weren't
+/// bounced, isn't bob's sacrifice, and bob declines.
+#[test]
+fn a_chain_of_vapor_copy_line_of_the_other_player_is_not_the_one_asked() {
+    let (_, r) = run(&chain_of_vapor_on_bears(
+        "alice changes targets of [Chain of Vapor] to [Forest].",
+    ));
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did.contains("declined Chain of Vapor's sacrifice")),
+        "{:?} {:?}",
+        r.end,
+        r.trace
+    );
+    let game = r.game.expect("set up");
+    assert_eq!(forests(&game), 2);
+}
+
+/// A copy that kept its target, the Bears already gone, is removed from
+/// the stack (CR 707.10c, 608.2b): that line shows the land paid for it.
+#[test]
+fn a_chain_of_vapor_copy_removed_for_no_targets_shows_the_land_paid() {
+    let (_, r) = run(&chain_of_vapor_on_bears(
+        "bob's [Chain of Vapor] is removed from the stack because it has no legal targets.",
+    ));
+    assert!(
+        matches!(&r.end, End::Stopped { stop: Stop::Refused { node, .. }, .. } if node == "CopySelf"),
+        "{:?} {:?}",
+        r.end,
+        r.trace
+    );
+    assert_eq!(forests(&r.game.expect("set up")), 1);
+}
+
+/// A copy line after a second Chain of Vapor cast is that one's, not the
+/// first's: the first is declined.
+#[test]
+fn a_chain_of_vapor_copy_line_after_another_cast_is_not_the_first_ones() {
+    let (_, r) = run(&chain_of_vapor_on_bears(
+        "alice casts [Chain of Vapor] targeting [Forest].
+        bob changes targets of [Chain of Vapor] to [Llanowar Elves].",
+    ));
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did.contains("declined Chain of Vapor's sacrifice")),
+        "{:?} {:?}",
+        r.end,
+        r.trace
+    );
 }

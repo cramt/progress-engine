@@ -3135,6 +3135,21 @@ impl Game {
         };
         self.madness.iter().copied().filter(move |c| live(*c))
     }
+    /// What the "may" waiting would have its player do, as lowered.
+    pub fn waiting_may(&self) -> Option<&[Effect]> {
+        let Waiting::May { at, .. } = &self.waiting else {
+            return None;
+        };
+        let (k, outer) = at.next.split_last()?;
+        let mut list: &[Effect] = &self.program(at.what).effects;
+        for j in outer {
+            list = list.get(*j)?.inner()?;
+        }
+        match list.get(*k)? {
+            Effect::May(_, then) => Some(then),
+            _ => None,
+        }
+    }
     /// Whether the "may" waiting is madness's, to cast the card it exiled
     /// for its madness cost (CR 702.35a).
     pub fn may_cast_madness(&self) -> bool {
@@ -8015,6 +8030,21 @@ impl Game {
                     });
                     return;
                 }
+                // CR 707.10: a copy of a spell on the stack, which this
+                // engine doesn't make yet.
+                Effect::CopySelf => {
+                    self.halted = Some(Rejected::Refused {
+                        card: self
+                            .face_name(at.what.card())
+                            .unwrap_or("a spell")
+                            .to_string(),
+                        refusal: Unrunnable::new(
+                            "CopySelf",
+                            "copies the spell as it resolves (CR 707.10)",
+                        ),
+                    });
+                    return;
+                }
                 // CR 702.35a, 608.2g: cast by its madness cost, from
                 // exile, as the trigger resolves; the ability is done.
                 Effect::CastMadness => {
@@ -8976,8 +9006,18 @@ impl Game {
                         self.remove_from_combat(o);
                     }
                 }
-                Effect::May(w, _) => {
+                Effect::May(w, then) => {
                     let Some(q) = who(w) else { continue };
+                    // CR 608.2d: a "may" priced by a sacrifice is offered
+                    // only to a player who can pay all of it; one who
+                    // can't, can't choose to.
+                    // The lowering makes the payer the one asked.
+                    if let Some(Effect::SacrificeChosen { n, filter, .. }) = then.first() {
+                        let count = self.amount(&at, n.clone());
+                        if (self.sacrificable(q, filter).len() as u32) < count {
+                            continue;
+                        }
+                    }
                     self.waiting = Waiting::May {
                         player: q,
                         at: here,

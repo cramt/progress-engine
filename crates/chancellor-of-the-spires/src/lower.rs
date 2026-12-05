@@ -1842,6 +1842,11 @@ pub enum Effect {
     /// alternative cost of none (CR 608.2g, 118.9). Read, but not run:
     /// reaching it refuses by name.
     CastWithoutPaying(Slot),
+    /// Chain of Vapor's "they may copy this spell and may choose a new
+    /// target for that copy": a copy of the resolving spell put onto the
+    /// stack (CR 707.10, 707.10c). Read, but not run: reaching it refuses
+    /// by name.
+    CopySelf,
     /// Madness's "its owner may cast it by paying [cost] rather than
     /// paying its mana cost", of the card whose trigger this is, if it is
     /// still the card madness exiled (CR 702.35a, 608.2g).
@@ -5512,6 +5517,33 @@ impl<'a> Scope<'a> {
                     base,
                     then: then?,
                 }
+            }
+            // "That permanent's controller may sacrifice a land of their
+            // choice. If the player does, they may copy this spell": the
+            // sacrifice is the price of what follows, so the "may" is
+            // offered only to a player who controls enough to pay it (CR
+            // 608.2d), and "the player" after it is the one who paid. Only
+            // where what it buys is a copy of the spell: the log prints
+            // neither the sacrifice nor the choice, and the replay reads
+            // them from the copy's line alone. Springbloom Druid's "you may
+            // sacrifice a land. If you do, search …" stays refused.
+            i::Effect::May { who, then }
+                if matches!(then.as_slice(), [i::Effect::Sacrifice { who: w, what }, i::Effect::May { who: i::Player::That, then: copy }]
+                    if w == who
+                        && what.quant == Quant::One
+                        && self.made_by(what).is_none()
+                        && matches!(copy.as_slice(), [i::Effect::Copy { what, .. }]
+                            if what.quant == Quant::SelfRef && what.filter == i::Filter::default())) =>
+            {
+                let lowered = self.who(who)?;
+                let sacrifice = self.effect(&then[0])?;
+                if !matches!(sacrifice.as_slice(), [Effect::SacrificeChosen { who: w, .. }] if *w == lowered)
+                {
+                    return Err("a \"may\" priced by a sacrifice the engine can't ask".into());
+                }
+                let mut then = sacrifice;
+                then.push(Effect::May(lowered, vec![Effect::CopySelf]));
+                Effect::May(lowered, then)
             }
             i::Effect::May { who, then } => {
                 let who = self.who(who)?;

@@ -5142,14 +5142,7 @@ impl Driver<'_> {
     /// followed.
     fn sacrifice(&mut self) -> Followed {
         let game = self.game.as_ref().expect("set up");
-        let Decision::Sacrifice {
-            player,
-            count,
-            legal,
-            cost,
-            ..
-        } = game.decision()
-        else {
+        let Decision::Sacrifice { cost, .. } = game.decision() else {
             unreachable!("waiting on a sacrifice")
         };
         // An instruction's sacrifice the log prints line by line
@@ -5159,6 +5152,27 @@ impl Driver<'_> {
                 what: "a sacrifice".into(),
             }));
         }
+        let at = self.at;
+        self.sacrifice_unprinted(at + 1, "to pay (CR 701.21a)")
+    }
+
+    /// A sacrifice the log doesn't print, whose permanents are chosen by
+    /// what the lines after it show: one a trigger of dies first, then
+    /// one no later line names. Each other choice of one is a way back,
+    /// resumed at line `resume`.
+    fn sacrifice_unprinted(&mut self, resume: usize, why: &str) -> Followed {
+        let game = self.game.as_ref().expect("set up");
+        let Decision::Sacrifice {
+            player,
+            count,
+            legal,
+            ..
+        } = game.decision()
+        else {
+            return Err(Stop::Diverged(Divergence::NeverOffered {
+                what: format!("a sacrifice {why}"),
+            }));
+        };
         let name = |o: &ObjectId| {
             game.card(game.permanents()[o].card)
                 .map(|t| t.name.clone())
@@ -5222,7 +5236,7 @@ impl Driver<'_> {
                 game,
                 entry: self.at,
                 trace: self.trace.len(),
-                resume: self.at + 1,
+                resume,
                 others,
                 knew: self.knew(),
                 back: Back::Any,
@@ -5230,10 +5244,7 @@ impl Driver<'_> {
         }
         self.act(Answer::Sacrifice(choices[0].clone()))?;
         let at = self.at;
-        self.did(
-            at,
-            format!("sacrificed {} to pay (CR 701.21a)", described[0]),
-        );
+        self.did(at, format!("sacrificed {} {why}", described[0]));
         Ok(())
     }
 
@@ -8349,6 +8360,11 @@ impl Driver<'_> {
             self.did(at, format!("cast {name} by madness, {paid}"));
             return Ok(());
         }
+        match self.game().waiting_may() {
+            Some([lower::Effect::SacrificeChosen { .. }, ..]) => return self.may_sacrifice(card),
+            Some([lower::Effect::CopySelf]) => return self.may_copy(card),
+            _ => {}
+        }
         let said = self
             .entries
             .iter()
@@ -8387,6 +8403,103 @@ impl Driver<'_> {
             format!("followed {name}'s \"may\", which no line declines"),
         );
         Ok(())
+    }
+
+    /// "changes targets of [Chain of Vapor] to [Glowrider].", or "'s
+    /// [Chain of Vapor] is removed from the stack because it has no legal
+    /// targets." for a copy whose target was kept (CR 707.10c, 608.2b):
+    /// the line the log prints for a copy of a spell `p` made, the only
+    /// trace of the copy and of the price paid for it. Read from the line
+    /// being followed until the next cast of a spell of that name, whose
+    /// own copies its lines are, or the turn's end.
+    fn copied_line(&self, p: PlayerId, name: &str) -> Option<usize> {
+        let is = |s: &log::Source| match s {
+            log::Source::Card(c) => c.name() == name,
+            log::Source::Named(n) => n == name,
+        };
+        self.entries
+            .iter()
+            .enumerate()
+            .skip(self.at)
+            .take_while(|(k, e)| {
+                (*k == self.at || !matches!(&e.event, Event::TurnBegins(_)))
+                    && !matches!(&e.event, Event::Casts(c)
+                        if matches!(&c.card, Object::Card(x) if x.name() == name))
+            })
+            .find_map(|(k, e)| match &e.event {
+                Event::ChangesTargets { player, spell, .. }
+                    if self.seat(*player) == p
+                        && spell.name() == name
+                        && !self.consumed.contains(&k) =>
+                {
+                    Some(k)
+                }
+                Event::RemovedForNoTargets { player, spell }
+                    if self.seat(*player) == p && is(spell) && !self.consumed.contains(&k) =>
+                {
+                    Some(k)
+                }
+                _ => None,
+            })
+    }
+
+    /// Chain of Vapor's "may sacrifice a land of their choice. If the
+    /// player does, they may copy this spell": the log prints neither the
+    /// sacrifice nor the choice, only the copy's new target. A copy line
+    /// shows it paid. Without one, it is declined: a land sacrificed for
+    /// no copy shows only in lines after it that need the land gone,
+    /// which then diverge and stop by name.
+    fn may_sacrifice(&mut self, card: CardId) -> Followed {
+        let name = self.name_of(card);
+        let Decision::May { player, .. } = self.game().decision() else {
+            unreachable!("waiting on a \"may\"")
+        };
+        if self.copied_line(player, &name).is_some() {
+            self.act(Answer::May(true))?;
+            let at = self.at;
+            self.did(
+                at,
+                format!("paid {name}'s \"may\", which its copy line shows"),
+            );
+            // The land and the copy are chosen now, before the copy's
+            // line is read.
+            if let Decision::Sacrifice { .. } = self.game().decision() {
+                self.sacrifice_unprinted(at, &format!("for {name}'s copy"))?;
+            }
+            if let Some([lower::Effect::CopySelf]) = self.game().waiting_may() {
+                return self.may_copy(card);
+            }
+            return Ok(());
+        }
+        self.act(Answer::May(false))?;
+        let at = self.at;
+        self.did(
+            at,
+            format!("declined {name}'s sacrifice, which no copy line shows"),
+        );
+        Ok(())
+    }
+
+    /// "they may copy this spell": copied only if a line shows the copy.
+    /// Kept with its target unchanged, a copy of a spell whose only
+    /// target has gone does nothing (CR 608.2b), as declining does.
+    fn may_copy(&mut self, card: CardId) -> Followed {
+        let name = self.name_of(card);
+        let Decision::May { player, .. } = self.game().decision() else {
+            unreachable!("waiting on a \"may\"")
+        };
+        match self.copied_line(player, &name) {
+            Some(k) => {
+                self.consumed.insert(k);
+                self.act(Answer::May(true))
+            }
+            None => {
+                self.act(Answer::May(false))?;
+                let at = self.at;
+                self.did(at, format!("didn't copy {name}, which no line shows"));
+                Ok(())
+            }
+        }
     }
 
     /// Pass, answering what `pass` answers, until line `i` has been read
