@@ -2720,9 +2720,20 @@ pub fn ability(a: &Ability) -> Out {
     // said before a trailing "for each", which only that position tells
     // from the loop's own object. "This ability" is said by its own
     // entry (`syn::this_ability`).
-    struct Said;
+    /// The last object entered, as its tree had it.
+    struct Said(Option<Quant>);
     impl crate::walk::Visitor for Said {
         fn enter(&mut self, o: &mut Objects) -> bool {
+            // "Return the other to the battlefield. It gains haste": the
+            // rest said again right after itself is "it"
+            // ([it-after-the-other]).
+            let again = matches!(o.quant, Quant::Rest { .. })
+                && o.filter == Filter::default()
+                && self.0.as_ref() == Some(&o.quant);
+            self.0 = Some(o.quant.clone());
+            if again {
+                o.quant = Quant::Unresolved(Hint::Antecedent);
+            }
             // "from among them": a pool said by pronoun ([backref]), in each
             // kind of object the filter allows.
             let mut f = Some(&mut o.filter);
@@ -2822,6 +2833,15 @@ pub fn ability(a: &Ability) -> Out {
             }
         }
         fn effect(&mut self, e: &mut Effect) {
+            // Another branch says its rest anew: "put the rest into your
+            // hand. Otherwise, put the rest on the bottom" (Nine-Fingers
+            // Keene).
+            if matches!(
+                e,
+                Effect::Otherwise(_) | Effect::IfYouDont(_) | Effect::Or(_) | Effect::Modal { .. }
+            ) {
+                self.0 = None;
+            }
             if let Some(each) = searched_by_names(e) {
                 *e = Effect::ForEach {
                     order: ClauseOrder::Leading,
@@ -2895,7 +2915,7 @@ pub fn ability(a: &Ability) -> Out {
         o
     }
     let mut a = a.clone();
-    crate::walk::Walk::walk(&mut a, &mut Said);
+    crate::walk::Walk::walk(&mut a, &mut Said(None));
     if let Some(es) = a.effects_mut() {
         crate::ast::each_player_creates_said(es);
     }

@@ -1273,6 +1273,10 @@ pub struct Resolved {
     /// several for a set. `None` where it has no pick, or is a bound
     /// variable.
     pub pointer: Option<Vec<Pointer>>,
+    /// "Return the other to the battlefield. It gains haste" (Wake to
+    /// Slaughter): an "it" whose nearest mention is a rest names that
+    /// rest, not the choice the rest is of ([it-after-the-other]).
+    pub as_rest: bool,
 }
 
 struct LineData {
@@ -1459,6 +1463,8 @@ fn resolve_pass(lds: &[LineData], type_line: &str) -> Vec<Resolved> {
             // References said so far, at their position, with their pick.
             let mut earlier: Vec<(f64, Vec<Target>, Objects)> = Vec::new();
             // Every object said so far as what it settled on: `mentions`.
+            // Of those, the ones said as the rest of a choice.
+            let mut rests: Vec<(usize, usize)> = Vec::new();
             let out_n = if si == 0 { (0, 0) } else { out_n };
             for &ei in scope {
                 let e = &ld.c.evs[ei];
@@ -1510,6 +1516,17 @@ fn resolve_pass(lds: &[LineData], type_line: &str) -> Vec<Resolved> {
                             type_line,
                         );
                         let cross_line = matches!(&pick, Some(Target::Intro(l, _)) if *l != li);
+                        // The last object said was "the other" of this
+                        // pick's choice: "it" is that other object.
+                        let as_rest = *k == Kind::Text(Hint::Antecedent)
+                            && r.filter == Filter::default()
+                            && matches!(&pick, Some(Target::Intro(..)))
+                            && mentions.last().is_some_and(|(m, t)| {
+                                Some(t) == pick.as_ref() && rests.contains(m)
+                            });
+                        if as_rest || *k == Kind::Text(Hint::Rest) {
+                            rests.push((li, ei));
+                        }
                         let pointer = pick
                             .as_ref()
                             .and_then(|t| pointer_of(t, &intros, &intros_per_line));
@@ -1570,6 +1587,7 @@ fn resolve_pass(lds: &[LineData], type_line: &str) -> Vec<Resolved> {
                             note,
                             cross_line,
                             pointer,
+                            as_rest,
                         });
                     }
                     _ => {}
@@ -3180,6 +3198,7 @@ fn new_quant(r: &Resolved, o: &Objects) -> Option<Quant> {
     }
     Some(match (h, r.pointer.as_deref()) {
         (Hint::Rest, Some([Pointer::Back(b)])) => Quant::Rest { of: *b },
+        (Hint::Antecedent, Some([Pointer::Back(b)])) if r.as_rest => Quant::Rest { of: *b },
         (Hint::Rest, Some(ps @ [Pointer::Back(_), Pointer::Back(_)])) => {
             Quant::RestOfEither(ps.to_vec())
         }

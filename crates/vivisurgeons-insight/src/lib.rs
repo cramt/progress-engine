@@ -3925,6 +3925,34 @@ mod round_nine_d {
         assert!(s.contains("With { bind: [Objects { quant: N(N(2))"), "{s}");
     }
 
+    /// Wake to Slaughter: "it" right after "Return the other to the
+    /// battlefield" is that other card, the rest of the opponent's pick,
+    /// not the picked card ([it-after-the-other]).
+    #[test]
+    fn it_after_the_other_is_the_other() {
+        let s = bound_tree(
+            "Sorcery",
+            "Choose up to two target creature cards in your graveyard. An opponent chooses one of them. Return that card to your hand. Return the other to the battlefield under your control. It gains haste. Exile it at the beginning of the next end step.",
+        );
+        assert!(
+            s.contains("Modify { what: Objects { quant: Rest { of: 0 }"),
+            "{s}"
+        );
+        assert!(
+            s.contains("then: [Exile(Objects { quant: Rest { of: 0 }"),
+            "{s}"
+        );
+        assert!(s.contains("to: Hand(You)"), "{s}");
+        // Near miss: "that card" names the pick by its noun, and the pick
+        // is what it fits.
+        let s = bound_tree(
+            "Sorcery",
+            "Choose up to two target creature cards in your graveyard. An opponent chooses one of them. Return that card to your hand. Return the other to the battlefield under your control. That card gains haste.",
+        );
+        assert!(s.contains("Modify { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: Some(Card)"), "{s}");
+        assert!(!s.contains("Modify { what: Objects { quant: Rest"), "{s}");
+    }
+
     /// Bounty of Skemfar: "up to one Elf card from among them" after "up to
     /// one land card from among them" picks from the revealed cards
     /// ([pool-not-one]).
