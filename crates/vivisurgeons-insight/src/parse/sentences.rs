@@ -1192,10 +1192,13 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
                     // (Lamplight Phoenix), "you may draw a card and
                     // proliferate" (Tidus): a keyword action is one of the
                     // option's steps too ([may-keyword-action]).
+                    // "You may sacrifice this enchantment and pay {2}{G}{G}.
+                    // If you do" (Preferred Selection): paying is a step of the
+                    // same option ([may-keyword-action]).
                     let at = p.i;
                     let action = super::mana::keyword_action_phrase(p).is_some();
                     p.i = at;
-                    if !action && !p.peek_word().is_some_and(|w| IMPERATIVE.contains(&w)) { return None; }
+                    if !action && !p.peek_word().is_some_and(|w| w == "pay" || IMPERATIVE.contains(&w)) { return None; }
                     let e = effect(p)?;
                     // "each other player may search their library for a land
                     // card and put that card onto the battlefield" (Hired

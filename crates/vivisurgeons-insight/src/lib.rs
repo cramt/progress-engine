@@ -432,6 +432,33 @@ mod tests {
     use ast::*;
 
     #[test]
+    fn paying_is_a_step_of_the_option_it_is_joined_to() {
+        let effects = |a: &Ability| match a {
+            Ability::Triggered { effect, .. } => effect.clone(),
+            a => panic!("a trigger: {a:?}"),
+        };
+        let may_pays = |es: &[Effect]| {
+            es.iter().any(|e| {
+                matches!(e, Effect::May { then, .. }
+                    if then.iter().any(|e| matches!(e, Effect::Pay { .. })))
+            })
+        };
+        let selection = read(
+            "Preferred Selection",
+            "Enchantment",
+            "At the beginning of your upkeep, look at the top two cards of your library. You may sacrifice this enchantment and pay {2}{G}{G}. If you do, put one of those cards into your hand. If you don't, put one of those cards on the bottom of your library.",
+        );
+        assert!(may_pays(&effects(&selection[0])), "{selection:?}");
+        // Near miss: "pay" in a sentence of its own is no step of the option.
+        let apart = read(
+            "Some Card",
+            "Enchantment",
+            "At the beginning of your upkeep, you may sacrifice this enchantment. Pay {2}{G}{G}.",
+        );
+        assert!(!may_pays(&effects(&apart[0])), "{apart:?}");
+    }
+
+    #[test]
     fn a_creature_or_card_type_of_your_choice_describes_objects() {
         let of_choice = |a: &Ability| format!("{a:?}").contains("OfTypeOfChoice");
         let extinction = read(
