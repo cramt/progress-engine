@@ -2074,10 +2074,12 @@ fn resolve_one(
             // creature card … from among those cards" (Birthing Ritual): one
             // object chosen by "a" is nothing to choose from among, so a pool
             // is the look's pile before it ([pool-not-one]).
+            // "Put one of those cards into your hand, one into your
+            // graveyard" (Moment of Truth): "one of" is one object too.
             let one = |x: &Ev| {
                 x.role != Role::Made
                     && x.obj.as_ref().is_some_and(|o| {
-                        matches!(o.quant, Quant::One)
+                        matches!(o.quant, Quant::One | Quant::N(Amount::N(1)))
                             || matches!(
                                 o.quant,
                                 Quant::Target {

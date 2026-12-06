@@ -3866,6 +3866,29 @@ mod round_nine_d {
         assert!(!s.contains("quant: Made"), "{s}");
     }
 
+    /// Moment of Truth: "one into your graveyard" after "put one of those
+    /// cards into your hand" picks from the look's pile, not from the one
+    /// card picked before ([pool-not-one]).
+    #[test]
+    fn one_of_those_cards_is_no_pool_either() {
+        let s = bound_tree(
+            "Instant",
+            "Look at the top three cards of your library. Put one of those cards into your hand, one into your graveyard, and one on the bottom of your library.",
+        );
+        assert!(!s.contains("With { bind: [Objects { quant: N(N(1))"), "{s}");
+        assert_eq!(
+            s.matches("FromAmong(Objects { quant: Bound(0)").count(),
+            3,
+            "{s}"
+        );
+        // Near miss: two cards are a set to choose from among.
+        let s = bound_tree(
+            "Sorcery",
+            "Look at the top five cards of your library. Exile two of those cards. Put one of them into your hand.",
+        );
+        assert!(s.contains("With { bind: [Objects { quant: N(N(2))"), "{s}");
+    }
+
     /// Birthing Ritual: the card a `Where`'s X chooses is fixed inside it,
     /// so the rest said outside it is of the pile ([where-x-binds]).
     #[test]
