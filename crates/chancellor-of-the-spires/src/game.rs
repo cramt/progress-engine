@@ -468,6 +468,8 @@ struct Runnable {
     /// Statics restricting how the permanent itself may be blocked (CR
     /// 509.1b), by index.
     evasions: BTreeMap<u16, lower::Evasion>,
+    /// The indices of its "attacks each combat if able" (CR 508.1d).
+    must_attack: BTreeSet<u16>,
     /// The costs it may be cast for rather than its mana cost, and from
     /// where (CR 118.9): flashback, Fireblast's sacrifice. By the index of
     /// the ability that allows it.
@@ -2047,11 +2049,14 @@ pub enum Decision {
         cards: Vec<CardId>,
     },
     /// CR 508.1a: the creatures `player` may attack with, and whom.
-    /// Answered with `Answer::Attack`, none for no attack.
+    /// Answered with `Answer::Attack`, none for no attack. `must`, of
+    /// `can`, are those a requirement of their own makes attack (CR
+    /// 508.1d): a declaration leaving one out is illegal.
     Attackers {
         player: PlayerId,
         can: Vec<ObjectId>,
         defenders: Vec<PlayerId>,
+        must: Vec<ObjectId>,
     },
     /// CR 509.1a: the creatures `player` may block with, and the attackers
     /// attacking them. Answered with `Answer::Block`, legal when flying
@@ -4042,14 +4047,20 @@ impl Game {
                     hand,
                 }
             }
-            Waiting::Attackers { player } => Decision::Attackers {
-                player: *player,
-                can: self.can_attack(*player),
-                defenders: (0..self.players.len())
+            Waiting::Attackers { player } => {
+                let can = self.can_attack(*player);
+                let defenders: Vec<PlayerId> = (0..self.players.len())
                     .map(|q| PlayerId(q as u8))
                     .filter(|q| q != player && !self.player(*q).left)
-                    .collect(),
-            },
+                    .collect();
+                let must = self.must_attack_now(&can, &defenders);
+                Decision::Attackers {
+                    player: *player,
+                    can,
+                    defenders,
+                    must,
+                }
+            }
             Waiting::Blockers { player, .. } => Decision::Blockers {
                 player: *player,
                 can: self.can_block(*player),
@@ -4983,7 +4994,13 @@ impl Game {
                 }
             }
             (Waiting::Attackers { player }, Answer::Attack(declared)) => {
-                let Decision::Attackers { can, defenders, .. } = self.decision() else {
+                let Decision::Attackers {
+                    can,
+                    defenders,
+                    must,
+                    ..
+                } = self.decision()
+                else {
                     unreachable!("declaring attackers")
                 };
                 let mut seen = BTreeSet::new();
@@ -4996,6 +5013,9 @@ impl Game {
                 let Some(owed) = self.attack_cost(declared) else {
                     return Err(Rejected::Illegal(answer));
                 };
+                if !must.iter().all(|m| declared.iter().any(|(a, _)| a == m)) {
+                    return Err(Rejected::Illegal(answer));
+                }
                 if owed == ManaCost::default() {
                     self.declare_attackers(player, declared);
                 } else {
@@ -12367,6 +12387,42 @@ impl Game {
         })
     }
 
+    /// CR 508.1d: the creatures of `can` a requirement of their own makes
+    /// attack. Each restriction the engine knows binds one attacker and
+    /// one defender at a time, so the most requirements obeyable is each
+    /// such creature attacking some player it may attack at no cost; one
+    /// only a cost lets attack isn't required to (its controller "is not
+    /// required to pay that cost"). Battles aren't offered as defenders
+    /// (`defenders` is players), so one free to attack only a battle is
+    /// wrongly let stay home.
+    fn must_attack_now(&self, can: &[ObjectId], defenders: &[PlayerId]) -> Vec<ObjectId> {
+        let all = self.characteristics();
+        can.iter()
+            .filter(|c| self.must_attack(**c, &all))
+            .filter(|c| {
+                defenders
+                    .iter()
+                    .any(|d| self.attack_cost(&[(**c, *d)]) == Some(ManaCost::default()))
+            })
+            .copied()
+            .collect()
+    }
+
+    /// Whether the permanent has an "attacks each combat if able" of its
+    /// own it still has (CR 508.1d).
+    fn must_attack(&self, id: ObjectId, all: &BTreeMap<ObjectId, Chars>) -> bool {
+        let Some(runs) = self
+            .known(self.permanents[&id].card)
+            .and_then(|k| k.runs.as_ref().ok())
+        else {
+            return false;
+        };
+        all[&id]
+            .abilities
+            .iter()
+            .any(|a| matches!(a, Ability::Unread(n) if runs.must_attack.contains(n)))
+    }
+
     /// CR 508.1c, 508.1h: the total mana the attack `declared` costs, or
     /// `None` if it disobeys a restriction: each attacker a permanent's
     /// rule matches attacking that permanent's controller can't, or costs
@@ -14498,6 +14554,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         attack_rules: BTreeMap::new(),
         combat_rules: BTreeMap::new(),
         evasions: BTreeMap::new(),
+        must_attack: BTreeSet::new(),
         alternatives: BTreeMap::new(),
         from_graveyard: BTreeMap::new(),
         kicker: None,
@@ -14847,6 +14904,9 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                     )
                 })?;
                 runs.evasions.insert(n, rule);
+            }
+            i::Ability::Static(parts) if lower::attacks_each_combat(parts) => {
+                runs.must_attack.insert(n);
             }
             i::Ability::Static(parts) if lower::attack_rule(bind, parts).is_some() => {
                 let rule = lower::attack_rule(bind, parts)

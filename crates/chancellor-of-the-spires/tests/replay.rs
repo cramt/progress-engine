@@ -250,6 +250,8 @@ const INDEXED: &[&str] = &[
     "Mana Leak",
     "Outcaster Trailblazer",
     "Genesis",
+    "Bloodrock Cyclops",
+    "Magmatic Hellkite",
 ];
 
 fn index() -> &'static IndexFile {
@@ -1314,6 +1316,46 @@ fn elephant_grass_taxes_an_attack_and_its_upkeep_is_paid() {
     );
 }
 
+/// Bloodrock Cyclops's "This creature attacks each combat if able." (CR
+/// 508.1d): the log's attack with it is followed, and a turn whose log
+/// shows no attack while it could has the log leave it home, a
+/// divergence naming it rather than an illegal declaration.
+#[test]
+fn a_creature_that_attacks_each_combat_left_home_diverges() {
+    let lines = "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Mountain].
+        Turn 1: bob
+        bob plays [Forest].
+        Turn 2: alice
+        alice plays [Mountain].
+        Turn 2: bob
+        bob plays [Forest].
+        Turn 3: alice
+        alice plays [Mountain].
+        alice casts [Bloodrock Cyclops].
+        Turn 3: bob
+        bob plays [Forest].
+        Turn 4: alice
+        bob is being attacked by [Bloodrock Cyclops]
+        Turn 4: bob
+        alice has conceded from the game.
+    ";
+    let (_, r) = run(lines);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert_eq!(r.game.unwrap().player(BOB).life(), 17);
+    let (_, r) = run(&lines.replace("        bob is being attacked by [Bloodrock Cyclops]\n", ""));
+    assert!(
+        matches!(
+            r.end.stop(),
+            Some(Stop::Diverged(Divergence::StaysHome { card })) if card == "Bloodrock Cyclops"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
 /// Eternal Dragon's plainscycling (CR 702.29e), its Plains named by the
 /// line revealing it, cycled in response to Rishadan Port's ability on the
 /// Swamp that pays for it: resolving the ability first leaves only the
@@ -1460,12 +1502,12 @@ fn tempting_wurm_s_cards_are_read_from_the_lines_after_it() {
 /// that way would leave the attack unexplained and report it a divergence.
 #[test]
 fn tempting_wurm_s_refused_card_stops_at_the_trigger() {
-    let (_, r) = run(&tempting_wurm("Ulamog's Crusher", false));
+    let (_, r) = run(&tempting_wurm("Magmatic Hellkite", false));
     let End::Stopped { stop, .. } = &r.end else {
         panic!("{:?}", r.end)
     };
     assert!(
-        matches!(stop, Stop::Refused { card, .. } if card == "Ulamog's Crusher"),
+        matches!(stop, Stop::Refused { card, .. } if card == "Magmatic Hellkite"),
         "{stop:?}"
     );
 }

@@ -8824,6 +8824,14 @@ pub fn evasion(parts: &[i::Static]) -> Option<Result<Evasion, String>> {
     })
 }
 
+/// Whether a static is its own permanent's "attacks each combat if able",
+/// a requirement on each declaration of attackers (CR 508.1d). On another
+/// permanent it is not, and stays the general refusal of a restriction.
+pub fn attacks_each_combat(parts: &[i::Static]) -> bool {
+    matches!(parts, [i::Static::Restrict { what, rule: i::Restriction::AttacksEachCombat }]
+        if what.quant == Quant::SelfRef && what.filter == i::Filter::default())
+}
+
 /// A static that restricts attacking its controller, as `AttackRule`, or
 /// `None` for any other static.
 pub fn attack_rule(bind: &[Objects], parts: &[i::Static]) -> Option<Result<AttackRule, String>> {

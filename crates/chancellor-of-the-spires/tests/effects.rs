@@ -7366,6 +7366,71 @@ fn elephant_grass_stops_black_attackers_and_taxes_the_rest() {
     assert_eq!(game.player(THEM).life(), 18);
 }
 
+/// CR 508.1d: Bloodrock Cyclops's "This creature attacks each combat if
+/// able.": a declaration leaving it out, able to attack, is illegal.
+#[test]
+fn a_creature_that_attacks_each_combat_must_attack() {
+    let mut game = deal_both(
+        &[("Mountain", 40), ("Bloodrock Cyclops", 20)],
+        &[("Forest", 60)],
+        &[("Mountain", 3), ("Bloodrock Cyclops", 1)],
+        &[("Forest", 1)],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Bloodrock Cyclops", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let cyclops = creature(&game, "Bloodrock Cyclops").unwrap();
+    to_attackers(&mut game);
+    let Decision::Attackers { must, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(must, vec![cyclops]);
+    assert!(matches!(
+        game.clone().step(Answer::Attack(vec![])),
+        Err(Rejected::Illegal(_))
+    ));
+    step(&mut game, Answer::Attack(vec![(cyclops, THEM)]));
+    assert_eq!(game.attacks(), vec![(cyclops, THEM)]);
+}
+
+/// CR 508.1d: "If a creature can't attack unless a player pays a cost,
+/// that player is not required to pay that cost": under Elephant Grass's
+/// "Nonblack creatures can't attack you unless their controller pays {2}
+/// for each creature they control that's attacking you.", Bloodrock
+/// Cyclops may stay home.
+#[test]
+fn a_creature_that_attacks_each_combat_need_not_pay_to() {
+    let mut game = deal_both(
+        &[("Mountain", 40), ("Bloodrock Cyclops", 20)],
+        &[("Forest", 40), ("Elephant Grass", 20)],
+        &[("Mountain", 3), ("Bloodrock Cyclops", 1)],
+        &[("Forest", 1), ("Elephant Grass", 1)],
+    );
+    play(&mut game, "Mountain");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Mountain");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Bloodrock Cyclops", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Elephant Grass", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let (can, _) = to_attackers(&mut game);
+    assert_eq!(can.len(), 1, "the Cyclops can attack, for {{2}}");
+    step(&mut game, Answer::Attack(vec![]));
+    assert!(game.attacks().is_empty());
+}
+
 /// CR 702.29e: Eternal Dragon's plainscycling discards it for {2} and
 /// searches for a Plains card, revealed, which goes to the hand; the
 /// search offers only Plains.

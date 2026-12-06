@@ -1140,11 +1140,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-06 260 of the 500 replay to
-the end and 73.66% of their lines are followed** (23,320 of 31,659), 3
+Worked card by card from there, **on 2026-12-06 261 of the 500 replay to
+the end and 73.69% of their lines are followed** (23,328 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 11 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 266 games have no card the engine refuses before any game (from 21). The
+and 267 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1861,6 +1861,13 @@ goes to the end and whose other goes on to Grim Lavamancer, Secret
 Tunnel's "This land can't be blocked.", whose game 962032410 goes to the
 end, and "can't be blocked except by …"); one under a condition, on
 other permanents, or "by more than one creature" still refuses.
+And a creature's own "attacks each combat if able", a requirement each
+declaration of attackers obeys where some player is free for it to
+attack, a cost to attack never one it must pay (CR 508.1d: Monstrous
+Carabid's "This creature attacks each combat if able.", whose game
+898245708 goes to the end and whose other goes on to Shardless Agent's
+cascade); a log leaving one home stops as that divergence, not as the
+log's illegal play.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

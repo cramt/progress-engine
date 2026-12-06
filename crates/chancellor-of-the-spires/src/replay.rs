@@ -188,6 +188,9 @@ pub enum Divergence {
     NotInGraveyard { card: String },
     /// The engine never offers the play before the turn ends.
     NeverOffered { what: String },
+    /// The log leaves home a creature the engine has attack, a
+    /// requirement of its own it could obey (CR 508.1d).
+    StaysHome { card: String },
     /// No way to pay for the spell with what the player has.
     Unpayable { card: String },
     /// The engine has a player discard to hand size and the log doesn't.
@@ -512,6 +515,9 @@ impl Reasons {
                     // choice of timing may explain.
                     | Divergence::LogOver
                     | Divergence::NeverOffered { .. }
+                    // A creature tapped to pay that the
+                    // engine left untapped to attack.
+                    | Divergence::StaysHome { .. }
                     // A target named for what a search found.
                     | Divergence::Targets { .. }
                     // A card a cost exiles that an earlier
@@ -2259,7 +2265,7 @@ impl Driver<'_> {
                     names.push(self.called(a)?);
                 }
                 let turn = self.game().turn();
-                let can = loop {
+                let (can, must) = loop {
                     let game = self.game();
                     if game.turn() != turn || game.step_now() > Step::DeclareAttackers {
                         return Err(Stop::Diverged(Divergence::NeverOffered {
@@ -2267,7 +2273,7 @@ impl Driver<'_> {
                         }));
                     }
                     match game.decision() {
-                        Decision::Attackers { can, .. } => break can,
+                        Decision::Attackers { can, must, .. } => break (can, must),
                         Decision::Priority { .. } => self.act(Answer::Act(Action::Pass))?,
                         _ => self.pass()?,
                     }
@@ -2284,6 +2290,7 @@ impl Driver<'_> {
                     };
                     declared.push((*a, defender));
                 }
+                self.stays_home(&must, &declared)?;
                 self.act(Answer::Attack(declared))?;
                 let names: Vec<String> = names.iter().map(ToString::to_string).collect();
                 if let Decision::PayAttack { player, owed, .. } = self.game().decision() {
@@ -3527,12 +3534,13 @@ impl Driver<'_> {
             Decision::ExileFromHand { hand, .. } => self.exile_from_hand(hand),
             Decision::UntapUpTo { player, n, legal } => self.untap_up_to(player, n, legal),
             // No line this turn shows an attack: none is declared.
-            Decision::Attackers { .. } => {
+            Decision::Attackers { must, .. } => {
                 if self.attack_ahead() {
                     return Err(Stop::Diverged(Divergence::Unlogged {
                         what: "a line before the attack that shows it".into(),
                     }));
                 }
+                self.stays_home(&must, &[])?;
                 self.act(Answer::Attack(Vec::new()))
             }
             // Two attackers of one name the log can't tell apart: the
@@ -3735,6 +3743,18 @@ impl Driver<'_> {
             | Decision::OpeningHand { .. }) => {
                 unreachable!("the replay answers {d:?} where it arises")
             }
+        }
+    }
+
+    /// CR 508.1d: a creature the engine has attack that the log's
+    /// declaration leaves home diverges here, before the engine is asked,
+    /// rather than reading as the log's player attacking illegally.
+    fn stays_home(&self, must: &[ObjectId], declared: &[(ObjectId, PlayerId)]) -> Result<(), Stop> {
+        match must.iter().find(|m| !declared.iter().any(|(a, _)| a == *m)) {
+            None => Ok(()),
+            Some(m) => Err(Stop::Diverged(Divergence::StaysHome {
+                card: self.name_of(self.game.as_ref().expect("set up").permanents()[m].card),
+            })),
         }
     }
 
