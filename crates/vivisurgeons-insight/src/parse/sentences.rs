@@ -1173,7 +1173,14 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
                 // the same optional action, by the same player.
                 while let Some((joiner, e)) = p.attempt(|p| {
                     let joiner = p.one_of(&[", then", ", and then", ", and", "and then", "and", ","])?;
-                    if !p.peek_word().is_some_and(|w| IMPERATIVE.contains(&w)) { return None; }
+                    // "you may exile it and collect evidence 4. If you do"
+                    // (Lamplight Phoenix), "you may draw a card and
+                    // proliferate" (Tidus): a keyword action is one of the
+                    // option's steps too ([may-keyword-action]).
+                    let at = p.i;
+                    let action = super::mana::keyword_action_phrase(p).is_some();
+                    p.i = at;
+                    if !action && !p.peek_word().is_some_and(|w| IMPERATIVE.contains(&w)) { return None; }
                     let e = effect(p)?;
                     // "each other player may search their library for a land
                     // card and put that card onto the battlefield" (Hired

@@ -3829,6 +3829,46 @@ mod round_nine_d {
         assert!(s.contains("}) }]), May { who: You, then: [Cast"), "{s}");
     }
 
+    /// Lamplight Phoenix, Tidus: a keyword action after "and" is a step of
+    /// the same option ([may-keyword-action]).
+    #[test]
+    fn a_keyword_action_joined_to_a_may_is_part_of_the_option() {
+        let s = bound_tree(
+            "Creature",
+            "When this creature dies, you may exile it and collect evidence 4. If you do, return this card to the battlefield tapped.",
+        );
+        assert!(
+            s.contains(
+                "Action { by: None, name: \"collect evidence\", n: Some(N(4)) }] }, IfYouDo"
+            ),
+            "{s}"
+        );
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature deals combat damage to a player, you may draw a card and proliferate.",
+        );
+        assert!(
+            s.contains("Draw { who: You, n: N(1) }, Action { by: None, name: \"proliferate\""),
+            "{s}"
+        );
+        // Near misses: a keyword action said as its own sentence, and a
+        // clause after "and" that is neither an imperative nor a keyword
+        // action, stay outside the option.
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature deals combat damage to a player, you may draw a card. Proliferate.",
+        );
+        assert!(
+            s.contains("Draw { who: You, n: N(1) }] }, Action { by: None, name: \"proliferate\""),
+            "{s}"
+        );
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature deals combat damage to a player, you may draw a card and each opponent loses 1 life.",
+        );
+        assert!(!s.contains("Draw { who: You, n: N(1) }, LoseLife"), "{s}");
+    }
+
     /// Discordant Dirge: the hand a target player revealed or was looked at
     /// is that player's, not a second target ([from-revealed-hand]).
     #[test]
