@@ -53,6 +53,10 @@ impl Walk for Ability {
                 }
                 Walk::walk(&mut **ability, v);
             }
+            Ability::Where { x, ability } => {
+                Walk::walk(x, v);
+                Walk::walk(&mut **ability, v);
+            }
             Ability::Keywords(f0) => {
                 for x0 in (f0).iter_mut() {
                     Walk::walk(x0, v);

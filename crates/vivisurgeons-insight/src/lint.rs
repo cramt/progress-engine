@@ -320,7 +320,7 @@ fn scope(a: Ability, cx: Context, out: &mut Vec<Kind>) {
     a.walk(&mut v);
     out.append(&mut v.out);
     out.extend(v.pending.iter().map(|_| Kind::DanglingThatPlayer));
-    if v.x_used && !cx.x_defined && !x_bound(core(&a)) {
+    if v.x_used && !cx.x_defined && !x_bound(core(&a)) && !where_around(&a) {
         out.push(Kind::UnboundX);
     }
     for n in v.nested {
@@ -378,6 +378,7 @@ impl Visitor for Lint {
                     | Ability::KeywordOn { .. }
                     | Ability::Station { .. }
                     | Ability::Let { .. }
+                    | Ability::Where { .. }
             );
             return true;
         }
@@ -681,6 +682,19 @@ fn event_is_spell(e: &Event) -> bool {
 /// Whether something in the ability, rather than the card's mana cost,
 /// defines X: an activation, loyalty or keyword cost with an X (CR 107.3a,
 /// 606.4), or a "where X is" (CR 107.3c) said anywhere in it.
+/// An X the whole ability defines, around its targets ([where-x-binds]).
+fn where_around(a: &Ability) -> bool {
+    match a {
+        Ability::Where { .. } => true,
+        Ability::Labelled { ability, .. }
+        | Ability::KeywordOn { ability, .. }
+        | Ability::Station { ability, .. }
+        | Ability::Let { ability, .. } => where_around(ability),
+        Ability::Harnessed(ability) => where_around(ability),
+        _ => false,
+    }
+}
+
 fn x_bound(a: &Ability) -> bool {
     let has_x = |s: String| s.contains("\"X\"") || s.contains(": X") || s.contains("(X)");
     match a {
@@ -746,7 +760,8 @@ fn core(a: &Ability) -> &Ability {
         Ability::Labelled { ability, .. }
         | Ability::KeywordOn { ability, .. }
         | Ability::Station { ability, .. }
-        | Ability::Let { ability, .. } => core(ability),
+        | Ability::Let { ability, .. }
+        | Ability::Where { ability, .. } => core(ability),
         Ability::Harnessed(ability) => core(ability),
         _ => a,
     }
@@ -1297,13 +1312,21 @@ mod tests {
     #[test]
     fn a_binder_chosen_by_x_outside_its_where_is_flagged() {
         let kind = Kind::WhereXBinderOutside;
-        // Up to X targets are bound as the ability is put on the stack, the
-        // `Where` defining X only inside its effect.
+        // Up to X targets are bound as the ability is put on the stack, so
+        // the X is the whole ability's, around the `Let`.
         let giga = "When this creature enters, it deals X damage divided as you choose among up to X target creatures, where X is its power. Each of those creatures deals damage equal to its power to this creature.";
         assert_eq!(
             count(kind, "Ravenous Gigantotherium", "Creature", giga, 0),
-            1
+            0
         );
+        // The tree before b86: the `Where` defining X only inside its effect.
+        let Ability::Where { x, ability } = read("Ravenous Gigantotherium", "Creature", giga, 0)
+        else {
+            panic!("an X around the ability");
+        };
+        let inside = crate::ast::where_inside(&x, &ability);
+        let flagged = lint(&inside, Context::default());
+        assert_eq!(flagged.iter().filter(|k| **k == kind).count(), 1);
         // Near miss: the binder chosen by X inside the `Where`.
         let rotisserie = "Whenever this creature deals combat damage to a player, put a skewer counter on this creature. Then you may sacrifice it. If you do, exile the top X cards of your library, where X is the number of skewer counters on this creature. You may play those cards this turn.";
         assert_eq!(

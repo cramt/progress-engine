@@ -357,6 +357,10 @@ impl Lowered {
             // An ability word adds no rules (CR 207.2c): what it labels is
             // the ability.
             i::Ability::Labelled { ability, .. } => self.ability(*ability)?,
+            // An X the whole ability defines because it counts or describes
+            // its targets (Insight's [where-x-binds]): run with the X
+            // defined in its list, where the state machine reads it.
+            i::Ability::Where { x, ability } => self.ability(i::where_inside(&x, &ability))?,
             // Carried with its binders, since the state machine resolves
             // them: the targets, the trigger's objects.
             a if carried(&a) => self.unread(a),

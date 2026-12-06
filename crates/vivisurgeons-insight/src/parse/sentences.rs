@@ -2428,7 +2428,8 @@ pub fn effects(p: &mut P) -> Option<Vec<Effect>> {
             // draw X cards" (Minsc & Boo): X is defined only as the
             // reflexive trigger resolves (CR 603.12), so a later sentence
             // that says X is in that trigger's scope too ([x-in-reflexive]).
-            if says_x(&s) && !s.iter().any(|e| matches!(e, Effect::Where { .. })) {
+            if crate::ast::effects_say_x(&s) && !s.iter().any(|e| matches!(e, Effect::Where { .. }))
+            {
                 if let Some(Effect::Where { then: inner, .. }) = then.last_mut() {
                     inner.extend(s);
                     continue;
@@ -2443,7 +2444,7 @@ pub fn effects(p: &mut P) -> Option<Vec<Effect>> {
         // gained this turn. If you do, create an X/X black Demon": the X of
         // a "may"'s only clause is the ability's, so the definition goes
         // around the "may" before the sentence after joins it.
-        if says_x(&s) && !v.iter().any(|e| matches!(e, Effect::Where { .. })) {
+        if crate::ast::effects_say_x(&s) && !v.iter().any(|e| matches!(e, Effect::Where { .. })) {
             if let Some(k) = v.iter().rposition(|e| {
                 matches!(e, Effect::May { then, .. } if matches!(&then[..], [Effect::Where { .. }]))
             }) {
@@ -2458,7 +2459,8 @@ pub fn effects(p: &mut P) -> Option<Vec<Effect>> {
             }
         }
         if let Some(k) = v.iter().rposition(|e| matches!(e, Effect::Where { .. })) {
-            if says_x(&s) && !s.iter().any(|e| matches!(e, Effect::Where { .. })) {
+            if crate::ast::effects_say_x(&s) && !s.iter().any(|e| matches!(e, Effect::Where { .. }))
+            {
                 let tail: Vec<Effect> = v.drain(k + 1..).collect();
                 if let Some(Effect::Where { then, .. }) = v.last_mut() {
                     then.extend(tail);
@@ -2734,38 +2736,6 @@ fn no_regen_after(v: &mut Vec<Effect>) {
         }
         i += 1;
     }
-}
-
-/// Whether effects say X anywhere outside a quoted ability.
-fn says_x(es: &[Effect]) -> bool {
-    struct X(bool);
-    impl Visitor for X {
-        fn enter(&mut self, _: &mut Objects) -> bool {
-            true
-        }
-        fn amount(&mut self, a: &mut Amount) {
-            self.0 |= *a == Amount::X;
-        }
-        // "create an X/X black Demon", "gets +X/+X": a size says X too.
-        fn effect(&mut self, e: &mut Effect) {
-            let pt = match e {
-                Effect::Create { token, .. }
-                | Effect::CreateNamed { token, .. }
-                | Effect::CreateAttached { token, .. } => token.pt,
-                Effect::Modify { pt, .. } | Effect::Becomes { pt, .. } => *pt,
-                _ => None,
-            };
-            let x = |p: crate::lex::PtPart| {
-                matches!(p, crate::lex::PtPart::X | crate::lex::PtPart::MinusX)
-            };
-            self.0 |= pt.is_some_and(|pt| x(pt.power) || x(pt.toughness));
-        }
-    }
-    let mut x = X(false);
-    for e in es {
-        e.clone().walk(&mut x);
-    }
-    x.0
 }
 
 /// "any player", "any opponent", "any other player" before "may": the

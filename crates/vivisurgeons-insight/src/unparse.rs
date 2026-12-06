@@ -2930,6 +2930,7 @@ fn ability_into(o: &mut Out, a: &Ability) {
     match a {
         // `ability` said its binders where the text first says them.
         Ability::Let { ability, .. } => ability_into(o, ability),
+        Ability::Where { x, ability } => ability_into(o, &crate::ast::where_inside(x, ability)),
         Ability::KeywordLimits {
             keyword: k,
             limits: ls,

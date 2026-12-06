@@ -30,7 +30,8 @@ fn has_where(a: &Ability) -> bool {
         fn enter(&mut self, _: &mut Objects) -> bool {
             true
         }
-        fn ability(&mut self, _: &mut Ability) -> bool {
+        fn ability(&mut self, a: &mut Ability) -> bool {
+            self.0 |= matches!(a, Ability::Where { .. });
             true
         }
         fn effect(&mut self, e: &mut Effect) {
@@ -64,10 +65,17 @@ impl Visitor for Find {
         true
     }
     fn ability(&mut self, a: &mut Ability) -> bool {
-        if let Ability::Let { bind, .. } = a {
-            self.check(bind);
+        match a {
+            Ability::Let { bind, .. } => self.check(bind),
+            Ability::Where { .. } => self.wheres += 1,
+            _ => {}
         }
         true
+    }
+    fn ability_done(&mut self, a: &mut Ability) {
+        if matches!(a, Ability::Where { .. }) {
+            self.wheres -= 1;
+        }
     }
     fn effect(&mut self, e: &mut Effect) {
         match e {

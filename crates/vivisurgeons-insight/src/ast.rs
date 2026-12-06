@@ -98,6 +98,15 @@ pub enum Ability {
         bind: Vec<Objects>,
         ability: Box<Ability>,
     },
+    /// "When this creature enters, it deals X damage divided as you choose
+    /// among up to X target creatures, where X is its power" (Ravenous
+    /// Gigantotherium): an X that counts the ability's targets, so it is
+    /// fixed as the ability is put on the stack (CR 601.2c) and stands
+    /// around the `Let` that binds them ([where-x-binds]).
+    Where {
+        x: Amount,
+        ability: Box<Ability>,
+    },
     Keywords(Vec<Keyword>),
     /// "Equip {4}. This ability costs {1} less to activate for each color
     /// of the creature it targets": an activated keyword ability (equip,
@@ -3464,6 +3473,132 @@ pub fn says_x(o: &Objects) -> bool {
     let mut x = SaysX(false);
     o.clone().walk(&mut x);
     x.0
+}
+
+/// Whether effects say X anywhere outside a quoted ability.
+pub fn effects_say_x(es: &[Effect]) -> bool {
+    struct X(bool);
+    impl crate::walk::Visitor for X {
+        fn enter(&mut self, _: &mut Objects) -> bool {
+            true
+        }
+        fn amount(&mut self, a: &mut Amount) {
+            self.0 |= *a == Amount::X;
+        }
+        // "create an X/X black Demon", "gets +X/+X": a size says X too.
+        fn effect(&mut self, e: &mut Effect) {
+            let pt = match e {
+                Effect::Create { token, .. }
+                | Effect::CreateNamed { token, .. }
+                | Effect::CreateAttached { token, .. } => token.pt,
+                Effect::Modify { pt, .. } | Effect::Becomes { pt, .. } => *pt,
+                _ => None,
+            };
+            let x = |p: crate::lex::PtPart| {
+                matches!(p, crate::lex::PtPart::X | crate::lex::PtPart::MinusX)
+            };
+            self.0 |= pt.is_some_and(|pt| x(pt.power) || x(pt.toughness));
+        }
+    }
+    use crate::walk::Walk;
+    let mut x = X(false);
+    for e in es {
+        e.clone().walk(&mut x);
+    }
+    x.0
+}
+
+/// "When this creature enters, it deals X damage divided as you choose
+/// among up to X target creatures, where X is its power" (Ravenous
+/// Gigantotherium): a `Where` whose sentence counts the ability's targets
+/// by X is the whole ability's, `Ability::Where` outside the `Let` that
+/// binds them, since the number of targets is fixed as the ability is put
+/// on the stack (CR 601.2c) ([where-x-binds]). Only where `where_inside`
+/// gives the parsed list back: the ability's one `Where`, last in its
+/// list and from the first effect that says X (it holds the rest of the
+/// list where its sentence brings in what X counts), and an X that names
+/// no object but this one. Run on the resolved tree, before binding.
+pub fn where_over_targets(a: &mut Ability) {
+    if let Ability::Labelled { ability, .. } = a {
+        return where_over_targets(ability);
+    }
+    let Some(es) = a.effects_mut() else { return };
+    let mut wheres = es
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| matches!(e, Effect::Where { .. }));
+    let (Some((i, _)), None) = (wheres.next(), wheres.next()) else {
+        return;
+    };
+    let Effect::Where { then, x } = &es[i] else {
+        unreachable!("found above");
+    };
+    struct TargetByX(bool);
+    impl crate::walk::Visitor for TargetByX {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            self.0 |= matches!(
+                o.quant,
+                Quant::Target { .. } | Quant::OtherTarget { .. } | Quant::AnyTarget { .. }
+            ) && says_x(o);
+            true
+        }
+    }
+    // An X said of another object would name it before what introduces
+    // it, which a pointer counts back to.
+    struct OnlySelf(bool);
+    impl crate::walk::Visitor for OnlySelf {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            self.0 &= o.quant == Quant::SelfRef;
+            true
+        }
+    }
+    use crate::walk::Walk;
+    let mut by_x = TargetByX(false);
+    for e in then {
+        e.clone().walk(&mut by_x);
+    }
+    let mut only = OnlySelf(true);
+    x.clone().walk(&mut only);
+    let exact = i + 1 == es.len()
+        && then
+            .first()
+            .is_some_and(|e| effects_say_x(std::slice::from_ref(e)))
+        && !effects_say_x(&es[..i]);
+    if !(by_x.0 && only.0 && exact) {
+        return;
+    }
+    let Effect::Where { then, x } = es.remove(i) else {
+        unreachable!("found above");
+    };
+    for (k, e) in then.into_iter().enumerate() {
+        es.insert(i + k, e);
+    }
+    let inner = std::mem::replace(a, Ability::Keywords(Vec::new()));
+    *a = Ability::Where {
+        x,
+        ability: Box::new(inner),
+    };
+}
+
+/// `where_over_targets` undone: the ability under an `Ability::Where`
+/// with its X defined in its list again, around the rest of the list from
+/// the first effect that says X, the sentence the text defines it in.
+pub fn where_inside(x: &Amount, a: &Ability) -> Ability {
+    fn list(a: &mut Ability) -> Option<&mut Vec<Effect>> {
+        match a {
+            Ability::Let { ability, .. } | Ability::Labelled { ability, .. } => list(ability),
+            a => a.effects_mut(),
+        }
+    }
+    let mut a = a.clone();
+    if let Some(es) = list(&mut a) {
+        let says = |e: &Effect| effects_say_x(std::slice::from_ref(e));
+        if let Some(i) = es.iter().position(says) {
+            let then = es.split_off(i);
+            es.push(Effect::Where { then, x: x.clone() });
+        }
+    }
+    a
 }
 
 /// "Search your library for up to X basic land cards, where X is the

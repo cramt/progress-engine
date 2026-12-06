@@ -727,6 +727,7 @@ impl Visitor for Collect {
                     | Ability::KeywordOn { .. }
                     | Ability::Station { .. }
                     | Ability::Let { .. }
+                    | Ability::Where { .. }
             );
             if !self.top {
                 self.roots.push((self.next_root, None));

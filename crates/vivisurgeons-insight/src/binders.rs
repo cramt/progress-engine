@@ -75,6 +75,7 @@ fn wrapper(a: &Ability) -> bool {
             | Ability::KeywordOn { .. }
             | Ability::Station { .. }
             | Ability::Let { .. }
+            | Ability::Where { .. }
     )
 }
 
@@ -2741,7 +2742,7 @@ impl Visitor for Unwrap {
 fn effects_of(a: &mut Ability) -> Option<&mut Vec<Effect>> {
     match a {
         Ability::DieRow { effect: es, .. } => Some(es),
-        Ability::Let { ability, .. } => effects_of(ability),
+        Ability::Let { ability, .. } | Ability::Where { ability, .. } => effects_of(ability),
         _ => a.effects_mut(),
     }
 }

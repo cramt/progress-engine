@@ -60,6 +60,16 @@ pub fn read_face(face: &Face, card_name: &str) -> Vec<Line> {
 pub fn read_face_pointers(face: &Face, card_name: &str) -> Vec<Line> {
     let mut read = read_face_unresolved(face, card_name);
     backref::resolve(&mut read, face.type_line);
+    // After resolving, so the X's "its" has named its object, and before
+    // binding, so the `Let` stands inside ([where-x-binds]).
+    for l in &mut read {
+        if let Ok(a) = &mut l.parsed {
+            ast::where_over_targets(a);
+        }
+        if let Some(a) = &mut l.said {
+            ast::where_over_targets(a);
+        }
+    }
     read
 }
 
@@ -420,6 +430,26 @@ pub fn show(t: &lex::Tok) -> String {
 mod tests {
     use super::*;
     use ast::*;
+
+    #[test]
+    fn an_x_that_counts_the_targets_is_the_whole_abilitys() {
+        let first = |text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line: "Creature",
+                text,
+            };
+            read_face(&face, "Some Card").remove(0).parsed.ok()
+        };
+        let giga = first("When this creature enters, it deals X damage divided as you choose among up to X target creatures, where X is its power.");
+        assert!(matches!(giga, Some(Ability::Where { .. })), "{giga:?}");
+        // Near miss: X is how much damage, not which or how many targets.
+        let bolt = first("When this creature enters, it deals X damage to target creature, where X is the amount of life you gained this turn.");
+        assert!(
+            matches!(&bolt, Some(a) if !matches!(a, Ability::Where { .. })),
+            "{bolt:?}"
+        );
+    }
 
     fn read(name: &str, type_line: &str, text: &str) -> Vec<Ability> {
         read_face_unresolved(
