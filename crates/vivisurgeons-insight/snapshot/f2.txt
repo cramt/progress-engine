@@ -705,7 +705,7 @@ face: Plargg and Nassari
 type: Legendary Creature — Orc Efreet
 cost: {3}{R}{R}
 > At the beginning of your upkeep, each player exiles cards from the top of their library until they exile a nonland card. An opponent chooses a nonland card exiled this way. You may cast up to two spells from among the other cards exiled this way without paying their mana costs.
-= BROKE at "paying" after: at the beginning of your upkeep , each player exiles cards from the top of their library until they exile a nonland card . an opponent chooses a nonland card exiled this way . you may cast up to two spells from among the other cards exiled this way without
+= Triggered { trigger: At(Upkeep(Yours)), effect: [UntilFound { who: Each, verb: Exile, zone: TopOfLibrary(That), until: Objects { quant: One, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [], or: None } } }, With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [Marked(Exiled)], or: None } }], then: [Performed { by: AnOpponent, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, May { who: You, then: [Cast { verb: Cast, what: Objects { quant: UpTo(N(2)), filter: Filter { alts: [], kind: Some(Spell), posts: [FromAmong(Objects { quant: Rest { of: 0 } /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Marked(Exiled)], or: None } }, payment: Free, dur: Permanent }] }] }], limits: [] }
 
 ## Raka Sanctuary
 face: Raka Sanctuary

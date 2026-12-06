@@ -1679,8 +1679,8 @@ mod syn {
         alt(o, vec![said, pronoun]);
     }
 
-    /// "the rest", "the other", "the others": what an earlier choice left,
-    /// in the number it has.
+    /// "the rest", "the other", "the others", "the other cards": what an
+    /// earlier choice left, in the number it has.
     pub fn the_rest(o: &mut Out) {
         any_of(
             o,
@@ -1690,6 +1690,7 @@ mod syn {
                 "the others",
                 "the rest of the cards",
                 "the rest of those cards",
+                "the other cards",
             ],
         );
     }

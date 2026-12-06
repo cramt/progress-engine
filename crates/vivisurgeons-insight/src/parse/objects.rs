@@ -1777,7 +1777,10 @@ pub(super) fn pronoun(p: &mut P) -> Option<Objects> {
         // "each of those creatures": the earlier noun, each one.
         |p| { p.words("each of")?; let o = pronoun(p)?; (o.quant == Quant::Unresolved(Hint::Antecedent)).then_some(o) },
         |p| p.words("the rest").map(|_| Objects { quant: Quant::Unresolved(Hint::Rest), filter: Filter::default() }),
-        |p| p.one_of(&["the other", "the others"]).map(|_| Objects { quant: Quant::Unresolved(Hint::Rest), filter: Filter::default() }),
+        // "An opponent chooses one of those cards. … You may cast the other
+        // cards" (Emergent Ultimatum): what the choice left, as "the rest of
+        // the cards" ([the-other]).
+        |p| p.one_of(&["the other cards", "the other", "the others"]).map(|_| Objects { quant: Quant::Unresolved(Hint::Rest), filter: Filter::default() }),
         // "twice that many of each of those kinds of counters": the counters
         // an event named, kind by kind.
         |p| p.words("each of those kinds of counters").map(|_| Objects {

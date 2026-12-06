@@ -4028,6 +4028,32 @@ mod round_nine_d {
         assert!(s.contains("CostChange"), "{s}");
     }
 
+    /// Emergent Ultimatum: "the other cards" after an opponent chose one of
+    /// them is what the choice left ([the-other]).
+    #[test]
+    fn the_other_cards_are_the_rest_of_the_choice() {
+        let s = bound_tree(
+            "Sorcery",
+            "Search your library for up to three monocolored cards with different names and exile them. An opponent chooses one of those cards. Shuffle that card into your library. You may cast the other cards without paying their mana costs. Exile Some Card.",
+        );
+        assert!(
+            s.contains("Performed { by: AnOpponent, effect: Choose("),
+            "{s}"
+        );
+        assert!(
+            s.contains(
+                "May { who: You, then: [Cast { verb: Cast, what: Objects { quant: Rest { of: 0 }"
+            ),
+            "{s}"
+        );
+        // Near miss: "the other spells" is no rest of cards.
+        let s = bound_tree(
+            "Sorcery",
+            "Exile the top three cards of your library. Choose one of them. You may cast the other spells this turn.",
+        );
+        assert_eq!(s, "[None]");
+    }
+
     #[test]
     fn if_you_dont_never_names_what_if_you_do_introduced() {
         let s = bound_tree(
