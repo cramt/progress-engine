@@ -432,6 +432,30 @@ mod tests {
     use ast::*;
 
     #[test]
+    fn a_creature_or_card_type_of_your_choice_describes_objects() {
+        let of_choice = |a: &Ability| format!("{a:?}").contains("OfTypeOfChoice");
+        let extinction = read(
+            "Extinction",
+            "Sorcery",
+            "Destroy all creatures of the creature type of your choice.",
+        );
+        assert!(of_choice(&extinction[0]), "{extinction:?}");
+        let pippin = read(
+            "Pippin, Guard of the Citadel",
+            "Legendary Creature",
+            "{T}: Another target creature you control gains protection from the card type of your choice until end of turn.",
+        );
+        assert!(of_choice(&pippin[0]), "{pippin:?}");
+        // Near miss: any land type is no set the post reads ([type-of-choice]).
+        let face = Face {
+            name: "Some Card",
+            type_line: "Sorcery",
+            text: "Destroy all creatures of the land type of your choice.",
+        };
+        assert!(read_face_unresolved(&face, "Some Card")[0].parsed.is_err());
+    }
+
+    #[test]
     fn an_x_that_counts_the_targets_is_the_whole_abilitys() {
         let first = |text: &str| {
             let face = Face {

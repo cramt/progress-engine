@@ -1023,6 +1023,8 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
         // Core): the same exclusion ([except-self]).
         |p| { p.word("except")?; self_noun(p).map(|_| Post::OtherThanSelf) },
         |p| p.words("of the chosen type").map(|_| Post::OfChosenType),
+        // "creatures of the creature type of your choice" ([type-of-choice]).
+        |p| p.words("of the creature type of your choice").map(|_| Post::OfTypeOfChoice { set: TypeChoice::Creature, who: Player::You }),
         |p| { p.words("of the")?; let n = first_or_second(p)?; p.words("chosen type").map(|_| Post::OfNthChosenType(n)) },
         |p| p.words("of the chosen kind").map(|_| Post::OfChosenKind),
         |p| p.words("of that type").map(|_| Post::OfThatType),

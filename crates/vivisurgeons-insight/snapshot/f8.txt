@@ -468,7 +468,7 @@ cost: {1}{W}{U}{B}{R}{G}
 > Whenever Karona attacks, creatures of the creature type of your choice get +3/+3 until end of turn.
 = Keywords([Keyword { name: "haste", param: None }])
 = BROKE at "control" after: at the beginning of each player 's upkeep , that player untaps ~ and gains
-= BROKE at "creature" after: whenever ~ attacks , creatures of the
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [OfTypeOfChoice { set: Creature, who: You }], or: None } }, pt: Some(Pt { power: N(3), toughness: N(3), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 
 ## Kinnan, Bonder Prodigy
 face: Kinnan, Bonder Prodigy

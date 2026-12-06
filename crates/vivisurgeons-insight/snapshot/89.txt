@@ -824,7 +824,7 @@ face: Riptide Chronologist
 type: Creature — Human Wizard
 cost: {3}{U}{U}
 > {U}, Sacrifice this creature: Untap all creatures of the creature type of your choice.
-= BROKE at "creature" after: {U} , sacrifice this creature : untap all creatures of the
+= Activated { cost: [Mana(Mana(["U"])), Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Untap(Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [OfTypeOfChoice { set: Creature, who: You }], or: None } })], limits: [] }
 
 ## Rootwise Survivor
 face: Rootwise Survivor

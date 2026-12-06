@@ -3573,6 +3573,14 @@ fn keyword(o: &mut Out, k: &Keyword) {
                 o.w("the chosen card name");
             } else if x.quant == Quant::All && x.filter == chosen(Post::OfChosenType) {
                 o.w("the chosen card type");
+            } else if x.quant == Quant::All
+                && x.filter
+                    == chosen(Post::OfTypeOfChoice {
+                        set: TypeChoice::Card,
+                        who: Player::You,
+                    })
+            {
+                o.w("the card type of your choice");
             } else {
                 objects(o, x);
             }
@@ -6503,6 +6511,11 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             filter(o, f, Num::Pl);
         }
         Post::OfChosenType => o.w("of the chosen type"),
+        // Only "your choice" is read, as for a color.
+        Post::OfTypeOfChoice { set, .. } => o.w(match set {
+            TypeChoice::Card => "of the card type of your choice",
+            TypeChoice::Creature => "of the creature type of your choice",
+        }),
         Post::OfNthChosenType(n) => {
             o.w("of");
             syn::nth_chosen_type(o, Some(*n));

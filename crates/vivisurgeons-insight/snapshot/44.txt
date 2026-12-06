@@ -743,7 +743,7 @@ face: Selective Snare
 type: Sorcery
 cost: {X}{U}
 > Return X target creatures of the creature type of your choice to their owner's hand.
-= BROKE at "type" after: return x target creatures of the creature
+= Spell([Move { what: Objects { quant: Target { n: X, up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [OfTypeOfChoice { set: Creature, who: You }], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }])
 
 ## Skyblade's Boon
 face: Skyblade's Boon

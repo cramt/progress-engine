@@ -1192,7 +1192,7 @@ face: Witch's Vengeance
 type: Sorcery
 cost: {1}{B}{B}
 > Creatures of the creature type of your choice get -3/-3 until end of turn.
-= BROKE at "choice" after: creatures of the creature type of your
+= Spell([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [OfTypeOfChoice { set: Creature, who: You }], or: None } }, pt: Some(Pt { power: N(-3), toughness: N(-3), signed: true }), gains: [], dur: UntilEndOfTurn }])
 
 ## Wojek Investigator
 face: Wojek Investigator

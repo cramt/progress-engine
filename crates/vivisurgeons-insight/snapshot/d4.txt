@@ -714,7 +714,7 @@ cost: {W}{U}
 > Vigilance, ward {1}
 > {T}: Another target creature you control gains protection from the card type of your choice until end of turn. (It can't be blocked, targeted, dealt damage, enchanted, or equipped by anything of that type.)
 = Keywords([Keyword { name: "vigilance", param: None }, Keyword { name: "ward", param: Some(Cost([Mana(Mana(["1"]))])) }])
-= BROKE at "type" after: {T} : another target creature you control gains protection from the card
+= Activated { cost: [Tap], effect: [Modify { what: Objects { quant: AnotherTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "protection", param: Some(Objects(Objects { quant: All, filter: Filter { alts: [], kind: None, posts: [OfTypeOfChoice { set: Card, who: You }], or: None } })) }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Pristine Angel
 face: Pristine Angel

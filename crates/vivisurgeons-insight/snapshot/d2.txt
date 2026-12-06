@@ -261,7 +261,7 @@ face: Extinction
 type: Sorcery
 cost: {4}{B}
 > Destroy all creatures of the creature type of your choice.
-= BROKE at "of" after: destroy all creatures of the creature type
+= Spell([Destroy { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [OfTypeOfChoice { set: Creature, who: You }], or: None } }, no_regen: false }])
 
 ## Feast of the Unicorn
 face: Feast of the Unicorn

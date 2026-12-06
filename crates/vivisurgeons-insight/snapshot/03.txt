@@ -1085,7 +1085,7 @@ face: Walking Desecration
 type: Creature — Zombie
 cost: {2}{B}
 > {B}, {T}: Creatures of the creature type of your choice attack this turn if able.
-= BROKE at "creature" after: {B} , {T} : creatures of the
+= Activated { cost: [Mana(Mana(["B"])), Tap], effect: [Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [OfTypeOfChoice { set: Creature, who: You }], or: None } }, rule: AttacksThisTurn, dur: Permanent }], limits: [] }
 
 ## Warden of the Inner Sky
 face: Warden of the Inner Sky

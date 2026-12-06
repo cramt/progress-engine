@@ -257,7 +257,7 @@ face: Defensive Maneuvers
 type: Instant
 cost: {3}{W}
 > Creatures of the creature type of your choice get +0/+4 until end of turn.
-= BROKE at "choice" after: creatures of the creature type of your
+= Spell([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [OfTypeOfChoice { set: Creature, who: You }], or: None } }, pt: Some(Pt { power: N(0), toughness: N(4), signed: true }), gains: [], dur: UntilEndOfTurn }])
 
 ## Disruptor of Currents
 face: Disruptor of Currents

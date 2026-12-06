@@ -1357,6 +1357,16 @@ pub enum Post {
     AttachedTo(Box<Objects>),
     /// "of the chosen type", "of that type".
     OfChosenType,
+    /// "Destroy all creatures of the creature type of your choice"
+    /// (Extinction), "protection from the card type of your choice" (Pippin,
+    /// Guard of the Citadel): of the type `who` picks from `set`, once for
+    /// every object it describes, as the effect happens or, in a target's
+    /// words, before the targets are chosen (CR 601.2c), as "the color of
+    /// your choice" is `Palette::ChoiceOf` ([type-of-choice]).
+    OfTypeOfChoice {
+        set: TypeChoice,
+        who: Player,
+    },
     /// "of the first chosen type" (Illusionary Terrain, Vision Charm): one
     /// of the two types a `Choice::Two` chose ([nth-chosen-type]).
     OfNthChosenType(Ordinal),
@@ -5123,6 +5133,15 @@ pub enum PileFaces {
 pub enum Ordinal {
     First,
     Second,
+}
+
+/// The types an "of the … type of your choice" picks from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TypeChoice {
+    /// The card types (CR 205.2a).
+    Card,
+    /// The creature types (CR 205.3m).
+    Creature,
 }
 
 #[derive(Clone, Debug, PartialEq)]

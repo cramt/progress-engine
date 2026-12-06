@@ -44,6 +44,7 @@ pub(super) fn keyword(p: &mut P) -> Option<Keyword> {
             if let Some(post) = p.attempt(|p| alt!(p;
                 |p| p.words("the chosen card name").map(|_| Post::WithChosenName),
                 |p| p.words("the chosen card type").map(|_| Post::OfChosenType),
+                |p| p.words("the card type of your choice").map(|_| Post::OfTypeOfChoice { set: TypeChoice::Card, who: Player::You }),
             )) {
                 let o = Objects { quant: Quant::All, filter: Filter { posts: vec![post], ..Filter::default() } };
                 return Some(Keyword { name: "protection".into(), param: Some(KeywordParam::Objects(Box::new(o))) });

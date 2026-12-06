@@ -2459,6 +2459,9 @@ impl Walk for Post {
             Post::AttachedTo(f0) => {
                 Walk::walk(&mut **f0, v);
             }
+            Post::OfTypeOfChoice { who, .. } => {
+                Walk::walk(who, v);
+            }
             Post::Not(f0) => {
                 Walk::walk(&mut **f0, v);
             }

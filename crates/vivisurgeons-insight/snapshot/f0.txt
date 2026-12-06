@@ -19,7 +19,7 @@ face: Aphetto Dredging
 type: Sorcery
 cost: {3}{B}
 > Return up to three target creature cards of the creature type of your choice from your graveyard to your hand.
-= BROKE at "creature" after: return up to three target creature cards of the
+= Spell([Move { what: Objects { quant: Target { n: N(3), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [OfTypeOfChoice { set: Creature, who: You }, In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }])
 
 ## Aura Graft
 face: Aura Graft
