@@ -2,8 +2,8 @@
 
 The blind reviewers only see trees that moved. A rule narrower than the shape
 it fixes leaves that shape's other spellings wrong, in trees nobody reviews.
-The overseer's independent check found these misses three reviews running,
-and the batch's five reviewers reported none of them:
+The overseer's independent check found these misses four reviews running,
+and the batch's own reviewers reported none of them:
 
 - b80/b81: the one-event loop fold took single-clause bodies; Suffer the Past's
   two-clause body was still N events.
@@ -13,6 +13,12 @@ and the batch's five reviewers reported none of them:
   (Moment of Truth, Telling Time, and four more). The Lamplight Phoenix fix
   took "you may <keyword action> and …" but not "you may sacrifice … and pay"
   (Preferred Selection).
+- b86/b87 (this reviewer's first run, which caught four others): a36fee3f
+  and 621b21c9 lift a Where over the targets "only when X is the target
+  count", and the code's own test also wants X to name nothing but
+  `SelfRef`, so "up to X target …, where X is the number of verse counters
+  on this enchantment" (Recantation and three more) kept the old tree. The
+  subject named the cards; the gap was in the guard.
 
 `finish` lists it as the `siblings` input, whose file names the range and the
 snapshot. Fill in `<range>`, `<snap>`, `<ast>`, `<semantics>` and `<out>` (the
@@ -40,7 +46,10 @@ For each commit:
    action, "pay", "sacrifice", "discard"), the other subjects ("you", "that
    player", "its controller"), a longer body (two clauses where the fix saw
    one), another zone, "or"-joined and "and/or"-joined forms.
-3. Grep `<snap>`'s Oracle text column for every variant. For each hit outside
+3. Read the condition the commit's code adds (a guard, a match arm, an
+   `only when` in its body). Every text that has the shape but fails that
+   condition is a variant too: list what the guard excludes and grep for it.
+4. Grep `<snap>`'s Oracle text column for every variant. For each hit outside
    the commit's own cards, read its tree and decide whether it says what the
    card says.
 
