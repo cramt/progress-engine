@@ -1304,6 +1304,11 @@ pub enum Post {
     Total(Compare),
     Controller(Player),
     NotControlledBy(Player),
+    /// "except during its controller's turn" (Defense Grid): its controller
+    /// isn't taking the current turn. Not `NotControlledBy(Active)`: in
+    /// Two-Headed Giant both teammates take the turn, and CR 805.9 makes "the
+    /// active player" one of them ([except-controllers-turn]).
+    NotDuringControllersTurn,
     Owner(Player),
     In(Zone),
     With(Compare),

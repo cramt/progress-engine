@@ -4005,14 +4005,14 @@ mod round_nine_d {
     /// didn't, so its "one of those cards" is from the looked-at cards, never
     /// the card the `IfYouDo` put into the hand ([branch-binds]).
     #[test]
-    fn a_cost_change_except_during_its_controllers_turn_is_for_spells_the_active_player_doesnt_control(
+    fn a_cost_change_except_during_its_controllers_turn_is_for_spells_whose_controller_isnt_taking_the_turn(
     ) {
         let s = bound_tree(
             "Artifact",
             "Each spell costs {3} more to cast except during its controller's turn.",
         );
         assert!(
-            s.contains("CostChange { what: Objects { quant: Each, filter: Filter { alts: [], kind: Some(Spell), posts: [NotControlledBy(Active)]"),
+            s.contains("CostChange { what: Objects { quant: Each, filter: Filter { alts: [], kind: Some(Spell), posts: [NotDuringControllersTurn]"),
             "{s}"
         );
         // Near miss: with a "for each" the exception is not read.

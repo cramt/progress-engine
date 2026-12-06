@@ -1732,10 +1732,10 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
             let per = p.attempt(|p| { p.words("for each")?; objects(p) });
             // "Each spell costs {3} more to cast except during its
             // controller's turn" (Defense Grid): the spells whose controller
-            // isn't the active player ([except-controllers-turn]).
+            // isn't taking this turn ([except-controllers-turn]).
             let mut what = what.clone();
             if cast && per.is_none() && what.filter.kind == Some(Noun::Spell) && p.attempt(|p| p.words("except during its controller 's turn")).is_some() {
-                what.filter.posts.push(Post::NotControlledBy(Player::Active));
+                what.filter.posts.push(Post::NotDuringControllersTurn);
             }
             let change = Static::CostChange { what, by, less, per };
             let change = match p.attempt(|p| { p.words(", where x is")?; measure(p) }) {

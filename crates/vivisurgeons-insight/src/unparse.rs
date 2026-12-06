@@ -6334,6 +6334,9 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             player(o, p);
             o.verb("control", player_num(p));
         }
+        Post::NotDuringControllersTurn => {
+            o.w("whose controller isn't taking this turn");
+        }
         Post::NotControlledBy(Player::You) => o.w("you don't control"),
         Post::NotControlledBy(p) => {
             player(o, p);
@@ -16861,7 +16864,7 @@ fn static_full(o: &mut Out, s: &Static) {
         // "Each spell costs {3} more to cast except during its controller's
         // turn" (Defense Grid, [except-controllers-turn]).
         Static::CostChange { what, .. }
-            if what.filter.posts.last() == Some(&Post::NotControlledBy(Player::Active)) =>
+            if what.filter.posts.last() == Some(&Post::NotDuringControllersTurn) =>
         {
             let mut bare = what.clone();
             bare.filter.posts.pop();
