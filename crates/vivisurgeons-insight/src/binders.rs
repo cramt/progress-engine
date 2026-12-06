@@ -1918,6 +1918,62 @@ fn into_where(e: &mut Effect) {
     };
 }
 
+/// "Look at target opponent's hand and choose up to X cards from it, where
+/// X is …" (Discordant Dirge), "Repair the Timeline — Target opponent
+/// reveals their hand. You choose a nonland card from it" (Stray from
+/// History): a chosen object comes to exist where it is first said
+/// ([binders]), so a `With` starts at the first effect that says one of
+/// its binders, inside a lone `Where` or label it stands around, and the
+/// look or reveal before it stays outside, as Abandon Hope has it. Only
+/// for a `With` whose binders are all objects said in it; what an effect
+/// made is said by nothing before it is made.
+fn into_first_use(es: &mut Vec<Effect>) {
+    let mut i = 0;
+    while i < es.len() {
+        let Effect::With { bind, then } = &mut es[i] else {
+            i += 1;
+            continue;
+        };
+        let ids = bind_ids(bind);
+        if ids.len() != bind.len() || ids.is_empty() || bind.iter().any(|o| o.quant == Quant::Made)
+        {
+            i += 1;
+            continue;
+        }
+        if let [Effect::Where { then: inner, .. } | Effect::Labelled { then: inner, .. }] =
+            then.as_mut_slice()
+        {
+            if inner.len() > 1 && !says(&inner[0], &ids, false) {
+                let Effect::With { bind, mut then } =
+                    std::mem::replace(&mut es[i], Effect::Run(Vec::new()))
+                else {
+                    unreachable!("matched above");
+                };
+                let mut wrapper = then.remove(0);
+                if let Effect::Where { then: inner, .. } | Effect::Labelled { then: inner, .. } =
+                    &mut wrapper
+                {
+                    let all = std::mem::take(inner);
+                    inner.push(Effect::With { bind, then: all });
+                    into_first_use(inner);
+                }
+                es[i] = wrapper;
+            }
+            i += 1;
+            continue;
+        }
+        let lead = then.iter().take_while(|e| !says(*e, &ids, false)).count();
+        if lead == 0 || lead == then.len() {
+            i += 1;
+            continue;
+        }
+        let before: Vec<Effect> = then.drain(..lead).collect();
+        let n = before.len();
+        es.splice(i..i, before);
+        i += n + 1;
+    }
+}
+
 struct IntoLoops {
     fresh: usize,
 }
@@ -1932,6 +1988,7 @@ impl Visitor for IntoLoops {
             into_reflexive(es);
             into_branch(es);
             restated_after(es);
+            into_first_use(es);
         }
         true
     }
@@ -1940,6 +1997,12 @@ impl Visitor for IntoLoops {
     /// (From the Ashes) finds a card only on a pass where the "may" is taken.
     fn effect(&mut self, e: &mut Effect) {
         into_where(e);
+        if let Effect::Where { then, .. } | Effect::Labelled { then, .. } = e {
+            into_first_use(then);
+        }
+        for list in branches(e) {
+            into_first_use(list);
+        }
         if let Effect::ForEach { then, .. } | Effect::Where { then, .. } = e {
             into_branch(then);
         }
@@ -2644,6 +2707,7 @@ impl Visitor for Unwrap {
         | Effect::DelayedWhenever { then, .. }
         | Effect::DelayedNext { then, .. }
         | Effect::Process(then)
+        | Effect::Labelled { then, .. }
         | Effect::May { then, .. }
         | Effect::IfYouDo(then)
         | Effect::IfYouDont(then)

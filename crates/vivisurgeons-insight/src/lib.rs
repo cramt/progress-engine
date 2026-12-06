@@ -3818,6 +3818,40 @@ mod round_nine_d {
         assert!(s.contains("RemoveCounters { n: CountOf("), "{s}");
     }
 
+    /// Discordant Dirge, Stray from History: the chosen cards are bound
+    /// where they are first said, after the look or reveal of the hand
+    /// they come from, inside the `Where` or label ([binders],
+    /// [from-revealed-hand]).
+    #[test]
+    fn a_chosen_card_is_bound_after_the_hand_it_comes_from() {
+        let s = bound_tree(
+            "Enchantment",
+            "{B}, Sacrifice this enchantment: Look at target opponent's hand and choose up to X cards from it, where X is the number of verse counters on this enchantment. That player discards those cards.",
+        );
+        assert!(
+            s.contains(
+                "Where { then: [LookAtHand { who: You, whose: TargetOpponent }, With { bind"
+            ),
+            "{s}"
+        );
+        let s = bound_tree(
+            "Sorcery",
+            "Choose one —\n• Rewrite the Past — Return one or two target creature cards from your graveyard to your hand.\n• Repair the Timeline — Target opponent reveals their hand. You choose a nonland card from it. Exile that card.",
+        );
+        assert!(
+            s.contains("then: [RevealHand(TargetOpponent), With { bind"),
+            "{s}"
+        );
+        // Near miss: a token is said by nothing before it is made, so its
+        // `With` still stands around the creation.
+        let s = bound_tree(
+            "Sorcery",
+            "Create a 0/0 green and blue Fractal creature token. Put three +1/+1 counters on it.",
+        );
+        assert!(s.contains("[With { bind: [Objects { quant: Made"), "{s}");
+        assert!(s.contains("then: [Create {"), "{s}");
+    }
+
     /// Scarring Memories, Stupor: a target opponent continued by later verbs
     /// is the one target, chosen once, as a target player is
     /// ([continued-subject]).
