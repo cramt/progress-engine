@@ -161,7 +161,7 @@ The semantics log, `semantics/`, records each call, one row per file.
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
 | EDHREC top 2000 | 3694/3695 (99.97%) |
-| All parsed abilities | 52983/53007 (99.95%) |
+| All parsed abilities | 52984/53007 (99.96%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading
@@ -200,7 +200,7 @@ own" (in Two-Headed Giant a teammate owns cards too), "choose target
 opponent" as "choose an opponent" (which does not target), a Saga's "II —"
 as an ability word, a sorcery's "The next Dragon spell you cast costs …" as
 a static, and a bare "its graveyard" as its controller's (CR 400.3 makes it
-the owner's). The 24 corpus abilities that still do not round-trip are
+the owner's). The 23 corpus abilities that still do not round-trip are
 listed by `insight roundtrip`. Twelve of them say a zone "in" or "from" where
 Oracle is not consistent with itself ("reveal any number of artifact cards in
 your hand", Metalworker; "… from your hand", Arsenal Thresher): the renderer

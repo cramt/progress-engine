@@ -3948,6 +3948,46 @@ mod round_nine_d {
         );
     }
 
+    /// Bounty of Skemfar: two picks from among one revealed pile, both
+    /// under the one "You may", and "the rest" is what both left of the
+    /// pile ([the-other], [may-elided-put]).
+    #[test]
+    fn the_rest_after_two_picks_from_one_pile_is_of_the_pile() {
+        let s = bound_tree(
+            "Sorcery",
+            "Reveal the top six cards of your library. You may put up to one land card from among them onto the battlefield tapped and up to one Elf card from among them into your hand. Put the rest on the bottom of your library in a random order.",
+        );
+        assert!(s.contains("May { who: You, then: [Move { what: Objects { quant: UpTo(N(1)), filter: Filter { alts: [[Type(\"land\")]]"), "{s}");
+        assert!(s.contains("order: None }, Move { what: Objects { quant: UpTo(N(1)), filter: Filter { alts: [[Subtype(\"elf\")]]"), "{s}");
+        // One binder in scope, the reveal: the rest is of it.
+        assert_eq!(s.matches("With { bind").count(), 1, "{s}");
+        assert!(
+            s.contains("Move { what: Objects { quant: Rest { of: 0 }"),
+            "{s}"
+        );
+        // Near miss: two picks from the pile, but the second replaces the
+        // first ("instead"), so the rest is of whichever was made
+        // ([instead-either-object]), not of the pile.
+        let s = bound_tree(
+            "Sorcery",
+            "Look at the top X cards of your library, where X is the number of lands you control. Put one of those cards into your hand. If this spell was kicked, put two of those cards into your hand instead. Put the rest on the bottom of your library in a random order.",
+        );
+        assert!(
+            s.contains("Move { what: Objects { quant: RestOfEither("),
+            "{s}"
+        );
+        // Near miss: "and the rest" with the verb said once is not a pick
+        // under the option; it goes either way ([rest-outside-may]).
+        let s = bound_tree(
+            "Sorcery",
+            "Reveal the top six cards of your library. You may put up to one land card from among them onto the battlefield tapped and the rest into your graveyard.",
+        );
+        assert!(
+            s.contains("order: None }] }, Move { what: Objects { quant: Rest { of: 0 }"),
+            "{s}"
+        );
+    }
+
     /// Mitotic Manipulation, Armored Skyhunter: one permanent chosen where it
     /// is leaves no rest, so "the rest" is of the pick from the looked-at
     /// cards ([dig-pile], [the-other]).

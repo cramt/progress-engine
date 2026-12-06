@@ -2208,24 +2208,55 @@ fn resolve_one(
                     && x.frames
                         .iter()
                         .any(|&f| frames[f].verb == "Where" && !e.frames.contains(&f));
-                let pile =
-                    in_where
-                        .then(|| {
-                            intros[..intros.len() - 1 - at].iter().rev().copied().find(
-                                |&(l2, i2)| {
-                                    let y = get((l2, i2));
-                                    y.role == Role::Made
-                                        && y.verb != TOKEN
-                                        && !y.verb.starts_with("UntilFound")
-                                },
-                            )
-                        })
-                        .flatten();
+                let made_pile = intros[..intros.len() - 1 - at]
+                    .iter()
+                    .rev()
+                    .position(|&(l2, i2)| {
+                        let y = get((l2, i2));
+                        y.role == Role::Made && y.verb != TOKEN && !y.verb.starts_with("UntilFound")
+                    })
+                    .map(|p| intros.len() - 2 - at - p);
+                // "You may put up to one land card from among them onto the
+                // battlefield tapped and up to one Elf card from among them
+                // into your hand. Put the rest on the bottom" (Bounty of
+                // Skemfar): two choices from among one pile, and the rest is
+                // what both left of the pile, not what the last left of it.
+                // An earlier choice something referred back to may be the
+                // pool the last was chosen from, and is left alone, as is a
+                // choice an `Instead` replaced, whose rest is of whichever
+                // was made ([the-other], [instead-either-object]).
+                let from_among = |y: &Ev| {
+                    y.obj.as_ref().is_some_and(|o| {
+                        o.filter
+                            .posts
+                            .iter()
+                            .any(|p| matches!(p, Post::FromAmong(_)))
+                    })
+                };
+                let twice = replaced.is_none()
+                    && made_pile.is_some_and(|p| {
+                        from_among(x)
+                            && intros[p + 1..intros.len() - 1 - at]
+                                .iter()
+                                .any(|&(l2, i2)| {
+                                    from_among(get((l2, i2)))
+                                        && !earlier
+                                            .iter()
+                                            .any(|(_, ts, _)| ts.contains(&Target::Intro(l2, i2)))
+                                })
+                    });
+                let pile = (in_where || twice)
+                    .then(|| made_pile.map(|p| intros[p]))
+                    .flatten();
                 match (pile, replaced) {
                     (Some((l2, i2)), _) => {
                         cands.push(Target::Intro(l2, i2));
-                        note = "the rest of the pile a card chosen by a Where's X was chosen from"
-                            .into();
+                        note = if in_where {
+                            "the rest of the pile a card chosen by a Where's X was chosen from"
+                        } else {
+                            "the rest of the pile two choices were made from among"
+                        }
+                        .into();
                     }
                     (None, Some((l2, i2))) => {
                         cands.push(Target::Set(vec![

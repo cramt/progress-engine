@@ -1187,7 +1187,18 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
                 // battlefield, then shuffle": the steps after the first are
                 // the same optional action, by the same player.
                 while let Some((joiner, e)) = p.attempt(|p| {
+                    // "You may put up to one land card from among them onto
+                    // the battlefield tapped and up to one Elf card from
+                    // among them into your hand" (Bounty of Skemfar): a
+                    // second object with the verb said once is moved under
+                    // the same option ([may-elided-put]).
+                    let moved = matches!(then.last(), Some(Effect::Move { .. }));
                     let joiner = p.one_of(&[", then", ", and then", ", and", "and then", "and", ","])?;
+                    if joiner == "and" && moved && !p.peek_word().is_some_and(|w| w == "pay" || IMPERATIVE.contains(&w)) {
+                        let e = effect(p)?;
+                        if !matches!(&e, Effect::Move { what, .. } if what.quant != Quant::Unresolved(Hint::Rest)) { return None; }
+                        return Some((joiner, suffixed(p, e)));
+                    }
                     // "you may exile it and collect evidence 4. If you do"
                     // (Lamplight Phoenix), "you may draw a card and
                     // proliferate" (Tidus): a keyword action is one of the
