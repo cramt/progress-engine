@@ -16,6 +16,7 @@ pub mod per_pass;
 pub mod plural;
 pub mod restates;
 pub mod sorts;
+pub mod where_x;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Kind {
@@ -84,10 +85,14 @@ pub enum Kind {
     /// event per thing counted, where "for each" is the verb's own amount,
     /// one event ([for-each-is-the-amount]).
     PerPassEvent,
+    /// A `With` or `Let` binder whose own words say an X a `Where` defines,
+    /// bound outside every `Where`: chosen before X has a value
+    /// ([where-x-binds]).
+    WhereXBinderOutside,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 17] = [
+    pub const ALL: [Kind; 18] = [
         Kind::UnresolvedReference,
         Kind::DanglingThatPlayer,
         Kind::SelfComparison,
@@ -105,6 +110,7 @@ impl Kind {
         Kind::PassBinderOutside,
         Kind::InsteadRestatesPartial,
         Kind::PerPassEvent,
+        Kind::WhereXBinderOutside,
     ];
 
     pub fn name(self) -> &'static str {
@@ -126,6 +132,7 @@ impl Kind {
             Kind::PassBinderOutside => "pass-binder-outside",
             Kind::InsteadRestatesPartial => "instead-restates-partial",
             Kind::PerPassEvent => "per-pass-event",
+            Kind::WhereXBinderOutside => "where-x-binder-outside",
         }
     }
 
@@ -251,6 +258,9 @@ pub fn lint(a: &Ability, cx: Context) -> Vec<Kind> {
     }
     for _ in 0..per_pass::count(a) {
         out.push(Kind::PerPassEvent);
+    }
+    for _ in 0..where_x::count(a) {
+        out.push(Kind::WhereXBinderOutside);
     }
     out
 }
@@ -1282,6 +1292,27 @@ mod tests {
         assert_eq!(itself("Mirror Box", "Artifact", mirror, 2), 0);
         let coat = "Each creature gets +1/+1 for each other creature on the battlefield that shares at least one creature type with it.";
         assert_eq!(itself("Coat of Arms", "Artifact", coat, 0), 0);
+    }
+
+    #[test]
+    fn a_binder_chosen_by_x_outside_its_where_is_flagged() {
+        let kind = Kind::WhereXBinderOutside;
+        // Up to X targets are bound as the ability is put on the stack, the
+        // `Where` defining X only inside its effect.
+        let giga = "When this creature enters, it deals X damage divided as you choose among up to X target creatures, where X is its power. Each of those creatures deals damage equal to its power to this creature.";
+        assert_eq!(
+            count(kind, "Ravenous Gigantotherium", "Creature", giga, 0),
+            1
+        );
+        // Near miss: the binder chosen by X inside the `Where`.
+        let rotisserie = "Whenever this creature deals combat damage to a player, put a skewer counter on this creature. Then you may sacrifice it. If you do, exile the top X cards of your library, where X is the number of skewer counters on this creature. You may play those cards this turn.";
+        assert_eq!(
+            count(kind, "Rotisserie Elemental", "Creature", rotisserie, 0),
+            0
+        );
+        // Near miss: an X the mana cost defines, with no `Where`.
+        let x = "Exile up to X target creatures. Return them to the battlefield at the beginning of the next end step.";
+        assert_eq!(count(kind, "Some Card", "Sorcery", x, 0), 0);
     }
 
     fn pass_outside(a: &Ability) -> usize {

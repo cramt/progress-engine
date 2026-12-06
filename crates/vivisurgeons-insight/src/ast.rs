@@ -3529,6 +3529,25 @@ pub fn where_holds_the_rest(es: &mut Vec<Effect>) {
     }
 }
 
+/// `where_holds_the_rest` in every branch's list as well as the ability's:
+/// "If you do, exile the top X cards of your library, where X is …. You
+/// may play those cards this turn" (Rotisserie Elemental) is one branch
+/// whose second sentence plays what X counted.
+pub fn where_holds_the_rest_in_branches(es: &mut Vec<Effect>) {
+    where_holds_the_rest(es);
+    for e in es.iter_mut() {
+        match e {
+            Effect::IfYouDo(then)
+            | Effect::IfYouDont(then)
+            | Effect::WhenYouDo(then)
+            | Effect::Otherwise(then)
+            | Effect::May { then, .. }
+            | Effect::If { then, .. } => where_holds_the_rest_in_branches(then),
+            _ => {}
+        }
+    }
+}
+
 /// "Separate all creature cards in your graveyard into two piles. Exile
 /// the pile of an opponent's choice and return the other to the
 /// battlefield" (Death or Glory): the opponent chooses one pile, as "An

@@ -2069,7 +2069,29 @@ fn resolve_one(
                     .iter()
                     .filter(|x| own.is_some_and(|a| x.anc.contains(&a)))
                     .collect();
-            push_pool(&mut cands, &|x| !inside.iter().any(|y| std::ptr::eq(*y, x)));
+            // "Then you may sacrifice a creature. If you do, you may put a
+            // creature card … from among those cards" (Birthing Ritual): one
+            // object chosen by "a" is nothing to choose from among, so a pool
+            // is the look's pile before it ([pool-not-one]).
+            let one = |x: &Ev| {
+                x.role != Role::Made
+                    && x.obj.as_ref().is_some_and(|o| {
+                        matches!(o.quant, Quant::One)
+                            || matches!(
+                                o.quant,
+                                Quant::Target {
+                                    n: Amount::N(1),
+                                    ..
+                                }
+                            )
+                    })
+            };
+            push_pool(&mut cands, &|x| {
+                !one(x) && !inside.iter().any(|y| std::ptr::eq(*y, x))
+            });
+            if cands.is_empty() {
+                push_pool(&mut cands, &|x| !inside.iter().any(|y| std::ptr::eq(*y, x)));
+            }
             if cands.is_empty() {
                 push_pool(&mut cands, &|_| true);
             }
@@ -2127,15 +2149,44 @@ fn resolve_one(
                             l2 == l && !y.frames.contains(&f) && y.verb == x.verb && chose(y)
                         })
                 });
-                match replaced {
-                    Some((l2, i2)) => {
+                // "you may put a creature card with mana value X or less
+                // from among those cards onto the battlefield, where X is
+                // …. Put the rest on the bottom" (Birthing Ritual): a card
+                // chosen by an X its `Where` defines is fixed only inside
+                // that `Where`, so a rest said outside it is what the moves
+                // left of the pile it was chosen from ([the-other],
+                // [where-x-binds]).
+                let in_where = x.obj.as_ref().is_some_and(crate::ast::says_x)
+                    && x.frames
+                        .iter()
+                        .any(|&f| frames[f].verb == "Where" && !e.frames.contains(&f));
+                let pile =
+                    in_where
+                        .then(|| {
+                            intros[..intros.len() - 1 - at].iter().rev().copied().find(
+                                |&(l2, i2)| {
+                                    let y = get((l2, i2));
+                                    y.role == Role::Made
+                                        && y.verb != TOKEN
+                                        && !y.verb.starts_with("UntilFound")
+                                },
+                            )
+                        })
+                        .flatten();
+                match (pile, replaced) {
+                    (Some((l2, i2)), _) => {
+                        cands.push(Target::Intro(l2, i2));
+                        note = "the rest of the pile a card chosen by a Where's X was chosen from"
+                            .into();
+                    }
+                    (None, Some((l2, i2))) => {
                         cands.push(Target::Set(vec![
                             Target::Intro(l2, i2),
                             Target::Intro(l, i),
                         ]));
                         note = "the rest of whichever of the replaced choice and its replacement was made".into();
                     }
-                    None => cands.push(Target::Intro(l, i)),
+                    (None, None) => cands.push(Target::Intro(l, i)),
                 }
             }
         }

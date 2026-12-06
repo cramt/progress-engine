@@ -3756,6 +3756,79 @@ mod round_nine_d {
         assert!(s.contains("x: PowerOf(Objects { quant: Bound(0)"), "{s}");
     }
 
+    const BIRTHING: &str = "At the beginning of your end step, if you control a creature, look at the top seven cards of your library. Then you may sacrifice a creature. If you do, you may put a creature card with mana value X or less from among those cards onto the battlefield, where X is 1 plus the sacrificed creature's mana value. Put the rest on the bottom of your library in a random order.";
+
+    /// Birthing Ritual: "from among those cards" after "sacrifice a
+    /// creature" is the look's pile, not the one creature ([pool-not-one]).
+    #[test]
+    fn a_pool_is_never_one_object_chosen_by_a() {
+        let s = bound_tree("Enchantment", BIRTHING);
+        assert!(
+            s.contains("effect: [With { bind: [Objects { quant: Made"),
+            "{s}"
+        );
+        assert!(s.contains("FromAmong(Objects { quant: Bound(1)"), "{s}");
+        // Near miss: a set exiled after the look is several objects, and
+        // nearer, so "from among them" is the exiled creatures.
+        let s = bound_tree(
+            "Sorcery",
+            "Look at the top seven cards of your library. Then exile all creatures you control. You may put a creature card from among them onto the battlefield.",
+        );
+        assert!(s.contains("With { bind: [Objects { quant: All"), "{s}");
+        assert!(!s.contains("quant: Made"), "{s}");
+    }
+
+    /// Birthing Ritual: the card a `Where`'s X chooses is fixed inside it,
+    /// so the rest said outside it is of the pile ([where-x-binds]).
+    #[test]
+    fn the_rest_outside_a_where_is_of_the_pile_its_x_chose_from() {
+        let s = bound_tree("Enchantment", BIRTHING);
+        assert!(
+            s.contains("[Where { then: [Move { what: Objects { quant: One, filter: Filter { alts: [[Type(\"creature\")]], kind: Some(Card)"),
+            "{s}"
+        );
+        assert!(
+            s.contains("Move { what: Objects { quant: Rest { of: 1 }"),
+            "{s}"
+        );
+        // Near miss: a rest inside the same `Where` is of the choice
+        // (Emergent Woodwurm).
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature attacks, look at the top X cards of your library, where X is its power. You may put a permanent card with mana value X or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order.",
+        );
+        assert!(
+            s.contains("Move { what: Objects { quant: Rest { of: 0 }"),
+            "{s}"
+        );
+        assert!(
+            s.contains(
+                "Objects { quant: One, filter: Filter { alts: [], kind: Some(PermanentCard)"
+            ),
+            "{s}"
+        );
+    }
+
+    /// Rotisserie Elemental: a branch that exiles X cards holds what is said
+    /// of them after, inside its `Where` ([where-x-binds]).
+    #[test]
+    fn a_branch_exiling_x_cards_holds_what_is_said_of_them() {
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature deals combat damage to a player, put a skewer counter on this creature. Then you may sacrifice it. If you do, exile the top X cards of your library, where X is the number of skewer counters on this creature. You may play those cards this turn.",
+        );
+        assert!(
+            s.contains("IfYouDo([Where { then: [With { bind: [Objects { quant: N(X)"),
+            "{s}"
+        );
+        // Near miss: a play of nothing the branch exiled stays outside it.
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature deals combat damage to a player, put a skewer counter on this creature. Then you may sacrifice it. If you do, exile the top X cards of your library, where X is the number of skewer counters on this creature. You may play lands this turn.",
+        );
+        assert!(s.contains("}) }]), May { who: You, then: [Cast"), "{s}");
+    }
+
     /// Discordant Dirge: the hand a target player revealed or was looked at
     /// is that player's, not a second target ([from-revealed-hand]).
     #[test]

@@ -3659,7 +3659,7 @@ pub fn parse_line(
                 crate::ast::chosen_for_each_player(es);
                 crate::ast::pile_of_choice(es);
                 crate::ast::instead_in_may(es);
-                crate::ast::where_holds_the_rest(es);
+                crate::ast::where_holds_the_rest_in_branches(es);
                 crate::ast::grant_outside_loop(es);
                 if !crate::ast::choose_targets_listed(es) {
                     return Err(p.furthest);

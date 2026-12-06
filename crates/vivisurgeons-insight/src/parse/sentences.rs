@@ -3010,6 +3010,10 @@ fn brings_in(e: &Effect) -> bool {
         // (Doom Reigns Supreme): what another player does brings in what
         // it would if you did it.
         Effect::Performed { effect, .. } => brings_in(effect),
+        // "If you do, exile the top X cards of your library, where X is ….
+        // You may play those cards this turn" (Rotisserie Elemental): a
+        // definition of X said after the clause holds what it brings in.
+        Effect::Where { then, .. } => then.iter().any(brings_in),
         _ => false,
     }
 }

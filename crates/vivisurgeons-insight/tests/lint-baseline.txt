@@ -17,3 +17,4 @@ plural-bound-property 1
 pass-binder-outside 1
 instead-restates-partial 0
 per-pass-event 0
+where-x-binder-outside 2
