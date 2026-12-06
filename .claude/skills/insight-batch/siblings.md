@@ -19,6 +19,14 @@ and the batch's own reviewers reported none of them:
   `SelfRef`, so "up to X target …, where X is the number of verse counters
   on this enchantment" (Recantation and three more) kept the old tree. The
   subject named the cards; the gap was in the guard.
+- b88: two `semantics/` rows the batch wrote claimed more than was true,
+  with no tree yet wrong to show it. [except-controllers-turn] rested on
+  "a spell cast outside its controller's turn is one the active player
+  doesn't control", which CR 805.9 contradicts in Two-Headed Giant, and it
+  added a second encoding beside the existing `Not(TheirTurn)`. The
+  [the-other] amendment said one object chosen from no pool leaves no rest,
+  which Duneblast's and Last One Standing's (correct) trees contradict. The
+  b87 [where-x-binds] row missed Prismabasher's ruling the same way.
 
 `finish` lists it as the `siblings` input, whose file names the range and the
 snapshot. Fill in `<range>`, `<snap>`, `<ast>`, `<semantics>` and `<out>` (the
@@ -52,6 +60,17 @@ For each commit:
 4. Grep `<snap>`'s Oracle text column for every variant. For each hit outside
    the commit's own cards, read its tree and decide whether it says what the
    card says.
+5. Each `semantics/` row the commit adds or amends is a claim too. Fetch
+   every rule it cites (`https://api.academyruins.com/cr/<rule>`) and the
+   Scryfall rulings of the cards it names, and check they say what the row
+   says, multiplayer and Two-Headed Giant included. Grep `<snap>`'s trees
+   for the shape the row describes and test its general sentence against
+   each: a right tree the sentence calls wrong means the row overstates its
+   rule. Grep `<ast>` and `semantics/` for a node that already means what
+   the row's new node means; a second encoding of one meaning is a finding.
+   Report a row fault with `node: "semantics row [<id>]"`, the counterexample
+   or the rule's text in `should_be`, and `severity: "minor"` unless a tree
+   is wrong because of it.
 
 Report only trees that are wrong, one finding per wrong node, in the same JSON
 schema the blind reviewers use: `card`, `node` (as printed in the tree),
