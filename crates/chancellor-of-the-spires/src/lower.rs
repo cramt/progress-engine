@@ -8787,6 +8787,43 @@ pub fn combat_rule(parts: &[i::Static]) -> Option<Result<CombatRule, String>> {
     })())
 }
 
+/// A restriction on blocking its own permanent (CR 509.1b): "can't be
+/// blocked", "can't be blocked by Humans", "can't be blocked except by
+/// creatures with flying".
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Evasion {
+    Unblockable,
+    /// No creature the filter matches may block it.
+    By(Filter),
+    /// Only creatures the filter matches may block it.
+    ExceptBy(Filter),
+}
+
+/// A static restricting how its own permanent may be blocked, as
+/// `Evasion`, or `None` for any other static.
+pub fn evasion(parts: &[i::Static]) -> Option<Result<Evasion, String>> {
+    let [i::Static::Restrict { what, rule }] = parts else {
+        return None;
+    };
+    // On other permanents ("creatures you control can't be blocked") or
+    // under a condition, it stays the general refusal of a restriction.
+    if !(what.quant == Quant::SelfRef && what.filter == i::Filter::default()) {
+        return None;
+    }
+    let blockers = |f: &i::Filter| {
+        objects(&Objects {
+            quant: Quant::Plural,
+            filter: f.clone(),
+        })
+    };
+    Some(match rule {
+        i::Restriction::CantBeBlocked => Ok(Evasion::Unblockable),
+        i::Restriction::CantBeBlockedBy(f) => blockers(f).map(Evasion::By),
+        i::Restriction::CantBeBlockedExceptBy(f) => blockers(f).map(Evasion::ExceptBy),
+        _ => return None,
+    })
+}
+
 /// A static that restricts attacking its controller, as `AttackRule`, or
 /// `None` for any other static.
 pub fn attack_rule(bind: &[Objects], parts: &[i::Static]) -> Option<Result<AttackRule, String>> {

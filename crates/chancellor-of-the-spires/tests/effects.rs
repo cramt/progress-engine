@@ -9,7 +9,7 @@ use std::sync::OnceLock;
 use chancellor_of_the_spires::deck::{self, CardText, DeckCards, Oracle, Side, TwoFaced};
 use chancellor_of_the_spires::game::*;
 use chancellor_of_the_spires::lower::HandChoice;
-use chancellor_of_the_spires::model::{pt, CardType, Color, Counter, PlayerId};
+use chancellor_of_the_spires::model::{pt, CardType, Color, Counter, ObjectId, PlayerId};
 use chip_scryfall::index::IndexFile;
 
 const ME: PlayerId = PlayerId(0);
@@ -4330,6 +4330,143 @@ fn a_creature_with_shadow_is_blocked_only_by_shadow() {
         step(&mut game, Answer::Act(Action::Pass));
     }
     assert!(game.step(Answer::Block(vec![(bears, priest)])).is_err());
+}
+
+/// Attacks THEM with `attacker` and passes until THEM declares blockers.
+fn attack_to_blockers(game: &mut Game, attacker: ObjectId) {
+    to_attackers(game);
+    step(game, Answer::Attack(vec![(attacker, THEM)]));
+    loop {
+        if let Decision::Blockers { .. } = game.decision() {
+            break;
+        }
+        step(game, Answer::Act(Action::Pass));
+    }
+}
+
+/// CR 509.1b: Stromkirk Noble's "This creature can't be blocked by
+/// Humans.": Champion of the Parish, a Human, can't block it; Savannah
+/// Lions, a Cat, can.
+#[test]
+fn a_creature_that_cant_be_blocked_by_humans_is_blocked_by_a_cat() {
+    let mut game = deal_both(
+        &[("Mountain", 40), ("Stromkirk Noble", 20)],
+        &[
+            ("Plains", 30),
+            ("Champion of the Parish", 15),
+            ("Savannah Lions", 15),
+        ],
+        &[("Mountain", 1), ("Stromkirk Noble", 1)],
+        &[
+            ("Plains", 2),
+            ("Champion of the Parish", 1),
+            ("Savannah Lions", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Stromkirk Noble", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    cast_as(&mut game, THEM, "Champion of the Parish", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    cast_as(&mut game, THEM, "Savannah Lions", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let noble = creature(&game, "Stromkirk Noble").unwrap();
+    let champion = creature(&game, "Champion of the Parish").unwrap();
+    let lions = creature(&game, "Savannah Lions").unwrap();
+    attack_to_blockers(&mut game, noble);
+    assert!(game
+        .clone()
+        .step(Answer::Block(vec![(champion, noble)]))
+        .is_err());
+    assert!(game
+        .clone()
+        .step(Answer::Block(vec![(champion, noble), (lions, noble)]))
+        .is_err());
+    assert!(game.step(Answer::Block(vec![(lions, noble)])).is_ok());
+}
+
+/// CR 509.1b: Slither Blade's "This creature can't be blocked.".
+#[test]
+fn a_creature_that_cant_be_blocked_is_blocked_by_none() {
+    let mut game = deal_both(
+        &[("Island", 40), ("Slither Blade", 20)],
+        &[("Forest", 40), ("Llanowar Elves", 20)],
+        &[("Island", 2), ("Slither Blade", 1)],
+        &[("Forest", 1), ("Llanowar Elves", 1)],
+    );
+    play(&mut game, "Island");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Llanowar Elves", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Island");
+    cast(&mut game, "Slither Blade", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let blade = creature(&game, "Slither Blade").unwrap();
+    let elves = creature(&game, "Llanowar Elves").unwrap();
+    attack_to_blockers(&mut game, blade);
+    assert!(game
+        .clone()
+        .step(Answer::Block(vec![(elves, blade)]))
+        .is_err());
+    assert!(game.step(Answer::Block(vec![])).is_ok());
+}
+
+/// CR 509.1b: Silhana Ledgewalker's "This creature can't be blocked
+/// except by creatures with flying.": Birds of Paradise can block it,
+/// Llanowar Elves can't.
+#[test]
+fn a_creature_blocked_only_by_flyers_is_blocked_by_a_flyer() {
+    let mut game = deal_both(
+        &[("Forest", 40), ("Silhana Ledgewalker", 20)],
+        &[
+            ("Forest", 30),
+            ("Llanowar Elves", 15),
+            ("Birds of Paradise", 15),
+        ],
+        &[("Forest", 2), ("Silhana Ledgewalker", 1)],
+        &[
+            ("Forest", 2),
+            ("Llanowar Elves", 1),
+            ("Birds of Paradise", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Llanowar Elves", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Forest");
+    cast(&mut game, "Silhana Ledgewalker", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Birds of Paradise", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let silhana = creature(&game, "Silhana Ledgewalker").unwrap();
+    let elves = creature(&game, "Llanowar Elves").unwrap();
+    let birds = creature(&game, "Birds of Paradise").unwrap();
+    attack_to_blockers(&mut game, silhana);
+    assert!(game
+        .clone()
+        .step(Answer::Block(vec![(elves, silhana)]))
+        .is_err());
+    assert!(game
+        .clone()
+        .step(Answer::Block(vec![(birds, silhana), (elves, silhana)]))
+        .is_err());
+    assert!(game.step(Answer::Block(vec![(birds, silhana)])).is_ok());
 }
 
 /// CR 106.3, 608.2c: Dark Ritual's "Add {B}{B}{B}" puts the mana in its

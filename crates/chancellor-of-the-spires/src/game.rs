@@ -465,6 +465,9 @@ struct Runnable {
     /// Statics that keep the permanent itself from attacking or blocking
     /// (CR 508.1c, 509.1b), by index.
     combat_rules: BTreeMap<u16, lower::CombatRule>,
+    /// Statics restricting how the permanent itself may be blocked (CR
+    /// 509.1b), by index.
+    evasions: BTreeMap<u16, lower::Evasion>,
     /// The costs it may be cast for rather than its mana cost, and from
     /// where (CR 118.9): flashback, Fireblast's sacrifice. By the index of
     /// the ability that allows it.
@@ -12551,6 +12554,7 @@ impl Game {
                     })
             });
             (!walked || by.is_empty())
+                && self.evades_none(chars, *a, &by)
                 && (!menace || by.is_empty() || by.len() >= 2)
                 // CR 702.16f.
                 && by.iter().all(|b| !chars[a].protected_from(&chars[b]))
@@ -12562,6 +12566,40 @@ impl Game {
                     || by
                         .iter()
                         .all(|b| chars[b].has(Keyword::Flying) || chars[b].has(Keyword::Reach)))
+        })
+    }
+
+    /// CR 509.1b: attacker `a` blocked by `by` disobeys none of the
+    /// statics of its own it still has that restrict its blockers.
+    fn evades_none(&self, chars: &BTreeMap<ObjectId, Chars>, a: ObjectId, by: &[ObjectId]) -> bool {
+        let Some(runs) = self
+            .known(self.permanents[&a].card)
+            .and_then(|k| k.runs.as_ref().ok())
+        else {
+            return true;
+        };
+        let source = &self.battlefield.objects[&a];
+        let matches = |f: &Filter, b: ObjectId| {
+            f.matches(&Seen {
+                id: b,
+                chars: &chars[&b],
+                source: a,
+                source_chars: &chars[&a],
+                source_attached_to: source.attached_to,
+                source_chosen: source.chosen_type.as_ref(),
+                token: self.battlefield.objects[&b].token,
+                attacking: false,
+                source_defending: self.defending(a),
+            })
+        };
+        chars[&a].abilities.iter().all(|ab| {
+            let Ability::Unread(n) = ab else { return true };
+            match runs.evasions.get(n) {
+                None => true,
+                Some(lower::Evasion::Unblockable) => by.is_empty(),
+                Some(lower::Evasion::By(f)) => by.iter().all(|b| !matches(f, *b)),
+                Some(lower::Evasion::ExceptBy(f)) => by.iter().all(|b| matches(f, *b)),
+            }
         })
     }
 
@@ -14459,6 +14497,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         cost_changes: BTreeMap::new(),
         attack_rules: BTreeMap::new(),
         combat_rules: BTreeMap::new(),
+        evasions: BTreeMap::new(),
         alternatives: BTreeMap::new(),
         from_graveyard: BTreeMap::new(),
         kicker: None,
@@ -14799,6 +14838,15 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         )
                     })?;
                 runs.combat_rules.insert(n, rule);
+            }
+            i::Ability::Static(parts) if lower::evasion(parts).is_some() => {
+                let rule = lower::evasion(parts).expect("an evasion").map_err(|node| {
+                    Unrunnable::new(
+                        node.clone(),
+                        format!("the game can't run its blocking restriction: {node}"),
+                    )
+                })?;
+                runs.evasions.insert(n, rule);
             }
             i::Ability::Static(parts) if lower::attack_rule(bind, parts).is_some() => {
                 let rule = lower::attack_rule(bind, parts)
