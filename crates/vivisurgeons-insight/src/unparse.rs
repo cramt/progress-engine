@@ -16857,6 +16857,18 @@ fn static_full(o: &mut Out, s: &Static) {
             syn::block_with(o, held, by);
             return;
         }
+        // "Each spell costs {3} more to cast except during its controller's
+        // turn" (Defense Grid, [except-controllers-turn]).
+        Static::CostChange { what, .. }
+            if what.filter.posts.last() == Some(&Post::NotControlledBy(Player::Active)) =>
+        {
+            let mut bare = what.clone();
+            bare.filter.posts.pop();
+            objects(o, &bare);
+            static_predicate(o, s);
+            o.w("except during its controller's turn");
+            return;
+        }
         _ => {}
     }
     match static_subject(s) {

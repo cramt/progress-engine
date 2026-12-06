@@ -1728,9 +1728,16 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
             p.verb("cost")?;
             let by = mana(p)?;
             let less = p.one_of(&["less", "more"])? == "less";
-            p.one_of(&["to cast", "to activate"])?;
+            let cast = p.one_of(&["to cast", "to activate"])? == "to cast";
             let per = p.attempt(|p| { p.words("for each")?; objects(p) });
-            let change = Static::CostChange { what: what.clone(), by, less, per };
+            // "Each spell costs {3} more to cast except during its
+            // controller's turn" (Defense Grid): the spells whose controller
+            // isn't the active player ([except-controllers-turn]).
+            let mut what = what.clone();
+            if cast && per.is_none() && what.filter.kind == Some(Noun::Spell) && p.attempt(|p| p.words("except during its controller 's turn")).is_some() {
+                what.filter.posts.push(Post::NotControlledBy(Player::Active));
+            }
+            let change = Static::CostChange { what, by, less, per };
             let change = match p.attempt(|p| { p.words(", where x is")?; measure(p) }) {
                 Some(x) => Static::Where { inner: Box::new(change), x },
                 None => change,

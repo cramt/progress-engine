@@ -239,7 +239,7 @@ face: Defense Grid
 type: Artifact
 cost: {2}
 > Each spell costs {3} more to cast except during its controller's turn.
-= BROKE at "except" after: each spell costs {3} more to cast
+= Static([CostChange { what: Objects { quant: Each, filter: Filter { alts: [], kind: Some(Spell), posts: [NotControlledBy(Active)], or: None } }, by: Mana(["3"]), less: false, per: None }])
 
 ## Denying Wind
 face: Denying Wind
