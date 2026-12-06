@@ -3880,6 +3880,33 @@ mod round_nine_d {
         assert!(!s.contains("Bounds("), "{s}");
     }
 
+    /// Mirrorweave: "each other creature" in a spell is every creature but
+    /// the target it copies, chosen first ([target-before-copy]).
+    #[test]
+    fn each_other_creature_copying_a_target_is_other_than_it() {
+        let s = bound_tree(
+            "Instant",
+            "Each other creature becomes a copy of target nonlegendary creature until end of turn.",
+        );
+        assert!(
+            s.contains("Spell([Choose(Objects(Objects { quant: Introduced(0)"),
+            "{s}"
+        );
+        assert!(
+            s.contains("alts: [[OtherThan(Objects { quant: Bound(0)"),
+            "{s}"
+        );
+        assert!(s.contains("of: Objects { quant: Bound(0)"), "{s}");
+        // Near miss: with no "other", nothing is excluded and the target
+        // stays in place.
+        let s = bound_tree(
+            "Instant",
+            "Each creature becomes a copy of target nonlegendary creature until end of turn.",
+        );
+        assert!(s.contains("BecomesCopy"), "{s}");
+        assert!(!s.contains("Choose("), "{s}");
+    }
+
     /// Scarring Memories, Stupor: a target opponent continued by later verbs
     /// is the one target, chosen once, as a target player is
     /// ([continued-subject]).
@@ -6868,14 +6895,15 @@ mod round_b76 {
             naga.contains("alts: [[OtherThan(Objects { quant: Bound(0)"),
             "{naga}"
         );
-        // Near miss: the copied target said after "other" isn't a
-        // reference yet, so the "other" stays as it was read.
+        // Mirrorweave's target, said after "other", is chosen first and
+        // named back ([target-before-copy]).
         let weave = bound(
             "Instant",
             "Each other creature becomes a copy of target nonlegendary creature until end of turn.",
         );
         assert!(
-            weave.contains("State(Other)") && !weave.contains("OtherThan("),
+            weave.contains("alts: [[OtherThan(Objects { quant: Bound(0)")
+                && !weave.contains("State(Other)"),
             "{weave}"
         );
     }

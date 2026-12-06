@@ -1256,6 +1256,9 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             if let Some(v) = target_before_delayed(&e) {
                 return Some(v);
             }
+            if let Some(v) = target_before_copy(&e) {
+                return Some(v);
+            }
             // "Destroy that creature if it has mana value 4 or less instead if
             // a permanent left the battlefield …": the conditioned effect,
             // replacing the one before it.
@@ -1336,6 +1339,46 @@ pub(super) fn target_before_delayed(e: &Effect) -> Option<Vec<Effect>> {
         Effect::Delayed {
             step: step.clone(),
             then: vec![inner],
+        },
+    ])
+}
+
+/// "Each other creature becomes a copy of target nonlegendary creature
+/// until end of turn" (Mirrorweave): "other" is other than the target, said
+/// after it, so the target is chosen first, as it is when the spell is cast
+/// (CR 601.2c), and the copy names it back; `OtherThanCopied` then makes
+/// "each other creature" every creature but it, as Naga Fleshcrafter's
+/// "that creature" has it ([target-before-copy]). A spell is no creature,
+/// so a bare "other" there excluded nothing.
+pub(super) fn target_before_copy(e: &Effect) -> Option<Vec<Effect>> {
+    let Effect::BecomesCopy {
+        what,
+        of,
+        dur,
+        except,
+    } = e
+    else {
+        return None;
+    };
+    let other = what.quant == Quant::Each
+        && what
+            .filter
+            .alts
+            .iter()
+            .any(|g| g.contains(&Adj::State(State::Other)));
+    if !other || !matches!(of.quant, Quant::Target { .. }) {
+        return None;
+    }
+    Some(vec![
+        Effect::Choose(Choice::Objects(of.clone())),
+        Effect::BecomesCopy {
+            what: what.clone(),
+            of: Objects {
+                quant: Quant::Unresolved(Hint::Antecedent),
+                filter: Filter::default(),
+            },
+            dur: dur.clone(),
+            except: except.clone(),
         },
     ])
 }

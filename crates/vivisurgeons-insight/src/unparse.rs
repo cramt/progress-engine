@@ -2282,6 +2282,15 @@ mod syn {
         alt(o, vec![apart, joined]);
     }
 
+    /// Named rewrite [target-before-copy]: "each other creature becomes a
+    /// copy of target nonlegendary creature" (Mirrorweave) is "choose
+    /// target nonlegendary creature. Each creature other than it becomes a
+    /// copy of it": the target is chosen as the spell is cast (CR 601.2c),
+    /// and "other" is other than it.
+    pub fn target_before_copy(o: &mut Out, apart: Out, joined: Out) {
+        alt(o, vec![apart, joined]);
+    }
+
     /// Named rewrite [legendary-token-name]: "create Primo, the
     /// Indivisible, a legendary 0/0 green and blue Fractal creature token"
     /// (Zimone) is "create a legendary 0/0 green and blue Fractal creature
@@ -7594,6 +7603,42 @@ fn simultaneously(o: &mut Out, then: &[Effect], cx: &Cx) {
 
 /// The clause [target-before-delayed] split, said with its target again:
 /// `Choose(target)` then a step's `Delayed` acting on it by reference.
+/// Mirrorweave's copy with the target said back in place and "other" said
+/// bare ([target-before-copy]).
+fn target_in_copy(t: &Objects, next: &Effect) -> Option<Effect> {
+    let Effect::BecomesCopy {
+        what,
+        of,
+        dur,
+        except,
+    } = next
+    else {
+        return None;
+    };
+    if !matches!(t.quant, Quant::Target { .. })
+        || of.quant != Quant::Unresolved(Hint::Antecedent)
+        || what.quant != Quant::Each
+    {
+        return None;
+    }
+    let mut what = what.clone();
+    let mut other = false;
+    for g in &mut what.filter.alts {
+        for a in g.iter_mut() {
+            if matches!(a, Adj::OtherThan(x) if x.quant == Quant::Unresolved(Hint::Antecedent)) {
+                *a = Adj::State(State::Other);
+                other = true;
+            }
+        }
+    }
+    other.then(|| Effect::BecomesCopy {
+        what,
+        of: t.clone(),
+        dur: dur.clone(),
+        except: except.clone(),
+    })
+}
+
 fn target_in_delayed(c: &Choice, s: &Step, then: &[Effect]) -> Option<Effect> {
     let [inner] = then else { return None };
     let mut inner = inner.clone();
@@ -8072,6 +8117,25 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                 });
                 let joined = out(|o| effect(o, &joined, &cx));
                 syn::target_before_delayed(o, apart, joined);
+                last = Out(o.0[start..].to_vec());
+                i += 2;
+                continue;
+            }
+        }
+        // "Choose target nonlegendary creature. Each creature other than it
+        // becomes a copy of it": Oracle's "Each other creature becomes a copy
+        // of target nonlegendary creature" (Mirrorweave) through one named
+        // rewrite ([target-before-copy]).
+        if let (Effect::Choose(Choice::Objects(t)), Some(next)) = (e, es.get(i + 1)) {
+            if let Some(joined) = target_in_copy(t, next) {
+                let next = out(|o| effect(o, &es[i + 1], &cx));
+                let apart = out(|o| {
+                    o.add(full.clone());
+                    syn::joiner(o, false);
+                    o.add(next);
+                });
+                let joined = out(|o| effect(o, &joined, &cx));
+                syn::target_before_copy(o, apart, joined);
                 last = Out(o.0[start..].to_vec());
                 i += 2;
                 continue;
