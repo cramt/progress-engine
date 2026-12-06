@@ -1003,7 +1003,9 @@ fn effect_main(p: &mut P) -> Option<Effect> {
                 |p| p.words("any amount of mana").map(|_| vec![Cost::AmountOfMana(Amount::AnyAmount)]),
                 // "pay {1} and 3 life".
                 |p| { let m = mana(p)?; p.word("and")?; let n = amount(p)?; p.word("life")?; Some(vec![Cost::Mana(m), Cost::PayLife(n)]) },
-                costs,
+                // "pay {2} for each creature chosen this way" (Mudslide): one
+                // payment, made all at once ([pay-per]).
+                |p| { let c = costs(p)?; Some(per_costs(p, c)) },
             )?;
             Some(Effect::Pay { who, cost })
         },

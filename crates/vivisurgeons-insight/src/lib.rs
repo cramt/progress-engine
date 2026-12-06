@@ -3866,6 +3866,24 @@ mod round_nine_d {
         assert!(!s.contains("quant: Made"), "{s}");
     }
 
+    /// Mudslide, Rogue Skycaptain: "pay {2} for each …" as its own verb is
+    /// one payment whose mana is counted ([pay-per]).
+    #[test]
+    fn a_payment_for_each_is_one_payment() {
+        let s = bound_tree(
+            "Enchantment",
+            "At the beginning of your upkeep, you may pay {2} for each creature you control. If you don't, sacrifice this enchantment.",
+        );
+        assert!(s.contains("Pay { who: You, cost: [ManaPer {"), "{s}");
+        assert!(!s.contains("ForEach"), "{s}");
+        // Near miss: a leading "for each" is a choice made once per object.
+        let s = bound_tree(
+            "Enchantment",
+            "At the beginning of your upkeep, for each creature you control, you may pay {2}. If you don't, sacrifice this enchantment.",
+        );
+        assert!(s.contains("ForEach") && !s.contains("ManaPer"), "{s}");
+    }
+
     /// Moment of Truth: "one into your graveyard" after "put one of those
     /// cards into your hand" picks from the look's pile, not from the one
     /// card picked before ([pool-not-one]).
