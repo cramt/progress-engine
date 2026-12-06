@@ -9611,7 +9611,11 @@ impl Game {
                     };
                     return;
                 }
-                Effect::RevealTop { whose, n, into, .. } | Effect::LookAtTop { whose, n, into } => {
+                Effect::RevealTop {
+                    whose, ref n, into, ..
+                }
+                | Effect::LookAtTop { whose, ref n, into } => {
+                    let n = n.clone();
                     let revealed = matches!(e, Effect::RevealTop { .. });
                     let blind = matches!(e, Effect::RevealTop { blind: true, .. });
                     let Some(q) = who(whose) else { continue };
@@ -9619,7 +9623,7 @@ impl Game {
                         .player(q)
                         .library
                         .iter()
-                        .take(n as usize)
+                        .take(self.amount(&at, n) as usize)
                         .copied()
                         .collect();
                     at.found.insert(into, cards.clone());

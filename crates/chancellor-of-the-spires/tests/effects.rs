@@ -16445,3 +16445,47 @@ fn a_quake_to_each_opponent_spares_its_controller() {
     assert_eq!(game.player(ME).life(), 20);
     assert_eq!(game.player(THEM).life(), 19);
 }
+
+/// CR 107.3a: Flash of Insight's "Look at the top X cards of your
+/// library" looks at as many as the X announced for its mana cost: two at
+/// X = 2, and none at X = 0, where "one of them" is none to choose.
+#[test]
+fn the_top_x_cards_are_as_many_as_the_x_announced() {
+    for (x, islands) in [(2, 4), (0, 2)] {
+        let mut game = deal(
+            &[("Island", 30), ("Flash of Insight", 30)],
+            &[("Forest", 60)],
+            &[("Island", islands), ("Flash of Insight", 1)],
+        );
+        for _ in 1..islands {
+            play(&mut game, "Island");
+            my_next_main(&mut game);
+        }
+        play(&mut game, "Island");
+        let flash = in_hand(&game, ME, "Flash of Insight").unwrap();
+        cast_x(&mut game, flash, x, Vec::new());
+        let top: Vec<CardId> = game.player(ME).library().iter().take(2).copied().collect();
+        let hand = game.player(ME).hand().len();
+        match resolve(&mut game) {
+            Decision::ChooseAmong { cards, n, .. } => {
+                assert_eq!(x, 2, "X = 0 looks at nothing");
+                assert_eq!((cards, n), (top.clone(), 1));
+                step(&mut game, Answer::Choose(vec![top[1]]));
+                assert!(game.player(ME).hand().contains(&top[1]));
+            }
+            d => {
+                assert_eq!(x, 0, "X = 2 looks at two: {d:?}");
+                assert_eq!(game.player(ME).hand().len(), hand);
+                assert_eq!(
+                    game.player(ME)
+                        .library()
+                        .iter()
+                        .take(2)
+                        .copied()
+                        .collect::<Vec<_>>(),
+                    top
+                );
+            }
+        }
+    }
+}

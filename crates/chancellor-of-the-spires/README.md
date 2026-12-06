@@ -1141,10 +1141,10 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-06 254 of the 500 replay to
-the end and 72.17% of their lines are followed** (22,847 of 31,659), 3
+the end and 72.51% of their lines are followed** (22,955 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 11 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 258 games have no card the engine refuses before any game (from 21). The
+and 260 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1831,6 +1831,9 @@ opponent, dealt by one instruction at once (CR 120.2b, 608.2f: Earthquake's
 "Earthquake deals X damage to each creature without flying and each
 player.", and Plague Spitter's upkeep trigger, whose games 882251086 and
 929861304 go to the end).
+And the top X cards of a library looked at or revealed, X the one
+announced for the spell's cost (CR 107.3a: Flash of Insight, whose three
+games each go on to a later line).
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

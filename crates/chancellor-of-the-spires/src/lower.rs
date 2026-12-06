@@ -2285,7 +2285,7 @@ pub enum Effect {
     /// card among them may stay hidden when no one says what it is.
     RevealTop {
         whose: Who,
-        n: u32,
+        n: Amount,
         into: Slot,
         blind: bool,
     },
@@ -2294,7 +2294,7 @@ pub enum Effect {
     /// hidden (CR 400.2).
     LookAtTop {
         whose: Who,
-        n: u32,
+        n: Amount,
         into: Slot,
     },
     /// "Put one of them into your hand": the controller chooses `n` of
@@ -4594,6 +4594,13 @@ impl<'a> Scope<'a> {
             },
             other => Err(format!("an amount of {}", short(other))),
         };
+        // "The top X cards" (Flash of Insight): the X
+        // its cost set (CR 107.3a), read as it resolves, or a count, as a
+        // draw's is.
+        let top_n = |l: &Self, k: &i::Amount| match k {
+            i::Amount::CountOf(_) | i::Amount::X => l.resolved_amount(k),
+            _ => Ok(Amount::N(n(k)?)),
+        };
         let node = || effect_node(e);
         Ok(vec![match e {
             i::Effect::Draw { who, n: k } => Effect::Draw {
@@ -5886,7 +5893,7 @@ impl<'a> Scope<'a> {
                 self.whose.insert(into, whose);
                 Effect::RevealTop {
                     whose,
-                    n: n(k)?,
+                    n: top_n(self, k)?,
                     into,
                     blind: false,
                 }
@@ -5915,7 +5922,7 @@ impl<'a> Scope<'a> {
                 self.looked.insert(into);
                 Effect::LookAtTop {
                     whose,
-                    n: n(k)?,
+                    n: top_n(self, k)?,
                     into,
                 }
             }
