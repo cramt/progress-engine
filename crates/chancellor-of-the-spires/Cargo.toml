@@ -31,4 +31,5 @@ ascent = { workspace = true, features = ["par"] }
 # Scryfall bulk file, neither of which a browser build does.
 anyhow.workspace = true
 facet-json.workspace = true
+rayon.workspace = true
 ureq.workspace = true

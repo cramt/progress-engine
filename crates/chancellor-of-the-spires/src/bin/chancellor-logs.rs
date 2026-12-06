@@ -33,6 +33,7 @@ mod native {
     use chancellor_of_the_spires::replay::{self as r, End};
     use chip_scryfall::bulk::BulkCard;
     use chip_scryfall::index::Index;
+    use rayon::prelude::*;
     use vivisurgeons_insight::corpus;
 
     const SITE: &str = "https://logs.pennydreadfulmagic.com";
@@ -331,6 +332,14 @@ mod native {
             if let Some(r) = self.read.get(name) {
                 return r.clone();
             }
+            let r = self.resolve(name);
+            self.read.insert(name.to_string(), r.clone());
+            r
+        }
+
+        /// `read` without its cache, so games replaying on other threads
+        /// can share one `Names`.
+        fn resolve(&self, name: &str) -> (String, Read) {
             // Magic Online writes a split or double-faced card's two names
             // as "A/B" or "A && B" where Scryfall has "A // B".
             let found = self.by_name.get(name).or_else(|| {
@@ -354,7 +363,6 @@ mod native {
                     (self.printed[i].name.clone(), r)
                 }
             };
-            self.read.insert(name.to_string(), r.clone());
             r
         }
 
@@ -447,12 +455,15 @@ mod native {
     ) -> Result<usize> {
         let dir = cache_dir();
         let mut games = 0;
+        let mut matches = Vec::new();
+        // (match, game) of each game to replay, in the order `f` sees them.
+        let mut jobs = Vec::new();
         for id in cached(&dir)? {
             let text = fs::read(dir.join(format!("{id}.txt")))?;
             let Ok(m) = log::parse(&String::from_utf8_lossy(&text)) else {
                 continue;
             };
-            for g in &m.games {
+            for (gi, g) in m.games.iter().enumerate() {
                 games += 1;
                 if only.is_some_and(|o| !o.contains(&g.id)) || !names.whole(g) {
                     continue;
@@ -467,13 +478,26 @@ mod native {
                     *turnless += 1;
                     continue;
                 }
-                let replayed = {
-                    let mut cards = |name: &str| texts.get(&names.read(name).0).cloned();
-                    let unseen = if is_modern(&m) { modern } else { &[] };
-                    r::replay_searching(&m, g, &mut cards, unseen, budget)
-                };
-                f(&m, g, &replayed, names);
+                jobs.push((matches.len(), gi));
             }
+            matches.push(m);
+        }
+        // Each game replays alone, so they run across every core; the
+        // single-threaded loop took 30 minutes of the gate at milestone 256.
+        // `collect` keeps the jobs' order, so `f` and every report built
+        // from it are the same as the sequential run's.
+        let shared: &Names = names;
+        let replays: Vec<r::Replay> = jobs
+            .par_iter()
+            .map(|&(mi, gi)| {
+                let m = &matches[mi];
+                let mut cards = |name: &str| texts.get(&shared.resolve(name).0).cloned();
+                let unseen = if is_modern(m) { modern } else { &[] };
+                r::replay_searching(m, &m.games[gi], &mut cards, unseen, budget)
+            })
+            .collect();
+        for (&(mi, gi), replayed) in jobs.iter().zip(&replays) {
+            f(&matches[mi], &matches[mi].games[gi], replayed, names);
         }
         Ok(games)
     }

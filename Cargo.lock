@@ -350,6 +350,7 @@ dependencies = [
  "facet",
  "facet-json",
  "imbl",
+ "rayon",
  "thiserror",
  "ureq",
  "vivisurgeons-insight",
