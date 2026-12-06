@@ -23,7 +23,23 @@ fn index() -> &'static IndexFile {
     })
 }
 
+/// The seed-searching helpers (`planned`, `deal_both`) build a deck for each
+/// seed they try, and Diregraf Colossus's test tried hundreds: looking every
+/// card up again was 30s of CPU for one test.
 fn card(name: &str) -> CardText {
+    thread_local! {
+        static CARDS: std::cell::RefCell<std::collections::HashMap<String, CardText>> =
+            Default::default();
+    }
+    if let Some(c) = CARDS.with(|m| m.borrow().get(name).cloned()) {
+        return c;
+    }
+    let c = looked_up(name);
+    CARDS.with(|m| m.borrow_mut().insert(name.to_string(), c.clone()));
+    c
+}
+
+fn looked_up(name: &str) -> CardText {
     if name == UNREADABLE {
         return unreadable();
     }

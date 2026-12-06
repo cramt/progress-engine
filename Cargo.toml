@@ -113,6 +113,15 @@ opt-level = 1
 [profile.dev.package.facet-json]
 opt-level = 1
 
+# Chancellor's tests play whole games: at opt-level 0 its effects, replay and
+# game tests took 128s, at 1 they take 19s, for 33s more on each rebuild.
+[profile.dev.package.chancellor-of-the-spires]
+opt-level = 1
+[profile.dev.package.ascent]
+opt-level = 1
+[profile.dev.package.imbl]
+opt-level = 1
+
 [patch.crates-io]
 # DiceBear's core turns jsonschema's default features on, and with them reqwest
 # and aws-lc-rs, which cannot build for wasm32; the copy turns them off and
