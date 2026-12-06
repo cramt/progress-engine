@@ -155,6 +155,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Blue],
             Some(pt(1, 1)),
         ),
+        // "Colorless" beside a color, which no token is (CR 105.2c).
+        "Two-Toned Maker" => (
+            "Creature — Wizard",
+            "{1}{W}",
+            "When this creature enters, create a 1/1 white colorless Soldier creature token.",
+            vec![Color::White],
+            Some(pt(1, 1)),
+        ),
         // Repeal's target, suspended: cast without paying its mana cost,
         // it has an X no one announced (CR 107.3b).
         "Suspended Repeal" => (
@@ -17072,4 +17080,46 @@ fn an_ability_whose_target_no_longer_has_mana_value_x_does_nothing() {
     assert_eq!(game.characteristics()[&id].mana_value, 6);
     resolve(&mut game);
     assert!(game.permanents().contains_key(&id), "the Angel stays");
+}
+
+/// CR 105.2c, 111.3: Whirler Rogue's "create two 1/1 colorless Thopter
+/// artifact creature tokens with flying" makes two colorless artifact
+/// creatures, Thopters with flying.
+#[test]
+fn whirler_rogue_makes_two_colorless_thopters() {
+    let mut game = deal(
+        &[("Island", 40), ("Whirler Rogue", 20)],
+        &[("Forest", 60)],
+        &[("Island", 4), ("Whirler Rogue", 1)],
+    );
+    play(&mut game, "Island");
+    for _ in 0..3 {
+        my_next_main(&mut game);
+        play(&mut game, "Island");
+    }
+    cast(&mut game, "Whirler Rogue", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    let thopters: Vec<_> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Thopter Token"))
+        .map(|(id, _)| game.characteristics()[id].clone())
+        .collect();
+    assert_eq!(thopters.len(), 2);
+    for t in thopters {
+        assert!(t.colors.is_empty(), "colorless: {:?}", t.colors);
+        assert!(t.is(CardType::Artifact) && t.is(CardType::Creature));
+        assert!(t.has(chancellor_of_the_spires::model::Keyword::Flying));
+        assert_eq!(t.pt, Some(pt(1, 1)));
+    }
+}
+
+/// CR 105.2c: a colorless object has no color, so a token said to be
+/// white and colorless is refused by name rather than made either.
+#[test]
+fn a_token_both_colored_and_colorless_is_refused() {
+    let (refused, _) = Game::reads(&card("Two-Toned Maker"));
+    let refused = refused.expect("refused");
+    assert_eq!(refused.node, "Colorless", "{refused:?}");
 }

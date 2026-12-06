@@ -7145,11 +7145,16 @@ fn token_text(t: &i::Token) -> Result<crate::deck::CardText, String> {
         None => None,
         Some(p) => Some(fixed(p).filter(|_| !p.signed).ok_or("a token's power")?),
     };
-    let colors = t
-        .colors
-        .iter()
-        .map(|c| color(c).ok_or_else(|| short(c)))
-        .collect::<Result<Vec<_>, _>>()?;
+    // "A 1/1 colorless Soldier artifact creature token": a colorless
+    // object has no color (CR 105.2c), and "colorless" said beside a
+    // color is no token's.
+    let colors = match t.colors.as_slice() {
+        [i::Color::Colorless] => Vec::new(),
+        colors => colors
+            .iter()
+            .map(|c| color(c).ok_or_else(|| short(c)))
+            .collect::<Result<Vec<_>, _>>()?,
+    };
     let front: Vec<String> = supertypes.into_iter().chain(types).collect();
     Ok(crate::deck::CardText {
         name: format!("{} Token", subtypes.join(" ")),
