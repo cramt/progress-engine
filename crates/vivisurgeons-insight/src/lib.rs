@@ -3829,6 +3829,25 @@ mod round_nine_d {
         assert!(s.contains("}) }]), May { who: You, then: [Cast"), "{s}");
     }
 
+    /// Silent-Blade Oni: "from among those cards" after a look at a hand is
+    /// that hand ([from-revealed-hand]).
+    #[test]
+    fn those_cards_after_a_look_at_a_hand_are_the_hand() {
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature deals combat damage to a player, look at that player's hand. You may cast a spell from among those cards without paying its mana cost.",
+        );
+        assert!(s.contains("posts: [FromHand(That)]"), "{s}");
+        // Near miss: a pile looked at after the hand is what "those cards"
+        // names.
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature deals combat damage to a player, look at that player's hand. Then look at the top three cards of your library. You may cast a spell from among those cards without paying its mana cost.",
+        );
+        assert!(!s.contains("FromHand"), "{s}");
+        assert!(s.contains("quant: Made"), "{s}");
+    }
+
     /// Cloak and Dagger, Entwined: a target opponent and a target creature
     /// chosen in one clause, then one of two objects exiled until the
     /// source leaves ([choose-player-and-target], [exile-self-or-target]).

@@ -3058,13 +3058,24 @@ impl Visitor for CreatedTokens {
 /// a reference back would point at whatever object came before (Deceit's
 /// creature). After a player reveals or is looked at their hand, "from it"
 /// is that player's hand.
-struct FromRevealedHand(Option<Player>);
+/// The second field: a pile of cards was made since the hand, so "from
+/// among them" is that pile's.
+struct FromRevealedHand(Option<Player>, bool);
 
 impl Visitor for FromRevealedHand {
     fn enter(&mut self, o: &mut Objects) -> bool {
         if let Some(who) = &self.0 {
             for q in o.filter.posts.iter_mut() {
                 if matches!(q, Post::From(x) if **x == antecedent()) {
+                    *q = Post::FromHand(who.clone());
+                }
+                // "look at that player's hand. You may cast a spell from
+                // among those cards" (Silent-Blade Oni, Mindleech Mass):
+                // the cards are the hand's, a pool nothing else names.
+                if matches!(q, Post::FromAmong(x) if x.quant == Quant::Unresolved(Hint::Pool)
+                    && !self.1
+                    && x.filter == Filter::default())
+                {
                     *q = Post::FromHand(who.clone());
                 }
             }
@@ -3084,8 +3095,16 @@ impl Visitor for FromRevealedHand {
                     Player::Target | Player::TargetOpponent => Player::That,
                     w => w.clone(),
                 });
+                self.1 = false;
             }
             Effect::Modal { .. } => self.0 = None,
+            Effect::LookAtTop { .. }
+            | Effect::RevealTop { .. }
+            | Effect::Mill { .. }
+            | Effect::Draw { .. }
+            | Effect::Search { .. }
+            | Effect::ExileZone(_)
+            | Effect::UntilFound { .. } => self.1 = true,
             _ => {}
         }
     }
@@ -3634,7 +3653,7 @@ pub fn parse_line(
             a.walk(&mut MaySubject);
             a.walk(&mut DelayedSameClause);
             a.walk(&mut CreatedTokens::new());
-            a.walk(&mut FromRevealedHand(None));
+            a.walk(&mut FromRevealedHand(None, false));
             a.walk(&mut EachItself);
             a.walk(&mut DelayedX);
             a.walk(&mut OtherMarkedCards);

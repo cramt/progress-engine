@@ -2543,6 +2543,13 @@ mod syn {
         alt(o, vec![active, passive]);
     }
 
+    /// Named rewrite [from-revealed-hand]: the cards of a hand just
+    /// revealed or looked at are "it" (the hand) or "those cards" (Silent-
+    /// Blade Oni's "cast a spell from among those cards").
+    pub fn from_hand(o: &mut Out) {
+        alt(o, vec![of("from it"), of("from among those cards")]);
+    }
+
     pub fn when_is_whenever(o: &mut Out) {
         alt(o, vec![of("whenever"), of("when")]);
     }
@@ -6772,7 +6779,7 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             o.w("in");
             objects(o, x);
         }
-        Post::FromHand(_) => o.w("from it"),
+        Post::FromHand(_) => syn::from_hand(o),
         Post::GreatestAmong { stat, among } => {
             o.w("with the greatest");
             o.w(stat_name(*stat));
