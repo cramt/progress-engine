@@ -123,7 +123,12 @@ line that still doesn't parse whose text as the lexer leaves it changed
 Oracle text from the bulk file: a rewrite before the parse, like a short name
 read as `~`, has no tree for the other two kinds to show. b47's first-name
 rule turned Dragon Cultist's "red Dragon creature token" into `~` that way,
-and no reviewer saw it. The skill gives each to
+and no reviewer saw it. A last input, `siblings`, names the batch's commits
+and the snapshot after them: blind reviewers see only moved trees, so a fix
+narrower than its shape ("a" but not "one of them", b85's [pool-not-one])
+left its other spellings wrong where nobody read them, three overseer reviews
+running. Its reviewer sweeps each commit's shape over every tree
+(`siblings.md` in the skill). The skill gives each to
 a sub-agent, three at a time, told to read only `src/ast.rs`, `SEMANTICS.md`
 and its input, and to write `findings-<label>.json`. Triage sends regressions
 and game-changing findings to the head of `queue.jsonl`, minor ones to

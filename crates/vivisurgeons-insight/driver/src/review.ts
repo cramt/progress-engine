@@ -24,6 +24,29 @@ const HEADS = {
 } as const;
 
 /**
+ * The sibling reviewer's input: the batch's commits and the snapshot after
+ * them. Blind reviewers see only moved trees, so a fix narrower than its shape
+ * ("a" but not "one of them") leaves wrong trees nobody reads; this reviewer
+ * sweeps each commit's shape over every tree.
+ */
+export function siblingsInput(
+  dir: string,
+  range: { from: string; to: string },
+  commits: { sha: string; subject: string }[],
+  snapshot: string,
+): ReviewInput {
+  mkdirSync(dir, { recursive: true });
+  const path = join(dir, "siblings.txt");
+  writeFileSync(
+    path,
+    `# Siblings: each commit's shape, swept over the whole snapshot.\n\nrange: ${range.from}..${range.to}\nsnapshot: ${snapshot}\n\n${commits
+      .map((c) => `- ${c.sha.slice(0, 8)} ${c.subject}`)
+      .join("\n")}\n`,
+  );
+  return { label: "siblings", kind: "siblings", path, trees: commits.length };
+}
+
+/**
  * The reviewers' inputs: every new tree, an even sample of the changed ones,
  * and every relexed card, in files of about `size` entries. `oracle` holds
  * the relexed cards' Oracle text.
@@ -38,7 +61,7 @@ export function buildInputs(
 ): ReviewInput[] {
   mkdirSync(dir, { recursive: true });
   const inputs: ReviewInput[] = [];
-  const write = (kind: ReviewInput["kind"], i: number, body: string[]) => {
+  const write = (kind: keyof typeof HEADS, i: number, body: string[]) => {
     const label = `${kind}-${i + 1}`;
     const path = join(dir, `${label}.txt`);
     writeFileSync(path, `${HEADS[kind]}\n${body.join("\n\n")}\n`);

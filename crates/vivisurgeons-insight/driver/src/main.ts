@@ -56,7 +56,7 @@ import {
   triage as triageQueue,
   writeJsonl,
 } from "./queue.ts";
-import { buildInputs, findingsMarkdown } from "./review.ts";
+import { buildInputs, findingsMarkdown, siblingsInput } from "./review.ts";
 import { parseReport, parseReview } from "./schemas.ts";
 import { log, must, openLog, run, setBatch } from "./sh.ts";
 import { otherLiveThreads } from "./t3.ts";
@@ -946,6 +946,14 @@ async function finish(): Promise<number> {
             cfg.reviewChunk,
             cfg.reviewChangedCap,
           );
+          review.push(
+            siblingsInput(
+              join(dir, "review"),
+              { from: now.baseline.head, to: p.head },
+              await commitsSince(REPO, now.baseline.head),
+              now.after.snapshotPath,
+            ),
+          );
           log(
             "push",
             `${commits} commits pushed${p.rebases ? ` after ${p.rebases} rebase(s)` : ""}, at ${p.head.slice(0, 7)}; ${review.length} review inputs`,
@@ -1020,7 +1028,10 @@ async function finish(): Promise<number> {
     out(
       outcome.review.length
         ? `\nReview inputs (${outcome.review.length}); each reviewer reads ${AST}, ${SEMANTICS} and its input, and its findings go to ${join(dir, "review")}/findings-<label>.json:\n${outcome.review
-            .map((i) => `- ${i.label}: ${i.kind}, ${i.trees} trees, ${i.path}`)
+            .map(
+              (i) =>
+                `- ${i.label}: ${i.kind}, ${i.trees} ${i.kind === "siblings" ? "commits, prompt siblings.md" : "trees, prompt reviewer.md"}, ${i.path}`,
+            )
             .join("\n")}`
         : "\nNo trees moved, so there is nothing to review.",
     );

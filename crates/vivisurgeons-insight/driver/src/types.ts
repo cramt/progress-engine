@@ -117,7 +117,8 @@ export type GateReport =
 
 export type ReviewInput = {
   label: string;
-  kind: "new" | "changed" | "relexed";
+  /** `siblings` is one file per batch: its commits, swept over the whole snapshot. */
+  kind: "new" | "changed" | "relexed" | "siblings";
   path: string;
   trees: number;
 };

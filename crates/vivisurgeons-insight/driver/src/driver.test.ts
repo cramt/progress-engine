@@ -617,3 +617,25 @@ test("adopt: a conflicting parked batch leaves HEAD where it was", async () => {
   assert.equal(git(r.driver, "rev-parse", "HEAD"), human);
   assert.equal(git(r.driver, "status", "--porcelain"), "");
 });
+
+test("siblingsInput: one input per batch naming its range, snapshot and commits", async () => {
+  const { siblingsInput } = await import("./review.ts");
+  const { readFileSync } = await import("node:fs");
+  const dir = mkdtempSync(join(tmpdir(), "siblings-"));
+  const input = siblingsInput(
+    dir,
+    { from: "aaaaaaaa11", to: "bbbbbbbb22" },
+    [{ sha: "cccccccc33", subject: "insight: a fix" }],
+    "/s/after.snap",
+  );
+  assert.deepEqual(input, {
+    label: "siblings",
+    kind: "siblings",
+    path: join(dir, "siblings.txt"),
+    trees: 1,
+  });
+  const body = readFileSync(input.path, "utf8");
+  assert.match(body, /range: aaaaaaaa11\.\.bbbbbbbb22/);
+  assert.match(body, /snapshot: \/s\/after\.snap/);
+  assert.match(body, /- cccccccc insight: a fix/);
+});

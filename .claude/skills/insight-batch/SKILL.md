@@ -117,9 +117,11 @@ breach after the fact:
    in report.json; exit 3 is a git stop: report it and end the thread.
 7. **Review**, when `finish` lists review inputs. Dispatch one sub-agent per
    input, three at a time, each with the prompt in
-   [`reviewer.md`](reviewer.md) filled in. Done when every input has its
-   `findings-<label>.json`, or a reviewer failed twice (triage records it as
-   unreviewed).
+   [`reviewer.md`](reviewer.md) filled in; the `siblings` input gets
+   [`siblings.md`](siblings.md) instead: it sweeps the whole snapshot for
+   each fix's other spellings, which no blind reviewer sees. Done when every
+   input has its `findings-<label>.json`, or a reviewer failed twice (triage
+   records it as unreviewed).
 8. **Method review**, when `finish` says it is due: one sub-agent with
    [`method-review.md`](method-review.md) filled in. Done when
    `method-notes.md` and the rationale file are written.
