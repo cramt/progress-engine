@@ -102,7 +102,11 @@ pub enum Ability {
     /// among up to X target creatures, where X is its power" (Ravenous
     /// Gigantotherium): an X that counts the ability's targets, so it is
     /// fixed as the ability is put on the stack (CR 601.2c) and stands
-    /// around the `Let` that binds them ([where-x-binds]). Not an X in a
+    /// around the `Let` that binds them ([where-x-binds]). Only the count
+    /// is fixed: X is the text's definition, read again wherever an effect
+    /// says it as the ability resolves (CR 107.3c, "the value of X may
+    /// change while that spell or ability is on the stack"; Prismabasher's
+    /// +X/+X). Not an X in a
     /// target's filter ("target creature card with mana value X or less"):
     /// that is checked again as the ability resolves, with X's value then.
     Where {
@@ -3567,7 +3571,8 @@ pub fn where_over_targets(a: &mut Ability) {
         }
     }
     // An X said of another object would name it before what introduces
-    // it, which a pointer counts back to. The counters on this object are
+    // it, which a pointer counts back to; a set it only counts introduces
+    // nothing. The counters on this object are
     // no other object's: "where X is the number of verse counters on this
     // enchantment" (Recantation) is as fixed at targeting as its power
     // would be (CR 601.2c, before the sacrifice at 601.2h).
@@ -3579,8 +3584,19 @@ pub fn where_over_targets(a: &mut Ability) {
                 && o.filter.posts.iter().all(|p| {
                     matches!(p, Post::On(on) if on.quant == Quant::SelfRef && on.filter == Filter::default())
                 });
-            self.0 &= o.quant == Quant::SelfRef || on_self;
+            // A set X only counts by its words, and whose players are no
+            // one chosen or said before, is no object a binder holds: "where
+            // X is the number of colors among permanents you control"
+            // (Prismabasher).
+            let counted = matches!(o.quant, Quant::Plural | Quant::All);
+            self.0 &= o.quant == Quant::SelfRef || on_self || counted;
             true
+        }
+        fn player(&mut self, p: &mut Player) {
+            self.0 &= matches!(
+                p,
+                Player::You | Player::Each | Player::EachOpponent | Player::EachOtherPlayer
+            );
         }
     }
     use crate::walk::Walk;

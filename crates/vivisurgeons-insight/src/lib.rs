@@ -4034,6 +4034,33 @@ mod round_nine_d {
         assert!(s.contains("effect: [Where { then: [Move"), "{s}");
     }
 
+    /// Prismabasher: X counts permanents by their words alone, so the
+    /// target count is fixed as the trigger goes on the stack and the
+    /// +X/+X reads X again on resolution, one `Ability::Where`
+    /// ([where-x-binds]).
+    #[test]
+    fn a_set_x_only_counts_lifts_the_where_over_targets() {
+        let s = bound_tree(
+            "Creature",
+            "When this creature enters, up to X target creatures you control get +X/+X until end of turn, where X is the number of colors among permanents you control.",
+        );
+        assert!(
+            s.starts_with("[Some(Where { x: NumberOfColors(ColorsOf(Objects { quant: Plural"),
+            "{s}"
+        );
+        // Near miss: a set whose player is a target names that target
+        // before the `Let` that binds it.
+        let s = bound_tree(
+            "Creature",
+            "When this creature enters, up to X target creatures you control get +X/+X until end of turn, where X is the number of colors among permanents target opponent controls.",
+        );
+        assert!(
+            s.starts_with("[Some(Let {") || s.starts_with("[Some(Triggered {"),
+            "{s}"
+        );
+        assert!(s.contains("effect: [Where {"), "{s}");
+    }
+
     /// Mitotic Manipulation, Armored Skyhunter: one permanent chosen where it
     /// is leaves no rest, so "the rest" is of the pick from the looked-at
     /// cards ([dig-pile], [the-other]).
