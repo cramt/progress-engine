@@ -1,4 +1,4 @@
-//! Binders ([binders] in SEMANTICS.md): every object a reference points
+//! Binders ([binders] in semantics/): every object a reference points
 //! back at is bound where it comes to exist, and a reference names the
 //! binder by a de Bruijn index over the binders in scope.
 //!

@@ -275,11 +275,11 @@ cache (see the open questions).
    `8d860e451f20f38865b725b42d82feb714c725373dd8f3b32b8652b3eeb070ca`, with
    3,166 numbered rules ([rules page](https://magic.wizards.com/en/rules)).
    Insight already cites 177 distinct rule numbers in its source, README and
-   SEMANTICS.md. The pin has two uses:
+   semantics log. The pin has two uses:
    - a test that every "CR nnn.n" citation resolves in the pinned version;
    - when Wizards publishes a new CR, a rule-by-rule diff against the pin,
      intersected with the cited rules. That short list goes to an agent as
-     a worklist of the nodes and SEMANTICS.md calls to recheck, and then the
+     a worklist of the nodes and semantics calls to recheck, and then the
      pin is bumped.
 
    It is the same principle as the snapshot: pin what you build against,

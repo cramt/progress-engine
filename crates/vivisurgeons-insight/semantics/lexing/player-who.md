@@ -1,0 +1,7 @@
+# [player-who]
+
+**Text:** "target player who was dealt combat damage by ~ this turn" (Hope of Ghirapur), "Each opponent who attacked you or a planeswalker you control this turn can't cast spells" (Unstable Glyphbridge)
+
+**Tree:** `Player::Who { who, posts }`: the player `who` names, narrowed by the post; "who attacked X or Y this turn" is `Post::AttackedThisTurn(recipients)`
+
+**Status:** settled: a player is never an object, so the narrowing rides on the player, as `Player::DidThisWay` does; read only for the two posts above

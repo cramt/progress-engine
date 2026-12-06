@@ -1,0 +1,7 @@
+# [marked-pool]
+
+**Text:** "exile target card … from an opponent's graveyard. Search that player's graveyard, hand, and library for any number of cards with the same name as that card and exile them. … you may play one of the exiled cards" (Kotose, the Silent Spider)
+
+**Tree:** a pool said by what was done to it (`FromAmong` of a reference with `Marked(<verb>)`) is every object of the line that verb introduced or that a reference had it done to, `Bounds` of their binders, when there are two or more; with one it is that binder
+
+**Status:** settled (b67): "the exiled cards" names the cards exiled, and the target was exiled as much as the found cards were; the ruling "You may play exactly one of the exiled cards" counts them as one pool. Kotose's pool was the target alone, so the found cards could never be played (b62 changed-1 finding). 1 corpus tree; Doom Reigns Supreme (one exile) is the near miss. Flameskull's "one of those cards" (this card and the top card, `Unresolved(Listed)`) is the same pool said without the verb, not read yet. A plural "the chosen cards" with no pool is every object of the line a choice introduced, when two or more did (Dreams of Steel and Oil: the card chosen from the hand and the one from the graveyard; b84, 1 tree, `Hint::Pile` from the parse). A search is not a choice here: Gifts Ungiven's opponent chose two of the found cards, and those two are "the chosen cards" (near miss); "the chosen card" is one

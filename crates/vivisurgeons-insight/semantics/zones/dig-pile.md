@@ -1,0 +1,7 @@
+# [dig-pile]
+
+**Text:** "exiles cards from the top of their library until they exile an instant or sorcery card. … Then put the exiled cards that weren't cast this way on the bottom of that library" (Chaos Wand), "That player puts the rest of the revealed cards into their graveyard" (Curse of Unbinding)
+
+**Tree:** a plural "the exiled cards" or "the revealed cards" after cards were exiled or revealed until one was found is the dig's pile, the `Made` binder of the `UntilFound` (`Hint::Pile` before binding); "the rest" is `Rest { of }` the found card, the pool it was chosen from being that pile
+
+**Status:** settled: every card the dig exiled or revealed, the found one among them (Chaos Wand puts the found card on the bottom too when it was not cast). It read the found card alone: the nearest object that fit, because the pile is bound before the card found in it. A singular "the exiled nonland card" (Black Widow) is still the found card. "The rest" took the pile as the choice, so the rest was what the pile left; the found card is the choice (Ajani, Valiant Protector, Jhoira, Fathom Trawl). That wrong reading was the dig's pile taken *as the choice*; `Rest { of: <a Made pile> }` itself is right where no choice is nearer: it is what of that pile the moves before it did not move ([the-other], amended b81), the reading [where-x-binds] gives Birthing Ritual, whose choice is fixed inside a `Where` the rest is outside of (b87, docs only, 0 trees)

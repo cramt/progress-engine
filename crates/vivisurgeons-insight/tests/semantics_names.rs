@@ -1,4 +1,5 @@
-//! Every node name SEMANTICS.md shows in backticks names something in `src/`.
+//! Every node name a `semantics/` row shows in backticks names something in
+//! `src/`, and every row's file is named for its id.
 //!
 //! b58 reshaped `PlaysLand` and left a row showing the old shape; b59's
 //! overseer check found six more rows naming nodes that had been renamed or
@@ -9,7 +10,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-/// Names SEMANTICS.md showed, with no match in `src/`, when this test was
+/// Names the semantics rows showed, with no match in `src/`, when this test was
 /// added. Fix the row (to the node's current name, or the shape it has now)
 /// and delete its entry here; the test fails if an entry is no longer stale.
 const STALE: &[&str] = &[];
@@ -24,6 +25,43 @@ fn rust_sources(dir: &Path, out: &mut String) {
             out.push('\n');
         }
     }
+}
+
+/// Every row file under `semantics/`, as (path from the crate root, text).
+fn semantics_rows(root: &Path) -> Vec<(String, String)> {
+    let mut rows = Vec::new();
+    for section in std::fs::read_dir(root.join("semantics")).unwrap() {
+        let section = section.unwrap().path();
+        if !section.is_dir() {
+            continue;
+        }
+        for row in std::fs::read_dir(&section).unwrap() {
+            let row = row.unwrap().path();
+            let name = row.strip_prefix(root).unwrap().display().to_string();
+            rows.push((name, std::fs::read_to_string(&row).unwrap()));
+        }
+    }
+    rows.sort();
+    rows
+}
+
+#[test]
+fn semantics_row_files_are_named_for_their_ids() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let rows = semantics_rows(root);
+    assert!(rows.len() > 500, "semantics/ has only {} rows", rows.len());
+    let misnamed: Vec<&str> = rows
+        .iter()
+        .filter(|(name, text)| {
+            let id = Path::new(name).file_stem().unwrap().to_str().unwrap();
+            !name.ends_with(".md") || text.lines().next() != Some(&format!("# [{id}]"))
+        })
+        .map(|(name, _)| name.as_str())
+        .collect();
+    assert!(
+        misnamed.is_empty(),
+        "a semantics row is <section>/<id>.md and opens with `# [<id>]`: {misnamed:?}"
+    );
 }
 
 fn identifiers(text: &str) -> impl Iterator<Item = (usize, &str)> {
@@ -59,13 +97,15 @@ fn semantics_names_exist_in_src() {
     rust_sources(&root.join("src"), &mut src);
     let known: BTreeSet<&str> = identifiers(&src).map(|(_, w)| w).collect();
 
-    let semantics = std::fs::read_to_string(root.join("SEMANTICS.md")).unwrap();
-    let mut missing: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
-    for (n, line) in semantics.lines().enumerate() {
-        for code in line.split('`').skip(1).step_by(2) {
-            for (at, word) in identifiers(code) {
-                if is_node_name(code, at, word) && !known.contains(word) {
-                    missing.entry(word).or_default().push(n + 1);
+    let rows = semantics_rows(root);
+    let mut missing: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for (name, text) in &rows {
+        for line in text.lines() {
+            for code in line.split('`').skip(1).step_by(2) {
+                for (at, word) in identifiers(code) {
+                    if is_node_name(code, at, word) && !known.contains(word) {
+                        missing.entry(word).or_default().push(name);
+                    }
                 }
             }
         }
@@ -74,7 +114,7 @@ fn semantics_names_exist_in_src() {
     let new: Vec<String> = missing
         .iter()
         .filter(|(w, _)| !STALE.contains(w))
-        .map(|(w, lines)| format!("{w} (SEMANTICS.md lines {lines:?})"))
+        .map(|(w, lines)| format!("{w} ({lines:?})"))
         .collect();
     let fixed: Vec<&str> = STALE
         .iter()
@@ -83,7 +123,7 @@ fn semantics_names_exist_in_src() {
         .collect();
     assert!(
         new.is_empty(),
-        "SEMANTICS.md names nodes that no longer exist in src/; rewrite each row to the node's current shape: {new:?}"
+        "semantics/ names nodes that no longer exist in src/; rewrite each row to the node's current shape: {new:?}"
     );
     assert!(
         fixed.is_empty(),

@@ -372,7 +372,7 @@ impl Lowered {
                 }
             },
             // A static's objects, bound so another sentence of it can say
-            // "its" ([binders] in Insight's SEMANTICS.md).
+            // "its" ([binders] in Insight's semantics log).
             i::Ability::Let { bind, ability } => match *ability {
                 i::Ability::Static(parts) => {
                     let s = static_ability(&parts, &bind, &mut self.granted)?;

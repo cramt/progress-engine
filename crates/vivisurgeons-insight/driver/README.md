@@ -129,7 +129,7 @@ narrower than its shape ("a" but not "one of them", b85's [pool-not-one])
 left its other spellings wrong where nobody read them, three overseer reviews
 running. Its reviewer sweeps each commit's shape over every tree
 (`siblings.md` in the skill). The skill gives each to
-a sub-agent, three at a time, told to read only `src/ast.rs`, `SEMANTICS.md`
+a sub-agent, three at a time, told to read only `src/ast.rs`, `semantics/`
 and its input, and to write `findings-<label>.json`. Triage sends regressions
 and game-changing findings to the head of `queue.jsonl`, minor ones to
 `backlog.jsonl`, deduplicated by card and node; findings the writer of a

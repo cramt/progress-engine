@@ -1,0 +1,7 @@
+# [same-way]
+
+**Text:** "Players sacrifice creatures and discard cards the same way" (Restore Balance), "Players discard cards and sacrifice creatures the same way" (Balance, Magus of the Balance), "Each player discards cards the same way" (Balancing Act)
+
+**Tree:** after a [fewest-of-any-player] choice and sacrifice, each kind named is that choice again, spelled out: each player chooses a number of those equal to the fewest any player has, then sacrifices (creatures) or discards (cards in hand) the rest, in the order said, each in its own `With`. Only "sacrifice creatures" and "discard cards"; another pairing ("discard creatures") is refused (near-miss test). Named rewrite `syn::same_way` (Oracle "players … the same way" or "each player … the same way" -> the spelled-out sentences)
+
+**Status:** settled (b76): the tree holds the meaning with Oracle's shorthand undone (the 2026-10-13 ruling), and "the same way" names the procedure of the sentence before for another kind of object. Each kind's count is its own and taken when its part is done, so each kind is its own `With` in the order said: Balance's ruling, "Each type of object is counted during the corresponding part of the process. Cards in hand are counted after lands have been sacrificed, and creatures on the battlefield are counted after cards have been discarded". Balance, Restore Balance, Magus of the Balance and Balancing Act parse

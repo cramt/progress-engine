@@ -1,0 +1,7 @@
+# [pool-not-one]
+
+**Text:** "Then you may sacrifice a creature. If you do, you may put a creature card with mana value X or less from among those cards onto the battlefield" (Birthing Ritual), "You may put a land card from among them onto the battlefield tapped. If you don't, put a card from among them into your hand" (Planar Genesis, Wakanda Forever!)
+
+**Tree:** "from among them/those cards" (`FromAmong`, a pool reference) never names one object a clause chose with "a", "one of" or "target" (`Quant::One`, `N(1)`, one target) while a set is there to name: the pool is the look's or reveal's `Made` cards before it
+
+**Status:** settled: a pool is what a card is chosen from among, and one object leaves nothing to choose among. Before b85 the nearest object won, so Birthing Ritual chose from the sacrificed creature and Planar Genesis' second "from among them" was the land card the first sentence put onto the battlefield (b85, 3 corpus trees). "Put one of those cards into your hand, one into your graveyard, and one on the bottom of your library" (Moment of Truth) picks each from the look's pile; before b87 each "one" chose from among the card picked before it (Telling Time, Expressive Iteration, Memories Returning, Choco, Seeker of Paradise; 5 trees). A set nearer than the pile still wins: "Then exile all creatures you control. You may put a creature card from among them" is the exiled creatures. Only where such a set is there; otherwise the one object stands

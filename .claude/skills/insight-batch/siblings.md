@@ -26,7 +26,7 @@ shape, not only the cards it moved. Insight is a grammar that reads Magic: The
 Gathering Oracle text into a typed ability tree.
 
 Read `<ast>` (the tree's types), `<semantics>` (the settled readings) and
-`git show <range>` for the commits' subjects and their SEMANTICS.md changes.
+`git show <range>` for the commits' subjects and their `semantics/` changes.
 `<snap>` has one line per ability: `card | Oracle text | tree`. You may fetch
 card text or rulings from Scryfall (`POST /cards/collection`, 75 identifiers per
 request); never state card text from memory.

@@ -46,7 +46,7 @@ wrong node:
 - `node`: the wrong node, as printed in the tree.
 - `should_be`: the node it should be, in the same notation.
 - `regression`: true only when the old tree was right and the new one is wrong.
-- `semantics_row`: the SEMANTICS.md row the tree breaks, or the missing row it
+- `semantics_row`: the semantics row (its `[id]`) the tree breaks, or the missing row it
   needs, when there is one.
 
 Check every reference by hand, because most missed faults are here. For each

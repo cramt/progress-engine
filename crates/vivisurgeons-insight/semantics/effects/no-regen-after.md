@@ -1,0 +1,7 @@
+# [no-regen-after]
+
+**Text:** "destroy that creature. The creature can't be regenerated.", "Destroy target nonblack creature and target land. They can't be regenerated.", "Then destroy each artifact …. Artifacts destroyed this way can't be regenerated."
+
+**Tree:** `Destroy { no_regen: true }` on each destroy the sentence names, not a `Restrict` after them
+
+**Status:** settled: a regeneration shield replaces the destruction (CR 701.19a) and the sentence stops it applying (CR 701.19c), so it is the destroy's own, as "It can't be regenerated" already was. The sentence names the destroyed objects by pronoun, by a definite noun of a type they were said to have, or as what was "destroyed this way"; every destroyed object is a permanent (CR 701.8a), so "permanent" always may. After a list of destroys it says it of each (Plague Spores, Mephitic Ooze, Nekrataal, Parallax Dementia, Stormscape Battlemage, Corrosion); `syn::destroyed` offers the forms that name what was destroyed. A destroy said inside an "if", a "where", an "instead" or a branch is the same: a pronoun stops the regeneration of the destroy said last, "destroyed this way" of every destroy of the effect before (Soul Rend's "Destroy target creature if it's white. A creature destroyed this way can't be regenerated", Vile Requiem, Kirtar's Wrath), and "destroy target Knight and it can't be regenerated" joins it with "and" (Knight of the Mists, Consuming Ferocity); `syn::regen_join`, `syn::regen_after_branch`

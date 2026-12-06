@@ -1,0 +1,7 @@
+# [permission-rules]
+
+**Text:** "Until the end of your next turn, you may play those cards. If you cast a spell this way, mana of any type can be spent to cast it", "You may cast noncreature spells from the top of your library. If you cast a spell this way, you may cast it as though it had flash"
+
+**Tree:** `Effect::PermissionRules { permission, spell, rules }`, `Static::PermissionRules { permissions, spell, rules }`
+
+**Status:** settled: the rules apply to each spell cast through the permission, as it is cast (CR 601.3: a spell may be cast only if a rule or effect allows it, so flash is part of what allows it) or as it enters. They read as an `If` after the permission: in an effect one tested as the ability resolves, before anything could be cast through it, so always false; in a static one holding while "you cast a spell this way" is true, which is no state. Bloodsoaked Insight, Brainstealer Dragon, Elsha, Bolas's Citadel, Advanced Floral Invocations, Leonardo, Mikey & Don. A permission to cast by paying another cost is one too: "You may cast artifact spells from your graveyard by paying 3 life …. If you cast a spell this way, that artifact enters with a finality counter on it" (Noctis, Primal Prayers). A cast made as the ability resolves (Strago and Relm's "You may cast that card without paying its mana cost. If you cast a creature spell this way") has happened by the "if", which stays one

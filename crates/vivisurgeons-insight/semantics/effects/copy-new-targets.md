@@ -1,0 +1,7 @@
+# [copy-new-targets]
+
+**Text:** "Copy target instant or sorcery spell. You may choose new targets for the copy.", "copy it for each time you've cast your commander from the command zone this game. You may choose new targets for the copies.", "you may copy that spell. You may choose new targets for the copy.", "copy that spell and you may choose new targets for the copy"
+
+**Tree:** `Copy { may_choose_new_targets: true }` on the copy the sentence follows, inside the loop, delayed trigger, branch or "may" that holds it, and no `May { ChooseNewTargets(..) }` after it
+
+**Status:** settled: CR 707.10c, the player chooses the copy's targets before the copy is put onto the stack, so the choice is part of making each copy, not a later "may" about copies that already exist (which pointed `Bound` past them, [created-tokens]). "for the copies" after a run of copies is each of them (Banish into Fable's "copy it if …, then copy it if …", Ulalek). 110 corpus trees moved (Fury Storm, Echo Storm, Thunderclap Drake). Not folded: a choice said after another effect came between ("Copy target instant or sorcery spell, then return it to its owner's hand. You may choose new targets for the copy.", Narset's Reversal; Spinerock Tyrant) A move of the copied spell said between the copy and the sentence ("Copy target instant or sorcery spell, then return it to its owner's hand. You may choose new targets for the copy.", Narset's Reversal) does not stop it reaching the copy.

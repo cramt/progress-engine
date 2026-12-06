@@ -130,7 +130,7 @@ const HANDOFF = () => file("handoff.md");
 const METHOD_NOTES = () => file("method-notes.md");
 const DECISIONS = () => file("decisions.md");
 const AST = join(paths.crate, "src/ast.rs");
-const SEMANTICS = join(paths.crate, "SEMANTICS.md");
+const SEMANTICS = join(paths.crate, "semantics");
 
 const milestones = JSON.parse(
   readFileSync(join(DRIVER, "milestones.json"), "utf8"),

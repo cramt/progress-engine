@@ -1,0 +1,7 @@
+# [instead-never-made]
+
+**Text:** "Create a token that's a copy of target token you control. If that token is a Squirrel, instead create two tokens that are copies of it" (Hazel of the Rootbloom), "Put one of those cards into your hand …. Put each of those cards into your hand instead if …" (Accumulate Wisdom), "copy that spell twice instead" (Increasing Vengeance)
+
+**Tree:** a reference inside an `Instead` (its condition or its effect) never names what the effect it replaces would have made or chosen at resolution, when that effect's verb is said again inside the `Instead`: the replaced effect never happens (CR 614.6), so its copy, token or chosen card never exists. It names what that effect acted on: the target (bound in the `Let`, chosen at cast, CR 601.2c), or the pool the choice was made from
+
+**Status:** settled (b71, the b69 overseer finding): Hazel, Mythos of Illuna, Runo Stromkirk, Rite of Replication and Increasing Vengeance copied or tested the copy that was never made, so the condition never held and the replacement copied nothing; Accumulate Wisdom and See the Truth put the one chosen card in hand instead of all three; Flow State chose two from among the one chosen card. 10 trees (Consult the Star Charts and Earth's Mightiest Heroes only lose a binder nothing named). Not a choice made again by another player: Mythos of Snapdax's "you choose the permanents for each player instead" is open (it needs your choice per player of the same picks)

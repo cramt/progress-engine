@@ -58,7 +58,7 @@ Forty-five threads in a row then found the tree dirty and stopped.
    history does ("Thalia: cost changes", "Stifle: an ability on the stack as a
    target"). Then the card itself. A card whose stop is Insight's (a node the
    grammar reads wrong) is fixed in Insight, under Insight's own rules
-   (`crates/vivisurgeons-insight/README.md`, SEMANTICS.md).
+   (`crates/vivisurgeons-insight/README.md`, `semantics/`).
    A wrong Insight reading you find and don't fix (one you lower around, or
    a hazard a review turned up) goes on Insight's queue as well as your
    handoff: append one line per card to

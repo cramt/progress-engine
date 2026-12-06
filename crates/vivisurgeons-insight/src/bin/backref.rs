@@ -1,5 +1,5 @@
 //! Every reference back in the corpus, as the resolver reads it
-//! (`vivisurgeons_insight::backref`, [backref] in SEMANTICS.md).
+//! (`vivisurgeons_insight::backref`, [backref] in semantics/).
 //!
 //! Reads every face in `snapshot/`, parses it again, and counts each
 //! reference by what it may mean: one introducer (DETERMINED), several

@@ -1,0 +1,7 @@
+# [self-reference]
+
+**Text:** "this creature", "this Aura", "this enchantment", "this spell", "this card", "this token", "this permanent", "this Saga", "this Equipment", "this emblem", "~", "he"
+
+**Tree:** one node: `Objects { quant: SelfRef, filter: Filter::default() }`, built by `ast::self_ref`; "other than this creature" is `Post::OtherThanSelf` with no filter
+
+**Status:** settled: CR 700.7, "this [something]" is that object even if it isn't the appropriate quality at the time, so the noun is Oracle's shorthand for "this card" and never a condition. The round trip renders "this card" and takes "this" with any card type, supertype, subtype, "card", "spell", "token" or "permanent", or "~", through one rewrite (`syn::this_card`), only where the tree has a `SelfRef`. Two exceptions: the card's name inside a quoted ability it grants is `Granter` ([granted-name]); and a zone said with the card ("return this card from your graveyard", 281 trees) stays as a post on the `SelfRef`, which may belong on the effect instead: **open**. "Its" after this card's own stat is this card too: Tarmogoyf's "~'s power is equal to … and its toughness is equal to …" sets both of this card's stats (`SetToughness` of `SelfRef`, 11 trees, Consuming Blob). "This ability" is the ability, `Quant::ThisAbility` (CR 113.1, Kodama of the East Tree), and "this door" does not parse. `tests/self_ref.rs` holds every corpus tree to it

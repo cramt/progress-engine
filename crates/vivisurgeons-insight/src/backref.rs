@@ -1,4 +1,4 @@
-//! References back as pointers ([backref] in SEMANTICS.md).
+//! References back as pointers ([backref] in semantics/).
 //!
 //! A reference ("it", "that creature", "the exiled card", "those cards")
 //! means an object some earlier part of the text introduced. This module

@@ -2,7 +2,8 @@
 
 You are the writer for batch {{batch}} of Vivisurgeon's Insight, the Oracle-text
 grammar in `{{crate}}` (binary `insight`). The repo is `{{repo}}`; read its
-CLAUDE.md and the crate's README.md and SEMANTICS.md before changing anything.
+CLAUDE.md, the crate's README.md and its semantics log, `semantics/` (one row
+per file; its README.md says how to read it whole), before changing anything.
 
 The `gate` and `finish` subcommands judge your commits, not your prose: what
 they read is the commits, `{{handoffPath}}` and `{{batchDir}}/report.json`.
@@ -45,9 +46,10 @@ they read is the commits, `{{handoffPath}}` and `{{batchDir}}/report.json`.
 - When a tracked number moves, update the crate's README.md (and any doc that
   states it) in the same commit.
 - A SEMANTICS question with no row is yours to settle: decide it by the
-  card's Oracle text, the CR and SEMANTICS.md's principles (a tree holds the
-  meaning, Oracle's shorthand undone), add the settled row to SEMANTICS.md in
-  the commit that carries it out, and name it in report.json's `summary`. The
+  card's Oracle text, the CR and the semantics log's principles (a tree holds the
+  meaning, Oracle's shorthand undone), add the settled row as a new file,
+  `semantics/<section>/<id>.md` with an id no file has, in the commit that
+  carries it out, and name it in report.json's `summary`. The
   `decision` escalations in the state dir's `escalations.md` that no row
   settles yet are yours too: settle one whenever your work touches it.
 - Escalate only what is not a question of meaning: excluding a card (Un-cards,

@@ -153,7 +153,7 @@ toughness"/"becomes" (CR 613.4b), "It's still a land" as its own sentence
 The line between the tree and that list is the game: a difference that
 changes what happens (timing, who acts, which zone, past or present, some
 or all, may or must) is a node; a difference only in wording is a synonym.
-`SEMANTICS.md` records each call.
+The semantics log, `semantics/`, records each call, one row per file.
 
 | Set | Round-trip |
 |---|---|
@@ -224,8 +224,8 @@ the stack or triggers (targets, the trigger's object, what a cost names),
 for, a token), and a `ForEach`'s object. A reference is `Bound(i)`, the
 binder `i` places out among those in scope; `Introduced(i)` marks where
 the text says the object in full. Golden files print each binder's name
-beside it (`Bound(0) /* target */`). `SEMANTICS.md`'s [backref] and
-[binders] rows give the rules; `tests/backref.rs` checks every reference
+beside it (`Bound(0) /* target */`). The semantics rows [backref] and
+[binders] give the rules; `tests/backref.rs` checks every reference
 in the corpus names a binder in scope its words fit. Of 8638 references,
 68.8% have one object they can mean and 30.4% several, where the nearest
 that fits is taken, as a bare "it" always was; 58 have none.

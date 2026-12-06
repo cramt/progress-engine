@@ -1,0 +1,7 @@
+# [those-tokens-described]
+
+**Text:** "1—9 | Create a 1/1 red Goblin creature token. / 10—19 | Create two of those tokens.", "Otherwise, create one of those tokens", "Fateful hour — If you have 5 or less life, create five of those tokens instead."
+
+**Tree:** `Create` of the token described before, on the line above when it is there
+
+**Status:** settled: no tokens were made for "those" to be (the row above was not the result, the branch was not taken, or its creation was replaced), so the words name the description, and the effect creates that many of it. The round trip says the line's own tree, before the card's other lines resolved it. Swarming Goblins, Gather the Townsfolk, Brood Birthing. The same holds for "create N of those tokens instead" after the line's own creation (Conqueror's Pledge, Increasing Devotion, Saproling Migration, Skeletal Swarming, The Final Days, Prismari Pianist): the instead replaces the first creation (CR 614.1a), so those tokens never exist. Rite of Replication's "five of those tokens" after a copy keeps `CreateThose` of `Bound` to the `Made` tokens | A copy replaced so ("Create a token that's a copy of target creature. If this spell was kicked, create five of those tokens instead.", Rite of Replication, Runo Stromkirk) is a `CreateCopy` of that many, of the object copied before (`Bound`, not a second target), and inside such an "instead" "that token" and "it" are that object too (Hazel of the Rootbloom), never `Bound` to the `Made` tokens.

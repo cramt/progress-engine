@@ -1,5 +1,5 @@
 //! Every pointer in the corpus lands where it says ([backref] in
-//! SEMANTICS.md): read from `snapshot/` again, each `BackRef`, `Rest`,
+//! semantics/): read from `snapshot/` again, each `BackRef`, `Rest`,
 //! `BackRefs` and `LinkedBackRef` the resolver writes names an introducer
 //! in its scope that its words fit, and no reference in a tree
 //! `read_face` returns is left in an old form. Then the binders made of

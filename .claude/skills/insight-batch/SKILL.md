@@ -47,7 +47,7 @@ breach after the fact:
   which fails the gates.
 - `decisions.md` is the human's file: read it, report against it in
   report.json, and leave its bytes as they were. Grammar questions are yours
-  to settle in SEMANTICS.md (the brief says how); escalate only exclusions and
+  to settle in `semantics/` (the brief says how); escalate only exclusions and
   what the tool is for.
 - Never `pkill -f` or `pgrep -f ... | kill` a pattern: it matches your own
   shell's command line and kills it. Batch c28 did this twice, and the second
@@ -94,7 +94,7 @@ breach after the fact:
    saying whether they are one event. Vary the loop's body as well: b80/b81
    folded every one-clause loop and left "loses 1 life and you gain 1 life
    for each" (Suffer the Past, Spoils of Evil) as N events. A meaning settled for one loop node is
-   settled for its siblings, or the row says why not. When a node's shape changes, grep SEMANTICS.md for the old shape and
+   settled for its siblings, or the row says why not. When a node's shape changes, grep `semantics/` for the old shape and
    rewrite every row that still shows it: b58 changed `PlaysLand` and left
    [played-a-land-this-turn] naming a variant that no longer exists. A renamed or removed node fails `tests/semantics_names.rs` (a shape change that keeps the names still needs the grep); its `STALE` list only shrinks, so fix a listed row when you are near it and delete its entry. Done when the tree is clean and every commit carries its
    measured counts.
