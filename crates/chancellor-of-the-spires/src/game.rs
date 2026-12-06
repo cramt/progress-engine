@@ -7083,28 +7083,6 @@ impl Game {
                     x: None,
                     seq: self.abilities,
                 });
-                if cost.tap {
-                    self.tap(a.source);
-                }
-                // CR 119.4.
-                self.lose_life(p, cost.life);
-                if let Some((kind, n)) = &cost.remove_counters {
-                    self.battlefield.remove_counters(a.source, kind, *n);
-                }
-                if cost.sacrifice {
-                    // CR 701.21a.
-                    self.put_in_graveyard(a.source);
-                }
-                if cost.return_itself {
-                    self.leave_battlefield(a.source, Zone::Hand);
-                }
-                if cost.exile_itself {
-                    self.leave_battlefield(a.source, Zone::Exile);
-                }
-                if cost.discard_hand {
-                    let hand: Vec<CardId> = self.player(p).hand.iter().copied().collect();
-                    self.discard(p, &hand);
-                }
                 if cost.x > 0 {
                     self.waiting = Waiting::AnnounceX {
                         player: p,
@@ -7186,6 +7164,7 @@ impl Game {
         cards: Option<lower::CardsPaid>,
         owed: Option<ManaCost>,
     ) {
+        self.pay_own_costs(p);
         match cards {
             Some(cards) => {
                 self.waiting = Waiting::PayCards {
@@ -7196,6 +7175,57 @@ impl Game {
                 }
             }
             None => self.pay_mana_for_ability(p, card, owed),
+        }
+    }
+
+    /// The parts of the activated ability on top of the stack's cost that
+    /// its permanent and its activator pay without a choice: tapping,
+    /// life, counters, the permanent itself, the hand. Paid only once its
+    /// targets are chosen (CR 602.2b, 601.2c, 601.2h), so a permanent that
+    /// sacrifices itself can be its own ability's target. Cycling's discard
+    /// was paid as it went on the stack (`Action::Cycle`).
+    fn pay_own_costs(&mut self, p: PlayerId) {
+        let Some(StackObject::Ability {
+            source,
+            object,
+            printed,
+            ability,
+            ..
+        }) = self.stack.back()
+        else {
+            unreachable!("an ability being activated is on top of the stack")
+        };
+        let (source, object, printed, ability) = (*source, *object, *printed, *ability);
+        let runs = self.face_runs(source, printed);
+        let cost = match runs.activated.get(&ability) {
+            Some(Ok(def)) => def.cost.clone(),
+            None if runs.cycling.as_ref().is_some_and(|(k, _)| *k == ability) => return,
+            _ => unreachable!("only an ability that runs is activated"),
+        };
+        let Some(object) = object else {
+            unreachable!("only a permanent's abilities are activated")
+        };
+        if cost.tap {
+            self.tap(object);
+        }
+        // CR 119.4.
+        self.lose_life(p, cost.life);
+        if let Some((kind, n)) = &cost.remove_counters {
+            self.battlefield.remove_counters(object, kind, *n);
+        }
+        if cost.sacrifice {
+            // CR 701.21a.
+            self.put_in_graveyard(object);
+        }
+        if cost.return_itself {
+            self.leave_battlefield(object, Zone::Hand);
+        }
+        if cost.exile_itself {
+            self.leave_battlefield(object, Zone::Exile);
+        }
+        if cost.discard_hand {
+            let hand: Vec<CardId> = self.player(p).hand.iter().copied().collect();
+            self.discard(p, &hand);
         }
     }
 

@@ -1806,6 +1806,9 @@ permanent entered as the object it is now, which a change of control
 leaves the same (CR 611.3a, 400.7: Shardmage's Rescue, whose 3 games go
 on, one to the end and the others to Ethereal Armor and Settle the
 Wreckage); "entered this turn" said of another object is refused.
+And an activated ability's costs paid after its targets are chosen (CR
+602.2b, 601.2c, 601.2h), so a land that sacrifices itself can target
+itself (Wasteland).
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

@@ -3338,6 +3338,37 @@ fn mogg_fanatic_sacrifices_itself_to_deal_one_damage_to_a_target() {
     assert_eq!(game.player(THEM).life(), 19);
 }
 
+/// CR 602.2b, 601.2c, 601.2h: Wasteland's "{T}, Sacrifice this land:
+/// Destroy target nonbasic land." chooses its target before its cost is
+/// paid, so the Wasteland is still on the battlefield, untapped, and can
+/// target itself; paid, it is gone, and the ability does nothing as it
+/// resolves (CR 608.2b).
+#[test]
+fn wasteland_can_target_itself_as_its_costs_come_after_its_targets() {
+    let mut game = deal(
+        &[("Wasteland", 1), ("Mountain", 59)],
+        &[("Forest", 60)],
+        &[("Wasteland", 1)],
+    );
+    play(&mut game, "Wasteland");
+    let wasteland = creature(&game, "Wasteland").expect("on the battlefield");
+    let Decision::Targets { slots, .. } = activate(&mut game, wasteland) else {
+        panic!("a target: {:?}", game.decision())
+    };
+    assert!(slots[0].contains(&Target::Object(wasteland)), "itself");
+    assert!(
+        game.permanents().contains_key(&wasteland) && !game.permanents()[&wasteland].tapped,
+        "nothing paid yet"
+    );
+    step(&mut game, Answer::Targets(vec![Target::Object(wasteland)]));
+    assert!(
+        !game.permanents().contains_key(&wasteland),
+        "sacrificed as a cost"
+    );
+    resolve(&mut game);
+    assert_eq!(game.player(ME).graveyard().len(), 1);
+}
+
 /// CR 602.2b, 601.2h, 701.21a: Siege-Gang Commander's "{1}{R}, Sacrifice
 /// a Goblin: It deals 2 damage to any target" takes its target, then its
 /// mana, then a Goblin of its controller's, itself one of them; with no
@@ -3844,8 +3875,8 @@ fn ravenous_baloth_sacrifices_a_beast_for_four_life() {
 
 /// CR 602.2b, 118.3: Triskelion enters with three +1/+1 counters (CR
 /// 614.1c), and "Remove a +1/+1 counter from this creature: It deals 1
-/// damage to any target" takes one off as each activation is paid; with
-/// none left it can't be activated.
+/// damage to any target" takes one off as each activation is paid, once
+/// its target is chosen; with none left it can't be activated.
 #[test]
 fn triskelion_removes_a_counter_for_each_damage() {
     use chancellor_of_the_spires::model::Counter;
@@ -3867,8 +3898,13 @@ fn triskelion_removes_a_counter_for_each_damage() {
         let Decision::Targets { .. } = activate(&mut game, trisk) else {
             panic!("a target: {:?}", game.decision())
         };
-        assert_eq!(game.counters_on(trisk, &Counter::PlusOne), left, "paid");
+        assert_eq!(
+            game.counters_on(trisk, &Counter::PlusOne),
+            left + 1,
+            "paid after its target is chosen (CR 601.2c, 601.2h)"
+        );
         step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+        assert_eq!(game.counters_on(trisk, &Counter::PlusOne), left, "paid");
         resolve(&mut game);
     }
     assert_eq!(game.player(THEM).life(), 17);
