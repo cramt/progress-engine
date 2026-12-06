@@ -3682,11 +3682,62 @@ pub fn where_holds_the_rest(es: &mut Vec<Effect>) {
     }
 }
 
+/// "If you do, draw X cards, then you may put a permanent card with mana
+/// value X or less from your hand onto the battlefield, where X is the
+/// sacrificed creature's mana value" (Venom, Lethal Protector): the
+/// definition said in a closing "may" clause is the sentence's, so it goes
+/// around every clause from the first that says X, the "may" included
+/// (CR 107.3i) ([where-x-binds]). Only where the list has no other `Where`.
+pub fn where_before_may(es: &mut Vec<Effect>) {
+    struct HasWhere(bool);
+    impl crate::walk::Visitor for HasWhere {
+        fn enter(&mut self, _: &mut Objects) -> bool {
+            true
+        }
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            true
+        }
+        fn effect(&mut self, e: &mut Effect) {
+            self.0 |= matches!(e, Effect::Where { .. });
+        }
+    }
+    use crate::walk::Walk;
+    let Some((Effect::May { then, .. }, before)) = es.split_last() else {
+        return;
+    };
+    if !matches!(then.as_slice(), [Effect::Where { .. }]) {
+        return;
+    }
+    let Some(i) = before
+        .iter()
+        .position(|e| effects_say_x(std::slice::from_ref(e)))
+    else {
+        return;
+    };
+    let mut w = HasWhere(false);
+    for e in before.to_vec().iter_mut() {
+        e.walk(&mut w);
+    }
+    if w.0 {
+        return;
+    }
+    let mut tail = es.split_off(i);
+    let Some(Effect::May { who, then }) = tail.pop() else {
+        unreachable!("checked above");
+    };
+    let Some(Effect::Where { then: inner, x }) = then.into_iter().next() else {
+        unreachable!("checked above");
+    };
+    tail.push(Effect::May { who, then: inner });
+    es.push(Effect::Where { then: tail, x });
+}
+
 /// `where_holds_the_rest` in every branch's list as well as the ability's:
 /// "If you do, exile the top X cards of your library, where X is …. You
 /// may play those cards this turn" (Rotisserie Elemental) is one branch
 /// whose second sentence plays what X counted.
 pub fn where_holds_the_rest_in_branches(es: &mut Vec<Effect>) {
+    where_before_may(es);
     where_holds_the_rest(es);
     for e in es.iter_mut() {
         match e {

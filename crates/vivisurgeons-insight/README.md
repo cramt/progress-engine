@@ -248,7 +248,7 @@ each in text order (`src/walk.rs`):
 | state-of-triggering-spell | a permanent's state tested of the spell that triggered the ability | 0 |
 | equipped-equipment | an equipped Equipment (CR 301.5) | 0 |
 | bare-other | "other" with no kind of object | 0 |
-| unbound-x | an X that no mana, additional, keyword or activation cost defines, no "where X is", and no cost the ability asks for ("you may pay {X}", CR 107.3a, 107.3f), or the X of the spell that triggered the ability (CR 107.3e) | 1 |
+| unbound-x | an X that no mana, additional, keyword or activation cost defines, no "where X is", and no cost the ability asks for ("you may pay {X}", CR 107.3a, 107.3f), or the X of the spell that triggered the ability (CR 107.3e) | 0 |
 | fight-one-object | one object fighting itself | 0 |
 | types-without-card-type | "is a black Dragon" read as a list of types with subtypes and no card type | 0 |
 | sort-mismatch | a reference bound to an object its words can't name, or one effect whose two sides are the same binder (`src/lint/sorts.rs`) | 1 |

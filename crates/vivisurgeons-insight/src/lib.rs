@@ -3866,6 +3866,24 @@ mod round_nine_d {
         assert!(!s.contains("quant: Made"), "{s}");
     }
 
+    /// Venom, Lethal Protector: a definition in a closing "may" clause
+    /// covers the clause before it that says X ([where-x-binds]).
+    #[test]
+    fn a_where_in_a_closing_may_covers_the_clauses_before_it() {
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature attacks, you may sacrifice another creature. If you do, draw X cards, then you may put a permanent card with mana value X or less from your hand onto the battlefield, where X is the sacrificed creature's mana value.",
+        );
+        assert!(s.contains("IfYouDo([Where { then: [Draw"), "{s}");
+        // Near miss: a clause before that says no X stays outside.
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature attacks, you may sacrifice another creature. If you do, draw a card, then you may put a permanent card with mana value X or less from your hand onto the battlefield, where X is the sacrificed creature's mana value.",
+        );
+        assert!(s.contains("IfYouDo([Draw"), "{s}");
+        assert!(s.contains("May { who: You, then: [Where {"), "{s}");
+    }
+
     /// Mudslide, Rogue Skycaptain: "pay {2} for each …" as its own verb is
     /// one payment whose mana is counted ([pay-per]).
     #[test]
