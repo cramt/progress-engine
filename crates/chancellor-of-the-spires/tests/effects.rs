@@ -150,6 +150,22 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             None,
         ),
+        // Drake Familiar's return, of anyone's enchantment.
+        "Loose Familiar" => (
+            "Creature — Drake",
+            "{1}{U}",
+            "Flying\nWhen this creature enters, sacrifice it unless you return an enchantment to its owner's hand.",
+            vec![Color::Blue],
+            Some(pt(2, 1)),
+        ),
+        // A Lair's return, of two lands.
+        "Double Lair" => (
+            "Land — Lair",
+            "",
+            "When this land enters, sacrifice it unless you return two non-Lair lands you control to their owner's hand.",
+            vec![],
+            None,
+        ),
         // "Entered this turn" of an object other than its source.
         "Fresh Glory" => (
             "Enchantment",
@@ -16178,6 +16194,8 @@ fn a_filter_over_hexproof_or_an_unnamed_keyword_is_refused() {
         ("Hexproof Snipe", "WithoutKeyword"),
         ("Flash Snipe", "WithKeyword"),
         ("Fresh Glory", "AsLongAs(DidThisTurn)"),
+        ("Loose Familiar", "of a return to hand of anyone's"),
+        ("Double Lair", "of a return to hand of several"),
     ] {
         let (refused, _) = Game::reads(&card(name));
         let refused = refused.unwrap_or_else(|| panic!("{name} refused"));
@@ -16269,4 +16287,66 @@ fn an_aura_taken_later_did_not_enter_this_turn() {
     resolve(&mut game);
     assert_eq!(game.characteristics()[&boon].controller, THEM);
     assert_eq!(pt_of(&game, bears), pt(2, 2), "its control changed, not it");
+}
+
+/// Darigaaz's Caldera's "When this land enters, sacrifice it unless you
+/// return a non-Lair land you control to its owner's hand.": the Swamp is
+/// the only land it may return, the Caldera being a Lair, and with none
+/// it is sacrificed. Returned, the
+/// Caldera stays; with the Swamp played again and the second Caldera's
+/// return declined, that one is sacrificed (CR 118.12a).
+#[test]
+fn darigaazs_caldera_returns_a_non_lair_land_or_is_sacrificed() {
+    let mut game = deal(
+        &[("Swamp", 30), ("Darigaaz's Caldera", 30)],
+        &[("Mountain", 60)],
+        &[("Swamp", 1), ("Darigaaz's Caldera", 3)],
+    );
+    let lands = |game: &Game| {
+        let mut names: Vec<String> = game
+            .permanents()
+            .values()
+            .filter_map(|p| game.card(p.card).map(|t| t.name.clone()))
+            .collect();
+        names.sort();
+        names
+    };
+    let until_return = |game: &mut Game| loop {
+        match game.decision() {
+            Decision::ReturnUnless { legal, count, .. } => break (legal, count),
+            Decision::Priority { .. } => {
+                step(game, Answer::Act(Action::Pass));
+            }
+            d => panic!("{d:?}"),
+        }
+    };
+    // With no non-Lair land to return, it can't be paid (CR 118.3).
+    play(&mut game, "Darigaaz's Caldera");
+    while !game.stack().is_empty() {
+        step(&mut game, Answer::Act(Action::Pass));
+    }
+    assert!(lands(&game).is_empty());
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    let swamp = creature(&game, "Swamp").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Darigaaz's Caldera");
+    let (legal, count) = until_return(&mut game);
+    assert_eq!((legal, count), (vec![swamp], 1), "the Caldera is a Lair");
+    step(&mut game, Answer::ReturnToHand(vec![swamp]));
+    assert_eq!(lands(&game), ["Darigaaz's Caldera"]);
+    assert!(in_hand(&game, ME, "Swamp").is_some());
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    let swamp = creature(&game, "Swamp").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Darigaaz's Caldera");
+    let (legal, _) = until_return(&mut game);
+    assert_eq!(legal, [swamp]);
+    step(&mut game, Answer::ReturnToHand(Vec::new()));
+    assert_eq!(lands(&game), ["Darigaaz's Caldera", "Swamp"]);
+    assert_eq!(
+        named(&game, game.player(ME).graveyard(), "Darigaaz's Caldera"),
+        2
+    );
 }

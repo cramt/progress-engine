@@ -1721,6 +1721,13 @@ enum Waiting {
         power: u32,
         at: Resuming,
     },
+    /// CR 118.12a: `player` may return the permanents `returned` says to
+    /// their owner's hand for the "unless" instruction `at` points to.
+    ReturnUnless {
+        player: PlayerId,
+        returned: lower::Returned,
+        at: Resuming,
+    },
     /// CR 106.3: `player` chooses which of `options` the resolving
     /// instruction adds to their pool.
     ChooseMana {
@@ -2134,6 +2141,15 @@ pub enum Decision {
         card: CardId,
         legal: Vec<ObjectId>,
         power: u32,
+    },
+    /// CR 118.12a: return exactly `count` of `legal` to their owner's
+    /// hand for `card`'s "unless", answered `Answer::ReturnToHand`, none
+    /// declining.
+    ReturnUnless {
+        player: PlayerId,
+        card: CardId,
+        count: u32,
+        legal: Vec<ObjectId>,
     },
     /// CR 106.3: choose the mana `card`'s instruction adds, one of
     /// `options`, answered `Answer::Mana`.
@@ -4196,6 +4212,19 @@ impl Game {
                 legal: self.sacrificable(*player, filter),
                 power: *power,
             },
+            Waiting::ReturnUnless {
+                player,
+                returned,
+                at,
+            } => {
+                let (count, legal) = self.returnable(*player, returned);
+                Decision::ReturnUnless {
+                    player: *player,
+                    card: at.what.card(),
+                    count,
+                    legal,
+                }
+            }
             Waiting::ChooseMana {
                 player,
                 options,
@@ -5585,6 +5614,34 @@ impl Game {
                 } else {
                     for o in chosen {
                         self.put_in_graveyard(*o);
+                    }
+                    *at.next.last_mut().expect("a cursor") += 1;
+                }
+                self.follow(at);
+            }
+            (
+                Waiting::ReturnUnless {
+                    player,
+                    returned,
+                    at,
+                },
+                Answer::ReturnToHand(chosen),
+            ) => {
+                let (count, legal) = self.returnable(player, &returned);
+                let distinct: BTreeSet<&ObjectId> = chosen.iter().collect();
+                if !chosen.is_empty()
+                    && (chosen.len() != count as usize
+                        || distinct.len() != chosen.len()
+                        || !chosen.iter().all(|o| legal.contains(o)))
+                {
+                    return Err(Rejected::Illegal(answer));
+                }
+                let mut at = at;
+                if chosen.is_empty() {
+                    at.next.push(0);
+                } else {
+                    for o in chosen {
+                        self.leave_battlefield(*o, Zone::Hand);
                     }
                     *at.next.last_mut().expect("a cursor") += 1;
                 }
@@ -9986,6 +10043,21 @@ impl Game {
                                 at: here,
                             }
                         }
+                        // CR 118.3: a cost that can't be paid fully isn't,
+                        // and what follows is (CR 118.12a).
+                        lower::UnlessCost::Return(returned) => {
+                            let (count, legal) = self.returnable(q, &returned);
+                            if (legal.len() as u32) < count {
+                                at = here;
+                                at.next.push(0);
+                                continue;
+                            }
+                            Waiting::ReturnUnless {
+                                player: q,
+                                returned,
+                                at: here,
+                            }
+                        }
                     };
                     return;
                 }
@@ -11250,6 +11322,7 @@ impl Game {
             | Waiting::PayUnless { at, .. }
             | Waiting::DiscardUnless { at, .. }
             | Waiting::SacrificeUnless { at, .. }
+            | Waiting::ReturnUnless { at, .. }
             | Waiting::PayLifeOr { at, .. }
             | Waiting::ChooseName { resume: at, .. }
             | Waiting::ChooseColor { resume: at, .. }

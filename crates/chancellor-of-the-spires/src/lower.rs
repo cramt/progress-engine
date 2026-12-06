@@ -2544,6 +2544,9 @@ pub enum UnlessCost {
         each: crate::mana::ManaCost,
         times: Amount,
     },
+    /// "Unless you return a non-Lair land you control to its owner's
+    /// hand": one permanent of theirs the filter matches.
+    Return(Returned),
 }
 
 impl Effect {
@@ -5095,6 +5098,17 @@ impl<'a> Scope<'a> {
                     [i::Cost::Mana(m)] => UnlessCost::Mana(crate::mana::ManaCost::from_symbols(m)?),
                     [i::Cost::Discard(o)] => UnlessCost::Discard(discarded(o)?),
                     [i::Cost::Sacrifice(o)] => sacrifice_power(o)?,
+                    // Only a permanent of theirs: "return an enchantment to
+                    // its owner's hand" (Drake Familiar) may take anyone's.
+                    [i::Cost::ReturnToHand(o)]
+                        if !o.filter.posts.contains(&Post::Controller(i::Player::You)) =>
+                    {
+                        return Err(format!("{} of a return to hand of anyone's", node()))
+                    }
+                    [i::Cost::ReturnToHand(o)] => match permanents_paid(o)? {
+                        (1, filter) => UnlessCost::Return(Returned::Permanents(1, filter)),
+                        _ => return Err(format!("{} of a return to hand of several", node())),
+                    },
                     [one] => return Err(format!("{} of a cost {}", node(), short(one))),
                     _ => return Err(format!("{} of a cost of several parts", node())),
                 };

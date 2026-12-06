@@ -1425,6 +1425,18 @@ impl Driver<'_> {
                 self.act(Answer::Act(play))?;
                 self.did(i, format!("played {}", card.name()));
             }
+            // A permanent returned to pay an "unless" (`return_unless`),
+            // read ahead as its instruction resolved.
+            ReturnedToHand {
+                card,
+                from: log::Zone::Battlefield,
+                ..
+            } => {
+                if !self.until_consumed(i)? {
+                    return Err(unfollowed(Some(card.name())));
+                }
+                return Ok(Next::Line(i + 1));
+            }
             // An ability that returned it from the graveyard, which a line
             // before said it used (Squee's, CR 113.6m): it is in the
             // engine's hand of that player once that ability resolves.
@@ -2605,6 +2617,7 @@ impl Driver<'_> {
                                 | Decision::MayPayX { .. }
                                 | Decision::DiscardUnless { .. }
                                 | Decision::SacrificeUnless { .. }
+                                | Decision::ReturnUnless { .. }
                                 | Decision::PayLifeOr { .. }
                                 | Decision::Reveal { .. }
                                 | Decision::Targets { .. }
@@ -3541,6 +3554,15 @@ impl Driver<'_> {
                 self.did(at, format!("sacrificed nothing for {name} (CR 118.12a)"));
                 Ok(())
             }
+            Decision::ReturnUnless {
+                player,
+                card,
+                count,
+                legal,
+            } => {
+                debug_assert_eq!(count, 1, "the lowering asks for one permanent");
+                self.return_unless(player, card, legal)
+            }
             Decision::PayOrEnterTapped { card, life, .. } => self.pay_or_tap(card, life),
             Decision::RevealOrEnterTapped {
                 player,
@@ -4139,6 +4161,64 @@ impl Driver<'_> {
             format!("discarded for {source}'s \"unless\" (CR 118.12a)"),
         );
         self.act(Answer::Pick(Some(c)))
+    }
+
+    /// "Sacrifice it unless you return a non-Lair land you control to its
+    /// owner's hand" (CR 118.12a): the log's next "[X] is returned to
+    /// p's hand from the battlefield" lines this turn say they paid, and
+    /// with what; with none, they didn't. Of permanents of its name, a
+    /// tapped one: the untapped one left does all a tapped one could.
+    fn return_unless(&mut self, p: PlayerId, card: CardId, mut legal: Vec<ObjectId>) -> Followed {
+        let source = self.name_of(card);
+        let said: Vec<(usize, String)> = self
+            .entries
+            .iter()
+            .enumerate()
+            .skip(self.at)
+            .take_while(|(k, e)| *k == self.at || !matches!(e.event, Event::TurnBegins(_)))
+            .filter_map(|(k, e)| match &e.event {
+                Event::ReturnedToHand {
+                    card,
+                    owner,
+                    from: log::Zone::Battlefield,
+                } if self.seat(*owner) == p && !self.consumed.contains(&k) => {
+                    Some((k, card.name().to_string()))
+                }
+                _ => None,
+            })
+            .take(1)
+            .collect();
+        if said.is_empty() {
+            self.act(Answer::ReturnToHand(Vec::new()))?;
+            let at = self.at;
+            self.did(at, format!("returned nothing for {source} (CR 118.12a)"));
+            return Ok(());
+        }
+        let game = self.game.as_ref().expect("set up");
+        let name = |o: &ObjectId| {
+            game.face_name(game.permanents()[o].card)
+                .map(str::to_string)
+        };
+        legal.sort_by_key(|o| !game.permanents()[o].tapped);
+        let [(_, n)] = said.as_slice() else {
+            unreachable!("the lowering asks for one permanent")
+        };
+        let Some(first) = legal
+            .iter()
+            .find(|o| name(o).as_deref() == Some(n.as_str()))
+        else {
+            return Err(Stop::Diverged(Divergence::NeverOffered {
+                what: format!("returning {n} to its owner's hand"),
+            }));
+        };
+        let chosen = vec![*first];
+        let first = format!("returned {n} for {source}'s \"unless\" (CR 118.12a)");
+        for (k, _) in &said {
+            self.consumed.insert(*k);
+        }
+        let at = self.at;
+        self.did(at, first);
+        self.act(Answer::ReturnToHand(chosen))
     }
 
     /// `p` cycles the card of this name from their hand: offered any time
@@ -6070,6 +6150,7 @@ impl Driver<'_> {
                 | Decision::MayPayX { .. }
                 | Decision::DiscardUnless { .. }
                 | Decision::SacrificeUnless { .. }
+                | Decision::ReturnUnless { .. }
                 | Decision::PayLifeOr { .. }
                 | Decision::Reveal { .. }
                 | Decision::ChooseAmong { .. }
@@ -6113,6 +6194,7 @@ impl Driver<'_> {
                 | Decision::MayPayX { .. }
                 | Decision::DiscardUnless { .. }
                 | Decision::SacrificeUnless { .. }
+                | Decision::ReturnUnless { .. }
                 | Decision::PayLifeOr { .. }
                 | Decision::Reveal { .. }
                 | Decision::ChooseAmong { .. }
@@ -6186,6 +6268,7 @@ impl Driver<'_> {
                 | Decision::MayPayX { .. }
                 | Decision::DiscardUnless { .. }
                 | Decision::SacrificeUnless { .. }
+                | Decision::ReturnUnless { .. }
                 | Decision::PayLifeOr { .. }
                 | Decision::PutFromHand { .. }
                 | Decision::Search { .. }
@@ -8631,6 +8714,7 @@ impl Driver<'_> {
                     | Decision::DiscardToEnter { .. }
                     | Decision::DiscardUnless { .. }
                     | Decision::SacrificeUnless { .. }
+                    | Decision::ReturnUnless { .. }
                     | Decision::PayOrEnterTapped { .. }
                     | Decision::RevealOrEnterTapped { .. }
                     | Decision::EnterAsCopy { .. } => true,

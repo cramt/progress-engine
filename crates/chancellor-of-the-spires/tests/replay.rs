@@ -132,6 +132,8 @@ fn scalding_viper() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Darigaaz's Caldera",
+    "Swamp",
     "Shark Typhoon",
     "Decree of Justice",
     "Chain of Vapor",
@@ -6415,4 +6417,55 @@ fn a_draw_line_passes_over_a_trigger_of_its_name_that_asks_a_choice() {
     assert_eq!(r.end, End::Finished, "{:?}", r.trace);
     let game = r.game.expect("set up");
     assert!(game.stack().is_empty(), "{:?}", game.stack());
+}
+
+/// CR 118.12a: Darigaaz's Caldera's "When this land enters, sacrifice it
+/// unless you return a non-Lair land you control to its owner's hand." is
+/// paid with the land the log's next "is returned to" line names, and
+/// with none, the Caldera is sacrificed.
+#[test]
+fn darigaazs_caldera_returns_the_land_the_log_names_or_is_sacrificed() {
+    let trigger = "puts triggered ability from [Darigaaz's Caldera] onto the stack \
+        (When Darigaaz's Caldera enters, sacrifice it unless you return a non-Lair land you control to its ...).";
+    let (_, r) = run(&format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        Turn 1: bob
+        bob plays [Forest].
+        Turn 2: alice
+        alice plays [Darigaaz's Caldera].
+        alice {trigger}
+        [Swamp] is returned to alice's hand from the battlefield.
+        Turn 2: bob
+        bob plays [Forest].
+        Turn 3: alice
+        alice plays [Swamp].
+        Turn 3: bob
+        bob plays [Forest].
+        Turn 4: alice
+        alice plays [Darigaaz's Caldera].
+        alice {trigger}
+        Turn 4: bob
+        bob plays [Forest].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    "
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Darigaaz's Caldera"), 1);
+    assert_eq!(on_battlefield(&game, "Swamp"), 1);
+    let graveyard: Vec<String> = game
+        .player(ALICE)
+        .graveyard()
+        .iter()
+        .map(|c| game.card(*c).unwrap().name.clone())
+        .collect();
+    assert_eq!(graveyard, ["Darigaaz's Caldera"]);
 }
