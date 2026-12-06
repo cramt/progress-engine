@@ -500,6 +500,13 @@ mod tests {
             matches!(&bolt, Some(a) if !matches!(a, Ability::Where { .. })),
             "{bolt:?}"
         );
+        // Near miss: X in the target's filter is checked again on
+        // resolution (Julian Bashir's ruling), so it stays the effect's.
+        let bashir = first("Whenever this creature attacks, return target creature card with mana value X or less from your graveyard to the battlefield, where X is this creature's power.");
+        assert!(
+            matches!(&bashir, Some(a) if !matches!(a, Ability::Where { .. })),
+            "{bashir:?}"
+        );
     }
 
     fn read(name: &str, type_line: &str, text: &str) -> Vec<Ability> {

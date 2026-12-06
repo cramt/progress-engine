@@ -102,7 +102,9 @@ pub enum Ability {
     /// among up to X target creatures, where X is its power" (Ravenous
     /// Gigantotherium): an X that counts the ability's targets, so it is
     /// fixed as the ability is put on the stack (CR 601.2c) and stands
-    /// around the `Let` that binds them ([where-x-binds]).
+    /// around the `Let` that binds them ([where-x-binds]). Not an X in a
+    /// target's filter ("target creature card with mana value X or less"):
+    /// that is checked again as the ability resolves, with X's value then.
     Where {
         x: Amount,
         ability: Box<Ability>,
@@ -3546,10 +3548,16 @@ pub fn where_over_targets(a: &mut Ability) {
     struct TargetByX(bool);
     impl crate::walk::Visitor for TargetByX {
         fn enter(&mut self, o: &mut Objects) -> bool {
+            // Only the count: an X in a target's filter ("target creature
+            // card with mana value X or less") is checked again as the
+            // ability resolves (CR 608.2b; Julian Bashir's ruling), so its
+            // `Where` stays the effect's.
             self.0 |= matches!(
                 o.quant,
-                Quant::Target { .. } | Quant::OtherTarget { .. } | Quant::AnyTarget { .. }
-            ) && says_x(o);
+                Quant::Target { n: Amount::X, .. }
+                    | Quant::OtherTarget { n: Amount::X, .. }
+                    | Quant::AnyTarget { n: Amount::X }
+            );
             true
         }
     }
