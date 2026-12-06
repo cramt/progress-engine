@@ -2788,6 +2788,22 @@ pub enum DamageTo {
     /// "To each opponent": each of its controller's opponents still in
     /// the game (CR 102.2, 806.1), as `EachPlayer` deals each player.
     EachOpponent,
+    /// Earthquake's "to each creature without flying and each player":
+    /// each permanent the filter matches and each of those players, all
+    /// dealt the same amount at once (CR 120.2b, 608.2f).
+    EachAnd {
+        permanents: Filter,
+        players: Players,
+    },
+}
+
+/// The players an instruction to each of them reaches.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Players {
+    /// Every player still in the game.
+    Every,
+    /// Its controller's opponents still in the game (CR 102.2).
+    Opponents,
 }
 
 /// What a target slot may be (CR 115.1).
@@ -4543,6 +4559,19 @@ impl<'a> Scope<'a> {
             [i::Recipient::Objects(o)] if matches!(o.quant, Quant::Each | Quant::All) => {
                 Ok(DamageTo::Each(objects(o)?))
             }
+            [i::Recipient::Objects(o), i::Recipient::Player(p)]
+                if matches!(o.quant, Quant::Each | Quant::All) =>
+            {
+                let players = match p {
+                    i::Player::Each => Players::Every,
+                    i::Player::EachOpponent => Players::Opponents,
+                    other => return Err(format!("damage to each and Player::{}", short(other))),
+                };
+                Ok(DamageTo::EachAnd {
+                    permanents: objects(o)?,
+                    players,
+                })
+            }
             [i::Recipient::Objects(o)] => match self.obj(o)? {
                 Obj::Target(s) => Ok(DamageTo::Target(s)),
                 Obj::Itself | Obj::Triggering | Obj::Found(_) => {
@@ -5150,7 +5179,10 @@ impl<'a> Scope<'a> {
                         DamageTo::Itself
                     }
                     to => match self.damage_to(to)? {
-                        DamageTo::Each(_) | DamageTo::EachPlayer | DamageTo::EachOpponent => {
+                        DamageTo::Each(_)
+                        | DamageTo::EachPlayer
+                        | DamageTo::EachOpponent
+                        | DamageTo::EachAnd { .. } => {
                             return Err("damage another object deals to each".into())
                         }
                         to => to,

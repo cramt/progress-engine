@@ -166,6 +166,22 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Earthquake's damage to its controller's opponents only.
+        "Quake of Spite" => (
+            "Sorcery",
+            "{R}",
+            "This spell deals 1 damage to each creature and each opponent.",
+            vec![Color::Red],
+            None,
+        ),
+        // Earthquake's damage beside a target player's.
+        "Aimed Quake" => (
+            "Sorcery",
+            "{R}",
+            "This spell deals 1 damage to each creature and target player.",
+            vec![Color::Red],
+            None,
+        ),
         // "Entered this turn" of an object other than its source.
         "Fresh Glory" => (
             "Enchantment",
@@ -16194,6 +16210,7 @@ fn a_filter_over_hexproof_or_an_unnamed_keyword_is_refused() {
         ("Hexproof Snipe", "WithoutKeyword"),
         ("Flash Snipe", "WithKeyword"),
         ("Fresh Glory", "AsLongAs(DidThisTurn)"),
+        ("Aimed Quake", "damage to each and Player::"),
         ("Loose Familiar", "of a return to hand of anyone's"),
         ("Double Lair", "of a return to hand of several"),
     ] {
@@ -16349,4 +16366,82 @@ fn darigaazs_caldera_returns_a_non_lair_land_or_is_sacrificed() {
         named(&game, game.player(ME).graveyard(), "Darigaaz's Caldera"),
         2
     );
+}
+
+/// Earthquake's "Earthquake deals X damage to each creature without
+/// flying and each player.": with X 1, Llanowar Elves dies, Birds of
+/// Paradise, with flying, isn't dealt any, and both players lose 1 life,
+/// all dealt at once (CR 120.2b, 608.2f, 107.3a).
+#[test]
+fn earthquake_deals_x_to_each_creature_without_flying_and_each_player() {
+    let mut game = deal(
+        &[
+            ("Forest", 15),
+            ("Mountain", 15),
+            ("Llanowar Elves", 10),
+            ("Birds of Paradise", 10),
+            ("Earthquake", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Forest", 1),
+            ("Mountain", 2),
+            ("Llanowar Elves", 1),
+            ("Birds of Paradise", 1),
+            ("Earthquake", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Llanowar Elves", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Birds of Paradise", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    let quake = in_hand(&game, ME, "Earthquake").unwrap();
+    cast_x(&mut game, quake, 1, Vec::new());
+    resolve(&mut game);
+    assert!(creature(&game, "Llanowar Elves").is_none(), "1/1, it dies");
+    assert!(creature(&game, "Birds of Paradise").is_some(), "it flies");
+    assert_eq!(game.player(ME).life(), 19);
+    assert_eq!(game.player(THEM).life(), 19);
+}
+
+/// Quake of Spite (invented), "This spell deals 1 damage to each creature
+/// and each opponent.": my Llanowar Elves dies with theirs, and only they
+/// lose life (CR 102.2, 120.2b, 608.2f).
+#[test]
+fn a_quake_to_each_opponent_spares_its_controller() {
+    let mut game = deal_both(
+        &[
+            ("Forest", 20),
+            ("Mountain", 20),
+            ("Llanowar Elves", 10),
+            ("Quake of Spite", 10),
+        ],
+        &[("Forest", 40), ("Llanowar Elves", 20)],
+        &[
+            ("Forest", 1),
+            ("Mountain", 1),
+            ("Llanowar Elves", 1),
+            ("Quake of Spite", 1),
+        ],
+        &[("Forest", 1), ("Llanowar Elves", 1)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Llanowar Elves", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Llanowar Elves", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Quake of Spite", None);
+    resolve(&mut game);
+    assert!(creature(&game, "Llanowar Elves").is_none(), "both die");
+    assert_eq!(game.player(ME).life(), 20);
+    assert_eq!(game.player(THEM).life(), 19);
 }

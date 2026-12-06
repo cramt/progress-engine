@@ -9335,6 +9335,37 @@ impl Game {
                     let by = at.object.filter(|o| self.permanents.contains_key(o));
                     self.damage_triggers(hit, by, false, at.controller);
                 }
+                // Earthquake's "to each creature without flying and each
+                // player": all dealt by one instruction at once (CR 120.2b,
+                // 608.2f).
+                Effect::Damage {
+                    to:
+                        DamageTo::EachAnd {
+                            permanents,
+                            players,
+                        },
+                    n,
+                } => {
+                    let n = self.amount(&at, n);
+                    let mut hits: Vec<(Target, u32)> = self
+                        .objects_on(&at, &lower::On::Each(permanents))
+                        .into_iter()
+                        .map(|o| (Target::Object(o), n))
+                        .collect();
+                    hits.extend(
+                        (0..self.players.len())
+                            .map(|q| PlayerId(q as u8))
+                            .filter(|q| !self.player(*q).left)
+                            // CR 102.2, 806.1: every other player, as the engine
+                            // plays no teams.
+                            .filter(|q| players == lower::Players::Every || *q != at.controller)
+                            .map(|q| (Target::Player(q), n)),
+                    );
+                    let source = self.source_of(&at);
+                    let hit = self.deal(source.as_ref(), at.controller, &hits);
+                    let by = at.object.filter(|o| self.permanents.contains_key(o));
+                    self.damage_triggers(hit, by, false, at.controller);
+                }
                 // "Deals damage to each player equal to twice the number
                 // of nonbasic lands that player controls": each counted
                 // for themselves, all dealt by one instruction at once
@@ -9387,7 +9418,10 @@ impl Game {
                 }
                 Effect::Damage { to, n } => {
                     let to = match to {
-                        DamageTo::Each(_) | DamageTo::EachPlayer | DamageTo::EachOpponent => {
+                        DamageTo::Each(_)
+                        | DamageTo::EachPlayer
+                        | DamageTo::EachOpponent
+                        | DamageTo::EachAnd { .. } => {
                             unreachable!("dealt above")
                         }
                         to => self.dealt_to(&at, p, to),
@@ -10761,7 +10795,10 @@ impl Game {
     /// damage: a permanent gone is dealt none (CR 400.7).
     fn dealt_to(&self, at: &Resuming, p: PlayerId, to: DamageTo) -> Option<Target> {
         match to {
-            DamageTo::Each(_) | DamageTo::EachPlayer | DamageTo::EachOpponent => {
+            DamageTo::Each(_)
+            | DamageTo::EachPlayer
+            | DamageTo::EachOpponent
+            | DamageTo::EachAnd { .. } => {
                 unreachable!("each is dealt at once, not to one")
             }
             DamageTo::You => Some(Target::Player(p)),
