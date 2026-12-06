@@ -3988,6 +3988,24 @@ mod round_nine_d {
         );
     }
 
+    /// Recantation: X counts the counters on this object, so the target
+    /// count is fixed as the ability goes on the stack ([where-x-binds]).
+    #[test]
+    fn counters_on_this_object_lift_the_where_over_targets() {
+        let s = bound_tree(
+            "Enchantment",
+            "{U}, Sacrifice this enchantment: Return up to X target permanents to their owners' hands, where X is the number of verse counters on this enchantment.",
+        );
+        assert!(s.starts_with("[Some(Where { x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some(\"verse\")))"), "{s}");
+        // Near miss: counters on another object stay the effect's.
+        let s = bound_tree(
+            "Enchantment",
+            "{U}, Sacrifice this enchantment: Return up to X target permanents to their owners' hands, where X is the number of verse counters on enchanted creature.",
+        );
+        assert!(s.starts_with("[Some(Activated {"), "{s}");
+        assert!(s.contains("effect: [Where { then: [Move"), "{s}");
+    }
+
     /// Mitotic Manipulation, Armored Skyhunter: one permanent chosen where it
     /// is leaves no rest, so "the rest" is of the pick from the looked-at
     /// cards ([dig-pile], [the-other]).

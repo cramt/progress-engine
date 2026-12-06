@@ -3567,11 +3567,19 @@ pub fn where_over_targets(a: &mut Ability) {
         }
     }
     // An X said of another object would name it before what introduces
-    // it, which a pointer counts back to.
+    // it, which a pointer counts back to. The counters on this object are
+    // no other object's: "where X is the number of verse counters on this
+    // enchantment" (Recantation) is as fixed at targeting as its power
+    // would be (CR 601.2c, before the sacrifice at 601.2h).
     struct OnlySelf(bool);
     impl crate::walk::Visitor for OnlySelf {
         fn enter(&mut self, o: &mut Objects) -> bool {
-            self.0 &= o.quant == Quant::SelfRef;
+            let on_self = matches!(o.filter.kind, Some(Noun::Counter(_)))
+                && !o.filter.posts.is_empty()
+                && o.filter.posts.iter().all(|p| {
+                    matches!(p, Post::On(on) if on.quant == Quant::SelfRef && on.filter == Filter::default())
+                });
+            self.0 &= o.quant == Quant::SelfRef || on_self;
             true
         }
     }
