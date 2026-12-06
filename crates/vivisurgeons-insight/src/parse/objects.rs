@@ -1853,6 +1853,14 @@ pub(super) fn pronoun(p: &mut P) -> Option<Objects> {
                     f.posts.insert(0, Post::Marked(m));
                     return Some(Objects { quant: Quant::Unresolved(Hint::Pile), filter: f });
                 }
+                // Dreams of Steel and Oil's "You choose an artifact or
+                // creature card from it, then choose an artifact or creature
+                // card from their graveyard. Exile the chosen cards": every
+                // card chosen, not the last ([marked-pool]).
+                Some(Marked::Chosen) if plural_noun(&p.t[start..p.i]) => {
+                    f.posts.insert(0, Post::Marked(Marked::Chosen));
+                    return Some(Objects { quant: Quant::Unresolved(Hint::Pile), filter: f });
+                }
                 Some(m) => f.posts.insert(0, Post::Marked(m)),
                 // Balustrade Spy's "reveals cards … until they reveal a land
                 // card, then puts those cards into their graveyard": every

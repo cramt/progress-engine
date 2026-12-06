@@ -1885,20 +1885,30 @@ fn resolve_one(
     // cards" (Kotose, the Silent Spider): a pool said by what was done to
     // it is every object this ability did that to, not the last one
     // ([marked-pool]).
-    if let (Some(how), Some(&parent)) = (marked_how(&r.filter), e.anc.last()) {
-        let pool = ld.c.evs[parent].obj.as_ref().is_some_and(|o| {
-            o.filter
-                .posts
-                .iter()
-                .any(|p| matches!(p, Post::FromAmong(_)))
+    if let Some(how) = marked_how(&r.filter) {
+        let pool = e.anc.last().is_some_and(|&parent| {
+            ld.c.evs[parent].obj.as_ref().is_some_and(|o| {
+                o.filter
+                    .posts
+                    .iter()
+                    .any(|p| matches!(p, Post::FromAmong(_)))
+            })
         });
-        if pool && k == Kind::Text(Hint::Antecedent) {
+        // "Exile the chosen cards" after two choices (Dreams of Steel and
+        // Oil): every card chosen, with or without a pool.
+        let chosen = how == Marked::Chosen && k == Kind::Text(Hint::Pile);
+        if pool && k == Kind::Text(Hint::Antecedent) || chosen {
             let set: Vec<Target> = intros
                 .iter()
                 .filter(|&&(l, i)| {
                     l == li
                         && (verb_matches(how, &get((l, i)).verb) && compat(r, get((l, i)))
                             || named_so((l, i)))
+                        // Gifts Ungiven's "Put the chosen cards into your
+                        // graveyard" after a search: the cards the opponent
+                        // chose, not every card found ([search-chosen] is
+                        // for a search alone).
+                        && (!chosen || get((l, i)).verb.contains("Choose"))
                 })
                 .map(|&(l, i)| Target::Intro(l, i))
                 .collect();

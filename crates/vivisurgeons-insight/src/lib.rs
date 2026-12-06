@@ -3852,6 +3852,34 @@ mod round_nine_d {
         assert!(s.contains("then: [Create {"), "{s}");
     }
 
+    /// Dreams of Steel and Oil: "the chosen cards" after two choices is
+    /// both cards chosen ([marked-pool]).
+    #[test]
+    fn the_chosen_cards_are_every_card_chosen() {
+        let s = bound_tree(
+            "Sorcery",
+            "Target opponent reveals their hand. You choose an artifact or creature card from it, then choose an artifact or creature card from their graveyard. Exile the chosen cards.",
+        );
+        assert!(
+            s.contains("Exile(Objects { quant: Bounds([Bound(1), Bound(0)])"),
+            "{s}"
+        );
+        // Near misses: the cards an opponent chose from a search are those
+        // two, not every card found (Gifts Ungiven), and "the chosen card"
+        // is one.
+        let s = bound_tree(
+            "Sorcery",
+            "Search your library for up to four cards with different names and reveal them. Target opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle.",
+        );
+        assert!(!s.contains("Bounds("), "{s}");
+        let s = bound_tree(
+            "Sorcery",
+            "Target opponent reveals their hand. You choose an artifact card from it, then choose a creature card from their graveyard. Exile the chosen card.",
+        );
+        assert!(s.contains("Exile(Objects { quant: Bound("), "{s}");
+        assert!(!s.contains("Bounds("), "{s}");
+    }
+
     /// Scarring Memories, Stupor: a target opponent continued by later verbs
     /// is the one target, chosen once, as a target player is
     /// ([continued-subject]).

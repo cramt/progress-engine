@@ -245,7 +245,7 @@ face: Dreams of Steel and Oil
 type: Sorcery
 cost: {B}
 > Target opponent reveals their hand. You choose an artifact or creature card from it, then choose an artifact or creature card from their graveyard. Exile the chosen cards.
-= Spell([RevealHand(TargetOpponent), Choose(Objects(Objects { quant: One, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: Some(Card), posts: [FromHand(That)], or: None } })), With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: Some(Card), posts: [In(Graveyard(That))], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Exile(Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Chosen)], or: None } })] }])
+= Spell([RevealHand(TargetOpponent), With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: Some(Card), posts: [FromHand(That)], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), With { bind: [/* chosen2 */ Objects { quant: One, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: Some(Card), posts: [In(Graveyard(That))], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen2 */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Exile(Objects { quant: Bounds([Bound(1), Bound(0)]) /* chosen, chosen2 */, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Chosen)], or: None } })] }] }])
 
 ## Eiganjo Dynastorian // Replenish
 face: Eiganjo Dynastorian
