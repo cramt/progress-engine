@@ -1103,6 +1103,21 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             let then = clauses(p)?;
             Some(vec![Effect::ForEachColor { among: Palette::ColorsOf(Box::new(among)), then }])
         },
+        // "choose target opponent and up to one target creature they
+        // control" (Cloak and Dagger, Entwined): a target player and a
+        // target object, chosen together as the ability is put on the stack
+        // (CR 601.2c), the object's "they" that player ([choose-player-and-target]).
+        |p| {
+            p.words("choose target opponent and")?;
+            let outer = p.implied.replace(Player::That);
+            let what = objects(p);
+            p.implied = outer;
+            let what = what.filter(|o| matches!(o.quant, Quant::Target { .. }))?;
+            Some(vec![
+                Effect::Choose(Choice::TargetOpponent),
+                Effect::Choose(Choice::Objects(what)),
+            ])
+        },
         // "You and permanents you control gain hexproof until end of turn":
         // one verb said of a player and of objects, so two effects.
         |p| {

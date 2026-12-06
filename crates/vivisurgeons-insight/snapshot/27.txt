@@ -898,7 +898,7 @@ face: Soul Snare
 type: Enchantment
 cost: {W}
 > {W}, Sacrifice this enchantment: Exile target creature that's attacking you or a planeswalker you control.
-= BROKE at "a" after: {W} , sacrifice this enchantment : exile target creature that's attacking you or
+= BROKE at "." after: {W} , sacrifice this enchantment : exile target creature that's attacking you or a planeswalker you control
 
 ## Spaceshift
 face: Spaceshift

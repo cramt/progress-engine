@@ -3829,6 +3829,39 @@ mod round_nine_d {
         assert!(s.contains("}) }]), May { who: You, then: [Cast"), "{s}");
     }
 
+    /// Cloak and Dagger, Entwined: a target opponent and a target creature
+    /// chosen in one clause, then one of two objects exiled until the
+    /// source leaves ([choose-player-and-target], [exile-self-or-target]).
+    #[test]
+    fn a_target_opponent_and_a_target_creature_are_chosen_together() {
+        let s = bound_tree(
+            "Legendary Creature",
+            "When Some Card enter, choose target opponent and up to one target creature they control. They reveal their hand. You may exile a nonland card from their hand or the chosen creature until Some Card leave the battlefield.",
+        );
+        assert!(
+            s.contains(
+                "effect: [Choose(TargetOpponent), Choose(Objects(Objects { quant: Introduced(0)"
+            ),
+            "{s}"
+        );
+        assert!(s.contains("posts: [Controller(That)]"), "{s}");
+        assert!(
+            s.contains("May { who: You, then: [Or([ExileUntilLeaves { what: Objects { quant: One"),
+            "{s}"
+        );
+        assert!(
+            s.contains("ExileUntilLeaves { what: Objects { quant: Bound(0)"),
+            "{s}"
+        );
+        // Near miss: a creature chosen without "target" is no target chosen
+        // with the player.
+        let s = bound_tree(
+            "Legendary Creature",
+            "When Some Card enters, choose target opponent and a creature they control.",
+        );
+        assert!(!s.contains("Choose(TargetOpponent), Choose(Objects"), "{s}");
+    }
+
     /// Lamplight Phoenix, Tidus: a keyword action after "and" is a step of
     /// the same option ([may-keyword-action]).
     #[test]

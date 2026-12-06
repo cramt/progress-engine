@@ -4531,6 +4531,11 @@ fn zone_from<R>(on: bool, f: impl FnOnce() -> R) -> R {
 /// The effects whose objects leave the zone they are named in: what they
 /// exile, return, put, shuffle, cast or reveal is said "from" that zone.
 fn moves_from_a_zone(e: &Effect) -> bool {
+    // "exile a nonland card from their hand or the chosen creature until
+    // …" (Cloak and Dagger): one verb for every option.
+    if let Effect::Or(v) = e {
+        return v.iter().all(moves_from_a_zone);
+    }
     matches!(
         e,
         Effect::Exile(_)
@@ -8033,6 +8038,31 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                 continue;
             }
         }
+        // "choose target opponent and up to one target creature they
+        // control": one verb for a target player and a target object
+        // ([choose-player-and-target]).
+        if let (
+            Effect::Choose(Choice::TargetOpponent),
+            Some(Effect::Choose(Choice::Objects(what))),
+        ) = (e, es.get(i + 1))
+        {
+            if matches!(what.quant, Quant::Target { .. }) {
+                let next = out(|o| effect(o, &es[i + 1], &cx));
+                let apart = out(|o| {
+                    o.add(full.clone());
+                    syn::joiner(o, false);
+                    o.add(next);
+                });
+                let joined = out(|o| {
+                    o.w("choose target opponent and");
+                    objects(o, what);
+                });
+                syn::gapped(o, apart, joined);
+                last = Out(o.0[start..].to_vec());
+                i += 2;
+                continue;
+            }
+        }
         // "You and permanents you control gain hexproof until end of turn":
         // one verb for a player and for objects, two clauses in the tree.
         if let (
@@ -10641,8 +10671,8 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             o.w("exile");
             objects(o, what);
             o.w("until");
-            objects(o, until);
-            o.w("leaves the battlefield");
+            obj_subj(o, until, "leave");
+            o.w("the battlefield");
         }
         Effect::Prevent {
             combat_only,
@@ -11375,6 +11405,29 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                     _ => None,
                 })
                 .collect();
+            // "exile a nonland card from their hand or the chosen creature
+            // until Cloak and Dagger leave the battlefield": the verb and
+            // the duration said once.
+            let untils: Option<Vec<(&Objects, &Objects)>> = v
+                .iter()
+                .map(|e| match e {
+                    Effect::ExileUntilLeaves { what, until } => Some((what, until)),
+                    _ => None,
+                })
+                .collect();
+            if let Some(us) = untils.filter(|us| us.iter().all(|(_, u)| *u == us[0].1)) {
+                o.w("exile");
+                for (i, (x, _)) in us.iter().enumerate() {
+                    if i > 0 {
+                        o.w("or");
+                    }
+                    objects(o, x);
+                }
+                o.w("until");
+                obj_subj(o, us[0].1, "leave");
+                o.w("the battlefield");
+                return;
+            }
             match (creates, exiles) {
                 // "exile ~ or up to one target creature": the verb said
                 // once ([exile-self-or-target]).

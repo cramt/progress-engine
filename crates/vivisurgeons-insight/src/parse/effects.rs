@@ -943,10 +943,24 @@ fn effect_main(p: &mut P) -> Option<Effect> {
         |p| {
             p.word("exile")?;
             let what = objects(p)?;
+            // "You may exile a nonland card from their hand or the chosen
+            // creature until Cloak and Dagger leave the battlefield": which
+            // of the two is exiled is chosen as it resolves, each until the
+            // same object leaves ([exile-self-or-target]).
+            let other = p.attempt(|p| { p.word("or")?; objects(p) });
             p.word("until")?;
             let until = objects(p)?;
-            p.words("leaves the battlefield")?;
-            Some(Effect::ExileUntilLeaves { what, until })
+            // A name that reads as several ("Cloak and Dagger") takes the
+            // plural verb.
+            p.verb("leave")?;
+            p.words("the battlefield")?;
+            Some(match other {
+                Some(other) => Effect::Or(vec![
+                    Effect::ExileUntilLeaves { what, until: until.clone() },
+                    Effect::ExileUntilLeaves { what: other, until },
+                ]),
+                None => Effect::ExileUntilLeaves { what, until },
+            })
         },
         // "exile target creature an opponent controls until an opponent
         // becomes the monarch" (Palace Jailer, CR 610.3).
