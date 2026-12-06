@@ -139,6 +139,31 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Repeal's target on an ability with {X} in its activation cost.
+        "Repeal Engine" => (
+            "Artifact",
+            "{0}",
+            "{X}, {T}: Return target nonland permanent with mana value X to its owner's hand.",
+            vec![],
+            None,
+        ),
+        // Repeal's target on a trigger, which no cost sets an X for.
+        "Trigger Repealer" => (
+            "Creature — Wizard",
+            "{1}{U}",
+            "When this creature enters, return target nonland permanent with mana value X to its owner's hand.",
+            vec![Color::Blue],
+            Some(pt(1, 1)),
+        ),
+        // Repeal's target, suspended: cast without paying its mana cost,
+        // it has an X no one announced (CR 107.3b).
+        "Suspended Repeal" => (
+            "Sorcery",
+            "{X}{U}",
+            "Suspend 1—{U}\nReturn target nonland permanent with mana value X to its owner's hand.",
+            vec![Color::Blue],
+            None,
+        ),
         // A filter over hexproof, which "hexproof from" would also
         // answer (CR 702.11e).
         "Hexproof Snipe" => (
@@ -16745,4 +16770,306 @@ fn capsize_bought_back_costs_three_more_and_returns_to_hand() {
     resolve(&mut game);
     assert!(game.player(ME).hand().contains(&capsize));
     assert_eq!(named(&game, game.player(ME).hand(), "Island"), islands + 1);
+}
+
+/// Sol Ring (mana value 1) and Mind Stone (2) on my battlefield, three
+/// Islands, and Repeal in hand.
+fn repeal_game() -> (
+    Game,
+    chancellor_of_the_spires::model::ObjectId,
+    chancellor_of_the_spires::model::ObjectId,
+) {
+    let mut game = deal(
+        &[
+            ("Island", 30),
+            ("Sol Ring", 10),
+            ("Mind Stone", 10),
+            ("Repeal", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Island", 3),
+            ("Sol Ring", 1),
+            ("Mind Stone", 1),
+            ("Repeal", 1),
+        ],
+    );
+    play(&mut game, "Island");
+    cast(&mut game, "Sol Ring", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Mind Stone", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    let ring = permanent_named(&game, "Sol Ring");
+    let stone = permanent_named(&game, "Mind Stone");
+    (game, ring, stone)
+}
+
+fn permanent_named(game: &Game, name: &str) -> chancellor_of_the_spires::model::ObjectId {
+    game.permanents()
+        .iter()
+        .find(|(_, p)| game.card(p.card).is_some_and(|t| t.name == name))
+        .map(|(id, _)| *id)
+        .unwrap_or_else(|| panic!("{name} on the battlefield"))
+}
+
+/// CR 107.3a, 601.2b–c, 202.3: Repeal's "Return target nonland permanent
+/// with mana value X to its owner's hand" reads the X announced before
+/// its targets: X = 1 offers Sol Ring and no other, X = 2 Mind Stone, and
+/// neither offers a land; X = 3, which no target has, isn't an answer.
+/// Cast at X = 1, Sol Ring returns and a card is drawn.
+#[test]
+fn repeal_targets_only_a_nonland_permanent_whose_mana_value_is_its_x() {
+    let (game, ring, stone) = repeal_game();
+    let repeal = in_hand(&game, ME, "Repeal").unwrap();
+    for (x, want) in [(1, ring), (2, stone)] {
+        let mut g = game.clone();
+        let d = step(&mut g, Answer::Act(Action::Cast(repeal)));
+        assert!(matches!(d, Decision::AnnounceX { .. }), "{d:?}");
+        let Decision::Targets { slots, .. } = step(&mut g, Answer::X(x)) else {
+            panic!("{:?}", g.decision())
+        };
+        assert_eq!(slots, vec![vec![Target::Object(want)]], "X = {x}");
+    }
+    // CR 601.2: no nonland permanent has mana value 3, so X = 3 can't
+    // be announced; X = 1 still can.
+    let mut g = game.clone();
+    step(&mut g, Answer::Act(Action::Cast(repeal)));
+    assert!(g.step(Answer::X(3)).is_err(), "nothing has mana value 3");
+    assert!(matches!(g.decision(), Decision::AnnounceX { .. }));
+    assert!(matches!(
+        step(&mut g, Answer::X(1)),
+        Decision::Targets { .. }
+    ));
+
+    let mut game = game;
+    let hand = game.player(ME).hand().len();
+    let owed = cast_x(&mut game, repeal, 1, vec![Target::Object(ring)]);
+    assert_eq!((owed.generic, owed.shards.len()), (1, 1), "{{1}}{{U}}");
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&ring));
+    assert!(game.permanents().contains_key(&stone));
+    assert_eq!(named(&game, game.player(ME).hand(), "Sol Ring"), 1);
+    // Repeal left the hand, Sol Ring and a drawn card came in.
+    assert_eq!(game.player(ME).hand().len(), hand + 1);
+}
+
+/// CR 608.2b, 107.3a, 708.2a: Repeal's target is checked again as it
+/// resolves, against the X announced. A face-down Exalted Angel has mana
+/// value 0, so Repeal at X = 0 can target it; turned face up in response
+/// it has mana value 6, and Repeal, its only target illegal, doesn't
+/// resolve: the Angel stays and no card is drawn. Left face down, it
+/// returns to my hand.
+#[test]
+fn repeal_whose_target_no_longer_has_mana_value_x_does_nothing() {
+    let mut game = deal(
+        &[
+            ("Plains", 25),
+            ("Island", 15),
+            ("Exalted Angel", 10),
+            ("Repeal", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 2),
+            ("Island", 1),
+            ("Exalted Angel", 1),
+            ("Repeal", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    let angel = cast_face_down(&mut game, "Exalted Angel");
+    resolve(&mut game);
+    let id = face_down_of(&game, angel);
+    for _ in 0..2 {
+        my_next_main(&mut game);
+        let land = ["Plains", "Island"]
+            .into_iter()
+            .find(|l| in_hand(&game, ME, l).is_some())
+            .expect("a land drawn");
+        play(&mut game, land);
+    }
+    let repeal = in_hand(&game, ME, "Repeal").unwrap();
+
+    let mut kept = game.clone();
+    cast_x(&mut kept, repeal, 0, vec![Target::Object(id)]);
+    resolve(&mut kept);
+    assert!(!kept.permanents().contains_key(&id));
+    assert!(kept.player(ME).hand().contains(&angel));
+
+    let hand = game.player(ME).hand().len();
+    cast_x(&mut game, repeal, 0, vec![Target::Object(id)]);
+    let d = turn_face_up(&mut game, id);
+    assert!(matches!(d, Decision::Priority { player: ME, .. }), "{d:?}");
+    assert_eq!(game.characteristics()[&id].mana_value, 6);
+    resolve(&mut game);
+    assert!(game.permanents().contains_key(&id), "the Angel stays");
+    assert_eq!(
+        game.player(ME).hand().len(),
+        hand - 1,
+        "Repeal left the hand and drew nothing"
+    );
+    assert!(game.player(ME).graveyard().contains(&repeal));
+}
+
+/// CR 107.3b: a Repeal cast without paying its mana cost has X 0, which
+/// the engine doesn't set; its target "with mana value X" is refused by
+/// name rather than read as no target.
+#[test]
+fn a_target_with_mana_value_x_cast_free_is_refused() {
+    let mut game = deal(
+        &[("Island", 40), ("Suspended Repeal", 20)],
+        &[("Swamp", 60)],
+        &[("Island", 1), ("Suspended Repeal", 1)],
+    );
+    play(&mut game, "Island");
+    let repeal = in_hand(&game, ME, "Suspended Repeal").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Suspend(repeal)));
+    pay_all(&mut game, d);
+    pass_until(&mut game, THEM, Step::Upkeep);
+    for _ in 0..40 {
+        match game.decision() {
+            Decision::May { card, .. } => {
+                assert_eq!(card, repeal);
+                break;
+            }
+            Decision::Discard { count, hand, .. } => {
+                step(&mut game, Answer::Discard(hand[..count].to_vec()));
+            }
+            Decision::Attackers { .. } => {
+                step(&mut game, Answer::Attack(vec![]));
+            }
+            Decision::Blockers { .. } => {
+                step(&mut game, Answer::Block(vec![]));
+            }
+            _ => {
+                step(&mut game, Answer::Act(Action::Pass));
+            }
+        }
+    }
+    match game.step(Answer::May(true)) {
+        Err(Rejected::Refused { refusal, .. }) => {
+            assert_eq!(refusal.node, "a target with mana value X no cost set");
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// CR 107.3a, 602.2b: an activated ability's "target nonland permanent
+/// with mana value X" reads the X announced for its activation cost: at
+/// X = 1 Sol Ring is its only target, the Engine itself (mana value 0)
+/// isn't, and Sol Ring returns to my hand.
+#[test]
+fn an_ability_with_x_in_its_cost_targets_a_permanent_of_mana_value_x() {
+    let mut game = deal(
+        &[("Island", 20), ("Sol Ring", 20), ("Repeal Engine", 20)],
+        &[("Forest", 60)],
+        &[("Island", 2), ("Sol Ring", 1), ("Repeal Engine", 1)],
+    );
+    play(&mut game, "Island");
+    cast(&mut game, "Sol Ring", None);
+    resolve(&mut game);
+    cast(&mut game, "Repeal Engine", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    let ring = permanent_named(&game, "Sol Ring");
+    let engine = permanent_named(&game, "Repeal Engine");
+    let d = activate(&mut game, engine);
+    assert!(matches!(d, Decision::AnnounceX { .. }), "{d:?}");
+    assert!(game.step(Answer::X(2)).is_err(), "nothing has mana value 2");
+    let Decision::Targets { slots, .. } = step(&mut game, Answer::X(1)) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(slots, vec![vec![Target::Object(ring)]]);
+    let rings = named(&game, game.player(ME).hand(), "Sol Ring");
+    let d = step(&mut game, Answer::Targets(vec![Target::Object(ring)]));
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&ring));
+    assert_eq!(named(&game, game.player(ME).hand(), "Sol Ring"), rings + 1);
+}
+
+/// A trigger has no cost to set an X (CR 107.3a), so its "target
+/// nonland permanent with mana value X" is refused by name, not read as
+/// any X.
+#[test]
+fn a_trigger_targeting_a_permanent_with_mana_value_x_is_refused() {
+    let (refused, _) = Game::reads(&card("Trigger Repealer"));
+    let refused = refused.expect("refused");
+    assert!(
+        refused
+            .node
+            .contains("a target with mana value X no cost sets"),
+        "{refused:?}"
+    );
+}
+
+/// CR 608.2b, 107.3a: an ability's target is checked again as it
+/// resolves against the X announced for its cost: Repeal Engine at X = 0
+/// on a face-down Exalted Angel (mana value 0, CR 708.2a, 202.3a) does
+/// nothing once the Angel is turned face up in response, a mana value 6.
+#[test]
+fn an_ability_whose_target_no_longer_has_mana_value_x_does_nothing() {
+    let mut game = deal(
+        &[
+            ("Plains", 25),
+            ("Island", 15),
+            ("Exalted Angel", 10),
+            ("Repeal Engine", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 2),
+            ("Island", 1),
+            ("Exalted Angel", 1),
+            ("Repeal Engine", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Repeal Engine", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    let angel = cast_face_down(&mut game, "Exalted Angel");
+    resolve(&mut game);
+    let id = face_down_of(&game, angel);
+    my_next_main(&mut game);
+    let land = ["Plains", "Island"]
+        .into_iter()
+        .find(|l| in_hand(&game, ME, l).is_some())
+        .expect("a land drawn");
+    play(&mut game, land);
+    let engine = permanent_named(&game, "Repeal Engine");
+
+    let activated = |game: &mut Game| {
+        let d = activate(game, engine);
+        assert!(matches!(d, Decision::AnnounceX { .. }), "{d:?}");
+        let Decision::Targets { slots, .. } = step(game, Answer::X(0)) else {
+            panic!("{:?}", game.decision())
+        };
+        assert!(slots[0].contains(&Target::Object(id)), "{slots:?}");
+        let d = step(game, Answer::Targets(vec![Target::Object(id)]));
+        pay_all(game, d);
+    };
+    let mut kept = game.clone();
+    activated(&mut kept);
+    resolve(&mut kept);
+    assert!(kept.player(ME).hand().contains(&angel), "left face down");
+
+    activated(&mut game);
+    let d = turn_face_up(&mut game, id);
+    assert!(matches!(d, Decision::Priority { player: ME, .. }), "{d:?}");
+    assert_eq!(game.characteristics()[&id].mana_value, 6);
+    resolve(&mut game);
+    assert!(game.permanents().contains_key(&id), "the Angel stays");
 }

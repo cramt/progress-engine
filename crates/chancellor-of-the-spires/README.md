@@ -1140,11 +1140,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-06 256 of the 500 replay to
-the end and 72.81% of their lines are followed** (23,050 of 31,659), 3
+Worked card by card from there, **on 2026-12-06 257 of the 500 replay to
+the end and 72.98% of their lines are followed** (23,104 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 11 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 263 games have no card the engine refuses before any game (from 21). The
+and 264 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1845,6 +1845,12 @@ go on to Fanatic of Rhonas's eternalize). And an activation of a keyword
 the engine carries and never offers, eternalize among them, stops as a
 refusal of the card by name rather than a search back over earlier
 choices.
+And a target "with mana value X", X the one announced for the spell's or
+ability's cost before its targets, checked again as it resolves, and an
+X no such target has not announced at all (CR 107.3a, 601.2b–c, 608.2b:
+Repeal's "Return target nonland permanent with mana value X to its
+owner's hand.", whose game 898245294 goes to the end and whose other
+goes on to a prepare card).
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

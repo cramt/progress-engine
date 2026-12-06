@@ -2822,6 +2822,10 @@ pub enum TargetSpec {
     Any,
     /// "target player or planeswalker".
     PlayerOrPlaneswalker,
+    /// "target nonland permanent with mana value X": a permanent the
+    /// filter matches whose mana value compares so with the X announced
+    /// for its spell or ability (CR 107.3a, 202.3).
+    PermanentManaValueX { filter: Filter, cmp: Cmp },
     /// "target spell with mana value 2": a spell on the stack the filter
     /// matches, by its card's characteristics, other than itself (CR
     /// 115.5).
@@ -4327,7 +4331,7 @@ impl<'a> Scope<'a> {
             Quant::Target {
                 n: i::Amount::N(1),
                 up_to: false,
-            } => TargetSpec::Permanent(target_filter(o)?),
+            } => self.permanent_target(o)?,
             ref q => return Err(format!("a binder of {}", short(q))),
         };
         let s = self.slot(spec);
@@ -4374,6 +4378,38 @@ impl<'a> Scope<'a> {
         Some(Ok(s))
     }
 
+    /// "Target nonland permanent", or Repeal's "target nonland permanent
+    /// with mana value X": the X announced for the {X} in the spell's or
+    /// ability's cost (CR 107.3a), which comes before its targets (CR
+    /// 601.2b–c, 602.2b). Text with no such cost has no X to read here.
+    fn permanent_target(&self, o: &Objects) -> Result<TargetSpec, String> {
+        let x = o.filter.posts.iter().position(|p| {
+            matches!(
+                p,
+                Post::With(i::Compare {
+                    stat: i::Stat::ManaValue,
+                    value: i::Amount::X,
+                    ..
+                })
+            )
+        });
+        let Some(k) = x else {
+            return Ok(TargetSpec::Permanent(target_filter(o)?));
+        };
+        if !self.cost_x {
+            return Err("a target with mana value X no cost sets".into());
+        }
+        let Post::With(i::Compare { op, .. }) = &o.filter.posts[k] else {
+            unreachable!("found above")
+        };
+        let mut rest = o.clone();
+        rest.filter.posts.remove(k);
+        Ok(TargetSpec::PermanentManaValueX {
+            filter: target_filter(&rest)?,
+            cmp: cmp(*op),
+        })
+    }
+
     fn obj(&mut self, o: &Objects) -> Result<Obj, String> {
         match o.quant {
             Quant::SelfRef if o.filter == i::Filter::default() => Ok(Obj::Itself),
@@ -4391,7 +4427,7 @@ impl<'a> Scope<'a> {
             } => {
                 let spec = match graveyard_card(o) {
                     Some(spec) => spec?,
-                    None => TargetSpec::Permanent(target_filter(o)?),
+                    None => self.permanent_target(o)?,
                 };
                 Ok(Obj::Target(self.slot(if up_to {
                     TargetSpec::UpToOne(Box::new(spec))

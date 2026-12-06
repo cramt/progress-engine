@@ -1035,6 +1035,14 @@ impl Instructions {
             | Instructions::Triggered(c, _) => c,
         }
     }
+
+    /// The X a cost set for it (CR 107.3a); a triggered ability has none.
+    fn x(self) -> TargetX {
+        match self {
+            Instructions::Spell { x, .. } | Instructions::Activated(.., x) => TargetX::Set(x),
+            Instructions::Triggered(..) => TargetX::Set(None),
+        }
+    }
 }
 
 /// Where a spell's or ability's resolution stands when it stops for a
@@ -1269,6 +1277,16 @@ struct Combat {
 /// Combat damage assigned before it is dealt (CR 510.1–510.2): the source,
 /// what it is dealt to, and how much.
 type Assigned = Vec<(ObjectId, Target, u32)>;
+
+/// The X a target "with mana value X" compares with (CR 107.3a).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TargetX {
+    /// Not announced yet: whether the spell or ability can be cast or
+    /// activated at all, for any X (CR 601.2b comes before 601.2c).
+    Unannounced,
+    /// The one announced, or none, where no cost set one.
+    Set(Option<u32>),
+}
 
 /// What targets are being chosen for (CR 601.2c, 603.3d).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -3892,7 +3910,15 @@ impl Game {
                     card: *card,
                     slots: slots
                         .iter()
-                        .map(|s| self.legal_targets(s, controller, source.as_ref(), object))
+                        .map(|s| {
+                            self.legal_targets(
+                                s,
+                                controller,
+                                source.as_ref(),
+                                object,
+                                self.choosing_x(choosing),
+                            )
+                        })
                         .collect(),
                 }
             }
@@ -4607,8 +4633,14 @@ impl Game {
                 let source = self.source_chars(card, object);
                 let legal = chosen.len() == slots.len()
                     && slots.iter().zip(chosen).all(|(s, t)| {
-                        self.legal_targets(s, controller, source.as_ref(), object)
-                            .contains(t)
+                        self.legal_targets(
+                            s,
+                            controller,
+                            source.as_ref(),
+                            object,
+                            self.choosing_x(&choosing),
+                        )
+                        .contains(t)
                     });
                 if !legal {
                     return Err(Rejected::Illegal(answer));
@@ -5186,6 +5218,10 @@ impl Game {
                 let Some(more) = x.checked_mul(symbols) else {
                     return Err(Rejected::Illegal(answer));
                 };
+                let source = self.source_chars(card, Some(object));
+                if !self.x_leaves_targets(&slots, player, source.as_ref(), Some(object), *x) {
+                    return Err(Rejected::Illegal(answer));
+                }
                 if let Some(StackObject::Ability { x: announced, .. }) = self.stack.back_mut() {
                     *announced = Some(*x);
                 }
@@ -5284,6 +5320,11 @@ impl Game {
                 else {
                     return Err(Rejected::Illegal(answer));
                 };
+                let slots = self.spell_targets(card).unwrap_or_default(); // zero: a spell with no instructions targets nothing
+                let source = self.spell_chars(card);
+                if !self.x_leaves_targets(&slots, player, source.as_ref(), None, *x) {
+                    return Err(Rejected::Illegal(answer));
+                }
                 if let Some(StackObject::Spell { x: announced, .. }) = self.stack.back_mut() {
                     *announced = Some(*x);
                 }
@@ -6177,12 +6218,10 @@ impl Game {
                 }
                 // CR 602.2b, 601.2c: a target slot nothing can fill.
                 let source = Some(&chars);
-                if def
-                    .program
-                    .targets
-                    .iter()
-                    .any(|t| self.legal_targets(t, p, source, Some(id)).is_empty())
-                {
+                if def.program.targets.iter().any(|t| {
+                    self.legal_targets(t, p, source, Some(id), TargetX::Unannounced)
+                        .is_empty()
+                }) {
                     continue;
                 }
                 out.push(Activation {
@@ -7692,10 +7731,11 @@ impl Game {
     /// the engine refuses counts, to be refused as it is chosen.
     fn spell_targetable(&self, runs: &Runnable, p: PlayerId, source: Option<&Chars>) -> bool {
         let has_targets = |program: &Program| {
-            program
-                .targets
-                .iter()
-                .all(|t| !self.legal_targets(t, p, source, None).is_empty())
+            program.targets.iter().all(|t| {
+                !self
+                    .legal_targets(t, p, source, None, TargetX::Unannounced)
+                    .is_empty()
+            })
         };
         match &runs.spell {
             None => true,
@@ -7718,10 +7758,11 @@ impl Game {
             .iter()
             .filter(|(_, m)| {
                 m.as_ref().map_or(true, |program| {
-                    program
-                        .targets
-                        .iter()
-                        .all(|t| !self.legal_targets(t, p, source.as_ref(), None).is_empty())
+                    program.targets.iter().all(|t| {
+                        !self
+                            .legal_targets(t, p, source.as_ref(), None, TargetX::Unannounced)
+                            .is_empty()
+                    })
                 })
             })
             .map(|(k, _)| *k)
@@ -8284,7 +8325,13 @@ impl Game {
                     match to {
                         Target::Object(o)
                             if self
-                                .legal_targets(&spec, controller, source.as_ref(), None)
+                                .legal_targets(
+                                    &spec,
+                                    controller,
+                                    source.as_ref(),
+                                    None,
+                                    TargetX::Set(x),
+                                )
                                 .contains(to) =>
                         {
                             let tapped = self.entering(card, controller).tapped;
@@ -8388,7 +8435,7 @@ impl Game {
                 .iter()
                 .zip(&slots)
                 .map(|(t, s)| {
-                    self.legal_targets(s, controller, source.as_ref(), object)
+                    self.legal_targets(s, controller, source.as_ref(), object, what.x())
                         .contains(t)
                         .then_some(*t)
                 })
@@ -11088,18 +11135,48 @@ impl Game {
         }
     }
 
+    /// CR 601.2, 602.2b: an X announced that leaves a target slot with
+    /// no legal choice, as Repeal's at an X no nonland permanent's mana
+    /// value is, makes the casting illegal, so it isn't an answer.
+    fn x_leaves_targets(
+        &self,
+        slots: &[TargetSpec],
+        p: PlayerId,
+        source: Option<&Chars>,
+        object: Option<ObjectId>,
+        x: u32,
+    ) -> bool {
+        slots.iter().all(|s| {
+            !self
+                .legal_targets(s, p, source, object, TargetX::Set(Some(x)))
+                .is_empty()
+        })
+    }
+
+    /// The X announced for the spell or ability on top of the stack whose
+    /// targets are being chosen (CR 601.2b–c, 602.2b); a trigger has none.
+    fn choosing_x(&self, choosing: &Choosing) -> TargetX {
+        match (choosing, self.stack.back()) {
+            (Choosing::Spell { .. }, Some(StackObject::Spell { x, .. }))
+            | (Choosing::Ability { .. }, Some(StackObject::Ability { x, .. })) => TargetX::Set(*x),
+            _ => TargetX::Set(None),
+        }
+    }
+
     /// Every legal choice for a target slot of a spell or ability `p`
     /// controls (CR 115.1, 115.4): players still in the game, and
     /// permanents. Nothing on the engine's battlefield has hexproof, shroud
     /// or protection, which are refused as they are read.
     /// `object` is the source's permanent, if it is one: "defending player"
     /// is the player it is attacking (CR 508.5).
+    /// `x` is what a target "with mana value X" compares with.
     fn legal_targets(
         &self,
         spec: &TargetSpec,
         p: PlayerId,
         source: Option<&Chars>,
         object: Option<ObjectId>,
+        x: TargetX,
     ) -> Vec<Target> {
         // CR 115.4, 702.11c: a player with hexproof can't be the target
         // of an opponent's spell or ability; CR 702.18a: one with shroud
@@ -11148,6 +11225,32 @@ impl Game {
                     other => Filter(vec![other.clone()]).matches_card(c),
                 })
             }),
+            TargetSpec::PermanentManaValueX { filter, cmp } => {
+                let filter = match x {
+                    TargetX::Unannounced => filter.clone(),
+                    TargetX::Set(Some(x)) => {
+                        let mut f = filter.clone();
+                        f.0.push(Pred::ManaValue(*cmp, x));
+                        f
+                    }
+                    // An X no cost set: 0 for an {X} spell cast without
+                    // paying it (CR 107.3b), which the engine doesn't
+                    // set yet, refused as `amount`'s X is.
+                    TargetX::Set(None) => {
+                        self.unknowable
+                            .borrow_mut()
+                            .get_or_insert_with(|| Rejected::Refused {
+                                card: "a spell or ability".into(),
+                                refusal: Unrunnable::new(
+                                    "a target with mana value X no cost set",
+                                    "reads an X that no cost it was cast for set",
+                                ),
+                            });
+                        return Vec::new();
+                    }
+                };
+                self.legal_targets(&TargetSpec::Permanent(filter), p, source, object, x)
+            }
             TargetSpec::Any => players()
                 .map(Target::Player)
                 .chain(permanents(&|_, c| {
@@ -11244,7 +11347,7 @@ impl Game {
                 legal
             }
             TargetSpec::UpToOne(spec) => {
-                let mut legal = self.legal_targets(spec, p, source, object);
+                let mut legal = self.legal_targets(spec, p, source, object, x);
                 legal.push(Target::Nothing);
                 legal
             }
@@ -11302,8 +11405,14 @@ impl Game {
                 // removed from the stack.
                 let source = self.source_chars(first.source, first.object);
                 if slots.iter().any(|s| {
-                    self.legal_targets(s, first.controller, source.as_ref(), first.object)
-                        .is_empty()
+                    self.legal_targets(
+                        s,
+                        first.controller,
+                        source.as_ref(),
+                        first.object,
+                        TargetX::Set(None),
+                    )
+                    .is_empty()
                 }) {
                     continue;
                 }
