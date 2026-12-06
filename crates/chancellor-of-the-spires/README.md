@@ -697,6 +697,13 @@ search or payment explains (a "may" declined that the next line shows
 taken); the stop that sent it back still stands for the choices both
 ways made, so the replay goes on back to them (a Bloodstained Mire's
 Mountain for a Lightning Bolt three turns on, past Squee's return).
+A counter line for a mana ability's cost that no permanent can pay any
+more this turn, right after the same line followed as one, is a stop of
+its own: real logs print three "puts a -0/-1 counter on [Wall of Roots]"
+lines for two Walls, and the replay can't say why (MTGO lets no Wall of
+Roots be activated while a cost is paid, so it is no activation reversed
+with an abandoned spell, CR 733.1), so it neither follows the line nor
+calls it a divergence.
 
 The cards the log puts onto the battlefield before the first turn
 ("puts [Leyline of Sanctity] onto the battlefield") are named in the

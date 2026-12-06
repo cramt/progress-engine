@@ -2542,6 +2542,131 @@ fn wall_of_roots_counter_line_is_its_mana_ability() {
     assert_eq!(on_battlefield(&game, "Wall of Roots"), 1);
 }
 
+/// The two Walls of Roots alice controls each activate once a turn, and
+/// the log prints three counter lines in a row before the spell they pay
+/// for, as real logs do. Why, the replay can't tell, so it stops at the
+/// third by name rather than calling it a divergence or following it.
+fn three_wall_lines(between: &str) -> (log::Game, Replay) {
+    run(&format!(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Forest].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Forest].
+        alice casts [Wall of Roots].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice plays [Forest].
+        alice casts [Wall of Roots].
+        Turn 3: bob
+        bob plays [Island].
+        Turn 4: alice
+        alice puts a -0/-1 counter on [Wall of Roots].
+        alice puts a -0/-1 counter on [Wall of Roots].
+        {between}
+        alice puts a -0/-1 counter on [Wall of Roots].
+        alice casts [Grizzly Bears].
+        bob has conceded from the game.
+    "
+    ))
+}
+
+/// The stop `three_wall_lines` makes, at its third counter line.
+fn stops_at_the_third_wall_line(g: &log::Game, r: &Replay) {
+    let third = g
+        .entries
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| matches!(e.event, log::Event::PutsCounters { .. }))
+        .nth(2)
+        .map(|(k, _)| k)
+        .unwrap();
+    assert_eq!(
+        r.end,
+        End::Stopped {
+            entry: third,
+            stop: Stop::Unfollowed {
+                event: "a mana ability's counter line once more than its permanents activate"
+                    .into(),
+                card: Some("Wall of Roots".into()),
+            },
+        },
+        "{:#?}",
+        r.trace
+    );
+}
+
+#[test]
+fn a_third_wall_of_roots_line_for_two_walls_stops_by_name() {
+    let (g, r) = three_wall_lines("");
+    stops_at_the_third_wall_line(&g, &r);
+}
+
+#[test]
+fn chat_between_wall_of_roots_lines_still_stops_by_name() {
+    let (g, r) = three_wall_lines("[CHAT] bob: gl");
+    stops_at_the_third_wall_line(&g, &r);
+}
+
+/// With a spell cast between, the third line is no repeat of the two
+/// before it: one more activation than the Walls have is a divergence.
+#[test]
+fn a_third_wall_of_roots_line_after_its_mana_is_spent_diverges() {
+    let (_, r) = three_wall_lines("alice casts [Llanowar Elves].");
+    assert!(
+        matches!(
+            r.end,
+            End::Stopped {
+                stop: Stop::Diverged(Divergence::NeverOffered { .. }),
+                ..
+            }
+        ),
+        "{:#?}",
+        r.end
+    );
+}
+
+/// A counter line repeated after a trigger's resolves is no repeated
+/// mana ability line: only lines the replay followed as a mana
+/// ability's cost are, and Quirion Dryad's one counter can't be two.
+#[test]
+fn a_repeated_trigger_counter_line_is_not_a_repeated_mana_line() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Forest].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Forest].
+        alice casts [Quirion Dryad].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice plays [Swamp].
+        alice casts [Dark Ritual].
+        alice puts triggered ability from [Quirion Dryad] onto the stack (Whenever you cast a spell that's white, blue, black, or red, put a +1/+1 counter on Quirion Dryad.).
+        alice puts a +1/+1 counter on [Quirion Dryad].
+        alice puts a +1/+1 counter on [Quirion Dryad].
+        bob has conceded from the game.
+    ");
+    assert!(
+        matches!(
+            r.end,
+            End::Stopped {
+                stop: Stop::Diverged(Divergence::NeverOffered { .. }),
+                ..
+            }
+        ),
+        "{:#?}",
+        r.end
+    );
+}
+
 /// City of Brass's "Whenever this land becomes tapped" line with nothing
 /// on the stack: it was tapped for mana, which the log never shows, and
 /// the {R} it made floats until Raging Goblin is cast (CR 701.26a, 106.4).

@@ -365,6 +365,7 @@ pub fn replay_searching(
         discarded: (0, 0),
         returned: (0, 0),
         transformed: (0, 0),
+        counter_mana_lines: BTreeSet::new(),
         face_down: BTreeMap::new(),
         entries: g.entries.clone(),
         respond: None,
@@ -563,6 +564,7 @@ struct Knew {
     discarded: (u32, u32),
     returned: (u32, u32),
     transformed: (u32, u32),
+    counter_mana_lines: BTreeSet<usize>,
     respond: Option<usize>,
     unseen: Vec<String>,
     activated: (u32, Vec<ObjectId>),
@@ -704,6 +706,9 @@ struct Driver<'a> {
     /// The turn, and how many permanents the log has shown transform in
     /// it.
     transformed: (u32, u32),
+    /// The lines followed as a counter put on or taken off for a mana
+    /// ability's cost (`counter_cost_mana`), for `counter_mana_repeated`.
+    counter_mana_lines: BTreeSet<usize>,
     /// The card cast as each "face-down creature #N", by N. Following the
     /// cast line again after going back to before it casts it again, so
     /// this is never put back.
@@ -735,6 +740,7 @@ impl Driver<'_> {
             discarded: self.discarded,
             returned: self.returned,
             transformed: self.transformed,
+            counter_mana_lines: self.counter_mana_lines.clone(),
             respond: self.respond,
             unseen: self.unseen.clone(),
             activated: self.activated.clone(),
@@ -761,6 +767,7 @@ impl Driver<'_> {
         self.discarded = knew.discarded;
         self.returned = knew.returned;
         self.transformed = knew.transformed;
+        self.counter_mana_lines = knew.counter_mana_lines;
         self.respond = knew.respond;
         self.unseen = knew.unseen;
         self.activated = knew.activated;
@@ -2702,6 +2709,25 @@ impl Driver<'_> {
                 // for, as a fifth leaves Wall of Roots 0/0.
                 let gone = activated.is_some_and(|o| !self.game().permanents().contains_key(&o))
                     || self.died_with(counters, &named)?;
+                if !gone
+                    && activated.is_none()
+                    && self.counters_missing(counters)?.is_some()
+                    && self.counter_mana_repeated(i, *player, counters)
+                {
+                    let card = match counters.as_slice() {
+                        [log::Counted {
+                            on: log::Target::Object(Object::Card(c)),
+                            ..
+                        }] => Some(c.name().to_string()),
+                        _ => None,
+                    };
+                    return Err(Stop::Unfollowed {
+                        event:
+                            "a mana ability's counter line once more than its permanents activate"
+                                .into(),
+                        card,
+                    });
+                }
                 if let (false, Some(what)) = (gone, self.counters_missing(counters)?) {
                     return Err(Stop::Diverged(Divergence::NeverOffered { what }));
                 }
@@ -7743,6 +7769,41 @@ impl Driver<'_> {
         Ok(None)
     }
 
+    /// Whether line `i`, a counter line no permanent of `player`'s can
+    /// pay a mana ability with any more this turn (Wall of Roots's
+    /// "Activate only once each turn."), comes right after the same line
+    /// followed as such a mana ability, by the same player, with nothing
+    /// but chat between. Real logs show it (two Walls of Roots and three
+    /// lines, then the spell they paid for), and the replay can't tell
+    /// why: MTGO says it lets no Wall of Roots be activated while a cost
+    /// is paid, so it is no mana ability reversed with an abandoned spell
+    /// (CR 733.1). It may also be the engine missing a permanent the game
+    /// had. So the replay stops there by name, not as a divergence of the
+    /// engine's rules, and never follows it.
+    fn counter_mana_repeated(
+        &self,
+        i: usize,
+        player: log::Player,
+        counters: &[log::Counted],
+    ) -> bool {
+        let [counted] = counters else {
+            return false;
+        };
+        if counted.count != 1 {
+            return false;
+        }
+        let last = self.entries[..i]
+            .iter()
+            .enumerate()
+            .rev()
+            .find(|(_, e)| !matches!(e.event, Event::Chat { .. } | Event::Watching { .. }));
+        matches!(
+            last,
+            Some((k, Entry { event: Event::PutsCounters { player: q, counters: c }, .. }))
+                if *q == player && c == counters && self.counter_mana_lines.contains(&k)
+        )
+    }
+
     /// A line putting one counter on a permanent of `p`'s whose mana
     /// ability costs that counter: the ability activated now, if `p` has
     /// priority, the first mana it offers taken. The permanent whose it
@@ -7846,6 +7907,7 @@ impl Driver<'_> {
             });
         }
         self.act(Answer::Act(Action::Mana(mana[0])))?;
+        self.counter_mana_lines.insert(self.at);
         Ok(Some(mana[0].source))
     }
 
