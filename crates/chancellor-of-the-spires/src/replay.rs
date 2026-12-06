@@ -450,6 +450,106 @@ enum Back {
     Combat,
 }
 
+/// What a way's stop is reason to go back for: the kinds of choice
+/// (`Back`) that could have caused it.
+#[derive(Clone, Copy)]
+struct Reasons {
+    triggers: bool,
+    tapped_trigger: bool,
+    unpayable: bool,
+    cards: bool,
+    unseen_in_graveyard: bool,
+}
+
+impl Reasons {
+    /// Whether a choice of this kind could have caused the stop.
+    fn cause(self, b: Back) -> bool {
+        match b {
+            // A land tapped to pay can trigger (City of Brass): a trigger
+            // the log doesn't show, or one it shows that never came, is
+            // reason to pay otherwise.
+            Back::Unplayable => self.unpayable || self.tapped_trigger,
+            Back::Any => true,
+            // Or a cost it can't pay once what is on the stack resolves
+            // (Chill's tax on a red spell).
+            Back::Triggers => self.triggers || self.unpayable,
+            // Of refusals, only those of hidden cards in a graveyard:
+            // another pile may have left none.
+            Back::Cards => self.cards || self.unseen_in_graveyard,
+            Back::Combat => self.unpayable || self.triggers,
+        }
+    }
+
+    fn of(stop: &Stop) -> Reasons {
+        // What resolving first would show and the log doesn't:
+        // a trigger, a choice (Duress's, answered with a
+        // Lightning Bolt), or a discard (Gerrard's Verdict's,
+        // answered with Survival of the Fittest's).
+        let triggers = matches!(
+            stop,
+            Stop::Diverged(
+                Divergence::UnloggedTrigger { .. }
+                    | Divergence::Untriggered { .. }
+                    | Divergence::Unlogged { .. }
+                    | Divergence::UnloggedDiscard { .. }
+            )
+        );
+        let tapped_trigger = matches!(
+            stop,
+            Stop::Diverged(Divergence::UnloggedTrigger { .. } | Divergence::Untriggered { .. })
+        );
+        // A permanent tapped to pay can't then attack, block or
+        // be tapped again: a play never offered is reason to
+        // go back too.
+        let unpayable = matches!(
+            stop,
+            Stop::Diverged(
+                Divergence::Unpayable { .. }
+                    | Divergence::EngineOver
+                    // Too little damage dealt by the time
+                    // the log's game ends, which an earlier
+                    // choice of timing may explain.
+                    | Divergence::LogOver
+                    | Divergence::NeverOffered { .. }
+                    // A target named for what a search found.
+                    | Divergence::Targets { .. }
+                    // A card a cost exiles that an earlier
+                    // choice put elsewhere.
+                    | Divergence::NotInGraveyard { .. }
+            )
+        );
+        // Of two stops at one line, a card refused or a line
+        // the replay can't follow yet says more than what
+        // another way of following it ran into: the engine
+        // hasn't disagreed with the log on every way there.
+        let cards = matches!(
+            stop,
+            Stop::Diverged(
+                Divergence::NotInHand { .. }
+                    | Divergence::NotInGraveyard { .. }
+                    | Divergence::UnloggedDiscard { .. }
+                    | Divergence::Discards { .. }
+                    | Divergence::HandSize { .. }
+                    | Divergence::LeftOut { .. }
+            )
+        );
+        // Or what reads a card no one named in a graveyard by
+        // what it is, which another pile may not leave there.
+        let unseen_in_graveyard = match stop {
+            Stop::Refused { node, .. } => UNSEEN_IN_GRAVEYARD.contains(&node.as_str()),
+            Stop::Unfollowed { event, .. } => event == "a target card in a graveyard no one named",
+            _ => false,
+        };
+        Reasons {
+            triggers,
+            tapped_trigger,
+            unpayable,
+            cards,
+            unseen_in_graveyard,
+        }
+    }
+}
+
 /// The replay's own record of the lines it has matched, put back with the
 /// game when it goes back to a checkpoint.
 #[derive(Clone)]
@@ -757,6 +857,9 @@ impl Driver<'_> {
         // other payment gets past it.
         // With the lands the log never names that its way relied on.
         let mut furthest: Option<WayStopped> = None;
+        // How many of the checkpoints now kept the furthest way made too:
+        // those below it were on its way, the rest are a later way's own.
+        let mut shared = 0;
         // The furthest a way got before the engine refused to go on with a
         // card no one has named in a graveyard (`Back::Cards`): if every
         // other way diverged, this one may be the game's.
@@ -777,70 +880,14 @@ impl Driver<'_> {
                     return End::Finished;
                 }
                 Err(stop) => {
-                    // What resolving first would show and the log doesn't:
-                    // a trigger, a choice (Duress's, answered with a
-                    // Lightning Bolt), or a discard (Gerrard's Verdict's,
-                    // answered with Survival of the Fittest's).
-                    let triggers = matches!(
-                        stop,
-                        Stop::Diverged(
-                            Divergence::UnloggedTrigger { .. }
-                                | Divergence::Untriggered { .. }
-                                | Divergence::Unlogged { .. }
-                                | Divergence::UnloggedDiscard { .. }
-                        )
-                    );
-                    let tapped_trigger = matches!(
-                        stop,
-                        Stop::Diverged(
-                            Divergence::UnloggedTrigger { .. } | Divergence::Untriggered { .. }
-                        )
-                    );
-                    // A permanent tapped to pay can't then attack, block or
-                    // be tapped again: a play never offered is reason to
-                    // go back too.
-                    let unpayable = matches!(
-                        stop,
-                        Stop::Diverged(
-                            Divergence::Unpayable { .. }
-                                | Divergence::EngineOver
-                                // Too little damage dealt by the time
-                                // the log's game ends, which an earlier
-                                // choice of timing may explain.
-                                | Divergence::LogOver
-                                | Divergence::NeverOffered { .. }
-                                // A target named for what a search found.
-                                | Divergence::Targets { .. }
-                                // A card a cost exiles that an earlier
-                                // choice put elsewhere.
-                                | Divergence::NotInGraveyard { .. }
-                        )
-                    );
-                    // Of two stops at one line, a card refused or a line
-                    // the replay can't follow yet says more than what
-                    // another way of following it ran into: the engine
-                    // hasn't disagreed with the log on every way there.
-                    let cards = matches!(
-                        stop,
-                        Stop::Diverged(
-                            Divergence::NotInHand { .. }
-                                | Divergence::NotInGraveyard { .. }
-                                | Divergence::UnloggedDiscard { .. }
-                                | Divergence::Discards { .. }
-                                | Divergence::HandSize { .. }
-                                | Divergence::LeftOut { .. }
-                        )
-                    );
+                    let Reasons {
+                        triggers,
+                        tapped_trigger,
+                        unpayable,
+                        cards,
+                        unseen_in_graveyard,
+                    } = Reasons::of(&stop);
                     let refused = matches!(stop, Stop::Refused { .. } | Stop::Unfollowed { .. });
-                    // Or what reads a card no one named in a graveyard by
-                    // what it is, which another pile may not leave there.
-                    let unseen_in_graveyard = match &stop {
-                        Stop::Refused { node, .. } => UNSEEN_IN_GRAVEYARD.contains(&node.as_str()),
-                        Stop::Unfollowed { event, .. } => {
-                            event == "a target card in a graveyard no one named"
-                        }
-                        _ => false,
-                    };
                     if unseen_in_graveyard && refused_at.as_ref().is_none_or(|f| i > f.0) {
                         refused_at = Some((
                             i,
@@ -860,6 +907,7 @@ impl Driver<'_> {
                             self.unseen.clone(),
                             self.presumed_now(),
                         ));
+                        shared = self.checkpoints.len();
                     }
                     // Only a choice made earlier can make a later payment
                     // or play impossible, or lose the game early, so only
@@ -870,23 +918,34 @@ impl Driver<'_> {
                             unshown_at = Some((i, kept));
                         }
                     }
+                    // A way gone back to that stops before the furthest
+                    // way's stop is one way of a later choice that failed,
+                    // not proof that the earlier choices the furthest stop
+                    // is reason to go back to are wrong: for the choices
+                    // both ways made (below `shared`), that reason stands
+                    // too. The choices this way made itself answer only
+                    // for its own stop.
+                    let own = Reasons {
+                        triggers,
+                        tapped_trigger,
+                        unpayable,
+                        cards,
+                        unseen_in_graveyard,
+                    };
+                    let far = furthest
+                        .as_ref()
+                        .filter(|f| f.0 > i)
+                        .map(|f| Reasons::of(&f.1));
+                    let shared_now = shared;
                     // The latest choice that could have caused this; any
                     // after it are of a game gone back from.
-                    let cause = |b: Back| match b {
-                        // A land tapped to pay can trigger (City of Brass):
-                        // a trigger the log doesn't show, or one it shows
-                        // that never came, is reason to pay otherwise.
-                        Back::Unplayable => unpayable || tapped_trigger,
-                        Back::Any => true,
-                        // Or a cost it can't pay once what is on the stack
-                        // resolves (Chill's tax on a red spell).
-                        Back::Triggers => triggers || unpayable,
-                        // Of refusals, only those of hidden cards in a
-                        // graveyard: another pile may have left none.
-                        Back::Cards => cards || unseen_in_graveyard,
-                        Back::Combat => unpayable || triggers,
+                    let cause = |k: usize, b: Back| {
+                        own.cause(b) || k < shared_now && far.is_some_and(|r| r.cause(b))
                     };
-                    while self.checkpoints.last().is_some_and(|cp| !cause(cp.back)) {
+                    let top = |cps: &Vec<Checkpoint>| {
+                        cps.last().is_some_and(|cp| !cause(cps.len() - 1, cp.back))
+                    };
+                    while top(&self.checkpoints) {
                         self.checkpoints.pop();
                     }
                     // A choice whose other ways no line can show is gone
@@ -902,10 +961,11 @@ impl Driver<'_> {
                         if cp.others.is_empty() {
                             self.checkpoints.pop();
                         }
-                        while self.checkpoints.last().is_some_and(|cp| !cause(cp.back)) {
+                        while top(&self.checkpoints) {
                             self.checkpoints.pop();
                         }
                     }
+                    shared = shared.min(self.checkpoints.len());
                     // A stop kept for going back past isn't a way untried.
                     let untried = self
                         .checkpoints
@@ -920,6 +980,7 @@ impl Driver<'_> {
                             let (entry, len, resume) = (cp.entry, cp.trace, cp.resume);
                             if cp.others.is_empty() {
                                 self.checkpoints.pop();
+                                shared = shared.min(self.checkpoints.len());
                             }
                             self.trace.truncate(len);
                             self.restore(knew);

@@ -692,6 +692,11 @@ life a player has while the log plays on. A creature
 type chosen as a permanent enters is the log's "chooses Beast for
 [Engineered Plague]" line, read ahead to the end of the turn. The game it
 replays is one consistent with the log, not necessarily the one played.
+Going back, a later choice's other way can stop earlier, for a reason no
+search or payment explains (a "may" declined that the next line shows
+taken); the stop that sent it back still stands for the choices both
+ways made, so the replay goes on back to them (a Bloodstained Mire's
+Mountain for a Lightning Bolt three turns on, past Squee's return).
 
 The cards the log puts onto the battlefield before the first turn
 ("puts [Leyline of Sanctity] onto the battlefield") are named in the
@@ -1129,8 +1134,8 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-06 252 of the 500 replay to
-the end and 71.70% of their lines are followed** (22,701 of 31,659), 3
-of them relying on a land the log never names (2 to the end) and 12 on a
+the end and 71.73% of their lines are followed** (22,709 of 31,659), 3
+of them relying on a land the log never names (2 to the end) and 11 on a
 card no one named in a graveyard having no ability there (2 to the end),
 and 254 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:

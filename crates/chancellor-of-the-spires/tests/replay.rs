@@ -6469,3 +6469,74 @@ fn darigaazs_caldera_returns_the_land_the_log_names_or_is_sacrificed() {
         .collect();
     assert_eq!(graveyard, ["Darigaaz's Caldera"]);
 }
+
+/// Going back is for the furthest way's stop too: Bob's Wooded Foothills
+/// finds a Mountain first, and Grizzly Bears off it and an Island can't be
+/// paid for. Going back, the latest choice is Alice's Squee "may", which
+/// no line shows declined; declined, the line returning Squee can't be
+/// followed. That stop is no reason to choose the search again, but the
+/// Bears still are, so the replay goes back to it, finds a Forest, and
+/// the rest follows.
+#[test]
+fn a_later_choice_failing_earlier_still_goes_back_to_the_search() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Wooded Foothills].
+        bob activates an ability of [Wooded Foothills] ( Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle.).
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Survival of the Fittest].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 3: alice
+        alice draws a card.
+        alice discards [Squee, Goblin Nabob].
+        alice activates an ability of [Survival of the Fittest] ( Search your library for a creature card, reveal that card, put it into your hand, then shuffle.).
+        alice reveals [Wall of Roots].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 4: alice
+        alice puts triggered ability from [Squee, Goblin Nabob] onto the stack (At the beginning of your upkeep, you may return Squee, Goblin Nabob from your graveyard to your hand.).
+        [Squee, Goblin Nabob] is returned to alice's hand from the graveyard.
+        alice draws a card.
+        alice plays [Forest].
+        Turn 4: bob
+        bob draws a card.
+        bob casts [Grizzly Bears].
+        Turn 5: alice
+        alice draws a card.
+        alice plays [Forest].
+        Turn 5: bob
+        bob draws a card.
+        bob plays [Mountain].
+        bob casts [Raging Goblin].
+        Turn 6: alice
+        alice draws a card.
+        alice plays [Forest].
+        Turn 6: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Raging Goblin].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did.starts_with("chose again: found Forest")),
+        "{:#?}",
+        r.trace
+    );
+}
