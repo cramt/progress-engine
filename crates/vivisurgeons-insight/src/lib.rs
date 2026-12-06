@@ -3793,6 +3793,16 @@ mod round_nine_d {
         );
         assert!(s.contains("then: [AddMana("), "{s}");
         assert!(s.contains("GainLife { who: You, n: CountOf("), "{s}");
+        // The one graveyard is the target's in the loop and that player's
+        // in the gain ([target-opponent-choice]).
+        assert_eq!(s.matches("TargetOpponent").count(), 1, "{s}");
+        assert!(s.contains("In(Graveyard(That))"), "{s}");
+        // Near miss: a second target said in the clause is its own.
+        let s = bound_tree(
+            "Sorcery",
+            "For each creature card in your graveyard, add {C} and target opponent loses 1 life.",
+        );
+        assert!(s.contains("LoseLife { who: TargetOpponent"), "{s}");
         // Near miss: over players, "that player" is the pass's player, so
         // the loop stays.
         let s = bound_tree(
@@ -3806,6 +3816,31 @@ mod round_nine_d {
             "At the beginning of your upkeep, remove a +1/+1 counter from this creature for each card in target opponent's hand.",
         );
         assert!(s.contains("RemoveCounters { n: CountOf("), "{s}");
+    }
+
+    /// Scarring Memories, Stupor: a target opponent continued by later verbs
+    /// is the one target, chosen once, as a target player is
+    /// ([continued-subject]).
+    #[test]
+    fn a_continued_target_opponent_is_targeted_once() {
+        let s = bound_tree(
+            "Sorcery",
+            "Target opponent sacrifices a creature of their choice, discards a card, and loses 3 life.",
+        );
+        assert_eq!(s.matches("TargetOpponent").count(), 1, "{s}");
+        assert!(s.contains("LoseLife { who: That, n: N(3) }"), "{s}");
+        let s = bound_tree(
+            "Sorcery",
+            "Target opponent discards a card at random, then discards a card.",
+        );
+        assert_eq!(s.matches("TargetOpponent").count(), 1, "{s}");
+        // Near miss: a second "target opponent" said again is a second
+        // target.
+        let s = bound_tree(
+            "Sorcery",
+            "Target opponent discards a card and target opponent loses 1 life.",
+        );
+        assert!(s.contains("LoseLife { who: TargetOpponent"), "{s}");
     }
 
     /// Invoke Despair: "repeat this process for" spells the instructions
@@ -6962,7 +6997,7 @@ mod round_b76 {
             "Target opponent looks at the top four cards of your library and separates them into a face-down pile and a face-up pile. Put one pile into your hand and the other into your graveyard.",
         );
         assert!(
-            favor.contains("SeparatePiles { who: TargetOpponent, what: Objects { quant: Bound(0)"),
+            favor.contains("SeparatePiles { who: That, what: Objects { quant: Bound(0)"),
             "{favor}"
         );
         assert!(favor.contains("n: 2, faces: OneDown"), "{favor}");

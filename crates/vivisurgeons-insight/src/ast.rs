@@ -3399,6 +3399,32 @@ pub fn process_for(process: &[Effect], alts: &[Vec<Adj>]) -> Option<Vec<Effect>>
     swap.done.then_some(again)
 }
 
+/// The same objects named again after their first mention: a target player
+/// is targeted once (CR 115.1), so every later copy says `That` player
+/// ([target-opponent-choice]). Spoils of Evil's "For each artifact or
+/// creature card in target opponent's graveyard, add {C} and you gain 1
+/// life" counts the one graveyard twice.
+pub fn targeted_again(o: &Objects) -> Objects {
+    struct Again;
+    impl crate::walk::Visitor for Again {
+        fn enter(&mut self, _: &mut Objects) -> bool {
+            true
+        }
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            true
+        }
+        fn player(&mut self, p: &mut Player) {
+            if matches!(p, Player::Target | Player::TargetOpponent) {
+                *p = Player::That;
+            }
+        }
+    }
+    use crate::walk::Walk;
+    let mut again = o.clone();
+    again.walk(&mut Again);
+    again
+}
+
 /// The kind of the first one object instructions name: what
 /// [`process_for`] swaps.
 pub fn first_one_alts(es: &[Effect]) -> Option<Vec<Vec<Adj>>> {

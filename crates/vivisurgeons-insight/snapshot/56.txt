@@ -925,7 +925,7 @@ face: Spoils of Evil
 type: Instant
 cost: {2}{B}
 > For each artifact or creature card in target opponent's graveyard, add {C} and you gain 1 life.
-= Spell([ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: Some(Card), posts: [In(Graveyard(TargetOpponent))], or: None } }, then: [AddMana(Symbols(Mana(["C"])))] }, GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: Some(Card), posts: [In(Graveyard(TargetOpponent))], or: None } }) }])
+= Spell([ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: Some(Card), posts: [In(Graveyard(TargetOpponent))], or: None } }, then: [AddMana(Symbols(Mana(["C"])))] }, GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: Some(Card), posts: [In(Graveyard(That))], or: None } }) }])
 
 ## Spotter Thopter
 face: Spotter Thopter

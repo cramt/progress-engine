@@ -604,7 +604,7 @@ face: Rag Man
 type: Creature — Human Minion
 cost: {2}{B}{B}
 > {B}{B}{B}, {T}: Target opponent reveals their hand and discards a creature card at random. Activate only during your turn.
-= Activated { cost: [Mana(Mana(["B", "B", "B"])), Tap], effect: [RevealHand(TargetOpponent), Discard { who: TargetOpponent, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [AtRandom], or: None } } }], limits: [OnlyDuringYourTurn] }
+= Activated { cost: [Mana(Mana(["B", "B", "B"])), Tap], effect: [RevealHand(TargetOpponent), Discard { who: That, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [AtRandom], or: None } } }], limits: [OnlyDuringYourTurn] }
 
 ## Reign of the Pit
 face: Reign of the Pit

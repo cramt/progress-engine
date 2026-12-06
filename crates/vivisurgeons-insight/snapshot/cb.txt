@@ -539,7 +539,7 @@ face: Mind Drain
 type: Sorcery
 cost: {2}{B}
 > Target opponent discards two cards, mills a card, and loses 1 life. You gain 1 life. (To mill a card, a player puts the top card of their library into their graveyard.)
-= Spell([Discard { who: TargetOpponent, what: Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, Mill { who: TargetOpponent, n: N(1) }, LoseLife { who: TargetOpponent, n: N(1) }, GainLife { who: You, n: N(1) }])
+= Spell([Discard { who: TargetOpponent, what: Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, Mill { who: That, n: N(1) }, LoseLife { who: That, n: N(1) }, GainLife { who: You, n: N(1) }])
 
 ## Mind Grind
 face: Mind Grind

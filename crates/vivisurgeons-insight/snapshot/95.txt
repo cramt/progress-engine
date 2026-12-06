@@ -249,7 +249,7 @@ face: Demogorgon's Clutches
 type: Sorcery
 cost: {2}{B}
 > Target opponent discards two cards, mills two cards, and loses 2 life. (To mill a card, a player puts the top card of their library into their graveyard.)
-= Spell([Discard { who: TargetOpponent, what: Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, Mill { who: TargetOpponent, n: N(2) }, LoseLife { who: TargetOpponent, n: N(2) }])
+= Spell([Discard { who: TargetOpponent, what: Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, Mill { who: That, n: N(2) }, LoseLife { who: That, n: N(2) }])
 
 ## Dirgur Island Dragon // Skimming Strike
 face: Dirgur Island Dragon

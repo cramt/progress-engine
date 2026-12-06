@@ -636,7 +636,7 @@ face: Prying Questions
 type: Sorcery
 cost: {2}{B}
 > Target opponent loses 3 life and puts a card from their hand on top of their library.
-= Spell([LoseLife { who: TargetOpponent, n: N(3) }, Performed { by: TargetOpponent, effect: Move { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None } }, from: None, to: TopOfLibrary(That), tapped: false, transformed: false, under: None, order: None } }])
+= Spell([LoseLife { who: TargetOpponent, n: N(3) }, Performed { by: That, effect: Move { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None } }, from: None, to: TopOfLibrary(That), tapped: false, transformed: false, under: None, order: None } }])
 
 ## Puppet Master
 face: Puppet Master

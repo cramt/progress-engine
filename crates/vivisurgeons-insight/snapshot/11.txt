@@ -770,7 +770,7 @@ cost: {3}{B}
 > You may cast this spell as though it had flash if you control an attacking legendary creature.
 > Target opponent sacrifices a creature of their choice, discards a card, and loses 3 life.
 = Static([If { order: Trailing, cond: YouControl(Objects { quant: One, filter: Filter { alts: [[State(Attacking), Supertype("legendary"), Type("creature")]], kind: None, posts: [], or: None } }), then: [CastAsThoughFlash(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
-= Spell([Sacrifice { who: TargetOpponent, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }, Discard { who: TargetOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, LoseLife { who: TargetOpponent, n: N(3) }])
+= Spell([Sacrifice { who: TargetOpponent, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }, Discard { who: That, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, LoseLife { who: That, n: N(3) }])
 
 ## Scoured Barrens
 face: Scoured Barrens

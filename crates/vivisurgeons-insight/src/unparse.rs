@@ -8866,7 +8866,7 @@ fn same_player(a: &Player, b: &Player) -> bool {
     a == b
         || *b == Player::That
             && match a {
-                Player::Target => true,
+                Player::Target | Player::TargetOpponent => true,
                 Player::OwnerOf(o) | Player::ControllerOf(o) => {
                     matches!(o.quant, Quant::Target { .. })
                 }
@@ -9709,9 +9709,11 @@ fn counted_run(es: &[Effect]) -> Option<(usize, usize)> {
             i += 1;
             continue;
         };
-        let len = es[i..]
+        // Later clauses name a target of the first as `That`.
+        let again = crate::ast::targeted_again(each);
+        let len = 1 + es[i + 1..]
             .iter()
-            .take_while(|e| run_each(e) == Some(each))
+            .take_while(|e| run_each(e).is_some_and(|o| *o == again || o == each))
             .count();
         if len >= 2 && es[i..i + len].iter().any(counted) {
             return Some((i, len));

@@ -1051,18 +1051,22 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             // {C}", Spoils of Evil) loops alone, in the order said.
             let players = matches!(each.filter.kind, Some(Noun::Player | Noun::Opponent));
             if then.iter().all(|e| !names_pass(e, players)) {
-                let per = Amount::CountOf(Box::new(each.clone()));
+                // The objects are said once, so a target in them is chosen
+                // once: the first clause holds it and the rest `That`
+                // ([target-opponent-choice]).
+                let again = crate::ast::targeted_again(&each);
                 let mut out: Vec<Effect> = Vec::new();
                 let mut folded = false;
                 for e in then.iter().cloned() {
-                    match per_count(e, per.clone()) {
+                    let each = if out.is_empty() { each.clone() } else { again.clone() };
+                    match per_count(e, Amount::CountOf(Box::new(each.clone()))) {
                         Ok(e) => {
                             folded = true;
                             out.push(e);
                         }
                         Err(e) => match out.last_mut() {
                             Some(Effect::ForEach { then, .. }) => then.push(*e),
-                            _ => out.push(Effect::ForEach { order: ClauseOrder::Leading, each: each.clone(), then: vec![*e] }),
+                            _ => out.push(Effect::ForEach { order: ClauseOrder::Leading, each, then: vec![*e] }),
                         },
                     }
                 }
@@ -1457,7 +1461,7 @@ fn object_subject_mut(e: &mut Effect) -> Option<&mut Objects> {
 /// their library, then draws two cards"), is that player, chosen once.
 fn continued_player(w: Player) -> Player {
     match &w {
-        Player::Target => Player::That,
+        Player::Target | Player::TargetOpponent => Player::That,
         Player::OwnerOf(o) | Player::ControllerOf(o) if matches!(o.quant, Quant::Target { .. }) => {
             Player::That
         }

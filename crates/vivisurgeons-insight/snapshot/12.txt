@@ -924,7 +924,7 @@ cost: {1}{B}{B}
 > Choose one —
 > • Target opponent reveals their hand and discards all colorless nonland cards.
 > • Target opponent reveals their hand and discards all multicolored cards.
-= Spell([Modal { choose: One, modes: [[RevealHand(TargetOpponent), Discard { who: TargetOpponent, what: Objects { quant: All, filter: Filter { alts: [[Color(Colorless), Non("land")]], kind: Some(Card), posts: [], or: None } } }], [RevealHand(TargetOpponent), Discard { who: TargetOpponent, what: Objects { quant: All, filter: Filter { alts: [[Color(Multicolored)]], kind: Some(Card), posts: [], or: None } } }]] }])
+= Spell([Modal { choose: One, modes: [[RevealHand(TargetOpponent), Discard { who: That, what: Objects { quant: All, filter: Filter { alts: [[Color(Colorless), Non("land")]], kind: Some(Card), posts: [], or: None } } }], [RevealHand(TargetOpponent), Discard { who: That, what: Objects { quant: All, filter: Filter { alts: [[Color(Multicolored)]], kind: Some(Card), posts: [], or: None } } }]] }])
 
 ## Shifting Borders
 face: Shifting Borders

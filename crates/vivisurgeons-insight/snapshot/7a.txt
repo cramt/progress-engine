@@ -1206,7 +1206,7 @@ cost: {3}{B}
 > Devoid (This card has no color.)
 > Target opponent exiles two cards from their hand and loses 2 life.
 = Keywords([Keyword { name: "devoid", param: None }])
-= Spell([Performed { by: TargetOpponent, effect: Exile(Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None } }) }, LoseLife { who: TargetOpponent, n: N(2) }])
+= Spell([Performed { by: TargetOpponent, effect: Exile(Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None } }) }, LoseLife { who: That, n: N(2) }])
 
 ## Wrecking Ogre
 face: Wrecking Ogre
