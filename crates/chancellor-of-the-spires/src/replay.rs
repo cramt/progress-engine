@@ -625,6 +625,14 @@ enum Retry {
     },
 }
 
+/// The optional additional costs a cast line says were paid (CR 601.2b):
+/// "with kicker", "with buyback".
+#[derive(Clone, Copy)]
+struct Optional {
+    kicked: bool,
+    bought_back: bool,
+}
+
 struct Driver<'a> {
     cards: &'a mut dyn FnMut(&str) -> Option<CardText>,
     /// The lands a search may find that the log never names.
@@ -1576,17 +1584,24 @@ impl Driver<'_> {
                     event: "Casts other than from hand for its mana cost".into(),
                     card: Some(card.name().to_string()),
                 };
-                // "with kicker", "(with kicker) from the graveyard": paid
-                // beside whichever cost the rest of the line says.
-                let (via, kicked) = match cast.via.as_deref() {
-                    Some(v) if v.contains("with kicker") => {
-                        let rest =
-                            v.replacen("(with kicker)", "", 1)
-                                .replacen("with kicker", "", 1);
-                        let rest = rest.trim().to_string();
-                        ((!rest.is_empty()).then_some(rest), true)
+                // "with kicker", "(with kicker) from the graveyard", "with
+                // buyback": paid beside whichever cost the rest of the
+                // line says.
+                let mut via = cast.via.clone();
+                let mut said = |paid: &str| match via.as_deref() {
+                    Some(v) if v.contains(paid) => {
+                        let rest = v
+                            .replacen(&format!("({paid})"), "", 1)
+                            .replacen(paid, "", 1);
+                        let rest = rest.split_whitespace().collect::<Vec<_>>().join(" ");
+                        via = (!rest.is_empty()).then_some(rest);
+                        true
                     }
-                    v => (v.map(str::to_string), false),
+                    _ => false,
+                };
+                let optional = Optional {
+                    kicked: said("with kicker"),
+                    bought_back: said("with buyback"),
                 };
                 let text = self.text(card.name())?;
                 let zones = self
@@ -1771,7 +1786,7 @@ impl Driver<'_> {
                         self.knew(),
                     );
                     let tried =
-                        self.cast_by(i, cast, card.name(), p, *route, kicked, on_stack, answers);
+                        self.cast_by(i, cast, card.name(), p, *route, optional, on_stack, answers);
                     match tried {
                         Ok(how) => {
                             paid = Some(how);
@@ -1790,7 +1805,7 @@ impl Driver<'_> {
                 let paid = match paid {
                     Some(paid) => paid,
                     None => {
-                        self.cast_by(i, cast, card.name(), p, *last, kicked, on_stack, answers)?
+                        self.cast_by(i, cast, card.name(), p, *last, optional, on_stack, answers)?
                     }
                 };
                 self.did(i, format!("cast {}, {paid}", card.name()));
@@ -1843,23 +1858,51 @@ impl Driver<'_> {
                     // never what is resolving. Bomat Courier's "Discard
                     // your hand" prints a line for each card before it.
                     let mut run = false;
-                    let next = self.entries[i + 1..]
-                        .iter()
-                        .find(|e| match &e.event {
-                            Chat { .. } | Watching { .. } => false,
-                            Discards { player: q, cards } if q == player && cards.len() == 1 => {
-                                run = true;
-                                false
-                            }
-                            _ => true,
-                        })
-                        .and_then(|e| match &e.event {
-                            Activates(a) if a.player == *player => match &a.card {
-                                Object::Card(x) => Some(x.name().to_string()),
+                    // This line and the discards of theirs after it.
+                    let mut lines = 1;
+                    let after = self.entries[i + 1..].iter().find(|e| match &e.event {
+                        Chat { .. } | Watching { .. } => false,
+                        Discards { player: q, cards } if q == player && cards.len() == 1 => {
+                            run = true;
+                            lines += 1;
+                            false
+                        }
+                        _ => true,
+                    });
+                    // "discards [Island]." twice, then "casts [Forbid] with
+                    // buyback": the last as many as its buyback discards
+                    // are its cost (CR 702.27a), paid as that line casts it
+                    // (`pay_cards`).
+                    let after = after.cloned();
+                    let buyback_discards = match after.as_ref().map(|e| &e.event) {
+                        Some(Casts(c))
+                            if c.player == *player
+                                && c.via.as_deref().is_some_and(|v| v.contains("with buyback")) =>
+                        {
+                            match &c.card {
+                                Object::Card(x) => self
+                                    .text(x.name())
+                                    .ok()
+                                    .and_then(|t| Game::buyback_discards(&t)),
                                 _ => None,
-                            },
+                            }
+                        }
+                        _ => None,
+                    };
+                    if buyback_discards.is_some_and(|n| lines <= n as usize) {
+                        self.did(
+                            i,
+                            "discarded to pay for the buyback of the spell cast after",
+                        );
+                        return Ok(Next::Line(i + 1));
+                    }
+                    let next = after.and_then(|e| match &e.event {
+                        Activates(a) if a.player == *player => match &a.card {
+                            Object::Card(x) => Some(x.name().to_string()),
                             _ => None,
-                        });
+                        },
+                        _ => None,
+                    });
                     // A run of them only for a cost of the whole hand.
                     let said = if run { "Discard your hand" } else { "Discard" };
                     let costs_a_discard = |t: &CardText| {
@@ -1976,6 +2019,23 @@ impl Driver<'_> {
                 let Object::Card(card) = &a.card else {
                     return Err(unfollowed(None));
                 };
+                // "(Eternalize {2GG})": a keyword the engine carries and
+                // never offers (`hand_keyword`'s, dormant by its bare name)
+                // is refused by name, where looking for it would only go
+                // back over earlier choices.
+                let said = a.ability.trim_start().to_lowercase();
+                let dormant = self.text(card.name()).ok().and_then(|t| {
+                    Game::dormant_of(&t)
+                        .into_iter()
+                        .find(|d| said.starts_with(&format!("{d} ")))
+                });
+                if let Some(k) = dormant {
+                    return Err(Stop::Refused {
+                        card: card.name().to_string(),
+                        node: format!("keyword {k}"),
+                        why: format!("the game carries {k} and never offers it yet"),
+                    });
+                }
                 let p = self.seat(a.player);
                 // An ability targeting a spell, or of a permanent a spell
                 // or ability on the stack targets, answers it: activated
@@ -3667,6 +3727,7 @@ impl Driver<'_> {
             | Decision::PayX { .. }
             | Decision::Gift { .. }
             | Decision::Kicker { .. }
+            | Decision::Buyback { .. }
             | Decision::AnnounceX { .. }
             | Decision::Mode { .. }
             | Decision::Mulligan { .. }
@@ -5041,14 +5102,32 @@ impl Driver<'_> {
                 Event::Chat { .. } | Event::Watching { .. }
             )
         });
+        // A discard of several cards prints a line for each (Forbid's
+        // buyback), the last `count` of a run of them read as its cost.
+        let discarded = || {
+            let mut names = Vec::new();
+            for e in self.entries[..i].iter().rev() {
+                match &e.event {
+                    Event::Chat { .. } | Event::Watching { .. } => {}
+                    Event::Discards { player: p, cards } if Some(*p) == q => {
+                        for c in cards.iter().rev() {
+                            match c {
+                                Object::Card(c) => names.push(c.name().to_string()),
+                                _ => return None,
+                            }
+                        }
+                    }
+                    _ => break,
+                }
+                if names.len() >= count as usize {
+                    break;
+                }
+            }
+            names.reverse();
+            (!names.is_empty()).then_some(names)
+        };
         let named: Option<Vec<String>> = before.and_then(|j| match (&self.entries[j].event, how) {
-            (Event::Discards { player: p, cards }, PaidWith::Discard) if Some(*p) == q => cards
-                .iter()
-                .map(|c| match c {
-                    Object::Card(c) => Some(c.name().to_string()),
-                    _ => None,
-                })
-                .collect(),
+            (Event::Discards { .. }, PaidWith::Discard) => discarded(),
             // Whoever the line names (`Exiles` in `follow`).
             (
                 Event::Exiles {
@@ -7291,7 +7370,7 @@ impl Driver<'_> {
         name: &str,
         p: PlayerId,
         route: Route,
-        kicked: bool,
+        optional: Optional,
         on_stack: bool,
         answers: bool,
     ) -> Result<String, Stop> {
@@ -7326,6 +7405,27 @@ impl Driver<'_> {
             }
             _ => {}
         }
+        // CR 601.2b: the line says whether its kicker was paid.
+        match self.game().decision() {
+            Decision::Kicker { .. } => self.act(Answer::Kick(optional.kicked))?,
+            _ if optional.kicked => {
+                return Err(Stop::Diverged(Divergence::NeverOffered {
+                    what: format!("kick {name}"),
+                }))
+            }
+            _ => {}
+        }
+        // CR 601.2b, 702.27a: and whether its buyback was.
+        match self.game().decision() {
+            Decision::Buyback { .. } => self.act(Answer::Buyback(optional.bought_back))?,
+            _ if optional.bought_back => {
+                return Err(Stop::Diverged(Divergence::NeverOffered {
+                    what: format!("buy back {name}"),
+                }))
+            }
+            _ => {}
+        }
+        // CR 601.2b: X is announced after the optional costs.
         // CR 107.3a: an {X} in its mana cost, the X the line prints.
         if let Decision::AnnounceX { .. } = self.game().decision() {
             let Some(x) = cast.x else {
@@ -7335,16 +7435,6 @@ impl Driver<'_> {
                 });
             };
             self.act(Answer::X(x))?;
-        }
-        // CR 601.2b: the line says whether its kicker was paid.
-        match self.game().decision() {
-            Decision::Kicker { .. } => self.act(Answer::Kick(kicked))?,
-            _ if kicked => {
-                return Err(Stop::Diverged(Divergence::NeverOffered {
-                    what: format!("kick {name}"),
-                }))
-            }
-            _ => {}
         }
         let paid = self.aim_and_pay(i, &cast.targets, name)?;
         // Blazing Shoal's X, which the card its cost exiled set.
@@ -7366,7 +7456,12 @@ impl Driver<'_> {
                 return Err(Stop::Diverged(Divergence::X { log, engine }));
             }
         }
-        Ok(if kicked {
+        let paid = if optional.bought_back {
+            format!("bought back (CR 702.27a), {paid}")
+        } else {
+            paid
+        };
+        Ok(if optional.kicked {
             format!("kicked (CR 702.33d), {paid}")
         } else {
             paid

@@ -474,6 +474,10 @@ struct Runnable {
     from_graveyard: BTreeMap<u16, lower::FromGraveyard>,
     /// Kicker's cost, the additional cost it may be cast with (CR 702.33a).
     kicker: Option<ManaCost>,
+    /// Buyback's cost, mana and the rest, the additional cost it may be
+    /// cast with to return to its owner's hand as it resolves (CR
+    /// 702.27a).
+    buyback: Option<(ManaCost, lower::OtherCosts)>,
     /// Gift's additional cost, an opponent its caster may choose (CR
     /// 702.174a): only "gift a card", on an instant or sorcery.
     gift: bool,
@@ -1382,6 +1386,13 @@ enum Waiting {
         base: ManaCost,
         from_command: bool,
     },
+    /// CR 601.2b, 702.27a: as `Kicker`, for its buyback.
+    Buyback {
+        player: PlayerId,
+        card: CardId,
+        base: ManaCost,
+        from_command: bool,
+    },
     /// CR 602.2b, 601.2b, 107.3a: `player` activating `card`'s ability
     /// from `object` announces the X for the `symbols` {X} in its cost,
     /// before its targets are chosen and `cards` and `owed` paid.
@@ -1836,6 +1847,15 @@ pub enum Decision {
         player: PlayerId,
         card: CardId,
         cost: ManaCost,
+    },
+    /// CR 601.2b, 702.27a: `player` casting `card` announces whether they
+    /// pay its buyback, `cost` more and what `other` asks, answered
+    /// `Answer::Buyback`.
+    Buyback {
+        player: PlayerId,
+        card: CardId,
+        cost: ManaCost,
+        other: lower::OtherCosts,
     },
     /// CR 602.2b, 107.3a: `player` activating an ability of `card` with
     /// {X} in its cost announces X, answered `Answer::X`: any number,
@@ -2360,6 +2380,8 @@ pub enum Answer {
     PayLife(bool),
     /// CR 601.2b: `true` pays the spell's kicker.
     Kick(bool),
+    /// CR 601.2b, 702.27a: `true` pays the spell's buyback.
+    Buyback(bool),
     /// CR 702.174a, 702.174k: the opponent the spell's gift is promised
     /// to, `None` not promising it.
     Gift(Option<PlayerId>),
@@ -2624,6 +2646,9 @@ pub struct Game {
     /// Permanents that were kicked spells, as their abilities can read
     /// (CR 400.7d, 702.33d).
     kicked: OrdSet<CardId>,
+    /// Spells on the stack whose buyback was paid (CR 702.27a), which go
+    /// to their owner's hand as they resolve.
+    bought_back: OrdSet<CardId>,
     /// Cards madness exiled as they were discarded (CR 702.35a), read only
     /// while the trigger it gave each is waiting, on the stack or
     /// resolving.
@@ -2854,6 +2879,7 @@ impl Game {
             extra_lands_this_turn: OrdMap::new(),
             hasty: OrdSet::new(),
             evoked: OrdSet::new(),
+            bought_back: OrdSet::new(),
             kicked: OrdSet::new(),
             madness: OrdSet::new(),
             cast_resolving: None,
@@ -4091,6 +4117,15 @@ impl Game {
                 card: *card,
                 cost: self.runs_of(*card).kicker.clone().expect("a kicker"),
             },
+            Waiting::Buyback { player, card, .. } => {
+                let (cost, other) = self.runs_of(*card).buyback.clone().expect("a buyback");
+                Decision::Buyback {
+                    player: *player,
+                    card: *card,
+                    cost,
+                    other,
+                }
+            }
             Waiting::ChooseCreatureType { player, card, .. } => Decision::ChooseCreatureType {
                 player: *player,
                 card: *card,
@@ -5212,6 +5247,24 @@ impl Game {
                 } else {
                     base
                 };
+                self.buyback_or_x(player, card, base, from_command);
+            }
+            (
+                Waiting::Buyback {
+                    player,
+                    card,
+                    base,
+                    from_command,
+                },
+                Answer::Buyback(buy),
+            ) => {
+                let base = if *buy {
+                    let (mana, _) = self.runs_of(card).buyback.clone().expect("a buyback");
+                    self.bought_back.insert(card);
+                    base.plus(&mana)
+                } else {
+                    base
+                };
                 self.x_or_targets(player, card, base, from_command);
             }
             // CR 107.4b: each {X} costs X generic mana.
@@ -6282,6 +6335,27 @@ impl Game {
                 .collect(),
             Err(_) => Vec::new(),
         }
+    }
+
+    /// The abilities a card carries that nothing offers, before any game
+    /// (`Game::dormant`).
+    pub fn dormant_of(text: &CardText) -> Vec<String> {
+        match &known(text.clone()).runs {
+            Ok(r) => r.dormant.clone(),
+            Err(_) => Vec::new(),
+        }
+    }
+
+    /// How many cards a card's buyback discards (CR 702.27a), before any
+    /// game: `None` with no buyback, or one discarding none.
+    pub fn buyback_discards(text: &CardText) -> Option<u32> {
+        let known = known(text.clone());
+        let (_, other) = known.runs.as_ref().ok()?.buyback.as_ref()?;
+        other
+            .cards
+            .as_ref()
+            .filter(|c| c.how == lower::PaidWith::Discard)
+            .map(|c| c.count)
     }
 
     /// Whether a card's own ability lets it be cast from its graveyard,
@@ -7484,6 +7558,7 @@ impl Game {
             )));
         }
         let before = self.clone();
+        self.bought_back.remove(&card);
         self.turn_up(card, side);
         // CR 601.2a: from wherever it is.
         self.command.keep(|c| *c != card);
@@ -7565,6 +7640,21 @@ impl Game {
     fn kicker_or_targets(&mut self, p: PlayerId, card: CardId, base: ManaCost, from_command: bool) {
         if self.runs_of(card).kicker.is_some() {
             self.waiting = Waiting::Kicker {
+                player: p,
+                card,
+                base,
+                from_command,
+            };
+            return;
+        }
+        self.buyback_or_x(p, card, base, from_command);
+    }
+
+    /// CR 601.2b, 702.27a: whether its buyback is paid is announced with
+    /// its other additional costs, before its X.
+    fn buyback_or_x(&mut self, p: PlayerId, card: CardId, base: ManaCost, from_command: bool) {
+        if self.runs_of(card).buyback.is_some() {
+            self.waiting = Waiting::Buyback {
                 player: p,
                 card,
                 base,
@@ -7891,11 +7981,18 @@ impl Game {
             Via::Alternative(n) => runs.alternatives[&n].other.clone(),
             _ => lower::OtherCosts::default(),
         };
-        match &runs.additional {
+        let base = match &runs.additional {
             Some(more) => base
                 .and(more)
                 .expect("an alternative its additional cost clashes with is dormant"),
             None => base,
+        };
+        // CR 601.2f, 702.27a.
+        match &runs.buyback {
+            Some((_, bought)) if self.bought_back.contains(&spell) => base
+                .and(bought)
+                .expect("a buyback clashing with another cost is refused"),
+            _ => base,
         }
     }
 
@@ -7984,13 +8081,21 @@ impl Game {
         self.hasty.remove(&card);
         self.evoked.remove(&card);
         self.kicked.remove(&card);
+        // CR 702.27a: as it resolves, not as it is countered or doesn't
+        // resolve (CR 608.2b).
+        let bought = self.bought_back.remove(&card).is_some();
         let exiled = match via {
             Via::Alternative(n) => self.runs_of(card).alternatives[&n].exiled,
             // CR 708.9: revealed as it leaves the stack.
             Via::ManaCost | Via::FaceDown | Via::Suspend | Via::Plotted => false,
         };
+        // CR 702.34a: flashback's exile applies wherever else it would
+        // go, its hand too.
         if exiled {
             self.put_in_exile(card);
+        } else if bought && resolved.is_some() {
+            let owner = self.owner(card);
+            self.players[owner.0 as usize].hand.push_back(card);
         } else {
             let owner = self.owner(card);
             self.put_into_graveyard(owner, card);
@@ -14248,6 +14353,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         alternatives: BTreeMap::new(),
         from_graveyard: BTreeMap::new(),
         kicker: None,
+        buyback: None,
         gift: false,
         additional: None,
         enchant: None,
@@ -14479,6 +14585,18 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                             }
                             Ok(cost) => runs.kicker = Some(cost),
                             Err(node) => runs.dormant.push(format!("kicker: {node}")),
+                        }
+                    } else if let Some(buyback) = lower::buyback(k) {
+                        // Never left dormant: a line saying it was paid
+                        // would find it never offered.
+                        let cost = buyback.map_err(|node| {
+                            Unrunnable::new(node.clone(), format!("the game can't run {node} yet"))
+                        })?;
+                        if runs.buyback.replace(cost).is_some() {
+                            return Err(Unrunnable::new(
+                                "a second buyback",
+                                "the game can't run two buybacks yet",
+                            ));
                         }
                     } else if let Some(gift) = lower::gift(k) {
                         gift.map_err(|node| {
@@ -14785,6 +14903,23 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
             runs.alternatives.remove(&n);
             runs.dormant
                 .push("an alternative cost moving what its additional cost moves too".into());
+        }
+    }
+    // CR 601.2f, 702.27a: bought back, its cost is added to whichever
+    // cost it was cast for, which here holds one cost moving cards or
+    // permanents of each kind.
+    if let Some((_, bought)) = &runs.buyback {
+        // zero: a spell with no additional cost asks nothing more (CR 601.2f).
+        let base = runs.additional.clone().unwrap_or_default();
+        let clashes = std::iter::once(lower::OtherCosts::default())
+            .chain(runs.alternatives.values().map(|a| a.other.clone()))
+            .any(|o| o.and(&base).and_then(|o| o.and(bought)).is_none());
+        if clashes {
+            return Err(Unrunnable::new(
+                "a buyback cost moving what another cost moves too",
+                "the game can't pay a buyback cost beside another cost moving the same kind \
+                 of thing yet",
+            ));
         }
     }
     // CR 605.1a: what a static grants is run only as a mana ability on

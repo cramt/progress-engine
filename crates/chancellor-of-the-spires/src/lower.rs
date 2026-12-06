@@ -8059,6 +8059,35 @@ pub fn kicker(k: &i::Keyword) -> Option<Result<crate::mana::ManaCost, String>> {
     })
 }
 
+/// "Buyback {3}", "Buyback—Discard two cards.": the optional additional
+/// cost a spell may be cast with, returning it to its owner's hand as it
+/// resolves (CR 702.27a), as mana and the rest. `None` if the keyword
+/// isn't buyback; the node it can't lower otherwise.
+pub fn buyback(k: &i::Keyword) -> Option<Result<(crate::mana::ManaCost, OtherCosts), String>> {
+    if !k.name.eq_ignore_ascii_case("buyback") {
+        return None;
+    }
+    let Some(i::KeywordParam::Cost(cost)) = &k.param else {
+        return Some(Err("buyback without a cost".into()));
+    };
+    // A discard is read here alone: `spell_cost` serves additional and
+    // alternative costs too, whose discards the replay doesn't pay.
+    let (discards, rest): (Vec<_>, Vec<_>) = cost
+        .iter()
+        .cloned()
+        .partition(|c| matches!(c, i::Cost::Discard(_)));
+    Some(spell_cost(&rest).and_then(|(mana, mut other)| {
+        match discards.as_slice() {
+            [] => {}
+            [i::Cost::Discard(o)] if o.filter.posts.is_empty() && other.cards.is_none() => {
+                other.cards = Some(cards_paid(PaidWith::Discard, o, &[])?);
+            }
+            _ => return Err("a buyback cost of discards the engine can't pay".into()),
+        }
+        Ok((mana, other))
+    }))
+}
+
 /// "Plot {2}{G}": the cost of exiling the card from hand as a plotted card
 /// (CR 702.170a). `None` if the keyword isn't plot; the node it can't
 /// lower if its cost is more than mana.

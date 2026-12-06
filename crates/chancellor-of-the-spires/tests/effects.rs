@@ -16525,3 +16525,208 @@ fn a_life_loss_equal_to_a_destroyed_creatures_toughness_reads_it_as_it_last_exis
     assert!(creature(&game, "Wall of Blossoms").is_none(), "destroyed");
     assert_eq!(game.player(ME).life(), life - 4);
 }
+
+/// Them, with three Islands and Forbid in hand, and me with Grizzly Bears
+/// on the stack: Forbid cast targeting it, its buyback announced as
+/// `buy`, paid by discarding the first two cards it may, and paid for.
+/// Returns the game with Forbid on the stack, and Forbid.
+fn forbid_my_bears(me: &[(&str, usize)], wants: &[(&str, usize)], buy: bool) -> (Game, CardId) {
+    let mut game = deal_both(
+        me,
+        &[("Island", 40), ("Forbid", 20)],
+        wants,
+        &[("Island", 3), ("Forbid", 1)],
+    );
+    play(&mut game, "Forest");
+    for _ in 0..3 {
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Island");
+        my_next_main(&mut game);
+        if in_hand(&game, ME, "Island").is_some() {
+            play(&mut game, "Island");
+        } else {
+            play(&mut game, "Forest");
+        }
+    }
+    // Bears paid with a Forest first, so Islands are left for
+    // Counterspell.
+    let bears = in_hand(&game, ME, "Grizzly Bears").unwrap();
+    let mut d = step(&mut game, Answer::Act(Action::Cast(bears)));
+    while let Decision::Pay { actions, .. } = d {
+        let forest = |a: &&Payment| match a {
+            Payment::Mana(m) => game
+                .card(game.permanents()[&m.source].card)
+                .is_some_and(|t| t.name == "Forest"),
+            _ => false,
+        };
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(forest))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .unwrap();
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    let bears = game
+        .stack()
+        .iter()
+        .find_map(|o| match o {
+            StackObject::Spell { card, .. } => Some(*card),
+            _ => None,
+        })
+        .unwrap();
+    step(&mut game, Answer::Act(Action::Pass));
+    let forbid = in_hand(&game, THEM, "Forbid").unwrap();
+    let graveyard = game.player(THEM).graveyard().len();
+    let d = step(&mut game, Answer::Act(Action::Cast(forbid)));
+    let Decision::Buyback { cost, other, .. } = d else {
+        panic!("{d:?}")
+    };
+    // "Buyback—Discard two cards.": no mana, two cards.
+    assert_eq!(cost.to_string(), "{0}");
+    assert_eq!(other.cards.as_ref().map(|c| c.count), Some(2));
+    let d = step(&mut game, Answer::Buyback(buy));
+    assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+    let mut d = step(&mut game, Answer::Targets(vec![Target::Spell(bears)]));
+    let mut paid_cards = false;
+    loop {
+        d = match d {
+            Decision::PayCards { count, legal, .. } => {
+                assert_eq!(count, 2);
+                assert!(!legal.contains(&forbid));
+                paid_cards = true;
+                step(&mut game, Answer::Choose(legal[..2].to_vec()))
+            }
+            Decision::Pay { actions, .. } => {
+                let pay = actions
+                    .iter()
+                    .find(|a| matches!(a, Payment::Spend(_)))
+                    .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+                    .copied()
+                    .unwrap();
+                step(&mut game, Answer::Pay(pay))
+            }
+            _ => break,
+        };
+    }
+    assert_eq!(paid_cards, buy);
+    // The two cards discarded, or none.
+    assert_eq!(
+        game.player(THEM).graveyard().len() - graveyard,
+        if buy { 2 } else { 0 }
+    );
+    (game, forbid)
+}
+
+/// CR 702.27a, 601.2b, 601.2h: Forbid's "Buyback—Discard two cards." is
+/// announced as it is cast and paid with it, two cards discarded; bought
+/// back, Forbid goes to its owner's hand as it resolves, the spell it
+/// countered to the graveyard (CR 701.6a). Not bought back, it goes to
+/// the graveyard (CR 608.2n) and nothing is discarded.
+#[test]
+fn forbid_bought_back_returns_to_its_owners_hand_as_it_resolves() {
+    let me = [("Forest", 40), ("Grizzly Bears", 20)];
+    let wants = [("Forest", 2), ("Grizzly Bears", 1)];
+    for buy in [true, false] {
+        let (mut game, forbid) = forbid_my_bears(&me, &wants, buy);
+        let bears = named(&game, game.player(ME).graveyard(), "Grizzly Bears");
+        resolve(&mut game);
+        assert!(game.stack().is_empty());
+        assert_eq!(
+            named(&game, game.player(ME).graveyard(), "Grizzly Bears"),
+            bears + 1
+        );
+        assert_eq!(game.player(THEM).hand().contains(&forbid), buy);
+        assert_eq!(game.player(THEM).graveyard().contains(&forbid), !buy);
+    }
+}
+
+/// CR 702.27a: a spell bought back goes to its owner's hand only as it
+/// resolves; Forbid bought back and countered by Counterspell goes to the
+/// graveyard (CR 701.6a), its two cards discarded all the same.
+#[test]
+fn forbid_bought_back_and_countered_goes_to_the_graveyard() {
+    let (mut game, forbid) = forbid_my_bears(
+        &[
+            ("Forest", 15),
+            ("Island", 15),
+            ("Grizzly Bears", 15),
+            ("Counterspell", 15),
+        ],
+        &[
+            ("Forest", 2),
+            ("Island", 2),
+            ("Grizzly Bears", 1),
+            ("Counterspell", 1),
+        ],
+        true,
+    );
+    let graveyard = game.player(THEM).graveyard().len();
+    // They pass with Forbid on the stack, and I answer it.
+    step(&mut game, Answer::Act(Action::Pass));
+    let counter = in_hand(&game, ME, "Counterspell").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cast(counter)));
+    let Decision::Targets { .. } = d else {
+        panic!("{d:?}")
+    };
+    let mut d = step(&mut game, Answer::Targets(vec![Target::Spell(forbid)]));
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .unwrap();
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    resolve(&mut game);
+    assert!(game.player(THEM).graveyard().contains(&forbid));
+    assert!(!game.player(THEM).hand().contains(&forbid));
+    assert_eq!(game.player(THEM).graveyard().len(), graveyard + 1);
+}
+
+/// CR 702.27a, 601.2f: Capsize's "Buyback {3}" adds {3} to its cost when
+/// announced, and bought back, Capsize returns to my hand as it resolves,
+/// the Island it targeted with it.
+#[test]
+fn capsize_bought_back_costs_three_more_and_returns_to_hand() {
+    let mut game = deal(
+        &[("Island", 40), ("Capsize", 20)],
+        &[("Forest", 60)],
+        &[("Island", 5), ("Capsize", 1)],
+    );
+    play(&mut game, "Island");
+    for _ in 0..5 {
+        my_next_main(&mut game);
+        if in_hand(&game, ME, "Island").is_some() {
+            play(&mut game, "Island");
+        }
+    }
+    let island = creature(&game, "Island").unwrap();
+    let islands = named(&game, game.player(ME).hand(), "Island");
+    let capsize = in_hand(&game, ME, "Capsize").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cast(capsize)));
+    let Decision::Buyback { cost, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(cost.to_string(), "{3}");
+    step(&mut game, Answer::Buyback(true));
+    let mut d = step(&mut game, Answer::Targets(vec![Target::Object(island)]));
+    let Decision::Pay { owed, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(owed.to_string(), "{4}{U}{U}");
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .unwrap();
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    resolve(&mut game);
+    assert!(game.player(ME).hand().contains(&capsize));
+    assert_eq!(named(&game, game.player(ME).hand(), "Island"), islands + 1);
+}

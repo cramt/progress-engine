@@ -133,6 +133,9 @@ fn scalding_viper() -> CardText {
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
     "Darigaaz's Caldera",
+    "Forbid",
+    "Fanning the Flames",
+    "Fanatic of Rhonas",
     "Swamp",
     "Shark Typhoon",
     "Decree of Justice",
@@ -6663,5 +6666,158 @@ fn a_later_choice_failing_earlier_still_goes_back_to_the_search() {
             .any(|t| t.did.starts_with("chose again: found Forest")),
         "{:#?}",
         r.trace
+    );
+}
+
+/// CR 702.27a, 601.2h: "discards [Island]." and "discards [Plains]." before
+/// "casts [Forbid] with buyback" are its buyback's cost, paid as it is
+/// cast, and Forbid comes back to alice's hand as it resolves: the next
+/// turn she casts it again, now without buyback, and it stays in her
+/// graveyard.
+#[test]
+fn a_cast_with_buyback_pays_the_discards_before_it_and_returns_to_hand() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Island].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Island].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Grizzly Bears].
+        alice discards [Island].
+        alice discards [Plains].
+        alice casts [Forbid] with buyback targeting [Grizzly Bears].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Island].
+        Turn 4: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Grizzly Bears].
+        alice casts [Forbid] targeting [Grizzly Bears].
+        Turn 5: alice
+        alice draws a card.
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    let names = |p: PlayerId| -> Vec<String> {
+        game.player(p)
+            .graveyard()
+            .iter()
+            .map(|c| game.card(*c).expect("named").name.clone())
+            .collect()
+    };
+    assert_eq!(names(ALICE), ["Island", "Plains", "Forbid"]);
+    assert_eq!(names(BOB), ["Grizzly Bears", "Grizzly Bears"]);
+}
+
+/// CR 601.2b, 107.3a, 702.27a: "casts [Fanning the Flames] with buyback
+/// targeting bob.(X is 1.)" announces its buyback, then its X, and pays
+/// {3} more for it: six Mountains. Back in alice's hand, it is cast again
+/// with seven, X 5 and no buyback, and stays in the graveyard.
+#[test]
+fn a_cast_with_buyback_and_x_announces_both() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Mountain].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Mountain].
+        Turn 4: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 5: alice
+        alice draws a card.
+        alice plays [Mountain].
+        Turn 5: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 6: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Fanning the Flames] with buyback targeting bob.(X is 1.)
+        Turn 6: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 7: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Fanning the Flames] targeting bob.(X is 5.)
+        Turn 7: bob
+        bob draws a card.
+        bob plays [Forest].
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(game.player(BOB).life(), 20 - 1 - 5);
+    let fanning = game
+        .player(ALICE)
+        .graveyard()
+        .iter()
+        .filter(|c| {
+            game.card(**c)
+                .is_some_and(|t| t.name == "Fanning the Flames")
+        })
+        .count();
+    assert_eq!(fanning, 1);
+}
+
+/// An ability the engine carries and never offers, Fanatic of Rhonas's
+/// eternalize (CR 702.129a), is refused by name as the log activates it,
+/// not searched for over earlier choices; one it runs, its mana ability,
+/// isn't refused.
+#[test]
+fn an_ability_never_offered_is_refused_by_name() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Forest].
+        alice activates an ability of [Fanatic of Rhonas] (Eternalize {2GG})
+    ");
+    assert_eq!(
+        r.end.stop().map(Stop::kind),
+        Some("refused: keyword eternalize".to_string())
+    );
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Forest].
+        alice activates an ability of [Fanatic of Rhonas] ( Add {G}{G}{G}{G}.)
+    ");
+    // No Fanatic on the battlefield to tap: the line is one the replay
+    // follows no further, by its kind.
+    assert_eq!(
+        r.end.stop().map(Stop::kind),
+        Some("unfollowed: Activates of a card not on the battlefield".to_string())
     );
 }
