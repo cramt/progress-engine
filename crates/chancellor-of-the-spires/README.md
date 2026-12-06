@@ -1140,11 +1140,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-06 254 of the 500 replay to
-the end and 72.51% of their lines are followed** (22,955 of 31,659), 3
+Worked card by card from there, **on 2026-12-06 255 of the 500 replay to
+the end and 72.69% of their lines are followed** (23,013 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 11 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 260 games have no card the engine refuses before any game (from 21). The
+and 261 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1834,6 +1834,9 @@ player.", and Plague Spitter's upkeep trigger, whose games 882251086 and
 And the top X cards of a library looked at or revealed, X the one
 announced for the spell's cost (CR 107.3a: Flash of Insight, whose three
 games each go on to a later line).
+And a life loss equal to a creature's power or toughness, read from it as
+it last existed (CR 608.2h: Vendetta's "You lose life equal to that
+creature's toughness.", whose game 913955408 goes to the end).
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

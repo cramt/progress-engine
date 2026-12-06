@@ -10572,7 +10572,7 @@ impl Game {
             lower::Amount::CountersOnItself(kind) => {
                 at.object.map_or(0, |o| self.counters_on(o, &kind))
             }
-            // CR 107.1b: a negative power or toughness gains no life. One with none, or that the engine has no
+            // CR 107.1b: a negative power or toughness gains or loses no life. One with none, or that the engine has no
             // record of, is refused.
             lower::Amount::PowerOf(o) => match self.now_or_last(at, o).and_then(|c| c.pt) {
                 Some(p) => p.power.max(0) as u32,

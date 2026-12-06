@@ -16489,3 +16489,39 @@ fn the_top_x_cards_are_as_many_as_the_x_announced() {
         }
     }
 }
+
+/// CR 608.2h: Vendetta's "You lose life equal to that creature's
+/// toughness" reads the creature it destroyed as it last existed: Wall of
+/// Blossoms, a 0/4, costs its caster 4 life, its toughness and not its
+/// power.
+#[test]
+fn a_life_loss_equal_to_a_destroyed_creatures_toughness_reads_it_as_it_last_existed() {
+    let mut game = deal(
+        &[
+            ("Forest", 20),
+            ("Swamp", 20),
+            ("Wall of Blossoms", 10),
+            ("Vendetta", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Forest", 1),
+            ("Swamp", 2),
+            ("Wall of Blossoms", 1),
+            ("Vendetta", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Wall of Blossoms", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    let wall = creature(&game, "Wall of Blossoms").expect("the wall");
+    let life = game.player(ME).life();
+    cast(&mut game, "Vendetta", Some(vec![Target::Object(wall)]));
+    resolve(&mut game);
+    assert!(creature(&game, "Wall of Blossoms").is_none(), "destroyed");
+    assert_eq!(game.player(ME).life(), life - 4);
+}

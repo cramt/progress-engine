@@ -4662,6 +4662,11 @@ impl<'a> Scope<'a> {
                     // "lose X life, where X is the number of Zombies you
                     // control" (Graveborn Muse).
                     i::Amount::X => self.resolved_amount(k)?,
+                    // Vendetta's "You lose life equal to that creature's
+                    // toughness": the creature it destroyed, as it last
+                    // existed on the battlefield (CR 608.2h).
+                    i::Amount::PowerOf(o) => Amount::PowerOf(self.obj(o)?),
+                    i::Amount::ToughnessOf(o) => Amount::ToughnessOf(self.obj(o)?),
                     k => Amount::N(n(k)?),
                 },
             },
