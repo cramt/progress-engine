@@ -721,15 +721,18 @@ fn share_with_kinds(
         });
     // The chain's last filter holds the posts said after the whole list.
     let mut last = &*first_or;
-    let mut all_cards = card && last.kind == Some(Noun::Card);
+    let is_card = |f: &Filter| matches!(f.kind, Some(Noun::Card | Noun::PermanentCard));
+    let mut all_cards = card && is_card(last);
     while let Some(next) = last.or.as_deref() {
         last = next;
-        all_cards &= last.kind == Some(Noun::Card);
+        all_cards &= is_card(last);
     }
     // Only to kinds said with nothing after them: "a card revealed this way
     // or a card in their graveyard" names a card in hand first.
     // "a Plains card or a creature card … from among the cards milled this
-    // way": where the cards are picked from is a zone too.
+    // way": where the cards are picked from is a zone too. A permanent card
+    // is a card: "a Plains card or nonland permanent card with mana value 3
+    // or less from among them" (There's Coffee in that Nebula).
     let zone = match last.posts.last() {
         Some(q @ (Post::In(_) | Post::FromAmong(_))) if all_cards && posts.is_empty() => {
             Some(q.clone())

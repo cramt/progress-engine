@@ -3925,6 +3925,109 @@ mod round_nine_d {
         assert!(s.contains("With { bind: [Objects { quant: N(N(2))"), "{s}");
     }
 
+    /// Bounty of Skemfar: "up to one Elf card from among them" after "up to
+    /// one land card from among them" picks from the revealed cards
+    /// ([pool-not-one]).
+    #[test]
+    fn up_to_one_is_no_pool_either() {
+        let s = bound_tree(
+            "Sorcery",
+            "Reveal the top six cards of your library. You may put up to one land card from among them onto the battlefield tapped and up to one Elf card from among them into your hand. Put the rest on the bottom of your library in a random order.",
+        );
+        assert!(!s.contains("With { bind: [Objects { quant: UpTo(N(1)), filter: Filter { alts: [[Type(\"land\")]]"), "{s}");
+        assert!(s.contains("May { who: You, then: [Move { what: Objects { quant: UpTo(N(1)), filter: Filter { alts: [[Type(\"land\")]], kind: Some(Card), posts: [FromAmong(Objects { quant: Bound(0)"), "{s}");
+        assert!(s.contains("[[Subtype(\"elf\")]], kind: Some(Card), posts: [FromAmong(Objects { quant: Bound(0)"), "{s}");
+        // Near miss: up to two land cards are a set to choose from among.
+        let s = bound_tree(
+            "Sorcery",
+            "Reveal the top six cards of your library. You may put up to two land cards from among them onto the battlefield tapped and up to one Elf card from among them into your hand. Put the rest on the bottom of your library in a random order.",
+        );
+        assert!(
+            s.contains("With { bind: [Objects { quant: UpTo(N(2))"),
+            "{s}"
+        );
+    }
+
+    /// Mitotic Manipulation, Armored Skyhunter: one permanent chosen where it
+    /// is leaves no rest, so "the rest" is of the pick from the looked-at
+    /// cards ([dig-pile], [the-other]).
+    #[test]
+    fn one_object_chosen_where_it_is_leaves_no_rest() {
+        let s = bound_tree(
+            "Sorcery",
+            "Look at the top seven cards of your library. You may put one of those cards onto the battlefield if it has the same name as a permanent. Put the rest on the bottom of your library in any order.",
+        );
+        assert!(
+            !s.contains("kind: Some(Permanent), posts: [], or: None } }], then"),
+            "{s}"
+        );
+        assert!(s.contains("as_any_of: [Objects { quant: One"), "{s}");
+        assert!(
+            s.contains("Move { what: Objects { quant: Rest { of: 0 }"),
+            "{s}"
+        );
+        // Near miss: several chosen where they are leave a rest (Balance).
+        let s = bound_tree(
+            "Sorcery",
+            "Each player chooses a number of lands they control equal to the number of lands controlled by the player who controls the fewest, then sacrifices the rest.",
+        );
+        assert!(
+            s.contains("With { bind: [Objects { quant: NFromEach"),
+            "{s}"
+        );
+        assert!(
+            s.contains("Sacrifice { who: Each, what: Objects { quant: Rest { of: 0 }"),
+            "{s}"
+        );
+    }
+
+    /// There's Coffee in that Nebula: a permanent card is a card, so "from
+    /// among them" after a list of cards holds of each kind.
+    #[test]
+    fn a_pool_after_a_permanent_card_holds_of_each_card() {
+        let s = bound_tree(
+            "Sorcery",
+            "Look at the top five cards of your library. You may reveal a Plains card or nonland permanent card with mana value 3 or less from among them and put it into your hand. Put the rest on the bottom in a random order.",
+        );
+        assert!(s.contains("[[Subtype(\"plains\")]], kind: Some(Card), posts: [FromAmong(Objects { quant: Bound(0)"), "{s}");
+        // Near miss: a permanent is no card, so the pool stays the last kind's.
+        let s = bound_tree(
+            "Sorcery",
+            "Look at the top five cards of your library. You may reveal a Plains card or nonland permanent with mana value 3 or less from among them and put it into your hand. Put the rest on the bottom in a random order.",
+        );
+        assert!(
+            s.contains("[[Subtype(\"plains\")]], kind: Some(Card), posts: [], or: Some("),
+            "{s}"
+        );
+    }
+
+    /// Preferred Selection: an `IfYouDont` happens only where its `IfYouDo`
+    /// didn't, so its "one of those cards" is from the looked-at cards, never
+    /// the card the `IfYouDo` put into the hand ([branch-binds]).
+    #[test]
+    fn if_you_dont_never_names_what_if_you_do_introduced() {
+        let s = bound_tree(
+            "Enchantment",
+            "At the beginning of your upkeep, look at the top two cards of your library. You may sacrifice this enchantment and pay {2}{G}{G}. If you do, put one of those cards into your hand. If you don't, put one of those cards on the bottom of your library.",
+        );
+        assert!(
+            s.contains("IfYouDo([Move { what: Objects { quant: N(N(1))"),
+            "{s}"
+        );
+        assert!(s.contains("IfYouDont([Move { what: Objects { quant: N(N(1)), filter: Filter { alts: [], kind: None, posts: [FromAmong(Objects { quant: Bound(0)"), "{s}");
+        // Near miss: a sentence after the `IfYouDo` that is no alternative to
+        // it names the card it put into the hand.
+        let s = bound_tree(
+            "Sorcery",
+            "Look at the top two cards of your library. You may pay {2}. If you do, put one of those cards into your hand. Put that card on the bottom of your library.",
+        );
+        assert!(
+            s.contains("IfYouDo([With { bind: [Objects { quant: N(N(1))"),
+            "{s}"
+        );
+        assert!(s.contains("Move { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: Some(Card)"), "{s}");
+    }
+
     /// Birthing Ritual: the card a `Where`'s X chooses is fixed inside it,
     /// so the rest said outside it is of the pile ([where-x-binds]).
     #[test]

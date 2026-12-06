@@ -2075,18 +2075,22 @@ fn resolve_one(
             // object chosen by "a" is nothing to choose from among, so a pool
             // is the look's pile before it ([pool-not-one]).
             // "Put one of those cards into your hand, one into your
-            // graveyard" (Moment of Truth): "one of" is one object too.
+            // graveyard" (Moment of Truth): "one of" is one object too, and
+            // so is "up to one" ("up to one land card from among them … and
+            // up to one Elf card from among them", Bounty of Skemfar).
             let one = |x: &Ev| {
                 x.role != Role::Made
                     && x.obj.as_ref().is_some_and(|o| {
-                        matches!(o.quant, Quant::One | Quant::N(Amount::N(1)))
-                            || matches!(
-                                o.quant,
-                                Quant::Target {
-                                    n: Amount::N(1),
-                                    ..
-                                }
-                            )
+                        matches!(
+                            o.quant,
+                            Quant::One | Quant::N(Amount::N(1)) | Quant::UpTo(Amount::N(1))
+                        ) || matches!(
+                            o.quant,
+                            Quant::Target {
+                                n: Amount::N(1),
+                                ..
+                            }
+                        )
                     })
             };
             push_pool(&mut cands, &|x| {
@@ -2123,7 +2127,48 @@ fn resolve_one(
                             )
                     })
             };
-            let choice = intros.iter().rev().position(|&(l, i)| chose(get((l, i))));
+            // "you may attach it to a creature you control. Put the rest of
+            // those cards on the bottom" (Armored Skyhunter), "if it has the
+            // same name as a permanent. Put the rest" (Mitotic
+            // Manipulation): one object chosen where it already is, with no
+            // pool it was chosen from among, leaves no rest, so an earlier
+            // choice from a pool or a pile wins ([dig-pile], [the-other]).
+            // Several chosen where they are still leave a rest ("chooses a
+            // number of lands they control … sacrifices the rest",
+            // Balance), and so does a pile picked from the piles ("Put one
+            // pile into your hand and the other", Fact or Fiction).
+            let pooled = |x: &Ev| {
+                x.role == Role::Made
+                    || x.verb.starts_with("UntilFound")
+                    || x.obj.as_ref().is_some_and(|o| {
+                        !matches!(
+                            o.quant,
+                            Quant::One
+                                | Quant::N(Amount::N(1))
+                                | Quant::UpTo(Amount::N(1))
+                                | Quant::Target {
+                                    n: Amount::N(1),
+                                    ..
+                                }
+                        ) || o.filter.kind == Some(Noun::Pile)
+                            || o.filter.posts.iter().any(|p| {
+                                matches!(
+                                    p,
+                                    Post::FromAmong(_)
+                                        | Post::FromHand(_)
+                                        | Post::InPile(_)
+                                        | Post::Marked(..)
+                                        | Post::MarkedFrom { .. }
+                                        | Post::From(_)
+                                ) || matches!(p, Post::In(z) if *z != Zone::Battlefield)
+                            })
+                    })
+            };
+            let choice = intros
+                .iter()
+                .rev()
+                .position(|&(l, i)| chose(get((l, i))) && pooled(get((l, i))))
+                .or_else(|| intros.iter().rev().position(|&(l, i)| chose(get((l, i)))));
             if let Some(at) = choice {
                 let (l, i) = intros[intros.len() - 1 - at];
                 // "Put one of those cards into your hand. If this spell was
@@ -2657,13 +2702,19 @@ fn resolve_one(
     // destroyed this way, its controller … Otherwise, its controller …"
     // (Dire-Strain Rampage): the other branch happens only where the `If`
     // didn't, so nothing its condition or its effects introduced exists
-    // there ([otherwise-not-if]).
+    // there ([otherwise-not-if]). "If you do, put one of those cards into
+    // your hand. If you don't, put one of those cards on the bottom"
+    // (Preferred Selection): an `IfYouDont` is the alternative to its
+    // `IfYouDo` the same way ([branch-binds]).
     if cands.len() > 1 {
         let frames = &ld.c.frames;
         let alt_if = e.frames.windows(2).rev().find_map(|w| {
-            if frames[w[1]].kind != Fk::Effect || frames[w[1]].verb != "Otherwise" {
-                return None;
-            }
+            let alt_of = match frames[w[1]].verb.as_str() {
+                _ if frames[w[1]].kind != Fk::Effect => return None,
+                "Otherwise" => "If",
+                "IfYouDont" => "IfYouDo",
+                _ => return None,
+            };
             let items = &frames[w[0]].items;
             let at = items
                 .iter()
@@ -2672,7 +2723,7 @@ fn resolve_one(
                 Item::Fr(f) if frames[*f].kind == Fk::Effect => Some(*f),
                 _ => None,
             })?;
-            (frames[before].verb == "If").then_some(before)
+            (frames[before].verb == alt_of).then_some(before)
         });
         if let Some(f) = alt_if {
             let keep = |t: &Target| !matches!(t, Target::Intro(l, i) if *l == li && get((*l, *i)).frames.contains(&f));
