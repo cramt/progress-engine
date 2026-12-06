@@ -160,8 +160,8 @@ or all, may or must) is a node; a difference only in wording is a synonym.
 | EDHREC top 1000 (pinned) | 1800/1800 (100%) |
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
-| EDHREC top 2000 | 3691/3692 (99.97%) |
-| All parsed abilities | 52966/52990 (99.95%) |
+| EDHREC top 2000 | 3694/3695 (99.97%) |
+| All parsed abilities | 52968/52992 (99.95%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading
@@ -240,7 +240,7 @@ each in text order (`src/walk.rs`):
 
 | Kind | What it finds | Corpus |
 |---|---|---|
-| unresolved-reference | "it", "that creature" that no object said before it fits, so the tree points it at nothing (`Quant::Unresolved`). Every other reference names the binder of the object it means ([binders]): a target, a card drawn, milled or looked at, an earlier paragraph's object (CR 608.2c), a linked ability's (CR 607.2a). "Those players" and "those counters" are no objects and are not counted | 32 |
+| unresolved-reference | "it", "that creature" that no object said before it fits, so the tree points it at nothing (`Quant::Unresolved`). Every other reference names the binder of the object it means ([binders]): a target, a card drawn, milled or looked at, an earlier paragraph's object (CR 608.2c), a linked ability's (CR 607.2a). "Those players" and "those counters" are no objects and are not counted | 30 |
 | dangling-that-player | "that player" with no player before it. A player named by the trigger ("deals combat damage to a player", "each player's upkeep") or by an owner's zone counts, and the player of the same effect does ([that-player-in-effect]) | 2 |
 | self-comparison | both sides of a comparison the same expression, or a filter that relates the object it tests to itself, which every object passes: "cards with the same name as the exiled card" read `SameNameAs(Itself)` (Pick the Brain, until b45 let a later paragraph see what the earlier one exiled), "a card that shares a card type with the cycled card" read `SharesType { with: Itself }` (Unpredictable Cyclone, until b63 bound the cycled card to its event). Inside an amount `Itself` is the object the amount is worked out for, so "for each other creature with the same name as that creature" is not one | 0 |
 | spell-in-zone | a spell in a zone other than the stack (CR 112.1) | 0 |

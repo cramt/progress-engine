@@ -1139,7 +1139,7 @@ face: Taskmaster, Mercenary Mimic
 type: Legendary Creature — Human Mercenary Villain
 cost: {2}{U}{B}
 > Photographic Reflexes — At the beginning of your first main phase, until your next turn, Taskmaster becomes a copy of up to one target creature on the battlefield or creature card in a graveyard, except his name is Taskmaster, Mercenary Mimic and he's a legendary Human Mercenary Villain creature.
-= BROKE at "creature" after: photographic reflexes — at the beginning of your first main phase , until your next turn , ~ becomes a copy of up to one target creature on the battlefield or
+= BROKE at "legendary" after: photographic reflexes — at the beginning of your first main phase , until your next turn , ~ becomes a copy of up to one target creature on the battlefield or creature card in a graveyard , except his name is ~ and he 's a
 
 ## Taste of Death
 face: Taste of Death

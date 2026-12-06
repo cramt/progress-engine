@@ -667,6 +667,18 @@ pub(super) fn filter(p: &mut P) -> Option<Filter> {
                 article_again = again;
                 f
             }),
+        // "up to three other target creatures from the battlefield and/or
+        // creature cards from graveyards" (Angel of Serenity): a permanent
+        // said with "from the battlefield" and a card said with its own
+        // graveyard, one target slot either may fill.
+        (None, None) if posts.last() == Some(&Post::In(Zone::Battlefield)) => p.attempt(|p| {
+            p.one_of(&["or", "and/or"])?;
+            let f = filter(p)?;
+            (f.kind == Some(Noun::Card)
+                && f.or.is_none()
+                && matches!(f.posts.last(), Some(Post::In(Zone::AGraveyard))))
+            .then(|| Box::new(f))
+        }),
         (None, None) => None,
     };
     let mut or = or;

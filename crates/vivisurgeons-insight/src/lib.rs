@@ -3907,6 +3907,24 @@ mod round_nine_d {
         assert!(!s.contains("Choose("), "{s}");
     }
 
+    /// Angel of Serenity: "target creatures from the battlefield and/or
+    /// creature cards from graveyards" is one target slot either kind may
+    /// fill ([battlefield-or-graveyard]).
+    #[test]
+    fn a_target_from_the_battlefield_or_a_graveyard_is_one_slot() {
+        let s = bound_tree(
+            "Sorcery",
+            "Exile up to three other target creatures from the battlefield and/or creature cards from graveyards.",
+        );
+        assert!(s.contains("posts: [In(Battlefield)], or: Some(Filter { alts: [[Type(\"creature\")]], kind: Some(Card), posts: [In(AGraveyard)]"), "{s}");
+        // Near miss: a card from a hand is no graveyard card.
+        let s = bound_tree(
+            "Sorcery",
+            "Exile up to one other target creature from the battlefield or creature card from your hand.",
+        );
+        assert!(!s.contains("or: Some("), "{s}");
+    }
+
     /// Scarring Memories, Stupor: a target opponent continued by later verbs
     /// is the one target, chosen once, as a target player is
     /// ([continued-subject]).
