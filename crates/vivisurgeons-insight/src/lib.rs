@@ -4163,6 +4163,25 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// Old-Growth Troll: inside an outer quote, an inner quoted ability with
+    /// no period ends at its closing quote, told by what follows it.
+    #[test]
+    fn a_nested_quoted_ability_with_no_period_ends_at_its_quote() {
+        let pre = "When Some Card dies, return it to the battlefield. It's an Aura enchantment with enchant Forest you control and ";
+        let s = bound_tree(
+            "Creature",
+            &format!("{pre}\"Enchanted Forest has '{{T}}: Add {{G}}{{G}}' and '{{1}}, {{T}}, Sacrifice this land: Create a tapped 4/4 green Troll Warrior creature token with trample.'\""),
+        );
+        assert_eq!(s.matches("HasAbility").count(), 2, "{s}");
+        // Near miss: "or" between the inner quoted abilities grants no
+        // second one.
+        let s = bound_tree(
+            "Creature",
+            &format!("{pre}\"Enchanted Forest has '{{T}}: Add {{G}}{{G}}' or '{{1}}, {{T}}, Sacrifice this land: Draw a card.'\""),
+        );
+        assert!(s.matches("HasAbility").count() < 2, "{s}");
+    }
+
     /// Bronzehide Lion: the objects an enchant keyword describes are a
     /// quality, so a later "it" is the returned card ([binders]).
     #[test]

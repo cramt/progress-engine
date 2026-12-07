@@ -257,7 +257,16 @@ impl<'a> P<'a> {
         // `with "{T}: Add {C}" and loses …`: a quoted ability whose last
         // sentence has no period ends at its closing quote.
         let open = before.iter().filter(|t| **t == Tok::Quote).count() % 2 == 1;
-        let closing = self.peek() == Some(&Tok::Quote) && open;
+        // Old-Growth Troll's `"Enchanted Forest has '{T}: Add {G}{G}' and
+        // '…'"`: one token stands for both quote marks, so inside an outer
+        // quote an inner closing one has an even count before it. A quote
+        // followed by what only follows a closing one closes too: an
+        // ability never starts with "and", a period, a comma or a quote.
+        let closes_by_what_follows = matches!(
+            self.t.get(self.i + 1),
+            None | Some(Tok::Period | Tok::Comma | Tok::Quote)
+        ) || matches!(self.t.get(self.i + 1), Some(Tok::Word(w)) if w == "and");
+        let closing = self.peek() == Some(&Tok::Quote) && (open || closes_by_what_follows);
         // `has "Whenever …, draw a card," and is a Rogue`: a quoted ability
         // in a list ends in the list's comma, set inside the quote.
         // Only before "and": a comma before anything else is the sentence's
