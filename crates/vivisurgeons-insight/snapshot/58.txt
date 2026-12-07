@@ -687,7 +687,7 @@ face: Paired Tactician
 type: Creature — Human Warrior
 cost: {2}{W}
 > Whenever this creature and at least one other Warrior attack, put a +1/+1 counter on this creature.
-= BROKE at "other" after: whenever this creature and at least one
+= Triggered { trigger: When(Attacks(Objects { quant: SelfAndAtLeast { me: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(1) }, filter: Filter { alts: [[Subtype("warrior")]], kind: None, posts: [], or: None } })), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Perimeter Enforcer
 face: Perimeter Enforcer

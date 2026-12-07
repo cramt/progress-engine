@@ -764,7 +764,7 @@ cost: {2}{W}{W}
 > First strike (This creature deals combat damage before creatures without first strike.)
 > Whenever Odric and at least three other creatures attack, you choose which creatures block this combat and how those creatures block.
 = Keywords([Keyword { name: "first strike", param: None }])
-= BROKE at "creatures" after: whenever ~ and at least three other
+= BROKE at "creatures" after: whenever ~ and at least three other creatures attack , you choose which
 
 ## Ondu Inversion // Ondu Skyruins
 face: Ondu Inversion

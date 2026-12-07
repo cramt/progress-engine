@@ -152,7 +152,7 @@ face: Boros Strike-Captain
 type: Creature — Minotaur Soldier
 cost: {1}{R/W}{R/W}
 > Battalion — Whenever this creature and at least two other creatures attack, exile the top card of your library. During any turn you attacked with three or more creatures, you may play that card.
-= BROKE at "other" after: battalion — whenever this creature and at least two
+= BROKE at "any" after: battalion — whenever this creature and at least two other creatures attack , exile the top card of your library . during
 
 ## Boss's Chauffeur
 face: Boss's Chauffeur

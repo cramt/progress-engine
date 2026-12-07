@@ -292,7 +292,7 @@ cost: {2}{R}{W}
 > Flying
 > Battalion — Whenever this creature and at least two other creatures attack, this creature deals 3 damage to any target and you gain 3 life.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "other" after: battalion — whenever this creature and at least two
+= Labelled { label: "battalion", ability: Triggered { trigger: When(Attacks(Objects { quant: SelfAndAtLeast { me: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(2) }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: AnyTarget { n: N(1) }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, GainLife { who: You, n: N(3) }], limits: [] } }
 
 ## Flaring Pain
 face: Flaring Pain
@@ -425,7 +425,7 @@ face: Haazda Marshal
 type: Creature — Human Soldier
 cost: {W}
 > Whenever this creature and at least two other creatures attack, create a 1/1 white Soldier creature token with lifelink.
-= BROKE at "other" after: whenever this creature and at least two
+= Triggered { trigger: When(Attacks(Objects { quant: SelfAndAtLeast { me: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(2) }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["soldier", "creature"], keywords: [Keyword { name: "lifelink", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Hallow
 face: Hallow

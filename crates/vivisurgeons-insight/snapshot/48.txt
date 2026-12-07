@@ -156,7 +156,7 @@ cost: {3}{W}{W}
 > Flying, vigilance
 > Battalion — Whenever Captain America and at least two other creatures attack, put a +1/+1 counter on each attacking creature. They gain indestructible until end of turn. (Damage and effects that say "destroy" don't destroy them.)
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }])
-= BROKE at "creatures" after: battalion — whenever ~ and at least two other
+= Labelled { label: "battalion", ability: Triggered { trigger: When(Attacks(Objects { quant: SelfAndAtLeast { me: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(2) }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [With { bind: [/* it */ Objects { quant: Each, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }], then: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Modify { what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "indestructible", param: None }], dur: UntilEndOfTurn }] }], limits: [] } }
 
 ## Cartouche of Zeal
 face: Cartouche of Zeal

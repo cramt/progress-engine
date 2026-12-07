@@ -386,7 +386,7 @@ face: Firefist Striker
 type: Creature — Human Soldier
 cost: {1}{R}
 > Battalion — Whenever this creature and at least two other creatures attack, target creature can't block this turn.
-= BROKE at "other" after: battalion — whenever this creature and at least two
+= Labelled { label: "battalion", ability: Triggered { trigger: When(Attacks(Objects { quant: SelfAndAtLeast { me: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(2) }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBlock, dur: ThisTurn }], limits: [] } }
 
 ## Floodwaters
 face: Floodwaters

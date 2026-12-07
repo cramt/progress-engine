@@ -314,7 +314,7 @@ cost: {1}{W}
 > Whenever equipped creature and at least one other creature attack, draw a card.
 > Equip {1}{W}
 = BROKE at "<end>" after: for mirrodin !
-= BROKE at "other" after: whenever equipped creature and at least one
+= Triggered { trigger: When(Attacks(Objects { quant: SelfAndAtLeast { me: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, n: N(1) }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [Draw { who: You, n: N(1) }], limits: [] }
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["1", "W"]))])) }])
 
 ## Glimpse of Tomorrow

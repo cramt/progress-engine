@@ -852,7 +852,7 @@ cost: {4}{R}
 > Trample, haste
 > Battalion — Whenever this creature and at least two other creatures attack, for each opponent, goad up to one target creature that player controls. Those creatures can't block this turn. (Until your next turn, they attack each combat if able and attack a player other than you if able.)
 = Keywords([Keyword { name: "trample", param: None }, Keyword { name: "haste", param: None }])
-= BROKE at "other" after: battalion — whenever this creature and at least two
+= Labelled { label: "battalion", ability: Triggered { trigger: When(Attacks(Objects { quant: SelfAndAtLeast { me: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(2) }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [], or: None } }, then: [ActionOn { who: You, name: "goad", what: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } } }] }, Restrict { what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBlock, dur: ThisTurn }] }], limits: [] } }
 
 ## Soul of Eternity
 face: Soul of Eternity

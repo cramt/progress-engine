@@ -537,7 +537,7 @@ cost: {R}
 > Haste
 > Battalion — Whenever this creature and at least two other creatures attack, creatures you control gain first strike and trample until end of turn and can't be blocked by creature tokens this turn.
 = Keywords([Keyword { name: "haste", param: None }])
-= BROKE at "other" after: battalion — whenever this creature and at least two
+= Labelled { label: "battalion", ability: Triggered { trigger: When(Attacks(Objects { quant: SelfAndAtLeast { me: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(2) }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "first strike", param: None }, Keyword { name: "trample", param: None }], dur: UntilEndOfTurn }, Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, rule: CantBeBlockedBy(Filter { alts: [[Type("creature")]], kind: Some(Token), posts: [], or: None }), dur: ThisTurn }], limits: [] } }
 
 ## Likeness Looter
 face: Likeness Looter

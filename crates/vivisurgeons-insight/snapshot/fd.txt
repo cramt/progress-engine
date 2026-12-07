@@ -176,7 +176,7 @@ face: Daring Skyjek
 type: Creature — Human Knight
 cost: {1}{W}
 > Battalion — Whenever this creature and at least two other creatures attack, this creature gains flying until end of turn.
-= BROKE at "other" after: battalion — whenever this creature and at least two
+= Labelled { label: "battalion", ability: Triggered { trigger: When(Attacks(Objects { quant: SelfAndAtLeast { me: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(2) }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "flying", param: None }], dur: UntilEndOfTurn }], limits: [] } }
 
 ## Detective's Phoenix
 face: Detective's Phoenix

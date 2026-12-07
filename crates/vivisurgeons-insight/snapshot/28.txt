@@ -1125,7 +1125,7 @@ face: Wojek Halberdiers
 type: Creature — Human Soldier
 cost: {R}{W}
 > Battalion — Whenever this creature and at least two other creatures attack, this creature gains first strike until end of turn.
-= BROKE at "other" after: battalion — whenever this creature and at least two
+= Labelled { label: "battalion", ability: Triggered { trigger: When(Attacks(Objects { quant: SelfAndAtLeast { me: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(2) }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "first strike", param: None }], dur: UntilEndOfTurn }], limits: [] } }
 
 ## Zodiac Ox
 face: Zodiac Ox

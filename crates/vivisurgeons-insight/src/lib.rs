@@ -4056,6 +4056,52 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// Battalion: "this creature and at least two other creatures attack"
+    /// is this creature and at least two others ([self-and-another]).
+    #[test]
+    fn battalion_is_self_and_at_least_two_others() {
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature and at least two other creatures attack, this creature gets +2/+2 until end of turn.",
+        );
+        assert!(
+            s.contains(
+                "When(Attacks(Objects { quant: SelfAndAtLeast { me: Objects { quant: SelfRef"
+            ),
+            "{s}"
+        );
+        assert!(
+            s.contains("}, n: N(2) }, filter: Filter { alts: [[Type(\"creature\")]]"),
+            "{s}"
+        );
+        let s = bound_tree(
+            "Creature",
+            "Whenever Some Card and at least one other Warrior attack, draw a card.",
+        );
+        assert!(
+            s.contains("}, n: N(1) }, filter: Filter { alts: [[Subtype(\"warrior\")]]"),
+            "{s}"
+        );
+        let s = bound_tree(
+            "Artifact",
+            "Whenever equipped creature and at least one other creature attack, draw a card.",
+        );
+        assert!(
+            s.contains(
+                "When(Attacks(Objects { quant: SelfAndAtLeast { me: Objects { quant: Equipped"
+            ),
+            "{s}"
+        );
+        // Near miss: "at least two Zombies" with no "other" may count this
+        // creature among them (Enkira, Hostile Scavenger).
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature and at least two Zombies attack, draw a card.",
+        );
+        assert!(!s.contains("SelfAndAtLeast"), "{s}");
+        assert_eq!(s, "[None]");
+    }
+
     /// Merry, Esquire of Rohan: "you attack with ~ and another legendary
     /// creature" is this creature and one other attacker
     /// ([self-and-another]).

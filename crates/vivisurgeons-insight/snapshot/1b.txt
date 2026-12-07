@@ -487,7 +487,7 @@ face: Makeshift Battalion
 type: Creature — Human Soldier
 cost: {2}{W}
 > Battalion — Whenever this creature and at least two other creatures attack, put a +1/+1 counter on this creature.
-= BROKE at "other" after: battalion — whenever this creature and at least two
+= Labelled { label: "battalion", ability: Triggered { trigger: When(Attacks(Objects { quant: SelfAndAtLeast { me: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(2) }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }
 
 ## Mardu Charm
 face: Mardu Charm
@@ -780,7 +780,7 @@ cost: {1}{W/U}{W/U}
 > Vigilance
 > Whenever Sokka and at least one other creature attack, draw a card.
 = Keywords([Keyword { name: "vigilance", param: None }])
-= BROKE at "creature" after: whenever ~ and at least one other
+= Triggered { trigger: When(Attacks(Objects { quant: SelfAndAtLeast { me: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(1) }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Spellbreaker Behemoth
 face: Spellbreaker Behemoth

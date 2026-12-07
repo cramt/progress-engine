@@ -1006,8 +1006,9 @@ pub enum Quant {
     SelfAnd(Box<Objects>),
     /// "you attack with ~ and another legendary creature" (Merry, Esquire
     /// of Rohan), "this creature and at least two other creatures"
-    /// (battalion): the one object, and at least `n` others the filter
-    /// names ([self-and-another]).
+    /// (battalion), "equipped creature and at least one other creature"
+    /// (Glimmer Lens): the one object `me` names, and at least `n` others
+    /// the filter names ([self-and-another]).
     SelfAndAtLeast {
         me: Box<Objects>,
         n: Amount,

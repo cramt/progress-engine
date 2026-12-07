@@ -1897,6 +1897,16 @@ pub(super) fn pronoun(p: &mut P) -> Option<Objects> {
             Some(Objects { quant: Quant::Unresolved(Hint::Antecedent), filter: f })
         },
         |p| { p.word("enchanted")?; let f = filter(p)?; Some(with_others(Quant::Enchanted, f)) },
+        // "equipped creature and at least one other creature" (Glimmer
+        // Lens): the equipped creature and at least one more beside it
+        // ([self-and-another]).
+        |p| {
+            p.word("equipped")?;
+            let me = Objects { quant: Quant::Equipped, filter: filter(p)? };
+            p.word("and")?;
+            let (n, filter) = at_least_other(p)?;
+            Some(Objects { quant: Quant::SelfAndAtLeast { me: Box::new(me), n }, filter })
+        },
         |p| { p.word("equipped")?; let f = filter(p)?; Some(with_others(Quant::Equipped, f)) },
         |p| {
             p.word("the")?;
@@ -2053,6 +2063,17 @@ pub(super) fn objects_no_player(p: &mut P) -> Option<Objects> {
 
 /// "this creature or a commander you control", "this creature and land
 /// creatures you control": the card by its type, then a second object.
+/// "at least two other creatures" after "this creature and" (battalion):
+/// the count and what the others are ([self-and-another]). "at least two
+/// Zombies" with no "other" may count this creature among them, and is
+/// left unread.
+fn at_least_other(p: &mut P) -> Option<(Amount, Filter)> {
+    p.words("at least")?;
+    let n = amount(p)?;
+    p.word("other")?;
+    Some((n, filter(p)?))
+}
+
 fn self_and_more(p: &mut P) -> Option<Objects> {
     p.word("this")?;
     let me = this_noun(&Filter {
@@ -2060,6 +2081,17 @@ fn self_and_more(p: &mut P) -> Option<Objects> {
         ..Filter::default()
     })?;
     let or = p.one_of(&["or a", "or an", "and"])?;
+    if or == "and" {
+        if let Some((n, filter)) = p.attempt(at_least_other) {
+            return Some(Objects {
+                quant: Quant::SelfAndAtLeast {
+                    me: Box::new(me),
+                    n,
+                },
+                filter,
+            });
+        }
+    }
     // "this land and a creature named …" is a list of two objects, which
     // the caller reads; "this enchantment and counter that spell" is two
     // clauses.
@@ -2113,6 +2145,13 @@ fn objects_read(p: &mut P) -> Option<Objects> {
             p.words("and another")?;
             let filter = filter(p)?;
             Some(Objects { quant: Quant::SelfAndAtLeast { me: Box::new(self_ref()), n: Amount::N(1) }, filter })
+        },
+        // "~ and at least two other creatures" (battalion).
+        |p| {
+            p.tok(&Tok::SelfRef)?;
+            p.word("and")?;
+            let (n, filter) = at_least_other(p)?;
+            Some(Objects { quant: Quant::SelfAndAtLeast { me: Box::new(self_ref()), n }, filter })
         },
         |p| {
             let first = pronoun(p)?;

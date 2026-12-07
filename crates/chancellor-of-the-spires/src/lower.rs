@@ -2871,6 +2871,10 @@ pub enum TriggerEvent {
     /// declares at least `n` attackers the filter matches, once however
     /// many (CR 508.3a).
     AttacksWith { filter: Filter, n: u32 },
+    /// Battalion's "Whenever this creature and at least two other creatures
+    /// attack": the source is declared as an attacker beside at least `n`
+    /// others the filter matches (CR 508.3a).
+    AttacksBeside { filter: Filter, n: u32 },
     /// Training's "Whenever this creature and at least one other creature
     /// with power greater than this creature's power attack" (CR
     /// 702.149a).
@@ -3531,6 +3535,12 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             under: None,
             state: None,
         } => TriggerEvent::Enters(entering(&bound(what))?),
+        i::Event::Attacks(what)
+        | i::Event::AttacksWith {
+            who: i::Player::You,
+            what,
+            at: None,
+        } if beside(what).is_some() => beside(what).expect("checked")?,
         i::Event::Attacks(what) => TriggerEvent::Attacks(entering(what)?),
         i::Event::AttacksWith {
             who: i::Player::You,
@@ -4042,6 +4052,27 @@ pub fn keyword_trigger(k: &i::Keyword) -> Option<Triggered> {
 
 /// "this creature", "another Human you control", "a creature": what an
 /// enters trigger matches, read from its source.
+/// "this creature and at least two other creatures" as attackers
+/// ([self-and-another]); `None` for any other objects.
+fn beside(o: &Objects) -> Option<Result<TriggerEvent, String>> {
+    let Quant::SelfAndAtLeast { me, n } = &o.quant else {
+        return None;
+    };
+    Some(
+        match (
+            me.quant == Quant::SelfRef && me.filter == i::Filter::default(),
+            n,
+        ) {
+            (true, i::Amount::N(n)) => objects(&Objects {
+                quant: Quant::All,
+                filter: o.filter.clone(),
+            })
+            .map(|filter| TriggerEvent::AttacksBeside { filter, n: *n }),
+            _ => Err(format!("attacking beside {}", short(&o.quant))),
+        },
+    )
+}
+
 fn entering(o: &Objects) -> Result<Filter, String> {
     let all = |o: &Objects| {
         objects(&Objects {

@@ -912,7 +912,7 @@ cost: {2}{R}{W}
 > Indestructible
 > Battalion — Whenever Tajic and at least two other creatures attack, Tajic gets +5/+5 until end of turn.
 = Keywords([Keyword { name: "indestructible", param: None }])
-= BROKE at "creatures" after: battalion — whenever ~ and at least two other
+= Labelled { label: "battalion", ability: Triggered { trigger: When(Attacks(Objects { quant: SelfAndAtLeast { me: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(2) }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(5), toughness: N(5), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] } }
 
 ## Tajuru Stalwart
 face: Tajuru Stalwart

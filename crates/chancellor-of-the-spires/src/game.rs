@@ -11846,6 +11846,16 @@ impl Game {
                                 .collect()
                         }
                         // CR 702.149a: power as the layers have it now.
+                        (TriggerEvent::AttacksBeside { filter, n }, Event::Attacked(ids)) => {
+                            let others = ids
+                                .iter()
+                                .filter(|id| *id != src && filter.matches(&seen(**id)))
+                                .count();
+                            (ids.contains(src) && others >= *n as usize)
+                                .then_some((None, None))
+                                .into_iter()
+                                .collect()
+                        }
                         (TriggerEvent::Trains, Event::Attacked(ids)) => {
                             let power = |id: &ObjectId| {
                                 all.get(id).and_then(|c| c.pt).map_or(i32::MIN, |p| p.power)

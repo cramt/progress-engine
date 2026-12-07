@@ -1870,6 +1870,14 @@ mod syn {
         alt(o, vec![or_more, at_least]);
     }
 
+    /// Named rewrite [self-and-another]: "~ and at least one other
+    /// creature attack" (Arthur, Marigold Knight) is "~ and another
+    /// creature": the one object and one more beside it, which "another"
+    /// says as Merry, Esquire of Rohan prints it.
+    pub fn one_other(o: &mut Out, another: Out, at_least_one: Out) {
+        alt(o, vec![another, at_least_one]);
+    }
+
     /// "the top three cards of your library", "three cards from the top of
     /// your library": the same cards, named from the top down either way.
     pub fn top_cards(o: &mut Out, the_top: Out, from_the_top: Out) {
@@ -5667,7 +5675,10 @@ fn objects_plain(o: &mut Out, x: &Objects) {
             n: Amount::N(1),
         } => {
             objects(o, me);
-            o.w("and another");
+            o.w("and");
+            let another = out(|o| o.w("another"));
+            let at_least_one = out(|o| o.w("at least one other"));
+            syn::one_other(o, another, at_least_one);
             filter(o, f, Num::Sg);
         }
         Quant::SelfAndAtLeast { me, n: k } => {

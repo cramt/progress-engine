@@ -4990,6 +4990,62 @@ fn training_grows_a_creature_attacking_beside_a_bigger_one() {
     assert_eq!(pt_of(&game, initiate), pt(2, 3));
 }
 
+/// CR 508.3a: Boros Elite's battalion triggers when it is declared as an
+/// attacker beside at least two other creatures ([self-and-another]):
+/// beside one Savannah Lions it doesn't, beside two it gets +2/+2.
+#[test]
+fn battalion_triggers_beside_two_other_attackers() {
+    let mut game = deal(
+        &[("Plains", 30), ("Savannah Lions", 20), ("Boros Elite", 10)],
+        &[("Forest", 60)],
+        &[("Plains", 3), ("Boros Elite", 1), ("Savannah Lions", 2)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Boros Elite", None);
+    resolve(&mut game);
+    let elite = creature(&game, "Boros Elite").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    let first = creature(&game, "Savannah Lions").unwrap();
+    my_next_main(&mut game);
+    to_attackers(&mut game);
+    step(
+        &mut game,
+        Answer::Attack(vec![(elite, THEM), (first, THEM)]),
+    );
+    assert!(game.stack().is_empty(), "beside one other, no battalion");
+    through_combat(&mut game);
+    pass_until(&mut game, ME, Step::PostcombatMain);
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let lions: Vec<_> = game
+        .permanents()
+        .iter()
+        .filter(|(id, p)| {
+            **id != first
+                && game
+                    .card(p.card)
+                    .is_some_and(|t| t.name == "Savannah Lions")
+        })
+        .map(|(id, _)| *id)
+        .collect();
+    let [second] = lions[..] else {
+        panic!("one more Savannah Lions: {lions:?}");
+    };
+    to_attackers(&mut game);
+    step(
+        &mut game,
+        Answer::Attack(vec![(elite, THEM), (first, THEM), (second, THEM)]),
+    );
+    assert_eq!(game.stack().len(), 1);
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, elite), pt(3, 3));
+}
+
 /// CR 603.4: Valakut's "if you control at least five other Mountains" is
 /// checked as a Mountain enters, counting the Mountains other than that
 /// one: the sixth Mountain triggers it, the fifth doesn't.
