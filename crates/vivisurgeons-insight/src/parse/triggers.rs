@@ -123,6 +123,18 @@ fn player_predicate(p: &mut P, who: &Player) -> Option<Event> {
             let what = objects(p)?;
             Some(Event::AttacksWith { who: who.clone(), what, at: at.map(Recipient::Player) })
         },
+        // "an opponent attacks a planeswalker you control with one or more
+        // creatures" (Oath of Kaya): besides a player, only a planeswalker
+        // or a battle can be attacked (CR 508.1b).
+        |p| {
+            p.verb("attack")?;
+            let at = objects(p)?;
+            let attackable = |a: &Vec<Adj>| a.iter().any(|x| matches!(x, Adj::Type(t) if t == "planeswalker" || t == "battle"));
+            (!at.filter.alts.is_empty() && at.filter.alts.iter().all(attackable)).then_some(())?;
+            p.word("with")?;
+            let what = objects(p)?;
+            Some(Event::AttacksWith { who: who.clone(), what, at: Some(Recipient::Objects(at)) })
+        },
         |p| {
             p.verb("draw")?;
             whose_pronoun(p)?;

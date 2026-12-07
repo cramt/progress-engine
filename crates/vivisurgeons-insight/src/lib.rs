@@ -4163,6 +4163,28 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// Oath of Kaya: what a player attacks with their creatures may be a
+    /// planeswalker ([attacks-planeswalker-with]).
+    #[test]
+    fn a_player_attacks_a_planeswalker_with_creatures() {
+        let s = bound_tree(
+            "Legendary Enchantment",
+            "Whenever an opponent attacks a planeswalker you control with one or more creatures, Some Card deals 2 damage to that player and you gain 2 life.",
+        );
+        assert!(
+            s.contains("AttacksWith { who: AnOpponent, what: Objects { quant: AtLeast(1)")
+                || s.contains("AttacksWith { who: AnOpponent"),
+            "{s}"
+        );
+        assert!(s.contains("at: Some(Objects(Objects { quant: One, filter: Filter { alts: [[Type(\"planeswalker\")]]"), "{s}");
+        // Near miss: a creature can't be attacked (CR 508.1b).
+        let s = bound_tree(
+            "Legendary Enchantment",
+            "Whenever an opponent attacks a creature you control with one or more creatures, Some Card deals 2 damage to that player and you gain 2 life.",
+        );
+        assert_eq!(s, "[None]");
+    }
+
     /// Old-Growth Troll: inside an outer quote, an inner quoted ability with
     /// no period ends at its closing quote, told by what follows it.
     #[test]
