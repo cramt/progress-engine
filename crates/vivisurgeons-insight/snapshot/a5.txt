@@ -559,7 +559,7 @@ cost: {R}{W}
 > Whenever you attack with Merry and another legendary creature, draw a card.
 = Keywords([Keyword { name: "haste", param: None }])
 = Static([AsLongAs { order: Trailing, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Equipped)]], kind: None, posts: [], or: None } }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "first strike", param: None }], per: None }] }])
-= BROKE at "legendary" after: whenever you attack with ~ and another
+= Triggered { trigger: When(AttacksWith { who: You, what: Objects { quant: SelfAndAnother(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), filter: Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: None, posts: [], or: None } }, at: None }), effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Myojin of Night's Reach
 face: Myojin of Night's Reach

@@ -521,7 +521,7 @@ face: Lady Sun
 type: Legendary Creature — Human Advisor
 cost: {1}{U}{U}
 > {T}: Return Lady Sun and another target creature to their owners' hands. Activate only during your turn, before attackers are declared.
-= BROKE at "another" after: {T} : return ~ and
+= BROKE at "creature" after: {T} : return ~ and another target
 
 ## Lagonna-Band Trailblazer
 face: Lagonna-Band Trailblazer

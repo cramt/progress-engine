@@ -4034,6 +4034,30 @@ mod round_nine_d {
         assert!(s.contains("effect: [Where { then: [Move"), "{s}");
     }
 
+    /// Merry, Esquire of Rohan: "you attack with ~ and another legendary
+    /// creature" is this creature and one other attacker
+    /// ([self-and-another]).
+    #[test]
+    fn attack_with_self_and_another() {
+        let s = bound_tree(
+            "Legendary Creature",
+            "Whenever you attack with Some Card and another legendary creature, draw a card.",
+        );
+        assert!(s.contains("AttacksWith { who: You, what: Objects { quant: SelfAndAnother(Objects { quant: SelfRef"), "{s}");
+        assert!(
+            s.contains("alts: [[Supertype(\"legendary\"), Type(\"creature\")]]"),
+            "{s}"
+        );
+        // Near miss: "another target creature" is a second target, no
+        // filter of one set: the arm refuses it (Lady Sun stays unread
+        // rather than reading one untargeted set).
+        let s = bound_tree(
+            "Legendary Creature",
+            "{T}: Return Some Card and another target creature to their owners' hands.",
+        );
+        assert_eq!(s, "[None]");
+    }
+
     /// Prismabasher: X counts permanents by their words alone, so the
     /// target count is fixed as the trigger goes on the stack and the
     /// +X/+X reads X again on resolution, one `Ability::Where`

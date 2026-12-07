@@ -2106,6 +2106,14 @@ fn objects_read(p: &mut P) -> Option<Objects> {
             let filter = filter(p)?;
             Some(Objects { quant: Quant::WithOthers(Box::new(self_ref())), filter })
         },
+        // "~ and another legendary creature": the card by name, and one
+        // other ([self-and-another]).
+        |p| {
+            p.tok(&Tok::SelfRef)?;
+            p.words("and another")?;
+            let filter = filter(p)?;
+            Some(Objects { quant: Quant::SelfAndAnother(Box::new(self_ref())), filter })
+        },
         |p| {
             let first = pronoun(p)?;
             if first.quant != Quant::SelfRef { return None; }
