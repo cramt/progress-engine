@@ -1600,6 +1600,11 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
             alt!(p; |p| p.verb("have"), |p| p.verb("gain"))?;
             let a = quoted(p)?;
             let mut v = vec![Static::HasAbility { what: what.clone(), ability: Box::new(a) }];
+            // "has "{T}: Add {C}" and "{T}, Pay 1 life: Add one mana of any
+            // color."" (Lithoform Blight): one grant per quoted ability.
+            while let Some(a) = p.attempt(|p| { p.one_of(&[", and", "and"])?; quoted(p) }) {
+                v.push(Static::HasAbility { what: what.clone(), ability: Box::new(a) });
+            }
             // "have "Equipped creature gets +2/+0" and equip {2}" (Armed
             // with Proof): the keyword after the ability, "have" said once.
             if let Some(has) = p.attempt(|p| { p.one_of(&[", and", "and"])?; keyword_list(p) }) {

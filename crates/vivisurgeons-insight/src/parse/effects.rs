@@ -1222,13 +1222,16 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             let pt = p.attempt(|p| match p.peek()? { Tok::Pt(pt) if !pt.signed => { let pt = *pt; p.bump(); Some(pt) } _ => None });
             let mut types = group(p)?;
             if !colored.is_empty() && types.iter().any(|a| matches!(a, Adj::Color(_))) { return None; }
-            let gains = match pt {
-                Some(_) => p.attempt(|p| { p.word("with")?; keyword_list(p) }).unwrap_or_default(),
-                None => vec![],
+            let (gains, abilities) = match pt {
+                Some(_) => (p.attempt(|p| { p.word("with")?; keyword_list(p) }).unwrap_or_default(), vec![]),
+                // "It's an Aura enchantment with enchant Forest you control
+                // and "Enchanted Forest has …"" (Old-Growth Troll): what it
+                // has as it enters, a quoted ability among them.
+                None => p.attempt(|p| { p.word("with")?; keywords_then_quoted(p) }).unwrap_or_default(),
             };
             let keeps = p.attempt(keeps).unwrap_or_else(|| Keeps::implied_by(&types));
             types.splice(0..0, colored);
-            Some(Effect::IsNow { what, types, keeps, pt, gains, abilities: vec![] })
+            Some(Effect::IsNow { what, types, keeps, pt, gains, abilities })
         },
         // "it deals that much damage plus 2 instead".
         |p| {

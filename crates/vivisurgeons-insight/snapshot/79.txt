@@ -666,7 +666,7 @@ face: Master Chef
 type: Legendary Enchantment — Background
 cost: {2}{G}
 > Commander creatures you own have "This creature enters with an additional +1/+1 counter on it" and "Other creatures you control enter with an additional +1/+1 counter on them."
-= BROKE at "\"" after: commander creatures you own have " this creature enters with an additional <pt> counter on it " and
+= Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[State(Commander), Type("creature")]], kind: None, posts: [Owner(You)], or: None } }, ability: Static([EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: Additional(N(1)), kind: "+1/+1" }]) }, HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[State(Commander), Type("creature")]], kind: None, posts: [Owner(You)], or: None } }, ability: Static([EntersWithCounters { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, n: Additional(N(1)), kind: "+1/+1" }]) }])
 
 ## Matopi Golem
 face: Matopi Golem
@@ -774,7 +774,7 @@ cost: {G}{G}{G}
 > Trample
 > When Old-Growth Troll dies, if it was a creature, return it to the battlefield. It's an Aura enchantment with enchant Forest you control and "Enchanted Forest has '{T}: Add {G}{G}' and '{1}, {T}, Sacrifice this land: Create a tapped 4/4 green Troll Warrior creature token with trample.'"
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "with" after: when ~ dies , if it was a creature , return it to the battlefield . it's an aura enchantment
+= BROKE at "\"" after: when ~ dies , if it was a creature , return it to the battlefield . it's an aura enchantment with enchant forest you control and " enchanted forest has " {T} : add {G} {G}
 
 ## Olivia, Mobilized for War
 face: Olivia, Mobilized for War

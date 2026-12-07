@@ -430,7 +430,7 @@ type: Artifact
 cost: {2}{U}
 > Planeswalkers you control have "[0]: Proliferate" and "[−12]: Take an extra turn after this one."
 > Whenever you cast a noncreature spell, choose a counter on target permanent. Put an additional counter of that kind on that permanent.
-= BROKE at "\"" after: planeswalkers you control have " [ 0 ] : proliferate " and
+= Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [Controller(You)], or: None } }, ability: Loyalty { change: N(0), effect: [Action { by: None, name: "proliferate", n: None }] } }, HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [Controller(You)], or: None } }, ability: Loyalty { change: N(-12), effect: [ExtraTurn { who: You, n: N(1), after: ThisOne }] } }])
 = Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }], ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } } }), effect: [Choose(CounterOn(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), PutCounters { n: N(1), kind: Chosen, on: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } } }], limits: [] } }
 
 ## Immolating Glare

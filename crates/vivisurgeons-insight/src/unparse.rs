@@ -12337,7 +12337,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             keeps: k,
             pt,
             gains,
-            abilities: _,
+            abilities,
         } => {
             pronoun_or(o, what, syn::it_is_or_each, |o| obj_subj(o, what, "are"));
             let colors = types
@@ -12371,6 +12371,23 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 syn::color_predicate(o, joined, split);
             } else {
                 type_words(o, types, Num::Sg);
+            }
+            if !abilities.is_empty() {
+                // "an Aura enchantment with enchant Forest you control and
+                // "Enchanted Forest has …"".
+                o.w("with");
+                keyword_list(o, gains);
+                for (i, a) in abilities.iter().enumerate() {
+                    if !gains.is_empty() || i > 0 {
+                        list_sep(
+                            o,
+                            gains.len().min(1) + i,
+                            gains.len().min(1) + abilities.len(),
+                            "and",
+                        );
+                    }
+                    quoted(o, a);
+                }
             }
             keeps(o, k);
         }
@@ -16841,7 +16858,9 @@ fn statics(o: &mut Out, ss: &[Static]) {
                 // said once for both.
                 // "have "Equipped creature gets +2/+0" and equip {2}": the
                 // keyword after the ability, the same way.
-                let pred = if matches!(ss[j - 1], Static::Modify { .. })
+                // "has "{T}: Add {C}" and "{T}, Pay 1 life: …"": one grant per
+                // quoted ability, "has" said once.
+                let pred = if matches!(ss[j - 1], Static::Modify { .. } | Static::HasAbility { .. })
                     && matches!(next, Static::HasAbility { .. })
                     || matches!(ss[j - 1], Static::HasAbility { .. })
                         && matches!(next, Static::Modify { pt: None, per: None, has, .. } if !has.is_empty())

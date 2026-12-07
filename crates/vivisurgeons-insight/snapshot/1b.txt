@@ -361,7 +361,7 @@ type: Artifact — Equipment
 cost: {1}
 > Equipped creature has "{T}: Put an aim counter on Hankyu" and "{T}, Remove all aim counters from Hankyu: This creature deals damage to any target equal to the number of aim counters removed this way."
 > Equip {4} ({4}: Attach to target creature you control. Equip only as a sorcery.)
-= BROKE at "\"" after: equipped creature has " {T} : put an aim counter on ~ " and
+= BROKE at "all" after: equipped creature has " {T} : put an aim counter on ~ " and " {T} , remove
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["4"]))])) }])
 
 ## Harvest Gwyllion

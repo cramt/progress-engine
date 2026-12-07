@@ -751,7 +751,7 @@ cost: {3}{G}{G}
 > • Cure Cancer — You gain 3 life.
 > • Turn People into Dinosaurs — Put a saurian counter on another target creature. It's a green Dinosaur with base power and toughness 5/5 for as long as it has a saurian counter on it.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "with" after: whenever ~ enters or attacks , choose one — • cure cancer — you gain 3 life . • turn people into dinosaurs — put a saurian counter on another target creature . it's a green dinosaur
+= BROKE at "base" after: whenever ~ enters or attacks , choose one — • cure cancer — you gain 3 life . • turn people into dinosaurs — put a saurian counter on another target creature . it's a green dinosaur with
 
 ## Scab-Clan Mauler
 face: Scab-Clan Mauler

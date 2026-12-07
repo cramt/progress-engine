@@ -4172,6 +4172,37 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// Bronzehide Lion, Harold and Bob: what an object is as it enters may
+    /// have a quoted ability after its keywords; Lithoform Blight, Nerd
+    /// Rage: "has "A" and "B"" is one grant per quoted ability.
+    #[test]
+    fn is_now_with_a_quoted_ability_and_two_quoted_grants() {
+        let s = bound_tree(
+            "Creature",
+            "When Some Card dies, return it to the battlefield. It's an Aura enchantment with enchant creature you control and \"{G}{W}: Enchanted creature gains indestructible until end of turn.\"",
+        );
+        assert!(s.contains("gains: [Keyword { name: \"enchant\""), "{s}");
+        assert!(s.contains("abilities: [Activated"), "{s}");
+        // Near miss: keywords alone after "with", no quoted ability, is
+        // not this arm's (only a sized IsNow takes bare keywords).
+        let s = bound_tree(
+            "Creature",
+            "When Some Card dies, return it to the battlefield. It's an Aura enchantment with enchant creature you control.",
+        );
+        assert_eq!(s, "[None]");
+        let s = bound_tree(
+            "Enchantment — Aura",
+            "Enchanted creature has \"You have no maximum hand size\" and \"{T}: Draw a card.\"",
+        );
+        assert_eq!(s.matches("HasAbility").count(), 2, "{s}");
+        // Near miss: "or" between quoted abilities grants no second one.
+        let s = bound_tree(
+            "Enchantment — Aura",
+            "Enchanted creature has \"You have no maximum hand size\" or \"{T}: Draw a card.\"",
+        );
+        assert!(s.matches("HasAbility").count() < 2, "{s}");
+    }
+
     /// Springjack Shepherd: a trailing "for each" mana symbol of permanents
     /// a player controls counts that player's devotion ([mana-symbols-in]).
     #[test]
