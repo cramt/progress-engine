@@ -130,9 +130,36 @@ fn scalding_viper() -> CardText {
     .unwrap()
 }
 
+/// A preparation card, likewise.
+fn glasswright() -> CardText {
+    CardText::two_faced(
+        "Goblin Glasswright // Craft with Pride".into(),
+        TwoFaced::Prepare,
+        CardText {
+            pt: Some(pt(2, 2)),
+            ..face(
+                "Goblin Glasswright",
+                "Creature — Goblin Sorcerer",
+                "{1}{R}",
+                "This creature enters prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)",
+                &[Color::Red],
+            )
+        },
+        face(
+            "Craft with Pride",
+            "Sorcery",
+            "{R}",
+            "Create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+            &[Color::Red],
+        ),
+    )
+    .unwrap()
+}
+
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
     "Darigaaz's Caldera",
+    "Phantasmal Image",
     "Forbid",
     "Fanning the Flames",
     "Fanatic of Rhonas",
@@ -269,6 +296,7 @@ fn cards(name: &str) -> Option<CardText> {
         "Pelakka Predation" | "Pelakka Caverns" => Some(pelakka()),
         "Scalding Viper" | "Steam Clean" => Some(scalding_viper()),
         "Delver of Secrets" | "Insectile Aberration" => Some(delver()),
+        "Goblin Glasswright" | "Craft with Pride" => Some(glasswright()),
         n if INDEXED.contains(&n) => Some(deck::card(n, index()).unwrap()),
         _ => None,
     }
@@ -3135,6 +3163,219 @@ fn a_log_names_the_face_played_or_cast_and_an_adventure_is_cast_from_exile() {
     assert_eq!(on_battlefield(&game, "Scalding Viper // Steam Clean"), 1);
     assert!(game.exile().is_empty());
     assert_eq!(on_battlefield(&game, "Grizzly Bears"), 1);
+}
+
+/// CR 722.3a, 722.3c: "[Goblin Glasswright] prepares Craft with Pride"
+/// is the engine's copy made in exile as Glasswright enters, and the
+/// Craft with Pride a later line casts is that copy.
+#[test]
+fn a_prepared_creature_s_spell_is_cast_from_its_copy() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Goblin Glasswright].
+        [Goblin Glasswright] prepares Craft with Pride
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Craft with Pride].
+        Turn 3: bob
+        bob draws a card.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert!(r
+        .trace
+        .iter()
+        .any(|t| t.did.contains("a copy of Craft with Pride made in exile")));
+    let game = r.game.expect("set up");
+    assert_eq!(
+        on_battlefield(&game, "Goblin Glasswright // Craft with Pride"),
+        1
+    );
+    assert!(game.prepared(ALICE).is_empty());
+    assert!(game.exile().is_empty());
+}
+
+/// Two prepared Glasswrights: which one a cast of Craft with Pride
+/// unprepared is a choice the log never shows, so the line is named, not
+/// followed by a guess.
+#[test]
+fn a_spell_two_permanents_prepared_is_not_cast_by_a_guess() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Goblin Glasswright].
+        [Goblin Glasswright] prepares Craft with Pride
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Goblin Glasswright].
+        [Goblin Glasswright] prepares Craft with Pride
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Craft with Pride].
+    ");
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Unfollowed {
+            event: "Casts one of several prepared copies of a spell".into(),
+            card: Some("Craft with Pride".into()),
+        }),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// CR 722.3a, 722.2b: a "prepares" line right after Phantasmal Image
+/// enters says what it copied, a preparation card, which the engine
+/// refuses to copy: the replay stops there by name, not having tried the
+/// Bears first.
+#[test]
+fn a_clone_the_next_line_prepares_copies_the_preparation_card() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Grizzly Bears].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Goblin Glasswright].
+        [Goblin Glasswright] prepares Craft with Pride
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Island].
+        alice casts [Phantasmal Image].
+        [Goblin Glasswright] prepares Craft with Pride
+    ");
+    let Some(Stop::Refused { node, .. }) = r.end.stop() else {
+        panic!("{:?} {:?}", r.end, r.trace)
+    };
+    assert_eq!(node, "a copy that may have a prepare spell");
+    assert!(
+        !r.trace.iter().any(|t| t.did.contains("chose again")),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// Copies the engine made that no line shows: both Glasswrights
+/// resolved, the one line the log prints finds two copies, a divergence
+/// rather than a line met by either.
+#[test]
+fn a_copy_no_prepare_line_shows_diverges() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Goblin Glasswright].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Goblin Glasswright].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Forest].
+        [Goblin Glasswright] prepares Craft with Pride
+    ");
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Diverged(Divergence::Unlogged {
+            what: "a copy of Craft with Pride".into()
+        })),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// A permanent with no prepare spell the log says prepared one: the
+/// engine made no copy, which is a divergence, not a line passed over.
+#[test]
+fn a_prepare_line_the_engine_made_no_copy_for_diverges() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Grizzly Bears].
+        [Grizzly Bears] prepares Craft with Pride
+    ");
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Diverged(Divergence::NeverOffered {
+            what: "prepare Craft with Pride".into()
+        })),
+        "{:?}",
+        r.trace
+    );
 }
 
 /// CR 701.20a, 701.27a, 701.27f: Delver of Secrets's upkeep trigger,

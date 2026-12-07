@@ -155,6 +155,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Blue],
             Some(pt(1, 1)),
         ),
+        // "Enters prepared" on a card with no prepare spell, which can't
+        // become prepared (CR 722.3a).
+        "Unprepared Bear" => (
+            "Creature — Bear",
+            "{G}",
+            "This creature enters prepared.",
+            vec![Color::Green],
+            Some(pt(2, 2)),
+        ),
         // "Colorless" beside a color, which no token is (CR 105.2c).
         "Two-Toned Maker" => (
             "Creature — Wizard",
@@ -781,6 +790,73 @@ fn two_faced(name: &str) -> Option<CardText> {
                 2,
                 Some(Color::Green),
                 Some(pt(4, 3)),
+            ),
+        ),
+        "Goblin Glasswright // Craft with Pride" => (
+            TwoFaced::Prepare,
+            face(
+                "Goblin Glasswright",
+                "Creature — Goblin Sorcerer",
+                "{1}{R}",
+                "This creature enters prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)",
+                2,
+                Some(Color::Red),
+                Some(pt(2, 2)),
+            ),
+            face(
+                "Craft with Pride",
+                "Sorcery",
+                "{R}",
+                "Create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+                1,
+                Some(Color::Red),
+                None,
+            ),
+        ),
+        // Invented: "enters prepared" on a card whose second face is an
+        // Adventure, no prepare spell (CR 722.3a).
+        "Prepared Adventurer // Small Errand" => (
+            TwoFaced::Adventure,
+            face(
+                "Prepared Adventurer",
+                "Creature — Human",
+                "{G}",
+                "This creature enters prepared.",
+                1,
+                Some(Color::Green),
+                Some(pt(1, 1)),
+            ),
+            face(
+                "Small Errand",
+                "Sorcery — Adventure",
+                "{G}",
+                "Draw a card.",
+                1,
+                Some(Color::Green),
+                None,
+            ),
+        ),
+        // Invented: a prepare spell that is a creature spell, whose copy
+        // would resolve into a permanent.
+        "Bear Preparer // Prepared Bear" => (
+            TwoFaced::Prepare,
+            face(
+                "Bear Preparer",
+                "Creature — Bear",
+                "{G}",
+                "This creature enters prepared.",
+                1,
+                Some(Color::Green),
+                Some(pt(1, 1)),
+            ),
+            face(
+                "Prepared Bear",
+                "Creature — Bear",
+                "{G}",
+                "",
+                1,
+                Some(Color::Green),
+                Some(pt(2, 2)),
             ),
         ),
         _ => return None,
@@ -6791,6 +6867,181 @@ fn an_adventure_resolves_into_exile_and_the_creature_is_cast_from_there() {
     assert_eq!(game.characteristics()[&id].pt, Some(pt(2, 1)));
     assert_eq!(game.exile().len(), 0);
     assert_eq!(game.adventuring(ME).count(), 0);
+}
+
+const GLASSWRIGHT: &str = "Goblin Glasswright // Craft with Pride";
+
+/// CR 722.3, 722.3a, 722.3c, 601.2i, 704.5e: a preparation card's prepare
+/// spell is never cast from hand. Entered prepared, it has a copy of that
+/// spell in exile, which its controller may cast at the spell's timing
+/// and for its cost; casting it unprepares the permanent, and the copy,
+/// resolved, ceases to exist.
+#[test]
+fn a_creature_that_enters_prepared_lets_its_controller_cast_a_copy_of_its_spell() {
+    let mut game = deal(
+        &[("Mountain", 40), (GLASSWRIGHT, 20)],
+        &[("Forest", 60)],
+        &[("Mountain", 3), (GLASSWRIGHT, 1)],
+    );
+    let glasswright = in_hand(&game, ME, GLASSWRIGHT).unwrap();
+    play(&mut game, "Mountain");
+    // {R} up, and Craft with Pride costs {R}: still not cast from hand.
+    let actions = offered(&game);
+    assert!(!actions.contains(&Action::CastBack(glasswright)));
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, GLASSWRIGHT, None);
+    resolve(&mut game);
+    assert!(creature(&game, GLASSWRIGHT).is_some());
+    let copies = game.prepared(ME);
+    let [copy] = copies.as_slice() else {
+        panic!("{copies:?}")
+    };
+    let copy = *copy;
+    assert_eq!(game.card(copy).unwrap().name, "Craft with Pride");
+    assert!(game.exile().contains(&copy));
+    assert!(game.prepared(THEM).is_empty());
+    let treasures = |game: &Game| {
+        game.permanents()
+            .values()
+            .filter(|p| {
+                game.card(p.card)
+                    .is_some_and(|t| t.name == "Treasure Token")
+            })
+            .count()
+    };
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    assert!(offered(&game).contains(&Action::Cast(copy)));
+    let d = step(&mut game, Answer::Act(Action::Cast(copy)));
+    // Unprepared as it becomes cast (CR 601.2i).
+    assert!(game.prepared(ME).is_empty());
+    pay(&mut game, d);
+    resolve(&mut game);
+    assert_eq!(treasures(&game), 1);
+    // Resolved, the copy is in no zone (CR 704.5e), nor cast again.
+    assert!(!game.exile().contains(&copy));
+    assert!(!game.player(ME).graveyard().contains(&copy));
+    assert!(!offered(&game).contains(&Action::Cast(copy)));
+}
+
+/// CR 722.3c: the copy stays in exile only while its permanent is on the
+/// battlefield prepared; the permanent gone, it ceases to exist and can't
+/// be cast.
+#[test]
+fn a_prepared_permanent_that_leaves_takes_its_copy_with_it() {
+    let mut game = deal_both(
+        &[("Mountain", 40), (GLASSWRIGHT, 20)],
+        &[("Mountain", 40), ("Lightning Bolt", 20)],
+        &[("Mountain", 2), (GLASSWRIGHT, 1)],
+        &[("Mountain", 1), ("Lightning Bolt", 1)],
+    );
+    play(&mut game, "Mountain");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, GLASSWRIGHT, None);
+    resolve(&mut game);
+    let id = creature(&game, GLASSWRIGHT).unwrap();
+    let copy = game.prepared(ME)[0];
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Object(id)]),
+    );
+    resolve(&mut game);
+    assert!(creature(&game, GLASSWRIGHT).is_none());
+    assert!(game.prepared(ME).is_empty());
+    assert!(!game.exile().contains(&copy));
+}
+
+/// CR 722.3a: a permanent with no prepare spell can't become prepared,
+/// whatever its text says: a card of one face, or of two whose second is
+/// an Adventure.
+#[test]
+fn a_creature_with_no_prepare_spell_doesnt_become_prepared() {
+    for bear in ["Unprepared Bear", "Prepared Adventurer // Small Errand"] {
+        let mut game = deal(
+            &[("Forest", 40), (bear, 20)],
+            &[("Forest", 60)],
+            &[("Forest", 1), (bear, 1)],
+        );
+        play(&mut game, "Forest");
+        let exiled = game.exile().len();
+        cast(&mut game, bear, None);
+        resolve(&mut game);
+        assert!(creature(&game, bear).is_some(), "{bear}");
+        assert!(game.prepared(ME).is_empty(), "{bear}");
+        assert_eq!(game.exile().len(), exiled, "{bear}");
+    }
+}
+
+/// CR 722.2b: a permanent copying a preparation card has its prepare
+/// spell among the copied values, which the engine's don't keep: refused
+/// as it would enter prepared, not entered unprepared.
+#[test]
+fn a_copy_of_a_card_with_a_prepare_spell_is_refused() {
+    let mut game = deal(
+        &[
+            ("Mountain", 20),
+            ("Island", 20),
+            (GLASSWRIGHT, 10),
+            ("Phantasmal Image", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 1),
+            ("Island", 1),
+            (GLASSWRIGHT, 1),
+            ("Phantasmal Image", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, GLASSWRIGHT, None);
+    resolve(&mut game);
+    let glasswright = creature(&game, GLASSWRIGHT).unwrap();
+    my_next_main(&mut game);
+    cast(&mut game, "Phantasmal Image", None);
+    let d = resolve(&mut game);
+    let Decision::EnterAsCopy { of, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(of, vec![glasswright]);
+    match game.step(Answer::Copy(Some(glasswright))) {
+        Err(Rejected::Refused { refusal, .. }) => {
+            assert_eq!(refusal.node, "a copy that may have a prepare spell")
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// A prepare spell that is a permanent spell would resolve as a copy of
+/// a card onto the battlefield, which the engine doesn't make: refused
+/// as it would be prepared.
+#[test]
+fn a_prepare_spell_that_is_a_creature_is_refused() {
+    let mut game = deal(
+        &[("Forest", 40), ("Bear Preparer // Prepared Bear", 20)],
+        &[("Forest", 60)],
+        &[("Forest", 1), ("Bear Preparer // Prepared Bear", 1)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Bear Preparer // Prepared Bear", None);
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { refusal, .. }) => {
+            assert_eq!(
+                refusal.node,
+                "a prepare spell that isn't an instant or sorcery"
+            )
+        }
+        other => panic!("{other:?}"),
+    }
 }
 
 /// CR 701.27a, 712.8d–e, 712.18, 613.7g, 701.20a: Delver of Secrets

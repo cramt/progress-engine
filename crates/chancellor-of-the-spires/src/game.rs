@@ -90,14 +90,25 @@ struct CardEntry {
     owner: PlayerId,
     /// A commander (CR 903.3): a designation of the card, not of an object.
     commander: bool,
-    /// A token's text, not a card (CR 111.6): it exists only while on the
-    /// battlefield (CR 111.7).
-    token: bool,
+    made: Made,
     face: Face,
     /// The copiable values a copy effect gave its permanent (CR 707.2),
     /// which are what it is in place of its face; set only while it is on
     /// the battlefield, or entering it as a copy (CR 707.5).
     copy: Option<CopyId>,
+}
+
+/// What an object of `Game::cards` is: a card, a token or a copy of a
+/// card (CR 109.1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Made {
+    Card,
+    /// A token, which exists only on the battlefield (CR 111.6, 111.7).
+    Token,
+    /// A copy of a card, which exists only on the stack and the
+    /// battlefield (CR 704.5e), or in exile as a prepared permanent's copy
+    /// of its prepare spell (CR 722.3c).
+    CardCopy,
 }
 
 /// Copiable values a copy effect made, by their place in `Game::copies`:
@@ -639,6 +650,8 @@ enum Enters {
     /// Vesuva's "You may have this land enter tapped as a copy of any land
     /// on the battlefield" (CR 614.1c, 707.5).
     AsCopy(AsCopy),
+    /// "This creature enters prepared." (CR 722.3a).
+    Prepared,
 }
 
 /// "You may have this land enter tapped as a copy of any land on the
@@ -2649,6 +2662,9 @@ pub struct Game {
     /// Adventurer cards exiled as their Adventure resolved, each with the
     /// player who may cast it from exile while it stays there (CR 715.3d).
     adventuring: OrdMap<CardId, PlayerId>,
+    /// Each prepared permanent's copy of its prepare spell, in exile,
+    /// with that permanent (CR 722.3a, 722.3c).
+    prepared: OrdMap<CardId, ObjectId>,
     /// Suspended cards, in exile, and the time counters on each (CR
     /// 702.62b).
     suspended: OrdMap<CardId, u32>,
@@ -2808,7 +2824,7 @@ impl Game {
                 cards.push_back(CardEntry {
                     owner,
                     commander,
-                    token: false,
+                    made: Made::Card,
                     face,
                     copy: None,
                 });
@@ -2899,6 +2915,7 @@ impl Game {
             exiled_face_down: OrdSet::new(),
             exiled_until: OrdMap::new(),
             adventuring: OrdMap::new(),
+            prepared: OrdMap::new(),
             suspended: OrdMap::new(),
             plotted: OrdMap::new(),
             may_play: OrdMap::new(),
@@ -3300,6 +3317,19 @@ impl Game {
             .filter(move |(c, q)| **q == p && self.exile.contains(c))
             .map(|(c, _)| *c)
     }
+    /// The copies of prepare spells in exile `p` may cast: each of a
+    /// prepared permanent `p` controls (CR 722.3c).
+    pub fn prepared(&self, p: PlayerId) -> Vec<CardId> {
+        let chars = self.characteristics();
+        self.prepared
+            .iter()
+            .filter(|(c, o)| {
+                self.exile.contains(c) && chars.get(o).is_some_and(|ch| ch.controller == p)
+            })
+            .map(|(c, _)| *c)
+            .collect()
+    }
+
     pub fn stack(&self) -> &Vector<StackObject> {
         &self.stack
     }
@@ -5883,7 +5913,7 @@ impl Game {
             // characteristics (CR 715.3a).
             if self
                 .two_faces(*c)
-                .is_some_and(|two| two.layout != TwoFaced::Transforming && castable(*c, &two.back))
+                .is_some_and(|two| two.layout.casts_back() && castable(*c, &two.back))
             {
                 actions.push(Action::CastBack(*c));
             }
@@ -5981,6 +6011,12 @@ impl Game {
         // CR 715.3d: an adventurer card cast from exile, though not as an
         // Adventure.
         for c in self.adventuring(p) {
+            if self.known(c).is_some_and(|k| castable(c, k)) {
+                actions.push(Action::Cast(c));
+            }
+        }
+        // CR 722.3c: a prepared permanent's copy of its prepare spell.
+        for c in self.prepared(p) {
             if self.known(c).is_some_and(|k| castable(c, k)) {
                 actions.push(Action::Cast(c));
             }
@@ -7629,6 +7665,11 @@ impl Game {
             || madness
             || self.plotted.remove(&card).is_some()
             || self.may_play.remove(&card).is_some()
+            // CR 722.3c: its permanent unprepared by the cast, here as it
+            // begins rather than as it becomes cast (CR 601.2i), which
+            // nothing between reads; `before` undoes it for a cast taken
+            // back.
+            || self.prepared.remove(&card).is_some()
         {
             self.exile.keep(|c| *c != card);
         }
@@ -9387,7 +9428,7 @@ impl Game {
                             self.cards.push_back(CardEntry {
                                 owner: p,
                                 commander: false,
-                                token: true,
+                                made: Made::Token,
                                 face: Face::of((*token).clone()),
                                 copy: None,
                             });
@@ -9433,17 +9474,30 @@ impl Game {
                         return;
                     };
                     // CR 707.8a: a token copy of a double-faced permanent
-                    // has both faces, which a token here can't.
+                    // has both faces, which a token here can't; CR 722.2b:
+                    // nor a preparation card's prepare spell.
                     let entry = &self.cards[card.0 as usize];
-                    if entry.copy.is_none() && matches!(entry.face, Face::Two(..)) {
-                        self.halted = Some(Rejected::Refused {
-                            card: copied.text.name.clone(),
-                            refusal: Unrunnable::new(
+                    if entry.copy.is_none() {
+                        let refusal = match &entry.face {
+                            Face::Two(two, _) if two.layout == TwoFaced::Prepare => {
+                                Some(Unrunnable::new(
+                                    "a token copy of a preparation card",
+                                    "the game can't make a token with a prepare spell (CR 722.2b)",
+                                ))
+                            }
+                            Face::Two(..) => Some(Unrunnable::new(
                                 "a token copy of a double-faced permanent",
                                 "the game can't make a double-faced token (CR 707.8a)",
-                            ),
-                        });
-                        return;
+                            )),
+                            _ => None,
+                        };
+                        if let Some(refusal) = refusal {
+                            self.halted = Some(Rejected::Refused {
+                                card: copied.text.name.clone(),
+                                refusal,
+                            });
+                            return;
+                        }
                     }
                     self.entering.get_or_insert_with(Vec::new);
                     let mut made = Vec::new();
@@ -9451,7 +9505,7 @@ impl Game {
                         self.cards.push_back(CardEntry {
                             owner: p,
                             commander: false,
-                            token: true,
+                            made: Made::Token,
                             face: Face::One(Arc::clone(&copied)),
                             copy: None,
                         });
@@ -13073,6 +13127,7 @@ impl Game {
                 Enters::WithCounters(..)
                 | Enters::WithCountersPerCard { .. }
                 | Enters::ChooseCreatureType
+                | Enters::Prepared
                 | Enters::AsCopy(_) => {}
             }
         }
@@ -13316,7 +13371,7 @@ impl Game {
                 return;
             }
         };
-        let id = if self.cards[card.0 as usize].token {
+        let id = if self.cards[card.0 as usize].made == Made::Token {
             self.battlefield.create_token(chars, statics)
         } else {
             self.battlefield.enter(chars, statics)
@@ -13392,10 +13447,84 @@ impl Game {
         if let Some(o) = self.battlefield.objects.get_mut(&id) {
             o.chosen_type = chosen;
         }
+        if self
+            .runs_of(card)
+            .enters
+            .values()
+            .any(|e| *e == Enters::Prepared)
+        {
+            self.prepare(id);
+        }
         match self.entering.as_mut() {
             Some(batch) => batch.push(id),
             None => self.trigger_on(Event::Entered(id)),
         }
+    }
+
+    /// How many copies of a prepare spell named `name` the game has made
+    /// in exile (CR 722.3c), cast or not.
+    pub fn prepare_copies_made(&self, name: &str) -> usize {
+        self.cards
+            .iter()
+            .filter(|e| e.made == Made::CardCopy)
+            .filter(|e| e.face.up().is_some_and(|k| k.text.name == name))
+            .count()
+    }
+
+    /// `id` becomes prepared (CR 722.3a): its controller creates a copy
+    /// of it in exile with only its prepare spell's characteristics,
+    /// which they own and may cast (CR 722.3c, 112.2a). A permanent with
+    /// no prepare spell, or prepared already, doesn't (CR 722.3a).
+    fn prepare(&mut self, id: ObjectId) {
+        if self.prepared.values().any(|o| *o == id) {
+            return;
+        }
+        let perm = self
+            .permanents
+            .get(&id)
+            .expect("a permanent being prepared");
+        let card = perm.card;
+        // CR 708.2: a face-down permanent has no prepare spell.
+        if perm.face_down {
+            return;
+        }
+        let entry = &self.cards[card.0 as usize];
+        let refuse = |why: &str| Rejected::Refused {
+            card: self.face_name(card).unwrap_or("a permanent").to_string(),
+            refusal: Unrunnable::new(why.to_string(), format!("the game can't prepare {why} yet")),
+        };
+        let two = match (&entry.face, entry.made, entry.copy) {
+            (Face::Two(two, _), _, None) if two.layout == TwoFaced::Prepare => two,
+            // A card's own faces are all it is: one with none is no
+            // preparation card.
+            (_, Made::Card, None) => return,
+            // Values a copy effect gave it, or a token, may carry a
+            // prepare spell (CR 722.2b), which the engine's copiable
+            // values don't keep.
+            _ => {
+                self.halted = Some(refuse("a copy that may have a prepare spell"));
+                return;
+            }
+        };
+        // A copy of a card resolving as a permanent spell would enter as
+        // one, which no object here does.
+        let spell = two.back.printed.as_ref();
+        if !spell.is_some_and(|ch| ch.is(CardType::Instant) || ch.is(CardType::Sorcery)) {
+            self.halted = Some(refuse("a prepare spell that isn't an instant or sorcery"));
+            return;
+        }
+        let face = Face::One(Arc::clone(&two.back));
+        let controller = self.characteristics()[&id].controller;
+        self.cards.push_back(CardEntry {
+            owner: controller,
+            commander: false,
+            made: Made::CardCopy,
+            face,
+            copy: None,
+        });
+        let copy = CardId(self.cards.len() as u32 - 1);
+        self.put_in_exile(copy);
+        self.prepared.insert(copy, id);
     }
 
     /// A permanent entering with counters for each card in a graveyard of
@@ -13963,23 +14092,29 @@ impl Game {
         }
         loop {
             // CR 704.5d, 111.7: a token in a zone other than the
-            // battlefield ceases to exist.
+            // battlefield ceases to exist; CR 704.5e: a copy of a card,
+            // but a prepared permanent's copy in exile (CR 722.3c).
             let cards = self.cards.clone();
-            let token = |c: &CardId| cards[c.0 as usize].token;
+            let prepared = self.prepared.clone();
+            let gone = |c: &CardId| match cards[c.0 as usize].made {
+                Made::Card => false,
+                Made::Token => true,
+                Made::CardCopy => !prepared.contains_key(c),
+            };
             let elsewhere = self.players.iter().any(|p| {
                 p.hand
                     .iter()
                     .chain(&p.graveyard)
                     .chain(&p.library)
-                    .any(token)
-            }) || self.exile.iter().any(token);
+                    .any(gone)
+            }) || self.exile.iter().any(gone);
             if elsewhere {
                 for p in &mut self.players {
-                    p.hand.keep(|c| !token(c));
-                    p.graveyard.keep(|c| !token(c));
-                    p.library.keep(|c| !token(c));
+                    p.hand.keep(|c| !gone(c));
+                    p.graveyard.keep(|c| !gone(c));
+                    p.library.keep(|c| !gone(c));
                 }
-                self.exile.keep(|c| !token(c));
+                self.exile.keep(|c| !gone(c));
                 checked = Checked::Performed;
             }
             let losers: Vec<PlayerId> = (0..self.players.len())
@@ -14277,6 +14412,17 @@ impl Game {
         );
         self.left_this_turn.push_back(chars.clone());
         self.battlefield.leave(id);
+        // CR 722.3c: its copy stays in exile only while it is on the
+        // battlefield prepared; gone, the copy ceases to exist (CR 704.5e).
+        let copies: Vec<CardId> = self
+            .prepared
+            .iter()
+            .filter(|(_, o)| **o == id)
+            .map(|(c, _)| *c)
+            .collect();
+        for c in copies {
+            self.prepared.remove(&c);
+        }
         // CR 712.8a: its front face in any other zone, and no copy: the
         // copy effect applied to the object, which is gone (CR 400.7).
         self.turn_up(perm.card, Side::Front);
@@ -14347,7 +14493,7 @@ impl Game {
             .collect();
         for c in back {
             self.exiled_until.remove(&c);
-            if !self.exile.contains(&c) || self.cards[c.0 as usize].token {
+            if !self.exile.contains(&c) || self.cards[c.0 as usize].made != Made::Card {
                 continue;
             }
             let owner = self.owner(c);
@@ -15189,6 +15335,7 @@ fn enters(parts: &[i::Static], line: Option<&str>) -> Result<Enters, String> {
     let itself = |o: &i::Objects| o.quant == i::Quant::SelfRef;
     match parts {
         [i::Static::EntersTapped(what)] if itself(what) => Ok(Enters::Tapped),
+        [i::Static::EntersPrepared(what)] if itself(what) => Ok(Enters::Prepared),
         [i::Static::EntersTappedUnless {
             what,
             unless: i::Condition::YouControl(objects),

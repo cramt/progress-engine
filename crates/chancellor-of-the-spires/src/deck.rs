@@ -45,7 +45,7 @@ pub enum Oracle {
         back: Box<CardText>,
     },
     /// More than one face, of a layout the engine doesn't play yet (split,
-    /// flip, prepare …), or from an index that keeps only their text
+    /// flip …), or from an index that keeps only their text
     /// joined: Scryfall's layout and the joined text.
     Faces {
         layout: String,
@@ -68,6 +68,23 @@ pub enum TwoFaced {
     /// characteristics it has only on the stack cast as one (CR 715.2,
     /// 715.3b).
     Adventure,
+    /// A preparation card: its back is the prepare spell, never cast
+    /// itself, whose characteristics a copy of the prepared permanent in
+    /// exile has (CR 722.2, 722.3, 722.3c).
+    Prepare,
+}
+
+impl TwoFaced {
+    /// Whether the card may be cast by its back face from where it is
+    /// (CR 712.11b, 715.3); a transforming card's back is turned up by
+    /// transforming (CR 701.27a) and a prepare spell only cast as a copy
+    /// (CR 722.3).
+    pub fn casts_back(self) -> bool {
+        match self {
+            TwoFaced::Modal | TwoFaced::Adventure => true,
+            TwoFaced::Transforming | TwoFaced::Prepare => false,
+        }
+    }
 }
 
 /// Which face of a two-faced card (`Oracle::TwoFaces`): an adventurer
@@ -310,6 +327,7 @@ pub fn text(card: &Card) -> CardText {
         "modal_dfc" => TwoFaced::Modal,
         "transform" => TwoFaced::Transforming,
         "adventure" => TwoFaced::Adventure,
+        "prepare" => TwoFaced::Prepare,
         _ => {
             return one(Oracle::Faces {
                 layout: card.layout.clone(),
@@ -330,8 +348,8 @@ pub fn text(card: &Card) -> CardText {
         type_line: f.type_line.clone(),
         mana_cost: f.mana_cost.clone(),
         oracle: Oracle::OneFace(text.clone()),
-        // Each face of a modal card and an Adventure has its own mana
-        // cost (CR 712.8f, 715.3b).
+        // Each face of a modal card, an Adventure and a prepare spell has
+        // its own mana cost (CR 712.8f, 715.3b, 722.3c).
         mana_value: mana_value(&f.mana_cost),
         colors: colors(&f.colors),
         pt: pt_of(f),

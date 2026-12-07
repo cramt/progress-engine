@@ -21,7 +21,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt;
 
-use crate::deck::{CardText, DeckCards, Side};
+use crate::deck::{CardText, DeckCards, Side, TwoFaced};
 use crate::game::{
     self, Action, Activation, Answer, CardId, Decision, Format, Found, Game, Mana, ManaActivation,
     ManaCost, ManaPool, Modes, Outcome, Payment, Rejected, Setup, StackObject, Step, Target,
@@ -2508,6 +2508,43 @@ impl Driver<'_> {
                 let p = self.seat(*player);
                 let did = self.suspend(i, p, cards[0].name(), *n)?;
                 self.did(i, did);
+            }
+            // CR 722.3a, 722.3c: a permanent became prepared, the line
+            // naming its prepare spell: the engine's copy of it is made,
+            // the stack resolved down to it. This line is the game's
+            // `k`th preparing that spell, so it wants `k` copies made.
+            Prepares { card, spell } => {
+                let k = self.entries[..=i]
+                    .iter()
+                    .filter(|e| matches!(&e.event, Prepares { spell: s, .. } if s == spell))
+                    .count();
+                self.until_prepared(spell, k)?;
+                let game = self.game();
+                let made = game.prepare_copies_made(spell);
+                // One the engine made that no line shows.
+                if made > k {
+                    return Err(Stop::Diverged(Divergence::Unlogged {
+                        what: format!("a copy of {spell}"),
+                    }));
+                }
+                if made < k {
+                    // The stack resolved and still no copy: the engine's
+                    // game disagrees. Stopped at a choice on the way, the
+                    // replay hasn't followed it there.
+                    let resolved = game.stack().is_empty()
+                        || matches!(game.decision(), Decision::Priority { .. });
+                    return Err(if resolved {
+                        Stop::Diverged(Divergence::NeverOffered {
+                            what: format!("prepare {spell}"),
+                        })
+                    } else {
+                        Stop::Unfollowed {
+                            event: "Prepares after a choice resolving the stack".into(),
+                            card: Some(card.name().to_string()),
+                        }
+                    });
+                }
+                self.did(i, format!("a copy of {spell} made in exile (CR 722.3c)"));
             }
             // CR 702.170a, 116.2k: plot, a special action only in its
             // owner's main phase, so the turn's player's; the line names
@@ -6360,8 +6397,19 @@ impl Driver<'_> {
     /// As `until_choice`, stopping as soon as `n` tokens have been
     /// created this turn.
     fn until_created(&mut self, n: u32) -> Result<(), Stop> {
+        self.until_made(|g| g.created() >= n)
+    }
+
+    /// As `until_choice`, stopping as soon as `k` copies of the prepare
+    /// spell `spell` have been made.
+    fn until_prepared(&mut self, spell: &str, k: usize) -> Result<(), Stop> {
+        self.until_made(|g| g.prepare_copies_made(spell) >= k)
+    }
+
+    /// As `until_choice`, stopping as soon as `done` holds.
+    fn until_made(&mut self, done: impl Fn(&Game) -> bool) -> Result<(), Stop> {
         let turn = self.game().turn();
-        while self.game().created() < n {
+        while !done(self.game()) {
             let game = self.game();
             match game.decision() {
                 Decision::Priority { .. } if !game.stack().is_empty() && game.turn() == turn => {
@@ -7214,8 +7262,14 @@ impl Driver<'_> {
         answers: bool,
         mode: Option<Modes>,
     ) -> Result<Action, Stop> {
-        // The face the line names, a two-faced card's back by its name.
-        let side = self.text(name)?.side_named(name);
+        // The face the line names, a two-faced card's back by its name;
+        // a prepare spell's copy, cast for its mana cost, has that face
+        // alone (CR 722.3c).
+        let text = self.text(name)?;
+        let side = match (text.layout(), kind) {
+            (Some(TwoFaced::Prepare), Kind::Cast(Route::ManaCost)) => Side::Front,
+            _ => text.side_named(name),
+        };
         let turn = self.game().turn();
         // A card the engine runs that names a card on the stack targets
         // that spell if it can target spells, and otherwise names the
@@ -7572,6 +7626,28 @@ impl Driver<'_> {
             return Ok(game.plotted().map(|(c, _)| c).find(|c| {
                 game.owner(*c) == p && game.card(*c).is_some_and(|t| t.name == text.name)
             }));
+        }
+        // A prepare spell is cast only as a prepared permanent's copy of
+        // it in exile (CR 722.3, 722.3c).
+        if kind == Kind::Cast(Route::ManaCost) {
+            let text = self.text(name)?;
+            if text.layout() == Some(TwoFaced::Prepare) && text.side_named(name) == Side::Back {
+                let game = self.game();
+                let copies: Vec<CardId> = game
+                    .prepared(p)
+                    .into_iter()
+                    .filter(|c| game.card(*c).is_some_and(|t| t.name == name))
+                    .collect();
+                // Which permanent the cast unprepared is a choice the log
+                // never shows, and decides which copy is left.
+                if copies.len() > 1 {
+                    return Err(Stop::Unfollowed {
+                        event: "Casts one of several prepared copies of a spell".into(),
+                        card: Some(name.to_string()),
+                    });
+                }
+                return Ok(copies.first().copied());
+            }
         }
         // An adventurer card on an adventure is cast from exile before one
         // in hand: the log doesn't say which, and a player who sent it on
@@ -8570,13 +8646,28 @@ impl Driver<'_> {
             .flat_map(|e| e.event.cards())
             .map(|c| c.name())
             .collect();
+        // A line saying a permanent of a name became prepared, the one
+        // being followed (which resolved the copy) or the next, is this
+        // one entering prepared as a copy of that name (CR 722.3a): that
+        // name first, the rest still ways back.
+        let prepared = self.entries[self.at..]
+            .iter()
+            .take(2)
+            .find_map(|e| match &e.event {
+                Event::Prepares { card, .. } => Some(card.name()),
+                _ => None,
+            });
         let mut seen = HashSet::new();
-        let mut options: Vec<(bool, bool, ObjectId, String)> = of
+        let mut options: Vec<(bool, bool, bool, ObjectId, String)> = of
             .iter()
             .filter_map(|o| {
                 let name = game.card(game.permanents()[o].card)?.name.clone();
                 let theirs = chars[o].controller != p;
-                Some((!later.contains(name.as_str()), theirs, *o, name))
+                let named = prepared.is_some_and(|n| {
+                    game.card(game.permanents()[o].card)
+                        .is_some_and(|t| t.is_called(n))
+                });
+                Some((!named, !later.contains(name.as_str()), theirs, *o, name))
             })
             .collect();
         options.sort();

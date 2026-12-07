@@ -1140,11 +1140,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-06 261 of the 500 replay to
-the end and 73.69% of their lines are followed** (23,328 of 31,659), 3
+Worked card by card from there, **on 2026-12-07 263 of the 500 replay to
+the end and 73.90% of their lines are followed** (23,396 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 11 on a
 card no one named in a graveyard having no ability there (2 to the end),
-and 267 games have no card the engine refuses before any game (from 21). The
+and 268 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1868,6 +1868,21 @@ Carabid's "This creature attacks each combat if able.", whose game
 898245708 goes to the end and whose other goes on to Shardless Agent's
 cascade); a log leaving one home stops as that divergence, not as the
 log's illegal play.
+And preparation cards: one entering prepared has its controller make a
+copy of its prepare spell in exile, which they own and may cast while it
+stays there; the cast unprepares the permanent, and the copy, off the
+stack, or its permanent gone, ceases to exist. The prepare spell is never
+cast from hand (CR 722.3, 722.3a, 722.3c, 112.2a, 704.5e: Vastlands
+Scavenger's "This creature enters prepared.", whose game 961825724 goes
+to the end and whose others go on to Deduce and a Phantasmal Image
+copying it; Jadzi, Steward of Fate's "Jadzi enters prepared.", whose
+game 962081176 goes to the end and whose other goes on to Annex; and
+Studious First-Year's, whose game goes on to Magma Spray). The replay
+follows "[X]
+prepares Bind to Life" as the copy made, a Clone that line names as the
+copy of X, and a cast of the spell as that copy; two copies of it are a
+choice the log never shows. A copy of a preparation card, a prepare spell
+that is a permanent spell and "becomes prepared" still refuse.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it
