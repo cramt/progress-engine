@@ -205,6 +205,25 @@ pub(super) fn costs(p: &mut P) -> Option<Vec<Cost>> {
 /// control" (Mechtitan Core): the card and the others, one verb, two
 /// costs.
 fn cost_items(p: &mut P) -> Option<Vec<Cost>> {
+    // "discard an Island card and another card" (Foil): two discards, the
+    // second of a card the first did not take, which a second discard
+    // cannot ([discard-and-another]).
+    if let Some(v) = p.attempt(|p| {
+        p.word("discard")?;
+        let first = objects(p)?;
+        if first.quant != Quant::One || first.filter.kind != Some(Noun::Card) {
+            return None;
+        }
+        p.word("and")?;
+        let mut other = objects(p)?;
+        if other.quant != Quant::Another || other.filter.kind != Some(Noun::Card) {
+            return None;
+        }
+        other.quant = Quant::One;
+        Some(vec![Cost::Discard(first), Cost::Discard(other)])
+    }) {
+        return Some(v);
+    }
     if let Some(v) = p.attempt(|p| {
         let make: fn(Objects) -> Cost = match p.peek_word()? {
             "exile" => Cost::Exile,

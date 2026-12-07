@@ -4034,6 +4034,24 @@ mod round_nine_d {
         assert!(s.contains("effect: [Where { then: [Move"), "{s}");
     }
 
+    /// Foil: "discard an Island card and another card" is two discards
+    /// ([discard-and-another]).
+    #[test]
+    fn discard_a_card_and_another_is_two_discards() {
+        let s = bound_tree(
+            "Instant",
+            "You may discard an Island card and another card rather than pay this spell's mana cost.",
+        );
+        assert!(s.contains("AlternativeCost([Discard(Objects { quant: One, filter: Filter { alts: [[Subtype(\"island\")]], kind: Some(Card)"), "{s}");
+        assert!(s.contains("Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })])"), "{s}");
+        // Near miss: "and another creature" is no card to discard.
+        let s = bound_tree(
+            "Instant",
+            "You may discard an Island card and another creature rather than pay this spell's mana cost.",
+        );
+        assert_eq!(s, "[None]");
+    }
+
     /// Merry, Esquire of Rohan: "you attack with ~ and another legendary
     /// creature" is this creature and one other attacker
     /// ([self-and-another]).

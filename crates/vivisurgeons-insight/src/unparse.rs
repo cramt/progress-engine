@@ -3792,11 +3792,25 @@ fn costs(o: &mut Out, cs: &[Cost]) {
 /// colon leaves out: "you may pay {B} rather than pay …", "pay 5 life or
 /// pay {2}".
 fn costs_said(o: &mut Out, cs: &[Cost]) {
-    for (i, c) in cs.iter().enumerate() {
+    let mut i = 0;
+    while i < cs.len() {
         if i > 0 {
             syn::cost_sep(o);
         }
-        cost_said(o, c);
+        // "discard an Island card and another card": the second discard
+        // takes a card the first left ([discard-and-another]).
+        if let (Cost::Discard(a), Some(Cost::Discard(b))) = (&cs[i], cs.get(i + 1)) {
+            if a.quant == Quant::One && b.quant == Quant::One {
+                o.w("discard");
+                objects(o, a);
+                o.w("and another");
+                filter(o, &b.filter, Num::Sg);
+                i += 2;
+                continue;
+            }
+        }
+        cost_said(o, &cs[i]);
+        i += 1;
     }
 }
 
