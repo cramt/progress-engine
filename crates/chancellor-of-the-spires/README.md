@@ -1140,8 +1140,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-07 265 of the 500 replay to
-the end and 74.24% of their lines are followed** (23,505 of 31,659), 3
+Worked card by card from there, **on 2026-12-07 266 of the 500 replay to
+the end and 74.29% of their lines are followed** (23,519 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 11 on a
 card no one named in a graveyard having no ability there (2 to the end),
 and 268 games have no card the engine refuses before any game (from 21). The
@@ -1877,7 +1877,7 @@ Scavenger's "This creature enters prepared.", whose game 961825724 goes
 to the end and whose others go on to Deduce and a Phantasmal Image
 copying it; Jadzi, Steward of Fate's "Jadzi enters prepared.", whose
 game 962081176 goes to the end and whose other goes on to Annex; and
-Studious First-Year's, whose game goes on to Magma Spray). The replay
+Studious First-Year's, whose game 949999958 goes to the end). The replay
 follows "[X]
 prepares Bind to Life" as the copy made, a Clone that line names as the
 copy of X, and a cast of the spell as that copy; two copies of it are a
@@ -1891,6 +1891,13 @@ investigating, "may" or not, still refuses. The replay follows
 "investigates." as the Clue the next line creates, and a token's ability
 activated, or drawn with, by the name the log gives the token (CR
 111.3, 111.4).
+And a death this turn replaced by exile, on the one object a spell named
+(CR 614.1a, 700.4, 514.2: Magma Spray's "If that creature would die this
+turn, exile it instead.", which takes Studious First-Year's game
+949999958 to the end and another on to Scrapshooter's gift; Scorching Dragonfire's "that
+creature or planeswalker" reads too). The object, exiled, never dies, so
+nothing triggers on its death; a creature "dealt damage this way" (Pillar
+of Flame) or another destination still refuses.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

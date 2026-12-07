@@ -2205,6 +2205,11 @@ pub enum Effect {
     /// "Damage can't be prevented this turn" (Stomp): until cleanup (CR
     /// 514.2), prevention effects prevent no damage (CR 615.12).
     DamageCantBePreventedThisTurn,
+    /// "If that creature would die this turn, exile it instead" (Magma
+    /// Spray): a replacement effect (CR 614.1a) on the object as it is now
+    /// (CR 400.7), until cleanup (CR 514.2), putting it into exile where it
+    /// would be put into a graveyard from the battlefield (CR 700.4).
+    ExileIfDiesThisTurn(Obj),
     /// The controller scries (CR 701.22a).
     Scry(u32),
     /// "Draw a card at the beginning of the next turn's upkeep": a
@@ -5669,6 +5674,46 @@ impl<'a> Scope<'a> {
                 then,
             } if damage_this_turn(then).is_some() => {
                 damage_this_turn(then).expect("matched in the guard")?
+            }
+            // "If that creature would die this turn, exile it instead"
+            // (Magma Spray): a replacement effect (CR 614.1a) on the one
+            // object, until cleanup (CR 514.2).
+            i::Effect::During {
+                dur: i::Duration::ThisTurn,
+                then,
+            } if matches!(then.as_slice(), [i::Effect::Replacement { event, .. }]
+                if matches!(&**event, i::Event::Dies(_))) =>
+            {
+                let [i::Effect::Replacement { event, instead }] = then.as_slice() else {
+                    unreachable!("matched in the guard")
+                };
+                let i::Event::Dies(dies) = &**event else {
+                    unreachable!("matched in the guard")
+                };
+                // "That creature", "that creature or planeswalker": the
+                // object named again by its types, which the dying (CR
+                // 700.4) doesn't depend on.
+                let named_by_types = |f: &i::Filter| {
+                    f.kind.is_none()
+                        && f.posts.is_empty()
+                        && f.or.is_none()
+                        && !f.alts.is_empty()
+                        && f.alts.iter().all(|a| {
+                            matches!(a.as_slice(), [Adj::Type(t)] if t == "creature" || t == "planeswalker")
+                        })
+                };
+                if !matches!(dies.quant, Quant::Bound(_) | Quant::Introduced(_))
+                    || !named_by_types(&dies.filter)
+                {
+                    return Err("a death replaced of other than that one creature".into());
+                }
+                let [i::Effect::Exile(exiled)] = instead.as_slice() else {
+                    return Err("a death this turn replaced by other than exile".into());
+                };
+                if exiled.quant != dies.quant || exiled.filter != i::Filter::default() {
+                    return Err("a death replaced by exiling another object".into());
+                }
+                Effect::ExileIfDiesThisTurn(self.obj(dies)?)
             }
             // "…, where X is the number of Goblins on the battlefield".
             i::Effect::Where { then, x } => {

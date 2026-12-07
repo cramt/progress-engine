@@ -2587,6 +2587,10 @@ pub struct Game {
     /// combat damage dealt to an object, or by it, or all damage dealt to
     /// it.
     shields: Vec<Shield>,
+    /// "If that creature would die this turn, exile it instead": the
+    /// permanents put into exile where they would be put into a graveyard
+    /// from the battlefield (CR 614.1a, 700.4), until cleanup (CR 514.2).
+    exile_if_dies: Vec<ObjectId>,
     /// Cards an instruction put on the bottom of a library this turn.
     bottomed: u32,
     /// The permanents that left the battlefield this turn, as they last
@@ -2888,6 +2892,7 @@ impl Game {
             damage_multipliers: Vec::new(),
             unpreventable: false,
             shields: Vec::new(),
+            exile_if_dies: Vec::new(),
             delayed: Vector::new(),
             wards: Vector::new(),
             countered: Vector::new(),
@@ -9694,6 +9699,13 @@ impl Game {
                 }),
                 Effect::MultiplyDamageThisTurn { by } => self.damage_multipliers.push((p, by)),
                 Effect::DamageCantBePreventedThisTurn => self.unpreventable = true,
+                // CR 608.2b: a target gone is left alone; the object, as it
+                // is now, is the one the effect watches (CR 400.7).
+                Effect::ExileIfDiesThisTurn(of) => {
+                    if let Some(of) = self.object(&at, of) {
+                        self.exile_if_dies.push(of);
+                    }
+                }
                 // CR 702.39a: "this combat", so with the combat.
                 Effect::MustBlock { blocker, attacker } => {
                     if let (Some(b), Some(a)) =
@@ -13902,6 +13914,7 @@ impl Game {
                     self.damage_multipliers.clear();
                     self.unpreventable = false;
                     self.shields.clear();
+                    self.exile_if_dies.clear();
                     let ids: Vec<ObjectId> = self.permanents.keys().copied().collect();
                     for id in ids {
                         if let Some(perm) = self.permanents.get_mut(&id) {
@@ -14388,6 +14401,12 @@ impl Game {
     /// dies (CR 700.4), which what waits for that triggers, looking back
     /// at the battlefield as it was (CR 603.10a).
     fn leave_battlefield(&mut self, id: ObjectId, to: Zone) {
+        // CR 614.1a, 700.4: "if it would die, exile it instead".
+        let to = if to == Zone::Graveyard && self.exile_if_dies.contains(&id) {
+            Zone::Exile
+        } else {
+            to
+        };
         let Some(chars) = self.characteristics().remove(&id) else {
             return;
         };

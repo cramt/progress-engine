@@ -384,6 +384,14 @@ fn invented(name: &str) -> Option<CardText> {
         ),
         "Investigate Test" => ("Sorcery", "{R}", "Investigate.", vec![Color::Red], None),
         "Proliferate Test" => ("Sorcery", "{R}", "Proliferate.", vec![Color::Red], None),
+        // Magma Spray's replacement, with somewhere other than exile.
+        "Spray To Hand Test" => (
+            "Instant",
+            "{R}",
+            "This spell deals 2 damage to target creature. If that creature would die this turn, return it to its owner's hand instead.",
+            vec![Color::Red],
+            None,
+        ),
         "Investigate Opponent May Test" => (
             "Sorcery",
             "{R}",
@@ -17660,4 +17668,168 @@ fn a_token_both_colored_and_colorless_is_refused() {
     let (refused, _) = Game::reads(&card("Two-Toned Maker"));
     let refused = refused.expect("refused");
     assert_eq!(refused.node, "Colorless", "{refused:?}");
+}
+
+/// CR 614.1a, 700.4: Magma Spray's "If that creature would die this turn,
+/// exile it instead" puts the creature it kills into exile, not its
+/// owner's graveyard, so it never dies: Festering Goblin's "When this
+/// creature dies, target creature gets -1/-1 until end of turn." doesn't
+/// trigger (CR 603.2), and the Birds it would target stay.
+#[test]
+fn magma_spray_exiles_the_creature_it_kills() {
+    let mut game = deal(
+        &[
+            ("Forest", 5),
+            ("Swamp", 5),
+            ("Mountain", 20),
+            ("Birds of Paradise", 5),
+            ("Festering Goblin", 5),
+            ("Magma Spray", 20),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Forest", 1),
+            ("Swamp", 1),
+            ("Mountain", 1),
+            ("Birds of Paradise", 1),
+            ("Festering Goblin", 1),
+            ("Magma Spray", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Birds of Paradise", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Festering Goblin", None);
+    resolve(&mut game);
+    let goblin = creature(&game, "Festering Goblin").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Magma Spray", Some(vec![Target::Object(goblin)]));
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::Priority { .. }), "{d:?}");
+    assert!(game.stack().is_empty());
+    assert!(creature(&game, "Festering Goblin").is_none());
+    assert!(creature(&game, "Birds of Paradise").is_some());
+    assert_eq!(named(&game, game.exile(), "Festering Goblin"), 1);
+    assert_eq!(
+        named(&game, game.player(ME).graveyard(), "Festering Goblin"),
+        0
+    );
+    assert_eq!(named(&game, game.player(ME).graveyard(), "Magma Spray"), 1);
+}
+
+/// Magma Spray's replacement waits all turn on the one creature it hit (a
+/// 0/3 Caryatid, which 2 damage doesn't kill): dying to a Bolt later that
+/// turn, it is exiled. Another creature dying that turn goes to the
+/// graveyard, and so does the Caryatid dying the next turn, the effect
+/// having ended in cleanup (CR 514.2).
+#[test]
+fn magma_sprays_exile_waits_the_turn_on_its_one_creature() {
+    let mut game = deal(
+        &[
+            ("Forest", 10),
+            ("Mountain", 20),
+            ("Birds of Paradise", 5),
+            ("Sylvan Caryatid", 5),
+            ("Magma Spray", 10),
+            ("Lightning Bolt", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Forest", 1),
+            ("Mountain", 2),
+            ("Birds of Paradise", 1),
+            ("Sylvan Caryatid", 1),
+            ("Magma Spray", 1),
+            ("Lightning Bolt", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Birds of Paradise", None);
+    resolve(&mut game);
+    let birds = creature(&game, "Birds of Paradise").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Sylvan Caryatid", None);
+    resolve(&mut game);
+    let caryatid = creature(&game, "Sylvan Caryatid").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(
+        &mut game,
+        "Magma Spray",
+        Some(vec![Target::Object(caryatid)]),
+    );
+    resolve(&mut game);
+    assert_eq!(creature(&game, "Sylvan Caryatid"), Some(caryatid));
+
+    let mut later = game.clone();
+    cast(
+        &mut later,
+        "Lightning Bolt",
+        Some(vec![Target::Object(caryatid)]),
+    );
+    resolve(&mut later);
+    assert!(creature(&later, "Sylvan Caryatid").is_none());
+    assert_eq!(named(&later, later.exile(), "Sylvan Caryatid"), 1);
+    assert_eq!(
+        named(&later, later.player(ME).graveyard(), "Sylvan Caryatid"),
+        0
+    );
+
+    let mut other = game.clone();
+    cast(
+        &mut other,
+        "Lightning Bolt",
+        Some(vec![Target::Object(birds)]),
+    );
+    resolve(&mut other);
+    assert!(creature(&other, "Birds of Paradise").is_none());
+    assert_eq!(
+        named(&other, other.player(ME).graveyard(), "Birds of Paradise"),
+        1
+    );
+    assert_eq!(named(&other, other.exile(), "Birds of Paradise"), 0);
+
+    my_next_main(&mut game);
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(caryatid)]),
+    );
+    resolve(&mut game);
+    assert!(creature(&game, "Sylvan Caryatid").is_none());
+    assert_eq!(
+        named(&game, game.player(ME).graveyard(), "Sylvan Caryatid"),
+        1
+    );
+    assert_eq!(named(&game, game.exile(), "Sylvan Caryatid"), 0);
+}
+
+/// Magma Spray's replacement reads "that creature or planeswalker" too
+/// (Scorching Dragonfire), and refuses by name a death replaced by
+/// anything but exile.
+#[test]
+fn a_death_this_turn_is_replaced_only_by_exile() {
+    let (refused, _) = Game::reads(&card("Scorching Dragonfire"));
+    assert!(refused.is_none(), "{refused:?}");
+    // "If a creature dealt damage this way would die this turn" (Pillar
+    // of Flame) names a creature other than one bound object named again
+    // by its types.
+    let (refused, _) = Game::reads(&card("Pillar of Flame"));
+    let r = refused.expect("refused");
+    assert!(
+        r.node
+            .contains("a death replaced of other than that one creature"),
+        "{r:?}"
+    );
+    let (refused, _) = Game::reads(&card("Spray To Hand Test"));
+    let r = refused.expect("refused");
+    assert!(
+        r.node
+            .contains("a death this turn replaced by other than exile"),
+        "{r:?}"
+    );
 }
