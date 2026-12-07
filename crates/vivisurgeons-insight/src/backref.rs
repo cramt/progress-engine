@@ -58,7 +58,10 @@ pub struct Place {
 ///   a copy of a spell, the cards of a zone exiled or discarded whole, the
 ///   pile a dig reveals, a manifested or cloaked card, one of each kind
 ///   chosen;
-/// - hideaway introduces the card it exiles.
+/// - hideaway introduces the card it exiles;
+/// - the objects of a keyword an effect grants, removes or sets ("enchant
+///   creature you control", "protection from creatures") are a quality and
+///   introduce nothing, as a static's keywords don't (`Collect` skips them).
 pub fn introduces(node: Node, at: Place) -> bool {
     match node {
         Node::Object(o) => {
@@ -365,6 +368,10 @@ struct Collect {
     controller_next: bool,
     /// The recipients of the `Damage` being read, in walk order.
     recipient_next: Vec<Objects>,
+    /// The objects of the keywords the effect being read grants, removes
+    /// or sets ("enchant creature you control"): a quality, which
+    /// introduces nothing ([`introduces`]).
+    keyword_objects_next: Vec<Objects>,
     /// The objects of the attack event being read, in walk order: its
     /// number and whether each is a recipient.
     attack_next: Vec<(Objects, usize, bool)>,
@@ -425,6 +432,7 @@ impl Collect {
             attach_of: None,
             controller_next: false,
             recipient_next: Vec::new(),
+            keyword_objects_next: Vec::new(),
             attack_next: Vec::new(),
             attacks: 0,
             trigger_options: Vec::new(),
@@ -666,6 +674,9 @@ impl Visitor for Collect {
             }
         } else if o.quant == Quant::SelfRef {
             Role::SelfMention
+        } else if let Some(i) = self.keyword_objects_next.iter().position(|x| x == o) {
+            self.keyword_objects_next.remove(i);
+            Role::Skip
         } else if introduces(Node::Object(o), place)
             && !(self.controller_next && self.said_before(o))
         {
@@ -817,6 +828,23 @@ impl Visitor for Collect {
         {
             self.attack_said(Some(event));
         }
+        // Bronzehide Lion's "It's an Aura enchantment with enchant creature
+        // you control …, and it loses all other abilities": "it" is the
+        // Lion, never the creatures its enchant keyword describes.
+        self.keyword_objects_next = match e {
+            Effect::IsNow { gains: ks, .. }
+            | Effect::Modify { gains: ks, .. }
+            | Effect::Becomes { gains: ks, .. }
+            | Effect::LoseKeywords { keywords: ks, .. }
+            | Effect::GainsChoiceOf { keywords: ks, .. } => ks
+                .iter()
+                .filter_map(|k| match &k.param {
+                    Some(KeywordParam::Objects(o)) => Some((**o).clone()),
+                    _ => None,
+                })
+                .collect(),
+            _ => Vec::new(),
+        };
     }
 
     fn effect_done(&mut self, e: &mut Effect) {

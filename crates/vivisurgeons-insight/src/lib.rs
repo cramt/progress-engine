@@ -4163,6 +4163,29 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// Bronzehide Lion: the objects an enchant keyword describes are a
+    /// quality, so a later "it" is the returned card ([binders]).
+    #[test]
+    fn a_granted_keywords_objects_introduce_nothing() {
+        let s = bound_tree(
+            "Creature",
+            "When Some Card dies, return it to the battlefield. It's an Aura enchantment with enchant creature you control and \"{G}{W}: Enchanted creature gains indestructible until end of turn,\" and it loses all other abilities.",
+        );
+        assert!(s.contains("Loses { what: Objects { quant: SelfRef"), "{s}");
+        assert!(!s.contains("With {"), "{s}");
+        // Near miss: a target the effect names beside the keyword still
+        // introduces, and "it" after it is that target.
+        let s = bound_tree(
+            "Instant",
+            "Target creature you control gains protection from creatures your opponents control until end of turn. Untap it.",
+        );
+        assert!(
+            s.contains("Untap(Objects { quant: Bound(0)") || s.contains("quant: Introduced(0)"),
+            "{s}"
+        );
+        assert!(!s.contains("SelfRef"), "{s}");
+    }
+
     /// Bronzehide Lion, Harold and Bob: what an object is as it enters may
     /// have a quoted ability after its keywords; Lithoform Blight, Nerd
     /// Rage: "has "A" and "B"" is one grant per quoted ability.
