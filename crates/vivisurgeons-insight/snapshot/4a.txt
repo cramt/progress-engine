@@ -385,7 +385,7 @@ type: Legendary Artifact — Vehicle
 > Whenever Goldbug and at least one Human attack, draw a card and convert Goldbug.
 = Keywords([Keyword { name: "living metal", param: None }])
 = Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("human")]], kind: Some(Spell), posts: [Controller(You)], or: None } }, rule: CantBeCountered }])
-= BROKE at "attack" after: whenever ~ and at least one human
+= BROKE at "~" after: whenever ~ and at least one human attack , draw a card and convert
 
 ## Graveyard Shift
 face: Graveyard Shift

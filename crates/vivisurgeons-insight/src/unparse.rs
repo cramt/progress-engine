@@ -1878,6 +1878,13 @@ mod syn {
         alt(o, vec![another, at_least_one]);
     }
 
+    /// Named rewrite [self-and-another]: "~ and at least two Zombies"
+    /// (Enkira, Hostile Scavenger) is "~ and at least two other Zombies":
+    /// the text names the object apart from those it counts.
+    pub fn implied_other(o: &mut Out) {
+        alt(o, vec![of("other"), Out::default()]);
+    }
+
     /// "the top three cards of your library", "three cards from the top of
     /// your library": the same cards, named from the top down either way.
     pub fn top_cards(o: &mut Out, the_top: Out, from_the_top: Out) {
@@ -5677,7 +5684,10 @@ fn objects_plain(o: &mut Out, x: &Objects) {
             objects(o, me);
             o.w("and");
             let another = out(|o| o.w("another"));
-            let at_least_one = out(|o| o.w("at least one other"));
+            let at_least_one = out(|o| {
+                o.w("at least one");
+                syn::implied_other(o);
+            });
             syn::one_other(o, another, at_least_one);
             filter(o, f, Num::Sg);
         }
@@ -5685,7 +5695,7 @@ fn objects_plain(o: &mut Out, x: &Objects) {
             objects(o, me);
             o.w("and at least");
             amount(o, k);
-            o.w("other");
+            syn::implied_other(o);
             filter(o, f, Num::Pl);
         }
         Quant::SelfAnd(me) => {

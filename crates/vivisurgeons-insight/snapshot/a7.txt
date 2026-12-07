@@ -474,7 +474,7 @@ cost: {2}{R}{W}
 face: Valor's Reach Tag Team
 type: Sorcery
 > Create two 3/2 red and white Warrior creature tokens with "Whenever this token and at least one other creature token attack, put a +1/+1 counter on this token."
-= BROKE at "other" after: create two <pt> red and white warrior creature tokens with " whenever this token and at least one
+= Spell([Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(2), signed: false }), colors: [Red, White], types: ["warrior", "creature"], keywords: [], abilities: [Triggered { trigger: When(Attacks(Objects { quant: SelfAndAtLeast { me: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(1) }, filter: Filter { alts: [[Type("creature")]], kind: Some(Token), posts: [], or: None } })), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }], named: None, attacking: None } }])
 
 ## Joraga Auxiliary
 face: Joraga Auxiliary

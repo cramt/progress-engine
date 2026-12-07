@@ -4092,11 +4092,33 @@ mod round_nine_d {
             ),
             "{s}"
         );
-        // Near miss: "at least two Zombies" with no "other" may count this
-        // creature among them (Enkira, Hostile Scavenger).
+        // "at least two Zombies" with no "other" names this creature apart
+        // from the two (Enkira, Hostile Scavenger).
         let s = bound_tree(
             "Creature",
-            "Whenever this creature and at least two Zombies attack, draw a card.",
+            "Whenever Some Card and at least two Zombies attack, draw a card.",
+        );
+        assert!(
+            s.contains("}, n: N(2) }, filter: Filter { alts: [[Subtype(\"zombie\")]]"),
+            "{s}"
+        );
+        // "this token" (Valor's Reach Tag Team).
+        let s = bound_tree(
+            "Token Creature",
+            "Whenever this token and at least one other creature token attack, put a +1/+1 counter on this token.",
+        );
+        assert!(
+            s.contains(
+                "When(Attacks(Objects { quant: SelfAndAtLeast { me: Objects { quant: SelfRef"
+            ),
+            "{s}"
+        );
+        assert!(s.contains("kind: Some(Token)"), "{s}");
+        // Near miss: "two Zombies" without "at least" says no lower bound,
+        // and the arm refuses it.
+        let s = bound_tree(
+            "Creature",
+            "Whenever Some Card and two Zombies attack, draw a card.",
         );
         assert!(!s.contains("SelfAndAtLeast"), "{s}");
         assert_eq!(s, "[None]");

@@ -2065,21 +2065,29 @@ pub(super) fn objects_no_player(p: &mut P) -> Option<Objects> {
 /// creatures you control": the card by its type, then a second object.
 /// "at least two other creatures" after "this creature and" (battalion):
 /// the count and what the others are ([self-and-another]). "at least two
-/// Zombies" with no "other" may count this creature among them, and is
-/// left unread.
+/// Zombies" with no "other" (Enkira, Hostile Scavenger) is the same: the
+/// text names the object apart from the two it counts.
 fn at_least_other(p: &mut P) -> Option<(Amount, Filter)> {
     p.words("at least")?;
     let n = amount(p)?;
-    p.word("other")?;
+    p.attempt(|p| p.word("other"));
     Some((n, filter(p)?))
 }
 
 fn self_and_more(p: &mut P) -> Option<Objects> {
     p.word("this")?;
-    let me = this_noun(&Filter {
-        alts: vec![group(p)?],
-        ..Filter::default()
-    })?;
+    // "this token and at least one other creature token" (Valor's Reach
+    // Tag Team): "token" is a noun, not a group word.
+    let me = match p.attempt(|p| p.word("token")) {
+        Some(_) => this_noun(&Filter {
+            kind: Some(Noun::Token),
+            ..Filter::default()
+        })?,
+        None => this_noun(&Filter {
+            alts: vec![group(p)?],
+            ..Filter::default()
+        })?,
+    };
     let or = p.one_of(&["or a", "or an", "and"])?;
     if or == "and" {
         if let Some((n, filter)) = p.attempt(at_least_other) {
