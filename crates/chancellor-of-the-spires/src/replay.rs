@@ -6565,8 +6565,8 @@ impl Driver<'_> {
     /// engine's resolving it draws, so it resolves, or has already drawn
     /// and waits on a later instruction's choice.
     fn drawn_by(&mut self, p: PlayerId, name: &str, count: u32) -> Followed {
-        let text = self.text(name)?;
-        let named = |game: &Game, c: &CardId| game.card(*c).is_some_and(|t| t.name == text.name);
+        let source = self.permanent_name(&log::Card::new(name))?;
+        let named = |game: &Game, c: &CardId| game.card(*c).is_some_and(|t| t.name == source);
         let game = self.game();
         if game.resolving().is_some_and(|c| named(game, &c)) {
             return Ok(());
@@ -7724,7 +7724,24 @@ impl Driver<'_> {
         paid: Option<&str>,
         respond: bool,
     ) -> Result<Activation, Stop> {
-        let text = self.text(name)?;
+        // A token has no card to look up: its text is the one the engine
+        // made it with (CR 111.3), found by the name the log gives it.
+        let text = if log::Card::new(name).is_token() {
+            let game = self.game();
+            let Some(t) = game
+                .permanents()
+                .values()
+                .find_map(|perm| game.card(perm.card).filter(|t| t.name == name))
+            else {
+                return Err(Stop::Unfollowed {
+                    event: "Activates of a card not on the battlefield".into(),
+                    card: Some(name.to_string()),
+                });
+            };
+            t.clone()
+        } else {
+            self.text(name)?
+        };
         let turn = self.game().turn();
         // An ability of a card in no zone the engine activates from yet: a
         // companion's put into a hand (CR 702.139c), a card's in a

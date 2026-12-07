@@ -7108,6 +7108,11 @@ fn an_ability_never_offered_is_refused_by_name() {
 
 /// Alice's Deduce on her second turn, its investigate lines `investigates`.
 fn deduce_with(investigates: &str) -> String {
+    deduce_then(investigates, "")
+}
+
+/// As `deduce_with`, with `later` after bob's second turn.
+fn deduce_then(investigates: &str, later: &str) -> String {
     format!(
         "
         alice chooses to play first.
@@ -7128,6 +7133,7 @@ fn deduce_with(investigates: &str) -> String {
         Turn 2: bob
         bob draws a card.
         bob plays [Forest].
+        {later}
         alice has conceded from the game.
         bob wins the game.
         Winner: bob
@@ -7165,6 +7171,51 @@ fn an_investigate_with_no_clue_line_is_unfollowed() {
                 stop: Stop::Unfollowed { event, card: None },
                 ..
             } if event == "Investigates"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// CR 111.3, 111.10f: a token's ability is activated by the name the log
+/// gives it, its text the engine's: the Clue Deduce made is sacrificed on
+/// alice's third turn and draws her a card.
+#[test]
+fn a_clue_token_s_ability_is_activated_by_its_log_name() {
+    let (_, r) = run(&deduce_then(
+        "alice investigates.\n        alice's [Deduce] creates a Clue Token.",
+        "Turn 3: alice
+        alice draws a card.
+        alice plays [Island].
+        alice activates an ability of [Clue Token] ( Draw a card.).
+        alice draws a card with [Clue Token]'s ability.",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert!(!game
+        .permanents()
+        .values()
+        .any(|p| game.card(p.card).is_some_and(|t| t.name == "Clue Token")));
+}
+
+/// A token's ability activated where the engine has no token of that name
+/// stops by name, never read as some card's: a Food beside Deduce's Clue.
+#[test]
+fn a_token_s_ability_with_no_such_token_is_unfollowed() {
+    let (_, r) = run(&deduce_then(
+        "alice investigates.\n        alice's [Deduce] creates a Clue Token.",
+        "Turn 3: alice
+        alice draws a card.
+        alice plays [Island].
+        alice activates an ability of [Food Token] ( You gain 3 life.).",
+    ));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Unfollowed { event, card: Some(card) },
+                ..
+            } if event == "Activates of a card not on the battlefield" && card == "Food Token"
         ),
         "{:?}",
         r.end
