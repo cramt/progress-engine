@@ -1142,8 +1142,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-07 268 of the 500 replay to
-the end and 74.40% of their lines are followed** (23,554 of 31,659), 3
+Worked card by card from there, **on 2026-12-07 270 of the 500 replay to
+the end and 74.50% of their lines are followed** (23,585 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 11 on a
 card no one named in a graveyard having no ability there (3 to the end),
 and 268 games have no card the engine refuses before any game (from 21). The
@@ -1923,6 +1923,13 @@ on a mill, never on its going there from the stack. The replay takes a
 graveyard card of a name from the graveyard of the player the line
 aimed at, never the same one twice for one word, and leaves the last
 "up to" slots of a word empty when the line names fewer.
+And "Whenever equipped creature deals combat damage to a player" (CR
+510.2, 603.10: Sword of Fire and Ice's and Sword of Light and Shadow's,
+whose games 961917632 and 962631666 go to the end): the creature the
+Equipment or Aura is attached to just after the damage, never the other
+attackers; its dying or leaving still refuses. "Return up to one target
+creature card from your graveyard to your hand" may choose none (CR
+115.6). A line "returns no cards" isn't followed yet.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

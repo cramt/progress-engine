@@ -18116,3 +18116,142 @@ fn exactly_some_target_cards_from_a_target_players_graveyard_are_refused() {
         "{r:?}"
     );
 }
+
+/// Equip `sword` to `to`, paying with the first payment found.
+fn equip_to(
+    game: &mut Game,
+    sword: chancellor_of_the_spires::model::ObjectId,
+    to: chancellor_of_the_spires::model::ObjectId,
+) {
+    let [equip] = equips(game, sword)[..] else {
+        panic!("equip is offered")
+    };
+    let mut d = step(game, Answer::Act(Action::Activate(equip)));
+    if matches!(d, Decision::Targets { .. }) {
+        d = step(game, Answer::Targets(vec![Target::Object(to)]));
+    }
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a way to pay");
+        d = step(game, Answer::Pay(pay));
+    }
+    resolve(game);
+    assert_eq!(game.attached_to(sword), Some(to));
+}
+
+/// Two Grizzly Bears of mine, one wearing `sword`, both able to attack.
+fn two_bears_one_with(
+    sword_name: &str,
+) -> (
+    Game,
+    chancellor_of_the_spires::model::ObjectId,
+    chancellor_of_the_spires::model::ObjectId,
+) {
+    let mut game = deal(
+        &[("Forest", 30), ("Grizzly Bears", 15), (sword_name, 15)],
+        &[("Forest", 60)],
+        &[("Forest", 4), ("Grizzly Bears", 2), (sword_name, 1)],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, sword_name, None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    let worn = creature(&game, "Grizzly Bears").unwrap();
+    let sword = creature(&game, sword_name).unwrap();
+    equip_to(&mut game, sword, worn);
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bare = game
+        .permanents()
+        .iter()
+        .map(|(id, _)| *id)
+        .find(|id| {
+            *id != worn
+                && game
+                    .card(game.permanents()[id].card)
+                    .is_some_and(|t| t.name == "Grizzly Bears")
+        })
+        .unwrap();
+    my_next_main(&mut game);
+    (game, worn, bare)
+}
+
+/// CR 510.2, 603.10: Sword of Fire and Ice's "Whenever equipped creature
+/// deals combat damage to a player, this Equipment deals 2 damage to any
+/// target and you draw a card." triggers once for the creature it is
+/// attached to, never for the other attacker beside it, and its damage
+/// and draw follow.
+#[test]
+fn sword_of_fire_and_ice_triggers_on_its_equipped_creature_alone() {
+    let (mut game, worn, bare) = two_bears_one_with("Sword of Fire and Ice");
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(worn, THEM), (bare, THEM)]));
+    let hand = game.player(ME).hand().len();
+    let mut triggers = 0;
+    while game.step_now() <= Step::EndOfCombat {
+        match game.decision() {
+            Decision::Blockers { .. } => {
+                step(&mut game, Answer::Block(vec![]));
+            }
+            Decision::Targets { .. } => {
+                triggers += 1;
+                step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+            }
+            _ => {
+                step(&mut game, Answer::Act(Action::Pass));
+            }
+        }
+    }
+    assert_eq!(triggers, 1);
+    // Bears with the Sword's +2/+2 deal 4, the bare one 2, the Sword 2.
+    assert_eq!(game.player(THEM).life(), 20 - 4 - 2 - 2);
+    assert_eq!(game.player(ME).hand().len(), hand + 1);
+}
+
+/// CR 115.6: Sword of Light and Shadow's "you gain 3 life and you may
+/// return up to one target creature card from your graveyard to your
+/// hand" with no target chosen gains the life and returns nothing.
+#[test]
+fn sword_of_light_and_shadow_may_return_no_card() {
+    let (mut game, worn, _) = two_bears_one_with("Sword of Light and Shadow");
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(worn, THEM)]));
+    let hand = game.player(ME).hand().len();
+    let mut chose = None;
+    while game.step_now() <= Step::EndOfCombat {
+        match game.decision() {
+            Decision::Blockers { .. } => {
+                step(&mut game, Answer::Block(vec![]));
+            }
+            Decision::Targets { slots, .. } => {
+                chose = Some(slots.clone());
+                step(&mut game, Answer::Targets(vec![Target::Nothing]));
+            }
+            Decision::May { .. } => {
+                step(&mut game, Answer::May(true));
+            }
+            _ => {
+                step(&mut game, Answer::Act(Action::Pass));
+            }
+        }
+    }
+    assert_eq!(
+        chose,
+        Some(vec![vec![Target::Nothing]]),
+        "no creature card in my graveyard"
+    );
+    assert_eq!(game.player(ME).life(), 23);
+    assert_eq!(game.player(ME).hand().len(), hand);
+    assert_eq!(game.player(THEM).life(), 16);
+}

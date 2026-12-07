@@ -3749,8 +3749,15 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
                 },
             }
         }
+        // "Whenever equipped creature deals combat damage to a player"
+        // (Sword of Fire and Ice): the creature the source is attached to
+        // just after the damage is dealt (CR 510.2, 603.10), which it
+        // still is. Not as it dies or leaves, when it no longer is.
         i::Event::DealsCombatDamageToPlayer(what) => TriggerEvent::DealsDamageToPlayer {
-            what: entering(what)?,
+            what: match what.quant {
+                Quant::Enchanted | Quant::Equipped => objects(what)?,
+                _ => entering(what)?,
+            },
             combat: true,
             opponent: false,
         },
@@ -5139,6 +5146,8 @@ impl<'a> Scope<'a> {
             // "Return target creature card from your graveyard to your
             // hand": only from the graveyard of the player whose hand it
             // goes to, its owner's (CR 400.3), so "your" names no other.
+            // "Up to one target" may be none (CR 115.6), which returns
+            // nothing.
             i::Effect::Move {
                 what,
                 from: None,
@@ -5147,13 +5156,15 @@ impl<'a> Scope<'a> {
                 transformed: false,
                 under: None,
                 order: None,
-            } if what.quant
-                == (Quant::Target {
+            } if matches!(
+                what.quant,
+                Quant::Target {
                     n: i::Amount::N(1),
-                    up_to: false,
-                })
-                && graveyard_card(what).is_some() =>
+                    ..
+                }
+            ) && graveyard_card(what).is_some() =>
             {
+                let up_to = matches!(what.quant, Quant::Target { up_to: true, .. });
                 let spec = graveyard_card(what).expect("a graveyard card")?;
                 if !matches!(
                     spec,
@@ -5166,7 +5177,11 @@ impl<'a> Scope<'a> {
                         "a target card returned to a hand from a graveyard not yours".into(),
                     );
                 }
-                Effect::FromGraveyardToHand(self.slot(spec))
+                Effect::FromGraveyardToHand(self.slot(if up_to {
+                    TargetSpec::UpToOne(Box::new(spec))
+                } else {
+                    spec
+                }))
             }
             i::Effect::Move {
                 what,
