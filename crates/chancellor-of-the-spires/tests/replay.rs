@@ -284,6 +284,9 @@ const INDEXED: &[&str] = &[
     "Bloodrock Cyclops",
     "Magmatic Hellkite",
     "Gaea's Blessing",
+    "Vampiric Tutor",
+    "Worldly Tutor",
+    "Sword of Light and Shadow",
 ];
 
 fn index() -> &'static IndexFile {
@@ -2250,6 +2253,199 @@ fn a_draw_line_resolves_one_trigger_of_its_name() {
         Winner: bob
     ");
     assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+}
+
+/// CR 701.23a, 608.2: a draw line under a spell that searches resolves
+/// the spell first, its search a choice no line shows: Vampiric Tutor
+/// cast above Argothian Enchantress's trigger finds a hidden card before
+/// the trigger draws.
+#[test]
+fn a_draw_line_resolves_a_search_above_it() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Swamp].
+        alice casts [Argothian Enchantress].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice plays [Forest].
+        alice casts [Wild Growth] targeting [Forest].
+        alice puts triggered ability from [Argothian Enchantress] onto the stack (Whenever you cast an enchantment spell, draw a card.).
+        alice casts [Vampiric Tutor].
+        alice draws a card with [Argothian Enchantress]'s ability.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+}
+
+/// CR 115.6, 603.2: "returns no cards to their owner's hand with [Sword
+/// of Light and Shadow]'s ability" is its trigger resolving with its "up
+/// to one target" empty: the life gained, nothing returned.
+#[test]
+fn a_return_of_no_cards_resolves_the_trigger_returning_nothing() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Forest].
+        alice casts [Grizzly Bears].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice plays [Forest].
+        alice casts [Sword of Light and Shadow].
+        Turn 3: bob
+        bob plays [Island].
+        Turn 4: alice
+        alice plays [Forest].
+        alice activates an ability of [Sword of Light and Shadow] (Equip {2}) targeting [Grizzly Bears].
+        bob is being attacked by [Grizzly Bears]
+        alice puts a triggered ability from [Sword of Light and Shadow] onto the stack (Whenever equipped creature deals combat damage to a player, you gain 3 life and you may return up to...).
+        alice chooses to use [Sword of Light and Shadow]'s ability.
+        alice returns no cards to their owner's hand with [Sword of Light and Shadow]'s ability.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.as_ref().expect("replayed");
+    assert_eq!(game.player(ALICE).life(), 23);
+}
+
+/// A "returns no cards ... with [Sword of Light and Shadow]'s ability"
+/// line with nothing of the Sword's on the stack and no "chooses to use"
+/// line just before it is no return the engine made, though the Sword
+/// itself was the last to resolve, as a spell: the replay stops on it by
+/// name.
+#[test]
+fn a_return_of_no_cards_with_nothing_resolved_stops() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Forest].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice plays [Forest].
+        Turn 3: bob
+        bob plays [Island].
+        Turn 4: alice
+        alice casts [Sword of Light and Shadow].
+        alice plays [Forest].
+        alice returns no cards to their owner's hand with [Sword of Light and Shadow]'s ability.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped { stop: Stop::Unfollowed { card: Some(card), .. }, .. }
+                if card == "Sword of Light and Shadow"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// Nor is one right after a spell of that name resolved with no "chooses
+/// to use" line between: Lightning Bolt's resolving returns nothing, and
+/// no line says it does.
+#[test]
+fn a_return_of_no_cards_after_a_spell_resolved_stops() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice casts [Lightning Bolt] targeting bob.
+        alice plays [Mountain].
+        alice returns no cards to their owner's hand with [Lightning Bolt].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped { entry: 11, stop: Stop::Unfollowed { card: Some(card), .. } }
+                if card == "Lightning Bolt"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// CR 701.23a, 701.20a: a search that reveals what it finds prints the
+/// reveal before the draw under it, so Worldly Tutor above Argothian
+/// Enchantress's trigger with no reveal line is no game the engine plays:
+/// the draw line stops, not answered by a card guessed for the search.
+#[test]
+fn a_draw_line_doesnt_answer_a_revealing_search_above_it() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Forest].
+        alice casts [Argothian Enchantress].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice plays [Forest].
+        alice casts [Wild Growth] targeting [Forest].
+        alice puts triggered ability from [Argothian Enchantress] onto the stack (Whenever you cast an enchantment spell, draw a card.).
+        alice casts [Worldly Tutor].
+        alice draws a card with [Argothian Enchantress]'s ability.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                entry: 18,
+                stop: Stop::Diverged(Divergence::Draw)
+            }
+        ),
+        "{:?} {:?}",
+        r.end,
+        r.trace.last()
+    );
 }
 
 /// CR 702.29a: "discards [Lonely Sandbar]" then "cycles [Lonely Sandbar]"

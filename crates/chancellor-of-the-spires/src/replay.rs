@@ -2761,6 +2761,67 @@ impl Driver<'_> {
                 self.milled = (turn, seen);
                 self.did(i, format!("{} milled (CR 701.17a)", cards.len()));
             }
+            // "P returns no cards to their owner's hand with [Sword of
+            // Light and Shadow]'s ability.": an "up to" return that chose
+            // none (CR 115.6). One spell or ability of that source's
+            // resolves, unless the "may" line just before resolved it,
+            // and the engine has returned no more this turn than the log.
+            ReturnsToHand {
+                cards,
+                with: log::Source::Card(c),
+                ..
+            } if cards.is_empty() => {
+                let turn = self.game().turn();
+                let seen = if self.returned.0 == turn {
+                    self.returned.1
+                } else {
+                    0
+                };
+                let called = |game: &Game, card: &CardId| {
+                    game.card(*card).is_some_and(|t| t.is_called(c.name()))
+                };
+                let on_stack = |game: &Game| {
+                    game.stack()
+                        .iter()
+                        .filter(|o| match o {
+                            StackObject::Trigger { source, .. }
+                            | StackObject::Ability { source, .. } => called(game, source),
+                            StackObject::Spell { card, .. } => called(game, card),
+                        })
+                        .count()
+                };
+                let waiting = on_stack(self.game());
+                // With none of it waiting, it resolved as the "chooses to
+                // use [X]'s ability" line just before answered its "may".
+                let used_just_before = self.entries[..i]
+                    .iter()
+                    .rev()
+                    .find(|e| !matches!(e.event, Event::Chat { .. }))
+                    .is_some_and(|e| {
+                        matches!(&e.event, Event::UsesAbility { card, uses: true, .. } if card.name() == c.name())
+                    });
+                let game = self.game();
+                if waiting == 0
+                    && !(used_just_before && game.last_resolved().is_some_and(|r| called(game, &r)))
+                {
+                    return Err(unfollowed(Some(c.name())));
+                }
+                while waiting > 0
+                    && on_stack(self.game()) == waiting
+                    && self.game().turn() == turn
+                    && matches!(self.game().decision(), Decision::Priority { .. })
+                {
+                    self.pass()?;
+                }
+                let game = self.game();
+                if on_stack(game) == waiting && waiting > 0
+                    || game.resolving().is_some_and(|r| called(game, &r))
+                    || game.returned() != seen
+                {
+                    return Err(unfollowed(Some(c.name())));
+                }
+                self.did(i, "returned nothing (CR 115.6)");
+            }
             ReturnsToHand { cards, .. } if !cards.is_empty() => {
                 self.until_choice()?;
                 let turn = self.game().turn();
@@ -6768,9 +6829,15 @@ impl Driver<'_> {
             // onto the battlefield, is made as `pass` makes it, with a way
             // back. One read from later lines would take them out of order,
             // so it stops the loop.
+            // A search that reveals nothing is lineless too: a Profane
+            // Tutor cast by suspend above Phyrexian Arena's draw finds a
+            // card the log never shows, and `search` makes it with a way
+            // back per card. One that reveals prints a line of its own,
+            // before the draw's, so meeting it here is a divergence.
             let lineless = matches!(
                 self.game().decision(),
                 Decision::Priority { .. }
+                    | Decision::Search { reveals: false, .. }
                     | Decision::PayOrEnterTapped { .. }
                     | Decision::RevealOrEnterTapped { .. }
             );

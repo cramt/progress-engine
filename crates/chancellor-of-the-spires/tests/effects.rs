@@ -7815,6 +7815,35 @@ fn plainscycling_searches_for_a_plains_into_the_hand() {
     assert!(game.player(ME).hand().contains(&plains));
 }
 
+/// CR 701.23a-b: Demonic Tutor's "Search your library for a card, put
+/// that card into your hand, then shuffle." names no quality, so any card
+/// of the library can be found: a creature as well as a land.
+#[test]
+fn demonic_tutor_finds_any_card() {
+    let mut game = deal(
+        &[("Swamp", 20), ("Grizzly Bears", 20), ("Demonic Tutor", 20)],
+        &[("Forest", 60)],
+        &[("Swamp", 2), ("Demonic Tutor", 1)],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Demonic Tutor", None);
+    let Decision::Search { known, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    let named = |n: &str| {
+        known
+            .iter()
+            .copied()
+            .find(|c| game.card(*c).is_some_and(|t| t.name == n))
+    };
+    assert!(named("Swamp").is_some());
+    let bears = named("Grizzly Bears").expect("a creature card is found too");
+    step(&mut game, Answer::Find(Found::Card(bears)));
+    assert!(game.player(ME).hand().contains(&bears));
+}
+
 /// CR 608.2h: Powder Keg's "Destroy each artifact and creature with mana
 /// value equal to the number of fuse counters on this artifact" counts
 /// the counters as it resolves, on the Keg as it last existed, sacrificed

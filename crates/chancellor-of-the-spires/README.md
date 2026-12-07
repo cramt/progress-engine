@@ -1143,7 +1143,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-07 270 of the 500 replay to
-the end and 74.50% of their lines are followed** (23,585 of 31,659), 3
+the end and 74.60% of their lines are followed** (23,617 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 11 on a
 card no one named in a graveyard having no ability there (3 to the end),
 and 268 games have no card the engine refuses before any game (from 21). The
@@ -1929,7 +1929,17 @@ whose games 961917632 and 962631666 go to the end): the creature the
 Equipment or Aura is attached to just after the damage, never the other
 attackers; its dying or leaving still refuses. "Return up to one target
 creature card from your graveyard to your hand" may choose none (CR
-115.6). A line "returns no cards" isn't followed yet.
+115.6). A line "returns no cards" with it resolves one ability of that
+source's, or follows the "chooses to use" line that resolved it, and
+checks the engine returned nothing more that turn.
+And "Search your library for a card" (CR 701.23a: Profane Tutor's and
+Demonic Tutor's, whose game 962425462 goes on 32 lines): a card search
+nothing narrows finds any card, where it found none before, and so do
+"discard a card", "a card revealed this way" and the like that read
+through the same filter. A draw line under a spell that searches without
+revealing resolves the search on the way, as `pass` answers it with a
+way back per card; one that reveals prints its own line first, so the
+draw line stops there.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

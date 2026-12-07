@@ -6689,13 +6689,10 @@ impl<'a> Scope<'a> {
                     }
                 }
                 let from = from.expect("matched");
-                // "Up to two cards": any card, which a filter of no
-                // alternatives isn't. "A permanent card" (Invasion of
-                // Ixalan's) is one of a permanent's types (CR 110.4a).
+                // "A permanent card" (Invasion of Ixalan's) is one of a
+                // permanent's types (CR 110.4a).
                 let filter = if o.filter.kind == Some(i::Noun::PermanentCard) {
                     hand_card(o)?
-                } else if o.filter.alts.is_empty() {
-                    CardFilter(vec![Filter::default()])
                 } else {
                     card_filter(&Objects {
                         quant: Quant::One,
@@ -7210,11 +7207,6 @@ impl<'a> Scope<'a> {
                 ..o.filter.clone()
             },
         })?;
-        // "A card", nothing more said of it: any card, where no
-        // alternatives would match none.
-        if f.0.is_empty() {
-            f = CardFilter(vec![Filter::default()]);
-        }
         if let Some(p) = mana_value {
             for alt in &mut f.0 {
                 alt.0.push(p.clone());
@@ -7488,17 +7480,12 @@ fn graveyard_card_filter(f: &i::Filter) -> Result<CardFilter, String> {
     if f.posts.len() != 1 {
         return Err("a target card in a graveyard with more than where it is".into());
     }
-    let filter = card_filter(&Objects {
+    card_filter(&Objects {
         quant: Quant::One,
         filter: i::Filter {
             posts: Vec::new(),
             ..f.clone()
         },
-    })?;
-    Ok(if filter.0.is_empty() {
-        CardFilter(vec![Filter::default()])
-    } else {
-        filter
     })
 }
 
@@ -8700,14 +8687,6 @@ fn hand_card(o: &Objects) -> Result<CardFilter, String> {
     })?;
     match kind {
         Some(i::Noun::Card) => Ok(card),
-        // "A permanent card", nothing more said of it: any card of a
-        // permanent type, where no alternatives would match none.
-        Some(i::Noun::PermanentCard) if card.0.is_empty() => Ok(CardFilter(
-            PERMANENT_TYPES
-                .iter()
-                .map(|t| Filter(vec![Pred::Is(Prop::Type(*t))]))
-                .collect(),
-        )),
         Some(i::Noun::PermanentCard) => Ok(CardFilter(
             card.0
                 .iter()
@@ -8737,14 +8716,6 @@ pub const PERMANENT_TYPES: [CardType; 6] = [
 /// "A card", "a land card": one card of a hand, by its types and colours
 /// alone, any card when nothing narrows it.
 fn discarded(o: &Objects) -> Result<CardFilter, String> {
-    if o.quant == Quant::One
-        && o.filter.alts.is_empty()
-        && o.filter.kind == Some(i::Noun::Card)
-        && o.filter.or.is_none()
-        && o.filter.posts.is_empty()
-    {
-        return Ok(CardFilter(vec![Filter(Vec::new())]));
-    }
     hand_card(o)
 }
 
@@ -8786,7 +8757,8 @@ fn sacrifice_power(o: &Objects) -> Result<UnlessCost, String> {
     Ok(UnlessCost::SacrificePower { filter, power })
 }
 
-/// "a Mountain or Forest card": one card, by its types and colours alone.
+/// "a Mountain or Forest card": one card, by its types and colours alone,
+/// any card when nothing narrows it.
 fn card_filter(o: &Objects) -> Result<CardFilter, String> {
     if o.quant != Quant::One {
         return Err(format!("searching for {}", short(&o.quant)));
@@ -8815,6 +8787,12 @@ fn card_filter(o: &Objects) -> Result<CardFilter, String> {
         )
     }) {
         return Err("a card filter relative to its source".into());
+    }
+    // "A card", nothing more said of it: any card matches the
+    // description (CR 701.23a). A filter of no alternatives matches none,
+    // so Demonic Tutor's search could find nothing at all.
+    if alts.is_empty() {
+        return Ok(CardFilter(vec![Filter::default()]));
     }
     Ok(CardFilter(alts))
 }
