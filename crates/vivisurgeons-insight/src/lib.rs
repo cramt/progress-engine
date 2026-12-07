@@ -4156,12 +4156,11 @@ mod round_nine_d {
             "Reveal any number of cards in your hand. You gain 2 life for each green mana symbol in those cards' mana costs.",
         );
         assert!(s.contains("GainLife { who: You, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Color(Green)]], kind: Some(ManaSymbol), posts: [InManaCostOf(Objects { quant: Bound(0)"), "{s}");
-        // Near miss: the symbols of permanents you control counted any
-        // other way than "the number of" would be devotion said twice; the
-        // filter refuses them.
+        // Near miss: the symbols of permanents you control as the object
+        // of a verb would be devotion said twice; the filter refuses them.
         let s = bound_tree(
             "Creature",
-            "When this creature enters, create a 0/1 white Goat creature token for each white mana symbol in the mana costs of permanents you control.",
+            "When this creature enters, exile each white mana symbol in the mana costs of permanents you control.",
         );
         assert_eq!(s, "[None]");
         // Near miss: "mana symbols" said nowhere a mana cost holds them
@@ -4171,6 +4170,28 @@ mod round_nine_d {
             "Some Card's power is equal to the number of red mana symbols you control.",
         );
         assert_eq!(s, "[None]");
+    }
+
+    /// Springjack Shepherd: a trailing "for each" mana symbol of permanents
+    /// a player controls counts that player's devotion ([mana-symbols-in]).
+    #[test]
+    fn a_trailing_for_each_mana_symbol_of_permanents_you_control_is_devotion() {
+        let s = bound_tree(
+            "Creature",
+            "When Some Card enters, create a 0/1 white Goat creature token for each white mana symbol in the mana costs of permanents you control.",
+        );
+        assert!(
+            s.contains("n: Devotion { who: You, to: Listed([White]) }"),
+            "{s}"
+        );
+        // Near miss: the costs of cards in a graveyard are no devotion, so
+        // the count stays a count of those symbols.
+        let s = bound_tree(
+            "Creature",
+            "When Some Card enters, create a 0/1 white Goat creature token for each white mana symbol in the mana costs of cards in your graveyard.",
+        );
+        assert!(!s.contains("Devotion"), "{s}");
+        assert!(s.contains("InManaCostOf"), "{s}");
     }
 
     /// Baron Helmut Zemo: the black mana symbols bound the cards chosen

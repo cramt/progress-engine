@@ -9954,6 +9954,25 @@ fn effect(o: &mut Out, e: &Effect, cx: &Cx) {
             let trail = out(|o| trailing(o, &|o| o.w("1 damage prevented this way")));
             out(|o| syn::each_point_prevented(o, lead, trail))
         }
+        // "create a 0/1 white Goat creature token for each white mana symbol
+        // in the mana costs of permanents you control" ([mana-symbols-in]).
+        Amount::Devotion { who, to } => out(|o| {
+            trailing(o, &|o| {
+                palette_named(o, to);
+                o.w("mana symbol in the mana costs of");
+                objects(
+                    o,
+                    &Objects {
+                        quant: Quant::Plural,
+                        filter: Filter {
+                            kind: Some(Noun::Permanent),
+                            posts: vec![Post::Controller(who.clone())],
+                            ..Filter::default()
+                        },
+                    },
+                );
+            })
+        }),
         // "For each odd result, create …", "For each bribery vote, create …".
         Amount::RolledResults(_) | Amount::Votes(_) => out(|o| {
             o.w("for each");
@@ -10038,7 +10057,7 @@ fn per_count(e: &Effect) -> Option<(Effect, &Amount)> {
                     | Amount::DamagePrevented
                     | Amount::RolledResults(_)
                     | Amount::Votes(_)
-            )
+            ) || matches!(a, Amount::Devotion { to: Palette::Listed(cs), .. } if cs.len() == 1)
         };
         match n {
             a if counted(a) => Some((1, a)),

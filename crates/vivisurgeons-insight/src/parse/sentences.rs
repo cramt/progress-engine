@@ -234,6 +234,11 @@ pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
                     then: vec![e],
                 }
             });
+        } else if let Some(times) = p.attempt(devotion_per) {
+            // "create a 0/1 white Goat creature token for each white mana
+            // symbol in the mana costs of permanents you control": devotion
+            // is the count ([mana-symbols-in]).
+            e = per_count(e, times.clone()).unwrap_or_else(|e| Effect::Repeat { times, then: vec![*e] });
         } else if p
             .attempt(|p| {
                 // "Put a -1/-1 counter on this creature for each 1 damage
