@@ -32,6 +32,13 @@ and the batch's own reviewers reported none of them:
   attack" says the same thing on five unread cards (Sokka, Lateral
   Strategist, Arthur, Paired Tactician, Glimmer Lens, the Invasion of Kylem
   token). They had no tree, so no step here looked at them.
+- b92: c30e33ec read chroma's "the number of red mana symbols in the mana
+  costs of permanents you control" (Outrage Shaman, Heartlash Cinder,
+  Primalcrux) as the existing `Devotion` node. CR 700.5a counts "any
+  effects that modify devotion" too, so Altar of the Pantheon moves those
+  trees and not the cards, which never say "devotion". The check for a
+  second encoding of one meaning has a mirror image nobody ran: one node
+  stretched over a wording that means less than its rule.
 
 `finish` lists it as the `siblings` input, whose file names the range and the
 snapshot. Fill in `<range>`, `<snap>`, `<ast>`, `<semantics>` and `<out>` (the
@@ -73,6 +80,13 @@ For each commit:
    each: a right tree the sentence calls wrong means the row overstates its
    rule. Grep `<ast>` and `semantics/` for a node that already means what
    the row's new node means; a second encoding of one meaning is a finding.
+   The mirror image too: where the commit lowers new wording onto a node
+   that already exists, fetch the rule that defines that node (a keyword
+   action's or a term's, such as devotion's 700.5 and 700.5a) and check
+   the wording means every clause of it. A node whose rule counts or
+   allows more than the printed words do (effects that modify devotion,
+   for a card that only counts mana symbols) is wrong for that wording;
+   report it as a `game` finding on each tree that uses it.
    Report a row fault with `node: "semantics row [<id>]"`, the counterexample
    or the rule's text in `should_be`, and `severity: "minor"` unless a tree
    is wrong because of it.
