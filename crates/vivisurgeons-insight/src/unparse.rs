@@ -1885,12 +1885,6 @@ mod syn {
         alt(o, vec![of, possessive]);
     }
 
-    /// [mana-symbols-in]: "your devotion to red" is "the number of red
-    /// mana symbols in the mana costs of permanents you control" (CR 700.5).
-    pub fn devotion_spelled_out(o: &mut Out, named: Out, spelled: Out) {
-        alt(o, vec![named, spelled]);
-    }
-
     /// "its mana cost", "their mana costs": a possessive's own number.
     pub fn mana_cost_or_costs(o: &mut Out) {
         any_of(o, &["mana cost", "mana costs"]);
@@ -4508,34 +4502,9 @@ fn measure_said(o: &mut Out, a: &Amount) {
             }
         }
         Amount::Devotion { who, to } => {
-            let named = out(|o| {
-                whose(o, who);
-                o.w("devotion to");
-                palette_named(o, to);
-            });
-            match to {
-                // Chroma's spelled-out count is devotion ([mana-symbols-in]).
-                Palette::Listed(cs) if cs.len() == 1 => {
-                    let spelled = out(|o| {
-                        o.w("the number of");
-                        palette_named(o, to);
-                        o.w("mana symbols in the mana costs of");
-                        objects(
-                            o,
-                            &Objects {
-                                quant: Quant::Plural,
-                                filter: Filter {
-                                    kind: Some(Noun::Permanent),
-                                    posts: vec![Post::Controller(who.clone())],
-                                    ..Filter::default()
-                                },
-                            },
-                        );
-                    });
-                    syn::devotion_spelled_out(o, named, spelled);
-                }
-                _ => o.add(named),
-            }
+            whose(o, who);
+            o.w("devotion to");
+            palette_named(o, to);
         }
         Amount::NumberOfColors(pal) => {
             o.w("the number of colors");
@@ -9954,25 +9923,6 @@ fn effect(o: &mut Out, e: &Effect, cx: &Cx) {
             let trail = out(|o| trailing(o, &|o| o.w("1 damage prevented this way")));
             out(|o| syn::each_point_prevented(o, lead, trail))
         }
-        // "create a 0/1 white Goat creature token for each white mana symbol
-        // in the mana costs of permanents you control" ([mana-symbols-in]).
-        Amount::Devotion { who, to } => out(|o| {
-            trailing(o, &|o| {
-                palette_named(o, to);
-                o.w("mana symbol in the mana costs of");
-                objects(
-                    o,
-                    &Objects {
-                        quant: Quant::Plural,
-                        filter: Filter {
-                            kind: Some(Noun::Permanent),
-                            posts: vec![Post::Controller(who.clone())],
-                            ..Filter::default()
-                        },
-                    },
-                );
-            })
-        }),
         // "For each odd result, create …", "For each bribery vote, create …".
         Amount::RolledResults(_) | Amount::Votes(_) => out(|o| {
             o.w("for each");
@@ -10057,7 +10007,7 @@ fn per_count(e: &Effect) -> Option<(Effect, &Amount)> {
                     | Amount::DamagePrevented
                     | Amount::RolledResults(_)
                     | Amount::Votes(_)
-            ) || matches!(a, Amount::Devotion { to: Palette::Listed(cs), .. } if cs.len() == 1)
+            )
         };
         match n {
             a if counted(a) => Some((1, a)),

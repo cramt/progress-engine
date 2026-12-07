@@ -4139,10 +4139,8 @@ mod round_nine_d {
             "Creature",
             "When this creature enters, it deals damage to target creature equal to the number of red mana symbols in the mana costs of permanents you control.",
         );
-        assert!(
-            s.contains("Devotion { who: You, to: Listed([Red]) }"),
-            "{s}"
-        );
+        assert!(s.contains("n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Color(Red)]], kind: Some(ManaSymbol), posts: [InManaCostOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)]"), "{s}");
+        assert!(!s.contains("Devotion"), "{s}");
         let s = bound_tree(
             "Enchantment",
             "{2}, Sacrifice a creature: This enchantment deals damage to any target equal to the number of red mana symbols in the sacrificed creature's mana cost.",
@@ -4156,13 +4154,6 @@ mod round_nine_d {
             "Reveal any number of cards in your hand. You gain 2 life for each green mana symbol in those cards' mana costs.",
         );
         assert!(s.contains("GainLife { who: You, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Color(Green)]], kind: Some(ManaSymbol), posts: [InManaCostOf(Objects { quant: Bound(0)"), "{s}");
-        // Near miss: the symbols of permanents you control as the object
-        // of a verb would be devotion said twice; the filter refuses them.
-        let s = bound_tree(
-            "Creature",
-            "When this creature enters, exile each white mana symbol in the mana costs of permanents you control.",
-        );
-        assert_eq!(s, "[None]");
         // Near miss: "mana symbols" said nowhere a mana cost holds them
         // is refused.
         let s = bound_tree(
@@ -4204,25 +4195,30 @@ mod round_nine_d {
     }
 
     /// Springjack Shepherd: a trailing "for each" mana symbol of permanents
-    /// a player controls counts that player's devotion ([mana-symbols-in]).
+    /// a player controls counts those symbols, which is not devotion: CR
+    /// 700.5a's devotion also takes in what modifies it ([mana-symbols-in]).
     #[test]
-    fn a_trailing_for_each_mana_symbol_of_permanents_you_control_is_devotion() {
+    fn a_trailing_for_each_mana_symbol_of_permanents_you_control_counts_symbols() {
         let s = bound_tree(
             "Creature",
             "When Some Card enters, create a 0/1 white Goat creature token for each white mana symbol in the mana costs of permanents you control.",
         );
-        assert!(
-            s.contains("n: Devotion { who: You, to: Listed([White]) }"),
-            "{s}"
-        );
-        // Near miss: the costs of cards in a graveyard are no devotion, so
-        // the count stays a count of those symbols.
+        assert!(s.contains("n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Color(White)]], kind: Some(ManaSymbol), posts: [InManaCostOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)]"), "{s}");
+        assert!(!s.contains("Devotion"), "{s}");
+        // Near miss: text that says "devotion" is devotion.
         let s = bound_tree(
             "Creature",
-            "When Some Card enters, create a 0/1 white Goat creature token for each white mana symbol in the mana costs of cards in your graveyard.",
+            "When Some Card enters, create a 0/1 white Goat creature token for each white mana symbol in your devotion to white.",
         );
-        assert!(!s.contains("Devotion"), "{s}");
-        assert!(s.contains("InManaCostOf"), "{s}");
+        assert!(!s.contains("ManaSymbol"), "{s}");
+        let s = bound_tree(
+            "Creature",
+            "When Some Card enters, you gain life equal to your devotion to white.",
+        );
+        assert!(
+            s.contains("Devotion { who: You, to: Listed([White]) }"),
+            "{s}"
+        );
     }
 
     /// Baron Helmut Zemo: the black mana symbols bound the cards chosen

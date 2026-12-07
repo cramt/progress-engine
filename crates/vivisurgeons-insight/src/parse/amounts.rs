@@ -270,7 +270,6 @@ fn measure_bare(p: &mut P) -> Option<Amount> {
             f.posts.push(Post::Controller(Player::That));
             Some(Amount::FewestOfAnyPlayer(Box::new(Objects { quant: Quant::Plural, filter: f })))
         },
-        devotion_spelled_out,
         |p| { p.words("the number of")?; objects(p).map(|o| Amount::CountOf(Box::new(o))) },
         // "twice the number of creatures you control".
         |p| { p.word("twice")?; measure_bare(p).map(|m| Amount::Twice(Box::new(m))) },
@@ -348,35 +347,6 @@ fn measure_bare(p: &mut P) -> Option<Amount> {
         },
         amount,
     )
-}
-
-/// "the number of red mana symbols in the mana costs of permanents you
-/// control" (Outrage Shaman): that player's devotion to the color, word
-/// for word CR 700.5's definition ([mana-symbols-in]).
-fn devotion_spelled_out(p: &mut P) -> Option<Amount> {
-    p.words("the number of")?;
-    devotion_symbols(p, "mana symbols")
-}
-
-/// "for each white mana symbol in the mana costs of permanents you
-/// control" (Springjack Shepherd): the same devotion, counted by a
-/// trailing "for each" ([mana-symbols-in], [for-each-is-the-amount]).
-pub(super) fn devotion_per(p: &mut P) -> Option<Amount> {
-    p.words("for each")?;
-    devotion_symbols(p, "mana symbol")
-}
-
-fn devotion_symbols(p: &mut P, noun: &str) -> Option<Amount> {
-    let c = color_word(p.peek_word()?)?;
-    p.bump();
-    p.words(noun)?;
-    p.words("in the mana costs of")?;
-    let of = objects(p)?;
-    let who = permanents_controlled_by(&of)?;
-    Some(Amount::Devotion {
-        who,
-        to: Palette::Listed(vec![c]),
-    })
 }
 
 /// Colors named outright, or by a choice made before: "black", "that color".

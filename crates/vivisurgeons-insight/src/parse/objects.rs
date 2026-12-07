@@ -612,13 +612,9 @@ pub(super) fn filter(p: &mut P) -> Option<Filter> {
     let mut posts = Vec::new();
     let counter = matches!(kind, Some(Noun::Counter(_)));
     if kind == Some(Noun::ManaSymbol) {
-        // A mana symbol is where a mana cost holds it and nowhere else.
-        // Those of permanents a player controls are that player's devotion,
-        // which only "the number of" says as a count ([mana-symbols-in]).
+        // A mana symbol is where a mana cost holds it and nowhere else
+        // ([mana-symbols-in]).
         let of = in_mana_cost(p)?;
-        if permanents_controlled_by(&of).is_some() {
-            return None;
-        }
         posts.push(Post::InManaCostOf(Box::new(of)));
     } else {
         while let Some(more) = p.attempt(|p| posts_one(p, counter)) {
@@ -2124,22 +2120,6 @@ fn in_mana_cost(p: &mut P) -> Option<Objects> {
             Some(o)
         },
     )
-}
-
-/// "permanents you control": the player, where the objects are every
-/// permanent that player controls and no others.
-pub(super) fn permanents_controlled_by(o: &Objects) -> Option<Player> {
-    if o.quant != Quant::Plural
-        || o.filter.kind != Some(Noun::Permanent)
-        || !o.filter.alts.is_empty()
-        || o.filter.or.is_some()
-    {
-        return None;
-    }
-    match o.filter.posts.as_slice() {
-        [Post::Controller(who)] => Some(who.clone()),
-        _ => None,
-    }
 }
 
 fn self_and_more(p: &mut P) -> Option<Objects> {

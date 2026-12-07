@@ -611,7 +611,7 @@ cost: {G}{G}{G}{G}{G}{G}
 > Trample
 > Chroma — This creature's power and toughness are each equal to the number of green mana symbols in the mana costs of permanents you control.
 = Keywords([Keyword { name: "trample", param: None }])
-= Labelled { label: "chroma", ability: Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: Devotion { who: You, to: Listed([Green]) } }]) }
+= Labelled { label: "chroma", ability: Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Color(Green)]], kind: Some(ManaSymbol), posts: [InManaCostOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } })], or: None } }) }]) }
 
 ## Primaris Chaplain
 face: Primaris Chaplain
