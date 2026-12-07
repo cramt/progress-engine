@@ -100,7 +100,7 @@ fn plural(q: &Quant) -> bool {
         | Quant::AnyNumberOfOtherTarget
         | Quant::WithOthers(_)
         | Quant::SelfAnd(_)
-        | Quant::SelfAndAnother(_)
+        | Quant::SelfAndAtLeast { .. }
         | Quant::WithAllOthers(_)
         | Quant::Rest { .. }
         | Quant::RestOfEither(_) => true,

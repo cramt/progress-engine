@@ -4065,7 +4065,8 @@ mod round_nine_d {
             "Legendary Creature",
             "Whenever you attack with Some Card and another legendary creature, draw a card.",
         );
-        assert!(s.contains("AttacksWith { who: You, what: Objects { quant: SelfAndAnother(Objects { quant: SelfRef"), "{s}");
+        assert!(s.contains("AttacksWith { who: You, what: Objects { quant: SelfAndAtLeast { me: Objects { quant: SelfRef"), "{s}");
+        assert!(s.contains("}, n: N(1) }"), "{s}");
         assert!(
             s.contains("alts: [[Supertype(\"legendary\"), Type(\"creature\")]]"),
             "{s}"

@@ -5051,7 +5051,7 @@ fn obj_num(x: &Objects) -> Num {
         | Quant::Additional
         | Quant::WithOthers(_)
         | Quant::SelfAnd(_)
-        | Quant::SelfAndAnother(_)
+        | Quant::SelfAndAtLeast { .. }
         | Quant::OneNamedAsEach(_)
         | Quant::Unresolved(Hint::OriginalAndCopies) => Num::Pl,
         // "one or more creatures … deals": the verb may agree with "one".
@@ -5662,10 +5662,20 @@ fn objects_plain(o: &mut Out, x: &Objects) {
             o.w("or a");
             filter(o, f, Num::Sg);
         }
-        Quant::SelfAndAnother(me) => {
+        Quant::SelfAndAtLeast {
+            me,
+            n: Amount::N(1),
+        } => {
             objects(o, me);
             o.w("and another");
             filter(o, f, Num::Sg);
+        }
+        Quant::SelfAndAtLeast { me, n: k } => {
+            objects(o, me);
+            o.w("and at least");
+            amount(o, k);
+            o.w("other");
+            filter(o, f, Num::Pl);
         }
         Quant::SelfAnd(me) => {
             objects(o, me);

@@ -1005,9 +1005,13 @@ pub enum Quant {
     /// every one the filter names, itself not excluded as "other" would.
     SelfAnd(Box<Objects>),
     /// "you attack with ~ and another legendary creature" (Merry, Esquire
-    /// of Rohan): the one object, and at least one other the filter names
-    /// ([self-and-another]).
-    SelfAndAnother(Box<Objects>),
+    /// of Rohan), "this creature and at least two other creatures"
+    /// (battalion): the one object, and at least `n` others the filter
+    /// names ([self-and-another]).
+    SelfAndAtLeast {
+        me: Box<Objects>,
+        n: Amount,
+    },
     /// "your commander": the one a player has, by a possessive.
     Possessive(Player),
 

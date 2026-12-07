@@ -2112,7 +2112,7 @@ fn objects_read(p: &mut P) -> Option<Objects> {
             p.tok(&Tok::SelfRef)?;
             p.words("and another")?;
             let filter = filter(p)?;
-            Some(Objects { quant: Quant::SelfAndAnother(Box::new(self_ref())), filter })
+            Some(Objects { quant: Quant::SelfAndAtLeast { me: Box::new(self_ref()), n: Amount::N(1) }, filter })
         },
         |p| {
             let first = pronoun(p)?;
