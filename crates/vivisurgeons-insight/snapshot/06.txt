@@ -1074,7 +1074,7 @@ cost: {2}{W}{W}
 > If an opponent would begin an extra turn, that player skips that turn instead.
 > Whenever an opponent attacks you with two or more creatures, draws their second card each turn, or casts their second spell each turn, you draw a card.
 = Static([Replacement { event: BeginsExtraTurn(AnOpponent), instead: [SkipTurn(That)] }])
-= Triggered { trigger: When(Or([AttacksWith { who: AnOpponent, what: Objects { quant: AtLeast(N(2)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, at: Some(You) }, DrawsNth { who: AnOpponent, n: 2 }, Casts { who: AnOpponent, what: Objects { quant: NthEachTurn { n: 2, of: That }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }])), effect: [Draw { who: You, n: N(1) }], limits: [] }
+= Triggered { trigger: When(Or([AttacksWith { who: AnOpponent, what: Objects { quant: AtLeast(N(2)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, at: Some(Player(You)) }, DrawsNth { who: AnOpponent, n: 2 }, Casts { who: AnOpponent, what: Objects { quant: NthEachTurn { n: 2, of: That }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }])), effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Turn to Slag
 face: Turn to Slag

@@ -1192,7 +1192,7 @@ mod tests {
             &a[0],
             Ability::Triggered { trigger: Trigger::When(e), .. }
                 if matches!(&**e, Event::Or(v) if v.len() == 3
-                    && matches!(&v[0], Event::AttacksWith { at: Some(Player::You), .. }))
+                    && matches!(&v[0], Event::AttacksWith { at: Some(Recipient::Player(Player::You)), .. }))
         ));
         // A comma with no "or" after it ends the trigger, not the list.
         let a = read(

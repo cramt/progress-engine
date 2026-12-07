@@ -260,7 +260,7 @@ cost: {2}{W}
 > Commander creatures you control get +1/+1 and have lifelink.
 > Whenever an opponent attacks you with two or more creatures, draw a card.
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Commander), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [Keyword { name: "lifelink", param: None }], per: None }])
-= Triggered { trigger: When(AttacksWith { who: AnOpponent, what: Objects { quant: AtLeast(N(2)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, at: Some(You) }), effect: [Draw { who: You, n: N(1) }], limits: [] }
+= Triggered { trigger: When(AttacksWith { who: AnOpponent, what: Objects { quant: AtLeast(N(2)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, at: Some(Player(You)) }), effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Exultant Skymarcher
 face: Exultant Skymarcher

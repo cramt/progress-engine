@@ -4448,12 +4448,13 @@ pub enum Event {
         who: Player,
         at: Option<Player>,
     },
-    /// "an opponent attacks you with two or more creatures"; `at` is who
-    /// they attack, when the text says.
+    /// "an opponent attacks you with two or more creatures"; `at` is the
+    /// player or planeswalker they attack, when the text says ("attacks a
+    /// planeswalker you control with one or more creatures", Oath of Kaya).
     AttacksWith {
         who: Player,
         what: Objects,
-        at: Option<Player>,
+        at: Option<Recipient>,
     },
     /// "an opponent would begin an extra turn".
     BeginsExtraTurn(Player),

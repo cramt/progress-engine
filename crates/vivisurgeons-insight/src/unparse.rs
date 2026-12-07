@@ -14487,7 +14487,7 @@ fn event(o: &mut Out, e: &Event) {
             player(o, who);
             o.verb("attack", player_num(who));
             if let Some(a) = at {
-                player(o, a);
+                recipient(o, a);
             }
             o.w("with");
             objects(o, what);

@@ -121,7 +121,7 @@ fn player_predicate(p: &mut P, who: &Player) -> Option<Event> {
                 return (*who != Player::You && ends).then(|| Event::PlayerAttacks { who: who.clone(), at });
             }
             let what = objects(p)?;
-            Some(Event::AttacksWith { who: who.clone(), what, at })
+            Some(Event::AttacksWith { who: who.clone(), what, at: at.map(Recipient::Player) })
         },
         |p| {
             p.verb("draw")?;
