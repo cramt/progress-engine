@@ -158,6 +158,7 @@ fn glasswright() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Deduce",
     "Darigaaz's Caldera",
     "Phantasmal Image",
     "Forbid",
@@ -7102,5 +7103,70 @@ fn an_ability_never_offered_is_refused_by_name() {
     assert_eq!(
         r.end.stop().map(Stop::kind),
         Some("unfollowed: Activates of a card not on the battlefield".to_string())
+    );
+}
+
+/// Alice's Deduce on her second turn, its investigate lines `investigates`.
+fn deduce_with(investigates: &str) -> String {
+    format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Island].
+        alice casts [Deduce].
+        alice draws a card with [Deduce].
+        {investigates}
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    "
+    )
+}
+
+/// CR 701.16a: "alice investigates." is the Clue the next line creates,
+/// and Deduce's "Draw a card. Investigate." is followed to the end with
+/// one Clue Token on the battlefield.
+#[test]
+fn deduce_s_investigate_is_followed_as_the_clue_it_creates() {
+    let (_, r) = run(&deduce_with(
+        "alice investigates.\n        alice's [Deduce] creates a Clue Token.",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    let clues = game
+        .permanents()
+        .values()
+        .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Clue Token"))
+        .count();
+    assert_eq!(clues, 1);
+}
+
+/// An investigate with no Clue line after it is a line the replay can't
+/// match to the engine's Clue: it stops there, by name.
+#[test]
+fn an_investigate_with_no_clue_line_is_unfollowed() {
+    let (_, r) = run(&deduce_with("alice investigates."));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Unfollowed { event, card: None },
+                ..
+            } if event == "Investigates"
+        ),
+        "{:?}",
+        r.end
     );
 }

@@ -382,6 +382,22 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             None,
         ),
+        "Investigate Test" => ("Sorcery", "{R}", "Investigate.", vec![Color::Red], None),
+        "Proliferate Test" => ("Sorcery", "{R}", "Proliferate.", vec![Color::Red], None),
+        "Investigate Opponent May Test" => (
+            "Sorcery",
+            "{R}",
+            "Target opponent may investigate.",
+            vec![Color::Red],
+            None,
+        ),
+        "Investigate Player Test" => (
+            "Sorcery",
+            "{R}",
+            "Target player investigates.",
+            vec![Color::Red],
+            None,
+        ),
         "Powerstone Test" => (
             "Sorcery",
             "{R}",
@@ -13199,6 +13215,75 @@ fn a_clue_token_is_sacrificed_to_draw_a_card() {
     assert!(!game.permanents().contains_key(&clue), "sacrificed");
     resolve(&mut game);
     assert_eq!(game.player(ME).hand().len(), hand + 1);
+}
+
+/// CR 701.16a: "Investigate" means "Create a Clue token." Deduce's "Draw
+/// a card. Investigate." draws, then makes one Clue Token, a colorless
+/// Clue artifact (CR 111.10f).
+#[test]
+fn deduce_draws_a_card_and_investigates() {
+    let mut game = deal(
+        &[("Island", 40), ("Deduce", 20)],
+        &[("Forest", 60)],
+        &[("Island", 2), ("Deduce", 1)],
+    );
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    let hand = game.player(ME).hand().len();
+    cast(&mut game, "Deduce", None);
+    resolve(&mut game);
+    assert_eq!(
+        game.player(ME).hand().len(),
+        hand,
+        "Deduce left, a card drawn"
+    );
+    let clues: Vec<_> = game
+        .permanents()
+        .values()
+        .filter_map(|p| game.card(p.card))
+        .filter(|t| t.name == "Clue Token")
+        .collect();
+    assert_eq!(clues.len(), 1);
+    assert_eq!(clues[0].type_line, "Artifact — Clue");
+    assert!(clues[0].colors.is_empty());
+}
+
+/// "Investigate." alone makes a Clue for the spell's controller, its owner
+/// (CR 111.2). "Target player investigates.", "Target opponent may
+/// investigate." and another keyword action aren't read yet: refused by
+/// name, never a Clue made for the caster.
+#[test]
+fn investigate_by_another_player_is_refused() {
+    let mut game = deal(
+        &[
+            ("Mountain", 40),
+            ("Investigate Test", 10),
+            ("Investigate Player Test", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 1),
+            ("Investigate Test", 1),
+            ("Investigate Player Test", 1),
+        ],
+    );
+    let c = in_hand(&game, ME, "Investigate Player Test").unwrap();
+    let r = game.refusal(c).expect("refused");
+    assert!(
+        r.node.contains("a keyword action by Player::Target"),
+        "{r:?}"
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Investigate Test", None);
+    resolve(&mut game);
+    let mine = game
+        .permanents()
+        .values()
+        .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Clue Token"))
+        .map(|p| game.owner(p.card))
+        .collect::<Vec<_>>();
+    assert_eq!(mine, vec![ME]);
 }
 
 /// CR 111.10h, 106.6: a Powerstone's "This mana can't be spent to cast a

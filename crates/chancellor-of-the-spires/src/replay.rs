@@ -3301,6 +3301,24 @@ impl Driver<'_> {
                 }
                 self.did(i, "protects the battle (CR 310.9a)");
             }
+            // "bob investigates.", then "bob's [Deduce] creates a Clue
+            // Token.": the action is that creation (CR 701.16a), whose
+            // count the next line's `Creates` checks against the engine.
+            // With no such line the log shows an investigate the engine
+            // can't match.
+            Investigates(player) => {
+                let clue_next = self.entries.get(i + 1).is_some_and(|e| {
+                    matches!(&e.event, Creates { player: q, count: 1, what, under: None, .. }
+                        if q == player && what == "Clue Token")
+                });
+                if !clue_next {
+                    return Err(unfollowed(None));
+                }
+                self.did(
+                    i,
+                    "investigates: the Clue the next line creates (CR 701.16a)",
+                );
+            }
             other => {
                 let card = other.cards().first().map(|c| c.name().to_string());
                 return Err(unfollowed(card.as_deref()));

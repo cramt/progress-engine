@@ -4750,6 +4750,28 @@ impl<'a> Scope<'a> {
                     attacking: false,
                 }
             }
+            // CR 701.16a: "Investigate" means "Create a Clue token." A
+            // player or a count said with it isn't read yet.
+            i::Effect::Action {
+                by: None,
+                name,
+                n: None,
+            } if name == "investigate" => Effect::Create {
+                n: Amount::N(1),
+                token: Box::new(token_text(&i::Token {
+                    tapped: false,
+                    pt: None,
+                    colors: vec![],
+                    types: vec![],
+                    keywords: vec![],
+                    abilities: vec![],
+                    named: Some("Clue".into()),
+                    attacking: None,
+                })?),
+                size: None,
+                tapped: false,
+                attacking: false,
+            },
             i::Effect::Destroy { what, .. } => Effect::Destroy(self.on(what)?),
             // "Attach up to one target Equipment you control to target
             // attacking creature": a target Equipment, the only kind of
@@ -5926,6 +5948,13 @@ impl<'a> Scope<'a> {
                 }
             }
             i::Effect::May { who, then } => {
+                // "Target opponent may investigate": the action is theirs,
+                // and lowers as the controller's.
+                if *who != i::Player::You
+                    && then.iter().any(|e| matches!(e, i::Effect::Action { .. }))
+                {
+                    return Err(format!("a keyword action by Player::{}", short(who)));
+                }
                 let who = self.who(who)?;
                 let outer = std::mem::replace(&mut self.in_may, true);
                 let then = self.effects(then);
@@ -6004,6 +6033,12 @@ impl<'a> Scope<'a> {
                     who: self.who(by)?,
                     of: self.obj(what)?,
                 },
+                // A keyword action lowers as its controller's: another
+                // player's Clue (CR 701.16a) would be made for the wrong
+                // one.
+                i::Effect::Action { .. } if *by != i::Player::You => {
+                    return Err(format!("a keyword action by Player::{}", short(by)))
+                }
                 _ => return self.effect(effect),
             },
             i::Effect::Move {

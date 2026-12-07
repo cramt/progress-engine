@@ -1140,8 +1140,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-07 263 of the 500 replay to
-the end and 73.90% of their lines are followed** (23,396 of 31,659), 3
+Worked card by card from there, **on 2026-12-07 265 of the 500 replay to
+the end and 74.13% of their lines are followed** (23,470 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 11 on a
 card no one named in a graveyard having no ability there (2 to the end),
 and 268 games have no card the engine refuses before any game (from 21). The
@@ -1883,6 +1883,12 @@ prepares Bind to Life" as the copy made, a Clone that line names as the
 copy of X, and a cast of the spell as that copy; two copies of it are a
 choice the log never shows. A copy of a preparation card, a prepare spell
 that is a permanent spell and "becomes prepared" still refuse.
+And investigating, a Clue token made (CR 701.16a: Deduce's "Draw a card.
+Investigate.", whose games 931795474 and 961981612 go to the end and
+whose other goes on to Bind to Life; Tail the Suspect's, whose games go
+on to their Clue's activation); another player investigating, "may"
+or not, still refuses. The replay follows "investigates." as the Clue
+the next line creates.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it
