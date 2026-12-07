@@ -283,6 +283,7 @@ const INDEXED: &[&str] = &[
     "Genesis",
     "Bloodrock Cyclops",
     "Magmatic Hellkite",
+    "Gaea's Blessing",
 ];
 
 fn index() -> &'static IndexFile {
@@ -7353,4 +7354,56 @@ fn a_mill_line_naming_another_player_diverges() {
         "{:?}",
         r.end
     );
+}
+
+/// CR 601.2c: Gaea's Blessing's "Target player shuffles up to three target
+/// cards from their graveyard into their library." aimed at bob and two
+/// cards named Wall of Blossoms, with one in alice's graveyard too: both of
+/// bob's are taken, his own and not the same one twice.
+#[test]
+fn gaeas_blessing_aims_at_two_cards_of_one_name_in_the_graveyard_of_the_player_targeted() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Island].
+        alice casts [Mental Note].
+        alice mills [Wall of Blossoms] and [Island].
+        alice draws a card with [Mental Note].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Mental Note].
+        bob mills [Wall of Blossoms] and [Wall of Blossoms].
+        bob draws a card with [Mental Note].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Island].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Gaea's Blessing] targeting bob, [Wall of Blossoms], and [Wall of Blossoms].
+        bob draws a card with [Gaea's Blessing].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    let walls = |p: usize| {
+        game.players()[p]
+            .graveyard()
+            .iter()
+            .filter(|c| game.card(**c).is_some_and(|t| t.name == "Wall of Blossoms"))
+            .count()
+    };
+    assert_eq!((walls(0), walls(1)), (1, 0));
 }

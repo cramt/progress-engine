@@ -1987,6 +1987,14 @@ pub enum Effect {
     /// player's graveyard put into their library, which is then shuffled
     /// (CR 701.24a).
     ShuffleGraveyardIntoLibrary(Who),
+    /// Gaea's Blessing's "Target player shuffles up to three target cards
+    /// from their graveyard into their library": the cards targeted in
+    /// those slots still in that player's graveyard put into their
+    /// library, which is shuffled even if none are (CR 701.24c, 608.2b).
+    ShuffleTargetsIntoLibrary {
+        who: Who,
+        slots: Vec<usize>,
+    },
     /// "Draw two cards" (CR 121.2), the number worked out as it is
     /// followed (CR 608.2h).
     Draw {
@@ -2850,10 +2858,52 @@ pub enum TargetSpec {
     /// matching its own characteristics (CR 115.2: an object in another
     /// zone, as it says).
     GraveyardCard { filter: CardFilter, whose: Whose },
+    /// "up to three target cards from their graveyard": a card in the
+    /// graveyard of the player targeted in slot `player`. Which player
+    /// that is, is chosen with it (CR 601.2c), so the legal ones listed
+    /// are the cards of every graveyard, and the answer is checked whole
+    /// (`Program::coheres`). Slots made from one word "target" share
+    /// `word`, and can't hold the same card (CR 601.2c).
+    GraveyardCardOf {
+        filter: CardFilter,
+        player: usize,
+        word: usize,
+    },
     /// "up to one target …": the slot's own kind of target, or none (CR
     /// 115.6, 601.2c). `Scope::slot_up_to_one` makes it, never around
     /// another.
     UpToOne(Box<TargetSpec>),
+}
+
+impl TargetSpec {
+    /// The slot of the target player whose graveyard it is of
+    /// (`GraveyardCardOf`'s), if it is.
+    pub fn theirs(&self) -> Option<usize> {
+        match self {
+            TargetSpec::GraveyardCardOf { player, .. } => Some(*player),
+            TargetSpec::UpToOne(t) => t.theirs(),
+            _ => None,
+        }
+    }
+
+    /// The first slot of the word "target" it shares with other slots
+    /// (`GraveyardCardOf`'s), if it does.
+    pub fn word(&self) -> Option<usize> {
+        match self {
+            TargetSpec::GraveyardCardOf { word, .. } => Some(*word),
+            TargetSpec::UpToOne(t) => t.word(),
+            _ => None,
+        }
+    }
+
+    /// Whether it is a card in a graveyard, or none.
+    pub fn in_graveyard(&self) -> bool {
+        match self {
+            TargetSpec::GraveyardCard { .. } | TargetSpec::GraveyardCardOf { .. } => true,
+            TargetSpec::UpToOne(t) => t.in_graveyard(),
+            _ => false,
+        }
+    }
 }
 
 /// A spell's or ability's instructions and the targets they name, by slot.
@@ -2994,11 +3044,22 @@ pub enum TriggerEvent {
     /// "When this card is put into a graveyard from anywhere": its card is
     /// put into a graveyard from any zone, the battlefield too, the
     /// ability triggering from the graveyard it went to, never looking
-    /// back (CR 113.6k, 603.6c).
-    PutIntoGraveyardItself,
+    /// back (CR 113.6k, 603.6c). Gaea's Blessing's "put into your
+    /// graveyard from your library" is from its owner's library only: a
+    /// card there has no controller, so "your" is its owner's (CR 109.5),
+    /// and it goes to no graveyard but its owner's (CR 400.3).
+    PutIntoGraveyardItself(GoneFrom),
     /// "When this creature enters or dies": any of these, once for an
     /// event that is more than one of them (CR 603.2c).
     Or(Vec<TriggerEvent>),
+}
+
+/// Where a card's own trigger on going to a graveyard looks for it to
+/// come from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GoneFrom {
+    Anywhere,
+    Library,
 }
 
 impl TriggerEvent {
@@ -3072,7 +3133,8 @@ impl Triggered {
             || self
                 .event
                 .parts()
-                .contains(&&TriggerEvent::PutIntoGraveyardItself)
+                .iter()
+                .any(|e| matches!(e, TriggerEvent::PutIntoGraveyardItself(_)))
     }
 
     /// Whether it functions only while its card is in exile: its
@@ -3340,7 +3402,7 @@ pub fn triggered(
                 TriggerEvent::Dies(_)
                     | TriggerEvent::CyclesItself
                     | TriggerEvent::CastsItself
-                    | TriggerEvent::PutIntoGraveyardItself
+                    | TriggerEvent::PutIntoGraveyardItself(_)
             )
         })
     {
@@ -3363,7 +3425,7 @@ pub fn triggered(
         && event
             .parts()
             .iter()
-            .any(|e| matches!(e, TriggerEvent::PutIntoGraveyardItself))
+            .any(|e| matches!(e, TriggerEvent::PutIntoGraveyardItself(_)))
     {
         return Err("a trigger on going to a graveyard or another event".into());
     }
@@ -3372,7 +3434,7 @@ pub fn triggered(
         && event
             .parts()
             .iter()
-            .any(|e| matches!(e, TriggerEvent::PutIntoGraveyardItself))
+            .any(|e| matches!(e, TriggerEvent::PutIntoGraveyardItself(_)))
     {
         return Err("an intervening if of a trigger on going to a graveyard".into());
     }
@@ -3471,7 +3533,7 @@ pub fn triggered(
     if triggered.from_graveyard()
         && !matches!(
             triggered.event,
-            TriggerEvent::Begins { .. } | TriggerEvent::PutIntoGraveyardItself
+            TriggerEvent::Begins { .. } | TriggerEvent::PutIntoGraveyardItself(_)
         )
     {
         return Err(format!(
@@ -3635,7 +3697,12 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             what,
             to: i::Zone::AGraveyard,
             from: i::Zone::Anywhere,
-        } if itself(what) => TriggerEvent::PutIntoGraveyardItself,
+        } if itself(what) => TriggerEvent::PutIntoGraveyardItself(GoneFrom::Anywhere),
+        i::Event::PutInto {
+            what,
+            to: i::Zone::Graveyard(i::Player::You),
+            from: i::Zone::Library(i::Player::You),
+        } if itself(what) => TriggerEvent::PutIntoGraveyardItself(GoneFrom::Library),
         i::Event::Blocks(what) => TriggerEvent::Blocks(entering(what)?),
         i::Event::BecomesBlocked(what) => TriggerEvent::BecomesBlocked(entering(what)?),
         i::Event::AttacksUnblocked { what, at: None } => {
@@ -5833,6 +5900,53 @@ impl<'a> Scope<'a> {
             i::Effect::Reveal { what, .. } if self.cards(what).is_ok() => return Ok(vec![]),
             // Kozilek, Butcher of Truth's "its owner shuffles their
             // graveyard into their library".
+            i::Effect::ShuffleInto { who, what }
+                if what.filter.posts == [Post::In(i::Zone::Graveyard(i::Player::That))] =>
+            {
+                let who = self.who(who)?;
+                let Who::Target(player) = who else {
+                    return Err(
+                        "cards shuffled from the graveyard of other than a target player".into(),
+                    );
+                };
+                let (n, up_to) = match &what.quant {
+                    Quant::Target {
+                        n: i::Amount::N(n),
+                        up_to,
+                    } => (*n, *up_to),
+                    q => return Err(format!("cards shuffled into a library of {}", short(q))),
+                };
+                // Exactly n: whether n cards of that one player's graveyard
+                // can be chosen (CR 601.2c, 603.3d) is no one slot's legal
+                // list, which holds every graveyard's.
+                if !up_to {
+                    return Err("exactly some target cards from a target player's graveyard".into());
+                }
+                let filter = graveyard_card_filter(&what.filter)?;
+                let word = self.program.targets.len();
+                let slots = (0..n)
+                    .map(|_| {
+                        let spec = TargetSpec::GraveyardCardOf {
+                            filter: filter.clone(),
+                            player,
+                            word,
+                        };
+                        self.slot(if up_to {
+                            TargetSpec::UpToOne(Box::new(spec))
+                        } else {
+                            spec
+                        })
+                    })
+                    .collect();
+                Effect::ShuffleTargetsIntoLibrary { who, slots }
+            }
+            // Gaea's Blessing's "shuffle your graveyard into your library".
+            i::Effect::ShuffleZones {
+                who: i::Player::You,
+                zones,
+            } if zones == &[i::Zone::Graveyard(i::Player::You)] => {
+                Effect::ShuffleGraveyardIntoLibrary(Who::You)
+            }
             i::Effect::ShuffleZones { who, zones } => match zones.as_slice() {
                 // "Their" is the subject's only when the subject is one
                 // player named before it.
@@ -7347,23 +7461,30 @@ fn graveyard_card(o: &Objects) -> Option<Result<TargetSpec, String>> {
     })?;
     Some((|| {
         let whose = whose?;
-        if f.posts.len() != 1 {
-            return Err("a target card in a graveyard with more than where it is".into());
-        }
-        let filter = card_filter(&Objects {
-            quant: Quant::One,
-            filter: i::Filter {
-                posts: Vec::new(),
-                ..f.clone()
-            },
-        })?;
-        let filter = if filter.0.is_empty() {
-            CardFilter(vec![Filter::default()])
-        } else {
-            filter
-        };
-        Ok(TargetSpec::GraveyardCard { filter, whose })
+        Ok(TargetSpec::GraveyardCard {
+            filter: graveyard_card_filter(f)?,
+            whose,
+        })
     })())
+}
+
+/// What a target card in a graveyard is, its one post where it is.
+fn graveyard_card_filter(f: &i::Filter) -> Result<CardFilter, String> {
+    if f.posts.len() != 1 {
+        return Err("a target card in a graveyard with more than where it is".into());
+    }
+    let filter = card_filter(&Objects {
+        quant: Quant::One,
+        filter: i::Filter {
+            posts: Vec::new(),
+            ..f.clone()
+        },
+    })?;
+    Ok(if filter.0.is_empty() {
+        CardFilter(vec![Filter::default()])
+    } else {
+        filter
+    })
 }
 
 fn spell_filter(o: &Objects) -> Result<CardFilter, String> {
@@ -7564,11 +7685,7 @@ pub fn activated(
     // be in the graveyard among the cards a target there can be (CR 601.2c
     // comes before 601.2h).
     if (cost.sacrifice || cost.discard_hand)
-        && scope
-            .program
-            .targets
-            .iter()
-            .any(|t| matches!(t, TargetSpec::GraveyardCard { .. }))
+        && scope.program.targets.iter().any(TargetSpec::in_graveyard)
     {
         return Err(
             "an activation cost moving cards to a graveyard beside a target card in a graveyard"

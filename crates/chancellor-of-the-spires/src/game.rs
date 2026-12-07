@@ -1953,11 +1953,18 @@ pub enum Decision {
         unsure: usize,
     },
     /// CR 601.2c, 603.3d: choose a target for each slot, among its legal
-    /// ones, answered with `Answer::Targets`.
+    /// ones, answered with `Answer::Targets`. `word` is, for each slot,
+    /// the first slot of the word "target" it is of: slots of one word
+    /// ("up to three target cards") are alike, and never hold one object
+    /// twice (CR 601.2c). `theirs` is, for a slot of a card "from their
+    /// graveyard", the slot of the player whose graveyard: its legal list
+    /// holds every graveyard's cards, and the answer takes that one's.
     Targets {
         player: PlayerId,
         card: CardId,
         slots: Vec<Vec<Target>>,
+        word: Vec<usize>,
+        theirs: Vec<Option<usize>>,
     },
     /// CR 603.3b: put these triggered abilities, of these cards, on the
     /// stack in an order, answered with `Answer::Order`: a permutation of
@@ -3630,7 +3637,8 @@ impl Game {
     /// Its "when this card is put into a graveyard from anywhere" triggers
     /// there, never looking back at where it was (CR 113.6k, 603.6c), controlled by
     /// its owner, a card in a graveyard having no controller (CR 108.4a, 603.3a).
-    fn put_into_graveyard(&mut self, owner: PlayerId, card: CardId) {
+    /// Its "from your library" triggers only from its owner's library.
+    fn put_into_graveyard(&mut self, owner: PlayerId, card: CardId, from: Left) {
         self.players[owner.0 as usize].graveyard.push_back(card);
         let stamp = self.battlefield.stamp();
         self.graveyard_stamps.insert(card, stamp);
@@ -3660,9 +3668,13 @@ impl Game {
             .triggered
             .iter()
             .filter(|(_, t)| {
-                t.event
-                    .parts()
-                    .contains(&&TriggerEvent::PutIntoGraveyardItself)
+                t.event.parts().iter().any(|e| match e {
+                    TriggerEvent::PutIntoGraveyardItself(lower::GoneFrom::Anywhere) => true,
+                    TriggerEvent::PutIntoGraveyardItself(lower::GoneFrom::Library) => {
+                        from == Left::Library
+                    }
+                    _ => false,
+                })
             })
             .map(|(n, _)| *n)
             .collect();
@@ -3998,6 +4010,12 @@ impl Game {
                 Decision::Targets {
                     player: *player,
                     card: *card,
+                    word: slots
+                        .iter()
+                        .enumerate()
+                        .map(|(k, s)| s.word().unwrap_or(k))
+                        .collect(),
+                    theirs: slots.iter().map(TargetSpec::theirs).collect(),
                     slots: slots
                         .iter()
                         .map(|s| {
@@ -4729,6 +4747,7 @@ impl Game {
                 };
                 let source = self.source_chars(card, object);
                 let legal = chosen.len() == slots.len()
+                    && self.coheres(&slots, chosen)
                     && slots.iter().zip(chosen).all(|(s, t)| {
                         self.legal_targets(
                             s,
@@ -5275,7 +5294,7 @@ impl Game {
                         let owner = self.owner(card);
                         // It never entered, so it is no copy (CR 707.5).
                         self.cards[card.0 as usize].copy = None;
-                        self.put_into_graveyard(owner, card);
+                        self.put_into_graveyard(owner, card, Left::Elsewhere);
                         self.proceed(then);
                     }
                     _ => return Err(Rejected::Illegal(answer)),
@@ -8256,7 +8275,7 @@ impl Game {
             self.players[owner.0 as usize].hand.push_back(card);
         } else {
             let owner = self.owner(card);
-            self.put_into_graveyard(owner, card);
+            self.put_into_graveyard(owner, card, Left::Elsewhere);
         }
     }
 
@@ -8855,7 +8874,7 @@ impl Game {
                     if self.madness.remove(&card).is_some() && self.exile.contains(&card) {
                         self.exile.keep(|c| *c != card);
                         let owner = self.owner(card);
-                        self.put_into_graveyard(owner, card);
+                        self.put_into_graveyard(owner, card, Left::Elsewhere);
                     }
                 }
                 // CR 702.62a, 702.62d: "if it's exiled", cast from exile
@@ -9015,6 +9034,49 @@ impl Game {
                     self.players[q.0 as usize].library = library;
                     self.shuffled += 1;
                 }
+                // CR 701.24a, 701.24c: shuffled even if none of the cards
+                // is still there; CR 608.2b: one gone is left alone.
+                Effect::ShuffleTargetsIntoLibrary { who: w, slots } => {
+                    let Some(q) = who(w) else { continue };
+                    let cards: Vec<CardId> = slots
+                        .iter()
+                        .filter_map(|s| match at.targets[*s] {
+                            Some(Target::Card(c)) => Some(c),
+                            // An empty "up to" slot, or a target illegal
+                            // now, is no card to move (CR 608.2b).
+                            _ => None,
+                        })
+                        .filter(|c| self.player(q).graveyard.contains(c))
+                        .collect();
+                    // CR 903.9b: its owner may put a commander there into
+                    // the command zone instead, a choice the engine doesn't
+                    // offer.
+                    if cards.iter().any(|c| self.cards[c.0 as usize].commander) {
+                        self.unknowable
+                            .borrow_mut()
+                            .get_or_insert_with(|| Rejected::Refused {
+                                card: self
+                                    .face_name(at.what.card())
+                                    .unwrap_or("an instruction")
+                                    .to_string(),
+                                refusal: Unrunnable::new(
+                                    "a commander put into a library",
+                                    "puts a commander into a library, which its owner may replace",
+                                ),
+                            });
+                        continue;
+                    }
+                    let player = &mut self.players[q.0 as usize];
+                    player.graveyard.keep(|c| !cards.contains(c));
+                    for c in &cards {
+                        self.graveyard_stamps.remove(c);
+                    }
+                    let mut library = std::mem::take(&mut self.players[q.0 as usize].library);
+                    library.append(cards.into_iter().collect());
+                    self.rng.shuffle(&mut library);
+                    self.players[q.0 as usize].library = library;
+                    self.shuffled += 1;
+                }
                 // CR 701.24a.
                 Effect::Shuffle(w) => {
                     let Some(q) = who(w) else { continue };
@@ -9042,7 +9104,7 @@ impl Game {
                         self.players[q.0 as usize].library.keep(|x| *x != c);
                         // CR 400.3: its owner's graveyard.
                         let owner = self.owner(c);
-                        self.put_into_graveyard(owner, c);
+                        self.put_into_graveyard(owner, c, Left::Library);
                         self.milled.push_back(c);
                         self.milled_now.push_back(c);
                     }
@@ -10219,7 +10281,11 @@ impl Game {
                         let player = &mut self.players[owner.0 as usize];
                         player.library.keep(|x| *x != c);
                         player.hand.keep(|x| *x != c);
-                        self.put_into_graveyard(owner, c);
+                        let left = match from {
+                            lower::FoundIn::Library => Left::Library,
+                            lower::FoundIn::Hand => Left::Elsewhere,
+                        };
+                        self.put_into_graveyard(owner, c, left);
                     }
                 }
                 Effect::IfAmount { n, cmp, than, .. } => {
@@ -11500,12 +11566,69 @@ impl Game {
                 }
                 legal
             }
+            // Every graveyard's: whose it must be is the answer's other
+            // slot (`coheres`).
+            TargetSpec::GraveyardCardOf { filter, .. } => {
+                let cards: Vec<CardId> = (0..self.players.len())
+                    .flat_map(|q| self.players[q].graveyard.iter().copied())
+                    .collect();
+                let legal: Vec<Target> = cards
+                    .iter()
+                    .copied()
+                    .filter(|c| {
+                        self.known(*c)
+                            .and_then(|k| k.printed.as_ref())
+                            .is_some_and(|ch| filter.matches(ch))
+                    })
+                    .map(Target::Card)
+                    .collect();
+                if legal.is_empty() {
+                    self.unread(
+                        cards,
+                        "a spell or ability",
+                        "a target card in a graveyard no one named",
+                    );
+                }
+                legal
+            }
             TargetSpec::UpToOne(spec) => {
                 let mut legal = self.legal_targets(spec, p, source, object, x);
                 legal.push(Target::Nothing);
                 legal
             }
         }
+    }
+
+    /// What no one slot's legal targets say: a card "from their
+    /// graveyard" is in the graveyard of the player chosen for "target
+    /// player", and the slots of one word "target" hold no object twice
+    /// (CR 601.2c).
+    fn coheres(&self, slots: &[TargetSpec], chosen: &[Target]) -> bool {
+        let of = |s: &TargetSpec| match s {
+            TargetSpec::GraveyardCardOf { player, word, .. } => Some((*player, *word)),
+            TargetSpec::UpToOne(inner) => match &**inner {
+                TargetSpec::GraveyardCardOf { player, word, .. } => Some((*player, *word)),
+                _ => None,
+            },
+            _ => None,
+        };
+        slots.iter().zip(chosen).enumerate().all(|(k, (s, t))| {
+            let Some((player, word)) = of(s) else {
+                return true;
+            };
+            let Target::Card(c) = t else {
+                return true;
+            };
+            let theirs = match chosen.get(player) {
+                Some(Target::Player(q)) => self.player(*q).graveyard.contains(c),
+                _ => false,
+            };
+            let again = slots[..k]
+                .iter()
+                .zip(chosen)
+                .any(|(s2, t2)| of(s2).is_some_and(|(_, w)| w == word) && t2 == t);
+            theirs && !again
+        })
     }
 
     /// CR 603.3b: the triggered abilities waiting, the active player's
@@ -13825,7 +13948,7 @@ impl Game {
                         exiled: None,
                     });
                 }
-                None => self.put_into_graveyard(p, *c),
+                None => self.put_into_graveyard(p, *c, Left::Elsewhere),
             }
             self.trigger_on(Event::Discarded {
                 player: p,
@@ -14524,7 +14647,7 @@ impl Game {
         self.cards[perm.card.0 as usize].copy = None;
         let owner = self.owner(perm.card);
         match to {
-            Zone::Graveyard => self.put_into_graveyard(owner, perm.card),
+            Zone::Graveyard => self.put_into_graveyard(owner, perm.card, Left::Elsewhere),
             Zone::Hand => {
                 self.players[owner.0 as usize].hand.push_back(perm.card);
                 self.returned += 1;
@@ -15553,6 +15676,14 @@ fn also_is(type_line: &str, words: &[lower::TypeWord]) -> Option<String> {
     } else {
         format!("{} — {}", left.join(" "), right.join(" "))
     })
+}
+
+/// Where a card put into a graveyard came from, as far as a trigger on
+/// its going there asks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Left {
+    Library,
+    Elsewhere,
 }
 
 /// A zone a permanent can leave the battlefield for, its owner's.

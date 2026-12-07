@@ -3593,7 +3593,13 @@ impl Driver<'_> {
                 }
                 self.act(Answer::Act(Action::Pass))
             }
-            Decision::Targets { card, slots, .. } => {
+            Decision::Targets {
+                card,
+                slots,
+                word,
+                theirs,
+                ..
+            } => {
                 let name = self.name_of(card);
                 let aims = self
                     .next_trigger_lines()
@@ -3605,7 +3611,7 @@ impl Driver<'_> {
                             what: format!("the targets of {name}'s triggered ability"),
                         })
                     })?;
-                let chosen = self.aim(&aims, &slots, &name)?;
+                let chosen = self.aim(&aims, &slots, &word, &theirs, &name)?;
                 self.act(Answer::Targets(chosen))
             }
             Decision::Order { triggers, .. } => {
@@ -4113,6 +4119,8 @@ impl Driver<'_> {
         &mut self,
         aims: &[log::Aim],
         slots: &[Vec<Target>],
+        word: &[usize],
+        theirs: &[Option<usize>],
         card: &str,
     ) -> Result<Vec<Target>, Stop> {
         let wrong = || {
@@ -4134,13 +4142,39 @@ impl Driver<'_> {
             .filter(|s| s.contains(&Target::Nothing))
             .count();
         let skip_upto = aims.len() < slots.len() && slots.len() - aims.len() == upto;
-        if aims.len() != slots.len() && !skip_upto {
+        // Or the last "up to" slots of one word "target" that has more
+        // than one ("up to three target cards"), when they are the only
+        // ones that may be empty: slots of one word are alike, so which
+        // of them are left empty is no choice (CR 601.2c).
+        let mut alike_empty = vec![false; slots.len()];
+        if aims.len() < slots.len() && !skip_upto {
+            let missing = slots.len() - aims.len();
+            let of_word = |w: usize| (0..slots.len()).filter(move |k| word[*k] == w);
+            let upto_words: BTreeSet<usize> = (0..slots.len())
+                .filter(|k| slots[*k].contains(&Target::Nothing))
+                .map(|k| word[k])
+                .collect();
+            let [w] = upto_words.into_iter().collect::<Vec<_>>()[..] else {
+                return Err(wrong());
+            };
+            let group: Vec<usize> = of_word(w).collect();
+            if group.len() < missing
+                || group.len() == 1
+                || !group.iter().all(|k| slots[*k].contains(&Target::Nothing))
+            {
+                return Err(wrong());
+            }
+            for k in &group[group.len() - missing..] {
+                alike_empty[*k] = true;
+            }
+        }
+        if aims.len() > slots.len() {
             return Err(wrong());
         }
         let mut out = Vec::new();
         let mut aims = aims.iter();
-        for legal in slots {
-            if skip_upto && legal.contains(&Target::Nothing) {
+        for (k, legal) in slots.iter().enumerate() {
+            if (skip_upto && legal.contains(&Target::Nothing)) || alike_empty[k] {
                 out.push(Target::Nothing);
                 continue;
             }
@@ -4201,6 +4235,24 @@ impl Driver<'_> {
                         }
                         _ => false,
                     });
+                    // A card "from their graveyard": only that player's
+                    // (`Decision::Targets`'s `theirs`), so one in another
+                    // graveyard is never taken for a hidden one there.
+                    let slot = out.len();
+                    if let Some(p) = theirs[slot] {
+                        let owner = match out.get(p) {
+                            Some(Target::Player(q)) => Some(*q),
+                            _ => None,
+                        };
+                        matching.retain(|t| match t {
+                            Target::Card(c) => Some(game.owner(*c)) == owner,
+                            _ => false,
+                        });
+                    }
+                    // Cards of one name the log doesn't tell apart (two
+                    // Wall of Blossoms): one word "target" never takes a
+                    // card twice, and another word may (CR 601.2c).
+                    matching.retain(|t| !(0..slot).any(|j| word[j] == word[slot] && out[j] == **t));
                     // A card in a graveyard the log names that may be one
                     // no one named there, which the engine can't offer.
                     let hidden_there = game
@@ -4691,8 +4743,14 @@ impl Driver<'_> {
     /// paid by the first payment the solver finds, the others kept to go
     /// back to. What paid it, said.
     fn aim_and_pay(&mut self, i: usize, targets: &[log::Aim], name: &str) -> Result<String, Stop> {
-        if let Decision::Targets { slots, .. } = self.game().decision() {
-            let chosen = self.aim(targets, &slots, name)?;
+        if let Decision::Targets {
+            slots,
+            word,
+            theirs,
+            ..
+        } = self.game().decision()
+        {
+            let chosen = self.aim(targets, &slots, &word, &theirs, name)?;
             self.act(Answer::Targets(chosen))?;
         } else if !targets.is_empty() {
             return Err(Stop::Diverged(Divergence::Targets {

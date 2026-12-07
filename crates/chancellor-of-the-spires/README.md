@@ -1142,10 +1142,10 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-07 267 of the 500 replay to
-the end and 74.30% of their lines are followed** (23,523 of 31,659), 3
+Worked card by card from there, **on 2026-12-07 268 of the 500 replay to
+the end and 74.40% of their lines are followed** (23,554 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 11 on a
-card no one named in a graveyard having no ability there (2 to the end),
+card no one named in a graveyard having no ability there (3 to the end),
 and 268 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
@@ -1911,6 +1911,18 @@ card named so leaves the presumption that it has no ability in the
 graveyard, unless one may have worked there in the step that milled it.
 Cards milled that a later instruction reads ("from among them") still
 refuse.
+And Gaea's Blessing's "Target player shuffles up to three target cards
+from their graveyard into their library." (CR 701.24a, 701.24c, 601.2c),
+whose game 917083804 goes to the end and 907732060 on 23 lines: a card
+"from their graveyard" is listed from every graveyard, as which player
+is chosen with it, and the answer is checked whole, the card in that
+player's graveyard and no card twice for one word "target"; exactly N
+such cards still refuse. Its "When this card is put into your graveyard
+from your library, shuffle your graveyard into your library." triggers
+on a mill, never on its going there from the stack. The replay takes a
+graveyard card of a name from the graveyard of the player the line
+aimed at, never the same one twice for one word, and leaves the last
+"up to" slots of a word empty when the line names fewer.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

@@ -384,6 +384,14 @@ fn invented(name: &str) -> Option<CardText> {
         ),
         "Investigate Test" => ("Sorcery", "{R}", "Investigate.", vec![Color::Red], None),
         "Proliferate Test" => ("Sorcery", "{R}", "Proliferate.", vec![Color::Red], None),
+        // Gaea's Blessing's shuffle, with exactly three.
+        "Shuffle Exactly Test" => (
+            "Sorcery",
+            "{G}",
+            "Target player shuffles three target cards from their graveyard into their library.",
+            vec![Color::Green],
+            None,
+        ),
         "Mill Target Test" => (
             "Sorcery",
             "{R}",
@@ -17939,6 +17947,172 @@ fn cards_milled_that_a_later_instruction_reads_are_refused() {
     assert!(
         r.node
             .contains("cards milled that a later instruction reads"),
+        "{r:?}"
+    );
+}
+
+/// Mill three of their Forests, then reach a third land of mine: what
+/// Gaea's Blessing's tests begin from.
+fn blessing_after_their_mill() -> (Game, Vec<CardId>) {
+    let mut game = deal(
+        &[
+            ("Mountain", 20),
+            ("Forest", 20),
+            ("Mill Target Test", 10),
+            ("Gaea's Blessing", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 1),
+            ("Forest", 2),
+            ("Mill Target Test", 1),
+            ("Gaea's Blessing", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(
+        &mut game,
+        "Mill Target Test",
+        Some(vec![Target::Player(THEM)]),
+    );
+    resolve(&mut game);
+    let milled: Vec<CardId> = game.player(THEM).graveyard().iter().copied().collect();
+    assert_eq!(milled.len(), 3);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    (game, milled)
+}
+
+/// CR 701.24a, 601.2c: Gaea's Blessing's "Target player shuffles up to
+/// three target cards from their graveyard into their library." takes the
+/// cards targeted from that player's graveyard into their library, an
+/// empty "up to" slot taking none, and "Draw a card." draws for its
+/// caster. Gaea's Blessing itself goes to my graveyard from the stack,
+/// not my library, so its "When this card is put into your graveyard from
+/// your library" doesn't trigger.
+#[test]
+fn gaeas_blessing_shuffles_the_cards_targeted_into_their_library() {
+    let (mut game, milled) = blessing_after_their_mill();
+    let library = game.player(THEM).library().len();
+    let hand = game.player(ME).hand().len();
+    cast(
+        &mut game,
+        "Gaea's Blessing",
+        Some(vec![
+            Target::Player(THEM),
+            Target::Card(milled[0]),
+            Target::Card(milled[2]),
+            Target::Nothing,
+        ]),
+    );
+    resolve(&mut game);
+    // Their graveyard holds their cleanup's discards beside the mill.
+    let graveyard = game.player(THEM).graveyard();
+    assert!(graveyard.contains(&milled[1]));
+    assert!(!graveyard.contains(&milled[0]) && !graveyard.contains(&milled[2]));
+    assert_eq!(game.player(THEM).library().len(), library + 2);
+    assert!(game.player(THEM).library().contains(&milled[0]));
+    assert!(game.player(THEM).library().contains(&milled[2]));
+    // Gaea's Blessing left my hand and drew one.
+    assert_eq!(game.player(ME).hand().len(), hand);
+    assert_eq!(
+        named(&game, game.player(ME).graveyard(), "Gaea's Blessing"),
+        1
+    );
+    assert!(game.stack().is_empty());
+}
+
+/// CR 601.2c: a card "from their graveyard" is in the graveyard of the
+/// player targeted, and one word "target" can't take a card twice.
+#[test]
+fn gaeas_blessing_targets_only_distinct_cards_of_the_player_targeted() {
+    let (mut game, milled) = blessing_after_their_mill();
+    let blessing = in_hand(&game, ME, "Gaea's Blessing").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cast(blessing)));
+    let Decision::Targets { slots, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(slots.len(), 4);
+    let mine = vec![
+        Target::Player(ME),
+        Target::Card(milled[0]),
+        Target::Nothing,
+        Target::Nothing,
+    ];
+    assert!(matches!(
+        game.step(Answer::Targets(mine)),
+        Err(Rejected::Illegal(_))
+    ));
+    let twice = vec![
+        Target::Player(THEM),
+        Target::Card(milled[0]),
+        Target::Card(milled[0]),
+        Target::Nothing,
+    ];
+    assert!(matches!(
+        game.step(Answer::Targets(twice)),
+        Err(Rejected::Illegal(_))
+    ));
+}
+
+/// Gaea's Blessing's "When this card is put into your graveyard from your
+/// library, shuffle your graveyard into your library." triggers on its
+/// being milled, and shuffles every card of my graveyard into my library.
+#[test]
+fn gaeas_blessing_milled_shuffles_my_graveyard_into_my_library() {
+    let me = [
+        ("Mountain", 30),
+        ("Mill Target Test", 10),
+        ("Gaea's Blessing", 20),
+    ];
+    let mut game = (0..500)
+        .map(|seed| {
+            let mut g = Game::start(Setup {
+                format: Format::Constructed,
+                decks: vec![deck(&me), deck(&[("Forest", 60)])],
+                mulligans: false,
+                seed,
+            })
+            .unwrap();
+            pass_until(&mut g, ME, Step::PrecombatMain);
+            g
+        })
+        .find(|g| {
+            let top: imbl::Vector<CardId> =
+                g.player(ME).library().iter().take(3).copied().collect();
+            named(g, g.player(ME).hand(), "Mountain") >= 1
+                && named(g, g.player(ME).hand(), "Mill Target Test") >= 1
+                && named(g, &top, "Gaea's Blessing") >= 1
+        })
+        .expect("a seed with Gaea's Blessing among my top three cards");
+    play(&mut game, "Mountain");
+    let library = game.player(ME).library().len();
+    cast(
+        &mut game,
+        "Mill Target Test",
+        Some(vec![Target::Player(ME)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.stack().len(), 1, "the trigger");
+    resolve(&mut game);
+    // Mill Target Test went from the stack, and the three milled, all
+    // shuffled in.
+    assert!(game.player(ME).graveyard().is_empty());
+    assert_eq!(game.player(ME).library().len(), library + 1);
+}
+
+/// "Target player shuffles three target cards from their graveyard into
+/// their library": whether three of that one player's cards can be chosen
+/// is no one slot's legal list (CR 601.2c, 603.3d), refused by name.
+#[test]
+fn exactly_some_target_cards_from_a_target_players_graveyard_are_refused() {
+    let (refused, _) = Game::reads(&card("Shuffle Exactly Test"));
+    let r = refused.expect("refused");
+    assert!(
+        r.node
+            .contains("exactly some target cards from a target player's graveyard"),
         "{r:?}"
     );
 }
