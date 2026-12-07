@@ -1228,7 +1228,7 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             };
             let keeps = p.attempt(keeps).unwrap_or_else(|| Keeps::implied_by(&types));
             types.splice(0..0, colored);
-            Some(Effect::IsNow { what, types, keeps, pt, gains })
+            Some(Effect::IsNow { what, types, keeps, pt, gains, abilities: vec![] })
         },
         // "it deals that much damage plus 2 instead".
         |p| {

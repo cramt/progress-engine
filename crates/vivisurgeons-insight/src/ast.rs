@@ -2550,6 +2550,10 @@ pub enum Effect {
         pt: Option<Pt>,
         /// "… with flying": keywords it has as it enters.
         gains: Vec<Keyword>,
+        /// "It's an Aura enchantment with enchant Forest you control and
+        /// "Enchanted Forest has …"" (Old-Growth Troll): quoted abilities it
+        /// has as it enters, after its keywords as Oracle lists them.
+        abilities: Vec<Ability>,
     },
     /// "return it to the battlefield with a -1/-1 counter on it": the moved
     /// permanent is given them as it enters (CR 122.6), not after.

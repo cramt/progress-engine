@@ -12337,6 +12337,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             keeps: k,
             pt,
             gains,
+            abilities: _,
         } => {
             pronoun_or(o, what, syn::it_is_or_each, |o| obj_subj(o, what, "are"));
             let colors = types
