@@ -159,6 +159,9 @@ fn glasswright() -> CardText {
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
     "Deduce",
+    "Mental Note",
+    "Counterspell",
+    "Squee, Goblin Nabob",
     "Darigaaz's Caldera",
     "Phantasmal Image",
     "Forbid",
@@ -7216,6 +7219,136 @@ fn a_token_s_ability_with_no_such_token_is_unfollowed() {
                 stop: Stop::Unfollowed { event, card: Some(card) },
                 ..
             } if event == "Activates of a card not on the battlefield" && card == "Food Token"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// Alice's Mental Note on her second turn, its mill line `mills`.
+fn mental_note(mills: &str) -> String {
+    format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Island].
+        alice casts [Mental Note].
+        {mills}
+        alice draws a card with [Mental Note].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    "
+    )
+}
+
+/// CR 701.17a: Mental Note's "Mill two cards." puts the top two of
+/// alice's library into her graveyard, the line naming them, and the
+/// game goes on to the end with both there beside the Mental Note cast.
+#[test]
+fn mental_note_s_mill_names_the_cards_milled() {
+    let (_, r) = run(&mental_note("alice mills [Island] and [Counterspell]."));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    let alice = game.players()[0].graveyard().clone();
+    let named = |n: &str| {
+        alice
+            .iter()
+            .filter(|c| game.card(**c).is_some_and(|t| t.name == n))
+            .count()
+    };
+    assert_eq!(
+        (named("Island"), named("Counterspell"), named("Mental Note")),
+        (1, 1, 1)
+    ); // Named as they were milled, neither was ever presumed to have no
+       // ability in the graveyard.
+    assert_eq!(r.presumed, 0);
+}
+
+/// A mill line naming fewer cards than the engine milled diverges: the
+/// engine's second card is one no line shows.
+#[test]
+fn a_mill_line_naming_fewer_cards_than_milled_diverges() {
+    let (_, r) = run(&mental_note("alice mills [Island]."));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Diverged(Divergence::Milled { card: None }),
+                ..
+            }
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// A mill line naming more cards than the engine milled diverges.
+#[test]
+fn a_mill_line_naming_more_cards_than_milled_diverges() {
+    let (_, r) = run(&mental_note(
+        "alice mills [Island], [Counterspell], and [Island].",
+    ));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Diverged(Divergence::Milled { card: None }),
+                ..
+            }
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// Squee's "you may return this card from your graveyard to your hand"
+/// works in a graveyard, where it was hidden for the rest of the step that
+/// milled it: naming it so is refused by name, not taken as having had no
+/// ability there.
+#[test]
+fn a_milled_card_that_works_in_a_graveyard_is_refused() {
+    let (_, r) = run(&mental_note(
+        "alice mills [Squee, Goblin Nabob] and [Island].",
+    ));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Refused { card, node, .. },
+                ..
+            } if card == "Squee, Goblin Nabob"
+                && node == "a card presumed to have no ability in a graveyard"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// Mental Note mills its caster's library: a line saying the other player
+/// milled those cards diverges.
+#[test]
+fn a_mill_line_naming_another_player_diverges() {
+    let (_, r) = run(&mental_note("bob mills [Island] and [Counterspell]."));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Diverged(Divergence::Milled { .. }),
+                ..
+            }
         ),
         "{:?}",
         r.end

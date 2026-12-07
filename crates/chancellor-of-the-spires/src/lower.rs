@@ -1993,6 +1993,12 @@ pub enum Effect {
         who: Who,
         n: Amount,
     },
+    /// "Mill two cards" (CR 701.17a): the top `n` of `who`'s library into
+    /// their graveyard, as many as there are (CR 701.17b).
+    Mill {
+        who: Who,
+        n: Amount,
+    },
     /// "Exile target player's graveyard": every card in it moved to exile
     /// (CR 701.13a, 406.2), bound to `into`, "exiled this way".
     ExileGraveyard {
@@ -4680,6 +4686,20 @@ impl<'a> Scope<'a> {
         let node = || effect_node(e);
         Ok(vec![match e {
             i::Effect::Draw { who, n: k } => Effect::Draw {
+                who: self.who(who)?,
+                n: match k {
+                    i::Amount::CountOf(_) | i::Amount::X => self.resolved_amount(k)?,
+                    _ => Amount::N(n(k)?),
+                },
+            },
+            // "Mill three cards. You may put a land card from among them
+            // …": the milled cards bound for what follows, which no
+            // instruction binds yet. Refused, not left to the next
+            // instruction that makes something.
+            i::Effect::Mill { .. } if self.made.is_some() => {
+                return Err("cards milled that a later instruction reads".into())
+            }
+            i::Effect::Mill { who, n: k } => Effect::Mill {
                 who: self.who(who)?,
                 n: match k {
                     i::Amount::CountOf(_) | i::Amount::X => self.resolved_amount(k)?,

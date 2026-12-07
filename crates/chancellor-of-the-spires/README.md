@@ -463,7 +463,7 @@ non-mana activated ability
 the engine can't run (a limit, another cost, another effect) is
 carried and never offered, so the card plays and the ability doesn't.
 
-**48 of Loam's 90 distinct cards are played or cast and resolved, 38 of
+**49 of Loam's 90 distinct cards are played or cast and resolved, 39 of
 them with every ability running** (the basics, Birds of Paradise, Elvish
 Mystic, Command Tower, Karplusan Forest, Yavimaya, Cradle of Growth, the
 fetchlands Misty Rainforest, Prismatic Vista, Scalding Tarn and Wooded
@@ -486,14 +486,16 @@ activated ability can be limited to threshold, 35, 2026-11-24, and
 Ramunap Ruins, since damage can be dealt to each opponent, 36,
 2026-11-28, and Izzet Boilerworks and Simic Growth Chamber, since "return
 a land you control to its owner's hand" is chosen as it resolves, 38,
-2026-12-03), Blast Zone played too since it
+2026-12-03, and Argoth, Sanctum of Nature, since a player can mill
+("Create a 2/2 green Bear creature token, then mill three cards."), 39,
+2026-12-07), Blast Zone played too since it
 enters with its counter, its abilities carried, and Glint-Horn
 Buccaneer since a trigger can wait for a discard, its activated ability
-carried, 46, 2026-11-29, 48, 2026-12-03:
+carried, 46, 2026-11-29, 48, 2026-12-03, 49, 2026-12-07:
 `cargo test -p chancellor-of-the-spires --test game loam_coverage --
 --nocapture` plays each in a game of its own and prints the rest by the
-node refused. The most refused: discarding more than a card, milling and
-playing from another zone (3 each). `tests/game.rs` scripts the rules above, and plays
+node refused. The most refused: discarding more than a card, moving cards
+from a graveyard and playing from another zone (3 each). `tests/game.rs` scripts the rules above, and plays
 Loam against a goldfish for six turns, casting what it can.
 
 Not yet: most instructions (modal spells, "if", a predefined token
@@ -1140,8 +1142,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-07 266 of the 500 replay to
-the end and 74.29% of their lines are followed** (23,519 of 31,659), 3
+Worked card by card from there, **on 2026-12-07 267 of the 500 replay to
+the end and 74.30% of their lines are followed** (23,523 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 11 on a
 card no one named in a graveyard having no ability there (2 to the end),
 and 268 games have no card the engine refuses before any game (from 21). The
@@ -1898,6 +1900,17 @@ turn, exile it instead.", which takes Studious First-Year's game
 creature or planeswalker" reads too). The object, exiled, never dies, so
 nothing triggers on its death; a creature "dealt damage this way" (Pillar
 of Flame) or another destination still refuses.
+And milling (CR 701.17a, 701.17b: Restless Reef's "Whenever this land
+attacks, target player mills four cards.", whose game 962747954 goes to
+the end; Mental Note's; Bind to Life's game goes on to its "Then put a
+creature card from among them onto the battlefield.", Brain Freeze's to
+storm). The replay
+follows "P mills [X] and [Y]." as the cards the engine milled, each it
+knows taking a name of its own and the hidden ones named as milled: a
+card named so leaves the presumption that it has no ability in the
+graveyard, unless one may have worked there in the step that milled it.
+Cards milled that a later instruction reads ("from among them") still
+refuse.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

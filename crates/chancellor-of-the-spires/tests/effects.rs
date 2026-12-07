@@ -384,6 +384,13 @@ fn invented(name: &str) -> Option<CardText> {
         ),
         "Investigate Test" => ("Sorcery", "{R}", "Investigate.", vec![Color::Red], None),
         "Proliferate Test" => ("Sorcery", "{R}", "Proliferate.", vec![Color::Red], None),
+        "Mill Target Test" => (
+            "Sorcery",
+            "{R}",
+            "Target player mills three cards.",
+            vec![Color::Red],
+            None,
+        ),
         // Magma Spray's replacement, with somewhere other than exile.
         "Spray To Hand Test" => (
             "Instant",
@@ -17886,6 +17893,52 @@ fn a_death_this_turn_is_replaced_only_by_exile() {
     assert!(
         r.node
             .contains("a death this turn replaced by other than exile"),
+        "{r:?}"
+    );
+}
+
+/// CR 701.17a, 400.3: "Target player mills three cards." puts the top
+/// three of that player's library into their own graveyard, in order, and
+/// the caster's library is untouched.
+#[test]
+fn a_target_player_mills_the_top_of_their_library() {
+    let mut game = deal(
+        &[("Mountain", 40), ("Mill Target Test", 20)],
+        &[("Forest", 60)],
+        &[("Mountain", 1), ("Mill Target Test", 1)],
+    );
+    play(&mut game, "Mountain");
+    let top: Vec<CardId> = game
+        .player(THEM)
+        .library()
+        .iter()
+        .take(3)
+        .copied()
+        .collect();
+    let mine = game.player(ME).library().len();
+    cast(
+        &mut game,
+        "Mill Target Test",
+        Some(vec![Target::Player(THEM)]),
+    );
+    resolve(&mut game);
+    let graveyard: Vec<CardId> = game.player(THEM).graveyard().iter().copied().collect();
+    assert_eq!(graveyard, top);
+    assert_eq!(game.milled().iter().copied().collect::<Vec<_>>(), top);
+    assert_eq!(game.player(ME).library().len(), mine);
+    assert!(game.player(THEM).library().iter().all(|c| !top.contains(c)));
+}
+
+/// Ainok Wayfarer's "mill three cards. You may put a land card from among
+/// them into your hand.": the milled cards are what follows reads, which
+/// the engine doesn't bind yet, refused by name.
+#[test]
+fn cards_milled_that_a_later_instruction_reads_are_refused() {
+    let (refused, _) = Game::reads(&card("Ainok Wayfarer"));
+    let r = refused.expect("refused");
+    assert!(
+        r.node
+            .contains("cards milled that a later instruction reads"),
         "{r:?}"
     );
 }

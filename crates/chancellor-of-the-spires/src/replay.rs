@@ -243,6 +243,10 @@ pub enum Divergence {
     /// The log's battle is protected by another player than the engine
     /// chose, or is another player's (CR 310.9a).
     Protector { card: String },
+    /// The log mills a different number of cards than the engine, a card
+    /// the engine milled is known to be one the line doesn't name, or is
+    /// another player's than the line says.
+    Milled { card: Option<String> },
 }
 
 impl Stop {
@@ -367,6 +371,7 @@ pub fn replay_searching(
         shuffled: (0, 0),
         discarded: (0, 0),
         returned: (0, 0),
+        milled: (0, 0),
         transformed: (0, 0),
         counter_mana_lines: BTreeSet::new(),
         face_down: BTreeMap::new(),
@@ -405,6 +410,21 @@ fn name_hidden(game: &mut Game, c: CardId, text: CardText) -> Result<(), Stop> {
             node: UNSEEN_IN_GRAVEYARD[4].into(),
             why: "it was in a graveyard no one named, presumed to have no ability that works \
                   there, and it may have one"
+                .into(),
+        },
+        other => panic!("a hidden card: {other:?}"),
+    })
+}
+
+/// Name a card milled hidden in the step just followed
+/// (`Game::reveal_milled`), refused as `name_hidden` refuses.
+fn name_milled(game: &mut Game, c: CardId, text: CardText) -> Result<(), Stop> {
+    game.reveal_milled(c, text).map_err(|e| match e {
+        Unnameable::WorksInGraveyard(card) => Stop::Refused {
+            card,
+            node: UNSEEN_IN_GRAVEYARD[4].into(),
+            why: "it was milled no one naming it, presumed to have no ability that works \
+                  in a graveyard, and it may have one"
                 .into(),
         },
         other => panic!("a hidden card: {other:?}"),
@@ -569,6 +589,7 @@ struct Knew {
     shuffled: (u32, u32),
     discarded: (u32, u32),
     returned: (u32, u32),
+    milled: (u32, u32),
     transformed: (u32, u32),
     counter_mana_lines: BTreeSet<usize>,
     respond: Option<usize>,
@@ -717,6 +738,8 @@ struct Driver<'a> {
     /// The turn, and how many permanents the log has shown returned to a
     /// hand in it.
     returned: (u32, u32),
+    /// The turn, and how many cards the log has shown milled in it.
+    milled: (u32, u32),
     /// The turn, and how many permanents the log has shown transform in
     /// it.
     transformed: (u32, u32),
@@ -753,6 +776,7 @@ impl Driver<'_> {
             shuffled: self.shuffled,
             discarded: self.discarded,
             returned: self.returned,
+            milled: self.milled,
             transformed: self.transformed,
             counter_mana_lines: self.counter_mana_lines.clone(),
             respond: self.respond,
@@ -780,6 +804,7 @@ impl Driver<'_> {
         self.created = knew.created;
         self.discarded = knew.discarded;
         self.returned = knew.returned;
+        self.milled = knew.milled;
         self.transformed = knew.transformed;
         self.counter_mana_lines = knew.counter_mana_lines;
         self.respond = knew.respond;
@@ -2653,6 +2678,88 @@ impl Driver<'_> {
                 }
                 self.transformed = (turn, seen);
                 self.did(i, format!("transformed into {} (CR 701.27a)", to.name()));
+            }
+            // "P mills [X] and [Y].": what resolves until the engine has
+            // milled as many more cards this turn as the log has named,
+            // a stack object at a time. They are the cards the line names
+            // (CR 701.17a), in whatever order: each the engine knows
+            // takes a name of its own, the hidden ones the rest.
+            Mills {
+                player,
+                cards: log::Moved::Seen(cards),
+            } => {
+                let p = self.seat(*player);
+                let turn = self.game().turn();
+                let before = if self.milled.0 == turn {
+                    self.milled.1
+                } else {
+                    0
+                };
+                let seen = before + cards.len() as u32;
+                while (self.game().milled().len() as u32) < seen {
+                    let game = self.game();
+                    let passing = game.turn() == turn
+                        && match game.decision() {
+                            Decision::Priority { .. } => !game.stack().is_empty(),
+                            Decision::May { .. }
+                            | Decision::Targets { .. }
+                            | Decision::Order { .. }
+                            | Decision::PayUnless { .. }
+                            | Decision::MayPayX { .. } => true,
+                            _ => false,
+                        };
+                    if !passing {
+                        // Milled some, but fewer than the log: the engine
+                        // disagrees. None at all: a mill it hasn't made.
+                        let milled = game.milled().len() as u32;
+                        return Err(if milled > before {
+                            Stop::Diverged(Divergence::Milled { card: None })
+                        } else {
+                            unfollowed(cards.first().map(|c| c.name()))
+                        });
+                    }
+                    self.pass()?;
+                }
+                if self.game().milled().len() as u32 > seen {
+                    return Err(Stop::Diverged(Divergence::Milled { card: None }));
+                }
+                let milled: Vec<CardId> = self
+                    .game()
+                    .milled()
+                    .iter()
+                    .skip(before as usize)
+                    .copied()
+                    .collect();
+                let mut texts = Vec::new();
+                for c in cards {
+                    texts.push(self.text(c.name())?);
+                }
+                let game = self.game();
+                let mut left: Vec<Option<CardText>> = texts.into_iter().map(Some).collect();
+                let mut hidden = Vec::new();
+                for c in milled {
+                    if game.owner(c) != p {
+                        return Err(Stop::Diverged(Divergence::Milled {
+                            card: game.card(c).map(|t| t.name.clone()),
+                        }));
+                    }
+                    let Some(name) = game.card(c).map(|t| t.name.clone()) else {
+                        hidden.push(c);
+                        continue;
+                    };
+                    let Some(k) = left
+                        .iter()
+                        .position(|t| t.as_ref().is_some_and(|t| t.name == name))
+                    else {
+                        return Err(Stop::Diverged(Divergence::Milled { card: Some(name) }));
+                    };
+                    left[k] = None;
+                }
+                for (c, text) in hidden.into_iter().zip(left.into_iter().flatten()) {
+                    name_milled(game, c, text)?;
+                }
+                self.milled = (turn, seen);
+                self.did(i, format!("{} milled (CR 701.17a)", cards.len()));
             }
             ReturnsToHand { cards, .. } if !cards.is_empty() => {
                 self.until_choice()?;

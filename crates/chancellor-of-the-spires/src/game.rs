@@ -224,6 +224,16 @@ struct Known {
 }
 
 impl Known {
+    /// Whether the text of a card the engine can't run says an ability of
+    /// it triggers on or replaces its going to a graveyard (CR 113.6k,
+    /// 614.1a). A text Insight can't take as a card may say anything.
+    fn says_goes_to_graveyard(&self) -> bool {
+        match self.text.as_card() {
+            Ok(c) => lower::triggers_on_own_graveyard(&c),
+            Err(_) => lower::says_goes_to_own_graveyard(&self.text.rules_text()),
+        }
+    }
+
     /// Whether an ability of it may work while it is in a graveyard
     /// without anyone casting or activating it (CR 113.6b, 113.6m): a
     /// static or triggered ability there, or any of a card the engine
@@ -2629,6 +2639,11 @@ pub struct Game {
     returned: u32,
     /// Permanents transformed this turn.
     transformed: u32,
+    /// The cards milled this turn, in order (CR 701.17a).
+    milled: Vector<CardId>,
+    /// The cards milled in the step being taken, which `reveal_milled`
+    /// may name out of the presumption they were taken on.
+    milled_now: Vector<CardId>,
     /// Every set of copiable values a copy effect made this game, which
     /// `Printed::Copy` and `CardEntry::copy` name.
     copies: Vector<Arc<Known>>,
@@ -2908,6 +2923,8 @@ impl Game {
             died_as: OrdMap::new(),
             returned: 0,
             transformed: 0,
+            milled: Vector::new(),
+            milled_now: Vector::new(),
             copies: Vector::new(),
             shuffled: 0,
             created: 0,
@@ -3150,6 +3167,35 @@ impl Game {
         self.cards[c.0 as usize].face = face;
         Ok(())
     }
+    /// Name `c`, milled hidden in the step just taken (CR 701.17a), as
+    /// `text`. Hidden, it was presumed to have no ability in the graveyard
+    /// for the rest of that step only. One whose ability may have worked
+    /// there in that time, or would have triggered on its going there
+    /// (CR 113.6k), breaks the presumption, as `reveal` says. Any other
+    /// leaves it: its graveyard ability is the engine's from here, and the
+    /// game relied on the presumption in nothing. A card the engine can't
+    /// run is refused there as a known one is (`refused_in_graveyard`).
+    pub fn reveal_milled(&mut self, c: CardId, text: CardText) -> Result<(), Unnameable> {
+        if !self.milled_now.contains(&c) {
+            return self.reveal(c, text);
+        }
+        if let Some(k) = self.known(c) {
+            return Err(Unnameable::AlreadyKnown(k.text.name.clone()));
+        }
+        let face = Face::of(text);
+        let k = face.up().expect("named");
+        let worked = match &k.runs {
+            Err(_) => k.says_goes_to_graveyard(),
+            Ok(_) => k.may_work_in_graveyard(),
+        };
+        if worked {
+            return Err(Unnameable::WorksInGraveyard(k.text.name.clone()));
+        }
+        self.presumed.remove(&c);
+        self.cards[c.0 as usize].face = face;
+        Ok(())
+    }
+
     /// Presume each card no one has named in a graveyard, now and later,
     /// has no ability that works there (CR 113.6), rather than refuse to
     /// go on with one (the module's "Hidden cards"). The caller's
@@ -3516,6 +3562,12 @@ impl Game {
         self.transformed
     }
 
+    /// The cards milled this turn, in the order they were milled (CR
+    /// 701.17a), which a log's "mills" lines name.
+    pub fn milled(&self) -> &Vector<CardId> {
+        &self.milled
+    }
+
     /// The name of the face a permanent's card has up: a two-faced
     /// card's face's, any other card's own.
     pub fn face_name(&self, c: CardId) -> Option<&str> {
@@ -3589,12 +3641,7 @@ impl Game {
         let runs = match &k.runs {
             Ok(r) => r,
             Err(_) => {
-                // A text Insight can't take as a card may say anything.
-                let triggers = match k.text.as_card() {
-                    Ok(c) => lower::triggers_on_own_graveyard(&c),
-                    Err(_) => lower::says_goes_to_own_graveyard(&k.text.rules_text()),
-                };
-                if triggers {
+                if k.says_goes_to_graveyard() {
                     self.halted.get_or_insert(Rejected::Refused {
                         card: k.text.name.clone(),
                         refusal: Unrunnable::new(
@@ -4478,6 +4525,7 @@ impl Game {
         }
         self.unknowable.take();
         let before = self.clone();
+        self.milled_now.clear();
         let next = self.answer(answer);
         if let Some(halted) = self.halted.take().or_else(|| self.unknowable.take()) {
             *self = before;
@@ -8980,6 +9028,23 @@ impl Game {
                         for _ in 0..self.amount(&at, n) {
                             self.draw(q);
                         }
+                    }
+                }
+                // CR 701.17a, 701.17b: from the top, as many as there are.
+                // A card the engine doesn't know stays hidden in the
+                // graveyard until a line names it.
+                Effect::Mill { who: w, n } => {
+                    let Some(q) = who(w) else { continue };
+                    let n = self.amount(&at, n) as usize;
+                    let cards: Vec<CardId> =
+                        self.player(q).library.iter().take(n).copied().collect();
+                    for c in cards {
+                        self.players[q.0 as usize].library.keep(|x| *x != c);
+                        // CR 400.3: its owner's graveyard.
+                        let owner = self.owner(c);
+                        self.put_into_graveyard(owner, c);
+                        self.milled.push_back(c);
+                        self.milled_now.push_back(c);
                     }
                 }
                 Effect::Discard {
@@ -13814,6 +13879,7 @@ impl Game {
         self.cast_this_turn.clear();
         self.returned = 0;
         self.transformed = 0;
+        self.milled.clear();
         self.shuffled = 0;
         self.created = 0;
         self.discarded = 0;
