@@ -206,8 +206,7 @@ pub(super) fn costs(p: &mut P) -> Option<Vec<Cost>> {
 /// costs.
 fn cost_items(p: &mut P) -> Option<Vec<Cost>> {
     // "discard an Island card and another card" (Foil): two discards, the
-    // second of a card the first did not take, which a second discard
-    // cannot ([discard-and-another]).
+    // second of a card other than the first ([discard-and-another]).
     if let Some(v) = p.attempt(|p| {
         p.word("discard")?;
         let first = objects(p)?;
@@ -219,7 +218,9 @@ fn cost_items(p: &mut P) -> Option<Vec<Cost>> {
         if other.quant != Quant::Another || other.filter.kind != Some(Noun::Card) {
             return None;
         }
-        other.quant = Quant::One;
+        if !other_than(&mut other, &antecedent(), None) {
+            return None;
+        }
         Some(vec![Cost::Discard(first), Cost::Discard(other)])
     }) {
         return Some(v);

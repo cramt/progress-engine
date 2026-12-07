@@ -3797,14 +3797,21 @@ fn costs_said(o: &mut Out, cs: &[Cost]) {
         if i > 0 {
             syn::cost_sep(o);
         }
-        // "discard an Island card and another card": the second discard
-        // takes a card the first left ([discard-and-another]).
+        // "discard an Island card and another card": one verb over a
+        // discard and a second of a card other than the first
+        // ([discard-and-another]).
         if let (Cost::Discard(a), Some(Cost::Discard(b))) = (&cs[i], cs.get(i + 1)) {
-            if a.quant == Quant::One && b.quant == Quant::One {
+            if a.quant == Quant::One
+                && b.quant == Quant::One
+                && b.filter
+                    .alts
+                    .iter()
+                    .any(|g| matches!(g.first(), Some(Adj::OtherThan(_))))
+            {
                 o.w("discard");
                 objects(o, a);
-                o.w("and another");
-                filter(o, &b.filter, Num::Sg);
+                o.w("and");
+                objects(o, b);
                 i += 2;
                 continue;
             }

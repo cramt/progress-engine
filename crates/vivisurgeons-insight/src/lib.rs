@@ -4042,8 +4042,12 @@ mod round_nine_d {
             "Instant",
             "You may discard an Island card and another card rather than pay this spell's mana cost.",
         );
-        assert!(s.contains("AlternativeCost([Discard(Objects { quant: One, filter: Filter { alts: [[Subtype(\"island\")]], kind: Some(Card)"), "{s}");
-        assert!(s.contains("Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })])"), "{s}");
+        assert!(s.contains("Let { bind: [Objects { quant: One, filter: Filter { alts: [[Subtype(\"island\")]], kind: Some(Card)"), "{s}");
+        assert!(
+            s.contains("AlternativeCost([Discard(Objects { quant: Introduced(0)"),
+            "{s}"
+        );
+        assert!(s.contains("Discard(Objects { quant: One, filter: Filter { alts: [[OtherThan(Objects { quant: Bound(0)"), "{s}");
         // Near miss: "and another creature" is no card to discard.
         let s = bound_tree(
             "Instant",
