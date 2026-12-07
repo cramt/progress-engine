@@ -5508,6 +5508,14 @@ fn objects_plain(o: &mut Out, x: &Objects) {
                 o.w("of them");
                 return;
             }
+            // "up to three of the copies".
+            if let (None, true, [Post::FromAmong(x)]) = (&f.kind, f.alts.is_empty(), &f.posts[..]) {
+                if !matches!(x.quant, Quant::Unresolved(Hint::Pool)) {
+                    o.w("of");
+                    objects(o, x);
+                    return;
+                }
+            }
             filter(o, f, n);
         }
         Quant::Another => {
@@ -7036,6 +7044,13 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             o.w("with");
             syn::number(o, *k);
             o.w("or more card types among them");
+        }
+        Post::ManaSymbolsAmongAtLeast { n: k, color } => {
+            o.w("with");
+            syn::number(o, *k);
+            o.w("or more");
+            o.w(color_name(*color));
+            o.w("mana symbols among their mana costs");
         }
         Post::SameNameAs(x) if is_bare_antecedent(x) => {
             let said = out(|o| {

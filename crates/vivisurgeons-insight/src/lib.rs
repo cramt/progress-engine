@@ -4173,6 +4173,35 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// Baron Helmut Zemo: the black mana symbols bound the cards chosen
+    /// between them, and "up to three of the copies" picks from the copies
+    /// just made ([mana-symbols-in]).
+    #[test]
+    fn mana_symbols_among_the_chosen_and_up_to_n_of_the_copies() {
+        let s = bound_tree(
+            "Legendary Creature",
+            "Exile any number of black cards from your graveyard with fifteen or more black mana symbols among their mana costs: Copy those exiled cards. You may cast up to three of the copies without paying their mana costs.",
+        );
+        assert!(
+            s.contains(
+                "posts: [In(Graveyard(You)), ManaSymbolsAmongAtLeast { n: 15, color: Black }]"
+            ),
+            "{s}"
+        );
+        assert!(s.contains("Cast { verb: Cast, what: Objects { quant: UpTo(N(3)), filter: Filter { alts: [], kind: None, posts: [FromAmong(Objects { quant: Bound(0), filter: Filter { alts: [], kind: Some(Copy)"), "{s}");
+        // Near miss: "among them" with no mana costs is no count of
+        // symbols, and the arm refuses it.
+        let s = bound_tree(
+            "Legendary Creature",
+            "Exile any number of black cards from your graveyard with fifteen or more black mana symbols among them: Draw a card.",
+        );
+        assert_eq!(s, "[None]");
+        // Near miss: "up to two of" before the card's own name names no
+        // set to pick from.
+        let s = bound_tree("Sorcery", "Exile up to two of Some Card.");
+        assert!(!s.contains("UpTo(N(2))"), "{s}");
+    }
+
     /// Merry, Esquire of Rohan: "you attack with ~ and another legendary
     /// creature" is this creature and one other attacker
     /// ([self-and-another]).

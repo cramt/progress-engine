@@ -1624,6 +1624,13 @@ pub enum Post {
     OnlyColorChosenBy(Player),
     /// "with four or more card types among them".
     CardTypesAmongAtLeast(u32),
+    /// "with fifteen or more black mana symbols among their mana costs"
+    /// (Baron Helmut Zemo): a bound on the symbols of that color the
+    /// objects chosen hold between them, not on each ([mana-symbols-in]).
+    ManaSymbolsAmongAtLeast {
+        n: u32,
+        color: Color,
+    },
     /// "with the same name as that card".
     SameNameAs(Box<Objects>),
     /// "for each creature card put into a graveyard this way" (Terastodon,

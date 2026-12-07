@@ -1407,6 +1407,15 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             p.words("or more card types among them")?;
             Some(Post::CardTypesAmongAtLeast(n))
         },
+        |p| {
+            p.word("with")?;
+            let n = number(p)?;
+            p.words("or more")?;
+            let color = color_word(p.peek_word()?)?;
+            p.bump();
+            p.words("mana symbols among their mana costs")?;
+            Some(Post::ManaSymbolsAmongAtLeast { n, color })
+        },
         // "a creature card put into a graveyard this way"
         // ([put-into-this-way]): graveyards only.
         |p| {
@@ -1806,6 +1815,16 @@ pub(super) fn pronoun(p: &mut P) -> Option<Objects> {
             let n = amount(p)?;
             p.words("of them")?;
             Some(Objects { quant: Quant::UpTo(n), filter: Filter { posts: vec![Post::pool()], ..Filter::default() } })
+        },
+        // "You may cast up to three of the copies" (Baron Helmut Zemo):
+        // some of the objects said before, picked from among them.
+        |p| {
+            p.words("up to")?;
+            let n = amount(p)?;
+            p.word("of")?;
+            let among = pronoun(p)?;
+            if among.quant != Quant::Unresolved(Hint::Antecedent) { return None; }
+            Some(Objects { quant: Quant::UpTo(n), filter: Filter { posts: vec![Post::FromAmong(Box::new(among))], ..Filter::default() } })
         },
         |p| {
             let n = amount_a(p)?;

@@ -639,7 +639,7 @@ cost: {X}{R}
 > As an additional cost to cast this spell, you may exile any number of red cards from your hand. This spell costs {2} less to cast for each card exiled this way.
 > Exile the top X cards of your library. You may play up to two of those cards until the end of your next turn.
 = Static([OptionalAdditionalCost([Exile(Objects { quant: AnyNumber, filter: Filter { alts: [[Color(Red)]], kind: Some(Card), posts: [In(Hand(You))], or: None } })]), CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["2"]), less: true, per: Some(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Exiled)], or: None } }) }])
-= BROKE at "those" after: exile the top x cards of your library . you may play up to two of
+= Spell([With { bind: [/* exiled */ Objects { quant: N(X), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } }], then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: You, then: [Cast { verb: Play, what: Objects { quant: UpTo(N(2)), filter: Filter { alts: [], kind: None, posts: [FromAmong(Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], or: None } }, payment: ManaCost, dur: UntilEndOfYourNextTurn }] }] }])
 
 ## Mindbreak Trap
 face: Mindbreak Trap
