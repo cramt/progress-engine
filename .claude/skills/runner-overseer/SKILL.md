@@ -18,6 +18,14 @@ lint ratchet, the batch's reviewer brief, the skill, the driver, the module.
 Then the work itself. An overseer who quietly fixes things by hand is training
 the runner to need one.
 
+**Chancellor is let go.** On 2026-12-07 Alex agreed to drop Chancellor from
+the overseer after six clean reviews in a row (c63 to c74; the evidence is in
+your notes). Don't review Chancellor batches or rerun the replay. Watch only
+for a Chancellor stop in its state dir, or a batch that leaves main red,
+because those still block the runner. Everything below about judging
+Chancellor is kept for history, and for taking it back on if it starts
+needing a hand again.
+
 **Letting go.** Propose ending the overseer to Alex when, over the last five
 batches in a row: your independent check found nothing the batch's own gates and
 reviewers missed, no stop needed you, and nothing needed a hand fix to state,
