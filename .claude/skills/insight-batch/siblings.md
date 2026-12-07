@@ -27,6 +27,11 @@ and the batch's own reviewers reported none of them:
   [the-other] amendment said one object chosen from no pool leaves no rest,
   which Duneblast's and Last One Standing's (correct) trees contradict. The
   b87 [where-x-binds] row missed Prismabasher's ruling the same way.
+- b90: a411bfb9 added `SelfAndAnother` for Merry's "~ and another legendary
+  creature" and swept only those words. "~ and at least one other creature
+  attack" says the same thing on five unread cards (Sokka, Lateral
+  Strategist, Arthur, Paired Tactician, Glimmer Lens, the Invasion of Kylem
+  token). They had no tree, so no step here looked at them.
 
 `finish` lists it as the `siblings` input, whose file names the range and the
 snapshot. Fill in `<range>`, `<snap>`, `<ast>`, `<semantics>` and `<out>` (the
@@ -76,6 +81,11 @@ Report only trees that are wrong, one finding per wrong node, in the same JSON
 schema the blind reviewers use: `card`, `node` (as printed in the tree),
 `should_be`, `severity` (`game` when a game played from the tree would go
 differently, else `minor`), `regression: false` (these trees did not move), and
-`semantics_row` (the commit's row). Write the array to `<out>`; an empty array
-when every sibling is right. End with one line per commit: the variants you
+`semantics_row` (the commit's row). A new node is also a claim about a
+meaning, not about its words: grep `<snap>.unparsed` for other wordings of
+that meaning ("another" and "at least one other", "each" and "all"), and
+report each unread card they name as one finding with `node: "unparsed:
+<the phrase>"`, the tree it would get in `should_be`, and `severity:
+"minor"`. Write the array to `<out>`; an empty array when every sibling is
+right and no unread card shares a new node's meaning. End with one line per commit: the variants you
 grepped and the hit count of each.
