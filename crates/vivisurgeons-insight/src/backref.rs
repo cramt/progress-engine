@@ -156,7 +156,7 @@ fn not_object(f: &Filter) -> bool {
     let or_object = f.or.as_ref().is_some_and(|o| !not_object(o));
     matches!(
         f.kind,
-        Some(Noun::Player | Noun::Opponent | Noun::Counter(_))
+        Some(Noun::Player | Noun::Opponent | Noun::Counter(_) | Noun::ManaSymbol)
     ) && !or_object
 }
 
@@ -1095,7 +1095,7 @@ fn compat(r: &Objects, e: &Ev) -> bool {
         Some(Noun::Ability) if !matches!(ek, Some(Noun::Ability | Noun::SpellOrAbility)) => {
             return false
         }
-        Some(Noun::Player | Noun::Opponent | Noun::Counter(_)) => return false,
+        Some(Noun::Player | Noun::Opponent | Noun::Counter(_) | Noun::ManaSymbol) => return false,
         _ => {}
     }
     if matches!(ek, Some(Noun::Ability))
@@ -1210,7 +1210,14 @@ fn self_compat(r: &Objects, type_line: &str) -> bool {
     let rf = &r.filter;
     if matches!(
         rf.kind,
-        Some(Noun::Token | Noun::Player | Noun::Opponent | Noun::Counter(_) | Noun::Ability)
+        Some(
+            Noun::Token
+                | Noun::Player
+                | Noun::Opponent
+                | Noun::Counter(_)
+                | Noun::ManaSymbol
+                | Noun::Ability
+        )
     ) {
         return false;
     }
@@ -2845,7 +2852,12 @@ fn resolve_one(
             let could_be_me = !matches!(
                 r.filter.kind,
                 Some(
-                    Noun::Token | Noun::Player | Noun::Opponent | Noun::Counter(_) | Noun::Ability
+                    Noun::Token
+                        | Noun::Player
+                        | Noun::Opponent
+                        | Noun::Counter(_)
+                        | Noun::ManaSymbol
+                        | Noun::Ability
                 )
             );
             // Only an effect's `Or`: Scrap Trawler's trigger "dies or another

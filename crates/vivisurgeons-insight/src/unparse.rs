@@ -1878,6 +1878,23 @@ mod syn {
         alt(o, vec![another, at_least_one]);
     }
 
+    /// "in the mana costs of those cards", "in those cards' mana costs":
+    /// the same costs, said with "of" or a possessive ([mana-symbols-in]).
+    pub fn mana_costs_of(o: &mut Out, of: Out, possessive: Out) {
+        alt(o, vec![of, possessive]);
+    }
+
+    /// [mana-symbols-in]: "your devotion to red" is "the number of red
+    /// mana symbols in the mana costs of permanents you control" (CR 700.5).
+    pub fn devotion_spelled_out(o: &mut Out, named: Out, spelled: Out) {
+        alt(o, vec![named, spelled]);
+    }
+
+    /// "its mana cost", "their mana costs": a possessive's own number.
+    pub fn mana_cost_or_costs(o: &mut Out) {
+        any_of(o, &["mana cost", "mana costs"]);
+    }
+
     /// Named rewrite [self-and-another]: "~ and at least two Zombies"
     /// (Enkira, Hostile Scavenger) is "~ and at least two other Zombies":
     /// the text names the object apart from those it counts.
@@ -4476,9 +4493,34 @@ fn measure_said(o: &mut Out, a: &Amount) {
             }
         }
         Amount::Devotion { who, to } => {
-            whose(o, who);
-            o.w("devotion to");
-            palette_named(o, to);
+            let named = out(|o| {
+                whose(o, who);
+                o.w("devotion to");
+                palette_named(o, to);
+            });
+            match to {
+                // Chroma's spelled-out count is devotion ([mana-symbols-in]).
+                Palette::Listed(cs) if cs.len() == 1 => {
+                    let spelled = out(|o| {
+                        o.w("the number of");
+                        palette_named(o, to);
+                        o.w("mana symbols in the mana costs of");
+                        objects(
+                            o,
+                            &Objects {
+                                quant: Quant::Plural,
+                                filter: Filter {
+                                    kind: Some(Noun::Permanent),
+                                    posts: vec![Post::Controller(who.clone())],
+                                    ..Filter::default()
+                                },
+                            },
+                        );
+                    });
+                    syn::devotion_spelled_out(o, named, spelled);
+                }
+                _ => o.add(named),
+            }
         }
         Amount::NumberOfColors(pal) => {
             o.w("the number of colors");
@@ -4647,14 +4689,17 @@ fn moves_from_a_zone(e: &Effect) -> bool {
 /// cards from your hand", but "reveal any number of green cards in your
 /// hand" (Scent of Ivy) and "reveal a white card in your hand" (Morph,
 /// Watcher of the Roost): Oracle says a reveal of a card or any number of
-/// cards described by their color alone "in" the hand.
+/// cards described by their color alone "in" the hand, and so "any number
+/// of cards in your hand" with no description at all (Phosphorescent
+/// Feast; no card says it "from").
 fn reveals_from(x: &Objects) -> bool {
     let by_color = !x.filter.alts.is_empty()
         && x.filter
             .alts
             .iter()
             .all(|a| matches!(&a[..], [Adj::Color(_)]));
-    !(by_color && matches!(x.quant, Quant::AnyNumber | Quant::One))
+    let undescribed = x.filter.alts.is_empty() && x.quant == Quant::AnyNumber;
+    !(by_color && matches!(x.quant, Quant::AnyNumber | Quant::One) || undescribed)
 }
 
 /// ", rounded up", ", rounded down".
@@ -6058,6 +6103,7 @@ fn kind_noun(o: &mut Out, k: &Noun, n: Num) {
         Noun::Counter(None) => o.noun("counter", n),
         Noun::Counter(Some(kind)) => counter_noun(o, kind, n),
         Noun::Pile => o.noun("pile", n),
+        Noun::ManaSymbol => o.noun("mana symbol", n),
     }
 }
 
@@ -6874,6 +6920,18 @@ fn post(o: &mut Out, q: &Post, n: Num) {
         Post::InPile(x) => {
             o.w("in");
             objects(o, x);
+        }
+        Post::InManaCostOf(x) => {
+            o.w("in");
+            let of = out(|o| {
+                o.w("the mana costs of");
+                objects(o, x);
+            });
+            let possessive = out(|o| {
+                possessive_of(o, x);
+                syn::mana_cost_or_costs(o);
+            });
+            syn::mana_costs_of(o, of, possessive);
         }
         Post::FromHand(_) => syn::from_hand(o),
         Post::GreatestAmong { stat, among } => {

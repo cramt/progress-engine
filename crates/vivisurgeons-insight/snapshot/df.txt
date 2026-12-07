@@ -817,7 +817,7 @@ face: Sanity Grinding
 type: Sorcery
 cost: {U}{U}{U}
 > Chroma — Reveal the top ten cards of your library. For each blue mana symbol in the mana costs of the revealed cards, target opponent mills a card. Then put the cards you revealed this way on the bottom of your library in any order.
-= BROKE at "symbol" after: chroma — reveal the top ten cards of your library . for each blue mana
+= Labelled { label: "chroma", ability: Spell([With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [RevealTop { who: You, whose: You, n: N(10) }, Mill { who: TargetOpponent, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Color(Blue)]], kind: Some(ManaSymbol), posts: [InManaCostOf(Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Revealed)], or: None } })], or: None } }) }, Move { what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: Some(Card), posts: [MarkedBy { how: Revealed, by: You }], or: None } }, from: None, to: BottomOfLibrary(You), tapped: false, transformed: false, under: None, order: Some(Any) }] }]) }
 
 ## Scaled Behemoth
 face: Scaled Behemoth

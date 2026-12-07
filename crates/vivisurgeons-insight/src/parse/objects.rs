@@ -357,6 +357,7 @@ pub(super) fn kind(p: &mut P) -> Option<Noun> {
         |p| p.one_of(&["copies", "copy"]).map(|_| Noun::Copy),
         |p| p.one_of(&["counters", "counter"]).map(|_| Noun::Counter(None)),
         |p| p.one_of(&["piles", "pile"]).map(|_| Noun::Pile),
+        |p| p.one_of(&["mana symbols", "mana symbol"]).map(|_| Noun::ManaSymbol),
         |p| {
             let k = counter_kind(p).filter(|k| !matches!(k, CounterKind::Named(w) if matches!(w.as_str(), "and" | "or" | "then" | "that" | "target" | "a" | "an" | "the")))?;
             p.one_of(&["counters", "counter"])?;
@@ -610,8 +611,19 @@ pub(super) fn filter(p: &mut P) -> Option<Filter> {
     }
     let mut posts = Vec::new();
     let counter = matches!(kind, Some(Noun::Counter(_)));
-    while let Some(more) = p.attempt(|p| posts_one(p, counter)) {
-        posts.extend(more);
+    if kind == Some(Noun::ManaSymbol) {
+        // A mana symbol is where a mana cost holds it and nowhere else.
+        // Those of permanents a player controls are that player's devotion,
+        // which only "the number of" says as a count ([mana-symbols-in]).
+        let of = in_mana_cost(p)?;
+        if permanents_controlled_by(&of).is_some() {
+            return None;
+        }
+        posts.push(Post::InManaCostOf(Box::new(of)));
+    } else {
+        while let Some(more) = p.attempt(|p| posts_one(p, counter)) {
+            posts.extend(more);
+        }
     }
     // "spell or nonland permanent": two kinds of object, so two filters. Both
     // must name their kind, or "creature or planeswalker" would split here
@@ -2072,6 +2084,43 @@ fn at_least_other(p: &mut P) -> Option<(Amount, Filter)> {
     let n = amount(p)?;
     p.attempt(|p| p.word("other"));
     Some((n, filter(p)?))
+}
+
+/// Where mana symbols are counted ([mana-symbols-in]): "in the mana costs
+/// of permanents you control", "in the sacrificed creature's mana cost",
+/// "in those cards' mana costs", "in its mana cost".
+fn in_mana_cost(p: &mut P) -> Option<Objects> {
+    p.word("in")?;
+    alt!(p;
+        |p| { p.words("the mana costs of")?; objects(p) },
+        |p| {
+            p.one_of(&["its", "their"])?;
+            p.one_of(&["mana costs", "mana cost"])?;
+            Some(antecedent())
+        },
+        |p| {
+            let o = objects(p)?;
+            p.tok(&Tok::Possessive)?;
+            p.one_of(&["mana costs", "mana cost"])?;
+            Some(o)
+        },
+    )
+}
+
+/// "permanents you control": the player, where the objects are every
+/// permanent that player controls and no others.
+pub(super) fn permanents_controlled_by(o: &Objects) -> Option<Player> {
+    if o.quant != Quant::Plural
+        || o.filter.kind != Some(Noun::Permanent)
+        || !o.filter.alts.is_empty()
+        || o.filter.or.is_some()
+    {
+        return None;
+    }
+    match o.filter.posts.as_slice() {
+        [Post::Controller(who)] => Some(who.clone()),
+        _ => None,
+    }
 }
 
 fn self_and_more(p: &mut P) -> Option<Objects> {

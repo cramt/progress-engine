@@ -569,7 +569,7 @@ face: Outrage Shaman
 type: Creature — Goblin Shaman
 cost: {3}{R}{R}
 > Chroma — When this creature enters, it deals damage to target creature equal to the number of red mana symbols in the mana costs of permanents you control.
-= BROKE at "symbols" after: chroma — when this creature enters , it deals damage to target creature equal to the number of red mana
+= Labelled { label: "chroma", ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: Devotion { who: You, to: Listed([Red]) }, to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }], limits: [] } }
 
 ## Patron of the Kitsune
 face: Patron of the Kitsune

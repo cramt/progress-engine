@@ -406,7 +406,7 @@ impl Visitor for Lint {
         if matches!(o.quant, Quant::Unresolved(_))
             && !matches!(
                 o.filter.kind,
-                Some(Noun::Player | Noun::Opponent | Noun::Counter(_))
+                Some(Noun::Player | Noun::Opponent | Noun::Counter(_) | Noun::ManaSymbol)
             )
         {
             self.out.push(Kind::UnresolvedReference);

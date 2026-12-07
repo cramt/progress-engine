@@ -437,7 +437,7 @@ face: Fiery Bombardment
 type: Enchantment
 cost: {1}{R}
 > Chroma — {2}, Sacrifice a creature: This enchantment deals damage to any target equal to the number of red mana symbols in the sacrificed creature's mana cost.
-= BROKE at "symbols" after: chroma — {2} , sacrifice a creature : this enchantment deals damage to any target equal to the number of red mana
+= Labelled { label: "chroma", ability: Let { bind: [/* sacrificed */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Activated { cost: [Mana(Mana(["2"])), Sacrifice(Objects { quant: Introduced(0) /* sacrificed */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Color(Red)]], kind: Some(ManaSymbol), posts: [InManaCostOf(Objects { quant: Bound(0) /* sacrificed */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Sacrificed)], or: None } })], or: None } }), to: [Objects(Objects { quant: AnyTarget { n: N(1) }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] } } }
 
 ## Firemane Angel
 face: Firemane Angel

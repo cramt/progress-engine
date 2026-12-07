@@ -529,7 +529,7 @@ face: Light from Within
 type: Enchantment
 cost: {2}{W}{W}
 > Chroma — Each creature you control gets +1/+1 for each white mana symbol in its mana cost.
-= BROKE at "symbol" after: chroma — each creature you control gets <pt> for each white mana
+= Labelled { label: "chroma", ability: Static([Modify { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: Some(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Color(White)]], kind: Some(ManaSymbol), posts: [InManaCostOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } })) }]) }
 
 ## Loyal Subordinate
 face: Loyal Subordinate

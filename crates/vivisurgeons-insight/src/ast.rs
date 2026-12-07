@@ -1292,6 +1292,11 @@ pub enum Noun {
     Counter(Option<CounterKind>),
     /// "one pile": a pile an earlier separation made.
     Pile,
+    /// "red mana symbols in the mana costs of permanents you control"
+    /// (chroma): the symbols of a mana cost, hybrid ones counted toward each
+    /// of their colors, counted as counters are; always with
+    /// `Post::InManaCostOf` ([mana-symbols-in]).
+    ManaSymbol,
 }
 
 /// A card's name as printed: a string any object may share (CR 201.2a),
@@ -1413,6 +1418,10 @@ pub enum Post {
     /// "all permanents in the pile of their choice" (Liliana of the Veil):
     /// the objects of that pile, which is no zone ([in-pile]).
     InPile(Box<Objects>),
+    /// "in the mana costs of cards in your graveyard", "in its mana cost":
+    /// where `Noun::ManaSymbol`s are, the mana costs printed on those
+    /// objects ([mana-symbols-in]).
+    InManaCostOf(Box<Objects>),
     /// "with the greatest mana value or tied for the greatest mana value".
     Greatest {
         stat: Stat,

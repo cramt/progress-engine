@@ -4124,6 +4124,55 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// Chroma: mana symbols are counted where a mana cost holds them, and
+    /// those of permanents a player controls are that player's devotion
+    /// ([mana-symbols-in]).
+    #[test]
+    fn chroma_counts_mana_symbols_in_mana_costs() {
+        let s = bound_tree(
+            "Creature",
+            "Some Card's power and toughness are each equal to the number of black mana symbols in the mana costs of cards in your graveyard.",
+        );
+        assert!(s.contains("kind: Some(ManaSymbol), posts: [InManaCostOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))]"), "{s}");
+        assert!(s.contains("alts: [[Color(Black)]]"), "{s}");
+        let s = bound_tree(
+            "Creature",
+            "When this creature enters, it deals damage to target creature equal to the number of red mana symbols in the mana costs of permanents you control.",
+        );
+        assert!(
+            s.contains("Devotion { who: You, to: Listed([Red]) }"),
+            "{s}"
+        );
+        let s = bound_tree(
+            "Enchantment",
+            "{2}, Sacrifice a creature: This enchantment deals damage to any target equal to the number of red mana symbols in the sacrificed creature's mana cost.",
+        );
+        assert!(
+            s.contains("kind: Some(ManaSymbol), posts: [InManaCostOf("),
+            "{s}"
+        );
+        let s = bound_tree(
+            "Sorcery",
+            "Reveal any number of cards in your hand. You gain 2 life for each green mana symbol in those cards' mana costs.",
+        );
+        assert!(s.contains("GainLife { who: You, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Color(Green)]], kind: Some(ManaSymbol), posts: [InManaCostOf(Objects { quant: Bound(0)"), "{s}");
+        // Near miss: the symbols of permanents you control counted any
+        // other way than "the number of" would be devotion said twice; the
+        // filter refuses them.
+        let s = bound_tree(
+            "Creature",
+            "When this creature enters, create a 0/1 white Goat creature token for each white mana symbol in the mana costs of permanents you control.",
+        );
+        assert_eq!(s, "[None]");
+        // Near miss: "mana symbols" said nowhere a mana cost holds them
+        // is refused.
+        let s = bound_tree(
+            "Creature",
+            "Some Card's power is equal to the number of red mana symbols you control.",
+        );
+        assert_eq!(s, "[None]");
+    }
+
     /// Merry, Esquire of Rohan: "you attack with ~ and another legendary
     /// creature" is this creature and one other attacker
     /// ([self-and-another]).

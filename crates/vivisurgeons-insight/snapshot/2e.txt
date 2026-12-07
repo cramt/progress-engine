@@ -1090,7 +1090,7 @@ face: Umbra Stalker
 type: Creature — Elemental
 cost: {4}{B}{B}{B}
 > Chroma — Umbra Stalker's power and toughness are each equal to the number of black mana symbols in the mana costs of cards in your graveyard.
-= BROKE at "symbols" after: chroma — ~ 's power and toughness are each equal to the number of black mana
+= Labelled { label: "chroma", ability: Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Color(Black)]], kind: Some(ManaSymbol), posts: [InManaCostOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } })], or: None } }) }]) }
 
 ## Valley Rannet
 face: Valley Rannet

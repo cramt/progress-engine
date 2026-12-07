@@ -198,9 +198,14 @@ fn described(o: &Objects) -> Option<Vec<Sort>> {
             }
             // A commander may be in the command zone or on the battlefield;
             // a source may be any object; a copy a spell or a token.
-            Some(Noun::Commander | Noun::Source | Noun::Copy | Noun::Pile | Noun::Counter(_)) => {
-                return None
-            }
+            Some(
+                Noun::Commander
+                | Noun::Source
+                | Noun::Copy
+                | Noun::Pile
+                | Noun::Counter(_)
+                | Noun::ManaSymbol,
+            ) => return None,
             None if targeted_any(&o.quant) && f.alts.is_empty() => {}
             None => {
                 if types.is_empty()
@@ -269,9 +274,14 @@ fn wants(o: &Objects) -> Option<Vec<Want>> {
                 out.push(Want::Spell);
                 out.push(Want::Ability);
             }
-            Some(Noun::Commander | Noun::Source | Noun::Copy | Noun::Pile | Noun::Counter(_)) => {
-                return None
-            }
+            Some(
+                Noun::Commander
+                | Noun::Source
+                | Noun::Copy
+                | Noun::Pile
+                | Noun::Counter(_)
+                | Noun::ManaSymbol,
+            ) => return None,
             None => {
                 let t = own_types(f);
                 if t.is_empty() || !t.iter().all(|x| PERMANENT_TYPES.contains(&x.as_str())) {

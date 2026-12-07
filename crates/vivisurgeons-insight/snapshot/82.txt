@@ -1063,7 +1063,7 @@ face: Springjack Shepherd
 type: Creature — Kithkin Wizard
 cost: {3}{W}
 > Chroma — When this creature enters, create a 0/1 white Goat creature token for each white mana symbol in the mana costs of permanents you control.
-= BROKE at "symbol" after: chroma — when this creature enters , create a <pt> white goat creature token for each white mana
+= BROKE at "." after: chroma — when this creature enters , create a <pt> white goat creature token for each white mana symbol in the mana costs of permanents you control
 
 ## Sproutback Trudge
 face: Sproutback Trudge
