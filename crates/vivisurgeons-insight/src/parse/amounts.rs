@@ -116,6 +116,15 @@ pub(super) fn stat_of(s: Stat, o: Objects) -> Amount {
         Stat::Power => Amount::PowerOf(Box::new(o)),
         Stat::Toughness => Amount::ToughnessOf(Box::new(o)),
         Stat::ManaValue => Amount::ManaValueOf(Box::new(o)),
+        Stat::ManaSymbols(c) => Amount::CountOf(Box::new(Objects {
+            quant: Quant::Plural,
+            filter: Filter {
+                alts: vec![vec![Adj::Color(c)]],
+                kind: Some(Noun::ManaSymbol),
+                posts: vec![Post::InManaCostOf(Box::new(o))],
+                or: None,
+            },
+        })),
     }
 }
 

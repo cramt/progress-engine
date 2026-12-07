@@ -1414,7 +1414,7 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             let color = color_word(p.peek_word()?)?;
             p.bump();
             p.words("mana symbols among their mana costs")?;
-            Some(Post::ManaSymbolsAmongAtLeast { n, color })
+            Some(Post::Total(Compare { stat: Stat::ManaSymbols(color), op: Op::Ge, value: Amount::N(n) }))
         },
         // "a creature card put into a graveyard this way"
         // ([put-into-this-way]): graveyards only.

@@ -719,6 +719,7 @@ mod syn {
             Stat::Power => "powers",
             Stat::Toughness => "toughnesses",
             Stat::ManaValue => "mana values",
+            Stat::ManaSymbols(c) => mana_symbols_name(c),
         };
         alt(
             o,
@@ -4254,6 +4255,20 @@ fn stat_name(s: Stat) -> &'static str {
         Stat::Power => "power",
         Stat::Toughness => "toughness",
         Stat::ManaValue => "mana value",
+        Stat::ManaSymbols(c) => mana_symbols_name(c),
+    }
+}
+
+fn mana_symbols_name(c: Color) -> &'static str {
+    match c {
+        Color::White => "white mana symbols",
+        Color::Blue => "blue mana symbols",
+        Color::Black => "black mana symbols",
+        Color::Red => "red mana symbols",
+        Color::Green => "green mana symbols",
+        Color::Colorless => "colorless mana symbols",
+        Color::Multicolored => "multicolored mana symbols",
+        Color::Monocolored => "monocolored mana symbols",
     }
 }
 
@@ -4564,6 +4579,7 @@ fn measure_said(o: &mut Out, a: &Amount) {
                 Stat::ManaValue => "mana values",
                 Stat::Power => "powers",
                 Stat::Toughness => "toughnesses",
+                Stat::ManaSymbols(c) => mana_symbols_name(*c),
             });
             o.w("among");
             objects(o, among);
@@ -6528,6 +6544,18 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             o.w("with base power and toughness");
             o.tok(Tok::Pt(*pt));
         }
+        // "with fifteen or more black mana symbols among their mana costs".
+        Post::Total(Compare {
+            stat: s @ Stat::ManaSymbols(_),
+            op: Op::Ge,
+            value: Amount::N(k),
+        }) => {
+            o.w("with");
+            syn::number(o, *k);
+            o.w("or more");
+            o.w(stat_name(*s));
+            o.w("among their mana costs");
+        }
         Post::Total(c) => {
             o.w("with total");
             compare_words(o, c);
@@ -7044,13 +7072,6 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             o.w("with");
             syn::number(o, *k);
             o.w("or more card types among them");
-        }
-        Post::ManaSymbolsAmongAtLeast { n: k, color } => {
-            o.w("with");
-            syn::number(o, *k);
-            o.w("or more");
-            o.w(color_name(*color));
-            o.w("mana symbols among their mana costs");
         }
         Post::SameNameAs(x) if is_bare_antecedent(x) => {
             let said = out(|o| {

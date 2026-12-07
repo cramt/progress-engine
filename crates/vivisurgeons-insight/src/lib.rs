@@ -4184,7 +4184,7 @@ mod round_nine_d {
         );
         assert!(
             s.contains(
-                "posts: [In(Graveyard(You)), ManaSymbolsAmongAtLeast { n: 15, color: Black }]"
+                "posts: [In(Graveyard(You)), Total(Compare { stat: ManaSymbols(Black), op: Ge, value: N(15) })]"
             ),
             "{s}"
         );
