@@ -471,9 +471,10 @@ pub struct ManaAbility {
     /// "{1}, {T}: Add {R}{G}", a filter land's "{U/R}, {T}": mana paid
     /// from its controller's pool as it is activated (CR 605.3a, 601.2h).
     pub mana: Option<ManaCost>,
-    /// "Activate only if you control a creature with power 4 or greater"
-    /// (CR 602.5): counted among its controller's permanents.
-    pub only_if: Option<crate::model::YouControl>,
+    /// "Activate only if you control a creature with power 4 or greater",
+    /// "Activate only if this land entered this turn": each must hold as it
+    /// would begin to be activated (CR 602.5).
+    pub only_if: Vec<lower::OnlyIf>,
     pub adds: Adds,
     /// River of Tears's "If you played a land this turn, add {B} instead":
     /// what it adds in place of `adds` once its controller has played a
@@ -623,15 +624,13 @@ fn lower_mana_ability(
     effect: &[i::Effect],
     limits: &[i::Limit],
 ) -> Result<ManaAbility, String> {
-    let mut only_if = None;
+    let mut only_if = Vec::new();
     let mut once_per_turn = false;
     let mut spend_only = None;
     for l in limits {
         match l {
             i::Limit::TimesPerTurn(1) => once_per_turn = true,
-            i::Limit::OnlyIf(i::Condition::YouControl(o)) if only_if.is_none() => {
-                only_if = Some(lower::you_control(o)?)
-            }
+            i::Limit::OnlyIf(c) => only_if.push(lower::only_if(c)?),
             i::Limit::SpendOnly { uses, then: None } if spend_only.is_none() => {
                 spend_only = Some(spend_only_of(uses)?)
             }

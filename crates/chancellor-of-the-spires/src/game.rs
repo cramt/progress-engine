@@ -6659,9 +6659,10 @@ impl Game {
                         };
                         // CR 602.5; CR 118.3: a counter it hasn't can't be
                         // removed.
-                        if a.only_if
-                            .as_ref()
-                            .is_some_and(|c| !self.you_control(c, id, chars, &all))
+                        if !a
+                            .only_if
+                            .iter()
+                            .all(|c| self.only_if_holds(c, p, id, chars))
                             || a.remove_counter
                                 .as_ref()
                                 .is_some_and(|c| self.counters_on(id, c) == 0)
@@ -6888,6 +6889,10 @@ impl Game {
                     .filter(|q| *q != p)
                     .any(|q| controls(q) > mine)
             }
+            lower::OnlyIf::YouControl(c) => {
+                self.you_control(c, source, source_chars, &self.characteristics())
+            }
+            lower::OnlyIf::EnteredThisTurn => self.permanents[&source].entered == self.turn,
         }
     }
 

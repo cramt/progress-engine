@@ -7733,9 +7733,15 @@ pub enum OnlyIf {
     /// "an opponent controls more lands than you": some opponent controls
     /// more permanents the filter matches than its controller does.
     OpponentControlsMore(Filter),
+    /// "you control a creature with power 4 or greater": counted among
+    /// the source's controller's permanents.
+    YouControl(YouControl),
+    /// "this land entered this turn": the source, as the object it is now
+    /// (CR 400.7), entered the battlefield this turn.
+    EnteredThisTurn,
 }
 
-fn only_if(c: &i::Condition) -> Result<OnlyIf, String> {
+pub(crate) fn only_if(c: &i::Condition) -> Result<OnlyIf, String> {
     Ok(match c {
         i::Condition::DidThisTurn(e)
             if matches!(&**e, i::Event::LosesLife(i::Player::AnOpponent)) =>
@@ -7778,6 +7784,13 @@ fn only_if(c: &i::Condition) -> Result<OnlyIf, String> {
                 );
             }
             OnlyIf::OpponentControlsMore(f)
+        }
+        i::Condition::YouControl(o) => OnlyIf::YouControl(you_control(o)?),
+        i::Condition::DidThisTurn(e)
+            if matches!(&**e, i::Event::Enters { what, under: None, state: None }
+                if itself(what)) =>
+        {
+            OnlyIf::EnteredThisTurn
         }
         other => {
             return Err(format!(

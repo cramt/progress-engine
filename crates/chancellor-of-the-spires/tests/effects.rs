@@ -4753,6 +4753,40 @@ fn a_mana_ability_limited_by_what_you_control_is_offered_only_then() {
     assert_eq!(adds(&game), vec!["{G}", "{G}{G}{G}{G}"]);
 }
 
+/// CR 602.5, 400.7: Mirrex's "{T}: Add one mana of any color. Activate
+/// only if this land entered this turn." is offered the turn it is played
+/// and not the turn after, when only its "{T}: Add {C}." is.
+#[test]
+fn a_mana_ability_limited_to_the_turn_its_land_entered() {
+    let mut game = deal(
+        &[("Mirrex", 30), ("Island", 30)],
+        &[("Mountain", 60)],
+        &[("Mirrex", 1), ("Island", 1)],
+    );
+    play(&mut game, "Mirrex");
+    let mirrex = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Mirrex"))
+        .map(|(id, _)| *id)
+        .unwrap();
+    let adds = |game: &Game| -> Vec<String> {
+        let Decision::Priority { actions, .. } = game.decision() else {
+            panic!()
+        };
+        actions
+            .iter()
+            .filter_map(|a| match a {
+                Action::Mana(m) if m.source == mirrex => Some(m.adds.to_string()),
+                _ => None,
+            })
+            .collect()
+    };
+    assert_eq!(adds(&game), vec!["{C}", "{W}", "{U}", "{B}", "{R}", "{G}"]);
+    my_next_main(&mut game);
+    assert_eq!(adds(&game), vec!["{C}"]);
+}
+
 /// CR 106.1a: Black Lotus's "Add three mana of any one color" is three of
 /// one color chosen, five ways, never a mix.
 #[test]

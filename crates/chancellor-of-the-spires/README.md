@@ -1145,7 +1145,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-09 272 of the 500 replay to
-the end and 75.27% of their lines are followed** (23,830 of 31,659), 3
+the end and 75.35% of their lines are followed** (23,856 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
 and 281 games have no card the engine refuses before any game (from 21). The
@@ -1965,6 +1965,11 @@ what a "dies" trigger waits for is its filter's to say. Undying or
 persist on a noncreature still refuses. And "as long as an opponent
 controls a planeswalker" (CR 102.2–102.3): one permanent any opponent
 controls matches; a count, or a condition over power, refuses.
+A mana ability's "Activate only if" reads every condition an activated
+ability's does, each checked as it would begin to be activated (CR
+602.5), and "this land entered this turn" is the object it is now (CR
+400.7: Mirrex's "{T}: Add one mana of any color. Activate only if this
+land entered this turn.").
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it
