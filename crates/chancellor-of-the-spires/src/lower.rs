@@ -7268,6 +7268,9 @@ fn target_filter(o: &Objects) -> Result<Filter, String> {
                 | Pred::YouControl
                 | Pred::OpponentsControl
                 | Pred::ManaValue(..)
+                // The target's own power as it is chosen and again as it
+                // resolves (CR 601.2c, 608.2b), never the source's.
+                | Pred::Power(..)
                 | Pred::HasKeyword(_)
                 | Pred::LacksKeyword(_)
                 // Read from combat, not from the source (CR 508.1k).

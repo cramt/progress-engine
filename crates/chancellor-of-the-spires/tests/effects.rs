@@ -4787,6 +4787,67 @@ fn a_mana_ability_limited_to_the_turn_its_land_entered() {
     assert_eq!(adds(&game), vec!["{C}"]);
 }
 
+/// CR 115.1, 608.2b: Last Breath's "Exile target creature with power 2 or
+/// less. Its controller gains 4 life." can target Grizzly Bears, a 2/2; made
+/// a 5/5 by Giant Growth in response, the Bears is an illegal target as
+/// Last Breath resolves, so nothing is exiled and no life is gained.
+#[test]
+fn a_target_by_its_power_is_checked_again_as_the_spell_resolves() {
+    let mut game = deal(
+        &[
+            ("Forest", 20),
+            ("Plains", 20),
+            ("Grizzly Bears", 5),
+            ("Giant Growth", 5),
+            ("Last Breath", 10),
+        ],
+        &[("Mountain", 60)],
+        &[
+            ("Forest", 2),
+            ("Plains", 2),
+            ("Grizzly Bears", 1),
+            ("Giant Growth", 1),
+            ("Last Breath", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    let c = in_hand(&game, ME, "Last Breath").unwrap();
+    let Decision::Targets { slots, .. } = game.clone().step(Answer::Act(Action::Cast(c))).unwrap()
+    else {
+        panic!()
+    };
+    assert_eq!(slots, vec![vec![Target::Object(bears)]]);
+    // CR 601.2c: a 5/5 is no target for it, so it can't be cast.
+    let mut pumped = game.clone();
+    cast(
+        &mut pumped,
+        "Giant Growth",
+        Some(vec![Target::Object(bears)]),
+    );
+    resolve(&mut pumped);
+    assert!(pumped.clone().step(Answer::Act(Action::Cast(c))).is_err());
+    cast(&mut game, "Last Breath", Some(vec![Target::Object(bears)]));
+    let mut unpumped = game.clone();
+    resolve(&mut unpumped);
+    assert!(creature(&unpumped, "Grizzly Bears").is_none());
+    assert_eq!(unpumped.player(ME).life(), 24);
+    cast(&mut game, "Giant Growth", Some(vec![Target::Object(bears)]));
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, bears), pt(5, 5));
+    resolve(&mut game);
+    assert!(game.permanents().contains_key(&bears));
+    assert_eq!(game.player(ME).life(), 20);
+}
+
 /// CR 106.1a: Black Lotus's "Add three mana of any one color" is three of
 /// one color chosen, five ways, never a mix.
 #[test]

@@ -321,6 +321,12 @@ impl Cmp {
     }
 }
 
+/// "with power 2 or less": an object with no power matches no such filter
+/// (CR 208.3), and a negative power is compared as it is (CR 107.1b).
+fn power_holds(c: &Chars, cmp: Cmp, n: u32) -> bool {
+    c.pt.is_some_and(|p| cmp.holds_signed(p.power.into(), n.into()))
+}
+
 /// What a static ability applies to, re-read whenever it applies: every
 /// predicate holds.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Default)]
@@ -361,15 +367,21 @@ impl Filter {
         )
     }
 
-    /// A card outside the battlefield, by its own characteristics: only a
-    /// filter of `Is` and `IsNot` says anything of one, and any other
-    /// predicate fails.
+    /// An object by the characteristics `c` gives, read from no source: a
+    /// card outside the battlefield by its own, or a permanent after the
+    /// layers (`Game::legal_targets`). Any predicate relative to a source
+    /// or to combat fails. `Power` reads `c.pt` as given, so a card outside
+    /// the battlefield with a printed `*` reads 0 there, where CR 604.3
+    /// says its characteristic-defining ability still counts: a lowering
+    /// that would match a power off the battlefield refuses it first
+    /// (`card_preds`, `card_filter`).
     pub fn matches_card(&self, c: &Chars) -> bool {
         self.0.iter().all(|p| match p {
             Pred::Is(prop) => prop.of(c),
             Pred::IsNot(prop) => !prop.of(c),
             Pred::IsAny(props) => props.iter().any(|p| p.of(c)),
             Pred::ManaValue(cmp, n) => cmp.holds(c.mana_value, *n),
+            Pred::Power(cmp, n) => power_holds(c, *cmp, *n),
             Pred::HasKeyword(k) => c.has(*k),
             Pred::LacksKeyword(k) => !c.has(*k),
             _ => false,
@@ -394,10 +406,7 @@ impl Filter {
             Pred::Nontoken => !s.token,
             Pred::ManaValue(cmp, n) => cmp.holds(s.chars.mana_value, *n),
             Pred::Attacking => s.attacking,
-            Pred::Power(cmp, n) => s
-                .chars
-                .pt
-                .is_some_and(|p| cmp.holds(p.power.max(0) as u32, *n)),
+            Pred::Power(cmp, n) => power_holds(s.chars, *cmp, *n),
             Pred::HasKeyword(k) => s.chars.has(*k),
             Pred::LacksKeyword(k) => !s.chars.has(*k),
         })
@@ -989,5 +998,45 @@ impl State {
             o.attached_to = Some(to);
             o.timestamp = timestamp;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn creature(power: i32) -> Chars {
+        Chars {
+            types: BTreeSet::from([CardType::Creature]),
+            supertypes: BTreeSet::new(),
+            subtypes: BTreeSet::new(),
+            colors: BTreeSet::new(),
+            abilities: BTreeSet::new(),
+            pt: Some(Pt {
+                power,
+                toughness: 1,
+            }),
+            mana_value: 1,
+            controller: PlayerId(0),
+        }
+    }
+
+    /// CR 107.1b: a creature with power -1 has no power 0, and is below 1;
+    /// CR 208.3: a noncreature has no power to be 2 or less; "4 or greater"
+    /// takes a 4 and not a 3.
+    #[test]
+    fn a_power_filter_compares_a_negative_power_as_it_is() {
+        let zero = Filter(vec![Pred::Power(Cmp::Eq, 0)]);
+        let at_most_two = Filter(vec![Pred::Power(Cmp::AtMost, 2)]);
+        assert!(!zero.matches_card(&creature(-1)));
+        assert!(zero.matches_card(&creature(0)));
+        assert!(at_most_two.matches_card(&creature(-1)));
+        assert!(!at_most_two.matches_card(&creature(3)));
+        assert!(Filter(vec![Pred::Power(Cmp::AtLeast, 4)]).matches_card(&creature(4)));
+        assert!(!Filter(vec![Pred::Power(Cmp::AtLeast, 4)]).matches_card(&creature(3)));
+        let mut rock = creature(0);
+        rock.types = BTreeSet::from([CardType::Artifact]);
+        rock.pt = None;
+        assert!(!at_most_two.matches_card(&rock));
     }
 }

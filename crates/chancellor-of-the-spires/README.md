@@ -1144,11 +1144,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-09 272 of the 500 replay to
-the end and 75.35% of their lines are followed** (23,856 of 31,659), 3
+Worked card by card from there, **on 2026-12-09 273 of the 500 replay to
+the end and 75.61% of their lines are followed** (23,936 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
-and 281 games have no card the engine refuses before any game (from 21). The
+and 286 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1970,6 +1970,11 @@ ability's does, each checked as it would begin to be activated (CR
 602.5), and "this land entered this turn" is the object it is now (CR
 400.7: Mirrex's "{T}: Add one mana of any color. Activate only if this
 land entered this turn.").
+A target described by its power, "target creature with power 2 or less"
+(Last Breath) or "with power 4 or greater" (Giant Killer's Chop Down),
+reads the creature's power after the layers as it is chosen and again as
+the spell resolves (CR 601.2c, 608.2b), a negative power as it is (CR
+107.1b).
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it
