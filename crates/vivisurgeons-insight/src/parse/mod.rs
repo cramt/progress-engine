@@ -397,6 +397,12 @@ fn limits(p: &mut P) -> Vec<Limit> {
                 }
                 Some(v)
             },
+            // "Activate no more than twice each turn" (Pit Imp): the older
+            // wording of "Activate only twice each turn" ([limits]).
+            |p| {
+                p.words("activate no more than")?;
+                times_each_turn(p).map(|n| vec![Limit::TimesPerTurn(n)])
+            },
             // "Activate only if … and only once each turn": "activate only"
             // said once for several limits.
             |p| {
@@ -536,11 +542,22 @@ fn activator_window(p: &mut P) -> Option<Limit> {
     )
 }
 
+/// "twice each turn", "three times each turn": how many times at most.
+fn times_each_turn(p: &mut P) -> Option<u32> {
+    let n = alt!(p;
+        |p| p.word("twice").map(|_| 2),
+        |p| { let n = number(p)?; p.word("times")?; (n > 1).then_some(n) },
+    )?;
+    p.words("each turn")?;
+    Some(n)
+}
+
 pub(super) fn activate_only(p: &mut P) -> Option<Limit> {
     alt!(p;
         |p| p.words("as a sorcery").map(|_| Limit::SorcerySpeed),
         |p| p.words("as an instant").map(|_| Limit::InstantSpeed),
         |p| p.words("once each turn").map(|_| Limit::TimesPerTurn(1)),
+        |p| times_each_turn(p).map(Limit::TimesPerTurn),
         |p| p.word("once").map(|_| Limit::Once),
         // "during your turn, before attackers are declared": a window of
         // the turn ([cast-only]).

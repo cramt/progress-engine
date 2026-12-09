@@ -1204,7 +1204,7 @@ cost: {B}
 > Flying (This creature can't be blocked except by creatures with flying or reach.)
 > {B}: This creature gets +1/+0 until end of turn. Activate no more than twice each turn.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "no" after: {B} : this creature gets <pt> until end of turn . activate
+= Activated { cost: [Mana(Mana(["B"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [TimesPerTurn(2)] }
 
 ## Vampiric Embrace
 face: Vampiric Embrace

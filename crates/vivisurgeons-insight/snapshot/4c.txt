@@ -892,7 +892,7 @@ cost: {2}{B}
 > Enchant creature
 > {B}, Pay 1 life: Enchanted creature gets +2/+2 until end of turn. Activate no more than three times each turn.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "no" after: {B} , pay 1 life : enchanted creature gets <pt> until end of turn . activate
+= Activated { cost: [Mana(Mana(["B"])), PayLife(N(1))], effect: [Modify { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [TimesPerTurn(3)] }
 
 ## Souvenir Snatcher
 face: Souvenir Snatcher

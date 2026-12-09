@@ -1154,6 +1154,13 @@ mod syn {
     /// "a noncreature artifact or enchantment" and "a noncreature artifact
     /// or noncreature enchantment": the word before the first type belongs
     /// to every type after it, said once or again.
+    /// Named rewrite [limits]: "Activate no more than twice each turn"
+    /// (Pit Imp, Sewer Rats) is the older wording of "Activate only twice
+    /// each turn", the same limit.
+    pub fn activate_only_or_no_more_than(o: &mut Out) {
+        any_of(o, &["activate only", "activate no more than"]);
+    }
+
     /// "once", "twice", "three times".
     pub fn times(o: &mut Out, n: u32) {
         match n {
@@ -3281,7 +3288,16 @@ fn limits(o: &mut Out, ls: &[Limit], triggered: bool) {
         // "Activate only if … and only once each turn.": "activate only"
         // said once for the limits after it.
         if let Some(first) = activate_only(l, triggered) {
-            o.w("activate only");
+            if matches!(l, Limit::TimesPerTurn(_))
+                && ls
+                    .get(i)
+                    .and_then(|l| activate_only(l, triggered))
+                    .is_none()
+            {
+                syn::activate_only_or_no_more_than(o);
+            } else {
+                o.w("activate only");
+            }
             o.add(first);
             while let Some(next) = ls.get(i).and_then(|l| activate_only(l, triggered)) {
                 syn::only_again(o, next);

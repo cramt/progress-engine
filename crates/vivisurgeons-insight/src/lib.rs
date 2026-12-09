@@ -4283,6 +4283,22 @@ mod round_nine_d {
         assert!(!s.contains("AtMostDeclared"), "{s}");
     }
 
+    /// Pit Imp, Sewer Rats: "Activate no more than twice each turn" is the
+    /// count of "Activate only twice each turn" ([limits]).
+    #[test]
+    fn activate_no_more_than_n_times_each_turn() {
+        let s = bound_tree(
+            "Creature",
+            "{B}: Some Card gets +1/+0 until end of turn. Activate no more than twice each turn.",
+        );
+        assert!(s.contains("limits: [TimesPerTurn(2)]"), "{s}");
+        let s = bound_tree("Creature", "{B}: Some Card gets +1/+0 until end of turn. Activate no more than three times each turn.");
+        assert!(s.contains("limits: [TimesPerTurn(3)]"), "{s}");
+        // Near miss: a count of something else is no limit on activations.
+        let s = bound_tree("Creature", "{B}: Some Card gets +1/+0 until end of turn. Activate no more than three creatures each turn.");
+        assert!(!s.contains("TimesPerTurn"), "{s}");
+    }
+
     /// Old-Growth Troll: inside an outer quote, an inner quoted ability with
     /// no period ends at its closing quote, told by what follows it.
     #[test]

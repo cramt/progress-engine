@@ -488,7 +488,7 @@ face: Manaforge Cinder
 type: Creature — Elemental Shaman
 cost: {B/R}
 > {1}: Add {B} or {R}. Activate no more than three times each turn.
-= BROKE at "no" after: {1} : add {B} or {R} . activate
+= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["R"]))]))], limits: [TimesPerTurn(3)] }
 
 ## Marked by Honor
 face: Marked by Honor
