@@ -51,7 +51,13 @@ import {
   pathsFor,
   row,
 } from "./insight.ts";
-import { failingBlocks, failingCount, relexed, snapDiff } from "./parse.ts";
+import {
+  failingBlocks,
+  failingCount,
+  handoffForBrief,
+  relexed,
+  snapDiff,
+} from "./parse.ts";
 import {
   readJsonl,
   resolve as resolveQueue,
@@ -379,7 +385,7 @@ async function brief(
     branch: branchName(),
     crate: paths.crate,
     handoffPath: HANDOFF(),
-    handoff: readFileSync(HANDOFF(), "utf8"),
+    handoff: handoffText(),
     decisionsPath: DECISIONS(),
     decisions: readFileSync(DECISIONS(), "utf8").trim(),
     commitCap: cfg.commitCap,
@@ -406,6 +412,15 @@ async function brief(
         .join("\n") || "None.",
     spillover: spill,
   });
+}
+
+const HANDOFF_BATCHES = 5;
+
+function handoffText(): string {
+  const h = handoffForBrief(readFileSync(HANDOFF(), "utf8"), HANDOFF_BATCHES);
+  return h.dropped === 0
+    ? h.text
+    : `${h.text.trimEnd()}\n\n(${h.dropped} older sections, batch notes before the newest ${HANDOFF_BATCHES} and the first batches' closed and open lists, are left out here; grep \`${HANDOFF()}\` when a card or node you touch may have history.)\n`;
 }
 
 /**

@@ -19,6 +19,7 @@ import {
 import {
   failingBlocks,
   failingCount,
+  handoffForBrief,
   parseCoverage,
   parseLint,
   parseRoundtrip,
@@ -701,4 +702,23 @@ test("failingBlocks: one block per failing ability, its card named without the r
     ["Firebender Ascension", "Old-Growth Troll"],
   );
   assert.equal(b[0]?.text.split("\n").length, 3);
+});
+
+test("handoffForBrief: standing sections and the newest batches, history left out", () => {
+  const text = [
+    "# Writer handoff\n\n",
+    "## b3 (x..y)\nthree\n\n",
+    "## b2 (w..x)\ntwo\n\n",
+    "## b1 (v..w)\none\n\n",
+    "## Gotchas\nkeep\n\n",
+    "## Closed in batch 4 (a..b)\nold\n\n",
+    "## Open findings\nkeep too\n",
+  ].join("");
+  const h = handoffForBrief(text, 2);
+  assert.equal(h.dropped, 2);
+  assert.ok(h.text.startsWith("# Writer handoff"));
+  for (const k of ["## b3", "## b2", "## Gotchas", "## Open findings"])
+    assert.ok(h.text.includes(k), k);
+  for (const k of ["## b1", "Closed in batch 4"])
+    assert.ok(!h.text.includes(k), k);
 });

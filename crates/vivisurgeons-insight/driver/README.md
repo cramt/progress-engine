@@ -154,7 +154,7 @@ skill runs a method review sub-agent that rewrites `method-notes.md`.
 |---|---|
 | `state.json` | `nextBatch`, `consecutiveFailures`, `lifetimeCostUsd` (frozen, see below), `inFlight` (the batch's step, `startedAt`, baseline and last gate run) and `stopped`. |
 | `driver.log` | Every subcommand's log lines, the same ones it prints to stderr. |
-| `handoff.md` | The writer's notes to the next one; the thread updates it every batch. |
+| `handoff.md` | The writer's notes to the next one; the thread updates it every batch. A brief carries its standing sections and the newest 5 batch sections (`handoffForBrief`), not the whole file: writers prepend and never prune, and by b94 it was 347 KB, 300 KB of it batch notes, carried through every turn. |
 | `decisions.md` | The supervisor's decisions, in every brief. Only the human edits it. |
 | `method-notes.md` | Written by the method review; in every brief. |
 | `queue.jsonl`, `backlog.jsonl` | Findings waiting for a writer. |

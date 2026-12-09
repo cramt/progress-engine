@@ -79,6 +79,37 @@ export function failingBlocks(
   return blocks;
 }
 
+/**
+ * The handoff as a brief carries it: the standing sections (Gotchas, Files
+ * that matter, Open findings, ...) and the newest `keep` batch sections, in
+ * the file's order. The writers prepend a section a batch and never prune, so
+ * by b94 the whole file was 347 KB, 81 batch sections making up 300 KB of
+ * it, and every writer carried it through every turn. The rest stays in the
+ * file for grep.
+ */
+export function handoffForBrief(
+  text: string,
+  keep: number,
+): { text: string; dropped: number } {
+  const parts = text.split(/(?=^## )/m);
+  const history = (h: string) =>
+    /^## (b\d+\b|Closed in batch|Open after batch|Batch \d+|Overseer review of b\d+)/.test(
+      h,
+    );
+  let batches = 0;
+  let dropped = 0;
+  const kept = parts.filter((p) => {
+    if (!history(p)) return true;
+    if (/^## b\d+\b/.test(p) && batches < keep) {
+      batches++;
+      return true;
+    }
+    dropped++;
+    return false;
+  });
+  return { text: kept.join(""), dropped };
+}
+
 type Row = { key: string; card: string; text: string; tree: string };
 
 /** A snapshot row is "card | text | tree"; the key is the first two fields. */
