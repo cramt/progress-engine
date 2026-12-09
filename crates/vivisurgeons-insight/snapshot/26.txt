@@ -330,7 +330,7 @@ cost: {3}{W}{W}
 > You may cast legendary spells and artifact spells as though they had flash.
 > If a legendary permanent or an artifact entering or leaving the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
 = Keywords([Keyword { name: "flash", param: None }])
-= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [[Supertype("legendary")]], kind: Some(Spell), posts: [], or: Some(Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None }) } })])
+= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [[Supertype("legendary")], [Type("artifact")]], kind: Some(Spell), posts: [], or: None } })])
 = BROKE at "or" after: if a legendary permanent or an artifact entering
 
 ## Ghitu Fire
@@ -766,7 +766,7 @@ cost: {2}{G}{W}
 = Keywords([Keyword { name: "flying", param: None }])
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other)]], kind: Some(Permanent), posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "hexproof", param: None }], per: None }])
 = Static([LookAtTopAnyTime])
-= Static([PlayFrom { verb: Cast, what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("angel")]], kind: Some(Spell), posts: [], or: None } }, zone: TopOfLibrary(You) }, PlayFrom { verb: Cast, what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("human")]], kind: Some(Spell), posts: [], or: None } }, zone: TopOfLibrary(You) }])
+= Static([PlayFrom { verb: Cast, what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("angel")], [Subtype("human")]], kind: Some(Spell), posts: [], or: None } }, zone: TopOfLibrary(You) }])
 
 ## Silumgar's Command
 face: Silumgar's Command

@@ -401,7 +401,7 @@ face: High Seas
 type: Enchantment
 cost: {2}{U}
 > Red creature spells and green creature spells cost {1} more to cast.
-= BROKE at "cost" after: red creature spells and green creature spells
+= Static([CostChange { what: Objects { quant: Plural, filter: Filter { alts: [[Color(Red), Type("creature")], [Color(Green), Type("creature")]], kind: Some(Spell), posts: [], or: None } }, by: Mana(["1"]), less: false, per: None }])
 
 ## Honorable Passage
 face: Honorable Passage

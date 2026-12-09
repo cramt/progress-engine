@@ -945,7 +945,7 @@ cost: {1}{U}
 > Islandwalk (This creature can't be blocked as long as defending player controls an Island.)
 > Merfolk spells and Wizard spells you cast cost {1} less to cast.
 = Keywords([Keyword { name: "islandwalk", param: None }])
-= BROKE at "cost" after: merfolk spells and wizard spells you cast
+= Static([CostChange { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("merfolk")], [Subtype("wizard")]], kind: Some(Spell), posts: [Cast(You)], or: None } }, by: Mana(["1"]), less: true, per: None }])
 
 ## Surge Mare
 face: Surge Mare

@@ -148,7 +148,7 @@ type: Creature — Elemental Warrior
 cost: {1}{R}
 > Elemental spells and Warrior spells you cast cost {1} less to cast.
 > Reinforce 1—{1}{R} ({1}{R}, Discard this card: Put a +1/+1 counter on target creature.)
-= BROKE at "cost" after: elemental spells and warrior spells you cast
+= Static([CostChange { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("elemental")], [Subtype("warrior")]], kind: Some(Spell), posts: [Cast(You)], or: None } }, by: Mana(["1"]), less: true, per: None }])
 = Keywords([Keyword { name: "reinforce", param: Some(NCost { n: N(1), cost: [Mana(Mana(["1", "R"]))] }) }])
 
 ## Burnout

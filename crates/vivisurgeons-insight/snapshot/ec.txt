@@ -953,7 +953,7 @@ cost: {1}{W}
 > Defender (This creature can't attack.)
 > Green spells and blue spells you cast cost {1} less to cast.
 = Keywords([Keyword { name: "defender", param: None }])
-= BROKE at "cost" after: green spells and blue spells you cast
+= Static([CostChange { what: Objects { quant: Plural, filter: Filter { alts: [[Color(Green)], [Color(Blue)]], kind: Some(Spell), posts: [Cast(You)], or: None } }, by: Mana(["1"]), less: true, per: None }])
 
 ## Sunstar Lightsmith
 face: Sunstar Lightsmith

@@ -1158,6 +1158,14 @@ mod syn {
         alt(o, vec![once, again]);
     }
 
+    /// Named rewrite [spells-and-spells]: "Kithkin spells and Soldier
+    /// spells" is "Kithkin and Soldier spells", one set of spells of either
+    /// group (Ballyrush Banneret's ruling: a spell of both costs {1} less,
+    /// not {2}).
+    pub fn spells_and_spells(o: &mut Out, once: Out, each: Out) {
+        alt(o, vec![once, each]);
+    }
+
     /// A qualifier before or after the clause it qualifies: "If you do,
     /// draw a card" and "draw a card if you do"; the order of two
     /// predicates of one subject; "return to the battlefield target
@@ -6195,14 +6203,42 @@ fn filter_q(o: &mut Out, f: &Filter, n: Num, another: bool) {
             kind_noun(o, f.or.as_ref().unwrap().kind.as_ref().unwrap(), n);
         }
     };
-    if printed == f.alts {
+    // "Kithkin spells and Soldier spells" (Ballyrush Banneret): two groups
+    // of spells, each said with its noun ([spells-and-spells]).
+    let spells_each = f.kind == Some(Noun::Spell)
+        && !matches!(n, Num::Sg)
+        && f.alts.len() == 2
+        && f.or.is_none()
+        && extra == 0;
+    if spells_each {
+        let once = out(|o| {
+            if printed == f.alts {
+                render(o, &printed);
+            } else {
+                let once = out(|o| render(o, &printed));
+                let again = out(|o| render(o, &f.alts));
+                syn::distributed(o, once, again);
+            }
+            kind_noun(o, &Noun::Spell, n);
+        });
+        let each = out(|o| {
+            for (i, g) in f.alts.iter().enumerate() {
+                if i > 0 {
+                    o.w("and");
+                }
+                groups_words(o, std::slice::from_ref(g), false, n, 0, another);
+                kind_noun(o, &Noun::Spell, n);
+            }
+        });
+        syn::spells_and_spells(o, once, each);
+    } else if printed == f.alts {
         render(o, &printed);
     } else {
         let once = out(|o| render(o, &printed));
         let again = out(|o| render(o, &f.alts));
         syn::distributed(o, once, again);
     }
-    if let Some(k) = &f.kind {
+    if let (Some(k), false) = (&f.kind, spells_each) {
         kind_noun(o, k, n);
     }
     let mut chain = Vec::new();

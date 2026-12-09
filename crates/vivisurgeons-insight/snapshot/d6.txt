@@ -672,7 +672,7 @@ cost: {1}{U}{B}{R}
 > Firebending 3
 > You may cast Ally spells and artifact spells as though they had flash.
 = Keywords([Keyword { name: "firebending", param: Some(N(N(3))) }])
-= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [[Subtype("ally")]], kind: Some(Spell), posts: [], or: Some(Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None }) } })])
+= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [[Subtype("ally")], [Type("artifact")]], kind: Some(Spell), posts: [], or: None } })])
 
 ## Malakir Blood-Priest
 face: Malakir Blood-Priest

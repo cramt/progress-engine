@@ -978,7 +978,7 @@ face: Thornscape Familiar
 type: Creature — Insect
 cost: {1}{G}
 > Red spells and white spells you cast cost {1} less to cast.
-= BROKE at "cost" after: red spells and white spells you cast
+= Static([CostChange { what: Objects { quant: Plural, filter: Filter { alts: [[Color(Red)], [Color(White)]], kind: Some(Spell), posts: [Cast(You)], or: None } }, by: Mana(["1"]), less: true, per: None }])
 
 ## Thunderblade Charge
 face: Thunderblade Charge

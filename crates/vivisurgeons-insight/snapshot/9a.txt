@@ -578,7 +578,7 @@ cost: {4}{U}{U}
 > You may cast Spider spells and noncreature spells from the top of your library.
 > Whenever you attack, you may mill a card. (You may put the top card of your library into your graveyard.)
 = Static([LookAtTopAnyTime])
-= Static([PlayFrom { verb: Cast, what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("spider")]], kind: Some(Spell), posts: [], or: None } }, zone: TopOfLibrary(You) }, PlayFrom { verb: Cast, what: Objects { quant: Plural, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } }, zone: TopOfLibrary(You) }])
+= Static([PlayFrom { verb: Cast, what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("spider")], [Non("creature")]], kind: Some(Spell), posts: [], or: None } }, zone: TopOfLibrary(You) }])
 = Triggered { trigger: When(YouAttack), effect: [May { who: You, then: [Mill { who: You, n: N(1) }] }], limits: [] }
 
 ## Magnetic Snuffler

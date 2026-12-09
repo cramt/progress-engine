@@ -814,7 +814,7 @@ type: Legendary Creature — Dragon Artificer
 cost: {3}{U}
 > You may cast Dragon spells and artifact spells as though they had flash.
 > Choose a Background (You can have a Background as a second commander.)
-= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [[Subtype("dragon")]], kind: Some(Spell), posts: [], or: Some(Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None }) } })])
+= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [[Subtype("dragon")], [Type("artifact")]], kind: Some(Spell), posts: [], or: None } })])
 = Keywords([Keyword { name: "choose a background", param: None }])
 
 ## Retrieve

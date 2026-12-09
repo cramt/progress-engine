@@ -449,7 +449,7 @@ face: Irini Sengir
 type: Legendary Creature — Vampire Dwarf
 cost: {2}{B}{B}
 > Green enchantment spells and white enchantment spells cost {2} more to cast.
-= BROKE at "cost" after: green enchantment spells and white enchantment spells
+= Static([CostChange { what: Objects { quant: Plural, filter: Filter { alts: [[Color(Green), Type("enchantment")], [Color(White), Type("enchantment")]], kind: Some(Spell), posts: [], or: None } }, by: Mana(["2"]), less: false, per: None }])
 
 ## Jan Jansen, Chaos Crafter
 face: Jan Jansen, Chaos Crafter

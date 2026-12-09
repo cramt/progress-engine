@@ -4796,7 +4796,7 @@ cost: {4}
 > You may cast artifact spells and colorless spells from the top of your library.
 > {T}, Pay 1 life: Exile the top card of your library.
 = Static([LookAtTopAnyTime])
-= Static([PlayFrom { verb: Cast, what: Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } }, zone: TopOfLibrary(You) }, PlayFrom { verb: Cast, what: Objects { quant: Plural, filter: Filter { alts: [[Color(Colorless)]], kind: Some(Spell), posts: [], or: None } }, zone: TopOfLibrary(You) }])
+= Static([PlayFrom { verb: Cast, what: Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")], [Color(Colorless)]], kind: Some(Spell), posts: [], or: None } }, zone: TopOfLibrary(You) }])
 = Activated { cost: [Tap, PayLife(N(1))], effect: [Exile(Objects { quant: N(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } })], limits: [] }
 
 ## Mystic Gate

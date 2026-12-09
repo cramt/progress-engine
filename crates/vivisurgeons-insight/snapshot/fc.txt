@@ -976,7 +976,7 @@ cost: {1}{R}
 > First strike
 > Black spells and green spells you cast cost {1} less to cast.
 = Keywords([Keyword { name: "first strike", param: None }])
-= BROKE at "cost" after: black spells and green spells you cast
+= Static([CostChange { what: Objects { quant: Plural, filter: Filter { alts: [[Color(Black)], [Color(Green)]], kind: Some(Spell), posts: [Cast(You)], or: None } }, by: Mana(["1"]), less: true, per: None }])
 
 ## Tyrranax
 face: Tyrranax

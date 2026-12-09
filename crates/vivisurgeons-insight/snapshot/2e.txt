@@ -392,7 +392,7 @@ cost: {1}{B}
 > Haste
 > Goblin spells and Rogue spells you cast cost {1} less to cast.
 = Keywords([Keyword { name: "haste", param: None }])
-= BROKE at "cost" after: goblin spells and rogue spells you cast
+= Static([CostChange { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("goblin")], [Subtype("rogue")]], kind: Some(Spell), posts: [Cast(You)], or: None } }, by: Mana(["1"]), less: true, per: None }])
 
 ## From the Ashes
 face: From the Ashes

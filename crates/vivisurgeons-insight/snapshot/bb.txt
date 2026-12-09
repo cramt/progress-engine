@@ -941,7 +941,7 @@ cost: {1}{U}
 > Flying
 > White spells and black spells you cast cost {1} less to cast.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "cost" after: white spells and black spells you cast
+= Static([CostChange { what: Objects { quant: Plural, filter: Filter { alts: [[Color(White)], [Color(Black)]], kind: Some(Spell), posts: [Cast(You)], or: None } }, by: Mana(["1"]), less: true, per: None }])
 
 ## Tarrian's Soulcleaver
 face: Tarrian's Soulcleaver

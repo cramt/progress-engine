@@ -4229,6 +4229,27 @@ mod round_nine_d {
         assert!(!s.contains("Or("), "{s}");
     }
 
+    /// Ballyrush Banneret: "Kithkin spells and Soldier spells" is one set of
+    /// spells of either subtype ([spells-and-spells]).
+    #[test]
+    fn spells_and_spells_are_one_set() {
+        let both = "alts: [[Subtype(\"kithkin\")], [Subtype(\"soldier\")]], kind: Some(Spell)";
+        let s = bound_tree(
+            "Creature",
+            "Kithkin spells and Soldier spells you cast cost {1} less to cast.",
+        );
+        assert!(s.contains(both), "{s}");
+        // Near miss: spells then cards are not one set of spells.
+        let s = bound_tree(
+            "Creature",
+            "Kithkin spells and Soldier cards you cast cost {1} less to cast.",
+        );
+        assert!(
+            !s.contains("[Subtype(\"kithkin\")], [Subtype(\"soldier\")]"),
+            "{s}"
+        );
+    }
+
     /// Old-Growth Troll: inside an outer quote, an inner quoted ability with
     /// no period ends at its closing quote, told by what follows it.
     #[test]

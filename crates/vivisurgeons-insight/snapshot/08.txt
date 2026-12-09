@@ -83,7 +83,7 @@ face: Ballyrush Banneret
 type: Creature — Kithkin Soldier
 cost: {1}{W}
 > Kithkin spells and Soldier spells you cast cost {1} less to cast.
-= BROKE at "cost" after: kithkin spells and soldier spells you cast
+= Static([CostChange { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("kithkin")], [Subtype("soldier")]], kind: Some(Spell), posts: [Cast(You)], or: None } }, by: Mana(["1"]), less: true, per: None }])
 
 ## Bloodbond Vampire
 face: Bloodbond Vampire

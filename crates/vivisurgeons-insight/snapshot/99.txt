@@ -937,7 +937,7 @@ cost: {4}{U}
 > You may cast sorcery spells and Dragon spells as though they had flash.
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "flying", param: None }])
-= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [[Type("sorcery")]], kind: Some(Spell), posts: [], or: Some(Filter { alts: [[Subtype("dragon")]], kind: Some(Spell), posts: [], or: None }) } })])
+= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [[Type("sorcery")], [Subtype("dragon")]], kind: Some(Spell), posts: [], or: None } })])
 
 ## Whirlwing Stormbrood // Dynamic Soar
 face: Dynamic Soar

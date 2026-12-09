@@ -2174,6 +2174,18 @@ fn self_and_more(p: &mut P) -> Option<Objects> {
 fn objects_read(p: &mut P) -> Option<Objects> {
     alt!(p;
         self_and_more,
+        // "Kithkin spells and Soldier spells you cast" (Ballyrush
+        // Banneret), "Blue spells and red spells": one set, a spell of
+        // either group, as "instant and sorcery spells" is; a spell of both
+        // is in it once ([spells-and-spells]).
+        |p| {
+            let a = group(p)?;
+            p.words("spells and")?;
+            let b = group(p)?;
+            let rest = filter(p)?;
+            (rest.kind == Some(Noun::Spell) && rest.alts.is_empty() && rest.or.is_none()).then_some(())?;
+            Some(Objects { quant: Quant::Plural, filter: Filter { alts: vec![a, b], ..rest } })
+        },
         // "for each graveyard with seven or more cards in it": each player
         // whose graveyard holds that many ([graveyard-with], CR 404.1).
         |p| {
