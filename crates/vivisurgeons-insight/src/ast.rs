@@ -4451,6 +4451,9 @@ pub enum Event {
     /// "an opponent attacks you with two or more creatures"; `at` is the
     /// player or planeswalker they attack, when the text says ("attacks a
     /// planeswalker you control with one or more creatures", Oath of Kaya).
+    /// A singular `at` ("a planeswalker", "a player") triggers once per
+    /// attacked recipient, "one or more planeswalkers" (`AtLeast`) once in
+    /// all (CR 603.2c; [attacks-planeswalker-with]).
     AttacksWith {
         who: Player,
         what: Objects,
@@ -4523,7 +4526,9 @@ pub enum Event {
     /// "one or more noncreature permanents are returned to hand": to their
     /// owners' hands from the battlefield.
     ReturnedToHand(Objects),
-    /// "a creature attacks you or a planeswalker you control".
+    /// "a creature attacks you or a planeswalker you control". As for
+    /// `AttacksWith.at`, a singular recipient triggers once per attacked
+    /// one, "one or more planeswalkers" once ([attacks-planeswalker-with]).
     AttacksAnyOf {
         what: Objects,
         to: Vec<Recipient>,

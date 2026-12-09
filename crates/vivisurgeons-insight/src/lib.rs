@@ -4177,6 +4177,13 @@ mod round_nine_d {
             "{s}"
         );
         assert!(s.contains("at: Some(Objects(Objects { quant: One, filter: Filter { alts: [[Type(\"planeswalker\")]]"), "{s}");
+        // "one or more planeswalkers" triggers once in all, so it keeps its
+        // `AtLeast` rather than becoming the per-planeswalker `One`.
+        let s = bound_tree(
+            "Legendary Enchantment",
+            "Whenever an opponent attacks one or more planeswalkers you control with one or more creatures, Some Card deals 2 damage to that player.",
+        );
+        assert!(s.contains("at: Some(Objects(Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type(\"planeswalker\")]]"), "{s}");
         // Near miss: a creature can't be attacked (CR 508.1b).
         let s = bound_tree(
             "Legendary Enchantment",
