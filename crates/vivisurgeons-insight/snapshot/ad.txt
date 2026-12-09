@@ -832,8 +832,8 @@ type: Artifact Creature — Construct
 cost: {4}
 > No more than one creature can attack each combat.
 > No more than one creature can block each combat.
-= BROKE at "each" after: no more than one creature can attack
-= BROKE at "each" after: no more than one creature can block
+= Static([AtMostDeclared { n: 1, decl: Attackers { at: None } }])
+= Static([AtMostDeclared { n: 1, decl: Blockers }])
 
 ## Silverblade Paladin
 face: Silverblade Paladin

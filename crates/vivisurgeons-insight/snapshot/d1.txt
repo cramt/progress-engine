@@ -229,8 +229,8 @@ type: Enchantment
 cost: {1}{G}{W}
 > No more than one creature can attack each combat.
 > No more than one creature can block each combat.
-= BROKE at "each" after: no more than one creature can attack
-= BROKE at "each" after: no more than one creature can block
+= Static([AtMostDeclared { n: 1, decl: Attackers { at: None } }])
+= Static([AtMostDeclared { n: 1, decl: Blockers }])
 
 ## Dwarven Mattock
 face: Dwarven Mattock

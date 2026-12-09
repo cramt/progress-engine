@@ -763,6 +763,20 @@ impl Walk for Cost {
     }
 }
 
+impl Walk for Declaration {
+    #[allow(clippy::all)]
+    fn walk(&mut self, v: &mut dyn Visitor) {
+        match self {
+            Declaration::Attackers { at } => {
+                if let Some(x0) = (at).as_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
 impl Walk for Duration {
     #[allow(clippy::all)]
     fn walk(&mut self, v: &mut dyn Visitor) {
@@ -2861,6 +2875,9 @@ impl Walk for Static {
             Static::Restrict { what, rule } => {
                 Walk::walk(what, v);
                 Walk::walk(rule, v);
+            }
+            Static::AtMostDeclared { decl, .. } => {
+                Walk::walk(decl, v);
             }
             Static::EntersTapped(f0) => {
                 Walk::walk(f0, v);

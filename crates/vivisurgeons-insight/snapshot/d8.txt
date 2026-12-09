@@ -646,7 +646,7 @@ cost: {1}{G}{W}
 > As long as Mirri is tapped, no more than one creature can attack you each combat.
 = Keywords([Keyword { name: "first strike", param: None }])
 = BROKE at "more" after: whenever ~ attacks , each opponent can't block with
-= BROKE at "more" after: as long as ~ is tapped , no
+= Static([AsLongAs { order: Leading, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Tapped)]], kind: None, posts: [], or: None } }, then: [AtMostDeclared { n: 1, decl: Attackers { at: Some(Player(You)) } }] }])
 
 ## Mirrodin's Core
 face: Mirrodin's Core

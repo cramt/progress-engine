@@ -1019,7 +1019,7 @@ cost: {1}{W}
 > Planeswalkers you control have "No more than one creature can attack this planeswalker each combat."
 > {T}: Target creature with a +1/+1 counter on it gains flying until end of turn.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "this" after: planeswalkers you control have " no more than one creature can attack
+= Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [Controller(You)], or: None } }, ability: Static([AtMostDeclared { n: 1, decl: Attackers { at: Some(Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })) } }]) }])
 = Activated { cost: [Tap], effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithCounter(Some("+1/+1"))], or: None } }, pt: None, gains: [Keyword { name: "flying", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Transguild Promenade

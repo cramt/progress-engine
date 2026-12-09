@@ -137,8 +137,8 @@ type: World Enchantment
 cost: {2}{R}{R}
 > No more than two creatures can attack each combat.
 > No more than two creatures can block each combat.
-= BROKE at "each" after: no more than two creatures can attack
-= BROKE at "each" after: no more than two creatures can block
+= Static([AtMostDeclared { n: 2, decl: Attackers { at: None } }])
+= Static([AtMostDeclared { n: 2, decl: Blockers }])
 
 ## Centaur Garden
 face: Centaur Garden

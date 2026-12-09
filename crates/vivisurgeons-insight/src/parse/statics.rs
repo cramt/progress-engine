@@ -556,6 +556,20 @@ pub(super) fn static_body(p: &mut P) -> Option<Vec<Static>> {
 fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
     alt!(p;
         |p| p.words("you may cast this spell without paying its mana cost").map(|_| vec![Static::CastWithoutPaying]),
+        // "No more than one creature can attack each combat", "… can
+        // attack you each combat" ([no-more-than-declared]).
+        |p| {
+            p.words("no more than")?;
+            let n = number(p)?;
+            p.one_of(&["creature", "creatures"])?;
+            p.word("can")?;
+            let decl = alt!(p;
+                |p| { p.word("attack")?; let at = p.attempt(recipient); Some(Declaration::Attackers { at }) },
+                |p| p.word("block").map(|_| Declaration::Blockers),
+            )?;
+            p.words("each combat")?;
+            Some(vec![Static::AtMostDeclared { n, decl }])
+        },
         |p| {
             p.words("if a triggered ability of")?;
             let of = objects(p)?;

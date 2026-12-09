@@ -607,7 +607,7 @@ cost: {5}{R}{W}
 > No more than one creature can attack you each combat.
 > Suspend 6—{1}{R}{W} (Rather than cast this card from your hand, you may pay {1}{R}{W} and exile it with six time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. It has haste.)
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "you" after: no more than one creature can attack
+= Static([AtMostDeclared { n: 1, decl: Attackers { at: Some(Player(You)) } }])
 = Keywords([Keyword { name: "suspend", param: Some(NCost { n: N(6), cost: [Mana(Mana(["1", "R", "W"]))] }) }])
 
 ## Kami's Flare

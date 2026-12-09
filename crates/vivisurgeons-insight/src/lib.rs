@@ -4250,6 +4250,39 @@ mod round_nine_d {
         );
     }
 
+    /// Silent Arbiter, Crawlspace: a bound on how many creatures one
+    /// declaration holds ([no-more-than-declared]).
+    #[test]
+    fn no_more_than_n_creatures_can_attack_each_combat() {
+        let s = bound_tree(
+            "Artifact Creature",
+            "No more than one creature can attack each combat.",
+        );
+        assert!(
+            s.contains("AtMostDeclared { n: 1, decl: Attackers { at: None } }"),
+            "{s}"
+        );
+        let s = bound_tree(
+            "Enchantment",
+            "No more than two creatures can attack you each combat.",
+        );
+        assert!(
+            s.contains("AtMostDeclared { n: 2, decl: Attackers { at: Some(Player(You)) } }"),
+            "{s}"
+        );
+        let s = bound_tree(
+            "Artifact Creature",
+            "No more than one creature can block each combat.",
+        );
+        assert!(s.contains("AtMostDeclared { n: 1, decl: Blockers }"), "{s}");
+        // Near miss: only creatures attack or block.
+        let s = bound_tree(
+            "Artifact Creature",
+            "No more than one land can attack each combat.",
+        );
+        assert!(!s.contains("AtMostDeclared"), "{s}");
+    }
+
     /// Old-Growth Troll: inside an outer quote, an inner quoted ability with
     /// no period ends at its closing quote, told by what follows it.
     #[test]

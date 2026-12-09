@@ -4144,6 +4144,18 @@ pub struct Token {
     pub attacking: Option<Recipient>,
 }
 
+/// Which declaration `Static::AtMostDeclared` bounds.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Declaration {
+    /// The attackers, or only those attacking `at` ("attack you", "attack
+    /// ~"); creatures attacking anything else are not counted (Crawlspace's
+    /// ruling).
+    Attackers {
+        at: Option<Recipient>,
+    },
+    Blockers,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Restriction {
     /// "can attack as though it didn't have defender".
@@ -4729,6 +4741,16 @@ pub enum Static {
     Restrict {
         what: Objects,
         rule: Restriction,
+    },
+    /// "No more than one creature can attack each combat" (Silent
+    /// Arbiter), "No more than two creatures can attack you each combat"
+    /// (Crawlspace), "… can block each combat": a bound on how many
+    /// creatures one declaration holds, which a declaration with more
+    /// disobeys (CR 508.1c, 509.1b), not a rule on any one creature
+    /// ([no-more-than-declared]).
+    AtMostDeclared {
+        n: u32,
+        decl: Declaration,
     },
     EntersTapped(Objects),
     EntersWithCounters {

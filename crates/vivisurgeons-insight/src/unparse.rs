@@ -17615,6 +17615,22 @@ fn static_other(o: &mut Out, s: &Static) {
             o.w("as though its source had");
             keyword(o, k);
         }
+        Static::AtMostDeclared { n, decl } => {
+            o.w("no more than");
+            syn::number(o, *n);
+            o.noun("creature", if *n == 1 { Num::Sg } else { Num::Pl });
+            o.w("can");
+            match decl {
+                Declaration::Attackers { at } => {
+                    o.w("attack");
+                    if let Some(r) = at {
+                        recipient(o, r);
+                    }
+                }
+                Declaration::Blockers => o.w("block"),
+            }
+            o.w("each combat");
+        }
         Static::DamageCantBePrevented { combat } => {
             if *combat {
                 o.w("combat");

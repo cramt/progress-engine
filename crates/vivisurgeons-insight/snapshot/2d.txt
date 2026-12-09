@@ -1072,7 +1072,7 @@ cost: {4}{W}{W}
 > +1: Exile up to one target artifact or creature. Return that card to the battlefield under its owner's control at the beginning of that player's next end step.
 > 0: Create a 2/2 white Samurai creature token with double strike.
 > −4: For each player, choose a creature that player controls. Each player sacrifices all creatures they control not chosen this way.
-= BROKE at "~" after: no more than one creature can attack
+= Static([AtMostDeclared { n: 1, decl: Attackers { at: Some(Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })) } }])
 = BROKE at "next" after: N(1) : exile up to one target artifact or creature . return that card to the battlefield under its owner 's control at the beginning of that player 's
 = Loyalty { change: N(0), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [White], types: ["samurai", "creature"], keywords: [Keyword { name: "double strike", param: None }], abilities: [], named: None, attacking: None } }] }
 = Loyalty { change: N(-4), effect: [ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } }, then: [Choose(Objects(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } }))] }, Sacrifice { who: Each, what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That), Not(Marked(Chosen))], or: None } } }] }

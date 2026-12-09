@@ -212,7 +212,7 @@ face: Crawlspace
 type: Artifact
 cost: {3}
 > No more than two creatures can attack you each combat.
-= BROKE at "you" after: no more than two creatures can attack
+= Static([AtMostDeclared { n: 2, decl: Attackers { at: Some(Player(You)) } }])
 
 ## Crumbling Sanctuary
 face: Crumbling Sanctuary
