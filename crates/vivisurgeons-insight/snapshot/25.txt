@@ -398,7 +398,7 @@ face: Gate to Phyrexia
 type: Enchantment
 cost: {B}{B}
 > Sacrifice a creature: Destroy target artifact. Activate only during your upkeep and only once each turn.
-= Activated { cost: [Sacrifice(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }, no_regen: false }], limits: [OnlyDuringYourUpkeep, OncePerTurn] }
+= Activated { cost: [Sacrifice(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }, no_regen: false }], limits: [OnlyDuringYourUpkeep, TimesPerTurn(1)] }
 
 ## Generous Patron
 face: Generous Patron
@@ -733,7 +733,7 @@ cost: {4}{U}
 > Flying
 > Discard a card: This creature gets +4/+4 until end of turn. Activate only once each turn.
 = Keywords([Keyword { name: "flying", param: None }])
-= Activated { cost: [Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(4), toughness: N(4), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [OncePerTurn] }
+= Activated { cost: [Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(4), toughness: N(4), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [TimesPerTurn(1)] }
 
 ## Purging Stormbrood // Absorb Essence
 face: Purging Stormbrood

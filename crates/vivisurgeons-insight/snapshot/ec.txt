@@ -700,7 +700,7 @@ cost: {6}
 > Remove five +1/+1 counters from Ramos: Add {W}{W}{U}{U}{B}{B}{R}{R}{G}{G}. Activate only once each turn.
 = Keywords([Keyword { name: "flying", param: None }])
 = BROKE at "'s" after: whenever you cast a spell , put a <pt> counter on ~ for each of that spell
-= Activated { cost: [RemoveCounters { n: N(5), kind: "+1/+1", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [AddMana(Symbols(Mana(["W", "W", "U", "U", "B", "B", "R", "R", "G", "G"])))], limits: [OncePerTurn] }
+= Activated { cost: [RemoveCounters { n: N(5), kind: "+1/+1", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [AddMana(Symbols(Mana(["W", "W", "U", "U", "B", "B", "R", "R", "G", "G"])))], limits: [TimesPerTurn(1)] }
 
 ## Reckless Handling
 face: Reckless Handling

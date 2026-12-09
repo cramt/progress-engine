@@ -533,7 +533,7 @@ cost: {1}{G}
 > Trample
 > Whenever you put a +1/+1 counter on another creature, put a +1/+1 counter on this creature. This ability triggers only once each turn.
 = Keywords([Keyword { name: "trample", param: None }])
-= Triggered { trigger: When(CountersPut { by: Some(Player(You)), n: One, kind: Some("+1/+1"), on: Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [OncePerTurn] }
+= Triggered { trigger: When(CountersPut { by: Some(Player(You)), n: One, kind: Some("+1/+1"), on: Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [TimesPerTurn(1)] }
 
 ## Lantern Flare
 face: Lantern Flare

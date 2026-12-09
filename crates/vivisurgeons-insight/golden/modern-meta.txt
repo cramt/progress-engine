@@ -386,7 +386,7 @@ type: Creature — Lizard
 cost: {R}
 > {R}: This creature gets +2/+0 until end of turn. Activate only once each turn.
 > Madness {0} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
-= Activated { cost: [Mana(Mana(["R"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["R"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [TimesPerTurn(1)] }
 = Keywords([Keyword { name: "madness", param: Some(Cost([Mana(Mana(["0"]))])) }])
 
 ## Blood Crypt
@@ -4350,7 +4350,7 @@ type: Legendary Creature — Moonfolk Wizard
 cost: {2}{U}
 > Whenever one or more noncreature permanents are returned to hand, draw a card. This ability triggers only once each turn.
 > {X}{W}, Return a land you control to its owner's hand: Return target artifact or enchantment card with mana value X or less from your graveyard to the battlefield. Activate only as a sorcery.
-= Triggered { trigger: When(ReturnedToHand(Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Non("creature")]], kind: Some(Permanent), posts: [], or: None } })), effect: [Draw { who: You, n: N(1) }], limits: [OncePerTurn] }
+= Triggered { trigger: When(ReturnedToHand(Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Non("creature")]], kind: Some(Permanent), posts: [], or: None } })), effect: [Draw { who: You, n: N(1) }], limits: [TimesPerTurn(1)] }
 = Activated { cost: [Mana(Mana(["X", "W"])), ReturnToHand(Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } })], effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")], [Type("enchantment")]], kind: Some(Card), posts: [With(Compare { stat: ManaValue, op: Le, value: X }), In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }], limits: [SorcerySpeed] }
 
 ## Tamiyo, Inquisitive Student // Tamiyo, Seasoned Scholar

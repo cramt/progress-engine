@@ -1072,7 +1072,7 @@ type: Legendary Creature — Elder Wizard
 cost: {1}{W}{W}
 > Whenever you cast a legendary spell, draw a card. This ability triggers only once each turn.
 > Hero's Sundering — {7}, {T}: Exile target nonland permanent. Transform Venat. Activate only as a sorcery.
-= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Supertype("legendary")]], kind: Some(Spell), posts: [], or: None } } }), effect: [Draw { who: You, n: N(1) }], limits: [OncePerTurn] }
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Supertype("legendary")]], kind: Some(Spell), posts: [], or: None } } }), effect: [Draw { who: You, n: N(1) }], limits: [TimesPerTurn(1)] }
 = Labelled { label: "hero's sundering", ability: Activated { cost: [Mana(Mana(["7"])), Tap], effect: [Exile(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [], or: None } }), Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [SorcerySpeed] } }
 
 ## Venat, Heart of Hydaelyn // Hydaelyn, the Mothercrystal

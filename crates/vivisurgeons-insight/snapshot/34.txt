@@ -821,7 +821,7 @@ cost: {2}
 > Reach
 > {1}: Add one mana of any color. Activate only once each turn.
 = Keywords([Keyword { name: "reach", param: None }])
-= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [TimesPerTurn(1)] }
 
 ## Segmented Wurm
 face: Segmented Wurm
@@ -877,7 +877,7 @@ cost: {X}{R}{R}
 > When this enchantment enters, it deals X damage to each creature.
 > Whenever one or more creatures your opponents control die, you create a Treasure token. This ability triggers only once each turn.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }], limits: [] }
-= Triggered { trigger: When(Dies(Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } })), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }], limits: [OncePerTurn] }
+= Triggered { trigger: When(Dies(Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } })), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }], limits: [TimesPerTurn(1)] }
 
 ## Static Net
 face: Static Net

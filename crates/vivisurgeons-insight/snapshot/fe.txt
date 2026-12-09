@@ -57,7 +57,7 @@ type: Legendary Creature — Human
 cost: {3}{R}
 > Whenever you cast an instant or sorcery spell that targets only Bill Potts or activate an ability that targets only Bill Potts, copy that spell or ability. You may choose new targets for the copy. This ability triggers only once each turn.
 > Doctor's companion (You can have two commanders if the other is the Doctor.)
-= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Ability), posts: [TargetsOnly(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, /* trigger2 */ Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [TargetsOnly(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }], ability: Triggered { trigger: When(Or([Casts { who: You, what: Objects { quant: Introduced(0) /* trigger2 */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Activates { who: You, what: Objects { quant: Introduced(1) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }])), effect: [Copy { what: Objects { quant: Bounds([Bound(1), Bound(0)]) /* trigger, trigger2 */, filter: Filter { alts: [], kind: Some(SpellOrAbility), posts: [], or: None } }, may_choose_new_targets: true }], limits: [OncePerTurn] } }
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Ability), posts: [TargetsOnly(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, /* trigger2 */ Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [TargetsOnly(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }], ability: Triggered { trigger: When(Or([Casts { who: You, what: Objects { quant: Introduced(0) /* trigger2 */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Activates { who: You, what: Objects { quant: Introduced(1) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }])), effect: [Copy { what: Objects { quant: Bounds([Bound(1), Bound(0)]) /* trigger, trigger2 */, filter: Filter { alts: [], kind: Some(SpellOrAbility), posts: [], or: None } }, may_choose_new_targets: true }], limits: [TimesPerTurn(1)] } }
 = Keywords([Keyword { name: "doctor's companion", param: None }])
 
 ## Blighted Woodland
@@ -230,7 +230,7 @@ face: Desolation Prowler
 type: Creature — Wolf
 cost: {1}{B}
 > Pay 2 life: This creature gets +2/+2 until end of turn. Activate only once each turn.
-= Activated { cost: [PayLife(N(2))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [OncePerTurn] }
+= Activated { cost: [PayLife(N(2))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [TimesPerTurn(1)] }
 
 ## Diabolic Vision
 face: Diabolic Vision
@@ -569,7 +569,7 @@ cost: {3}{B}{G}
 > Whenever a creature token dies, put a +1/+1 counter on Joel and draw a card. This ability triggers only once each turn.
 > Partner—Survivors (You can have two commanders if both have this ability.)
 = Keywords([Keyword { name: "menace", param: None }])
-= Triggered { trigger: When(Dies(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Token), posts: [], or: None } })), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Draw { who: You, n: N(1) }], limits: [OncePerTurn] }
+= Triggered { trigger: When(Dies(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Token), posts: [], or: None } })), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Draw { who: You, n: N(1) }], limits: [TimesPerTurn(1)] }
 = BROKE at "<end>" after: partner — survivors
 
 ## Kambal, Consul of Allocation

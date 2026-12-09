@@ -205,7 +205,7 @@ face: Dire Wolf Prowler
 type: Creature — Wolf
 cost: {2}{G}
 > {1}{G}: This creature gets +2/+2 and gains haste until end of turn. Activate only once each turn.
-= Activated { cost: [Mana(Mana(["1", "G"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [Keyword { name: "haste", param: None }], dur: UntilEndOfTurn }], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["1", "G"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [Keyword { name: "haste", param: None }], dur: UntilEndOfTurn }], limits: [TimesPerTurn(1)] }
 
 ## Dragonstalker
 face: Dragonstalker
@@ -377,7 +377,7 @@ cost: {1}{R}
 > Flurry — Whenever you cast your second spell each turn, this creature gets +1/+1 until end of turn.
 > {1}: Add {U}, {R}, or {W}. Activate only once each turn.
 = Labelled { label: "flurry", ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: NthEachTurn { n: 2, of: You }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] } }
-= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["R"])), Symbols(Mana(["W"]))]))], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["R"])), Symbols(Mana(["W"]))]))], limits: [TimesPerTurn(1)] }
 
 ## Jukai Naturalist
 face: Jukai Naturalist

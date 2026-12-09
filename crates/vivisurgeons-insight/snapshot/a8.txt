@@ -338,7 +338,7 @@ type: Legendary Creature — Human Warrior
 cost: {2}{B}
 > Whenever one or more cards leave your graveyard, you draw a card and you lose 1 life. This ability triggers only once each turn.
 > (Melds with Vanille, Cheerful l'Cie.)
-= Triggered { trigger: When(Leaves { what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: Graveyard(You) }), effect: [Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }], limits: [OncePerTurn] }
+= Triggered { trigger: When(Leaves { what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: Graveyard(You) }), effect: [Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }], limits: [TimesPerTurn(1)] }
 
 ## Fear of Isolation
 face: Fear of Isolation

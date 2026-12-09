@@ -517,7 +517,7 @@ cost: {1}{W}
 > This creature saddles Mounts and crews Vehicles using its toughness rather than its power.
 > Whenever this creature becomes tapped during your turn, untap it. This ability triggers only once each turn.
 = BROKE at "its" after: this creature saddles mounts and crews vehicles using
-= Triggered { trigger: When(While { event: BecomesTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), cond: ItsYourTurn }), effect: [Untap(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [OncePerTurn] }
+= Triggered { trigger: When(While { event: BecomesTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), cond: ItsYourTurn }), effect: [Untap(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [TimesPerTurn(1)] }
 
 ## Invert // Invent
 face: Invert
@@ -662,7 +662,7 @@ cost: {2}{G/W}
 > Whenever a creature you control with power greater than its base power deals combat damage to a player, draw a card. This ability triggers only once each turn.
 = Keywords([Keyword { name: "reach", param: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
-= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), With(Compare { stat: Power, op: Gt, value: BasePowerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }) })], or: None } })), effect: [Draw { who: You, n: N(1) }], limits: [OncePerTurn] }
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), With(Compare { stat: Power, op: Gt, value: BasePowerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }) })], or: None } })), effect: [Draw { who: You, n: N(1) }], limits: [TimesPerTurn(1)] }
 
 ## Mycosynth Fiend
 face: Mycosynth Fiend

@@ -132,7 +132,7 @@ type: Creature — Vampire Rogue
 cost: {1}{B}
 > Whenever you commit a crime, put a +1/+1 counter on this creature. This ability triggers only once each turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
 > {3}{B}: Target opponent loses 1 life and you gain 1 life.
-= Triggered { trigger: When(CommitsCrime(You)), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [OncePerTurn] }
+= Triggered { trigger: When(CommitsCrime(You)), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [TimesPerTurn(1)] }
 = Activated { cost: [Mana(Mana(["3", "B"]))], effect: [LoseLife { who: TargetOpponent, n: N(1) }, GainLife { who: You, n: N(1) }], limits: [] }
 
 ## Blur of Blades
@@ -435,7 +435,7 @@ cost: {3}{R}
 > First strike
 > {3}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn.
 = Keywords([Keyword { name: "first strike", param: None }])
-= Activated { cost: [Mana(Mana(["3", "G"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["3", "G"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [TimesPerTurn(1)] }
 
 ## Glint-Sleeve Siphoner
 face: Glint-Sleeve Siphoner
@@ -1151,7 +1151,7 @@ cost: {1}{G}{G}
 > Whenever you cast a creature or planeswalker spell, venture into the dungeon. This ability triggers only once each turn. (To venture into the dungeon, enter the first room or advance to the next room.)
 > Whenever you complete a dungeon, create a 2/2 green Wolf creature token.
 = Keywords([Keyword { name: "reach", param: None }, Keyword { name: "ward", param: Some(Cost([Mana(Mana(["1"]))])) }])
-= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: Some(Spell), posts: [], or: None } } }), effect: [Action { by: None, name: "venture into the dungeon", n: None }], limits: [OncePerTurn] }
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: Some(Spell), posts: [], or: None } } }), effect: [Action { by: None, name: "venture into the dungeon", n: None }], limits: [TimesPerTurn(1)] }
 = BROKE at "," after: whenever you complete a dungeon
 
 ## Vengeful Reaper

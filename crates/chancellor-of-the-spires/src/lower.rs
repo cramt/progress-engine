@@ -7685,7 +7685,7 @@ pub fn activated(
     let mut limited = ActivationLimits::default();
     for l in limits {
         match l {
-            i::Limit::OncePerTurn => limited.once_per_turn = true,
+            i::Limit::TimesPerTurn(1) => limited.once_per_turn = true,
             // CR 602.5d.
             i::Limit::SorcerySpeed => limited.sorcery_speed = true,
             i::Limit::OnlyIf(c) => limited.only_if.push(only_if(c)?),

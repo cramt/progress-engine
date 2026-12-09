@@ -628,7 +628,7 @@ fn lower_mana_ability(
     let mut spend_only = None;
     for l in limits {
         match l {
-            i::Limit::OncePerTurn => once_per_turn = true,
+            i::Limit::TimesPerTurn(1) => once_per_turn = true,
             i::Limit::OnlyIf(i::Condition::YouControl(o)) if only_if.is_none() => {
                 only_if = Some(lower::you_control(o)?)
             }

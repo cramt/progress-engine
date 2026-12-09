@@ -77,7 +77,7 @@ pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
         }
         p.words("you may activate each of those abilities only once each turn")?;
         p.end_sentence()?;
-        Some(vec![Static::GrantedAbilitiesLimit(Limit::OncePerTurn)])
+        Some(vec![Static::GrantedAbilitiesLimit(Limit::TimesPerTurn(1))])
     }) {
         return Some(s);
     }

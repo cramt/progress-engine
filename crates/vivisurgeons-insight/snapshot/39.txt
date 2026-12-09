@@ -722,7 +722,7 @@ cost: {B}
 > Whenever you sacrifice a permanent, target player mills two cards.
 > {2}{B}: Level 3
 > At the beginning of your end step, you may sacrifice three other nonland permanents. If you do, return a creature card from your graveyard to the battlefield with a finality counter on it.
-= Triggered { trigger: When(Dies(Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["food"], keywords: [], abilities: [], named: Some("food"), attacking: None } }], limits: [OncePerTurn] }
+= Triggered { trigger: When(Dies(Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["food"], keywords: [], abilities: [], named: Some("food"), attacking: None } }], limits: [TimesPerTurn(1)] }
 = Activated { cost: [Mana(Mana(["1", "B"]))], effect: [ClassLevel(2)], limits: [] }
 = Triggered { trigger: When(Sacrifices { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } } }), effect: [Mill { who: Target, n: N(2) }], limits: [] }
 = Activated { cost: [Mana(Mana(["2", "B"]))], effect: [ClassLevel(3)], limits: [] }

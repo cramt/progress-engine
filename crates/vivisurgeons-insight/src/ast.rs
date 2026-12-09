@@ -420,11 +420,10 @@ pub struct Mana(pub Vec<String>);
 #[derive(Clone, Debug, PartialEq)]
 pub enum Limit {
     SorcerySpeed,
-    /// "Activate only once each turn", "This ability triggers only once each turn".
-    OncePerTurn,
-    /// "This ability triggers only twice each turn" (Nadu, Winged Wisdom's
-    /// granted trigger).
-    TwicePerTurn,
+    /// "Activate only once each turn", "This ability triggers only once
+    /// each turn", "… only twice each turn" (Nadu, Winged Wisdom's granted
+    /// trigger): at most this many times in one turn.
+    TimesPerTurn(u32),
     OnlyDuringYourTurn,
     OnlyIf(Condition),
     /// "Spend this mana only to cast …": a rule on the mana the ability made,

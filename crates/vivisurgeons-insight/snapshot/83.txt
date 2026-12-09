@@ -253,7 +253,7 @@ cost: {1}{U}
 > Whenever you commit a crime, you may draw a card. If you do, discard a card. This ability triggers only once each turn.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }])
 = Static([SetPower { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, equal_to: CardsDrawnThisTurn(You) }])
-= Triggered { trigger: When(CommitsCrime(You)), effect: [May { who: You, then: [Draw { who: You, n: N(1) }] }, IfYouDo([Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }])], limits: [OncePerTurn] }
+= Triggered { trigger: When(CommitsCrime(You)), effect: [May { who: You, then: [Draw { who: You, n: N(1) }] }, IfYouDo([Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }])], limits: [TimesPerTurn(1)] }
 
 ## Emergency Eject
 face: Emergency Eject
@@ -977,7 +977,7 @@ cost: {1}{G}
 > Defender
 > Put a -0/-1 counter on this creature: Add {G}. Activate only once each turn.
 = Keywords([Keyword { name: "defender", param: None }])
-= Activated { cost: [PutCounters { n: N(1), kind: "+0/-1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [AddMana(Symbols(Mana(["G"])))], limits: [OncePerTurn] }
+= Activated { cost: [PutCounters { n: N(1), kind: "+0/-1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [AddMana(Symbols(Mana(["G"])))], limits: [TimesPerTurn(1)] }
 
 ## Wandermare
 face: Wandermare

@@ -61,7 +61,7 @@ face: Beetleform Mage
 type: Creature — Human Insect Wizard
 cost: {1}{G}{U}
 > {G}{U}: This creature gets +2/+2 and gains flying until end of turn. Activate only once each turn.
-= Activated { cost: [Mana(Mana(["G", "U"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [Keyword { name: "flying", param: None }], dur: UntilEndOfTurn }], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["G", "U"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [Keyword { name: "flying", param: None }], dur: UntilEndOfTurn }], limits: [TimesPerTurn(1)] }
 
 ## Bilbo, Birthday Celebrant
 face: Bilbo, Birthday Celebrant
@@ -609,7 +609,7 @@ face: Mary Jane Watson
 type: Legendary Creature — Human Performer
 cost: {1}{G/W}
 > Whenever a Spider you control enters, draw a card. This ability triggers only once each turn.
-= Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Subtype("spider")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Draw { who: You, n: N(1) }], limits: [OncePerTurn] }
+= Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Subtype("spider")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Draw { who: You, n: N(1) }], limits: [TimesPerTurn(1)] }
 
 ## Metastatic Evangel
 face: Metastatic Evangel

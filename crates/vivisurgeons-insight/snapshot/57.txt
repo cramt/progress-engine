@@ -57,7 +57,7 @@ type: Artifact
 cost: {1}
 > {1}: Add one mana of any color. Activate only once each turn.
 > {5}, {T}, Sacrifice this artifact: It deals 5 damage to target creature.
-= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [TimesPerTurn(1)] }
 = Activated { cost: [Mana(Mana(["5"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(5), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }], limits: [] }
 
 ## Bazaar of Wonders

@@ -361,7 +361,7 @@ cost: {1}{R}{R}
 > Flying
 > {R}: This creature gets +1/+0 until end of turn. Activate only once each turn.
 = Keywords([Keyword { name: "flying", param: None }])
-= Activated { cost: [Mana(Mana(["R"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["R"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [TimesPerTurn(1)] }
 
 ## Firesong and Sunspeaker
 face: Firesong and Sunspeaker
@@ -592,7 +592,7 @@ face: Kirol, Attentive First-Year
 type: Legendary Creature — Vampire Cleric
 cost: {1}{R/W}{R/W}
 > Tap two untapped creatures you control: Copy target triggered ability you control. You may choose new targets for the copy. Activate only once each turn.
-= Activated { cost: [TapUntapped(Objects { quant: N(N(2)), filter: Filter { alts: [[State(Untapped), Type("creature")]], kind: None, posts: [Controller(You)], or: None } })], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Ability(Triggered)]], kind: Some(Ability), posts: [Controller(You)], or: None } }, may_choose_new_targets: true }], limits: [OncePerTurn] }
+= Activated { cost: [TapUntapped(Objects { quant: N(N(2)), filter: Filter { alts: [[State(Untapped), Type("creature")]], kind: None, posts: [Controller(You)], or: None } })], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Ability(Triggered)]], kind: Some(Ability), posts: [Controller(You)], or: None } }, may_choose_new_targets: true }], limits: [TimesPerTurn(1)] }
 
 ## Knight Exemplar
 face: Knight Exemplar
@@ -1145,7 +1145,7 @@ cost: {1}{U}
 > Defender
 > {1}: Add {G}, {U}, or {R}. Activate only once each turn.
 = Keywords([Keyword { name: "defender", param: None }])
-= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["U"])), Symbols(Mana(["R"]))]))], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["U"])), Symbols(Mana(["R"]))]))], limits: [TimesPerTurn(1)] }
 
 ## Tenured Concocter
 face: Tenured Concocter

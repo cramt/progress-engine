@@ -104,7 +104,7 @@ face: Cutthroat Contender
 type: Creature — Vampire Warrior
 cost: {B}
 > Pay 1 life: This creature gets +1/+0 until end of turn. Activate only once each turn.
-= Activated { cost: [PayLife(N(1))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [OncePerTurn] }
+= Activated { cost: [PayLife(N(1))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [TimesPerTurn(1)] }
 
 ## Decorum Dissertation
 face: Decorum Dissertation

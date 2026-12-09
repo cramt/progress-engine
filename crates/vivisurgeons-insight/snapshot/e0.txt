@@ -531,7 +531,7 @@ cost: {5}{R}{W}{B}
 > Pay 5 life: Put three +1/+1 counters on Licia. Activate only during your turn and only once each turn.
 = BROKE at "you" after: this spell costs {1} less to cast for each 1 life
 = Keywords([Keyword { name: "first strike", param: None }, Keyword { name: "lifelink", param: None }])
-= Activated { cost: [PayLife(N(5))], effect: [PutCounters { n: N(3), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [OnlyDuringYourTurn, OncePerTurn] }
+= Activated { cost: [PayLife(N(5))], effect: [PutCounters { n: N(3), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [OnlyDuringYourTurn, TimesPerTurn(1)] }
 
 ## Lightning Angel
 face: Lightning Angel

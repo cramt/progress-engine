@@ -1154,6 +1154,18 @@ mod syn {
     /// "a noncreature artifact or enchantment" and "a noncreature artifact
     /// or noncreature enchantment": the word before the first type belongs
     /// to every type after it, said once or again.
+    /// "once", "twice", "three times".
+    pub fn times(o: &mut Out, n: u32) {
+        match n {
+            1 => o.w("once"),
+            2 => o.w("twice"),
+            n => {
+                number(o, n);
+                o.w("times");
+            }
+        }
+    }
+
     pub fn distributed(o: &mut Out, once: Out, again: Out) {
         alt(o, vec![once, again]);
     }
@@ -3286,8 +3298,11 @@ fn limits(o: &mut Out, ls: &[Limit], triggered: bool) {
             | Limit::OnlyDuringYourUpkeep
             | Limit::OnlyIf(_)
             | Limit::AnyPlayerMayActivate => unreachable!("an activation limit"),
-            Limit::OncePerTurn => o.w("this ability triggers only once each turn"),
-            Limit::TwicePerTurn => o.w("this ability triggers only twice each turn"),
+            Limit::TimesPerTurn(n) => {
+                o.w("this ability triggers only");
+                syn::times(o, *n);
+                o.w("each turn");
+            }
             Limit::SpendOnly { uses, then } => {
                 o.w("spend this mana only");
                 spend_uses(o, uses);
@@ -3379,7 +3394,10 @@ fn activate_only(l: &Limit, triggered: bool) -> Option<Out> {
     Some(out(|o| match l {
         Limit::SorcerySpeed => o.w("as a sorcery"),
         Limit::InstantSpeed => o.w("as an instant"),
-        Limit::OncePerTurn if !triggered => o.w("once each turn"),
+        Limit::TimesPerTurn(n) if !triggered => {
+            syn::times(o, *n);
+            o.w("each turn");
+        }
         Limit::Once => o.w("once"),
         Limit::OnlyDuringYourTurn => o.w("during your turn"),
         Limit::OnlyDuringYourUpkeep => o.w("during your upkeep"),
@@ -17329,7 +17347,7 @@ fn static_other(o: &mut Out, s: &Static) {
         Static::GrantedAbilitiesLimit(l) => {
             o.w("you may activate each of those abilities");
             match l {
-                Limit::OncePerTurn => o.w("only once each turn"),
+                Limit::TimesPerTurn(1) => o.w("only once each turn"),
                 _ => o.w("?"),
             }
         }

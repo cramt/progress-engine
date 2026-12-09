@@ -483,7 +483,7 @@ cost: {W}
 > When this creature enters, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)
 > {1}: Add {R}, {W}, or {B}. Activate only once each turn.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Scry(N(2))], limits: [] }
-= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["W"])), Symbols(Mana(["B"]))]))], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["W"])), Symbols(Mana(["B"]))]))], limits: [TimesPerTurn(1)] }
 
 ## Medomai the Ageless
 face: Medomai the Ageless
@@ -604,7 +604,7 @@ cost: {3}{G}
 > Toxic 2
 > {2}{G}: Each other creature you control with toxic gains toxic 1 until end of turn. Activate only once each turn. (A player dealt combat damage by a creature with toxic also gets poison counters equal to that creature's total toxic value.)
 = Keywords([Keyword { name: "toxic", param: Some(N(N(2))) }])
-= Activated { cost: [Mana(Mana(["2", "G"]))], effect: [Modify { what: Objects { quant: Each, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [Controller(You), WithKeyword("toxic")], or: None } }, pt: None, gains: [Keyword { name: "toxic", param: Some(N(N(1))) }], dur: UntilEndOfTurn }], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["2", "G"]))], effect: [Modify { what: Objects { quant: Each, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [Controller(You), WithKeyword("toxic")], or: None } }, pt: None, gains: [Keyword { name: "toxic", param: Some(N(N(1))) }], dur: UntilEndOfTurn }], limits: [TimesPerTurn(1)] }
 
 ## Planar Nexus
 face: Planar Nexus

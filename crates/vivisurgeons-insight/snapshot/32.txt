@@ -919,7 +919,7 @@ cost: {4}{R}
 > Reach
 > Discard a card: Draw a card. Activate only as a sorcery and only once each turn.
 = Keywords([Keyword { name: "reach", param: None }])
-= Activated { cost: [Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }], limits: [SorcerySpeed, OncePerTurn] }
+= Activated { cost: [Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }], limits: [SorcerySpeed, TimesPerTurn(1)] }
 
 ## Thunderous Wrath
 face: Thunderous Wrath

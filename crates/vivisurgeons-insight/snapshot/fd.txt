@@ -232,7 +232,7 @@ face: Ecstatic Awakener
 type: Creature — Human Wizard
 cost: {B}
 > {2}{B}, Sacrifice another creature: Draw a card, then transform this creature. Activate only once each turn.
-= Activated { cost: [Mana(Mana(["2", "B"])), Sacrifice(Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }, Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["2", "B"])), Sacrifice(Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }, Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [TimesPerTurn(1)] }
 
 ## Ecstatic Awakener // Awoken Demon
 face: Awoken Demon

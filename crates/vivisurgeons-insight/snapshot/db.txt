@@ -429,7 +429,7 @@ cost: {2}{B}
 > Deathtouch
 > {4}{B}: Each opponent loses 2 life and you gain 2 life. This ability costs {4}{B} less to activate if you've drawn three or more cards this turn. Activate only once each turn.
 = Keywords([Keyword { name: "deathtouch", param: None }])
-= Activated { cost: [Mana(Mana(["4", "B"]))], effect: [LoseLife { who: EachOpponent, n: N(2) }, GainLife { who: You, n: N(2) }], limits: [CostChange { by: Mana(["4", "B"]), less: true, per: None, cond: Some(AmountIs { n: CardsDrawnThisTurn(You), op: Ge, value: N(3) }) }, OncePerTurn] }
+= Activated { cost: [Mana(Mana(["4", "B"]))], effect: [LoseLife { who: EachOpponent, n: N(2) }, GainLife { who: You, n: N(2) }], limits: [CostChange { by: Mana(["4", "B"]), less: true, per: None, cond: Some(AmountIs { n: CardsDrawnThisTurn(You), op: Ge, value: N(3) }) }, TimesPerTurn(1)] }
 
 ## Knollspine Dragon
 face: Knollspine Dragon

@@ -716,7 +716,7 @@ face: Salvaged Manaworker
 type: Artifact Creature — Construct
 cost: {2}
 > {1}: Add one mana of any color. Activate only once each turn.
-= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [TimesPerTurn(1)] }
 
 ## Sanar, Innovative First-Year
 face: Sanar, Innovative First-Year

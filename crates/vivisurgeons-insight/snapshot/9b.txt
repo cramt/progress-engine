@@ -221,8 +221,8 @@ type: Creature — Elf Artificer
 cost: {1}{G}
 > Whenever one or more artifacts you control enter, put two +1/+1 counters on this creature. This ability triggers only once each turn.
 > Whenever one or more enchantments you control enter, draw a card. This ability triggers only once each turn.
-= Triggered { trigger: When(Enters { what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [OncePerTurn] }
-= Triggered { trigger: When(Enters { what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("enchantment")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Draw { who: You, n: N(1) }], limits: [OncePerTurn] }
+= Triggered { trigger: When(Enters { what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [TimesPerTurn(1)] }
+= Triggered { trigger: When(Enters { what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("enchantment")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Draw { who: You, n: N(1) }], limits: [TimesPerTurn(1)] }
 
 ## Elvish Lookout
 face: Elvish Lookout
@@ -731,7 +731,7 @@ face: Quirion Ranger
 type: Creature — Elf Ranger
 cost: {G}
 > Return a Forest you control to its owner's hand: Untap target creature. Activate only once each turn.
-= Activated { cost: [ReturnToHand(Objects { quant: One, filter: Filter { alts: [[Subtype("forest")]], kind: None, posts: [Controller(You)], or: None } })], effect: [Untap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [OncePerTurn] }
+= Activated { cost: [ReturnToHand(Objects { quant: One, filter: Filter { alts: [[Subtype("forest")]], kind: None, posts: [Controller(You)], or: None } })], effect: [Untap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [TimesPerTurn(1)] }
 
 ## Regal Leosaur
 face: Regal Leosaur

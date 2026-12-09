@@ -11,7 +11,7 @@ type: Creature — Dog Cleric
 cost: {1}{B}
 > {1}: Add {W}, {B}, or {G}. Activate only once each turn.
 > {2}{B}: Return this card from your graveyard to your hand.
-= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["B"])), Symbols(Mana(["G"]))]))], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["B"])), Symbols(Mana(["G"]))]))], limits: [TimesPerTurn(1)] }
 = Activated { cost: [Mana(Mana(["2", "B"]))], effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
 ## Acolyte of Xathrid
@@ -869,7 +869,7 @@ cost: {1}{G}
 > Return a Forest you control to its owner's hand: Untap target creature. Activate only once each turn.
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "protection", param: Some(Colors([Blue])) }])
-= Activated { cost: [ReturnToHand(Objects { quant: One, filter: Filter { alts: [[Subtype("forest")]], kind: None, posts: [Controller(You)], or: None } })], effect: [Untap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [OncePerTurn] }
+= Activated { cost: [ReturnToHand(Objects { quant: One, filter: Filter { alts: [[Subtype("forest")]], kind: None, posts: [Controller(You)], or: None } })], effect: [Untap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [TimesPerTurn(1)] }
 
 ## Sea Legs
 face: Sea Legs

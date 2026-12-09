@@ -198,7 +198,7 @@ cost: {1}{W}
 > Vigilance
 > Whenever one or more +1/+1 counters are put on this creature, draw a card. This ability triggers only once each turn.
 = Keywords([Keyword { name: "vigilance", param: None }])
-= Triggered { trigger: When(CountersPut { by: None, n: AtLeast(N(1)), kind: Some("+1/+1"), on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Draw { who: You, n: N(1) }], limits: [OncePerTurn] }
+= Triggered { trigger: When(CountersPut { by: None, n: AtLeast(N(1)), kind: Some("+1/+1"), on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Draw { who: You, n: N(1) }], limits: [TimesPerTurn(1)] }
 
 ## Dwarven Catapult
 face: Dwarven Catapult
@@ -942,7 +942,7 @@ cost: {2}
 > Changeling (This card is every creature type.)
 > {1}: Add one mana of any color. Activate only once each turn.
 = Keywords([Keyword { name: "changeling", param: None }])
-= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [TimesPerTurn(1)] }
 
 ## Thunder Dragon
 face: Thunder Dragon

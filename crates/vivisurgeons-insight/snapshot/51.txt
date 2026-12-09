@@ -574,7 +574,7 @@ cost: {G}{U}
 > Flying
 > Whenever a card leaves your graveyard during your turn, draw a card. This ability triggers only once each turn.
 = Keywords([Keyword { name: "flying", param: None }])
-= Triggered { trigger: When(While { event: Leaves { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: Graveyard(You) }, cond: ItsYourTurn }), effect: [Draw { who: You, n: N(1) }], limits: [OncePerTurn] }
+= Triggered { trigger: When(While { event: Leaves { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: Graveyard(You) }, cond: ItsYourTurn }), effect: [Draw { who: You, n: N(1) }], limits: [TimesPerTurn(1)] }
 
 ## Krark-Clan Grunt
 face: Krark-Clan Grunt
@@ -601,7 +601,7 @@ cost: {3}{G}{W}{W}
 > Flying, vigilance, lifelink, ward {2}
 > Whenever you gain life, create a colorless artifact token named Lotus with "{T}, Sacrifice this token: Add three mana of any one color." This ability triggers only once each turn.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }, Keyword { name: "lifelink", param: None }, Keyword { name: "ward", param: Some(Cost([Mana(Mana(["2"]))])) }])
-= Triggered { trigger: When(GainsLife(You)), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [Colorless], types: ["artifact"], keywords: [], abilities: [Activated { cost: [Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [AddMana(Of { n: N(3), pick: AnyOneColor, within: None })], limits: [] }], named: None, attacking: None }, name: "lotus" }], limits: [OncePerTurn] }
+= Triggered { trigger: When(GainsLife(You)), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [Colorless], types: ["artifact"], keywords: [], abilities: [Activated { cost: [Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [AddMana(Of { n: N(3), pick: AnyOneColor, within: None })], limits: [] }], named: None, attacking: None }, name: "lotus" }], limits: [TimesPerTurn(1)] }
 
 ## Legion's Initiative
 face: Legion's Initiative

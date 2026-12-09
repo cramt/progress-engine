@@ -669,7 +669,7 @@ cost: {3}{U}{U}
 > Flying, vigilance, ward {2}
 > Whenever you commit a crime, surveil 2. This ability triggers only once each turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }, Keyword { name: "ward", param: Some(Cost([Mana(Mana(["2"]))])) }])
-= Triggered { trigger: When(CommitsCrime(You)), effect: [Surveil(N(2))], limits: [OncePerTurn] }
+= Triggered { trigger: When(CommitsCrime(You)), effect: [Surveil(N(2))], limits: [TimesPerTurn(1)] }
 
 ## Marble Chalice
 face: Marble Chalice

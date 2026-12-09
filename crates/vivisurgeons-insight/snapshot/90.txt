@@ -140,7 +140,7 @@ face: Call the Bloodline
 type: Enchantment
 cost: {1}{B}
 > {1}, Discard a card: Create a 1/1 black Vampire Knight creature token with lifelink. Activate only once each turn.
-= Activated { cost: [Mana(Mana(["1"])), Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Black], types: ["vampire", "knight", "creature"], keywords: [Keyword { name: "lifelink", param: None }], abilities: [], named: None, attacking: None } }], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["1"])), Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Black], types: ["vampire", "knight", "creature"], keywords: [Keyword { name: "lifelink", param: None }], abilities: [], named: None, attacking: None } }], limits: [TimesPerTurn(1)] }
 
 ## Centaur Courser
 face: Centaur Courser
@@ -440,7 +440,7 @@ face: Knight of the Skyward Eye
 type: Creature — Human Knight
 cost: {1}{W}
 > {3}{G}: This creature gets +3/+3 until end of turn. Activate only once each turn.
-= Activated { cost: [Mana(Mana(["3", "G"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(3), toughness: N(3), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["3", "G"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(3), toughness: N(3), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [TimesPerTurn(1)] }
 
 ## Kosei, Penitent Warlord
 face: Kosei, Penitent Warlord
@@ -751,7 +751,7 @@ face: Security Detail
 type: Enchantment
 cost: {3}{W}
 > {W}{W}: Create a 1/1 white Soldier creature token. Activate only if you control no creatures and only once each turn.
-= Activated { cost: [Mana(Mana(["W", "W"]))], effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["soldier", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [OnlyIf(YouDontControl(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), OncePerTurn] }
+= Activated { cost: [Mana(Mana(["W", "W"]))], effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["soldier", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [OnlyIf(YouDontControl(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), TimesPerTurn(1)] }
 
 ## Sharae of Numbing Depths
 face: Sharae of Numbing Depths
@@ -760,7 +760,7 @@ cost: {2}{W}{U}
 > When Sharae enters, tap target creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
 > Whenever you tap one or more untapped creatures your opponents control, draw a card. This ability triggers only once each turn.
 = Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Tap(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), PutCounters { n: N(1), kind: "stun", on: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }
-= Triggered { trigger: When(Taps { who: You, what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[State(Untapped), Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } } }), effect: [Draw { who: You, n: N(1) }], limits: [OncePerTurn] }
+= Triggered { trigger: When(Taps { who: You, what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[State(Untapped), Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } } }), effect: [Draw { who: You, n: N(1) }], limits: [TimesPerTurn(1)] }
 
 ## Shattered Sanctum
 face: Shattered Sanctum

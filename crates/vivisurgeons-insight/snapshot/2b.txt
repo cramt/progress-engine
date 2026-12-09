@@ -909,7 +909,7 @@ face: Sunbathing Rootwalla
 type: Creature — Lizard
 cost: {1}{G}
 > Domain — {3}{G}: Until end of turn, this creature gets +1/+1 for each basic land type among lands you control. Activate only once each turn.
-= Labelled { label: "domain", ability: Activated { cost: [Mana(Mana(["3", "G"]))], effect: [During { dur: UntilEndOfTurn, then: [Repeat { times: NumberOfBasicLandTypes(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }), then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: Permanent }] }] }], limits: [OncePerTurn] } }
+= Labelled { label: "domain", ability: Activated { cost: [Mana(Mana(["3", "G"]))], effect: [During { dur: UntilEndOfTurn, then: [Repeat { times: NumberOfBasicLandTypes(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }), then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: Permanent }] }] }], limits: [TimesPerTurn(1)] } }
 
 ## Sunfrill Imitator
 face: Sunfrill Imitator

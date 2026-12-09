@@ -69,7 +69,7 @@ cost: {2}{R}
 > This creature can't block.
 > Whenever you sacrifice one or more Blood tokens, target creature can't block this turn. This ability triggers only once each turn.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBlock }])
-= Triggered { trigger: When(Sacrifices { who: You, what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Subtype("blood")]], kind: Some(Token), posts: [], or: None } } }), effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBlock, dur: ThisTurn }], limits: [OncePerTurn] }
+= Triggered { trigger: When(Sacrifices { who: You, what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Subtype("blood")]], kind: Some(Token), posts: [], or: None } } }), effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBlock, dur: ThisTurn }], limits: [TimesPerTurn(1)] }
 
 ## Boseiju, Who Shelters All
 face: Boseiju, Who Shelters All

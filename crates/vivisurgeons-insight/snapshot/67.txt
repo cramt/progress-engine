@@ -629,7 +629,7 @@ face: Nimbleclaw Adept
 type: Creature — Dragon Wizard
 cost: {3}{U}
 > Bigby's Hand — {T}: Untap two other target permanents. Activate only as a sorcery and only once each turn.
-= Labelled { label: "bigby's hand", ability: Activated { cost: [Tap], effect: [Untap(Objects { quant: OtherTarget { n: N(2), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })], limits: [SorcerySpeed, OncePerTurn] } }
+= Labelled { label: "bigby's hand", ability: Activated { cost: [Tap], effect: [Untap(Objects { quant: OtherTarget { n: N(2), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })], limits: [SorcerySpeed, TimesPerTurn(1)] } }
 
 ## Nissa of Shadowed Boughs
 face: Nissa of Shadowed Boughs
@@ -731,7 +731,7 @@ cost: {2}{B}{B}{R}
 > Sacrifice another creature: Rakdos gains indestructible until end of turn. Tap it. Activate only once each turn.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "trample", param: None }])
 = BROKE at "equal" after: whenever you sacrifice another creature , exile cards
-= Activated { cost: [Sacrifice(Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "indestructible", param: None }], dur: UntilEndOfTurn }, Tap(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [OncePerTurn] }
+= Activated { cost: [Sacrifice(Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "indestructible", param: None }], dur: UntilEndOfTurn }, Tap(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [TimesPerTurn(1)] }
 
 ## Rapid Hybridization
 face: Rapid Hybridization

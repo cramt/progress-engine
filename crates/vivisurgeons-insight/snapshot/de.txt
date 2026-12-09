@@ -864,7 +864,7 @@ cost: {1}{G}
 > Devoid (This card has no color.)
 > {C}: This creature gets +1/+2 until end of turn. Activate only once each turn. ({C} represents colorless mana.)
 = Keywords([Keyword { name: "devoid", param: None }])
-= Activated { cost: [Mana(Mana(["C"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["C"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [TimesPerTurn(1)] }
 
 ## Steampath Charger
 face: Steampath Charger

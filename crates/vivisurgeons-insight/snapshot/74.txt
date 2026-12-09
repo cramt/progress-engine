@@ -180,7 +180,7 @@ type: Creature — Plant Elemental
 cost: {2}{G}{W}
 > Whenever you gain life, draw a card. This ability triggers only once each turn.
 > {4}{G}{W}: Target creature gains trample and lifelink until end of turn.
-= Triggered { trigger: When(GainsLife(You)), effect: [Draw { who: You, n: N(1) }], limits: [OncePerTurn] }
+= Triggered { trigger: When(GainsLife(You)), effect: [Draw { who: You, n: N(1) }], limits: [TimesPerTurn(1)] }
 = Activated { cost: [Mana(Mana(["4", "G", "W"]))], effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "trample", param: None }, Keyword { name: "lifelink", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Bolg of the North
@@ -403,7 +403,7 @@ face: Frostwalla
 type: Snow Creature — Lizard
 cost: {2}{G}
 > {S}: This creature gets +2/+2 until end of turn. Activate only once each turn. ({S} can be paid with one mana from a snow source.)
-= Activated { cost: [Mana(Mana(["S"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["S"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [TimesPerTurn(1)] }
 
 ## Fugitive Droid
 face: Fugitive Droid

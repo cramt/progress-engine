@@ -1256,7 +1256,7 @@ face: Wirewood Symbiote
 type: Creature — Insect
 cost: {G}
 > Return an Elf you control to its owner's hand: Untap target creature. Activate only once each turn.
-= Activated { cost: [ReturnToHand(Objects { quant: One, filter: Filter { alts: [[Subtype("elf")]], kind: None, posts: [Controller(You)], or: None } })], effect: [Untap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [OncePerTurn] }
+= Activated { cost: [ReturnToHand(Objects { quant: One, filter: Filter { alts: [[Subtype("elf")]], kind: None, posts: [Controller(You)], or: None } })], effect: [Untap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [TimesPerTurn(1)] }
 
 ## Wormhole Serpent
 face: Wormhole Serpent

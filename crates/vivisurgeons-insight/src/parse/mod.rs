@@ -410,8 +410,8 @@ fn limits(p: &mut P) -> Vec<Limit> {
                 }
                 Some(v)
             },
-            |p| p.words("this ability triggers only once each turn").map(|_| vec![Limit::OncePerTurn]),
-            |p| p.words("this ability triggers only twice each turn").map(|_| vec![Limit::TwicePerTurn]),
+            |p| p.words("this ability triggers only once each turn").map(|_| vec![Limit::TimesPerTurn(1)]),
+            |p| p.words("this ability triggers only twice each turn").map(|_| vec![Limit::TimesPerTurn(2)]),
             // "This ability can't be copied and X can't be 0."
             |p| {
                 p.words("this ability can't be copied")?;
@@ -540,7 +540,7 @@ pub(super) fn activate_only(p: &mut P) -> Option<Limit> {
     alt!(p;
         |p| p.words("as a sorcery").map(|_| Limit::SorcerySpeed),
         |p| p.words("as an instant").map(|_| Limit::InstantSpeed),
-        |p| p.words("once each turn").map(|_| Limit::OncePerTurn),
+        |p| p.words("once each turn").map(|_| Limit::TimesPerTurn(1)),
         |p| p.word("once").map(|_| Limit::Once),
         // "during your turn, before attackers are declared": a window of
         // the turn ([cast-only]).

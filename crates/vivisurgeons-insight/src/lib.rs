@@ -2350,7 +2350,7 @@ mod tests {
         assert!(
             a.contains("[[Ability(Activated)], [Ability(Triggered)]]")
                 && a.contains("FromSource([Type(\"artifact\")])")
-                && a.contains("limits: [OnlyDuringYourTurn, OncePerTurn]"),
+                && a.contains("limits: [OnlyDuringYourTurn, TimesPerTurn(1)]"),
             "{a}"
         );
     }

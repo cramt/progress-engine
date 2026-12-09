@@ -486,7 +486,7 @@ cost: {G}
 > {0}: Untap enchanted creature. Activate only during your turn and only once each turn.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
 = BROKE at "had" after: enchanted creature can attack as though it
-= Activated { cost: [Mana(Mana(["0"]))], effect: [Untap(Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [OnlyDuringYourTurn, OncePerTurn] }
+= Activated { cost: [Mana(Mana(["0"]))], effect: [Untap(Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [OnlyDuringYourTurn, TimesPerTurn(1)] }
 
 ## Karlach, Fury of Avernus
 face: Karlach, Fury of Avernus

@@ -83,7 +83,7 @@ type: Legendary Creature — Human Minion
 cost: {2}{B}{R}
 > Discard a card: You may cast a creature spell from your graveyard this turn. Activate only once each turn.
 > Whenever a nontoken creature you control enters, if you didn't cast it from your hand, it gains haste until your next turn.
-= Activated { cost: [Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [May { who: You, then: [Cast { verb: Cast, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [CastFrom(Graveyard(You))], or: None } }, payment: ManaCost, dur: ThisTurn }] }], limits: [OncePerTurn] }
+= Activated { cost: [Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [May { who: You, then: [Cast { verb: Cast, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [CastFrom(Graveyard(You))], or: None } }, payment: ManaCost, dur: ThisTurn }] }], limits: [TimesPerTurn(1)] }
 = BROKE at "from" after: whenever a nontoken creature you control enters , if you didn't cast it
 
 ## Chalice of the Void
@@ -888,7 +888,7 @@ face: Scientist Supreme of A.I.M.
 type: Legendary Creature — Human Scientist Villain
 cost: {U}{B}
 > Pay 2 life: Copy target activated or triggered ability you control from an artifact source. You may choose new targets for the copy. Activate only during your turn and only once each turn. (Mana abilities can't be targeted.)
-= Activated { cost: [PayLife(N(2))], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Ability(Activated)], [Ability(Triggered)]], kind: Some(Ability), posts: [Controller(You), FromSource([Type("artifact")])], or: None } }, may_choose_new_targets: true }], limits: [OnlyDuringYourTurn, OncePerTurn] }
+= Activated { cost: [PayLife(N(2))], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Ability(Activated)], [Ability(Triggered)]], kind: Some(Ability), posts: [Controller(You), FromSource([Type("artifact")])], or: None } }, may_choose_new_targets: true }], limits: [OnlyDuringYourTurn, TimesPerTurn(1)] }
 
 ## Searing Meditation
 face: Searing Meditation
