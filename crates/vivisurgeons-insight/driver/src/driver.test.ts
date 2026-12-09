@@ -17,6 +17,7 @@ import {
   setBranch,
 } from "./git.ts";
 import {
+  failingBlocks,
   failingCount,
   parseCoverage,
   parseLint,
@@ -683,4 +684,21 @@ test("siblingsInput: one input per batch naming its range, snapshot and commits"
   assert.match(body, /range: aaaaaaaa11\.\.bbbbbbbb22/);
   assert.match(body, /snapshot: \/s\/after\.snap/);
   assert.match(body, /- cccccccc insight: a fix/);
+});
+
+test("failingBlocks: one block per failing ability, its card named without the rank", () => {
+  const out = [
+    " 2430 Firebender Ascension",
+    "      Whenever a creature you control attacking causes …",
+    '      BROKE at "a" after: whenever a creature you control',
+    "",
+    "15712 Old-Growth Troll",
+    "      When ~ dies, if it was a creature, return it …",
+  ].join("\n");
+  const b = failingBlocks(out);
+  assert.deepEqual(
+    b.map((x) => x.card),
+    ["Firebender Ascension", "Old-Growth Troll"],
+  );
+  assert.equal(b[0]?.text.split("\n").length, 3);
 });

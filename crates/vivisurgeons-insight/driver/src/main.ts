@@ -51,7 +51,7 @@ import {
   pathsFor,
   row,
 } from "./insight.ts";
-import { failingCount, relexed, snapDiff } from "./parse.ts";
+import { failingBlocks, failingCount, relexed, snapDiff } from "./parse.ts";
 import {
   readJsonl,
   resolve as resolveQueue,
@@ -368,6 +368,7 @@ async function brief(
     "brief",
     `${s.milestone.name}: ${count} failing abilities (${shown} shown), ${queue.length} queued findings`,
   );
+  const spill = await spillover(baseline, s.milestone, list, shown);
   return render(join(DRIVER, "brief.md"), {
     batch,
     batchDir: dir,
@@ -403,7 +404,48 @@ async function brief(
         .split("\n")
         .slice(0, shown * 3)
         .join("\n") || "None.",
+    spillover: spill,
   });
+}
+
+/**
+ * The next milestones' failing abilities, when the current one has fewer than
+ * a brief holds: b93 and b94 were briefed on mtgo-logs' last 6 and gained 2
+ * and 12, writers idling on the hardest cards of a list while the next one
+ * waited. In milestones.json's order, each list most played first, a card
+ * already shown left out.
+ */
+async function spillover(
+  baseline: Measurement,
+  current: Milestone,
+  list: string,
+  shown: number,
+): Promise<string> {
+  let room = cfg.failingShown - shown;
+  if (room <= 0) return "";
+  const seen = new Set(failingBlocks(list).map((b) => b.card));
+  const parts: string[] = [];
+  for (const ms of milestones.slice(milestones.indexOf(current) + 1)) {
+    if (room <= 0) break;
+    if (!baseline.coverage.some((c) => c.label === ms.coverageLabel)) continue;
+    const r = row(baseline.coverage, ms.coverageLabel);
+    if (r.abilities.ok === r.abilities.total) continue;
+    const fresh = failingBlocks(await failing(paths, ms))
+      .filter((b) => !seen.has(b.card))
+      .slice(0, room);
+    if (fresh.length === 0) continue;
+    for (const b of fresh) seen.add(b.card);
+    room -= fresh.length;
+    parts.push(
+      `### From ${ms.name} (${rowLine({ kind: "working", milestone: ms, row: r })})\n\n${fresh.map((b) => b.text).join("\n")}`,
+    );
+  }
+  if (parts.length === 0) return "";
+  log(
+    "brief",
+    `spillover: ${cfg.failingShown - shown - room} abilities from the next milestones`,
+  );
+  return `## Then, the next milestones' failing abilities\n\n${current.name} has fewer failing abilities than a batch can work. Once those are done or stuck, go on to these, in order: each list is most played first, and a card listed above is left out.\n\n${parts.join("\n\n")}\n`;
 }
 
 // ---------- recording a batch ----------

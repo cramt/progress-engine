@@ -22,6 +22,9 @@ they read is the commits, `{{handoffPath}}` and `{{batchDir}}/report.json`.
    change the game. Fix them **by pattern**: find the rule that produced the
    wrong tree and every other card it touches, not just the named card.
 2. Then the milestone's failing abilities in the order listed: most played first, or the list's own order when it is ranked (mtgo-logs: most games blocked first).
+3. Then, when the milestone has few left, the next milestones' failing
+   abilities listed after it, in that order. Don't stall on a hard last
+   card of the milestone while easier, more played cards wait.
 
 ## Rules
 
@@ -95,6 +98,7 @@ its commit hash; put a question about one in `escalations`.
 
 {{failing}}
 
+{{spillover}}
 ## Handoff from the previous writer (`{{handoffPath}}`)
 
 {{handoff}}

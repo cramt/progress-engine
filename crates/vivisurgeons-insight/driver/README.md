@@ -119,6 +119,12 @@ mid-batch, with no row in the batch's baseline, waits for the next batch.
 `mtgo-logs` comes first: the cards that keep the most cached Magic Online
 games from being read whole, so Chancellor's replay has those games to play
 (`chancellor-logs coverage --top 150`), ranked by games blocked: its `# ranked` line makes `insight failing` keep the list's order instead of EDHREC's.
+After it, the order is what gets played, Commander first: my decks, EDHREC's
+top 2000 and 5000, the precons, then Standard after rotation and all of it.
+When the current milestone has fewer failing abilities than `--failing-shown`,
+the brief fills the rest from the next milestones in that order, each most
+played first, a card already listed left out, so a writer never idles on a
+list's hardest last cards (b93 and b94 were briefed on mtgo-logs' last 6).
 
 ## Review and triage
 

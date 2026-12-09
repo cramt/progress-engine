@@ -60,6 +60,25 @@ export function failingCount(stdout: string): number {
   return stdout.split("\n").filter((l) => /^ {0,4}\d+ \S/.test(l)).length;
 }
 
+/**
+ * `insight failing`'s output cut into its abilities: a header line, the
+ * card's rank and name, then its indented text and where the parse broke.
+ */
+export function failingBlocks(
+  stdout: string,
+): { card: string; text: string }[] {
+  const blocks: { card: string; text: string }[] = [];
+  for (const line of stdout.split("\n")) {
+    if (/^ {0,4}\d+ \S/.test(line)) {
+      blocks.push({ card: line.trim().replace(/^\d+ /, ""), text: line });
+    } else {
+      const last = blocks.at(-1);
+      if (last && line.trim() !== "") last.text += `\n${line}`;
+    }
+  }
+  return blocks;
+}
+
 type Row = { key: string; card: string; text: string; tree: string };
 
 /** A snapshot row is "card | text | tree"; the key is the first two fields. */

@@ -10,19 +10,9 @@
     "target": "my-decks"
   },
   {
-    "name": "post-rotation-standard",
-    "coverageLabel": "post-rotation-standard",
-    "target": "post-rotation-standard"
-  },
-  {
     "name": "edhrec-2000",
     "coverageLabel": "EDHREC top 2000",
     "target": "2000"
-  },
-  {
-    "name": "standard",
-    "coverageLabel": "standard",
-    "target": "standard"
   },
   {
     "name": "edhrec-5000",
@@ -33,5 +23,15 @@
     "name": "precons",
     "coverageLabel": "precons",
     "target": "precons"
+  },
+  {
+    "name": "post-rotation-standard",
+    "coverageLabel": "post-rotation-standard",
+    "target": "post-rotation-standard"
+  },
+  {
+    "name": "standard",
+    "coverageLabel": "standard",
+    "target": "standard"
   }
 ]
