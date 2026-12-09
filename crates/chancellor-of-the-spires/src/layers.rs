@@ -208,6 +208,14 @@ impl Run<'_> {
         let source_chars = self.source_chars(source, now);
         let cond = match cond {
             Condition::YouControl(c) => c,
+            Condition::OpponentControlsOne(any_of) => {
+                return now.iter().any(|(id, c)| {
+                    c.controller != source_chars.controller
+                        && any_of
+                            .iter()
+                            .any(|f| f.matches(&self.seen(*id, c, source, source_chars)))
+                })
+            }
             Condition::YourTurn => return self.state.active == Some(source_chars.controller),
             Condition::EnteredThisTurn => return self.state.entered_this_turn.contains(&source),
             Condition::CountersOnItself(kind, count) => {

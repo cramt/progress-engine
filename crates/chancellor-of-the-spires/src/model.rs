@@ -627,6 +627,11 @@ pub struct StaticAbility {
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Condition {
     YouControl(YouControl),
+    /// "As long as an opponent controls a planeswalker": a permanent one
+    /// of them controls matches, each player not on its controller's team
+    /// an opponent (CR 102.2–102.3). Only "a": a count would be each
+    /// opponent's alone, not theirs together.
+    OpponentControlsOne(Vec<Filter>),
     /// "As long as it's your turn": its controller is the active player.
     YourTurn,
     /// Threshold's "as long as there are seven or more cards in your

@@ -1144,11 +1144,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-09 271 of the 500 replay to
-the end and 75.12% of their lines are followed** (23,782 of 31,659), 3
+Worked card by card from there, **on 2026-12-09 272 of the 500 replay to
+the end and 75.27% of their lines are followed** (23,830 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
-and 279 games have no card the engine refuses before any game (from 21). The
+and 281 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1956,6 +1956,15 @@ replay stops there by name ("a card found by a search that no line
 names"), unless the engine refused a permanent later lines show with no
 line casting or playing it, which may be what the search found, where
 it still diverges.
+And "is put into a graveyard from the battlefield" (CR 700.4: Syr
+Ginger, the Meal Ender's "Whenever another artifact you control is put
+into a graveyard from the battlefield", and Nihil Spellbomb's "When this
+artifact is put into a graveyard from the battlefield", whose game
+941124198 goes to the end): any permanent dies, not only a creature, and
+what a "dies" trigger waits for is its filter's to say. Undying or
+persist on a noncreature still refuses. And "as long as an opponent
+controls a planeswalker" (CR 102.2–102.3): one permanent any opponent
+controls matches; a count, or a condition over power, refuses.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

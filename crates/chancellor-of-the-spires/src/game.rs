@@ -14683,8 +14683,9 @@ impl Game {
                 self.died_as.insert(id, *stamp);
             }
             // CR 702.93a, 702.79a: undying and persist trigger on any
-            // permanent put into a graveyard from the battlefield, which
-            // the game sees only of a creature, as it dies (CR 700.4).
+            // permanent put into a graveyard from the battlefield (CR
+            // 700.4); the engine's return of the card is tested only on a
+            // creature, so a noncreature's still refuses.
             let returns = |t: &lower::Triggered| {
                 t.program
                     .effects
@@ -14704,12 +14705,15 @@ impl Game {
                     refusal: Unrunnable::new(
                         "undying or persist of a noncreature",
                         "a noncreature permanent with undying or persist was put into a \
-                         graveyard, which the game sees only of a creature",
+                         graveyard, and the engine doesn't return a noncreature with them yet",
                     ),
                 });
             }
         }
-        if to == Zone::Graveyard && chars.is(CardType::Creature) {
+        // CR 700.4: any permanent put into a graveyard from the battlefield
+        // dies, a Food as much as a creature; what a trigger waits for is
+        // its filter's to say.
+        if to == Zone::Graveyard {
             self.trigger_on(Event::Died(id));
         }
         self.return_exiled_until(id);

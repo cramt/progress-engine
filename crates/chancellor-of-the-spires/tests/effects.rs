@@ -163,6 +163,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Syr Ginger's "as long as an opponent controls a planeswalker",
+        // over a kind of permanent these tests can cast.
+        "Envious Brute" => (
+            "Creature — Ogre",
+            "{R}",
+            "This creature has haste as long as an opponent controls an artifact.",
+            vec![Color::Red],
+            Some(pt(2, 2)),
+        ),
         // A search that can find an Aura (CR 303.4f).
         "Aura Beacon" => (
             "Artifact",
@@ -178,6 +187,22 @@ fn invented(name: &str) -> Option<CardText> {
             "As an additional cost to cast this spell, exile a card with flying from your hand.\nDraw a card.",
             vec![Color::Blue],
             None,
+        ),
+        // Envious Brute's condition over power, which the layers set.
+        "Envious Giant" => (
+            "Creature — Giant",
+            "{R}",
+            "This creature has haste as long as an opponent controls a creature with power 4 or greater.",
+            vec![Color::Red],
+            Some(pt(2, 2)),
+        ),
+        // A "creature dies" trigger, which no noncreature's dying sets off.
+        "Grave Watcher" => (
+            "Creature — Zombie",
+            "{0}",
+            "Whenever another creature dies, you gain 1 life.",
+            vec![],
+            Some(pt(1, 1)),
         ),
         // A Rebel that's no permanent card (CR 308.1).
         "Rebel Uprising" => (
@@ -546,7 +571,7 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             Some(pt(5, 5)),
         ),
-        // Undying on a noncreature, which no "dies" sees.
+        // Undying on a noncreature, which the engine doesn't return yet.
         "Undying Idol" => ("Artifact", "{1}", "Undying", Vec::new(), None),
         // Phyrexian Obliterator's trigger narrowed to some sources, which
         // the bare "a source" doesn't say.
@@ -12249,8 +12274,8 @@ fn plus_and_minus_counters_annihilate_so_persist_returns_again() {
 }
 
 /// CR 702.93a: undying on a noncreature permanent triggers as it is put
-/// into a graveyard, which the game sees only as a creature dies: refused
-/// by name rather than missed.
+/// into a graveyard (CR 700.4), and the engine doesn't return a
+/// noncreature with it yet: refused by name rather than run untested.
 #[test]
 fn undying_on_a_noncreature_is_refused() {
     let mut game = deal_both(
@@ -18362,6 +18387,46 @@ fn a_search_for_a_rebel_permanent_card_finds_only_what_it_describes() {
     permanent_named(&game, "Amrou Scout");
 }
 
+/// CR 102.2, 604.2, 613.1f: Syr Ginger's "~ has trample, hexproof, and
+/// haste as long as an opponent controls a planeswalker", read as Envious
+/// Brute's "as long as an opponent controls an artifact": my own Sol Ring
+/// gives it nothing, and it has haste once theirs is on the battlefield.
+#[test]
+fn as_long_as_an_opponent_controls_counts_only_their_permanents() {
+    use chancellor_of_the_spires::model::Keyword;
+    let mut game = deal_both(
+        &[("Mountain", 30), ("Envious Brute", 15), ("Sol Ring", 15)],
+        &[("Mountain", 40), ("Sol Ring", 20)],
+        &[("Mountain", 2), ("Envious Brute", 1), ("Sol Ring", 1)],
+        &[("Mountain", 1), ("Sol Ring", 1)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Envious Brute", None);
+    resolve(&mut game);
+    let brute = creature(&game, "Envious Brute").unwrap();
+    assert!(!game.characteristics()[&brute].has(Keyword::Haste));
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Sol Ring", None);
+    resolve(&mut game);
+    assert!(
+        !game.characteristics()[&brute].has(Keyword::Haste),
+        "my own artifact"
+    );
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(&mut game, THEM, "Sol Ring", None);
+    resolve(&mut game);
+    assert!(game.characteristics()[&brute].has(Keyword::Haste));
+}
+
+/// Syr Ginger's own static is read, not refused.
+#[test]
+fn syr_ginger_reads_as_long_as_an_opponent_controls_a_planeswalker() {
+    let (refused, _) = Game::reads(&card("Syr Ginger, the Meal Ender"));
+    assert_eq!(refused, None);
+}
+
 /// CR 303.4f: an Aura a search puts onto the battlefield is attached as it
 /// enters, to what its controller chooses, which the engine doesn't ask:
 /// Holy Strength found by "an enchantment card with mana value 3 or less"
@@ -18407,4 +18472,73 @@ fn an_aura_a_search_puts_onto_the_battlefield_is_refused() {
 fn an_exile_from_hand_by_an_unread_quality_is_refused() {
     let (refused, _) = Game::reads(&card("Feathered Pitch"));
     assert!(refused.is_some(), "read as any card");
+}
+
+/// CR 700.4, 603.10a: Syr Ginger's "Whenever another artifact you control
+/// is put into a graveyard from the battlefield, put a +1/+1 counter on ~
+/// and scry 1" triggers on Mind Stone, no creature, sacrificed for its
+/// card; Grave Watcher's "Whenever another creature dies" doesn't.
+#[test]
+fn syr_ginger_grows_when_a_noncreature_artifact_is_put_into_a_graveyard() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Mind Stone", 14),
+            ("Grave Watcher", 2),
+            ("Syr Ginger, the Meal Ender", 14),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 3),
+            ("Mind Stone", 1),
+            ("Grave Watcher", 1),
+            ("Syr Ginger, the Meal Ender", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Grave Watcher", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Mind Stone", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Syr Ginger, the Meal Ender", None);
+    resolve(&mut game);
+    let ginger = creature(&game, "Syr Ginger, the Meal Ender").unwrap();
+    assert_eq!(game.characteristics()[&ginger].pt, Some(pt(3, 1)));
+    let stone = permanent_named(&game, "Mind Stone");
+    let d = activate(&mut game, stone);
+    pay_all(&mut game, d);
+    assert!(!game.permanents().contains_key(&stone), "sacrificed");
+    assert_eq!(
+        game.stack().len(),
+        2,
+        "Mind Stone's draw and Ginger's trigger"
+    );
+    let Decision::Scry { cards, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(game.characteristics()[&ginger].pt, Some(pt(4, 2)));
+    step(
+        &mut game,
+        Answer::Scry {
+            top: cards.clone(),
+            bottom: vec![],
+        },
+    );
+    assert!(game.stack().len() <= 1, "Mind Stone's draw, if waiting");
+}
+
+/// "As long as an opponent controls a creature with power 4 or greater":
+/// power is set by the layers the condition is read among, so it refuses,
+/// as "as long as you control" over power does.
+#[test]
+fn as_long_as_an_opponent_controls_by_power_is_refused() {
+    let (refused, _) = Game::reads(&card("Envious Giant"));
+    assert_eq!(
+        refused.map(|r| r.node),
+        Some("a static's condition over power".to_string())
+    );
 }

@@ -1226,6 +1226,18 @@ fn static_ability(
                 Condition::YouControl(c)
             }
             i::Condition::ItsYourTurn => Condition::YourTurn,
+            // "As long as an opponent controls a planeswalker".
+            i::Condition::PlayerControls(i::Player::AnOpponent, o) if o.quant == Quant::One => {
+                let c = you_control(o)?;
+                if c.any_of
+                    .iter()
+                    .flat_map(|f| &f.0)
+                    .any(|p| matches!(p, Pred::Power(..)))
+                {
+                    return Err("a static's condition over power".into());
+                }
+                Condition::OpponentControlsOne(c.any_of)
+            }
             // "As long as this Aura entered this turn".
             i::Condition::DidThisTurn(e)
                 if matches!(&**e, i::Event::Enters { what, under: None, state: None }
@@ -3024,9 +3036,10 @@ pub enum TriggerEvent {
     /// active player `whose` names, relative to the ability's controller
     /// (CR 503.1a, 504.2, 513.1a).
     Begins { step: TurnStep, whose: Whose },
-    /// "When this creature dies", "Whenever another creature you control
-    /// dies": a creature the filter matches, as it last existed, is put
-    /// into a graveyard from the battlefield (CR 700.4, 603.6c, 603.10a).
+    /// "When this creature dies", "Whenever another artifact you control
+    /// is put into a graveyard from the battlefield": a permanent the
+    /// filter matches, as it last existed, is put into a graveyard from the
+    /// battlefield (CR 700.4, 603.6c, 603.10a).
     Dies(Filter),
     /// "Whenever this creature blocks": a creature the filter matches is
     /// declared as a blocker, once however many it blocks (CR 509.3a).
@@ -3693,6 +3706,13 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             },
         },
         i::Event::Dies(what) => TriggerEvent::Dies(entering(what)?),
+        // "Whenever another artifact you control is put into a graveyard
+        // from the battlefield": it dies (CR 700.4).
+        i::Event::PutInto {
+            what,
+            to: i::Zone::AGraveyard,
+            from: i::Zone::Battlefield,
+        } => TriggerEvent::Dies(entering(what)?),
         i::Event::PutInto {
             what,
             to: i::Zone::AGraveyard,
