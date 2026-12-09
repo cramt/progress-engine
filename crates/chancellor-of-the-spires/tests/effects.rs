@@ -163,6 +163,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // "That player" of a step trigger that works from the graveyard.
+        "Upkeep Haunt" => (
+            "Creature — Spirit",
+            "{B}",
+            "At the beginning of each player's upkeep, if this card is in your graveyard, that player loses 1 life.",
+            vec![Color::Black],
+            Some(pt(1, 1)),
+        ),
         // Syr Ginger's "as long as an opponent controls a planeswalker",
         // over a kind of permanent these tests can cast.
         "Envious Brute" => (
@@ -1636,6 +1644,86 @@ fn hypnotic_specter_makes_the_opponent_it_damages_discard_at_random() {
     assert_eq!(game.player(THEM).life(), 18);
     step(&mut game, Answer::Discard(vec![from[0]]));
     assert!(game.player(THEM).graveyard().contains(&from[0]));
+}
+
+/// The next decision to discard, passing and declaring no attackers or
+/// blockers until it comes.
+fn next_discard(game: &mut Game) -> (PlayerId, usize, bool, Vec<CardId>) {
+    for _ in 0..200 {
+        match game.decision() {
+            Decision::Discard {
+                player,
+                count,
+                random,
+                hand,
+            } => return (player, count, random, hand),
+            Decision::Attackers { .. } => {
+                step(game, Answer::Attack(vec![]));
+            }
+            Decision::Blockers { .. } => {
+                step(game, Answer::Block(vec![]));
+            }
+            _ => {
+                step(game, Answer::Act(Action::Pass));
+            }
+        }
+    }
+    panic!("no discard")
+}
+
+/// CR 102.1, 603.2b, 701.9b: Bottomless Pit's "At the beginning of each
+/// player's upkeep, that player discards a card at random." makes the
+/// player whose upkeep it is discard: them on their turn, then me on mine.
+#[test]
+fn bottomless_pit_makes_the_player_whose_upkeep_it_is_discard() {
+    let mut game = deal(
+        &[("Swamp", 40), ("Bottomless Pit", 20)],
+        &[("Forest", 60)],
+        &[("Swamp", 3), ("Bottomless Pit", 1)],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Bottomless Pit", None);
+    resolve(&mut game);
+    let (player, count, random, hand) = next_discard(&mut game);
+    assert_eq!((player, count, random), (THEM, 1, true));
+    assert_eq!((game.active(), game.step_now()), (THEM, Step::Upkeep));
+    step(&mut game, Answer::Discard(vec![hand[0]]));
+    assert!(game.player(THEM).graveyard().contains(&hand[0]));
+    let (player, _, random, hand) = next_discard(&mut game);
+    assert_eq!((player, random), (ME, true));
+    assert_eq!((game.active(), game.step_now()), (ME, Step::Upkeep));
+    step(&mut game, Answer::Discard(vec![hand[0]]));
+    assert!(game.player(ME).graveyard().contains(&hand[0]));
+}
+
+/// CR 102.1, 113.6b, 603.4: a step trigger that works from its card's
+/// graveyard names the player whose turn it is as "that player" too: the
+/// Haunt discarded to hand size makes them lose 1 life on their upkeep,
+/// then me on mine.
+#[test]
+fn a_graveyard_step_trigger_names_the_player_whose_turn_it_is() {
+    let mut game = deal(
+        &[("Upkeep Haunt", 60)],
+        &[("Island", 60)],
+        &[("Upkeep Haunt", 7)],
+    );
+    my_next_main(&mut game);
+    pass_until(&mut game, THEM, Step::Upkeep);
+    assert_eq!(game.player(ME).graveyard().len(), 1);
+    assert_eq!(game.stack().len(), 1);
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 19);
+    assert_eq!(game.player(ME).life(), 20);
+    pass_until(&mut game, ME, Step::Upkeep);
+    assert_eq!(game.player(ME).graveyard().len(), 1);
+    assert_eq!(game.stack().len(), 1);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 19);
+    assert_eq!(game.player(THEM).life(), 19);
 }
 
 /// CR 113.6m, 108.4a, 503.1a: Squee's upkeep trigger works from my
@@ -3443,6 +3531,32 @@ fn a_warp_card_is_refused() {
     };
     let (refused, _) = Game::reads(&warp);
     assert_eq!(refused.expect("refused").node, "keyword warp");
+}
+
+/// CR 102.1, 603.2b: "that player" of a step trigger is the player whose
+/// turn it is only in a step of each player's or each opponent's, and only
+/// where the instructions name no player for each of several, who "that
+/// player" is there. Both of those refuse it by name, and the same
+/// instruction in a step of each player's runs.
+#[test]
+fn that_player_of_a_step_is_refused_where_it_could_be_another() {
+    let with = |text: &str| CardText {
+        oracle: Oracle::OneFace(text.into()),
+        type_line: "Enchantment".into(),
+        pt: None,
+        ..card("Bottomless Pit")
+    };
+    for text in [
+        "At the beginning of each player's upkeep, each opponent loses 1 life unless that player pays {1}.",
+        "At the beginning of your upkeep, that player discards a card at random.",
+    ] {
+        let (refused, _) = Game::reads(&with(text));
+        assert_eq!(refused.expect(text).node, "Player::That", "{text}");
+    }
+    let (refused, _) = Game::reads(&with(
+        "At the beginning of each player's upkeep, that player discards a card at random.",
+    ));
+    assert!(refused.is_none(), "{refused:?}");
 }
 
 /// My first activated ability `source` offers, activated.

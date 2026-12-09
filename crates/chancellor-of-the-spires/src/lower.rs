@@ -3477,15 +3477,33 @@ pub fn triggered(
             | TriggerEvent::DealsDamage(_)
             | TriggerEvent::DamagedBySource(_)
     );
-    scope.caster = matches!(
+    // "At the beginning of each player's upkeep, that player …": the
+    // player whose turn it is (CR 102.1, 603.2b), in a step of each
+    // player's or each opponent's. Not in a step of yours, whose player is
+    // "you", nor beside a player the instructions name for each of
+    // several, whom "that player" is (Archfiend of Despair's "each opponent
+    // loses life equal to the life that player lost this turn"), which
+    // `who` then refuses.
+    // Any "each" in their text: the players' (`Each`, `EachOpponent`,
+    // `EachOf`, …) and, conservatively, every other.
+    let names_each = || format!("{effect:?}").contains("Each");
+    let step_player = matches!(
         event,
-        TriggerEvent::Casts { .. }
-            | TriggerEvent::Draws { .. }
-            | TriggerEvent::Discards { .. }
-            | TriggerEvent::Cycles { .. }
-            | TriggerEvent::DealsDamageToPlayer { .. }
-            | TriggerEvent::BecomesTarget { spell: true, .. }
-    );
+        TriggerEvent::Begins {
+            whose: Whose::Each | Whose::Opponents,
+            ..
+        }
+    ) && !names_each();
+    scope.caster = step_player
+        || matches!(
+            event,
+            TriggerEvent::Casts { .. }
+                | TriggerEvent::Draws { .. }
+                | TriggerEvent::Discards { .. }
+                | TriggerEvent::Cycles { .. }
+                | TriggerEvent::DealsDamageToPlayer { .. }
+                | TriggerEvent::BecomesTarget { spell: true, .. }
+        );
     // "That spell's controller": the spell whose target it became, which
     // the event names with its controller.
     if let (TriggerEvent::BecomesTarget { spell: true, .. }, i::Trigger::When(e)) =

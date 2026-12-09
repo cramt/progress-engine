@@ -1145,7 +1145,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-09 273 of the 500 replay to
-the end and 75.61% of their lines are followed** (23,936 of 31,659), 3
+the end and 75.89% of their lines are followed** (24,025 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
 and 286 games have no card the engine refuses before any game (from 21). The
@@ -1975,6 +1975,15 @@ A target described by its power, "target creature with power 2 or less"
 reads the creature's power after the layers as it is chosen and again as
 the spell resolves (CR 601.2c, 608.2b), a negative power as it is (CR
 107.1b).
+"That player" of a step trigger of each player's or each opponent's is
+the player whose turn it is (CR 102.1, 603.2b: Bottomless Pit's "At the
+beginning of each player's upkeep, that player discards a card at
+random." and Spiteful Visions's "At the beginning of each player's draw
+step, that player draws an additional card."), from a graveyard too; in
+a step of yours, or beside "each opponent", it refuses. And the replay
+reads a "draws a card with" line as one of the objects of that name that
+were waiting, not a count of them, since a draw can put another of the
+name on the stack.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

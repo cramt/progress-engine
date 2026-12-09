@@ -12248,9 +12248,11 @@ impl Game {
                     .map(fired)
                     .find(|o| !o.is_empty())
                     .unwrap_or_default();
-                // A spell cast names its caster, "that player", and a draw
-                // who drew.
+                // A spell cast names its caster, "that player", a draw who
+                // drew, and a step beginning the player whose turn it is
+                // (CR 102.1).
                 let player = match &event {
+                    Event::Begins(_) => Some(EventPlayer::Is(self.active)),
                     Event::Cast { controller, .. } => Some(EventPlayer::Is(*controller)),
                     Event::Drew(q) => Some(EventPlayer::Is(*q)),
                     Event::Discarded { player, .. } => Some(EventPlayer::Is(*player)),
@@ -12419,7 +12421,7 @@ impl Game {
                                 controller: owner,
                                 triggering: None,
                                 amount: None,
-                                player: None,
+                                player: Some(EventPlayer::Is(self.active)),
                                 ordered: false,
                                 exiled: None,
                             });

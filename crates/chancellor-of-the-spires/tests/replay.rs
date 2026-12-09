@@ -158,6 +158,7 @@ fn glasswright() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Spiteful Visions",
     "Deduce",
     "Mental Note",
     "Counterspell",
@@ -2255,6 +2256,47 @@ fn a_draw_line_resolves_one_trigger_of_its_name() {
         Winner: bob
     ");
     assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+}
+
+/// CR 102.1, 603.2b, 603.3b: a draw line resolves one of the objects of its
+/// name that were on the stack, even when that draw puts another of its
+/// name there: Spiteful Visions's "that player draws an additional card"
+/// above its own damage trigger draws, and the damage trigger the draw
+/// adds waits for its own line.
+#[test]
+fn a_draw_line_resolves_one_of_its_name_that_was_waiting() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Swamp].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice plays [Swamp].
+        Turn 3: bob
+        bob plays [Island].
+        Turn 4: alice
+        alice plays [Swamp].
+        alice casts [Spiteful Visions].
+        Turn 4: bob
+        alice puts triggered ability from [Spiteful Visions] onto the stack (Whenever a player draws a card, this enchantment deals 1 damage to that player.).
+        alice puts triggered ability from [Spiteful Visions] onto the stack (At the beginning of each player's draw step, that player draws an additional card.).
+        bob draws a card with [Spiteful Visions]'s ability.
+        alice puts triggered ability from [Spiteful Visions] onto the stack (Whenever a player draws a card, this enchantment deals 1 damage to that player.).
+        bob plays [Island].
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert_eq!(r.game.unwrap().player(BOB).life(), 18);
 }
 
 /// CR 701.23a, 608.2: a draw line under a spell that searches resolves

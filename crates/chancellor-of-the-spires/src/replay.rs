@@ -6797,14 +6797,31 @@ impl Driver<'_> {
         if game.resolving().is_some_and(|c| named(game, &c)) {
             return Ok(());
         }
+        // Each object of its name on the stack as the line is reached, told
+        // apart, and not their count: resolving one can put another of its
+        // name there (Spiteful Visions's draw triggering its own "Whenever a
+        // player draws a card"), which a count would take for the first
+        // still waiting.
+        let key = |o: &StackObject| match o {
+            StackObject::Spell { card, .. } => (Some(*card), None),
+            StackObject::Ability { seq, .. } | StackObject::Trigger { seq, .. } => {
+                (None, Some(*seq))
+            }
+        };
+        let there: Vec<_> = game
+            .stack()
+            .iter()
+            .filter(|o| match o {
+                StackObject::Spell { card, .. }
+                | StackObject::Ability { source: card, .. }
+                | StackObject::Trigger { source: card, .. } => named(game, card),
+            })
+            .map(key)
+            .collect();
         let on_stack = |game: &Game| {
             game.stack()
                 .iter()
-                .filter(|o| match o {
-                    StackObject::Spell { card, .. }
-                    | StackObject::Ability { source: card, .. }
-                    | StackObject::Trigger { source: card, .. } => named(game, card),
-                })
+                .filter(|o| there.contains(&key(o)))
                 .count()
         };
         let mut waiting = on_stack(game);
