@@ -457,6 +457,9 @@ fn simplest(game: &mut Game) -> bool {
         },
         Decision::Discard { count, hand, .. } => Answer::Discard(hand[..count].to_vec()),
         Decision::Search { .. } => Answer::Find(Found::Nothing),
+        // Spellseeker's "you may search": declined, as a search finds
+        // nothing above.
+        Decision::May { .. } => Answer::May(false),
         Decision::PayOrEnterTapped { .. } => Answer::PayLife(false),
         Decision::Attackers { .. } => Answer::Attack(vec![]),
         Decision::Blockers { .. } => Answer::Block(vec![]),
@@ -1072,7 +1075,7 @@ fn loam_coverage() {
     }
     assert_eq!(cards.len(), 90);
     // The README's number: a change that moves it updates it there.
-    assert_eq!((runs.len(), whole.len()), (49, 39));
+    assert_eq!((runs.len(), whole.len()), (50, 40));
 }
 
 fn hidden(n: usize) -> DeckCards {

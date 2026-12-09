@@ -463,7 +463,7 @@ non-mana activated ability
 the engine can't run (a limit, another cost, another effect) is
 carried and never offered, so the card plays and the ability doesn't.
 
-**49 of Loam's 90 distinct cards are played or cast and resolved, 39 of
+**50 of Loam's 90 distinct cards are played or cast and resolved, 40 of
 them with every ability running** (the basics, Birds of Paradise, Elvish
 Mystic, Command Tower, Karplusan Forest, Yavimaya, Cradle of Growth, the
 fetchlands Misty Rainforest, Prismatic Vista, Scalding Tarn and Wooded
@@ -488,10 +488,12 @@ Ramunap Ruins, since damage can be dealt to each opponent, 36,
 a land you control to its owner's hand" is chosen as it resolves, 38,
 2026-12-03, and Argoth, Sanctum of Nature, since a player can mill
 ("Create a 2/2 green Bear creature token, then mill three cards."), 39,
-2026-12-07), Blast Zone played too since it
+2026-12-07, and Spellseeker, since a search can describe a card by its
+mana value ("an instant or sorcery card with mana value 2 or less"), 40,
+2026-12-09), Blast Zone played too since it
 enters with its counter, its abilities carried, and Glint-Horn
 Buccaneer since a trigger can wait for a discard, its activated ability
-carried, 46, 2026-11-29, 48, 2026-12-03, 49, 2026-12-07:
+carried, 46, 2026-11-29, 48, 2026-12-03, 49, 2026-12-07, 50, 2026-12-09:
 `cargo test -p chancellor-of-the-spires --test game loam_coverage --
 --nocapture` plays each in a game of its own and prints the rest by the
 node refused. The most refused: discarding more than a card, moving cards
@@ -1142,11 +1144,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-07 270 of the 500 replay to
-the end and 74.60% of their lines are followed** (23,617 of 31,659), 3
-of them relying on a land the log never names (2 to the end) and 11 on a
+Worked card by card from there, **on 2026-12-09 271 of the 500 replay to
+the end and 75.12% of their lines are followed** (23,782 of 31,659), 3
+of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
-and 268 games have no card the engine refuses before any game (from 21). The
+and 279 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1940,6 +1942,20 @@ through the same filter. A draw line under a spell that searches without
 revealing resolves the search on the way, as `pass` answers it with a
 way back per card; one that reveals prints its own line first, so the
 draw line stops there.
+And a card described by its mana value or as a permanent card (CR
+110.4a, 202.3: Ramosian Sergeant's "Search your library for a Rebel
+permanent card with mana value 2 or less", and Auntie's Sentence's "You
+choose a nonland permanent card from it", whose game 961212926 goes to
+the end): what a search may find or a player choose is the description
+whole, and an Aura a search puts onto the battlefield refuses, since what
+it enchants is chosen as it enters (CR 303.4f). A card paid for a cost is
+read the same way, and refuses where the description says more than
+that. The card such a search finds may be one no line ever names: with a
+hidden card left in the library and nothing the log names legal, the
+replay stops there by name ("a card found by a search that no line
+names"), unless the engine refused a permanent later lines show with no
+line casting or playing it, which may be what the search found, where
+it still diverges.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

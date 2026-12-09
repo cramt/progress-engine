@@ -8973,6 +8973,26 @@ impl Game {
                 } => {
                     let Some(q) = who(w) else { continue };
                     if let Some(c) = self.still_in_library(&at, cards).first().copied() {
+                        // CR 303.4f: an Aura found ("a Rebel permanent
+                        // card") is attached as it enters, to what its
+                        // controller chooses, which isn't asked here.
+                        if self
+                            .runs_of(c)
+                            .lowered
+                            .chars
+                            .subtypes
+                            .contains(&Subtype::Other("Aura".into()))
+                        {
+                            self.halted = Some(Rejected::Refused {
+                                card: self.card(c).expect("a card found is known").name.clone(),
+                                refusal: Unrunnable::new(
+                                    "ToBattlefield of an Aura",
+                                    "an Aura put onto the battlefield from a library is \
+                                     attached as it enters, which the game can't ask yet",
+                                ),
+                            });
+                            return;
+                        }
                         let owner = self.owner(c);
                         self.players[owner.0 as usize].library.keep(|x| *x != c);
                         self.entering.get_or_insert_with(Vec::new);

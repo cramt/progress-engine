@@ -8474,6 +8474,12 @@ impl Driver<'_> {
             .iter()
             .copied()
             .find(|c| game.card(*c).is_none());
+        // A permanent of theirs a later line shows triggering or
+        // activated that no line ever casts or plays came from somewhere
+        // the log doesn't show, a search among the ways: one the engine
+        // won't let this search find is reason to doubt the search, not
+        // to say no line names what it found.
+        let mut unexplained = BTreeSet::new();
         if let Some(c) = hidden_card.filter(|_| hidden > 0) {
             let demand = self.demand[p.0 as usize];
             let mut basics: Vec<(usize, &str)> =
@@ -8566,6 +8572,39 @@ impl Driver<'_> {
                     tried += 1;
                 }
             }
+            let arrived: BTreeSet<&str> = self
+                .entries
+                .iter()
+                .filter_map(|e| match &e.event {
+                    Event::Casts(c) if self.seat(c.player) == p => match &c.card {
+                        Object::Card(c) => Some(c.name()),
+                        _ => None,
+                    },
+                    Event::PlaysLand {
+                        player,
+                        card: Object::Card(c),
+                    } if self.seat(*player) == p => Some(c.name()),
+                    _ => None,
+                })
+                .collect();
+            unexplained.extend(
+                self.entries
+                    .iter()
+                    .skip(self.at)
+                    .filter_map(|e| match &e.event {
+                        Event::Trigger(t) if self.seat(t.player) == p => match &t.source {
+                            log::Source::Card(c) => Some(c.name()),
+                            log::Source::Named(_) => None,
+                        },
+                        Event::Activates(a) if self.seat(a.player) == p => match &a.card {
+                            Object::Card(c) => Some(c.name()),
+                            _ => None,
+                        },
+                        _ => None,
+                    })
+                    .filter(|n| !arrived.contains(n))
+                    .map(str::to_string),
+            );
             for n in names {
                 let Ok(text) = self.text(&n) else { continue };
                 let did = if !self.hypothesis(&text.name) {
@@ -8578,6 +8617,7 @@ impl Driver<'_> {
         }
         let mut legal = Vec::new();
         let mut refused = None;
+        let mut unexplained_rejected = false;
         for (answer, did) in tries {
             match self.game().clone().step(answer.clone()) {
                 Ok(_) => legal.push((answer, did)),
@@ -8588,11 +8628,35 @@ impl Driver<'_> {
                         why: refusal.why,
                     });
                 }
-                Err(Rejected::Illegal(_)) => {}
+                Err(Rejected::Illegal(_)) => {
+                    if let Answer::Find(Found::Hidden(_, text)) = &answer {
+                        unexplained_rejected |= unexplained.contains(&text.name);
+                    }
+                }
             }
         }
         let Some(((first, did), rest)) = legal.split_first() else {
-            return Err(refused.unwrap_or(Stop::Diverged(Divergence::Unfound)));
+            if let Some(refused) = refused {
+                return Err(refused);
+            }
+            // A hidden card no line names may be what it found (Ramosian
+            // Sergeant's Rebel, never cast or activated after): the replay
+            // has no name for it, and stops there by name. With every
+            // card of the library known, none of them is; and with a
+            // permanent later lines show unexplained refused as no match,
+            // the engine's description may be what is wrong: either way
+            // the engine disagrees with the log.
+            if hidden_card.is_some() && hidden > 0 && !unexplained_rejected {
+                let game = self.game();
+                return Err(Stop::Unfollowed {
+                    event: "a card found by a search that no line names".into(),
+                    card: game
+                        .resolving()
+                        .and_then(|c| game.card(c))
+                        .map(|t| t.name.clone()),
+                });
+            }
+            return Err(Stop::Diverged(Divergence::Unfound));
         };
         // A land the log never names is the last explanation: tried only
         // once every other choice this turn has been, a spell or ability

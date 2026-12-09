@@ -6551,7 +6551,7 @@ impl<'a> Scope<'a> {
             // "Search your library for a basic land card": the card the
             // search finds, which it describes.
             [o] if o.quant == Quant::One
-                && o.filter.kind == Some(i::Noun::Card)
+                && matches!(o.filter.kind, Some(i::Noun::Card | i::Noun::PermanentCard))
                 && !o
                     .filter
                     .posts
@@ -7861,18 +7861,15 @@ fn cards_paid(how: PaidWith, o: &Objects, rest: &[Post]) -> Result<CardsPaid, St
         Quant::N(i::Amount::N(n)) => *n,
         q => return Err(format!("a cost of {} cards", short(q))),
     };
-    // "Two cards": any card, which a filter of no alternatives isn't.
-    let filter = if o.filter.alts.is_empty() && o.filter.kind == Some(i::Noun::Card) {
-        CardFilter(vec![Filter::default()])
-    } else {
-        card_filter(&Objects {
-            quant: Quant::One,
-            filter: i::Filter {
-                posts: rest.to_vec(),
-                ..o.filter.clone()
-            },
-        })?
-    };
+    // "Two cards": any card, as `card_filter` reads it, which also reads
+    // what `rest` says of it or refuses.
+    let filter = card_filter(&Objects {
+        quant: Quant::One,
+        filter: i::Filter {
+            posts: rest.to_vec(),
+            ..o.filter.clone()
+        },
+    })?;
     Ok(CardsPaid {
         how,
         count,
@@ -8764,10 +8761,29 @@ fn card_filter(o: &Objects) -> Result<CardFilter, String> {
         return Err(format!("searching for {}", short(&o.quant)));
     }
     let f = &o.filter;
-    if f.kind != Some(i::Noun::Card) || f.or.is_some() || !f.posts.is_empty() {
+    if !matches!(f.kind, Some(i::Noun::Card | i::Noun::PermanentCard)) || f.or.is_some() {
         return Err("searching for other than a card by its characteristics".into());
     }
-    let alts = f
+    // "A Rebel permanent card": one of a permanent's types (CR 110.4a).
+    let mut every = Vec::new();
+    if f.kind == Some(i::Noun::PermanentCard) {
+        every.push(Pred::IsAny(
+            PERMANENT_TYPES.iter().map(|t| Prop::Type(*t)).collect(),
+        ));
+    }
+    // "With mana value 2 or less": a card's own mana value, read where it
+    // is (CR 202.3).
+    for post in &f.posts {
+        match post {
+            Post::With(i::Compare {
+                stat: i::Stat::ManaValue,
+                op,
+                value: i::Amount::N(v),
+            }) => every.push(Pred::ManaValue(cmp(*op), *v)),
+            _ => return Err("searching for other than a card by its characteristics".into()),
+        }
+    }
+    let mut alts = f
         .alts
         .iter()
         .map(|alt| {
@@ -8780,6 +8796,14 @@ fn card_filter(o: &Objects) -> Result<CardFilter, String> {
             })
         })
         .collect::<Result<Vec<_>, _>>()?;
+    if !every.is_empty() {
+        if alts.is_empty() {
+            alts.push(Filter::default());
+        }
+        for alt in &mut alts {
+            alt.0.extend(every.iter().cloned());
+        }
+    }
     if alts.iter().flat_map(|f| &f.0).any(|p| {
         !matches!(
             p,

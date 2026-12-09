@@ -155,6 +155,38 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Blue],
             Some(pt(1, 1)),
         ),
+        // Ramosian Sergeant's search for nothing to pay but a tap.
+        "Rebel Beacon" => (
+            "Artifact",
+            "{0}",
+            "{T}: Search your library for a Rebel permanent card with mana value 2 or less, put it onto the battlefield, then shuffle.",
+            vec![],
+            None,
+        ),
+        // A search that can find an Aura (CR 303.4f).
+        "Aura Beacon" => (
+            "Artifact",
+            "{0}",
+            "{T}: Search your library for an enchantment card with mana value 3 or less, put it onto the battlefield, then shuffle.",
+            vec![],
+            None,
+        ),
+        // An exile from the hand by a quality only the layers carry.
+        "Feathered Pitch" => (
+            "Instant",
+            "{0}",
+            "As an additional cost to cast this spell, exile a card with flying from your hand.\nDraw a card.",
+            vec![Color::Blue],
+            None,
+        ),
+        // A Rebel that's no permanent card (CR 308.1).
+        "Rebel Uprising" => (
+            "Kindred Sorcery — Rebel",
+            "{W}",
+            "You gain 1 life.",
+            vec![Color::White],
+            None,
+        ),
         // "Enters prepared" on a card with no prepare spell, which can't
         // become prepared (CR 722.3a).
         "Unprepared Bear" => (
@@ -18283,4 +18315,96 @@ fn sword_of_light_and_shadow_may_return_no_card() {
     assert_eq!(game.player(ME).life(), 23);
     assert_eq!(game.player(ME).hand().len(), hand);
     assert_eq!(game.player(THEM).life(), 16);
+}
+
+/// CR 701.23a, 110.4a, 202.3: Ramosian Sergeant's "Search your library for
+/// a Rebel permanent card with mana value 2 or less" offers Amrou Scout
+/// (a Rebel creature of mana value 2) and no other card: not Ramosian
+/// Captain, a Rebel of mana value 3; not Grizzly Bears, no Rebel; not a
+/// kindred Rebel sorcery, no permanent card. The Scout enters.
+#[test]
+fn a_search_for_a_rebel_permanent_card_finds_only_what_it_describes() {
+    let mut game = deal(
+        &[
+            ("Plains", 20),
+            ("Amrou Scout", 10),
+            ("Ramosian Captain", 10),
+            ("Grizzly Bears", 10),
+            ("Rebel Uprising", 9),
+            ("Rebel Beacon", 1),
+        ],
+        &[("Forest", 60)],
+        &[("Rebel Beacon", 1)],
+    );
+    cast(&mut game, "Rebel Beacon", None);
+    resolve(&mut game);
+    let beacon = permanent_named(&game, "Rebel Beacon");
+    let d = activate(&mut game, beacon);
+    let d = match d {
+        Decision::Search { .. } => d,
+        d => {
+            pay_all(&mut game, d);
+            resolve(&mut game)
+        }
+    };
+    let Decision::Search { known, .. } = d else {
+        panic!("{:?}", game.decision())
+    };
+    let names: std::collections::BTreeSet<String> = known
+        .iter()
+        .map(|c| game.card(*c).unwrap().name.clone())
+        .collect();
+    assert_eq!(
+        names,
+        std::collections::BTreeSet::from(["Amrou Scout".to_string()]),
+    );
+    step(&mut game, Answer::Find(Found::Card(known[0])));
+    permanent_named(&game, "Amrou Scout");
+}
+
+/// CR 303.4f: an Aura a search puts onto the battlefield is attached as it
+/// enters, to what its controller chooses, which the engine doesn't ask:
+/// Holy Strength found by "an enchantment card with mana value 3 or less"
+/// is refused by name, not left on the battlefield attached to nothing.
+#[test]
+fn an_aura_a_search_puts_onto_the_battlefield_is_refused() {
+    let mut game = deal(
+        &[("Plains", 40), ("Holy Strength", 19), ("Aura Beacon", 1)],
+        &[("Forest", 60)],
+        &[("Aura Beacon", 1)],
+    );
+    cast(&mut game, "Aura Beacon", None);
+    resolve(&mut game);
+    let beacon = permanent_named(&game, "Aura Beacon");
+    let d = activate(&mut game, beacon);
+    let d = match d {
+        Decision::Search { .. } => d,
+        d => {
+            pay_all(&mut game, d);
+            resolve(&mut game)
+        }
+    };
+    let Decision::Search { known, .. } = d else {
+        panic!("{:?}", game.decision())
+    };
+    let aura = *known
+        .iter()
+        .find(|c| game.card(**c).is_some_and(|t| t.name == "Holy Strength"))
+        .expect("an enchantment card of mana value 1");
+    match game.step(Answer::Find(Found::Card(aura))) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Holy Strength");
+            assert_eq!(refusal.node, "ToBattlefield of an Aura");
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// "Exile a card with flying from your hand": the cost is a card by more
+/// than its types, which the engine doesn't read, so it refuses rather
+/// than take any card.
+#[test]
+fn an_exile_from_hand_by_an_unread_quality_is_refused() {
+    let (refused, _) = Game::reads(&card("Feathered Pitch"));
+    assert!(refused.is_some(), "read as any card");
 }

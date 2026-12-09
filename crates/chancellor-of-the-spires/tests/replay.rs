@@ -287,6 +287,8 @@ const INDEXED: &[&str] = &[
     "Vampiric Tutor",
     "Worldly Tutor",
     "Sword of Light and Shadow",
+    "Ramosian Sergeant",
+    "Mind Stone",
 ];
 
 fn index() -> &'static IndexFile {
@@ -7602,4 +7604,97 @@ fn gaeas_blessing_aims_at_two_cards_of_one_name_in_the_graveyard_of_the_player_t
             .count()
     };
     assert_eq!((walls(0), walls(1)), (1, 0));
+}
+
+/// CR 701.23a: Ramosian Sergeant's "Search your library for a Rebel
+/// permanent card with mana value 2 or less" found a card, and no line
+/// after names one that could be it: the replay has no name for the
+/// hidden card, and stops at the Sergeant by name rather than diverge.
+#[test]
+fn a_search_finding_a_card_no_line_names_stops_by_name() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        alice casts [Ramosian Sergeant].
+        Turn 1: bob
+        bob plays [Forest].
+        Turn 2: alice
+        alice plays [Plains].
+        Turn 2: bob
+        bob plays [Forest].
+        Turn 3: alice
+        alice plays [Plains].
+        Turn 3: bob
+        bob plays [Forest].
+        Turn 4: alice
+        alice plays [Plains].
+        alice activates an ability of [Ramosian Sergeant] ( Search your library for a Rebel permanent card with mana value 2 or less, put it onto the battlef...).
+        Turn 4: bob
+        bob plays [Forest].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped { stop: Stop::Unfollowed { event, card: Some(card) }, .. }
+                if event == "a card found by a search that no line names"
+                    && card == "Ramosian Sergeant"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// The same search, and a later line shows alice activating Mind Stone,
+/// which no line casts: a permanent from somewhere the log doesn't show,
+/// which the search may have found. The engine says it can't, so the stop
+/// is the engine disagreeing with the log, not a card no line names.
+#[test]
+fn a_search_refusing_a_permanent_later_lines_show_unexplained_diverges() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        alice casts [Ramosian Sergeant].
+        Turn 1: bob
+        bob plays [Forest].
+        Turn 2: alice
+        alice plays [Plains].
+        Turn 2: bob
+        bob plays [Forest].
+        Turn 3: alice
+        alice plays [Plains].
+        Turn 3: bob
+        bob plays [Forest].
+        Turn 4: alice
+        alice plays [Plains].
+        alice activates an ability of [Ramosian Sergeant] ( Search your library for a Rebel permanent card with mana value 2 or less, put it onto the battlef...).
+        Turn 4: bob
+        bob plays [Forest].
+        Turn 5: alice
+        alice activates an ability of [Mind Stone] ( Draw a card.).
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Diverged(Divergence::Unfound),
+                ..
+            }
+        ),
+        "{:?}",
+        r.end
+    );
 }
