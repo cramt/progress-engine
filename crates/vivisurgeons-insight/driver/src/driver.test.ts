@@ -9,6 +9,7 @@ import {
   adopt,
   batchCommitOnOrigin,
   commitsSince,
+  incoming,
   parkOnOrigin,
   preflight,
   pushRebasing,
@@ -301,17 +302,61 @@ test("push: main moved cleanly, so rebase, re-gate on origin's head, push", asyn
   const p = await pushRebasing(r.driver, {
     rebases: 3,
     parkAs: "insight/unpushed-2",
-    regate: async (onto) => {
-      ontos.push(onto);
+    regate: async (onto, _attempt, came) => {
+      ontos.push(`${onto} ${came}`);
       return { ok: true, value: `gated at ${onto}` };
     },
   });
   assert.ok(p.kind === "pushed");
   assert.equal(p.rebases, 1);
-  assert.deepEqual(ontos, [human]);
+  assert.deepEqual(ontos, [`${human} elsewhere`]);
   assert.equal(p.regated, `gated at ${human}`);
   assert.equal(originHead(r), p.head);
   assert.equal(git(r.driver, "rev-parse", "HEAD~1"), human);
+});
+
+test("incoming: what a rebase brought in, by the files it touches", () => {
+  assert.equal(incoming([".claude/skills/a/SKILL.md"]), "skills");
+  assert.equal(
+    incoming([".claude/x.md", "crates/chancellor-of-the-spires/src/game.rs"]),
+    "elsewhere",
+  );
+  assert.equal(incoming(["README.md"]), "elsewhere");
+  assert.equal(
+    incoming([
+      "crates/chancellor-of-the-spires/src/game.rs",
+      "crates/vivisurgeons-insight/src/ast.rs",
+    ]),
+    "insight",
+  );
+  assert.equal(incoming(["Cargo.lock"]), "insight");
+  assert.equal(incoming(["vendor/ureq/src/lib.rs"]), "insight");
+  // A sibling crate named like a prefix of Insight's is still elsewhere.
+  assert.equal(incoming(["crates/vivisurgeons-insight-x/a.rs"]), "elsewhere");
+  // An empty diff proves nothing, so it is re-gated whole.
+  assert.equal(incoming([]), "insight");
+});
+
+test("push: main moved in Insight's crate, so the re-gate is told it is a full one", async () => {
+  const r = repos();
+  commit(r.driver, "b.txt", "writer\n", "insight: b");
+  git(r.human, "pull", "-q", "--rebase", "origin", "main");
+  mkdirSync(join(r.human, "crates/vivisurgeons-insight/src"), {
+    recursive: true,
+  });
+  commit(r.human, "crates/vivisurgeons-insight/src/ast.rs", "x\n", "human");
+  git(r.human, "push", "-q", "origin", "main");
+  const came: string[] = [];
+  const p = await pushRebasing(r.driver, {
+    rebases: 3,
+    parkAs: "insight/unpushed-8",
+    regate: async (_onto, _attempt, c) => {
+      came.push(c);
+      return { ok: true, value: c };
+    },
+  });
+  assert.ok(p.kind === "pushed");
+  assert.deepEqual(came, ["insight"]);
 });
 
 test("push: main moved by skills only, so rebase and push without a re-gate", async () => {

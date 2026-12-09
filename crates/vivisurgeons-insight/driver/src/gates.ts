@@ -17,6 +17,7 @@ import type {
   GateReport,
   Measurement,
   Milestone,
+  NonEmpty,
 } from "./types.ts";
 
 /** What the gates hold the writer to beyond the code: the human's files. */
@@ -55,12 +56,21 @@ async function goldenAt(
   return r.code === 0 ? r.stdout : null;
 }
 
-const COMMANDS: { name: string; args: string[] }[] = [
+type Command = { name: string; args: string[] };
+
+// The gates that read the whole workspace: Chancellor builds on Insight's
+// tree, so another product's commits can break the build beside a batch's
+// without touching a file Insight reads.
+const WORKSPACE: Command[] = [
   { name: "cargo fmt --all --check", args: ["fmt", "--all", "--check"] },
   {
     name: "cargo clippy --all-targets -- -D warnings",
     args: ["clippy", "--all-targets", "--", "-D", "warnings"],
   },
+];
+
+const COMMANDS: Command[] = [
+  ...WORKSPACE,
   {
     name: "cargo test -p vivisurgeons-insight",
     args: ["test", "-p", "vivisurgeons-insight"],
@@ -127,9 +137,12 @@ async function gitFailures(
   return failures;
 }
 
-async function commandFailures(paths: Paths): Promise<CommandFailure[]> {
+async function commandFailures(
+  paths: Paths,
+  commands: Command[],
+): Promise<CommandFailure[]> {
   const failures: CommandFailure[] = [];
-  for (const c of COMMANDS) {
+  for (const c of commands) {
     const r = await run("cargo", c.args, { cwd: paths.repo });
     log(
       "gate",
@@ -186,7 +199,7 @@ export async function runGates(
   guarded: Guarded,
 ): Promise<GateReport> {
   const failures: GateFailure[] = await gitFailures(paths, baseline, guarded);
-  failures.push(...(await commandFailures(paths)));
+  failures.push(...(await commandFailures(paths, COMMANDS)));
   const [first, ...rest] = failures;
   if (first) return { kind: "fail", failures: [first, ...rest] };
   try {
@@ -216,6 +229,26 @@ export async function runGates(
   const [r0, ...rN] = ratchets(baseline, after, diff.lost);
   if (r0) return { kind: "fail", failures: [r0, ...rN] };
   return { kind: "pass", after, diff };
+}
+
+/**
+ * The gates for commits rebased over origin commits that touch nothing Insight
+ * reads: git hygiene, fmt and clippy across the workspace. Insight's tests and
+ * measurements read the same files they did, so they stand.
+ */
+export async function runWorkspaceGates(
+  paths: Paths,
+  baseline: Measurement,
+  guarded: Guarded,
+): Promise<
+  { kind: "pass" } | { kind: "fail"; failures: NonEmpty<GateFailure> }
+> {
+  const failures: GateFailure[] = await gitFailures(paths, baseline, guarded);
+  failures.push(...(await commandFailures(paths, WORKSPACE)));
+  const [first, ...rest] = failures;
+  return first
+    ? { kind: "fail", failures: [first, ...rest] }
+    : { kind: "pass" };
 }
 
 export function describe(f: GateFailure): string {

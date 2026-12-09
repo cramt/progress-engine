@@ -90,7 +90,13 @@ A push rejected because the branch moved fetches and rebases. A clean rebase
 is gated again against a fresh baseline measured at origin in a worktree,
 then pushed, up to three rebases. A rebase over commits that touch only
 `.claude/` (the overseer's or the other product's skill edits) skips the
-re-gate: nothing built or measured reads them. A conflict, a failed re-gate, a fourth
+re-gate: nothing built or measured reads them. A rebase over commits that
+touch nothing Insight reads (another product's crate; `INSIGHT_INPUTS` in
+`src/git.ts` is the crate, the workspace manifest, lockfile, toolchain and
+`vendor/`) re-runs only the git gates, fmt and clippy, since Chancellor
+builds on Insight's tree; Insight's tests and measurements stand, moved to
+the new heads (b93 and b94 each spent 16 minutes re-measuring Insight over
+Chancellor-only commits). A conflict, a failed re-gate, a fourth
 rejection or a git error parks the commits on `insight/unpushed-<n>`, resets
 to origin, escalates and sets `handOver` in `state.json`: the next `start`
 adopts that branch the way it adopts a dead batch's (below), and when it

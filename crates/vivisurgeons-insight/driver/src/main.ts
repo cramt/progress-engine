@@ -23,6 +23,7 @@ import {
   type Guarded,
   gateReport,
   runGates,
+  runWorkspaceGates,
   sha256,
 } from "./gates.ts";
 import {
@@ -32,6 +33,7 @@ import {
   dirty,
   branch as gitBranch,
   head as gitHead,
+  type Incoming,
   parkOnOrigin,
   preflight,
   pushRebasing,
@@ -825,20 +827,44 @@ async function gate(): Promise<number> {
 
 const PUSH_REBASES = 3;
 
+type Standing = { baseline: Measurement; after: Measurement };
+
 /**
  * The gates again, for commits rebased onto an origin someone else moved: the
  * ratchets compare against a baseline measured there, so a batch may not
- * regress what is there now.
+ * regress what is there now. When nothing Insight reads came in, its tests
+ * and measurements would read the same files, so only the workspace gates
+ * run and the standing measurements move to the new heads: b93 and b94 each
+ * spent 16 minutes re-measuring Insight over Chancellor-only commits.
  */
 async function regate(
   f: Writing,
   onto: string,
   attempt: number,
+  came: Exclude<Incoming, "skills">,
+  standing: Standing,
 ): Promise<
-  | { ok: true; value: { baseline: Measurement; after: Measurement } }
-  | { ok: false; failure: NonEmpty<GateFailure> }
+  { ok: true; value: Standing } | { ok: false; failure: NonEmpty<GateFailure> }
 > {
   const dir = batchDir(f.batch);
+  const bulkMoved =
+    JSON.stringify(bulkFingerprint()) !== JSON.stringify(standing.after.bulk);
+  if (came === "elsewhere" && !bulkMoved) {
+    const baseline = { ...standing.baseline, head: onto };
+    const report = await runWorkspaceGates(paths, baseline, guarded(f));
+    if (report.kind === "pass") {
+      const head = await must("git", ["rev-parse", "HEAD"], { cwd: REPO });
+      return {
+        ok: true,
+        value: { baseline, after: { ...standing.after, head } },
+      };
+    }
+    writeFileSync(
+      join(dir, `gates-rebase-${attempt}.md`),
+      gateReport(report.failures),
+    );
+    return { ok: false, failure: report.failures };
+  }
   const baseline = await measureAt(
     onto,
     join(dir, `baseline-origin-${attempt}.snap`),
@@ -919,10 +945,15 @@ async function finish(): Promise<number> {
     state = loadState();
     if (g.kind === "pass") {
       baseline = g.baseline;
+      let standing: Standing = { baseline, after: g.after };
       const p = await pushRebasing(REPO, {
         rebases: PUSH_REBASES,
         parkAs: `insight/unpushed-${f.batch}`,
-        regate: (onto, attempt) => regate(f, onto, attempt),
+        regate: async (onto, attempt, came) => {
+          const r = await regate(f, onto, attempt, came, standing);
+          if (r.ok) standing = r.value;
+          return r;
+        },
       });
       switch (p.kind) {
         case "pushed": {

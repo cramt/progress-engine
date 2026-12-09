@@ -218,11 +218,42 @@ async function rebaseOntoOrigin(
   };
 }
 
-async function onlySkillsCameIn(
+/**
+ * What a rebase brought in, by the files origin's new commits touch:
+ * - `skills`: only `.claude/`, which nothing built or measured reads.
+ * - `elsewhere`: nothing Insight's build, tests or measurements read (another
+ *   product's crate), so only the workspace-wide gates can move.
+ * - `insight`: anything Insight reads, so every gate and ratchet can move.
+ */
+export type Incoming = "skills" | "elsewhere" | "insight";
+
+// What `cargo test -p vivisurgeons-insight` and the `insight` binary read: the
+// crate (its vocab, golden and snapshot files included), the workspace's
+// manifest, lockfile and toolchain, and the patched crates.io copies.
+const INSIGHT_INPUTS = [
+  "crates/vivisurgeons-insight/",
+  "Cargo.toml",
+  "Cargo.lock",
+  "rust-toolchain.toml",
+  "vendor/",
+  ".cargo/",
+];
+
+export function incoming(files: string[]): Incoming {
+  // An empty diff (origin moved by a merge that changed nothing) proves
+  // nothing about the tree, so it gets the full re-gate.
+  if (files.length === 0) return "insight";
+  if (files.every((f) => f.startsWith(".claude/"))) return "skills";
+  const reads = (f: string) =>
+    INSIGHT_INPUTS.some((i) => (i.endsWith("/") ? f.startsWith(i) : f === i));
+  return files.some(reads) ? "insight" : "elsewhere";
+}
+
+async function incomingSince(
   repo: string,
   before: string,
   onto: string,
-): Promise<boolean> {
+): Promise<Incoming> {
   const files = (
     await must("git", ["diff", "--name-only", `${before}...${onto}`], {
       cwd: repo,
@@ -230,7 +261,7 @@ async function onlySkillsCameIn(
   )
     .split("\n")
     .filter((f) => f !== "");
-  return files.length > 0 && files.every((f) => f.startsWith(".claude/"));
+  return incoming(files);
 }
 
 export type Unpushed<F> =
@@ -260,6 +291,7 @@ export async function pushRebasing<P, F>(
     regate: (
       onto: string,
       attempt: number,
+      came: Exclude<Incoming, "skills">,
     ) => Promise<{ ok: true; value: P } | { ok: false; failure: F }>;
   },
 ): Promise<PushResult<P, F>> {
@@ -287,15 +319,21 @@ export async function pushRebasing<P, F>(
       // Skills are read by the writer, never by the build or a ratchet, so a
       // skill-only push from the overseer or the other product's batch leaves
       // the gates standing, instead of costing a re-gate and a rebase slot.
-      if (await onlySkillsCameIn(repo, before, rb.onto)) {
+      const came = await incomingSince(repo, before, rb.onto);
+      if (came === "skills") {
         log(
           "push",
           `rebased onto ${rb.onto.slice(0, 7)}; only .claude/ came in, so the gates stand`,
         );
         continue;
       }
-      log("push", `rebased onto ${rb.onto.slice(0, 7)}; gating again`);
-      const g = await o.regate(rb.onto, attempt + 1);
+      log(
+        "push",
+        came === "elsewhere"
+          ? `rebased onto ${rb.onto.slice(0, 7)}; nothing Insight reads came in, so only the workspace gates run again`
+          : `rebased onto ${rb.onto.slice(0, 7)}; gating again`,
+      );
+      const g = await o.regate(rb.onto, attempt + 1, came);
       if (!g.ok) {
         cause = { kind: "gates", onto: rb.onto, failure: g.failure };
         break;
