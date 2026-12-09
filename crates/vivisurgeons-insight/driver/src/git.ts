@@ -1,3 +1,4 @@
+import { basename } from "node:path";
 import { log, must, run, tail } from "./sh.ts";
 
 const TRUNK = "main";
@@ -45,6 +46,36 @@ export async function isAncestor(
 }
 
 export type Commit = { sha: string; subject: string; body: string };
+
+/**
+ * The semantics rows a range added or changed: each row is one file under
+ * `semantics/`, named for its id.
+ */
+export async function semanticsRowsChanged(
+  repo: string,
+  from: string,
+  to: string,
+  semanticsDir: string,
+): Promise<string[]> {
+  const out = await must(
+    "git",
+    [
+      "diff",
+      "--name-only",
+      "--diff-filter=AM",
+      `${from}..${to}`,
+      "--",
+      semanticsDir,
+    ],
+    { cwd: repo },
+  );
+  return out
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l.endsWith(".md") && !l.endsWith("/README.md"))
+    .map((l) => basename(l, ".md"))
+    .sort();
+}
 
 export async function commitsSince(
   repo: string,

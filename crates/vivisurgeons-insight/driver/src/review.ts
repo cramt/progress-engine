@@ -1,6 +1,12 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Finding, Relexed, ReviewInput, SnapDiff } from "./types.ts";
+import type {
+  Finding,
+  Relexed,
+  ReviewInput,
+  SnapDiff,
+  Sweep,
+} from "./types.ts";
 
 function chunks<T>(xs: T[], size: number): T[][] {
   const out: T[][] = [];
@@ -34,6 +40,7 @@ export function siblingsInput(
   range: { from: string; to: string },
   commits: { sha: string; subject: string }[],
   snapshot: string,
+  rows: string[],
 ): ReviewInput {
   mkdirSync(dir, { recursive: true });
   const path = join(dir, "siblings.txt");
@@ -41,9 +48,17 @@ export function siblingsInput(
     path,
     `# Siblings: each commit's shape, swept over the whole snapshot.\n\nrange: ${range.from}..${range.to}\nsnapshot: ${snapshot}\n\n${commits
       .map((c) => `- ${c.sha.slice(0, 8)} ${c.subject}`)
-      .join("\n")}\n`,
+      .join("\n")}\n\nrows to sweep (each needs a sweep in the findings): ${
+      rows.length ? rows.map((r) => `[${r}]`).join(" ") : "none"
+    }\n`,
   );
-  return { label: "siblings", kind: "siblings", path, trees: commits.length };
+  return {
+    label: "siblings",
+    kind: "siblings",
+    path,
+    trees: commits.length,
+    rows,
+  };
 }
 
 /**
@@ -107,6 +122,7 @@ export function findingsMarkdown(
   batch: number,
   input: ReviewInput,
   findings: Finding[],
+  sweeps: Sweep[] = [],
 ): string {
   const game = findings.filter((f) => f.severity === "game");
   const minor = findings.filter((f) => f.severity === "minor");
@@ -124,5 +140,15 @@ export function findingsMarkdown(
     "## Minor",
     ...(minor.length ? minor.map((f) => `- ${line(f)}`) : ["None."]),
     "",
+    ...(sweeps.length
+      ? [
+          "## Sweeps",
+          ...sweeps.map(
+            (s) =>
+              `- [${s.row}]: ${s.greps.map((g) => `"${g.phrase}" ${g.hits}`).join(", ")}`,
+          ),
+          "",
+        ]
+      : []),
   ].join("\n");
 }

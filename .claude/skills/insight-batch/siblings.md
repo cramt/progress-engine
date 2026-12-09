@@ -100,6 +100,16 @@ meaning, not about its words: grep `<snap>.unparsed` for other wordings of
 that meaning ("another" and "at least one other", "each" and "all"), and
 report each unread card they name as one finding with `node: "unparsed:
 <the phrase>"`, the tree it would get in `should_be`, and `severity:
-"minor"`. Write the array to `<out>`; an empty array when every sibling is
-right and no unread card shares a new node's meaning. End with one line per commit: the variants you
-grepped and the hit count of each.
+"minor"`. Sweep every row `siblings.txt` lists under "rows to sweep", not
+only the ones a commit subject names. The same words in another position
+are a sibling too: a static's "is a … with … and "…"" beside an effect's
+"It's a … with …", a sized or "becomes" form, the wording nested one quote
+deeper. b93 and b94 left seven such cards unread and unreported (Bludgeon
+Brawl, Honest Work, Goddric, Captain Rex Nebula, Preston Garvey, Toggo,
+Shelob), and [nested-quote-ends] was never swept at all.
+
+Write `{"findings": [...], "sweeps": [{"row": "<id>", "greps": [{"phrase":
+"<what you grepped>", "hits": <unparsed lines it matched>}]}]}` to `<out>`,
+one sweep per listed row with every variant you grepped; `findings` is empty
+when every sibling is right and no unread card shares a new node's meaning.
+Triage refuses the file while a listed row has no sweep.

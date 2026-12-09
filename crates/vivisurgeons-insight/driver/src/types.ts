@@ -73,7 +73,10 @@ export type Report = {
   escalations: Escalation[];
 };
 
-export type ReviewOutput = { findings: Finding[] };
+/** One grep of `<snap>.unparsed` for a wording of a row's meaning. */
+export type Sweep = { row: string; greps: { phrase: string; hits: number }[] };
+
+export type ReviewOutput = { findings: Finding[]; sweeps: Sweep[] };
 
 export type CommandFailure = {
   gate: "command";
@@ -115,13 +118,27 @@ export type GateReport =
   | { kind: "pass"; after: Measurement; diff: SnapDiff }
   | { kind: "fail"; failures: NonEmpty<GateFailure> };
 
-export type ReviewInput = {
-  label: string;
-  /** `siblings` is one file per batch: its commits, swept over the whole snapshot. */
-  kind: "new" | "changed" | "relexed" | "siblings";
-  path: string;
-  trees: number;
-};
+export type ReviewInput =
+  | {
+      label: string;
+      kind: "new" | "changed" | "relexed";
+      path: string;
+      trees: number;
+    }
+  | {
+      label: string;
+      /** One file per batch: its commits, swept over the whole snapshot. */
+      kind: "siblings";
+      path: string;
+      trees: number;
+      /**
+       * The semantics rows the batch added or changed. Triage refuses the
+       * siblings findings until each has a sweep: b93 and b94's reviewers
+       * swept some rows and skipped others, and seven unread siblings fell
+       * through.
+       */
+      rows: string[];
+    };
 
 export type BatchOutcome =
   | {

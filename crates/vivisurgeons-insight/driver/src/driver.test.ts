@@ -674,17 +674,42 @@ test("siblingsInput: one input per batch naming its range, snapshot and commits"
     { from: "aaaaaaaa11", to: "bbbbbbbb22" },
     [{ sha: "cccccccc33", subject: "insight: a fix" }],
     "/s/after.snap",
+    ["nested-quote-ends"],
   );
   assert.deepEqual(input, {
     label: "siblings",
     kind: "siblings",
     path: join(dir, "siblings.txt"),
     trees: 1,
+    rows: ["nested-quote-ends"],
   });
   const body = readFileSync(input.path, "utf8");
   assert.match(body, /range: aaaaaaaa11\.\.bbbbbbbb22/);
   assert.match(body, /snapshot: \/s\/after\.snap/);
   assert.match(body, /- cccccccc insight: a fix/);
+  assert.match(body, /rows to sweep .*: \[nested-quote-ends\]/);
+});
+
+test("parseReview: sweeps are optional, bracketed row ids are bare, malformed ones refused", async () => {
+  const { parseReview } = await import("./schemas.ts");
+  const none = parseReview({ findings: [] });
+  assert.ok(none.ok);
+  assert.deepEqual(none.value.sweeps, []);
+  const some = parseReview({
+    findings: [],
+    sweeps: [{ row: "[nested-quote-ends]", greps: [{ phrase: "'", hits: 4 }] }],
+  });
+  assert.ok(some.ok);
+  assert.deepEqual(some.value.sweeps, [
+    { row: "nested-quote-ends", greps: [{ phrase: "'", hits: 4 }] },
+  ]);
+  assert.equal(
+    parseReview({
+      findings: [],
+      sweeps: [{ row: "x", greps: [{ phrase: "y" }] }],
+    }).ok,
+    false,
+  );
 });
 
 test("failingBlocks: one block per failing ability, its card named without the rank", () => {

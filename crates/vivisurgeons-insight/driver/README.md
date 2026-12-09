@@ -140,7 +140,12 @@ and the snapshot after them: blind reviewers see only moved trees, so a fix
 narrower than its shape ("a" but not "one of them", b85's [pool-not-one])
 left its other spellings wrong where nobody read them, three overseer reviews
 running. Its reviewer sweeps each commit's shape over every tree
-(`siblings.md` in the skill). The skill gives each to
+(`siblings.md` in the skill). The input also lists the semantics rows the
+batch added or changed (one file per row under `semantics/`), and triage
+refuses `findings-siblings.json` until its `sweeps` array has at least one
+grep of `<snap>.unparsed` for each: b93 and b94's reviewers swept some rows
+and skipped [nested-quote-ends] and the static form of [is-now-with-quoted],
+and the overseer found seven unread siblings nobody had named. The skill gives each to
 a sub-agent, three at a time, told to read only `src/ast.rs`, `semantics/`
 and its input, and to write `findings-<label>.json`. Triage sends regressions
 and game-changing findings to the head of `queue.jsonl`, minor ones to

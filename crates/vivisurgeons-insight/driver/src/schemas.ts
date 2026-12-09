@@ -7,6 +7,7 @@ import type {
   Report,
   Resolution,
   ReviewOutput,
+  Sweep,
 } from "./types.ts";
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -27,7 +28,21 @@ function parseFinding(v: unknown): Finding | null {
   return f;
 }
 
-/** `{"findings": [{card, severity, regression, node, should_be, semantics_row?}]}` */
+function parseSweep(v: unknown): Sweep | null {
+  if (!isObj(v) || !isStr(v.row) || !Array.isArray(v.greps)) return null;
+  const greps: Sweep["greps"] = [];
+  for (const g of v.greps) {
+    if (!isObj(g) || !isStr(g.phrase) || typeof g.hits !== "number")
+      return null;
+    greps.push({ phrase: g.phrase, hits: g.hits });
+  }
+  return { row: v.row.replace(/^\[|\]$/g, ""), greps };
+}
+
+/**
+ * `{"findings": [{card, severity, regression, node, should_be, semantics_row?}],
+ * "sweeps"?: [{row, greps: [{phrase, hits}]}]}`
+ */
 export function parseReview(v: unknown): Parsed<ReviewOutput> {
   if (!isObj(v) || !Array.isArray(v.findings)) {
     return { ok: false, error: "no findings array" };
@@ -42,7 +57,21 @@ export function parseReview(v: unknown): Parsed<ReviewOutput> {
       };
     findings.push(f);
   }
-  return { ok: true, value: { findings } };
+  const sweeps: Sweep[] = [];
+  if (v.sweeps !== undefined) {
+    if (!Array.isArray(v.sweeps))
+      return { ok: false, error: "sweeps must be an array" };
+    for (const [i, raw] of v.sweeps.entries()) {
+      const s = parseSweep(raw);
+      if (!s)
+        return {
+          ok: false,
+          error: `sweep ${i} is malformed: needs a row string and greps [{phrase string, hits number}]`,
+        };
+      sweeps.push(s);
+    }
+  }
+  return { ok: true, value: { findings, sweeps } };
 }
 
 /** `{"summary", "resolved": [{card, node, verdict}], "escalations": [{kind, cards, question}]}` */

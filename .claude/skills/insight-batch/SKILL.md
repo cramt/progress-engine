@@ -121,7 +121,8 @@ breach after the fact:
    [`siblings.md`](siblings.md) instead: it sweeps the whole snapshot for
    each fix's other spellings, which no blind reviewer sees. Done when every
    input has its `findings-<label>.json`, or a reviewer failed twice (triage
-   records it as unreviewed).
+   records it as unreviewed). Triage refuses a siblings file with no sweep
+   for a row `siblings.txt` lists; send its error back to the reviewer.
 8. **Method review**, when `finish` says it is due: one sub-agent with
    [`method-review.md`](method-review.md) filled in. Done when
    `method-notes.md` and the rationale file are written.

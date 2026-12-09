@@ -38,6 +38,7 @@ import {
   preflight,
   pushRebasing,
   rebasedOnto,
+  semanticsRowsChanged,
   setBranch,
   type Unpushed,
 } from "./git.ts";
@@ -1040,6 +1041,12 @@ async function finish(): Promise<number> {
               { from: now.baseline.head, to: p.head },
               await commitsSince(REPO, now.baseline.head),
               now.after.snapshotPath,
+              await semanticsRowsChanged(
+                REPO,
+                now.baseline.head,
+                p.head,
+                SEMANTICS,
+              ),
             ),
           );
           log(
@@ -1196,10 +1203,21 @@ async function triage(files: string[]): Promise<number> {
     }
     const r = parseReview(raw);
     if (!r.ok) throw new Exit(USAGE, `${p}: ${r.error}`);
+    if (input.kind === "siblings") {
+      const swept = new Set(
+        r.value.sweeps.filter((s) => s.greps.length).map((s) => s.row),
+      );
+      const unswept = input.rows.filter((row) => !swept.has(row));
+      if (unswept.length)
+        throw new Exit(
+          USAGE,
+          `${p}: no sweep for ${unswept.map((x) => `[${x}]`).join(", ")}. Each row the batch added or changed needs "sweeps": [{"row", "greps": [{"phrase", "hits"}]}], every wording of its meaning grepped in <snap>.unparsed (siblings.md); rerun the siblings reviewer for those rows`,
+        );
+    }
     seen.add(label);
     writeFileSync(
       join(dirname(input.path), `findings-${label}.md`),
-      findingsMarkdown(f.batch, input, r.value.findings),
+      findingsMarkdown(f.batch, input, r.value.findings, r.value.sweeps),
     );
     findings.push(
       ...r.value.findings.map((x) => ({ ...x, batch: f.batch, source: label })),
