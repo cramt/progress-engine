@@ -149,7 +149,7 @@ type: Land
 > {T}: Add {C}.
 > {T}: Add {G} or {W}. This land deals 1 damage to you.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["G"]), Mana(["W"])])), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(You)] }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["W"]))])), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(You)] }], limits: [] }
 
 ## Charforger
 face: Charforger
@@ -243,7 +243,7 @@ type: Creature — Human Druid
 cost: {1}{G}
 > {T}: Add {B} or {G}.
 > Delirium — This creature has deathtouch as long as there are four or more card types among cards in your graveyard.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["B"]), Mana(["G"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["G"]))]))], limits: [] }
 = Labelled { label: "delirium", ability: Static([AsLongAs { order: Trailing, cond: AmountIs { n: NumberOfCardTypes(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }), op: Ge, value: N(4) }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "deathtouch", param: None }], per: None }] }]) }
 
 ## Decaying Time Loop
@@ -424,7 +424,7 @@ type: Land — Gate
 > This land enters tapped.
 > {T}: Add {R} or {G}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["G"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"]))]))], limits: [] }
 
 ## Hedron-Field Purists
 face: Hedron-Field Purists
@@ -782,7 +782,7 @@ type: Land
 > This land enters tapped.
 > {T}: Add {U} or {R}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["R"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["R"]))]))], limits: [] }
 
 ## Saheeli's Silverwing
 face: Saheeli's Silverwing
@@ -799,7 +799,7 @@ type: Land
 > This land enters tapped.
 > {T}: Add {W}, {B}, or {G}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["B"]), Mana(["G"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["B"])), Symbols(Mana(["G"]))]))], limits: [] }
 
 ## Scrapyard Recombiner
 face: Scrapyard Recombiner

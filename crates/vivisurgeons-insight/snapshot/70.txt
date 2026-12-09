@@ -321,7 +321,7 @@ type: Land
 > This land enters tapped unless you control a planeswalker.
 > {T}: Add {W} or {U}.
 = Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: YouControl(Objects { quant: One, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } }) }])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["U"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["U"]))]))], limits: [] }
 
 ## Feast of Succession
 face: Feast of Succession

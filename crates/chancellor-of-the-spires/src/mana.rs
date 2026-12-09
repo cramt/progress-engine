@@ -871,7 +871,14 @@ pub(crate) fn adds(add: &i::ManaAdd) -> Result<Adds, String> {
     };
     Ok(match add {
         i::ManaAdd::Symbols(m) => Adds::Options(vec![pool(m)?]),
-        i::ManaAdd::Or(ms) => Adds::Options(ms.iter().map(pool).collect::<Result<_, _>>()?),
+        i::ManaAdd::Or(ms) => Adds::Options(
+            ms.iter()
+                .map(|m| match m {
+                    i::ManaAdd::Symbols(m) => pool(m),
+                    other => Err(format!("adding mana by {}", short(other))),
+                })
+                .collect::<Result<_, _>>()?,
+        ),
         i::ManaAdd::Of {
             n: i::Amount::N(1),
             pick: i::Pick::AnyColor | i::Pick::AnyOneColor,

@@ -591,7 +591,7 @@ type: Artifact
 cost: {3}
 > {T}: Add {W} or {B}.
 > {W/B}{W/B}{W/B}{W/B}, {T}, Sacrifice this artifact: Draw two cards.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["B"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["B"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["W/B", "W/B", "W/B", "W/B"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(2) }], limits: [] }
 
 ## Pale Rider of Trostad
@@ -794,7 +794,7 @@ type: Artifact
 cost: {3}
 > {T}: Add {G} or {U}.
 > {G}{U}: This artifact becomes a 2/3 green and blue Crab artifact creature with hexproof until end of turn. (It can't be the target of spells or abilities your opponents control.)
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["G"]), Mana(["U"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["U"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["G", "U"]))], effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(3), signed: false }), types: [Color(Green), Color(Blue), Subtype("crab"), Type("artifact"), Type("creature")], gains: [Keyword { name: "hexproof", param: None }], keeps: AllButSubtypesOfSet, dur: UntilEndOfTurn }], limits: [] }
 
 ## Skeletal Wurm

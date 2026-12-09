@@ -99,7 +99,7 @@ type: Artifact
 cost: {3}
 > {T}: Add {R} or {W}.
 > {R}{W}, {T}, Sacrifice this artifact: Draw a card.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["W"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["W"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["R", "W"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Breath of Fire
@@ -244,7 +244,7 @@ type: Artifact Land
 > {T}: Add {B} or {G}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 = Keywords([Keyword { name: "indestructible", param: None }])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["B"]), Mana(["G"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["G"]))]))], limits: [] }
 
 ## Darksteel Gargoyle
 face: Darksteel Gargoyle
@@ -445,7 +445,7 @@ type: Land
 > {T}: Add {R} or {W}.
 > {2}{R}{W}, {T}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["W"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["W"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["2", "R", "W"])), Tap], effect: [Surveil(N(1))], limits: [] }
 
 ## Fifty Feet of Rope

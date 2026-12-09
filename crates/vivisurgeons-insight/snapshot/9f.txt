@@ -64,7 +64,7 @@ type: Land
 > {T}: Add {W} or {B}.
 > {4}, {T}: Investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["B"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["B"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["4"])), Tap], effect: [Action { by: None, name: "investigate", n: None }], limits: [] }
 
 ## Bilbo Baggins, Burglar // Take a Glance
@@ -807,7 +807,7 @@ face: Silent Clearing
 type: Land
 > {T}, Pay 1 life: Add {W} or {B}.
 > {1}, {T}, Sacrifice this land: Draw a card.
-= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Or([Mana(["W"]), Mana(["B"])]))], limits: [] }
+= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["B"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["1"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Skirsdag Cultist

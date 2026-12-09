@@ -206,7 +206,7 @@ type: Land — Gate
 > This land enters tapped.
 > {T}: Add {U} or {B}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["B"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["B"]))]))], limits: [] }
 
 ## Dimir Infiltrator
 face: Dimir Infiltrator
@@ -529,7 +529,7 @@ type: Artifact
 cost: {3}
 > {T}: Add {U}, {R}, or {W}.
 > {U}{R}{W}, {T}, Sacrifice this artifact: Draw a card.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["R"]), Mana(["W"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["R"])), Symbols(Mana(["W"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["U", "R", "W"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Karn, Legacy Reforged
@@ -680,7 +680,7 @@ type: Land
 > {T}: Add {W} or {U}.
 > {4}, {T}, Sacrifice this land: Draw a card.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["U"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["U"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["4"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Nullpriest of Oblivion

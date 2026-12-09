@@ -246,7 +246,7 @@ face: Drake-Skull Cameo
 type: Artifact
 cost: {3}
 > {T}: Add {U} or {B}.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["B"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["B"]))]))], limits: [] }
 
 ## Dreadbore
 face: Dreadbore

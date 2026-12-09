@@ -27,7 +27,7 @@ type: Artifact
 cost: {3}
 > {T}: Add {W} or {U}.
 > {W}{U}, {T}, Sacrifice this artifact: Draw a card.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["U"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["U"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["W", "U"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Bane's Contingency

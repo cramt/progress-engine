@@ -80,7 +80,7 @@ type: Land
 > This land enters tapped.
 > {T}: Add {B} or {R}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["B"]), Mana(["R"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["R"]))]))], limits: [] }
 
 ## Blue Scarab
 face: Blue Scarab
@@ -459,7 +459,7 @@ type: Land — Gate
 > This land enters tapped.
 > {T}: Add {U} or {R}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["R"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["R"]))]))], limits: [] }
 
 ## Jace, Multiverse Architect
 face: Jace, Multiverse Architect
@@ -780,7 +780,7 @@ type: Land
 > {T}: Add {W} or {B}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainLife { who: You, n: N(1) }], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["B"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["B"]))]))], limits: [] }
 
 ## Seismic Wave
 face: Seismic Wave
@@ -949,7 +949,7 @@ type: Land
 > {T}: Add {C}.
 > {T}: Add {U} or {B}. Activate only if you control a Swamp.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["B"])]))], limits: [OnlyIf(YouControl(Objects { quant: One, filter: Filter { alts: [[Subtype("swamp")]], kind: None, posts: [], or: None } }))] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["B"]))]))], limits: [OnlyIf(YouControl(Objects { quant: One, filter: Filter { alts: [[Subtype("swamp")]], kind: None, posts: [], or: None } }))] }
 
 ## Telekinesis
 face: Telekinesis

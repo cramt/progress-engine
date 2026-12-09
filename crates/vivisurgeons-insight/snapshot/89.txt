@@ -11,7 +11,7 @@ type: Creature — Dog Cleric
 cost: {1}{B}
 > {1}: Add {W}, {B}, or {G}. Activate only once each turn.
 > {2}{B}: Return this card from your graveyard to your hand.
-= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Or([Mana(["W"]), Mana(["B"]), Mana(["G"])]))], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["B"])), Symbols(Mana(["G"]))]))], limits: [OncePerTurn] }
 = Activated { cost: [Mana(Mana(["2", "B"]))], effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
 ## Acolyte of Xathrid
@@ -483,7 +483,7 @@ type: Land
 > This land enters tapped unless you control two or more other lands.
 > {T}: Add {B} or {R}.
 = Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: YouControl(Objects { quant: AtLeast(N(2)), filter: Filter { alts: [[State(Other), Type("land")]], kind: None, posts: [], or: None } }) }])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["B"]), Mana(["R"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["R"]))]))], limits: [] }
 
 ## Hold at Bay
 face: Hold at Bay
@@ -710,7 +710,7 @@ type: Land
 > {T}: Add {C}.
 > {T}: Add {R} or {G}. This land doesn't untap during your next untap step.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["G"])])), Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntapNextOf(You), dur: Permanent }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"]))])), Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntapNextOf(You), dur: Permanent }], limits: [] }
 
 ## Plague Stinger
 face: Plague Stinger
@@ -1092,7 +1092,7 @@ cost: {1}{G}{W}
 > {T}: Add {G} or {W}.
 = Static([AlternativeCost([Mana(Mana(["1"])), ReturnToHand(Objects { quant: One, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: None, posts: [Controller(You)], or: None } })])])
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["G"]), Mana(["W"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["W"]))]))], limits: [] }
 
 ## Wooded Foothills
 face: Wooded Foothills

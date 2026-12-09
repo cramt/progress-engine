@@ -177,7 +177,7 @@ type: Land
 > This land enters tapped unless you control two or more other lands.
 > {T}: Add {B} or {G}.
 = Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: YouControl(Objects { quant: AtLeast(N(2)), filter: Filter { alts: [[State(Other), Type("land")]], kind: None, posts: [], or: None } }) }])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["B"]), Mana(["G"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["G"]))]))], limits: [] }
 
 ## Decaying Soil
 face: Decaying Soil
@@ -226,7 +226,7 @@ type: Land
 > This land enters tapped unless you control a Swamp or a Mountain.
 > {T}: Add {B} or {R}.
 = Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: YouControl(Objects { quant: One, filter: Filter { alts: [[Subtype("swamp")], [Subtype("mountain")]], kind: None, posts: [], or: None } }) }])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["B"]), Mana(["R"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["R"]))]))], limits: [] }
 
 ## Eater of the Dead
 face: Eater of the Dead
@@ -1052,7 +1052,7 @@ type: Snow Land
 > This land enters tapped.
 > {T}: Add {B} or {R}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["B"]), Mana(["R"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["R"]))]))], limits: [] }
 
 ## Ultima, Origin of Oblivion
 face: Ultima, Origin of Oblivion

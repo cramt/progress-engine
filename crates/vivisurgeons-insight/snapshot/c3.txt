@@ -634,7 +634,7 @@ type: Land
 > This land enters tapped unless you have two or more opponents.
 > {T}: Add {G} or {U}.
 = Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: PlayerHas { who: You, at_least: 2, what: Opponents } }])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["G"]), Mana(["U"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["U"]))]))], limits: [] }
 
 ## Sacred Prey
 face: Sacred Prey
@@ -825,7 +825,7 @@ type: Land
 > This land enters tapped unless a player has 13 or less life.
 > {T}: Add {B} or {G}.
 = Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: PlayerHasAtMost { who: APlayer, at_most: 13, what: Life } }])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["B"]), Mana(["G"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["G"]))]))], limits: [] }
 
 ## Stunning Strike
 face: Stunning Strike

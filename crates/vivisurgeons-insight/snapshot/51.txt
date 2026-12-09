@@ -455,7 +455,7 @@ type: Artifact Land
 > {T}: Add {W} or {B}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 = Keywords([Keyword { name: "indestructible", param: None }])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["B"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["B"]))]))], limits: [] }
 
 ## Graxiplon
 face: Graxiplon

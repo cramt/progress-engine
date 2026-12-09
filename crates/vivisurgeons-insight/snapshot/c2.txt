@@ -673,7 +673,7 @@ face: Obelisk of Jund
 type: Artifact
 cost: {3}
 > {T}: Add {B}, {R}, or {G}.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["B"]), Mana(["R"]), Mana(["G"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["R"])), Symbols(Mana(["G"]))]))], limits: [] }
 
 ## Onslaught
 face: Onslaught
@@ -947,7 +947,7 @@ type: Land
 > {T}: Add {C}.
 > {T}: Add {W} or {U}. This land doesn't untap during your next untap step.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["U"])])), Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntapNextOf(You), dur: Permanent }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["U"]))])), Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntapNextOf(You), dur: Permanent }], limits: [] }
 
 ## Thousand Moons Infantry
 face: Thousand Moons Infantry
@@ -1004,7 +1004,7 @@ type: Land — Lair
 > When this land enters, sacrifice it unless you return a non-Lair land you control to its owner's hand.
 > {T}: Add {G}, {W}, or {U}.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Unless { effect: Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, who: You, cost: [ReturnToHand(Objects { quant: One, filter: Filter { alts: [[Non("lair"), Type("land")]], kind: None, posts: [Controller(You)], or: None } })] }], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["G"]), Mana(["W"]), Mana(["U"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["W"])), Symbols(Mana(["U"]))]))], limits: [] }
 
 ## Truce
 face: Truce
@@ -1075,7 +1075,7 @@ type: Land
 > {T}: Add {B} or {G}.
 > {4}, {T}: Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["B"]), Mana(["G"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["G"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["4"])), Tap], effect: [Scry(N(1))], limits: [] }
 
 ## Without Weakness

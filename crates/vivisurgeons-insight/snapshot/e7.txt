@@ -73,7 +73,7 @@ face: Avid Reclaimer
 type: Creature — Human Druid
 cost: {2}{G}
 > {T}: Add {G} or {U}. If you control a Nissa planeswalker, you gain 2 life.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["G"]), Mana(["U"])])), If { order: Leading, cond: YouControl(Objects { quant: One, filter: Filter { alts: [[Subtype("nissa"), Type("planeswalker")]], kind: None, posts: [], or: None } }), then: [GainLife { who: You, n: N(2) }] }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["U"]))])), If { order: Leading, cond: YouControl(Objects { quant: One, filter: Filter { alts: [[Subtype("nissa"), Type("planeswalker")]], kind: None, posts: [], or: None } }), then: [GainLife { who: You, n: N(2) }] }], limits: [] }
 
 ## Blue Sun's Twilight
 face: Blue Sun's Twilight
@@ -424,7 +424,7 @@ type: Land
 > This land enters tapped.
 > {T}: Add {U} or {R}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["R"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["R"]))]))], limits: [] }
 
 ## Interjection
 face: Interjection
@@ -857,7 +857,7 @@ cost: {2}
 > {T}: Add {C}.
 > {T}: Add {U} or {B}. This artifact deals 1 damage to you.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["B"])])), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(You)] }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["B"]))])), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(You)] }], limits: [] }
 
 ## Thornglint Bridge
 face: Thornglint Bridge
@@ -867,7 +867,7 @@ type: Artifact Land
 > {T}: Add {G} or {W}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 = Keywords([Keyword { name: "indestructible", param: None }])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["G"]), Mana(["W"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["W"]))]))], limits: [] }
 
 ## Thunder Wall
 face: Thunder Wall
@@ -972,7 +972,7 @@ type: Land
 > This land enters tapped.
 > {T}: Add {G} or {U}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["G"]), Mana(["U"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["U"]))]))], limits: [] }
 
 ## Workshop Warchief
 face: Workshop Warchief

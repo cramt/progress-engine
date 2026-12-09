@@ -197,7 +197,7 @@ type: Land
 > This land enters tapped.
 > {T}: Add {W} or {U}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["U"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["U"]))]))], limits: [] }
 
 ## Coati Scavenger
 face: Coati Scavenger
@@ -432,7 +432,7 @@ type: Land
 > {T}: Add {C}.
 > {T}: Add {G} or {W}. Activate only if this land entered this turn or if you control a basic land.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["G"]), Mana(["W"])]))], limits: [OnlyIf(Or([DidThisTurn(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), YouControl(Objects { quant: One, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: None, posts: [], or: None } })]))] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["W"]))]))], limits: [OnlyIf(Or([DidThisTurn(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), YouControl(Objects { quant: One, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: None, posts: [], or: None } })]))] }
 
 ## Ghoulsteed
 face: Ghoulsteed
@@ -556,7 +556,7 @@ cost: {2}{G}
 > {T}: Each player creates a colorless artifact token named Banana with "{T}, Sacrifice this token: Add {R} or {G}. You gain 2 life."
 > Whenever an artifact an opponent controls is put into a graveyard from the battlefield, put a +1/+1 counter on each creature you control that's an Ape or a Monkey.
 > Whenever Kibo attacks, defending player sacrifices an artifact of their choice.
-= Activated { cost: [Tap], effect: [CreateNamed { who: Each, n: N(1), token: Token { tapped: false, pt: None, colors: [Colorless], types: ["artifact"], keywords: [], abilities: [Activated { cost: [Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [AddMana(Or([Mana(["R"]), Mana(["G"])])), GainLife { who: You, n: N(2) }], limits: [] }], named: None, attacking: None }, name: "banana" }], limits: [] }
+= Activated { cost: [Tap], effect: [CreateNamed { who: Each, n: N(1), token: Token { tapped: false, pt: None, colors: [Colorless], types: ["artifact"], keywords: [], abilities: [Activated { cost: [Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"]))])), GainLife { who: You, n: N(2) }], limits: [] }], named: None, attacking: None }, name: "banana" }], limits: [] }
 = Triggered { trigger: When(PutInto { what: Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [Controller(AnOpponent)], or: None } }, to: AGraveyard, from: Battlefield }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), ThatIs(Filter { alts: [[Subtype("ape")], [Subtype("monkey")]], kind: None, posts: [], or: None })], or: None } } }], limits: [] }
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Sacrifice { who: DefendingPlayer, what: Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [ChosenBy(That)], or: None } } }], limits: [] }
 
@@ -662,7 +662,7 @@ type: Artifact
 cost: {3}
 > {T}: Add {W} or {B}.
 > {W}{B}, {T}, Sacrifice this artifact: Draw a card.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["B"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["B"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["W", "B"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Phantasmal Abomination

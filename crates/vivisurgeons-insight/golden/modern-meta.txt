@@ -960,7 +960,7 @@ type: Land
 > This land enters tapped unless you control two or fewer other lands.
 > {T}: Add {U} or {B}.
 = Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: YouControl(Objects { quant: AtMost(N(2)), filter: Filter { alts: [[State(Other), Type("land")]], kind: None, posts: [], or: None } }) }])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["B"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["B"]))]))], limits: [] }
 
 ## Dauthi Voidwalker
 face: Dauthi Voidwalker
@@ -1572,7 +1572,7 @@ face: Fiery Islet
 type: Land
 > {T}, Pay 1 life: Add {U} or {R}.
 > {1}, {T}, Sacrifice this land: Draw a card.
-= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Or([Mana(["U"]), Mana(["R"])]))], limits: [] }
+= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["R"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["1"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Fight Rigging
@@ -1961,7 +1961,7 @@ type: Land
 > {T}: Add {C}.
 > {T}: Add {R} or {G}. Each opponent gains 1 life.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["G"])])), GainLife { who: EachOpponent, n: N(1) }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"]))])), GainLife { who: EachOpponent, n: N(1) }], limits: [] }
 
 ## Gruul Turf
 face: Gruul Turf
@@ -2209,7 +2209,7 @@ type: Land
 > This land enters tapped unless you control two or fewer other lands.
 > {T}: Add {R} or {W}.
 = Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: YouControl(Objects { quant: AtMost(N(2)), filter: Filter { alts: [[State(Other), Type("land")]], kind: None, posts: [], or: None } }) }])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["W"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["W"]))]))], limits: [] }
 
 ## Into the Flood Maw
 face: Into the Flood Maw
@@ -2869,7 +2869,7 @@ type: Land
 > {T}: Add {C}.
 > {W/U}, {T}: Add {W}{W}, {W}{U}, or {U}{U}.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Mana(Mana(["W/U"])), Tap], effect: [AddMana(Or([Mana(["W", "W"]), Mana(["W", "U"]), Mana(["U", "U"])]))], limits: [] }
+= Activated { cost: [Mana(Mana(["W/U"])), Tap], effect: [AddMana(Or([Symbols(Mana(["W", "W"])), Symbols(Mana(["W", "U"])), Symbols(Mana(["U", "U"]))]))], limits: [] }
 
 ## Mystical Dispute
 face: Mystical Dispute
@@ -2963,7 +2963,7 @@ face: Nurturing Peatland
 type: Land
 > {T}, Pay 1 life: Add {B} or {G}.
 > {1}, {T}, Sacrifice this land: Draw a card.
-= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Or([Mana(["B"]), Mana(["G"])]))], limits: [] }
+= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["G"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["1"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Oboro, Palace in the Clouds
@@ -3777,7 +3777,7 @@ type: Land
 > {T}: Add {C}.
 > {T}: Add {U} or {R}. This land deals 1 damage to you.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["R"])])), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(You)] }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["R"]))])), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(You)] }], limits: [] }
 
 ## Sign in Blood
 face: Sign in Blood
@@ -4048,7 +4048,7 @@ type: Land
 > This land enters tapped unless you control two or fewer other lands.
 > {T}: Add {U} or {R}.
 = Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: YouControl(Objects { quant: AtMost(N(2)), filter: Filter { alts: [[State(Other), Type("land")]], kind: None, posts: [], or: None } }) }])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["R"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["R"]))]))], limits: [] }
 
 ## Springleaf Drum
 face: Springleaf Drum
@@ -4208,7 +4208,7 @@ face: Sunbaked Canyon
 type: Land
 > {T}, Pay 1 life: Add {R} or {W}.
 > {1}, {T}, Sacrifice this land: Draw a card.
-= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Or([Mana(["R"]), Mana(["W"])]))], limits: [] }
+= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["W"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["1"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Suncleanser
@@ -4261,7 +4261,7 @@ type: Land
 > This land enters tapped.
 > {T}: Add {W} or {U}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["U"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["U"]))]))], limits: [] }
 
 ## Supreme Verdict
 face: Supreme Verdict
@@ -4324,7 +4324,7 @@ cost: {2}
 > {T}: Add {C}.
 > {T}: Add {U} or {R}. This artifact deals 1 damage to you.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["R"])])), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(You)] }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["R"]))])), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(You)] }], limits: [] }
 
 ## Talisman of Curiosity
 face: Talisman of Curiosity
@@ -4333,7 +4333,7 @@ cost: {2}
 > {T}: Add {C}.
 > {T}: Add {G} or {U}. This artifact deals 1 damage to you.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["G"]), Mana(["U"])])), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(You)] }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["U"]))])), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(You)] }], limits: [] }
 
 ## Talisman of Resilience
 face: Talisman of Resilience
@@ -4342,7 +4342,7 @@ cost: {2}
 > {T}: Add {C}.
 > {T}: Add {B} or {G}. This artifact deals 1 damage to you.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["B"]), Mana(["G"])])), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(You)] }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["G"]))])), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(You)] }], limits: [] }
 
 ## Tameshi, Reality Architect
 face: Tameshi, Reality Architect
@@ -5069,7 +5069,7 @@ type: Land
 > This land enters tapped.
 > {T}: Add {U} or {B}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["B"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["B"]))]))], limits: [] }
 
 ## Watery Grave
 face: Watery Grave

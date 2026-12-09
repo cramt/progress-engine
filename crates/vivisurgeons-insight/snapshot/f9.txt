@@ -606,7 +606,7 @@ type: Land — Gate
 > This land enters tapped.
 > {T}: Add {G} or {W}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["G"]), Mana(["W"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["W"]))]))], limits: [] }
 
 ## Sidar Jabari
 face: Sidar Jabari
@@ -697,7 +697,7 @@ cost: {1}{G}
 > Deathtouch
 > {1}: Add {B}, {G}, or {U}. Activate only once each turn.
 = Keywords([Keyword { name: "deathtouch", param: None }])
-= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Or([Mana(["B"]), Mana(["G"]), Mana(["U"])]))], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["G"])), Symbols(Mana(["U"]))]))], limits: [OncePerTurn] }
 
 ## Summon: Primal Garuda
 face: Summon: Primal Garuda

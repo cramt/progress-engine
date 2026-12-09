@@ -786,7 +786,7 @@ type: Land
 > {T}: Add {W} or {B}.
 > {4}, {T}: Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["B"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["B"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["4"])), Tap], effect: [Scry(N(1))], limits: [] }
 
 ## Sizzle
@@ -872,7 +872,7 @@ type: Land
 > {T}: Add {C}.
 > {U/B}, {T}: Add {U}{U}, {U}{B}, or {B}{B}.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Mana(Mana(["U/B"])), Tap], effect: [AddMana(Or([Mana(["U", "U"]), Mana(["U", "B"]), Mana(["B", "B"])]))], limits: [] }
+= Activated { cost: [Mana(Mana(["U/B"])), Tap], effect: [AddMana(Or([Symbols(Mana(["U", "U"])), Symbols(Mana(["U", "B"])), Symbols(Mana(["B", "B"]))]))], limits: [] }
 
 ## Swift Kick
 face: Swift Kick

@@ -528,7 +528,7 @@ type: Artifact
 cost: {3}
 > {T}: Add {R}, {W}, or {B}.
 > {R}{W}{B}, {T}, Sacrifice this artifact: Draw a card.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["W"]), Mana(["B"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["W"])), Symbols(Mana(["B"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["R", "W", "B"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Maritime Guard
@@ -619,7 +619,7 @@ face: Obelisk of Bant
 type: Artifact
 cost: {3}
 > {T}: Add {G}, {W}, or {U}.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["G"]), Mana(["W"]), Mana(["U"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["W"])), Symbols(Mana(["U"]))]))], limits: [] }
 
 ## Oft-Nabbed Goat
 face: Oft-Nabbed Goat

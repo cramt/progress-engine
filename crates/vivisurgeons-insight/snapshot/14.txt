@@ -202,7 +202,7 @@ type: Artifact
 cost: {3}
 > {T}: Add {U} or {B}.
 > {U/B}{U/B}{U/B}{U/B}, {T}, Sacrifice this artifact: Draw two cards.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["B"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["B"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["U/B", "U/B", "U/B", "U/B"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(2) }], limits: [] }
 
 ## Divinity of Pride

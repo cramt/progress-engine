@@ -115,7 +115,7 @@ face: Bloodstone Cameo
 type: Artifact
 cost: {3}
 > {T}: Add {B} or {R}.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["B"]), Mana(["R"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["R"]))]))], limits: [] }
 
 ## Carmen, Cruel Skymarcher
 face: Carmen, Cruel Skymarcher
@@ -198,7 +198,7 @@ type: Land
 > {1}, {T}: Add {U}, {B}, or {R}.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainLife { who: You, n: N(1) }], limits: [] }
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["B"]), Mana(["R"])]))], limits: [] }
+= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["B"])), Symbols(Mana(["R"]))]))], limits: [] }
 
 ## Death Stroke
 face: Death Stroke

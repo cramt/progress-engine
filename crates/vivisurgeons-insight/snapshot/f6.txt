@@ -148,7 +148,7 @@ type: Land
 > As this land enters, you may reveal an Island or Swamp card from your hand. If you don't, this land enters tapped.
 > {T}: Add {U} or {B}.
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [May { who: You, then: [Reveal { who: You, what: Objects { quant: One, filter: Filter { alts: [[Subtype("island")], [Subtype("swamp")]], kind: Some(Card), posts: [In(Hand(You))], or: None } } }] }, IfYouDont([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])] }])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["B"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["B"]))]))], limits: [] }
 
 ## Claim Jumper
 face: Claim Jumper
@@ -293,7 +293,7 @@ type: Land — Town
 > This land enters tapped.
 > {T}: Add {G} or {U}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["G"]), Mana(["U"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["U"]))]))], limits: [] }
 
 ## Hackrobat
 face: Hackrobat
@@ -377,7 +377,7 @@ cost: {1}{R}
 > Flurry — Whenever you cast your second spell each turn, this creature gets +1/+1 until end of turn.
 > {1}: Add {U}, {R}, or {W}. Activate only once each turn.
 = Labelled { label: "flurry", ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: NthEachTurn { n: 2, of: You }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] } }
-= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Or([Mana(["U"]), Mana(["R"]), Mana(["W"])]))], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["R"])), Symbols(Mana(["W"]))]))], limits: [OncePerTurn] }
 
 ## Jukai Naturalist
 face: Jukai Naturalist
@@ -874,7 +874,7 @@ type: Land
 > This land enters tapped unless you control a planeswalker.
 > {T}: Add {U} or {B}.
 = Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: YouControl(Objects { quant: One, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } }) }])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["B"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["B"]))]))], limits: [] }
 
 ## They Went This Way
 face: They Went This Way

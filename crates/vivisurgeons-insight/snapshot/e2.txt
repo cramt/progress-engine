@@ -483,7 +483,7 @@ type: Artifact
 cost: {3}
 > {T}: Add {B} or {G}.
 > {B/G}{B/G}{B/G}{B/G}, {T}, Sacrifice this artifact: Draw two cards.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["B"]), Mana(["G"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["G"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["B/G", "B/G", "B/G", "B/G"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(2) }], limits: [] }
 
 ## Harm's Way
@@ -686,7 +686,7 @@ face: Nurturing Peatland
 type: Land
 > {T}, Pay 1 life: Add {B} or {G}.
 > {1}, {T}, Sacrifice this land: Draw a card.
-= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Or([Mana(["B"]), Mana(["G"])]))], limits: [] }
+= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["G"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["1"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Oketra's Monument
@@ -870,7 +870,7 @@ type: Artifact
 cost: {3}
 > {T}: Add {U} or {B}.
 > {4}{U}{B}: This artifact becomes a 4/4 blue and black Dragon artifact creature with flying until end of turn.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["B"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["B"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["4", "U", "B"]))], effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(4), toughness: N(4), signed: false }), types: [Color(Blue), Color(Black), Subtype("dragon"), Type("artifact"), Type("creature")], gains: [Keyword { name: "flying", param: None }], keeps: AllButSubtypesOfSet, dur: UntilEndOfTurn }], limits: [] }
 
 ## Skeletal Swarming

@@ -483,7 +483,7 @@ cost: {W}
 > When this creature enters, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)
 > {1}: Add {R}, {W}, or {B}. Activate only once each turn.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Scry(N(2))], limits: [] }
-= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Or([Mana(["R"]), Mana(["W"]), Mana(["B"])]))], limits: [OncePerTurn] }
+= Activated { cost: [Mana(Mana(["1"]))], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["W"])), Symbols(Mana(["B"]))]))], limits: [OncePerTurn] }
 
 ## Medomai the Ageless
 face: Medomai the Ageless

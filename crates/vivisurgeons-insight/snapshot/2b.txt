@@ -448,7 +448,7 @@ type: Artifact
 cost: {3}
 > {T}: Add {G}, {U}, or {R}.
 > Cycling {2} ({2}, Discard this card: Draw a card.)
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["G"]), Mana(["U"]), Mana(["R"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["U"])), Symbols(Mana(["R"]))]))], limits: [] }
 = Keywords([Keyword { name: "cycling", param: Some(Cost([Mana(Mana(["2"]))])) }])
 
 ## Kor Bladewhirl
@@ -969,7 +969,7 @@ face: Urborg Elf
 type: Creature — Elf Druid
 cost: {1}{G}
 > {T}: Add {B}, {G}, or {U}.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["B"]), Mana(["G"]), Mana(["U"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["G"])), Symbols(Mana(["U"]))]))], limits: [] }
 
 ## Uthros, Titanic Godcore
 face: Uthros, Titanic Godcore

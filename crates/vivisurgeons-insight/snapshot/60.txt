@@ -779,7 +779,7 @@ type: Land
 > {T}: Add {U} or {R}.
 > {2}{U}{R}, {T}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["R"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["R"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["2", "U", "R"])), Tap], effect: [Surveil(N(1))], limits: [] }
 
 ## Spiritcall Enthusiast // Scrollboost

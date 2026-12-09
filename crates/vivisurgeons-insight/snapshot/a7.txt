@@ -27,7 +27,7 @@ type: Land
 > This land enters tapped unless you control two or fewer other lands.
 > {T}: Add {B} or {R}.
 = Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: YouControl(Objects { quant: AtMost(N(2)), filter: Filter { alts: [[State(Other), Type("land")]], kind: None, posts: [], or: None } }) }])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["B"]), Mana(["R"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["R"]))]))], limits: [] }
 
 ## Blade of Shared Souls
 face: Blade of Shared Souls
@@ -186,7 +186,7 @@ face: Druid of the Anima
 type: Creature — Elf Druid
 cost: {1}{G}
 > {T}: Add {R}, {G}, or {W}.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["G"]), Mana(["W"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"])), Symbols(Mana(["W"]))]))], limits: [] }
 
 ## Dynaheir, Invoker Adept
 face: Dynaheir, Invoker Adept

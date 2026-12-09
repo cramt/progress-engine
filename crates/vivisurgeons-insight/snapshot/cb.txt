@@ -157,7 +157,7 @@ type: Land
 > This land enters tapped unless you control a Mountain or a Plains.
 > {T}: Add {R} or {W}.
 = Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: YouControl(Objects { quant: One, filter: Filter { alts: [[Subtype("mountain")], [Subtype("plains")]], kind: None, posts: [], or: None } }) }])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["W"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["W"]))]))], limits: [] }
 
 ## Cragganwick Cremator
 face: Cragganwick Cremator
@@ -606,7 +606,7 @@ type: Legendary Land
 > {T}, Pay 1 life: Add {B} or {R}.
 > {1}{B}{R}, {T}: Mount Doom deals 1 damage to each opponent.
 > {5}{B}{R}, {T}, Sacrifice Mount Doom and a legendary artifact: Choose up to two creatures, then destroy the rest. Activate only as a sorcery.
-= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Or([Mana(["B"]), Mana(["R"])]))], limits: [] }
+= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["R"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["1", "B", "R"])), Tap], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(EachOpponent)] }], limits: [] }
 = Activated { cost: [Mana(Mana(["5", "B", "R"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Sacrifice(Objects { quant: One, filter: Filter { alts: [[Supertype("legendary"), Type("artifact")]], kind: None, posts: [], or: None } })], effect: [With { bind: [/* chosen */ Objects { quant: UpTo(N(2)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Destroy { what: Objects { quant: Rest { of: 0 } /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, no_regen: false }] }], limits: [SorcerySpeed] }
 

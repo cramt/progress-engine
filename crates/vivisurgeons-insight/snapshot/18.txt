@@ -386,7 +386,7 @@ type: Artifact
 cost: {3}
 > {T}: Add {R} or {G}.
 > {R/G}{R/G}{R/G}{R/G}, {T}, Sacrifice this artifact: Draw two cards.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["G"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["R/G", "R/G", "R/G", "R/G"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(2) }], limits: [] }
 
 ## Hatchery Sliver

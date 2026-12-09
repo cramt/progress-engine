@@ -105,7 +105,7 @@ type: Land — Desert
 > {T}: Add {R} or {G}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(TargetOpponent)] }], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["G"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"]))]))], limits: [] }
 
 ## Brute Strength
 face: Brute Strength
@@ -658,7 +658,7 @@ type: Land
 > {T}: Add {B} or {G}. This land deals 1 damage to you.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["B"]), Mana(["G"])])), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(You)] }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["G"]))])), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(You)] }], limits: [] }
 
 ## Polukranos Reborn // Polukranos, Engine of Ruin
 face: Polukranos Reborn
@@ -966,7 +966,7 @@ type: Land
 > {T}: Add {C}.
 > {B/G}, {T}: Add {B}{B}, {B}{G}, or {G}{G}.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Mana(Mana(["B/G"])), Tap], effect: [AddMana(Or([Mana(["B", "B"]), Mana(["B", "G"]), Mana(["G", "G"])]))], limits: [] }
+= Activated { cost: [Mana(Mana(["B/G"])), Tap], effect: [AddMana(Or([Symbols(Mana(["B", "B"])), Symbols(Mana(["B", "G"])), Symbols(Mana(["G", "G"]))]))], limits: [] }
 
 ## Vengeful Pharaoh
 face: Vengeful Pharaoh

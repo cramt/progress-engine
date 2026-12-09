@@ -108,7 +108,7 @@ type: Land
 > This land enters tapped.
 > {T}: Add {U}, {B}, or {R}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["B"]), Mana(["R"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["B"])), Symbols(Mana(["R"]))]))], limits: [] }
 
 ## Cultist of the Absolute
 face: Cultist of the Absolute

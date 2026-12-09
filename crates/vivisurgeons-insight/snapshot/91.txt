@@ -140,7 +140,7 @@ type: Land
 > {T}: Add {C}.
 > {U/R}, {T}: Add {U}{U}, {U}{R}, or {R}{R}.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Mana(Mana(["U/R"])), Tap], effect: [AddMana(Or([Mana(["U", "U"]), Mana(["U", "R"]), Mana(["R", "R"])]))], limits: [] }
+= Activated { cost: [Mana(Mana(["U/R"])), Tap], effect: [AddMana(Or([Symbols(Mana(["U", "U"])), Symbols(Mana(["U", "R"])), Symbols(Mana(["R", "R"]))]))], limits: [] }
 
 ## Charge
 face: Charge
@@ -438,7 +438,7 @@ type: Land — Desert
 > {T}: Add {W} or {B}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(TargetOpponent)] }], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["B"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["B"]))]))], limits: [] }
 
 ## Freya Crescent
 face: Freya Crescent

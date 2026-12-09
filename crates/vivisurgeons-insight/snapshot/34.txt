@@ -1108,7 +1108,7 @@ type: Artifact
 cost: {3}
 > {T}: Add {B}, {G}, or {U}.
 > Cycling {2} ({2}, Discard this card: Draw a card.)
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["B"]), Mana(["G"]), Mana(["U"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["G"])), Symbols(Mana(["U"]))]))], limits: [] }
 = Keywords([Keyword { name: "cycling", param: Some(Cost([Mana(Mana(["2"]))])) }])
 
 ## Zeriam, Golden Wind

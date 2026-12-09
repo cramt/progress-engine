@@ -49,7 +49,7 @@ type: Artifact
 cost: {3}
 > {T}: Add {W} or {U}.
 > {W}{U}: This artifact becomes a 2/2 white and blue Bird artifact creature with flying until end of turn.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["U"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["U"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["W", "U"]))], effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), types: [Color(White), Color(Blue), Subtype("bird"), Type("artifact"), Type("creature")], gains: [Keyword { name: "flying", param: None }], keeps: AllButSubtypesOfSet, dur: UntilEndOfTurn }], limits: [] }
 
 ## Ballista Squad
@@ -739,7 +739,7 @@ face: Obelisk of Grixis
 type: Artifact
 cost: {3}
 > {T}: Add {U}, {B}, or {R}.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["B"]), Mana(["R"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["B"])), Symbols(Mana(["R"]))]))], limits: [] }
 
 ## Omen of Fire
 face: Omen of Fire
@@ -899,7 +899,7 @@ type: Artifact
 cost: {3}
 > {T}: Add {G} or {W}.
 > {G/W}{G/W}{G/W}{G/W}, {T}, Sacrifice this artifact: Draw two cards.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["G"]), Mana(["W"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["W"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["G/W", "G/W", "G/W", "G/W"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(2) }], limits: [] }
 
 ## Serene Sunset

@@ -74,7 +74,7 @@ type: Land
 > {T}: Add {W} or {U}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainLife { who: You, n: N(1) }], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["U"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["U"]))]))], limits: [] }
 
 ## Belisarius Cawl
 face: Belisarius Cawl
@@ -529,7 +529,7 @@ type: Creature — Human Werewolf
 cost: {R}{G}
 > Whenever this creature attacks, add {R} or {G}. Until end of turn, you don't lose this mana as steps and phases end.
 > Daybound (If a player casts no spells during their own turn, it becomes night next turn.)
-= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [AddMana(Or([Mana(["R"]), Mana(["G"])])), During { dur: UntilEndOfTurn, then: [KeepsMana { who: You, mana: This }] }], limits: [] }
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"]))])), During { dur: UntilEndOfTurn, then: [KeepsMana { who: You, mana: This }] }], limits: [] }
 = Keywords([Keyword { name: "daybound", param: None }])
 
 ## Kessig Naturalist // Lord of the Ulvenwald
@@ -539,7 +539,7 @@ type: Creature — Werewolf
 > Whenever this creature attacks, add {R} or {G}. Until end of turn, you don't lose this mana as steps and phases end.
 > Nightbound (If a player casts at least two spells during their own turn, it becomes day next turn.)
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Subtype("wolf")], [State(Other), Subtype("werewolf")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: None }])
-= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [AddMana(Or([Mana(["R"]), Mana(["G"])])), During { dur: UntilEndOfTurn, then: [KeepsMana { who: You, mana: This }] }], limits: [] }
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"]))])), During { dur: UntilEndOfTurn, then: [KeepsMana { who: You, mana: This }] }], limits: [] }
 = Keywords([Keyword { name: "nightbound", param: None }])
 
 ## Liberate
@@ -723,7 +723,7 @@ type: Land
 > This land enters tapped unless a player has 13 or less life.
 > {T}: Add {R} or {W}.
 = Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: PlayerHasAtMost { who: APlayer, at_most: 13, what: Life } }])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["W"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["W"]))]))], limits: [] }
 
 ## Ravos, Soultender
 face: Ravos, Soultender
@@ -898,7 +898,7 @@ type: Land
 > This land enters tapped unless you have two or more opponents.
 > {T}: Add {R} or {G}.
 = Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: PlayerHas { who: You, at_least: 2, what: Opponents } }])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["G"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"]))]))], limits: [] }
 
 ## Subterranean Scout
 face: Subterranean Scout

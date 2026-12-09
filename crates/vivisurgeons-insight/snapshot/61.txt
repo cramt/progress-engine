@@ -619,7 +619,7 @@ cost: {1}{R}{G}
 > At the beginning of your first main phase, add {R} or {G} for each Raccoon you control.
 > Whenever you expend 4, you gain 3 life. (You expend 4 as you spend your fourth total mana to cast spells during a turn.)
 > Whenever you expend 8, exile the top two cards of your library. Until the end of your next turn, you may play those cards.
-= Triggered { trigger: At(PrecombatMain(Yours)), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Subtype("raccoon")]], kind: None, posts: [Controller(You)], or: None } }, then: [AddMana(Or([Mana(["R"]), Mana(["G"])]))] }], limits: [] }
+= Triggered { trigger: At(PrecombatMain(Yours)), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Subtype("raccoon")]], kind: None, posts: [Controller(You)], or: None } }, then: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"]))]))] }], limits: [] }
 = BROKE at "4" after: whenever you expend
 = BROKE at "8" after: whenever you expend
 
@@ -769,7 +769,7 @@ type: Land
 > {T}: Add {R} or {G}.
 > {4}, {T}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["G"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["4"])), Tap], effect: [Surveil(N(1))], limits: [] }
 
 ## Scolding Administrator

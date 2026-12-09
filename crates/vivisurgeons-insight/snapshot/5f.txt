@@ -253,7 +253,7 @@ type: Land
 > {T}: Add {C}.
 > {W/B}, {T}: Add {W}{W}, {W}{B}, or {B}{B}.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Mana(Mana(["W/B"])), Tap], effect: [AddMana(Or([Mana(["W", "W"]), Mana(["W", "B"]), Mana(["B", "B"])]))], limits: [] }
+= Activated { cost: [Mana(Mana(["W/B"])), Tap], effect: [AddMana(Or([Symbols(Mana(["W", "W"])), Symbols(Mana(["W", "B"])), Symbols(Mana(["B", "B"]))]))], limits: [] }
 
 ## Firdoch Core
 face: Firdoch Core
@@ -371,7 +371,7 @@ type: Land
 > {T}: Add {R} or {W}.
 > {2}{R}{W}, {T}, Sacrifice this land: Put two +1/+1 counters on target Dwarf you control. Activate only as a sorcery.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["W"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["W"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["2", "R", "W"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("dwarf")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [SorcerySpeed] }
 
 ## Ishai, Ojutai Dragonspeaker
@@ -825,7 +825,7 @@ type: Land
 > This land enters tapped.
 > {T}: Add {R} or {G}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["G"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"]))]))], limits: [] }
 
 ## Teferi's Tutelage
 face: Teferi's Tutelage

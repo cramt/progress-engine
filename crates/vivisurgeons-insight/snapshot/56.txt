@@ -230,7 +230,7 @@ face: Culling Ritual
 type: Sorcery
 cost: {2}{B}{G}
 > Destroy each nonland permanent with mana value 2 or less. Add {B} or {G} for each permanent destroyed this way.
-= Spell([Destroy { what: Objects { quant: Each, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [With(Compare { stat: ManaValue, op: Le, value: N(2) })], or: None } }, no_regen: false }, ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Marked(Destroyed)], or: None } }, then: [AddMana(Or([Mana(["B"]), Mana(["G"])]))] }])
+= Spell([Destroy { what: Objects { quant: Each, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [With(Compare { stat: ManaValue, op: Le, value: N(2) })], or: None } }, no_regen: false }, ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Marked(Destroyed)], or: None } }, then: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["G"]))]))] }])
 
 ## Desperate Stand
 face: Desperate Stand
@@ -421,8 +421,8 @@ cost: {3}
 > {T}: Add {W} or {B}.
 > {T}, Pay 1 life: Add {G}, {U}, or {R}.
 > {7}: Put seven +1/+1 counters on this artifact. It becomes a 0/0 Spirit creature in addition to its other types. Activate only once.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["B"])]))], limits: [] }
-= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Or([Mana(["G"]), Mana(["U"]), Mana(["R"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["B"]))]))], limits: [] }
+= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["U"])), Symbols(Mana(["R"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["7"]))], effect: [PutCounters { n: N(7), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(0), toughness: N(0), signed: false }), types: [Subtype("spirit"), Type("creature")], gains: [], keeps: OtherTypes, dur: Permanent }], limits: [Once] }
 
 ## Hazel of the Rootbloom
@@ -917,7 +917,7 @@ cost: {1}{R/G}
 > {T}: Add {R} or {G}.
 > Whenever you cast a spell with mana value 4 or greater, untap this creature.
 = Keywords([Keyword { name: "reach", param: None }])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["G"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"]))]))], limits: [] }
 = Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [With(Compare { stat: ManaValue, op: Ge, value: N(4) })], or: None } } }), effect: [Untap(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Spoils of Evil

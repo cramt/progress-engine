@@ -601,7 +601,7 @@ type: Land
 > This land enters tapped.
 > {T}: Add {U}, {R}, or {W}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["R"]), Mana(["W"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["R"])), Symbols(Mana(["W"]))]))], limits: [] }
 
 ## Nantuko Mentor
 face: Nantuko Mentor

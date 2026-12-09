@@ -624,7 +624,7 @@ type: Land
 > {T}: Add {R} or {G}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainLife { who: You, n: N(1) }], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["G"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"]))]))], limits: [] }
 
 ## Kodama of the East Tree
 face: Kodama of the East Tree
@@ -918,7 +918,7 @@ type: Land
 > {T}: Add {C}.
 > {R/W}, {T}: Add {R}{R}, {R}{W}, or {W}{W}.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Mana(Mana(["R/W"])), Tap], effect: [AddMana(Or([Mana(["R", "R"]), Mana(["R", "W"]), Mana(["W", "W"])]))], limits: [] }
+= Activated { cost: [Mana(Mana(["R/W"])), Tap], effect: [AddMana(Or([Symbols(Mana(["R", "R"])), Symbols(Mana(["R", "W"])), Symbols(Mana(["W", "W"]))]))], limits: [] }
 
 ## Runes of the Deus
 face: Runes of the Deus

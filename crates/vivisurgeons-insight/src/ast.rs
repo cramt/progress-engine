@@ -3233,7 +3233,9 @@ pub enum Choose {
 #[derive(Clone, Debug, PartialEq)]
 pub enum ManaAdd {
     Symbols(Mana),
-    Or(Vec<Mana>),
+    /// "{G} or {U}", "{U} or one mana of the chosen color" (Thriving Isle):
+    /// one of these, picked as it resolves.
+    Or(Vec<ManaAdd>),
     /// "one mana of any color in your commander's color identity".
     Of {
         n: Amount,

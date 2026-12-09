@@ -87,7 +87,7 @@ type: Artifact
 cost: {3}
 > {T}: Add {R} or {W}.
 > {R/W}{R/W}{R/W}{R/W}, {T}, Sacrifice this artifact: Draw two cards.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["W"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["W"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["R/W", "R/W", "R/W", "R/W"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(2) }], limits: [] }
 
 ## Bothersome Quasit
@@ -720,7 +720,7 @@ type: Artifact
 cost: {3}
 > {T}: Add {W} or {B}.
 > {W}{B}: This artifact becomes a 1/4 white and black Thrull artifact creature with lifelink until end of turn.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["B"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["B"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["W", "B"]))], effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(4), signed: false }), types: [Color(White), Color(Black), Subtype("thrull"), Type("artifact"), Type("creature")], gains: [Keyword { name: "lifelink", param: None }], keeps: AllButSubtypesOfSet, dur: UntilEndOfTurn }], limits: [] }
 
 ## Rabid Gnaw

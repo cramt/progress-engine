@@ -223,7 +223,7 @@ cost: {1}{R}{G}
 > {T}: Add {R}, {G}, {W}, or {U}.
 = Keywords([Keyword { name: "flying", param: None }])
 = BROKE at "that" after: whenever you cast a noncreature spell , ~ deals x damage to each opponent , where x is the number of colors
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["G"]), Mana(["W"]), Mana(["U"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"])), Symbols(Mana(["W"])), Symbols(Mana(["U"]))]))], limits: [] }
 
 ## Curse of Disturbance
 face: Curse of Disturbance

@@ -270,7 +270,7 @@ cost: {1}{R}{G}
 > +1: Add {R} or {G}. Creature spells you cast this turn can't be countered.
 > −2: Target creature you control fights target creature you don't control.
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), has: [], per: None }])
-= Loyalty { change: N(1), effect: [AddMana(Or([Mana(["R"]), Mana(["G"])])), Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [WillCastThisTurn(You)], or: None } }, rule: CantBeCountered, dur: Permanent }] }
+= Loyalty { change: N(1), effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"]))])), Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [WillCastThisTurn(You)], or: None } }, rule: CantBeCountered, dur: Permanent }] }
 = Loyalty { change: N(-2), effect: [Fight { a: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, b: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [NotControlledBy(You)], or: None } } }] }
 
 ## Douse
@@ -468,7 +468,7 @@ type: Land
 > {T}: Add {C}.
 > {T}: Add {R} or {G}. This land deals 1 damage to you.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["G"])])), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(You)] }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"]))])), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(You)] }], limits: [] }
 
 ## Kavu Aggressor
 face: Kavu Aggressor

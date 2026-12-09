@@ -363,7 +363,7 @@ type: Artifact
 cost: {3}
 > {T}: Add {U} or {R}.
 > {U/R}{U/R}{U/R}{U/R}, {T}, Sacrifice this artifact: Draw two cards.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["R"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["R"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["U/R", "U/R", "U/R", "U/R"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(2) }], limits: [] }
 
 ## Knacksaw Clique
@@ -763,7 +763,7 @@ face: Troll-Horn Cameo
 type: Artifact
 cost: {3}
 > {T}: Add {R} or {G}.
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["G"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"]))]))], limits: [] }
 
 ## Tui and La, Moon and Ocean
 face: Tui and La, Moon and Ocean

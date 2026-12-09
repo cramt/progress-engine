@@ -13835,7 +13835,7 @@ fn mana_add(o: &mut Out, m: &ManaAdd) {
         ManaAdd::Or(v) => {
             for (i, x) in v.iter().enumerate() {
                 list_sep(o, i, v.len(), "or");
-                mana(o, x);
+                mana_add(o, x);
             }
         }
         ManaAdd::Of { n, pick, within } if is_measure(n) => {

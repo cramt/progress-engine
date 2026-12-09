@@ -363,7 +363,12 @@ pub(super) fn mana_add(p: &mut P) -> Option<ManaAdd> {
             while let Some(m) = p.attempt(|p| { p.tok(&Tok::Comma)?; mana(p) }) { rest.push(m); }
             let last = p.attempt(|p| { p.attempt(|p| p.tok(&Tok::Comma)); p.word("or")?; mana(p) });
             match last {
-                Some(l) => { let mut v = vec![first]; v.extend(rest); v.push(l); Some(ManaAdd::Or(v)) }
+                Some(l) => {
+                    let mut v = vec![first];
+                    v.extend(rest);
+                    v.push(l);
+                    Some(ManaAdd::Or(v.into_iter().map(ManaAdd::Symbols).collect()))
+                }
                 None if rest.is_empty() => Some(ManaAdd::Symbols(first)),
                 None => None,
             }

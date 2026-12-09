@@ -503,7 +503,7 @@ type: Land
 > Mayhem (You may play this card from your graveyard if you discarded it this turn. Timing rules still apply.)
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 = Triggered { trigger: When(PutInto { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Battlefield, from: AGraveyard }), effect: [LoseLife { who: You, n: N(2) }], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["B"]), Mana(["R"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["B"])), Symbols(Mana(["R"]))]))], limits: [] }
 = Keywords([Keyword { name: "mayhem", param: None }])
 
 ## Outlaw Medic

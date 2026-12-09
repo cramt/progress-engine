@@ -2251,6 +2251,11 @@ impl Walk for ManaAdd {
     #[allow(clippy::all)]
     fn walk(&mut self, v: &mut dyn Visitor) {
         match self {
+            ManaAdd::Or(f0) => {
+                for x0 in (f0).iter_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
             ManaAdd::Of { n, within, .. } => {
                 Walk::walk(n, v);
                 if let Some(x0) = (within).as_mut() {

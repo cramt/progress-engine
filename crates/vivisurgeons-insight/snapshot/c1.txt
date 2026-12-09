@@ -275,7 +275,7 @@ type: Land
 > {T}: Add {W} or {B}.
 > {2}{W}{B}, {T}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["B"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["B"]))]))], limits: [] }
 = Activated { cost: [Mana(Mana(["2", "W", "B"])), Tap], effect: [Surveil(N(1))], limits: [] }
 
 ## Ghoulish Impetus
@@ -393,7 +393,7 @@ cost: {G}
 > Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)
 > {T}: Add {B}, {R}, or {G}.
 = Keywords([Keyword { name: "exalted", param: None }])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["B"]), Mana(["R"]), Mana(["G"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["R"])), Symbols(Mana(["G"]))]))], limits: [] }
 
 ## Incendiary Flow
 face: Incendiary Flow

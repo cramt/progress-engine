@@ -139,7 +139,7 @@ face: Cadaverous Bloom
 type: Enchantment
 cost: {3}{B}{G}
 > Exile a card from your hand: Add {B}{B} or {G}{G}.
-= Activated { cost: [Exile(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } })], effect: [AddMana(Or([Mana(["B", "B"]), Mana(["G", "G"])]))], limits: [] }
+= Activated { cost: [Exile(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } })], effect: [AddMana(Or([Symbols(Mana(["B", "B"])), Symbols(Mana(["G", "G"]))]))], limits: [] }
 
 ## Carven Caryatid
 face: Carven Caryatid
@@ -156,7 +156,7 @@ type: Land
 > {T}: Add {C}.
 > {T}: Add {W} or {B}. This land deals 1 damage to you.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["B"])])), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(You)] }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["B"]))])), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(You)] }], limits: [] }
 
 ## Ceaseless Searblades
 face: Ceaseless Searblades
@@ -189,7 +189,7 @@ type: Land
 > This land enters tapped.
 > {T}: Add {B} or {R}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["B"]), Mana(["R"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["R"]))]))], limits: [] }
 
 ## Clarion Ultimatum
 face: Clarion Ultimatum
@@ -502,7 +502,7 @@ type: Land — Town
 > This land enters tapped.
 > {T}: Add {W} or {B}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["W"]), Mana(["B"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["B"]))]))], limits: [] }
 
 ## Jandor's Saddlebags
 face: Jandor's Saddlebags
@@ -801,7 +801,7 @@ type: Artifact
 cost: {3}
 > {T}: Add {U}, {R}, or {W}.
 > Cycling {2} ({2}, Discard this card: Draw a card.)
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["R"]), Mana(["W"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["R"])), Symbols(Mana(["W"]))]))], limits: [] }
 = Keywords([Keyword { name: "cycling", param: Some(Cost([Mana(Mana(["2"]))])) }])
 
 ## Ravenous Skirge

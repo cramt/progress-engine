@@ -385,7 +385,7 @@ type: Land
 > {T}: Add {C}.
 > {R/G}, {T}: Add {R}{R}, {R}{G}, or {G}{G}.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Mana(Mana(["R/G"])), Tap], effect: [AddMana(Or([Mana(["R", "R"]), Mana(["R", "G"]), Mana(["G", "G"])]))], limits: [] }
+= Activated { cost: [Mana(Mana(["R/G"])), Tap], effect: [AddMana(Or([Symbols(Mana(["R", "R"])), Symbols(Mana(["R", "G"])), Symbols(Mana(["G", "G"]))]))], limits: [] }
 
 ## Forum Familiar
 face: Forum Familiar
@@ -634,7 +634,7 @@ type: Land
 > This land enters tapped unless you have two or more opponents.
 > {T}: Add {U} or {B}.
 = Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: PlayerHas { who: You, at_least: 2, what: Opponents } }])
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["U"]), Mana(["B"])]))], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["B"]))]))], limits: [] }
 
 ## Nashi, Searcher in the Dark
 face: Nashi, Searcher in the Dark

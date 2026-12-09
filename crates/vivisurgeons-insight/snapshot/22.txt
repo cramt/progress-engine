@@ -402,7 +402,7 @@ type: Land
 > {T}: Add {C}.
 > {T}: Add {R} or {G}. Each opponent gains 1 life.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["G"])])), GainLife { who: EachOpponent, n: N(1) }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"]))])), GainLife { who: EachOpponent, n: N(1) }], limits: [] }
 
 ## Gwendlyn Di Corci
 face: Gwendlyn Di Corci

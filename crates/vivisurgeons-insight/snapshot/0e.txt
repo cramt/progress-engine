@@ -950,7 +950,7 @@ type: Land
 > {T}: Add {C}.
 > {T}: Add {R}, {W}, or {B}. Spend this mana only to cast a Knight or Equipment spell.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Or([Mana(["R"]), Mana(["W"]), Mana(["B"])]))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Subtype("knight")], [Subtype("equipment")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["W"])), Symbols(Mana(["B"]))]))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Subtype("knight")], [Subtype("equipment")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
 
 ## Tresserhorn Skyknight
 face: Tresserhorn Skyknight
