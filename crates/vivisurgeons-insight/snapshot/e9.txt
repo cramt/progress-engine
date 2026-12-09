@@ -732,7 +732,7 @@ face: Mistform Mutant
 type: Creature — Illusion Mutant
 cost: {4}{U}{U}
 > {1}{U}: Choose a creature type other than Wall. Target creature becomes that type until end of turn.
-= BROKE at "other" after: {1} {U} : choose a creature type
+= Activated { cost: [Mana(Mana(["1", "U"]))], effect: [Choose(Except { of: CreatureType, but: ["wall"] }), Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, types: [ChosenType(None)], gains: [], keeps: AllButSubtypesOfSet, dur: UntilEndOfTurn }], limits: [] }
 
 ## Moon Sprite
 face: Moon Sprite

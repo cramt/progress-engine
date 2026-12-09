@@ -972,7 +972,7 @@ face: Standardize
 type: Instant
 cost: {U}{U}
 > Choose a creature type other than Wall. Each creature becomes that type until end of turn.
-= BROKE at "." after: choose a creature type other than wall
+= Spell([Choose(Except { of: CreatureType, but: ["wall"] }), Becomes { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, types: [ChosenType(None)], gains: [], keeps: AllButSubtypesOfSet, dur: UntilEndOfTurn }])
 
 ## Steelgaze Griffin
 face: Steelgaze Griffin

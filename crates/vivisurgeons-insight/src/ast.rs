@@ -5594,6 +5594,14 @@ pub enum Condition {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Choice {
     Color,
+    /// "choose a color other than blue" (Thriving Isle), "a creature type
+    /// other than Wall", "a card type other than creature or land": a
+    /// choice of `of` (`Color`, `CreatureType` or `CardType`) that is none
+    /// of `but`, each a word naming one of its values ([choice-except]).
+    Except {
+        of: Box<Choice>,
+        but: Vec<String>,
+    },
     /// "chooses money, friends, or secrets" (Master of Ceremonies): one of
     /// these words, which have no rules meaning, as a vote's (CR 701.38b).
     Words(Vec<String>),

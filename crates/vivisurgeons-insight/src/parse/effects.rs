@@ -1467,6 +1467,31 @@ fn effect_main(p: &mut P) -> Option<Effect> {
         |p| {
             p.word("choose")?;
             let c = alt!(p;
+                // "choose a color other than blue" (Thriving Isle), "a
+                // creature type other than Wall" (Mistform Mutant), "a card
+                // type other than creature or land" (Stenn): before the bare
+                // choice takes its first words ([choice-except]).
+                |p| {
+                    let of = alt!(p;
+                        |p| p.words("a color").map(|_| Choice::Color),
+                        |p| p.words("a creature type").map(|_| Choice::CreatureType),
+                        |p| p.words("a card type").map(|_| Choice::CardType),
+                    )?;
+                    p.words("other than")?;
+                    let value = |p: &mut P| {
+                        let w = p.peek_word()?.to_string();
+                        let ok = match of {
+                            Choice::Color => ["white", "blue", "black", "red", "green"].contains(&w.as_str()),
+                            Choice::CreatureType => vocab().creature_types.contains(&w),
+                            _ => vocab().card_types.contains(&w),
+                        };
+                        ok.then(|| p.bump())?;
+                        Some(w)
+                    };
+                    let mut but = vec![value(p)?];
+                    while let Some(w) = p.attempt(|p| { p.word("or")?; value(p) }) { but.push(w); }
+                    Some(Choice::Except { of: Box::new(of), but })
+                },
                 // "choose two basic land types", "choose a land type and a
                 // basic land type" (Vision Charm) ([nth-chosen-type]).
                 |p| {

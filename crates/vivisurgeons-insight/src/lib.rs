@@ -4192,6 +4192,43 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// Thriving Isle: a color choice that excludes one, and mana that is a
+    /// symbol or one mana of that color ([choice-except]).
+    #[test]
+    fn a_choice_other_than_a_value_and_mana_of_the_chosen_color() {
+        let s = bound_tree(
+            "Land",
+            "As Some Card enters, choose a color other than blue.",
+        );
+        assert!(s.contains("Except { of: Color, but: [\"blue\"] }"), "{s}");
+        let s = bound_tree("Creature", "{1}{U}: Choose a creature type other than Wall. Target creature becomes that type until end of turn.");
+        assert!(
+            s.contains("Except { of: CreatureType, but: [\"wall\"] }"),
+            "{s}"
+        );
+        let s = bound_tree(
+            "Creature",
+            "As Some Card enters, choose a card type other than creature or land.",
+        );
+        assert!(s.contains("but: [\"creature\", \"land\"]"), "{s}");
+        // Near miss: "wall" names no color.
+        let s = bound_tree(
+            "Land",
+            "As Some Card enters, choose a color other than wall.",
+        );
+        assert!(!s.contains("Except"), "{s}");
+        let s = bound_tree("Land", "{T}: Add {U} or one mana of the chosen color.");
+        assert!(
+            s.contains(
+                "Or([Symbols(Mana([\"U\"])), Of { n: N(1), pick: Stated, within: Some(Chosen) }])"
+            ),
+            "{s}"
+        );
+        // Near miss: only one mana by its color follows the symbols.
+        let s = bound_tree("Land", "{T}: Add {U} or two mana of the chosen color.");
+        assert!(!s.contains("Or("), "{s}");
+    }
+
     /// Old-Growth Troll: inside an outer quote, an inner quoted ability with
     /// no period ends at its closing quote, told by what follows it.
     #[test]

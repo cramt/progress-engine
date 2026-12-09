@@ -1046,8 +1046,8 @@ face: Thriving Heath
 type: Land
 > This land enters tapped. As it enters, choose a color other than white.
 > {T}: Add {W} or one mana of the chosen color.
-= BROKE at "other" after: this land enters tapped . as it enters , choose a color
-= BROKE at "one" after: {T} : add {W} or
+= Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Except { of: Color, but: ["white"] })] }])
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Of { n: N(1), pick: Stated, within: Some(Chosen) }]))], limits: [] }
 
 ## Timberwatch Elf
 face: Timberwatch Elf

@@ -1042,8 +1042,8 @@ face: Thriving Grove
 type: Land
 > This land enters tapped. As it enters, choose a color other than green.
 > {T}: Add {G} or one mana of the chosen color.
-= BROKE at "other" after: this land enters tapped . as it enters , choose a color
-= BROKE at "one" after: {T} : add {G} or
+= Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Except { of: Color, but: ["green"] })] }])
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Of { n: N(1), pick: Stated, within: Some(Chosen) }]))], limits: [] }
 
 ## Tobias, Doomed Conqueror
 face: Tobias, Doomed Conqueror

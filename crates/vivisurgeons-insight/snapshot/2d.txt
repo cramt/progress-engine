@@ -1129,7 +1129,7 @@ face: Unnatural Selection
 type: Enchantment
 cost: {1}{U}
 > {1}: Choose a creature type other than Wall. Target creature becomes that type until end of turn.
-= BROKE at "other" after: {1} : choose a creature type
+= Activated { cost: [Mana(Mana(["1"]))], effect: [Choose(Except { of: CreatureType, but: ["wall"] }), Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, types: [ChosenType(None)], gains: [], keeps: AllButSubtypesOfSet, dur: UntilEndOfTurn }], limits: [] }
 
 ## Veteran Bodyguard
 face: Veteran Bodyguard

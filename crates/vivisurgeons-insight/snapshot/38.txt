@@ -33,7 +33,7 @@ cost: {2}{W}
 > As Arachne enters, look at an opponent's hand, then choose a card type other than creature.
 > Spells of the chosen type cost {1} more to cast.
 = Keywords([Keyword { name: "web-slinging", param: Some(Cost([Mana(Mana(["W"]))])) }])
-= BROKE at "other" after: as ~ enters , look at an opponent 's hand , then choose a card type
+= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [LookAtHand { who: You, whose: AnOpponent }, Choose(Except { of: CardType, but: ["creature"] })] }])
 = Static([CostChange { what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [OfChosenType], or: None } }, by: Mana(["1"]), less: false, per: None }])
 
 ## Archmage Ascension

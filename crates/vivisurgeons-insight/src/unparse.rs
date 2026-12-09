@@ -13665,6 +13665,14 @@ fn choice(o: &mut Out, c: &Choice) {
             }
         }
         Choice::Color => o.w("a color"),
+        Choice::Except { of, but } => {
+            choice(o, of);
+            o.w("other than");
+            for (i, w) in but.iter().enumerate() {
+                list_sep(o, i, but.len(), "or");
+                o.w(w);
+            }
+        }
         Choice::CounterOn(x) => {
             o.w("a counter on");
             objects(o, x);

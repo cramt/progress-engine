@@ -1007,8 +1007,8 @@ face: Thriving Isle
 type: Land
 > This land enters tapped. As it enters, choose a color other than blue.
 > {T}: Add {U} or one mana of the chosen color.
-= BROKE at "other" after: this land enters tapped . as it enters , choose a color
-= BROKE at "one" after: {T} : add {U} or
+= Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Except { of: Color, but: ["blue"] })] }])
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Of { n: N(1), pick: Stated, within: Some(Chosen) }]))], limits: [] }
 
 ## Titania's Boon
 face: Titania's Boon

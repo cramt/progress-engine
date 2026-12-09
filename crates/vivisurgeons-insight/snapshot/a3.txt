@@ -650,8 +650,8 @@ type: Land — Gate
 > As this land enters, choose a color other than blue.
 > {T}: Add {U} or one mana of the chosen color.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= BROKE at "other" after: as this land enters , choose a color
-= BROKE at "one" after: {T} : add {U} or
+= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Except { of: Color, but: ["blue"] })] }])
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Of { n: N(1), pick: Stated, within: Some(Chosen) }]))], limits: [] }
 
 ## Sejiri Merfolk
 face: Sejiri Merfolk

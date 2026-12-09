@@ -361,13 +361,25 @@ pub(super) fn mana_add(p: &mut P) -> Option<ManaAdd> {
             let first = mana(p)?;
             let mut rest = Vec::new();
             while let Some(m) = p.attempt(|p| { p.tok(&Tok::Comma)?; mana(p) }) { rest.push(m); }
-            let last = p.attempt(|p| { p.attempt(|p| p.tok(&Tok::Comma)); p.word("or")?; mana(p) });
+            // "{U} or one mana of the chosen color" (Thriving Isle): the
+            // last alternative may be mana by its color.
+            let last = p.attempt(|p| {
+                p.attempt(|p| p.tok(&Tok::Comma));
+                p.word("or")?;
+                alt!(p;
+                    |p| mana(p).map(ManaAdd::Symbols),
+                    |p| {
+                        p.words("one mana")?;
+                        let (pick, within) = mana_pick(p)?;
+                        Some(ManaAdd::Of { n: Amount::N(1), pick, within })
+                    },
+                )
+            });
             match last {
                 Some(l) => {
-                    let mut v = vec![first];
-                    v.extend(rest);
+                    let mut v: Vec<ManaAdd> = std::iter::once(first).chain(rest).map(ManaAdd::Symbols).collect();
                     v.push(l);
-                    Some(ManaAdd::Or(v.into_iter().map(ManaAdd::Symbols).collect()))
+                    Some(ManaAdd::Or(v))
                 }
                 None if rest.is_empty() => Some(ManaAdd::Symbols(first)),
                 None => None,

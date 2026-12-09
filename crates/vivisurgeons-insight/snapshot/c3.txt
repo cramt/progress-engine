@@ -405,7 +405,7 @@ face: Imagecrafter
 type: Creature — Human Wizard
 cost: {U}
 > {T}: Choose a creature type other than Wall. Target creature becomes that type until end of turn.
-= BROKE at "other" after: {T} : choose a creature type
+= Activated { cost: [Tap], effect: [Choose(Except { of: CreatureType, but: ["wall"] }), Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, types: [ChosenType(None)], gains: [], keeps: AllButSubtypesOfSet, dur: UntilEndOfTurn }], limits: [] }
 
 ## Into the Time Vortex
 face: Into the Time Vortex

@@ -51,8 +51,8 @@ type: Land — Gate
 > As this land enters, choose a color other than black.
 > {T}: Add {B} or one mana of the chosen color.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= BROKE at "other" after: as this land enters , choose a color
-= BROKE at "one" after: {T} : add {B} or
+= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Except { of: Color, but: ["black"] })] }])
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Of { n: N(1), pick: Stated, within: Some(Chosen) }]))], limits: [] }
 
 ## Boosted Sloop
 face: Boosted Sloop
