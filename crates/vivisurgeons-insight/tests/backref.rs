@@ -11,6 +11,8 @@
 
 use std::collections::BTreeMap;
 use std::fs;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::thread;
 
 use vivisurgeons_insight::ast::{Ability, Hint, Objects, Quant};
 use vivisurgeons_insight::backref::{analyse, Kind};
@@ -29,28 +31,69 @@ const UNRESOLVED: [(Hint, usize); 5] = [
     (Hint::Rest, 1),
 ];
 
-#[test]
-fn every_pointer_lands_on_an_introducer_its_words_fit() {
+/// `f` over every snapshot file's text, across every core, in file order.
+/// Both tests here read every face of the corpus again, which took 83s on
+/// one thread, more than the rest of the crate's tests together.
+fn per_snapshot_file<T: Send>(f: impl Fn(&str) -> T + Sync) -> Vec<T> {
     let dir = format!("{}/snapshot", env!("CARGO_MANIFEST_DIR"));
     let mut paths: Vec<_> = fs::read_dir(&dir)
         .unwrap()
         .map(|e| e.unwrap().path())
         .collect();
     paths.sort();
-    let mut misses = Vec::new();
-    let mut old = Vec::new();
-    let mut unresolved: BTreeMap<Hint, usize> = BTreeMap::new();
-    let mut pointers = 0;
-    for p in paths {
-        let text = fs::read_to_string(&p).unwrap();
-        for (e, _) in golden::read(&text).unwrap() {
+    // Taken one file at a time rather than in fixed chunks: the files differ
+    // in size, and a chunk of big ones would leave the other cores idle.
+    let next = AtomicUsize::new(0);
+    let n = thread::available_parallelism().map_or(4, |n| n.get());
+    let mut out: Vec<(usize, T)> = thread::scope(|s| {
+        let workers: Vec<_> = (0..n)
+            .map(|_| {
+                s.spawn(|| {
+                    let mut mine = Vec::new();
+                    loop {
+                        let i = next.fetch_add(1, Ordering::Relaxed);
+                        let Some(p) = paths.get(i) else { break };
+                        mine.push((i, f(&fs::read_to_string(p).unwrap())));
+                    }
+                    mine
+                })
+            })
+            .collect();
+        workers
+            .into_iter()
+            .flat_map(|w| w.join().unwrap())
+            .collect()
+    });
+    out.sort_by_key(|(i, _)| *i);
+    out.into_iter().map(|(_, t)| t).collect()
+}
+
+#[derive(Default)]
+struct Pointers {
+    misses: Vec<String>,
+    old: Vec<String>,
+    unresolved: BTreeMap<Hint, usize>,
+    pointers: usize,
+}
+
+#[test]
+fn every_pointer_lands_on_an_introducer_its_words_fit() {
+    let files = per_snapshot_file(|text| {
+        let mut t = Pointers::default();
+        let Pointers {
+            misses,
+            old,
+            unresolved,
+            pointers,
+        } = &mut t;
+        for (e, _) in golden::read(text).unwrap() {
             let lines = e.lines_pointers();
             let abs: Vec<(Option<&Ability>, bool)> = lines
                 .iter()
                 .map(|l| (l.parsed.as_ref().ok(), l.continues))
                 .collect();
             let an = analyse(&abs, &e.type_line);
-            pointers += an
+            *pointers += an
                 .resolved
                 .iter()
                 .filter(|r| !matches!(r.kind, Kind::Text(_) | Kind::Itself))
@@ -69,6 +112,19 @@ fn every_pointer_lands_on_an_introducer_its_words_fit() {
                 }
             }
         }
+        t
+    });
+    let mut misses = Vec::new();
+    let mut old = Vec::new();
+    let mut unresolved: BTreeMap<Hint, usize> = BTreeMap::new();
+    let mut pointers = 0;
+    for f in files {
+        misses.extend(f.misses);
+        old.extend(f.old);
+        for (h, n) in f.unresolved {
+            *unresolved.entry(h).or_default() += n;
+        }
+        pointers += f.pointers;
     }
     assert!(pointers > 8000, "only {pointers} pointers read");
     assert!(
@@ -134,17 +190,10 @@ fn old_form(a: &Ability) -> Option<String> {
 fn every_bound_names_a_binder_in_scope_and_binding_loses_nothing() {
     use vivisurgeons_insight::backref::fits;
     use vivisurgeons_insight::binders::{bindings, inline};
-    let dir = format!("{}/snapshot", env!("CARGO_MANIFEST_DIR"));
-    let mut paths: Vec<_> = fs::read_dir(&dir)
-        .unwrap()
-        .map(|e| e.unwrap().path())
-        .collect();
-    paths.sort();
-    let (mut bound, mut binders, mut lets, mut withs) = (0, 0, 0, 0);
-    let mut bad = Vec::new();
-    for p in paths {
-        let text = fs::read_to_string(&p).unwrap();
-        for (e, _) in golden::read(&text).unwrap() {
+    let files = per_snapshot_file(|text| {
+        let (mut bound, mut binders, mut lets, mut withs) = (0, 0, 0, 0);
+        let mut bad = Vec::new();
+        for (e, _) in golden::read(text).unwrap() {
             let done = e.lines();
             let pointers = e.lines_pointers();
             let counts: Vec<usize> = done
@@ -201,6 +250,16 @@ fn every_bound_names_a_binder_in_scope_and_binding_loses_nothing() {
                 }
             }
         }
+        (bound, binders, lets, withs, bad)
+    });
+    let (mut bound, mut binders, mut lets, mut withs) = (0, 0, 0, 0);
+    let mut bad = Vec::new();
+    for (b, bs, l, w, x) in files {
+        bound += b;
+        binders += bs;
+        lets += l;
+        withs += w;
+        bad.extend(x);
     }
     eprintln!("{bound} references to {binders} binders ({lets} Let, {withs} With)");
     assert!(bound > 8000, "only {bound} references read");
