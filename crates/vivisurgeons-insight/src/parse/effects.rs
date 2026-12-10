@@ -2300,7 +2300,7 @@ fn effect_main(p: &mut P) -> Option<Effect> {
         // Prey): the duration inside, as after "and" ([must-be-blocked-this-turn]).
         |p| {
             let what = objects(p)?;
-            p.words("must be blocked this turn if able")?;
+            p.one_of(&["must be blocked this turn if able", "must be blocked each combat this turn if able"])?;
             Some(Effect::Restrict { what, rule: Restriction::MustBeBlocked, dur: Duration::ThisTurn })
         },
         |p| {

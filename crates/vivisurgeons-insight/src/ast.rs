@@ -4864,8 +4864,8 @@ pub enum Static {
     CanBeCommander,
     /// "The "legend rule" doesn't apply to permanents you control"
     /// (Sakashima, Mirror Box), "The "legend rule" doesn't apply." (Mirror
-    /// Gallery, `None`: to every permanent): the state-based action of CR
-    /// 704.5j never puts those permanents into a graveyard
+    /// Gallery, `None`: to every permanent): those permanents are left out
+    /// of the state-based action of CR 704.5j, which still applies among the rest
     /// ([legend-rule-doesnt-apply]).
     LegendRuleDoesntApply(Option<Objects>),
     /// "You don't lose unspent green mana as steps and phases end"

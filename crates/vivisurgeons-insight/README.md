@@ -91,9 +91,9 @@ reports every one. The lists in `milestones/` say where they came from, and
 | My decks: every card in the 20 decks of cramt/mtg | 1200/1207 (99.4%) | 2497/2504 (99.7%) | reopened by 3 new decks; 1023 cards pinned |
 | Standard after the early-2027 rotation | 3144/3517 (89.4%) | 6662/7055 (94.4%) | |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
-| All of Standard | 4452/5157 (86.3%) | 9671/10421 (92.8%) | |
+| All of Standard | 4453/5157 (86.3%) | 9672/10421 (92.8%) | |
 | EDHREC top 2000 | 1870/1987 (94.1%) | 3719/3849 (96.6%) | |
-| EDHREC top 5000 | 4333/4977 (87.1%) | 9380/10087 (93.0%) | |
+| EDHREC top 5000 | 4334/4977 (87.1%) | 9381/10087 (93.0%) | |
 | Commander precons | 4976/6151 (80.9%) | 10952/12228 (89.6%) | |
 
 Cards tagged `unique-cr-reference` are left out of the lists too, so Karn
@@ -161,7 +161,7 @@ The semantics log, `semantics/`, records each call, one row per file.
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
 | EDHREC top 2000 | 3711/3712 (99.97%) |
-| All parsed abilities | 53166/53188 (99.96%) |
+| All parsed abilities | 53167/53189 (99.96%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading

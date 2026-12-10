@@ -4482,6 +4482,12 @@ mod round_nine_d {
             "Target creature must be blocked this turn if able.",
         );
         assert!(s.contains("rule: MustBeBlocked, dur: ThisTurn"), "{s}");
+        // Anzrag: "each combat this turn" is the same requirement.
+        let s = bound_tree(
+            "Creature",
+            "{3}{R}{R}{G}{G}: This creature must be blocked each combat this turn if able.",
+        );
+        assert!(s.contains("rule: MustBeBlocked, dur: ThisTurn"), "{s}");
         // Near miss: a number of blockers is another rule.
         let s = bound_tree(
             "Sorcery",

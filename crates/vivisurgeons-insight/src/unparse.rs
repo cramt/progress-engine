@@ -2171,6 +2171,19 @@ mod syn {
         any_of(o, &["each player", "players"]);
     }
 
+    /// [must-be-blocked-this-turn]: "must be blocked each combat this turn
+    /// if able" (Anzrag) is the same requirement, held in every combat of
+    /// the turn either way (CR 509.1c).
+    pub fn must_be_blocked_this_turn(o: &mut Out) {
+        any_of(
+            o,
+            &[
+                "must be blocked this turn if able",
+                "must be blocked each combat this turn if able",
+            ],
+        );
+    }
+
     /// The same, with the verb agreeing: "each player doesn't lose",
     /// "players don't lose" (Upwelling).
     pub fn each_player_verb(o: &mut Out, singular: &str, plural: &str) {
@@ -10661,7 +10674,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             dur: Duration::ThisTurn,
         } => {
             objects(o, what);
-            o.w("must be blocked this turn if able");
+            syn::must_be_blocked_this_turn(o);
         }
         Effect::Restrict { what, rule, dur: d } => {
             objects(o, what);

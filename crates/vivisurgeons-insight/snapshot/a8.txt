@@ -79,7 +79,7 @@ cost: {2}{R}{G}
 > Whenever Anzrag becomes blocked, untap each creature you control. After this phase, there is an additional combat phase.
 > {3}{R}{R}{G}{G}: Anzrag must be blocked each combat this turn if able.
 = Triggered { trigger: When(BecomesBlocked(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Untap(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }), AdditionalPhases { after: None, phases: [Combat] }], limits: [] }
-= BROKE at "each" after: {3} {R} {R} {G} {G} : ~ must be blocked
+= Activated { cost: [Mana(Mana(["3", "R", "R", "G", "G"]))], effect: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: MustBeBlocked, dur: ThisTurn }], limits: [] }
 
 ## Architect of the Untamed
 face: Architect of the Untamed
