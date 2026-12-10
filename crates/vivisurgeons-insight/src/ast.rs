@@ -4850,6 +4850,15 @@ pub enum Static {
     /// 704.5j never puts those permanents into a graveyard
     /// ([legend-rule-doesnt-apply]).
     LegendRuleDoesntApply(Option<Objects>),
+    /// "You don't lose unspent green mana as steps and phases end"
+    /// (Omnath, Locus of Mana), "Players don't lose unspent mana …"
+    /// (Upwelling, any color when `color` is `None`): that mana stays in the
+    /// pool when CR 106.4 would empty it, for as long as the static applies
+    /// ([keeps-unspent-mana]).
+    KeepsMana {
+        who: Player,
+        color: Option<Color>,
+    },
     /// "Damage can't be prevented.", "Combat damage can't be prevented."
     /// (`combat`): prevention effects still apply to it but prevent none
     /// of it (CR 615.12, [damage-cant-be-prevented]).

@@ -2171,6 +2171,18 @@ mod syn {
         any_of(o, &["each player", "players"]);
     }
 
+    /// The same, with the verb agreeing: "each player doesn't lose",
+    /// "players don't lose" (Upwelling).
+    pub fn each_player_verb(o: &mut Out, singular: &str, plural: &str) {
+        alt(
+            o,
+            vec![
+                of(&format!("each player {singular}")),
+                of(&format!("players {plural}")),
+            ],
+        );
+    }
+
     /// "shuffle", "shuffle your library": a player shuffles only a library
     /// (CR 701.24a), and the one an instruction means is their own.
     pub fn a_any(o: &mut Out) {
@@ -17686,6 +17698,19 @@ fn static_other(o: &mut Out, s: &Static) {
                 o.w("to");
                 objects(o, to);
             }
+        }
+        Static::KeepsMana { who, color } => {
+            if *who == Player::Each {
+                syn::each_player_verb(o, "doesn't lose", "don't lose");
+            } else {
+                player(o, who);
+                o.verb("don't lose", player_num(who));
+            }
+            o.w("unspent");
+            if let Some(c) = color {
+                o.w(color_name(*c));
+            }
+            o.w("mana as steps and phases end");
         }
         Static::DamageCantBePrevented { combat } => {
             if *combat {

@@ -4292,6 +4292,31 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// Omnath, Upwelling: a static that keeps unspent mana in the pool
+    /// ([keeps-unspent-mana]).
+    #[test]
+    fn a_static_keeps_unspent_mana() {
+        let s = bound_tree(
+            "Creature",
+            "You don't lose unspent green mana as steps and phases end.",
+        );
+        assert!(
+            s.contains("Static([KeepsMana { who: You, color: Some(Green) }])"),
+            "{s}"
+        );
+        let s = bound_tree(
+            "Enchantment",
+            "Players don't lose unspent mana as steps and phases end.",
+        );
+        assert!(s.contains("KeepsMana { who: Each, color: None }"), "{s}");
+        // Near miss: only the pool's emptying at each step and phase.
+        let s = bound_tree(
+            "Creature",
+            "You don't lose unspent green mana as combat ends.",
+        );
+        assert_eq!(s, "[None]");
+    }
+
     /// Silent Arbiter, Crawlspace: a bound on how many creatures one
     /// declaration holds ([no-more-than-declared]).
     #[test]

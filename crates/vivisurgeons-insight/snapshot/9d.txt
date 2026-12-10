@@ -24,7 +24,7 @@ type: Legendary Creature — Elemental Shaman
 cost: {2}{R}{R}
 > You don't lose unspent red mana as steps and phases end.
 > Magecraft — Whenever you cast or copy an instant or sorcery spell, discard a card, then draw a card. If this is the second time this ability has resolved this turn, Ashling deals 2 damage to each opponent and each creature they control. If it's the third time, add {R}{R}{R}{R}.
-= BROKE at "steps" after: you don't lose unspent red mana as
+= Static([KeepsMana { who: You, color: Some(Red) }])
 = Labelled { label: "magecraft", ability: Triggered { trigger: When(Or([Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } } }, Copies { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } } }])), effect: [Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, Draw { who: You, n: N(1) }, If { order: Leading, cond: NthResolution(2), then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(EachOpponent), Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } })] }] }, If { order: Leading, cond: NthResolution(3), then: [AddMana(Symbols(Mana(["R", "R", "R", "R"])))] }], limits: [] } }
 
 ## Baithook Angler // Hook-Haunt Drifter

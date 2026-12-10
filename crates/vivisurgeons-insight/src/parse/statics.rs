@@ -43,6 +43,23 @@ pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
     }) {
         return Some(s);
     }
+    // "You don't lose unspent green mana as steps and phases end."
+    // ([keeps-unspent-mana]): the effect's words, with no duration.
+    if let Some(s) = p.attempt(|p| {
+        let who = player(p)?;
+        p.one_of(&["don't lose", "doesn't lose"])?;
+        p.word("unspent")?;
+        let color = p.attempt(|p| {
+            let c = color_word(p.peek_word()?)?;
+            p.bump();
+            Some(c)
+        });
+        p.words("mana as steps and phases end")?;
+        p.end_sentence()?;
+        Some(vec![Static::KeepsMana { who, color }])
+    }) {
+        return Some(s);
+    }
     // "Your opponents can't block with creatures with even mana values"
     // (Void Winnower, [cant-block-with]): a player blocks or attacks only
     // with creatures they control, so the rule is those creatures'.

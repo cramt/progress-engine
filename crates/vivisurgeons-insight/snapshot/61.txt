@@ -522,7 +522,7 @@ cost: {2}{R}{R}
 > You don't lose unspent red mana as steps and phases end.
 > When this creature dies, you may pay any amount of {R}. When you do, it deals that much damage to any target.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "steps" after: you don't lose unspent red mana as
+= Static([KeepsMana { who: You, color: Some(Red) }])
 = BROKE at "{R}" after: when this creature dies , you may pay any amount of
 
 ## Lifegift

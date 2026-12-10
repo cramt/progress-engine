@@ -233,7 +233,7 @@ cost: {1}{R}{R}
 > Whenever you cast an instant or sorcery spell, add {R}.
 > When Electro leaves the battlefield, you may pay {X}. When you do, he deals X damage to target player.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "steps" after: you don't lose unspent red mana as
+= Static([KeepsMana { who: You, color: Some(Red) }])
 = Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } } }), effect: [AddMana(Symbols(Mana(["R"])))], limits: [] }
 = Triggered { trigger: When(Leaves { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: Battlefield }), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["X"]))] }] }, WhenYouDo([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Player(Target)] }])], limits: [] }
 

@@ -670,6 +670,7 @@ fn listed_not_characteristics(s: &i::Static) -> bool {
             | SkipStep { .. }
             | CanBeCommander
             | LegendRuleDoesntApply(_)
+            | KeepsMana { .. }
             | DeckCanHave { .. }
             | Replacement { .. }
             | AdditionalTrigger { .. }

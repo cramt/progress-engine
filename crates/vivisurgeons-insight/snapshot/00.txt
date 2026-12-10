@@ -973,7 +973,7 @@ face: Upwelling
 type: Enchantment
 cost: {3}{G}
 > Players don't lose unspent mana as steps and phases end.
-= BROKE at "and" after: players don't lose unspent mana as steps
+= Static([KeepsMana { who: Each, color: None }])
 
 ## Venerated Loxodon
 face: Venerated Loxodon

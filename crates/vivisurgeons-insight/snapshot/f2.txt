@@ -674,7 +674,7 @@ type: Legendary Creature — Elemental
 cost: {2}{G}
 > You don't lose unspent green mana as steps and phases end.
 > Omnath gets +1/+1 for each unspent green mana you have.
-= BROKE at "steps" after: you don't lose unspent green mana as
+= Static([KeepsMana { who: You, color: Some(Green) }])
 = BROKE at "green" after: ~ gets <pt> for each unspent
 
 ## Owen Grady, Raptor Trainer

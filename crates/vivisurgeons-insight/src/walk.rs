@@ -2964,6 +2964,9 @@ impl Walk for Static {
                     Walk::walk(x0, v);
                 }
             }
+            Static::KeepsMana { who, .. } => {
+                Walk::walk(who, v);
+            }
             Static::DamageAsThoughSourceHad { to, keyword } => {
                 if let Some(x0) = (to).as_mut() {
                     Walk::walk(x0, v);

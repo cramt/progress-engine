@@ -284,7 +284,7 @@ cost: {4}{G}{G}{G}
 > You don't lose unspent green mana as steps and phases end.
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("treefolk")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "vigilance", param: None }], per: None }])
 = Triggered { trigger: When(Attacks(Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Subtype("treefolk")]], kind: None, posts: [Controller(You)], or: None } })), effect: [AddMana(AmountOf { mana: Mana(["G"]), n: Twice(ThatMany) })], limits: [] }
-= BROKE at "steps" after: you don't lose unspent green mana as
+= Static([KeepsMana { who: You, color: Some(Green) }])
 
 ## Fell Beast of Mordor
 face: Fell Beast of Mordor
