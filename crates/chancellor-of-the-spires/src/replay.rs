@@ -3853,7 +3853,13 @@ impl Driver<'_> {
                 });
                 self.act(Answer::Keep(among[0]))?;
                 let at = self.at;
-                self.did(at, "kept one of two legendary permanents (CR 704.5j)");
+                self.did(
+                    at,
+                    format!(
+                        "kept the first of {} legendary permanents of one name (CR 704.5j)",
+                        among.len()
+                    ),
+                );
                 Ok(())
             }
             Decision::ReturnCommander { .. } => Err(Stop::Diverged(Divergence::Unlogged {
@@ -6761,6 +6767,10 @@ impl Driver<'_> {
                 | Decision::PayOrEnterTapped { .. }
                 | Decision::RevealOrEnterTapped { .. }
                 | Decision::EnterAsCopy { .. }
+                // CR 704.3, 704.5j, 603.3: the legend rule's choice comes before a
+                // trigger goes on the stack, the trigger of the legendary
+                // permanent put into its owner's graveyard among them.
+                | Decision::LegendRule { .. }
                     if game.turn() == turn =>
                 {
                     self.pass()?

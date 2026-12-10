@@ -620,6 +620,102 @@ fn a_fetchland_finds_first_a_colour_no_land_played_makes() {
     );
 }
 
+/// CR 704.3, 704.5j, 603.3: a second copy of a legendary enchantment
+/// entering triggers, and the legend rule's choice comes first, as the
+/// replay goes on to the trigger the log shows: the second copy's.
+#[test]
+fn a_legendary_permanents_trigger_waits_on_the_legend_rule() {
+    let oath = || {
+        face(
+            "Oath of Testing",
+            "Legendary Enchantment",
+            "{G}",
+            "When this enchantment enters, you gain 1 life.",
+            &[Color::Green],
+        )
+    };
+    let (_, r) = run_with(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Forest].
+        alice casts [Oath of Testing].
+        alice puts a triggered ability from [Oath of Testing] onto the stack (When this enchantment enters, you gain 1 life.).
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Forest].
+        alice casts [Oath of Testing].
+        alice puts a triggered ability from [Oath of Testing] onto the stack (When this enchantment enters, you gain 1 life.).
+        bob has conceded from the game.
+    ",
+        &mut |n| match n {
+            "Oath of Testing" => Some(oath()),
+            n => cards(n),
+        },
+        &[],
+    );
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did.starts_with("kept the first of 2 legendary")),
+        "{:#?}",
+        r.trace
+    );
+    let game = r.game.unwrap();
+    assert_eq!(on_battlefield(&game, "Oath of Testing"), 1);
+}
+
+/// CR 704.5j: which copy was kept the log never says, and a later line
+/// tells: the old Test Rock was tapped for Grizzly Bears, so keeping it
+/// leaves nothing to pay for Trinket, and the replay goes back and keeps
+/// the new one.
+#[test]
+fn the_legend_rule_keeps_the_copy_later_lines_need() {
+    let rock = || {
+        face(
+            "Test Rock",
+            "Legendary Artifact",
+            "{0}",
+            "{T}: Add {C}.\nWhen this artifact enters, you gain 1 life.",
+            &[],
+        )
+    };
+    let trinket = || face("Trinket", "Artifact", "{1}", "", &[]);
+    let (_, r) = run_with(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Forest].
+        alice casts [Test Rock].
+        alice puts a triggered ability from [Test Rock] onto the stack (When this artifact enters, you gain 1 life.).
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice casts [Grizzly Bears].
+        alice casts [Test Rock].
+        alice puts a triggered ability from [Test Rock] onto the stack (When this artifact enters, you gain 1 life.).
+        alice casts [Trinket].
+        bob has conceded from the game.
+    ",
+        &mut |n| match n {
+            "Test Rock" => Some(rock()),
+            "Trinket" => Some(trinket()),
+            n => cards(n),
+        },
+        &[],
+    );
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did.starts_with("chose again: kept another")),
+        "{:#?}",
+        r.trace
+    );
+}
+
 /// CR 701.23b: when the log says the search failed, it found nothing, and
 /// Grizzly Bears off one Island can't be paid for.
 #[test]

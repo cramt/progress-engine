@@ -2002,7 +2002,10 @@ the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it
 names; the card an instruction exiled from a revealed
 hand, which no line names, the one the hand listed after it leaves out,
-hidden until a line casts it from exile; the colour chosen, which few logs print, tried
+hidden until a line casts it from exile; a trigger line
+reached while the legend rule waits on a choice, which comes before the
+trigger goes on the stack (CR 704.3, 704.5j), the copy kept the first and
+each other a way back; the colour chosen, which few logs print, tried
 first among the colours of the opponent's spells and abilities on the
 stack, and every colour a way back; a line saying a spell left with its
 targets illegal followed only by one of its name that did, not one that
