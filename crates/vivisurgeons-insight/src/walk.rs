@@ -2959,6 +2959,11 @@ impl Walk for Static {
                 }
                 Walk::walk(dur, v);
             }
+            Static::LegendRuleDoesntApply(f0) => {
+                if let Some(x0) = (f0).as_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
             Static::DamageAsThoughSourceHad { to, keyword } => {
                 if let Some(x0) = (to).as_mut() {
                     Walk::walk(x0, v);

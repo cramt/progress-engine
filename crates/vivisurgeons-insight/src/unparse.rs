@@ -17676,6 +17676,17 @@ fn static_other(o: &mut Out, s: &Static) {
             }
             o.w("each combat");
         }
+        Static::LegendRuleDoesntApply(to) => {
+            o.w("the");
+            o.tok(Tok::Quote);
+            o.w("legend rule");
+            o.tok(Tok::Quote);
+            o.w("doesn't apply");
+            if let Some(to) = to {
+                o.w("to");
+                objects(o, to);
+            }
+        }
         Static::DamageCantBePrevented { combat } => {
             if *combat {
                 o.w("combat");

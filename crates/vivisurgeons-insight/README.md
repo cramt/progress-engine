@@ -89,12 +89,12 @@ reports every one. The lists in `milestones/` say where they came from, and
 |---|---|---|---|
 | EDHREC top 1000 | 990/991 (99.9%) | 1800/1801 (99.9%) | pinned; Saw in Half was outside the old corpus |
 | My decks: every card in the 20 decks of cramt/mtg | 1200/1207 (99.4%) | 2497/2504 (99.7%) | reopened by 3 new decks; 1023 cards pinned |
-| Standard after the early-2027 rotation | 3140/3517 (89.3%) | 6658/7055 (94.4%) | |
+| Standard after the early-2027 rotation | 3141/3517 (89.3%) | 6659/7055 (94.4%) | |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
-| All of Standard | 4446/5157 (86.2%) | 9665/10421 (92.7%) | |
-| EDHREC top 2000 | 1866/1987 (93.9%) | 3714/3849 (96.5%) | |
-| EDHREC top 5000 | 4325/4977 (86.9%) | 9367/10087 (92.9%) | |
-| Commander precons | 4967/6151 (80.8%) | 10941/12228 (89.5%) | |
+| All of Standard | 4447/5157 (86.2%) | 9666/10421 (92.8%) | |
+| EDHREC top 2000 | 1867/1987 (94.0%) | 3716/3849 (96.5%) | |
+| EDHREC top 5000 | 4326/4977 (86.9%) | 9370/10087 (92.9%) | |
+| Commander precons | 4969/6151 (80.8%) | 10944/12228 (89.5%) | |
 
 Cards tagged `unique-cr-reference` are left out of the lists too, so Karn
 Liberated and Trinisphere show up as not matched.
@@ -161,7 +161,7 @@ The semantics log, `semantics/`, records each call, one row per file.
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
 | EDHREC top 2000 | 3711/3712 (99.97%) |
-| All parsed abilities | 53119/53141 (99.96%) |
+| All parsed abilities | 53127/53149 (99.96%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading

@@ -631,7 +631,7 @@ face: Mirror Gallery
 type: Artifact
 cost: {5}
 > The "legend rule" doesn't apply.
-= BROKE at "\"" after: the
+= Static([LegendRuleDoesntApply(None)])
 
 ## Ninja of the Hand
 face: Ninja of the Hand

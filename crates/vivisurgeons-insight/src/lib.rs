@@ -4270,6 +4270,28 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// Sakashima, Mirror Gallery: the legend rule never applies to those
+    /// permanents ([legend-rule-doesnt-apply]).
+    #[test]
+    fn the_legend_rule_doesnt_apply() {
+        let s = bound_tree(
+            "Creature",
+            "The \"legend rule\" doesn't apply to permanents you control.",
+        );
+        assert!(
+            s.contains("LegendRuleDoesntApply(Some(Objects { quant: Plural"),
+            "{s}"
+        );
+        let s = bound_tree("Artifact", "The \"legend rule\" doesn't apply.");
+        assert!(s.contains("LegendRuleDoesntApply(None)"), "{s}");
+        // Near miss: a duration makes it an effect (Hall of Echoes).
+        let s = bound_tree(
+            "Artifact",
+            "The \"legend rule\" doesn't apply to permanents you control this turn.",
+        );
+        assert_eq!(s, "[None]");
+    }
+
     /// Silent Arbiter, Crawlspace: a bound on how many creatures one
     /// declaration holds ([no-more-than-declared]).
     #[test]

@@ -25,6 +25,24 @@ pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
     }) {
         return Some(s);
     }
+    // "The "legend rule" doesn't apply to permanents you control."
+    // ([legend-rule-doesnt-apply]). A duration ("… this turn", Hall of
+    // Echoes) makes it an effect, not this static.
+    if let Some(s) = p.attempt(|p| {
+        p.word("the")?;
+        p.tok(&Tok::Quote)?;
+        p.words("legend rule")?;
+        p.tok(&Tok::Quote)?;
+        p.words("doesn't apply")?;
+        let to = p.attempt(|p| {
+            p.word("to")?;
+            objects(p)
+        });
+        p.end_sentence()?;
+        Some(vec![Static::LegendRuleDoesntApply(to)])
+    }) {
+        return Some(s);
+    }
     // "Your opponents can't block with creatures with even mana values"
     // (Void Winnower, [cant-block-with]): a player blocks or attacks only
     // with creatures they control, so the rule is those creatures'.

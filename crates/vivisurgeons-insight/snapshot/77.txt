@@ -999,7 +999,7 @@ cost: {4}{B}{R}
 > The "legend rule" doesn't apply to creature tokens you control.
 > Triggered abilities you control can't cause you to sacrifice or exile creature tokens you control.
 = Keywords([Keyword { name: "myriad", param: None }])
-= BROKE at "\"" after: the
+= Static([LegendRuleDoesntApply(Some(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Token), posts: [Controller(You)], or: None } }))])
 = BROKE at "to" after: triggered abilities you control can't cause you
 
 ## Thieves' Tools

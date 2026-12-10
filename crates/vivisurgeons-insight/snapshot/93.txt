@@ -874,7 +874,7 @@ cost: {3}
 > The "legend rule" doesn't apply to permanents you control.
 > Each legendary creature you control gets +1/+1.
 > Each nontoken creature you control gets +1/+1 for each other creature you control with the same name as that creature.
-= BROKE at "\"" after: the
+= Static([LegendRuleDoesntApply(Some(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }))])
 = Static([Modify { what: Objects { quant: Each, filter: Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: None }])
 = Let { bind: [/* it */ Objects { quant: Each, filter: Filter { alts: [[State(Nontoken), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Static([Modify { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: Some(CountOf(Objects { quant: Plural, filter: Filter { alts: [[OtherThan(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Type("creature")]], kind: None, posts: [Controller(You), SameNameAs(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], or: None } })) }]) }
 

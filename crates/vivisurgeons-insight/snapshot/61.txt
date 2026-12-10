@@ -759,7 +759,7 @@ cost: {3}{U}
 > The "legend rule" doesn't apply to permanents you control.
 > Partner (You can have two commanders if both have partner.)
 = BROKE at "~" after: you may have ~ enter as a copy of another creature you control , except it has
-= BROKE at "\"" after: the
+= Static([LegendRuleDoesntApply(Some(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }))])
 = Keywords([Keyword { name: "partner", param: None }])
 
 ## Savage Mansion

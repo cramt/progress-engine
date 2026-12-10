@@ -4844,6 +4844,12 @@ pub enum Static {
         dur: Duration,
     },
     CanBeCommander,
+    /// "The "legend rule" doesn't apply to permanents you control"
+    /// (Sakashima, Mirror Box), "The "legend rule" doesn't apply." (Mirror
+    /// Gallery, `None`: to every permanent): the state-based action of CR
+    /// 704.5j never puts those permanents into a graveyard
+    /// ([legend-rule-doesnt-apply]).
+    LegendRuleDoesntApply(Option<Objects>),
     /// "Damage can't be prevented.", "Combat damage can't be prevented."
     /// (`combat`): prevention effects still apply to it but prevent none
     /// of it (CR 615.12, [damage-cant-be-prevented]).
