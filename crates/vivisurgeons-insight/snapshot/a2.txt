@@ -663,7 +663,7 @@ type: Instant
 cost: {2}{U}
 > Strive — This spell costs {1}{U} more to cast for each target beyond the first.
 > Choose a creature on the battlefield. Any number of target creatures you control each become a copy of that creature until end of turn.
-= BROKE at "the" after: strive — this spell costs {1} {U} more to cast for each target beyond
+= Labelled { label: "strive", ability: Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1", "U"]), less: false, per: Minus(NumberOfTargets(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), N(1)) }]) }
 = BROKE at "become" after: choose a creature on the battlefield . any number of target creatures you control each
 
 ## Predatory Rampage

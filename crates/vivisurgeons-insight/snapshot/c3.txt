@@ -360,7 +360,7 @@ type: Sorcery
 cost: {1}{R}{R}
 > Strive — This spell costs {2}{R} more to cast for each target beyond the first.
 > Gain control of any number of target creatures until end of turn. Untap those creatures. They gain haste until end of turn.
-= BROKE at "the" after: strive — this spell costs {2} {R} more to cast for each target beyond
+= Labelled { label: "strive", ability: Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["2", "R"]), less: false, per: Minus(NumberOfTargets(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), N(1)) }]) }
 = Let { bind: [/* target */ Objects { quant: AnyNumberOfTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([GainControl { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, dur: UntilEndOfTurn }, Untap(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), Modify { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "haste", param: None }], dur: UntilEndOfTurn }]) }
 
 ## Hearth Elemental // Stoke Genius

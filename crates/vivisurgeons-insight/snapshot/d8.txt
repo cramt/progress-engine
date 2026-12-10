@@ -327,7 +327,7 @@ type: Sorcery
 cost: {X}{R}
 > This spell costs {1} more to cast for each target beyond the first.
 > Fireball deals X damage divided evenly, rounded down, among any number of targets.
-= BROKE at "the" after: this spell costs {1} more to cast for each target beyond
+= Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1"]), less: false, per: Minus(NumberOfTargets(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), N(1)) }])
 = BROKE at "," after: ~ deals x damage divided evenly
 
 ## Flame Sweep

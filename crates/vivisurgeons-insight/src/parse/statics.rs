@@ -1740,6 +1740,13 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
             let per = alt!(p;
                 |p| { p.words("card type among")?; objects(p).map(|o| Amount::NumberOfCardTypes(Box::new(o))) },
                 |p| { p.words("basic land type among")?; objects(p).map(|o| Amount::NumberOfBasicLandTypes(Box::new(o))) },
+                // Strive, Fireball: "for each target beyond the first", the
+                // spell's own targets less one ([targets-beyond-the-first]).
+                |p| {
+                    if what.quant != Quant::SelfRef { return None; }
+                    p.words("target beyond the first")?;
+                    Some(Amount::Minus(Box::new(Amount::NumberOfTargets(Box::new(what.clone()))), Box::new(Amount::N(1))))
+                },
             )?;
             Some(vec![Static::CostChangePer { what: what.clone(), by, less, per }])
         },

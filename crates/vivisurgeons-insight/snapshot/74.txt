@@ -540,7 +540,7 @@ type: Instant
 cost: {2}{U}
 > Strive — This spell costs {1}{U} more to cast for each target beyond the first.
 > Exile any number of target creatures. For each creature exiled this way, its controller creates a 4/4 blue Sphinx creature token with flying.
-= BROKE at "the" after: strive — this spell costs {1} {U} more to cast for each target beyond
+= Labelled { label: "strive", ability: Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1", "U"]), less: false, per: Minus(NumberOfTargets(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), N(1)) }]) }
 = Spell([Exile(Objects { quant: AnyNumberOfTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Exiled)], or: None } }, then: [Create { who: ControllerOf(Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(4), toughness: N(4), signed: false }), colors: [Blue], types: ["sphinx", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [], named: None, attacking: None } }] }])
 
 ## Hoverguard Observer

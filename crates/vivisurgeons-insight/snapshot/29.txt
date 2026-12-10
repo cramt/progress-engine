@@ -701,7 +701,7 @@ type: Instant
 cost: {W}{U}
 > This spell costs {W}{U} more to cast for each target beyond the first.
 > Choose any number of target players. Investigate X times, where X is the total number of creatures those players control.
-= BROKE at "the" after: this spell costs {W} {U} more to cast for each target beyond
+= Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["W", "U"]), less: false, per: Minus(NumberOfTargets(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), N(1)) }])
 = BROKE at "number" after: choose any number of target players . investigate x times , where x is the total
 
 ## Orzhov Enforcer

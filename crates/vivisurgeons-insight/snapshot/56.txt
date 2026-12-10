@@ -238,7 +238,7 @@ type: Sorcery
 cost: {R}{W}
 > Strive — This spell costs {R}{W} more to cast for each target beyond the first.
 > Any number of target creatures each get +2/+0 and gain first strike and vigilance until end of turn.
-= BROKE at "the" after: strive — this spell costs {R} {W} more to cast for each target beyond
+= Labelled { label: "strive", ability: Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["R", "W"]), less: false, per: Minus(NumberOfTargets(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), N(1)) }]) }
 = Spell([Modify { what: Objects { quant: AnyNumberOfTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), gains: [Keyword { name: "first strike", param: None }, Keyword { name: "vigilance", param: None }], dur: UntilEndOfTurn }])
 
 ## Dispeller's Capsule

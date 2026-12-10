@@ -121,7 +121,7 @@ type: Sorcery
 cost: {R}
 > Strive — This spell costs {R} more to cast for each target beyond the first.
 > Any number of target creatures can't block this turn.
-= BROKE at "the" after: strive — this spell costs {R} more to cast for each target beyond
+= Labelled { label: "strive", ability: Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["R"]), less: false, per: Minus(NumberOfTargets(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), N(1)) }]) }
 = Spell([Restrict { what: Objects { quant: AnyNumberOfTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBlock, dur: ThisTurn }])
 
 ## Bloodscale Prowler

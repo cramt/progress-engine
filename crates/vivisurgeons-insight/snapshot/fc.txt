@@ -844,7 +844,7 @@ type: Instant
 cost: {2}{B}{B}
 > Strive — This spell costs {2}{B} more to cast for each target beyond the first.
 > Exile any number of target creatures and all Auras attached to them.
-= BROKE at "the" after: strive — this spell costs {2} {B} more to cast for each target beyond
+= Labelled { label: "strive", ability: Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["2", "B"]), less: false, per: Minus(NumberOfTargets(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), N(1)) }]) }
 = BROKE at "them" after: exile any number of target creatures and all auras attached to
 
 ## Sivitri, Dragon Master

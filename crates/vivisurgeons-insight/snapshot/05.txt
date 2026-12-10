@@ -543,7 +543,7 @@ type: Sorcery
 cost: {W}
 > Strive — This spell costs {1} more to cast for each target beyond the first.
 > Until end of turn, any number of target creatures each gain "Whenever this creature attacks, create a 1/1 white Soldier creature token that's tapped and attacking."
-= BROKE at "the" after: strive — this spell costs {1} more to cast for each target beyond
+= Labelled { label: "strive", ability: Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1"]), less: false, per: Minus(NumberOfTargets(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), N(1)) }]) }
 = BROKE at "<end>" after: until end of turn , any number of target creatures each gain " whenever this creature attacks , create a <pt> white soldier creature token that's tapped and attacking . "
 
 ## Legion's Landing // Adanto, the First Fort

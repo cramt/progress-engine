@@ -4628,6 +4628,11 @@ fn measure_said(o: &mut Out, a: &Amount) {
             o.w("minus");
             measure(o, b);
         }
+        Amount::NumberOfTargets(x) => {
+            o.w("the number of targets");
+            objects(o, x);
+            o.w("has");
+        }
         Amount::Every { n, of } => {
             syn::number(o, *n);
             objects(o, of);
@@ -17275,6 +17280,12 @@ fn static_predicate(o: &mut Out, s: &Static) {
                 Amount::NumberOfBasicLandTypes(x) => {
                     o.w("basic land type among");
                     objects(o, x);
+                }
+                // [targets-beyond-the-first]
+                Amount::Minus(a, b)
+                    if matches!(**a, Amount::NumberOfTargets(_)) && **b == Amount::N(1) =>
+                {
+                    o.w("target beyond the first");
                 }
                 a => measure(o, a),
             }

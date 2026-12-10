@@ -116,7 +116,7 @@ type: Instant
 cost: {2}{W}
 > Strive — This spell costs {1}{W} more to cast for each target beyond the first.
 > Choose any number of target opponents. Create X 1/1 white Human Soldier creature tokens, where X is the number of creatures those opponents control.
-= BROKE at "the" after: strive — this spell costs {1} {W} more to cast for each target beyond
+= Labelled { label: "strive", ability: Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1", "W"]), less: false, per: Minus(NumberOfTargets(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), N(1)) }]) }
 = BROKE at "opponents" after: choose any number of target opponents . create x <pt> white human soldier creature tokens , where x is the number of creatures those
 
 ## Carnival Hellsteed

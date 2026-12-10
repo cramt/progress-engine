@@ -4250,6 +4250,26 @@ mod round_nine_d {
         );
     }
 
+    /// Strive, Fireball: the spell's targets less one
+    /// ([targets-beyond-the-first]).
+    #[test]
+    fn strive_costs_more_for_each_target_beyond_the_first() {
+        let s = bound_tree(
+            "Instant",
+            "This spell costs {2}{R} more to cast for each target beyond the first.",
+        );
+        assert!(
+            s.contains("per: Minus(NumberOfTargets(Objects { quant: SelfRef"),
+            "{s}"
+        );
+        // Near miss: "beyond the second" is not the first target's discount.
+        let s = bound_tree(
+            "Instant",
+            "This spell costs {2}{R} more to cast for each target beyond the second.",
+        );
+        assert_eq!(s, "[None]");
+    }
+
     /// Silent Arbiter, Crawlspace: a bound on how many creatures one
     /// declaration holds ([no-more-than-declared]).
     #[test]

@@ -806,7 +806,7 @@ type: Instant
 cost: {R}
 > Strive — This spell costs {2}{R} more to cast for each target beyond the first.
 > Any number of target creatures each get +2/+0 and gain trample until end of turn.
-= BROKE at "the" after: strive — this spell costs {2} {R} more to cast for each target beyond
+= Labelled { label: "strive", ability: Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["2", "R"]), less: false, per: Minus(NumberOfTargets(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), N(1)) }]) }
 = Spell([Modify { what: Objects { quant: AnyNumberOfTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), gains: [Keyword { name: "trample", param: None }], dur: UntilEndOfTurn }])
 
 ## Rustspore Ram

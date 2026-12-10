@@ -20,7 +20,7 @@ type: Instant
 cost: {U}
 > Strive — This spell costs {2}{U} more to cast for each target beyond the first.
 > Any number of target creatures each get +1/+1 and gain flying until end of turn.
-= BROKE at "the" after: strive — this spell costs {2} {U} more to cast for each target beyond
+= Labelled { label: "strive", ability: Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["2", "U"]), less: false, per: Minus(NumberOfTargets(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), N(1)) }]) }
 = Spell([Modify { what: Objects { quant: AnyNumberOfTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [Keyword { name: "flying", param: None }], dur: UntilEndOfTurn }])
 
 ## Agent of the Iron Throne

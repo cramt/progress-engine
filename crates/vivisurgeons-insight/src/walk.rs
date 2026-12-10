@@ -339,6 +339,9 @@ impl Walk for Amount {
                 Walk::walk(&mut **f0, v);
                 Walk::walk(&mut **f1, v);
             }
+            Amount::NumberOfTargets(f0) => {
+                Walk::walk(&mut **f0, v);
+            }
             Amount::Every { of, .. } => {
                 Walk::walk(&mut **of, v);
             }

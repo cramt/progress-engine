@@ -522,7 +522,7 @@ type: Instant
 cost: {U}
 > Strive — This spell costs {U} more to cast for each target beyond the first.
 > Return any number of target enchantments to their owners' hands.
-= BROKE at "the" after: strive — this spell costs {U} more to cast for each target beyond
+= Labelled { label: "strive", ability: Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["U"]), less: false, per: Minus(NumberOfTargets(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), N(1)) }]) }
 = Spell([Move { what: Objects { quant: AnyNumberOfTarget, filter: Filter { alts: [[Type("enchantment")]], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }])
 
 ## Kiora, the Rising Tide

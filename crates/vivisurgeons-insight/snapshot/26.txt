@@ -582,7 +582,7 @@ type: Instant
 cost: {2}{W}
 > Strive — This spell costs {1}{W} more to cast for each target beyond the first.
 > Any number of target creatures each gain double strike until end of turn. (They deal both first-strike and regular combat damage.)
-= BROKE at "the" after: strive — this spell costs {1} {W} more to cast for each target beyond
+= Labelled { label: "strive", ability: Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1", "W"]), less: false, per: Minus(NumberOfTargets(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), N(1)) }]) }
 = Spell([Modify { what: Objects { quant: AnyNumberOfTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "double strike", param: None }], dur: UntilEndOfTurn }])
 
 ## Phenomenon Investigators
