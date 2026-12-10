@@ -245,7 +245,7 @@ type: Legendary Creature — Human Noble
 cost: {2}{B}{G}
 > Allies — At the beginning of your end step, put a +1/+1 counter on each of up to two other target legendary creatures.
 > Betrayal — Whenever a legendary creature with counters on it dies, draw a card for each counter on it. You lose 2 life.
-= Labelled { label: "allies", ability: Triggered { trigger: At(EndStep(Yours)), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: OtherTarget { n: N(2), up_to: true }, filter: Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: None, posts: [], or: None } } }], limits: [] } }
+= Labelled { label: "allies", ability: Triggered { trigger: At(EndStep(Yours)), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: OtherTarget { n: N(2), up_to: true, than: Source }, filter: Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: None, posts: [], or: None } } }], limits: [] } }
 = Labelled { label: "betrayal", ability: Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: None, posts: [WithCounter(None)], or: None } }], ability: Triggered { trigger: When(Dies(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [On(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, then: [Draw { who: You, n: N(1) }] }, LoseLife { who: You, n: N(2) }], limits: [] } } }
 
 ## Cloudchaser Eagle

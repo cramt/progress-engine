@@ -4641,15 +4641,19 @@ impl<'a> Scope<'a> {
                     spec
                 })))
             }
+            // Other than an earlier target (Rally Maneuver, Phantom Blade)
+            // is a rule on choosing targets (CR 115.3) not read yet.
+            Quant::OtherTarget {
+                than: i::OtherThan::EarlierTargets,
+                ..
+            } => Err("an other target, other than a target before it".into()),
             // "up to one other target nonland permanent" (Aang's Iceberg):
-            // other than the object the text named before it, which in a
-            // permanent's own enters trigger naming no target before is
-            // that permanent. Other than an earlier target (Rally
-            // Maneuver, Phantom Blade) is a rule on choosing targets (CR
-            // 115.3) not read yet.
+            // other than this permanent, in its own enters trigger naming
+            // no target before.
             Quant::OtherTarget {
                 n: i::Amount::N(1),
                 up_to,
+                than: i::OtherThan::Source,
             } => {
                 if !self.own_enters || !self.program.targets.is_empty() {
                     return Err("an other target, other than a target before it".into());

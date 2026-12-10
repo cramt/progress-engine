@@ -18,7 +18,7 @@ cost: {1}{W}{U}
 > Waterbend {8}: Transform Aang.
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "flying", param: None }])
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [ActionOn { who: You, name: "airbend", what: Objects { quant: OtherTarget { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: Some(Filter { alts: [], kind: Some(Spell), posts: [], or: None }) } } }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [ActionOn { who: You, name: "airbend", what: Objects { quant: OtherTarget { n: N(1), up_to: true, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: Some(Filter { alts: [], kind: Some(Spell), posts: [], or: None }) } } }], limits: [] }
 = Activated { cost: [ActionMana { name: "waterbend", mana: Mana(["8"]) }], effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Aang, Swift Savior // Aang and La, Ocean's Fury

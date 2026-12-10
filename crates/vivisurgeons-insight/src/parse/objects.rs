@@ -2375,7 +2375,9 @@ fn objects_read(p: &mut P) -> Option<Objects> {
             let n = amount(p)?;
             p.words("other target")?;
             let filter = filter(p)?;
-            Some(Objects { quant: Quant::OtherTarget { n, up_to }, filter })
+            // What "other" excludes is settled once the whole ability is
+            // read (`lib.rs`'s `other_targets`).
+            Some(Objects { quant: Quant::OtherTarget { n, up_to, than: OtherThan::Source }, filter })
         },
         |p| {
             let quant = p.attempt(quant).unwrap_or(Quant::Plural);

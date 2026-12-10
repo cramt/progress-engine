@@ -871,6 +871,19 @@ pub enum ClauseOrder {
     Trailing,
 }
 
+/// What "other" in "other target" excludes ([other-target]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum OtherThan {
+    /// The object the ability is of: no target before it in the ability
+    /// could be one of these (Alharu's enters trigger, Kinetic Ooze's
+    /// creatures after an artifact or enchantment).
+    Source,
+    /// Every target the ability chose before it that could be one of these:
+    /// without "other" one object could be chosen for each "target" (CR
+    /// 115.3); with it, not (Arm the Cathars' and Rally Maneuver's rulings).
+    EarlierTargets,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Quant {
     Target {
@@ -932,11 +945,12 @@ pub enum Quant {
     /// choose the same object as the first (CR 115.3), where "another
     /// target" may not.
     SecondTarget,
-    /// "up to one other target creature": targets, none of them this object,
-    /// whatever kinds the filter lists.
+    /// "up to one other target creature": targets, none of them what `than`
+    /// names, whatever kinds the filter lists ([other-target]).
     OtherTarget {
         n: Amount,
         up_to: bool,
+        than: OtherThan,
     },
     /// The card itself, however the text names it: "~", "this creature",
     /// "this Aura", "this spell", "this card", "this token". "This

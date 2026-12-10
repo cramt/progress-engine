@@ -161,6 +161,7 @@ pub fn read_face_unresolved(face: &Face, card_name: &str) -> Vec<Line> {
         .collect();
     those_tokens(&mut read);
     whose_turn_player(&mut read);
+    other_targets(&mut read);
     read
 }
 
@@ -393,6 +394,142 @@ fn those_tokens(lines: &mut [Line]) {
         }
     }
 }
+
+/// "Target creature gets +2/+0 … Up to one other target creature gets
+/// +0/+2 …" (Rally Maneuver): "other" excludes the targets the ability chose
+/// before it that could be one of these, so one creature can't fill both
+/// (CR 115.3; the card's ruling). With no such target before it, as in a
+/// permanent's own enters trigger (Alharu) or after a target of another
+/// type (Kinetic Ooze's creatures after an artifact or enchantment), it
+/// excludes the object the ability is of ([other-target]). A quoted
+/// ability is a scope of its own.
+fn other_targets(lines: &mut [Line]) {
+    use ast::{Adj, Filter, Objects, OtherThan, Quant};
+    use std::collections::BTreeSet;
+    use walk::{Visitor, Walk};
+    // The card types an object of the filter could have; `None` for any.
+    fn types(f: &Filter) -> Option<BTreeSet<&'static str>> {
+        const ARTIFACT: &[&str] = &[
+            "equipment",
+            "vehicle",
+            "fortification",
+            "food",
+            "treasure",
+            "clue",
+            "blood",
+            "gold",
+            "powerstone",
+            "map",
+            "incubator",
+            "junk",
+            "attraction",
+            "contraption",
+        ];
+        const ENCHANTMENT: &[&str] = &[
+            "aura",
+            "saga",
+            "class",
+            "case",
+            "room",
+            "shrine",
+            "cartouche",
+            "curse",
+            "rune",
+            "role",
+            "background",
+        ];
+        const CARD_TYPES: &[&str] = &[
+            "artifact",
+            "battle",
+            "creature",
+            "enchantment",
+            "instant",
+            "kindred",
+            "land",
+            "planeswalker",
+            "sorcery",
+        ];
+        if f.alts.is_empty() {
+            return None;
+        }
+        let mut all = BTreeSet::new();
+        for alt in &f.alts {
+            let mut here = BTreeSet::new();
+            for a in alt {
+                match a {
+                    Adj::Type(t) => here.extend(CARD_TYPES.iter().find(|c| **c == t.as_str())),
+                    Adj::Subtype(s) => {
+                        let s = s.as_str();
+                        if vocab::vocab().creature_types.contains(s) {
+                            here.insert("creature");
+                        } else if vocab::vocab().land_types.contains(s) {
+                            here.insert("land");
+                        } else if ARTIFACT.contains(&s) {
+                            here.insert("artifact");
+                        } else if ENCHANTMENT.contains(&s) {
+                            here.insert("enchantment");
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            if here.is_empty() {
+                return None;
+            }
+            all.extend(here);
+        }
+        Some(all)
+    }
+    fn overlap(a: &Option<BTreeSet<&str>>, b: &Option<BTreeSet<&str>>) -> bool {
+        match (a, b) {
+            (Some(a), Some(b)) => !a.is_disjoint(b),
+            _ => true,
+        }
+    }
+    struct Earlier(Vec<Vec<Option<BTreeSet<&'static str>>>>);
+    impl Visitor for Earlier {
+        fn ability(&mut self, _: &mut ast::Ability) -> bool {
+            self.0.push(Vec::new());
+            true
+        }
+        fn ability_done(&mut self, _: &mut ast::Ability) {
+            self.0.pop();
+        }
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            let Some(before) = self.0.last_mut() else {
+                return true;
+            };
+            let mine = match o.quant {
+                Quant::AnyTarget { .. } | Quant::AnyOtherTarget => {
+                    Some(BTreeSet::from(["battle", "creature", "planeswalker"]))
+                }
+                _ => types(&o.filter),
+            };
+            match &mut o.quant {
+                Quant::OtherTarget { than, .. } => {
+                    if before.iter().any(|t| overlap(t, &mine)) {
+                        *than = OtherThan::EarlierTargets;
+                    }
+                    before.push(mine);
+                }
+                Quant::Target { .. }
+                | Quant::AnotherTarget
+                | Quant::SecondTarget
+                | Quant::AnyNumberOfTarget
+                | Quant::AnyNumberOfOtherTarget
+                | Quant::AnyTarget { .. }
+                | Quant::AnyOtherTarget => before.push(mine),
+                _ => {}
+            }
+            true
+        }
+    }
+    for l in lines.iter_mut() {
+        let Ok(a) = &mut l.parsed else { continue };
+        a.walk(&mut Earlier(Vec::new()));
+    }
+}
+
 impl Line {
     /// Whether the line's tree renders back into the line's own words; `None`
     /// for a line that did not parse.
@@ -4353,6 +4490,30 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// Rally Maneuver: "other" after an earlier target that could be one of
+    /// these excludes that target, not the source ([other-target]).
+    #[test]
+    fn other_target_after_an_earlier_target() {
+        let s = bound_tree(
+            "Instant",
+            "Target creature gets +2/+0 and gains first strike until end of turn. Up to one other target creature gets +0/+2 and gains lifelink until end of turn.",
+        );
+        assert!(
+            s.contains("OtherTarget { n: N(1), up_to: true, than: EarlierTargets }"),
+            "{s}"
+        );
+        // Near miss: the earlier target is an Equipment, which no attacking
+        // creature is, so "other" is other than the source (Amy Rose).
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature attacks, attach up to one target Equipment to it. Then up to one other target attacking creature gets +1/+0 until end of turn.",
+        );
+        assert!(
+            s.contains("OtherTarget { n: N(1), up_to: true, than: Source }"),
+            "{s}"
+        );
+    }
+
     /// Alharu: "each of up to two other target creatures" is those targets
     /// ([each-of-targets]).
     #[test]
@@ -4362,7 +4523,7 @@ mod round_nine_d {
             "When this creature enters, put a +1/+1 counter on each of up to two other target creatures.",
         );
         assert!(
-            s.contains("quant: OtherTarget { n: N(2), up_to: true }"),
+            s.contains("quant: OtherTarget { n: N(2), up_to: true, than: Source }"),
             "{s}"
         );
         // Near miss: "other" creatures that aren't targets.

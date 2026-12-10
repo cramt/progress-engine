@@ -5393,7 +5393,7 @@ fn objects_plain(o: &mut Out, x: &Objects) {
             syn::all_the(o);
             filter(o, f, n);
         }
-        Quant::OtherTarget { n: k, up_to } => {
+        Quant::OtherTarget { n: k, up_to, .. } => {
             if *k != Amount::N(1) {
                 syn::each_of(o);
             }

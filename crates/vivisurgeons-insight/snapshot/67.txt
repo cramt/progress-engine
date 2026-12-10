@@ -629,7 +629,7 @@ face: Nimbleclaw Adept
 type: Creature — Dragon Wizard
 cost: {3}{U}
 > Bigby's Hand — {T}: Untap two other target permanents. Activate only as a sorcery and only once each turn.
-= Labelled { label: "bigby's hand", ability: Activated { cost: [Tap], effect: [Untap(Objects { quant: OtherTarget { n: N(2), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })], limits: [SorcerySpeed, TimesPerTurn(1)] } }
+= Labelled { label: "bigby's hand", ability: Activated { cost: [Tap], effect: [Untap(Objects { quant: OtherTarget { n: N(2), up_to: false, than: Source }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })], limits: [SorcerySpeed, TimesPerTurn(1)] } }
 
 ## Nissa of Shadowed Boughs
 face: Nissa of Shadowed Boughs

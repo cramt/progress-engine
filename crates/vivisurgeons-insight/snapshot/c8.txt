@@ -523,7 +523,7 @@ cost: {2}{U}
 > {T}: Untap another target permanent.
 > {T}: Untap two other target legendary creatures.
 = Activated { cost: [Tap], effect: [Untap(Objects { quant: AnotherTarget, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })], limits: [] }
-= Activated { cost: [Tap], effect: [Untap(Objects { quant: OtherTarget { n: N(2), up_to: false }, filter: Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: None, posts: [], or: None } })], limits: [] }
+= Activated { cost: [Tap], effect: [Untap(Objects { quant: OtherTarget { n: N(2), up_to: false, than: Source }, filter: Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Jackalope Herd
 face: Jackalope Herd

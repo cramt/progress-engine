@@ -610,7 +610,7 @@ face: Relic Crush
 type: Instant
 cost: {4}{G}
 > Destroy target artifact or enchantment and up to one other target artifact or enchantment.
-= Spell([Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")], [Type("enchantment")]], kind: None, posts: [], or: None } }, no_regen: false }, Destroy { what: Objects { quant: OtherTarget { n: N(1), up_to: true }, filter: Filter { alts: [[Type("artifact")], [Type("enchantment")]], kind: None, posts: [], or: None } }, no_regen: false }])
+= Spell([Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")], [Type("enchantment")]], kind: None, posts: [], or: None } }, no_regen: false }, Destroy { what: Objects { quant: OtherTarget { n: N(1), up_to: true, than: EarlierTargets }, filter: Filter { alts: [[Type("artifact")], [Type("enchantment")]], kind: None, posts: [], or: None } }, no_regen: false }])
 
 ## Saheeli, Filigree Master
 face: Saheeli, Filigree Master

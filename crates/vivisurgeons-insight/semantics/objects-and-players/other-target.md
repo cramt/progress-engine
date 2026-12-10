@@ -5,3 +5,11 @@
 **Tree:** `Quant::OtherTarget`: "other" holds of every kind the filter lists
 
 **Status:** settled: said once before "target", it qualifies the whole noun phrase
+
+---
+
+**Text:** "Target creature gets +2/+0 and gains first strike until end of turn. Up to one other target creature gets +0/+2 …" (Rally Maneuver), "Target creature you control deals damage equal to its power to each of two other target creatures" (Betrayal at the Vault), "Destroy target artifact or enchantment and up to one other target artifact or enchantment" (Relic Crush); against "When ~ enters, put a +1/+1 counter on each of up to two other target creatures" (Alharu), "Whenever ~ attacks, attach up to one target Equipment to her. Then up to one other target attacking creature gets +X/+0 …" (Amy Rose)
+
+**Tree:** `OtherTarget { n, up_to, than }`: `than: EarlierTargets` when the ability chose a target before it that could be one of these (a card type in common, or either side names none), else `than: Source`
+
+**Status:** settled (b97): CR 115.3 lets one object be chosen once for each "target" in an ability; "other" takes that away, so the object can't be any earlier target that could also be one of these. The rulings say so: Rally Maneuver "You cannot target the same creature twice", Arm the Cathars "all three targets must be different creatures", Blue Dragon "cannot target the same creature multiple times" (and its last two targets "can be any creature", so the Dragon itself is not excluded). With no such target before it, "other" can only mean other than the object the ability is of: Alharu's enters trigger, and Amy Rose and Rhino, Terrible Trampler, whose earlier targets (an Equipment; an artifact or land) can't be the creatures that follow (the type test reads Equipment and Vehicle as artifacts, Auras and Sagas as enchantments, creature and land subtypes as their types). Settled per ability after it is read (`lib.rs`'s `other_targets`); a quoted ability is its own scope. Open: an artifact target before creatures (Rhino) could be an artifact creature; the reading takes "other" against the source there, as the printed types differ. Unchanged: `AnyOtherTarget` ([any-other-target], still open) and `AnyNumberOfOtherTarget`.

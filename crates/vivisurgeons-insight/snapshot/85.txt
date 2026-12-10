@@ -981,7 +981,7 @@ type: Creature — Horror
 cost: {3}{U}{U}
 > Whenever this creature enters or attacks, put a slime counter on up to one other target creature.
 > Non-Horror creatures with slime counters on them lose all abilities and have base power and toughness 2/2.
-= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [PutCounters { n: N(1), kind: "slime", on: Objects { quant: OtherTarget { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], limits: [] }
+= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [PutCounters { n: N(1), kind: "slime", on: Objects { quant: OtherTarget { n: N(1), up_to: true, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], limits: [] }
 = Static([Loses { what: Objects { quant: Plural, filter: Filter { alts: [[Non("horror"), Type("creature")]], kind: None, posts: [WithCounter(Some("slime"))], or: None } }, lost: [All { other: false, of: Abilities }] }, BasePt { what: Objects { quant: Plural, filter: Filter { alts: [[Non("horror"), Type("creature")]], kind: None, posts: [WithCounter(Some("slime"))], or: None } }, pt: Pt { power: N(2), toughness: N(2), signed: false } }])
 
 ## Spark Reaper

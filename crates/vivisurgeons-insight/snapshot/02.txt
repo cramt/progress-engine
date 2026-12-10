@@ -391,7 +391,7 @@ cost: {1}{W}{W}
 > −6: Exile target nonland permanent.
 = BROKE at "<pt>" after: during your turn , ~ is a
 = Static([AsLongAs { order: Trailing, cond: ItsYourTurn, then: [PreventDamage { combat_only: false, to: Some([Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })]), by: None }] }])
-= Loyalty { change: N(1), effect: [GainsChoiceOf { what: Objects { quant: OtherTarget { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, keywords: [Keyword { name: "vigilance", param: None }, Keyword { name: "lifelink", param: None }, Keyword { name: "indestructible", param: None }], dur: UntilEndOfTurn }] }
+= Loyalty { change: N(1), effect: [GainsChoiceOf { what: Objects { quant: OtherTarget { n: N(1), up_to: true, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, keywords: [Keyword { name: "vigilance", param: None }, Keyword { name: "lifelink", param: None }, Keyword { name: "indestructible", param: None }], dur: UntilEndOfTurn }] }
 = Loyalty { change: N(-6), effect: [Exile(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [], or: None } })] }
 
 ## Glimmerburst
