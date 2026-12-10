@@ -478,8 +478,8 @@ cost: {1}{U}{R}{W}
 > Spells you cast cost {1} less to cast for each target.
 > Spells your opponents cast cost {1} more to cast for each target.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "trample", param: None }])
-= BROKE at "." after: spells you cast cost {1} less to cast for each target
-= BROKE at "." after: spells your opponents cast cost {1} more to cast for each target
+= Let { bind: [/* it */ Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [Cast(You)], or: None } }], ability: Static([CostChangePer { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1"]), less: true, per: NumberOfTargets(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }]) }
+= Let { bind: [/* it */ Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [Cast(EachOpponent)], or: None } }], ability: Static([CostChangePer { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1"]), less: false, per: NumberOfTargets(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }]) }
 
 ## Illuminated Wings
 face: Illuminated Wings

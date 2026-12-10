@@ -1782,6 +1782,16 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
                     p.words("target beyond the first")?;
                     Some(Amount::Minus(Box::new(Amount::NumberOfTargets(Box::new(what.clone()))), Box::new(Amount::N(1))))
                 },
+                // Hinata: "Spells you cast cost {1} less to cast for each
+                // target": each such spell's own targets
+                // ([targets-beyond-the-first]).
+                |p| {
+                    if what.filter.kind != Some(Noun::Spell) { return None; }
+                    p.word("target")?;
+                    if p.peek() != Some(&Tok::Period) { return None; }
+                    let of = if what.quant == Quant::SelfRef { what.clone() } else { antecedent() };
+                    Some(Amount::NumberOfTargets(Box::new(of)))
+                },
             )?;
             Some(vec![Static::CostChangePer { what: what.clone(), by, less, per }])
         },

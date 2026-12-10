@@ -17350,6 +17350,7 @@ fn static_predicate(o: &mut Out, s: &Static) {
                 {
                     o.w("target beyond the first");
                 }
+                Amount::NumberOfTargets(_) => o.w("target"),
                 a => measure(o, a),
             }
         }

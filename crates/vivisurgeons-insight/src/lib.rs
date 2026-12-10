@@ -4564,6 +4564,26 @@ mod round_nine_d {
         assert!(!s.contains("Some(Triggered"), "{s}");
     }
 
+    /// Hinata: "Spells you cast cost {1} less to cast for each target" counts
+    /// each spell's own targets ([targets-beyond-the-first]).
+    #[test]
+    fn spells_cost_less_for_each_target() {
+        let s = bound_tree(
+            "Creature",
+            "Spells you cast cost {1} less to cast for each target.",
+        );
+        assert!(
+            s.contains("per: NumberOfTargets(Objects { quant: Bound(0)"),
+            "{s}"
+        );
+        // Near miss: cards in a hand have no targets.
+        let s = bound_tree(
+            "Creature",
+            "Creature cards in your hand cost {1} less to cast for each target.",
+        );
+        assert!(!s.contains("NumberOfTargets"), "{s}");
+    }
+
     /// Silent Arbiter, Crawlspace: a bound on how many creatures one
     /// declaration holds ([no-more-than-declared]).
     #[test]

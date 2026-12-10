@@ -697,9 +697,10 @@ pub enum Amount {
     TheDifference,
     /// "three minus X", "that many minus one".
     Minus(Box<Amount>, Box<Amount>),
-    /// How many targets the spell has, as chosen when it is cast (CR
-    /// 601.2c); Strive's "for each target beyond the first" is this minus
-    /// one ([targets-beyond-the-first]).
+    /// How many different players and objects the spell targets, as chosen
+    /// when it is cast (CR 601.2c; Hinata's ruling: one creature targeted
+    /// twice counts once); Strive's "for each target beyond the first" is
+    /// this minus one ([targets-beyond-the-first]).
     NumberOfTargets(Box<Objects>),
     /// "for every seven cards in your graveyard": the count, divided by n
     /// and rounded down.
