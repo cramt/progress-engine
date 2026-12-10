@@ -521,7 +521,7 @@ type: Legendary Sorcery
 cost: {X}{R}{R}
 > (You may cast a legendary sorcery only if you control a legendary creature or planeswalker.)
 > Jaya's Immolating Inferno deals X damage to each of up to three targets.
-= BROKE at "." after: ~ deals x damage to each of up to three targets
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Objects(Objects { quant: AnyTarget { n: N(3), up_to: true }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 
 ## Jeskai Banner
 face: Jeskai Banner

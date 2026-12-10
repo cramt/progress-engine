@@ -256,7 +256,7 @@ face: Furious Reprisal
 type: Sorcery
 cost: {3}{R}
 > Furious Reprisal deals 2 damage to each of two targets.
-= BROKE at "." after: ~ deals 2 damage to each of two targets
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: AnyTarget { n: N(2), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 
 ## Gaseous Form
 face: Gaseous Form

@@ -641,7 +641,7 @@ cost: {5}{R}{R}{R}
 > Myojin of Roaring Blades enters with an indestructible counter on it if you cast it from your hand.
 > Remove an indestructible counter from Myojin of Roaring Blades: It deals 7 damage to each of up to three targets.
 = Static([If { order: Trailing, cond: YouCastItFrom { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Hand(You) }, then: [EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(1), kind: "indestructible" }] }])
-= BROKE at "." after: remove an indestructible counter from ~ : it deals 7 damage to each of up to three targets
+= Activated { cost: [RemoveCounters { n: N(1), kind: "indestructible", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(7), to: [Objects(Objects { quant: AnyTarget { n: N(3), up_to: true }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
 
 ## Night's Whisper
 face: Night's Whisper

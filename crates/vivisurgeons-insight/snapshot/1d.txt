@@ -285,7 +285,7 @@ cost: {X}{X}{R}
 > Surge {X}{R} (You may cast this spell for its surge cost if you or a teammate has cast another spell this turn.)
 > Fall of the Titans deals X damage to each of up to two targets.
 = Keywords([Keyword { name: "surge", param: Some(Cost([Mana(Mana(["X", "R"]))])) }])
-= BROKE at "." after: ~ deals x damage to each of up to two targets
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Objects(Objects { quant: AnyTarget { n: N(2), up_to: true }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 
 ## Farsight Mask
 face: Farsight Mask

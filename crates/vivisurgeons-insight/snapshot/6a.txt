@@ -436,7 +436,7 @@ cost: {R}
 > As an additional cost to cast this spell, discard X cards.
 > Firestorm deals X damage to each of X targets.
 = Static([AdditionalCost([Discard(Objects { quant: N(X), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })])])
-= BROKE at "." after: ~ deals x damage to each of x targets
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Objects(Objects { quant: AnyTarget { n: X, up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 
 ## Fleshbag Marauder
 face: Fleshbag Marauder

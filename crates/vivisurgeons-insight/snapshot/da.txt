@@ -145,7 +145,7 @@ cost: {4}{R}{R}
 = Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }], ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Copy { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: true }], limits: [TimesPerTurn(1)] } }
 = Loyalty { change: N(2), effect: [AddMana(Of { n: N(2), pick: AnyCombination, within: None })] }
 = Loyalty { change: N(1), effect: [With { bind: [/* exiled */ Objects { quant: N(N(5)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } }], then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: You, then: [Cast { verb: Cast, what: Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [FromAmong(Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Exiled)], or: None } })], or: None } }, payment: ManaCost, dur: UntilEndOfYourNextTurn }] }] }] }
-= BROKE at "." after: MinusX : ~ deals x damage to each of up to two targets
+= Loyalty { change: MinusX, effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Objects(Objects { quant: AnyTarget { n: N(2), up_to: true }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }
 
 ## City of Brass
 face: City of Brass

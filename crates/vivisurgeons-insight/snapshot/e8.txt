@@ -923,7 +923,7 @@ type: Sorcery
 cost: {3}{R}{R}
 > Shower of Coals deals 2 damage to each of up to three targets.
 > Threshold — Shower of Coals deals 4 damage to each of those permanents and/or players instead if there are seven or more cards in your graveyard.
-= BROKE at "." after: ~ deals 2 damage to each of up to three targets
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: AnyTarget { n: N(3), up_to: true }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 = BROKE at "and/or" after: threshold — ~ deals 4 damage to each of those permanents
 
 ## Shuri, Vibranium Technologist

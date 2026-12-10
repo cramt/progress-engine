@@ -5363,6 +5363,7 @@ fn objects_plain(o: &mut Out, x: &Objects) {
             filter(o, f, n);
         }
         Quant::AnyTarget { up_to: true, n: k } => {
+            syn::each_of(o);
             o.w("up to");
             amount(o, k);
             o.w("targets");
@@ -5379,12 +5380,14 @@ fn objects_plain(o: &mut Out, x: &Objects) {
             n: k @ Amount::Between(..),
             ..
         } => {
+            syn::each_of(o);
             amount(o, k);
             o.w("targets");
         }
         Quant::AnyTarget { n: k, .. } => {
+            syn::each_of(o);
             amount(o, k);
-            o.w("target targets");
+            o.w("targets");
         }
         Quant::Each => {
             o.w("each");

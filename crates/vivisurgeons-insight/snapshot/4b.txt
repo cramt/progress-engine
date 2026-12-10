@@ -831,7 +831,7 @@ cost: {U}{R}
 > • Surveil 2, then draw a card.
 > • Prismari Charm deals 1 damage to each of one or two targets.
 > • Return target nonland permanent to its owner's hand.
-= BROKE at "." after: choose one — • surveil 2 , then draw a card . • ~ deals 1 damage to each of one or two targets
+= Spell([Modal { choose: One, modes: [[Surveil(N(2)), Draw { who: You, n: N(1) }], [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: AnyTarget { n: Between(1, 2), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }]] }])
 
 ## Quarrel
 face: Quarrel

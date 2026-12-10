@@ -2248,7 +2248,7 @@ fn objects_read(p: &mut P) -> Option<Objects> {
             p.words("each of")?;
             let o = objects(p)?;
             // "each of up to two other target creatures" (Alharu) too.
-            matches!(o.quant, Quant::Target { .. } | Quant::OtherTarget { .. } | Quant::AnyNumberOfTarget | Quant::AnyNumberOfOtherTarget).then_some(o)
+            matches!(o.quant, Quant::Target { .. } | Quant::OtherTarget { .. } | Quant::AnyTarget { .. } | Quant::AnyNumberOfTarget | Quant::AnyNumberOfOtherTarget).then_some(o)
         },
         // "two or more of those creatures": some of an earlier noun.
         |p| {
@@ -2367,7 +2367,16 @@ fn objects_read(p: &mut P) -> Option<Objects> {
             alts.extend(second.alts);
             Some(Objects { quant: Quant::One, filter: Filter { alts, posts: second.posts, ..Filter::default() } })
         },
-        |p| { let n = amount(p)?; p.words("target")?; p.word("targets").map(|_| Objects { quant: Quant::AnyTarget { n, up_to: false }, filter: Filter::default() }) },
+        // "two targets", "X targets", "up to three targets" (Pinnacle of
+        // Rage, Crackle with Power, Shower of Coals): that many targets of
+        // any kind (CR 115.4) ([each-of-targets]).
+        |p| {
+            let up_to = p.attempt(|p| p.words("up to")).is_some();
+            let n = amount(p)?;
+            if n == Amount::N(1) { return None; }
+            p.word("targets")?;
+            Some(Objects { quant: Quant::AnyTarget { n, up_to }, filter: Filter::default() })
+        },
         // "up to one other target creature or spell": "other" said before
         // "target" holds of every kind the filter lists.
         |p| {

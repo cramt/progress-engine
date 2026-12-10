@@ -856,7 +856,7 @@ face: Storm of Steel
 type: Sorcery
 cost: {3}{R}
 > Storm of Steel deals 2 damage to each of one or two targets.
-= BROKE at "." after: ~ deals 2 damage to each of one or two targets
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: AnyTarget { n: Between(1, 2), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 
 ## Strength of Unity
 face: Strength of Unity

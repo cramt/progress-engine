@@ -4514,6 +4514,29 @@ mod round_nine_d {
         );
     }
 
+    /// Shower of Coals, Pinnacle of Rage: "each of up to three targets",
+    /// "each of two targets" are targets of any kind ([each-of-targets]).
+    #[test]
+    fn each_of_n_targets_of_any_kind() {
+        let s = bound_tree(
+            "Sorcery",
+            "Some Card deals 2 damage to each of up to three targets.",
+        );
+        assert!(s.contains("AnyTarget { n: N(3), up_to: true }"), "{s}");
+        let s = bound_tree(
+            "Sorcery",
+            "Some Card deals 3 damage to each of two targets.",
+        );
+        assert!(s.contains("AnyTarget { n: N(2), up_to: false }"), "{s}");
+        // Near miss: "other targets" says what they are other than, which
+        // this node doesn't hold (Drakuseth).
+        let s = bound_tree(
+            "Sorcery",
+            "Some Card deals 2 damage to each of up to three other targets.",
+        );
+        assert_eq!(s, "[None]");
+    }
+
     /// Alharu: "each of up to two other target creatures" is those targets
     /// ([each-of-targets]).
     #[test]

@@ -759,7 +759,7 @@ face: Meteor Blast
 type: Sorcery
 cost: {X}{R}{R}{R}
 > Meteor Blast deals 4 damage to each of X targets.
-= BROKE at "." after: ~ deals 4 damage to each of x targets
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Objects(Objects { quant: AnyTarget { n: X, up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 
 ## Mindwrack Liege
 face: Mindwrack Liege

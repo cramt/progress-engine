@@ -489,7 +489,7 @@ cost: {2}{R}
 > Partner
 = BROKE at "you've" after: ~ enters with a loyalty counter on her for each time
 = BROKE at "combat" after: 0 : choose target creature . until your next turn , if that creature would deal
-= BROKE at "." after: MinusX : ~ deals x damage to each of up to three targets
+= Loyalty { change: MinusX, effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Objects(Objects { quant: AnyTarget { n: N(3), up_to: true }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }
 = Static([CanBeCommander])
 = Keywords([Keyword { name: "partner", param: None }])
 

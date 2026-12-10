@@ -511,7 +511,7 @@ cost: {1}{R}
 > Power-up — {7}{R}: Iron Fist deals 5 damage divided as you choose among up to five targets. Put five +1/+1 counters on Iron Fist. (Activate each power-up ability only once. Reduce the cost by his mana cost if he entered this turn.)
 = Keywords([Keyword { name: "trample", param: None }])
 = Keywords([Keyword { name: "prowess", param: None }])
-= BROKE at "." after: power-up — {7} {R} : ~ deals 5 damage divided as you choose among up to five targets
+= KeywordOn { keyword: PowerUp, ability: Activated { cost: [Mana(Mana(["7", "R"]))], effect: [DamageDivided { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(5), among: Objects { quant: AnyTarget { n: N(5), up_to: true }, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, PutCounters { n: N(5), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }
 
 ## Ixidor, Reality Sculptor
 face: Ixidor, Reality Sculptor
