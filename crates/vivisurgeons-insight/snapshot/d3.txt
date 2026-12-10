@@ -461,7 +461,7 @@ face: Goldenhide Ox
 type: Enchantment Creature — Ox
 cost: {5}{G}
 > Constellation — Whenever this creature or another enchantment you control enters, target creature must be blocked this turn if able.
-= BROKE at "this" after: constellation — whenever this creature or another enchantment you control enters , target creature must be blocked
+= Labelled { label: "constellation", ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfOrAnother(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), filter: Filter { alts: [[Type("enchantment")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: MustBeBlocked, dur: ThisTurn }], limits: [] } }
 
 ## Greel's Caress
 face: Greel's Caress

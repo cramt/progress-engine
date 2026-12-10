@@ -4336,6 +4336,23 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// Irresistible Prey: "must be blocked this turn if able" on its own
+    /// ([must-be-blocked-this-turn]).
+    #[test]
+    fn must_be_blocked_this_turn_alone() {
+        let s = bound_tree(
+            "Sorcery",
+            "Target creature must be blocked this turn if able.",
+        );
+        assert!(s.contains("rule: MustBeBlocked, dur: ThisTurn"), "{s}");
+        // Near miss: a number of blockers is another rule.
+        let s = bound_tree(
+            "Sorcery",
+            "Target creature must be blocked by two creatures this turn if able.",
+        );
+        assert_eq!(s, "[None]");
+    }
+
     /// Silent Arbiter, Crawlspace: a bound on how many creatures one
     /// declaration holds ([no-more-than-declared]).
     #[test]

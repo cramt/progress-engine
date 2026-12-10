@@ -2296,6 +2296,13 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             p.words("can attack this turn as though it didn't have defender")?;
             Some(Effect::Restrict { what, rule: Restriction::AttacksDespiteDefender, dur: Duration::ThisTurn })
         },
+        // "Target creature must be blocked this turn if able" (Irresistible
+        // Prey): the duration inside, as after "and" ([must-be-blocked-this-turn]).
+        |p| {
+            let what = objects(p)?;
+            p.words("must be blocked this turn if able")?;
+            Some(Effect::Restrict { what, rule: Restriction::MustBeBlocked, dur: Duration::ThisTurn })
+        },
         |p| {
             let what = objects(p)?;
             let rule = restriction(p)?;

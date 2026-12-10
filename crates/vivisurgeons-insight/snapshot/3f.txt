@@ -300,7 +300,7 @@ face: Disturbed Slumber
 type: Instant
 cost: {1}{G}
 > Until end of turn, target land you control becomes a 4/4 Dinosaur creature with reach and haste. It's still a land. It must be blocked this turn if able.
-= BROKE at "this" after: until end of turn , target land you control becomes a <pt> dinosaur creature with reach and haste . it's still a land . it must be blocked
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }], ability: Spell([Becomes { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(4), toughness: N(4), signed: false }), types: [Subtype("dinosaur"), Type("creature")], gains: [Keyword { name: "reach", param: None }, Keyword { name: "haste", param: None }], keeps: Listed([Type("land")]), dur: UntilEndOfTurn }, Restrict { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: MustBeBlocked, dur: ThisTurn }]) }
 
 ## Divine Arrow
 face: Divine Arrow

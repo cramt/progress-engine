@@ -512,7 +512,7 @@ type: Sorcery
 cost: {G}
 > Target creature must be blocked this turn if able.
 > Draw a card.
-= BROKE at "if" after: target creature must be blocked this turn
+= Spell([Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: MustBeBlocked, dur: ThisTurn }])
 = Spell([Draw { who: You, n: N(1) }])
 
 ## Jidoor, Aristocratic Capital // Overture

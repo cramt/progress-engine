@@ -836,7 +836,7 @@ face: Satyr Piper
 type: Creature — Satyr Rogue
 cost: {2}{G}
 > {3}{G}: Target creature must be blocked this turn if able.
-= BROKE at "this" after: {3} {G} : target creature must be blocked
+= Activated { cost: [Mana(Mana(["3", "G"]))], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: MustBeBlocked, dur: ThisTurn }], limits: [] }
 
 ## Scavenged Weaponry
 face: Scavenged Weaponry

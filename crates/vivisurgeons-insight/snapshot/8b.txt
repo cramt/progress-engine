@@ -615,7 +615,7 @@ cost: {2}{G}{G}
 > Whenever one or more creatures you control fight or become blocked, draw a card.
 > At the beginning of combat on your turn, you may pay {2}{R/G}. If you do, double target creature's power until end of turn. That creature must be blocked this combat if able. ({R/G} can be paid with either {R} or {G}.)
 = BROKE at "fight" after: whenever one or more creatures you control
-= BROKE at "this" after: at the beginning of combat on your turn , you may pay {2} {R/G} . if you do , double target creature 's power until end of turn . that creature must be blocked
+= BROKE at "combat" after: at the beginning of combat on your turn , you may pay {2} {R/G} . if you do , double target creature 's power until end of turn . that creature must be blocked this
 
 ## Null Elemental Blast
 face: Null Elemental Blast

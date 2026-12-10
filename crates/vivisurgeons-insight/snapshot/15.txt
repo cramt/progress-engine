@@ -242,7 +242,7 @@ face: Enlarge
 type: Sorcery
 cost: {3}{G}{G}
 > Target creature gets +7/+7 and gains trample until end of turn. It must be blocked this turn if able. (A creature with trample can deal excess combat damage to the player or planeswalker it's attacking.)
-= BROKE at "this" after: target creature gets <pt> and gains trample until end of turn . it must be blocked
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Modify { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(7), toughness: N(7), signed: true }), gains: [Keyword { name: "trample", param: None }], dur: UntilEndOfTurn }, Restrict { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: MustBeBlocked, dur: ThisTurn }]) }
 
 ## Escaped Experiment
 face: Escaped Experiment

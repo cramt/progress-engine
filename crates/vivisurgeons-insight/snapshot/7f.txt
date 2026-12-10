@@ -604,7 +604,7 @@ type: Creature — Beast
 cost: {5}{B}
 > {2}{G}: This creature must be blocked this turn if able.
 > When this creature dies, target creature an opponent controls gets -3/-3 until end of turn.
-= BROKE at "this" after: {2} {G} : this creature must be blocked
+= Activated { cost: [Mana(Mana(["2", "G"]))], effect: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: MustBeBlocked, dur: ThisTurn }], limits: [] }
 = Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }, pt: Some(Pt { power: N(-3), toughness: N(-3), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 
 ## Lucky Offering
