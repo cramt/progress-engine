@@ -704,7 +704,7 @@ type: Legendary Creature — Elf Spirit
 cost: {1}{R}{G}{W}
 > At the beginning of combat on your turn, up to one target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is Obuun's power. It's still a land.
 > Landfall — Whenever a land you control enters, put a +1/+1 counter on target creature.
-= BROKE at "still" after: at the beginning of combat on your turn , up to one target land you control becomes an <pt> elemental creature with trample and haste until end of turn , where x is ~ 's power . it's
+= Triggered { trigger: At(Combat(Yours)), effect: [Where { then: [Becomes { what: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: X, toughness: X, signed: false }), types: [Subtype("elemental"), Type("creature")], gains: [Keyword { name: "trample", param: None }, Keyword { name: "haste", param: None }], keeps: Listed([Type("land")]), dur: UntilEndOfTurn }], x: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }], limits: [] }
 = Labelled { label: "landfall", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], limits: [] } }
 
 ## Opal Lake Gatekeepers

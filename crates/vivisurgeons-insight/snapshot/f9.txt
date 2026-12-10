@@ -857,7 +857,7 @@ face: Vastwood Animist
 type: Creature — Elf Shaman Ally
 cost: {2}{G}
 > {T}: Target land you control becomes an X/X Elemental creature until end of turn, where X is the number of Allies you control. It's still a land.
-= BROKE at "still" after: {T} : target land you control becomes an <pt> elemental creature until end of turn , where x is the number of allies you control . it's
+= Activated { cost: [Tap], effect: [Where { then: [Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: X, toughness: X, signed: false }), types: [Subtype("elemental"), Type("creature")], gains: [], keeps: Listed([Type("land")]), dur: UntilEndOfTurn }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("ally")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [] }
 
 ## Wandering Troubadour
 face: Wandering Troubadour

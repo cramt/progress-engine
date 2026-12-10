@@ -11177,6 +11177,29 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                     }));
                 }
             }
+            // "… until end of turn, where X is …. It's still a land."
+            // (Destiny Spinner): the kept types' sentence after X's
+            // definition ([still-a-land]).
+            if let [Effect::Becomes {
+                types,
+                keeps: Keeps::Listed(v),
+                ..
+            }] = &then[..]
+            {
+                let mut head = then[0].clone();
+                if let Effect::Becomes { keeps, .. } = &mut head {
+                    *keeps = Keeps::implied_by(types);
+                }
+                forms.push(out(|o| {
+                    clauses(o, &[head], cx);
+                    o.w(", where X is");
+                    measure(o, x);
+                    o.w(". it's still a");
+                    for a in v {
+                        adj(o, a, None);
+                    }
+                }));
+            }
             syn::where_x_after(o, forms);
         }
         Effect::IfYouDo(v) => {

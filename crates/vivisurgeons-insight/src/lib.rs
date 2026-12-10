@@ -4317,6 +4317,25 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// Destiny Spinner: "It's still a land." after X's definition is what
+    /// the becomes keeps ([still-a-land]).
+    #[test]
+    fn still_a_land_after_where_x() {
+        let s = bound_tree(
+            "Creature",
+            "{3}{G}: Target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control. It's still a land.",
+        );
+        assert!(s.contains("keeps: Listed([Type(\"land\")])"), "{s}");
+        assert!(s.contains("Where {"), "{s}");
+        // Near miss: a becomes that already said what it keeps takes no
+        // second "still".
+        let s = bound_tree(
+            "Creature",
+            "{3}{G}: Target land you control becomes an X/X Elemental creature in addition to its other types until end of turn, where X is the number of enchantments you control. It's still a land.",
+        );
+        assert_eq!(s, "[None]");
+    }
+
     /// Silent Arbiter, Crawlspace: a bound on how many creatures one
     /// declaration holds ([no-more-than-declared]).
     #[test]

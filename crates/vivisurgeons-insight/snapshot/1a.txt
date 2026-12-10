@@ -146,7 +146,7 @@ type: Land — Desert
 > {3}: Until end of turn, this land becomes an X/X green Plant creature with reach, where X is the greatest mana value among your commanders. It's still a land.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyType, within: Some(CouldProduce(Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } })) })], limits: [] }
-= BROKE at "still" after: {3} : until end of turn , this land becomes an <pt> green plant creature with reach , where x is the greatest mana value among your commanders . it's
+= Activated { cost: [Mana(Mana(["3"]))], effect: [Where { then: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: X, toughness: X, signed: false }), types: [Color(Green), Subtype("plant"), Type("creature")], gains: [Keyword { name: "reach", param: None }], keeps: Listed([Type("land")]), dur: UntilEndOfTurn }], x: Greatest { stat: ManaValue, among: Objects { quant: Possessive(You), filter: Filter { alts: [], kind: Some(Commander), posts: [], or: None } } } }], limits: [] }
 
 ## Campus Composer // Aqueous Aria
 face: Campus Composer

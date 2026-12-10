@@ -293,7 +293,7 @@ cost: {1}{G}
 > Creature and enchantment spells you control can't be countered.
 > {3}{G}: Target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control. It's still a land.
 = Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")], [Type("enchantment")]], kind: Some(Spell), posts: [Controller(You)], or: None } }, rule: CantBeCountered }])
-= BROKE at "still" after: {3} {G} : target land you control becomes an <pt> elemental creature with trample and haste until end of turn , where x is the number of enchantments you control . it's
+= Activated { cost: [Mana(Mana(["3", "G"]))], effect: [Where { then: [Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: X, toughness: X, signed: false }), types: [Subtype("elemental"), Type("creature")], gains: [Keyword { name: "trample", param: None }, Keyword { name: "haste", param: None }], keeps: Listed([Type("land")]), dur: UntilEndOfTurn }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("enchantment")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [] }
 
 ## Dimir Cluestone
 face: Dimir Cluestone

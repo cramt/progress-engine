@@ -274,6 +274,16 @@ pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
             p.words("where x is")?;
             measure(p)
         }) {
+            // "becomes an X/X Elemental creature …, where X is …. It's
+            // still a land." (Destiny Spinner): what it keeps, said after
+            // the definition of X ([still-a-land]).
+            if let Effect::Becomes { types, keeps, .. } = &mut e {
+                if *keeps == Keeps::implied_by(types) {
+                    if let Some(k) = p.attempt(super::effects::still) {
+                        *keeps = k;
+                    }
+                }
+            }
             e = Effect::Where { then: vec![e], x };
         } else if let Some(mut cond) = p.attempt(|p| {
             p.word("if")?;
