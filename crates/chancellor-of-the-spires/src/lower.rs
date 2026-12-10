@@ -294,6 +294,26 @@ fn says_itself_in(card: &Card, zone: fn(&i::Zone) -> bool, says: fn(&str) -> boo
     finds.0
 }
 
+/// Whether instructions add mana anywhere in them, a nested ability's
+/// aside.
+fn adds_mana(effects: &[i::Effect]) -> bool {
+    use vivisurgeons_insight::walk::{Visitor, Walk};
+    struct Finds(bool);
+    impl Visitor for Finds {
+        fn enter(&mut self, _: &mut Objects) -> bool {
+            true
+        }
+        fn effect(&mut self, e: &mut i::Effect) {
+            self.0 |= matches!(e, i::Effect::AddMana(_));
+        }
+    }
+    let mut finds = Finds(false);
+    for e in effects {
+        e.clone().walk(&mut finds);
+    }
+    finds.0
+}
+
 /// Whether a card's words say it is in a graveyard ("as long as ~ is in
 /// your graveyard"), read without Insight, where Insight can't.
 pub fn says_graveyard_zone(text: &str) -> bool {
@@ -2189,6 +2209,9 @@ pub enum Effect {
     /// counted once as the instruction is followed (CR 608.2h), and its
     /// text says none.
     Create {
+        /// Who creates the tokens, and so owns and controls them (CR
+        /// 111.2).
+        who: Who,
         n: Amount,
         token: Box<crate::deck::CardText>,
         size: Option<Amount>,
@@ -2992,6 +3015,11 @@ pub enum TriggerEvent {
     /// "Whenever this land becomes tapped": a permanent the filter
     /// matches becomes tapped, for mana, a cost or anything else.
     BecomesTapped(Filter),
+    /// "Whenever you tap this land for mana": a mana ability of a
+    /// permanent the filter matches, with {T} in its cost, is activated
+    /// and makes mana (CR 106.12, 106.12a). Its controller is the one who
+    /// taps it, the only player who may activate it (CR 602.2).
+    TappedForMana(Filter),
     /// "Whenever an opponent draws a card": a player `by` names, relative
     /// to its controller, draws a card, once for each (CR 121.2), "that
     /// player" the one who drew.
@@ -3406,6 +3434,18 @@ pub fn triggered(
         }
         _ => return Err(trigger_node(trigger)),
     };
+    // CR 605.1b, 605.4a: "Whenever you tap a land for mana, add {G}" is a
+    // mana ability, which resolves with the one that triggered it and
+    // never goes on the stack. Only "is tapped for mana" is lowered so
+    // (`mana_trigger`).
+    if event
+        .parts()
+        .iter()
+        .any(|e| matches!(e, TriggerEvent::TappedForMana(_)))
+        && adds_mana(effect)
+    {
+        return Err("a triggered mana ability on tapping for mana".into());
+    }
     // A creature's own death and a card's own cycling trigger off the
     // battlefield, where nothing reads whose turn it is yet.
     if during.is_some()
@@ -3671,6 +3711,16 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             TriggerEvent::TransformsInto(entering(what)?)
         }
         i::Event::BecomesTapped(what) => TriggerEvent::BecomesTapped(entering(what)?),
+        // "you tap": only a permanent's controller activates its mana
+        // abilities (CR 602.2), so the permanent is one you control.
+        i::Event::TapsForMana {
+            who: i::Player::You,
+            what,
+        } => {
+            let mut f = entering(what)?;
+            f.0.push(Pred::YouControl);
+            TriggerEvent::TappedForMana(f)
+        }
         i::Event::BecomesTarget {
             what,
             of:
@@ -4895,15 +4945,19 @@ impl<'a> Scope<'a> {
                     k => Amount::N(n(k)?),
                 },
             },
-            i::Effect::Create {
-                who: i::Player::You,
-                n: k,
-                token,
-            } => {
+            // Forbidden Orchard's "target opponent creates a 1/1 colorless
+            // Spirit creature token": the player who creates it owns and
+            // controls it (CR 111.2).
+            i::Effect::Create { who, n: k, token } => {
+                let who = match self.who(who)? {
+                    w @ (Who::You | Who::Target(_)) => w,
+                    _ => return Err(format!("a token created by Player::{}", short(who))),
+                };
                 let x_by_x = token
                     .pt
                     .is_some_and(|p| p.power == PtPart::X && p.toughness == PtPart::X && !p.signed);
                 Effect::Create {
+                    who,
                     n: self.resolved_amount(k)?,
                     token: Box::new(token_text(&i::Token {
                         pt: if x_by_x { None } else { token.pt },
@@ -4925,6 +4979,7 @@ impl<'a> Scope<'a> {
                 name,
                 n: None,
             } if name == "investigate" => Effect::Create {
+                who: Who::You,
                 n: Amount::N(1),
                 token: Box::new(token_text(&i::Token {
                     tapped: false,
@@ -5755,6 +5810,7 @@ impl<'a> Scope<'a> {
                     unreachable!("matched")
                 };
                 Effect::Create {
+                    who: Who::You,
                     n: self.resolved_amount(k)?,
                     token: Box::new(token_text(&i::Token {
                         attacking: None,

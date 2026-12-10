@@ -1252,6 +1252,9 @@ enum Event {
     },
     /// This permanent became tapped (CR 701.26a).
     BecameTapped(ObjectId),
+    /// This permanent was tapped for mana, and the ability made mana (CR
+    /// 106.12a).
+    TappedForMana(ObjectId),
     /// This permanent became a target of a spell or ability (CR 115.1),
     /// a spell or not, whose controller this player is.
     BecameTarget {
@@ -6365,17 +6368,20 @@ impl Game {
     }
 
     /// Whether a permanent has a triggered ability that triggers on its
-    /// becoming tapped (City of Brass).
+    /// becoming tapped (City of Brass) or being tapped for mana (Forbidden
+    /// Orchard).
     pub fn triggers_on_tapping(&self, id: ObjectId) -> bool {
         let Some(perm) = self.permanents.get(&id) else {
             return false;
         };
         match self.known(perm.card).map(|k| &k.runs) {
             Some(Ok(r)) => r.triggered.values().any(|t| {
-                t.event
-                    .parts()
-                    .iter()
-                    .any(|e| matches!(e, TriggerEvent::BecomesTapped(_)))
+                t.event.parts().iter().any(|e| {
+                    matches!(
+                        e,
+                        TriggerEvent::BecomesTapped(_) | TriggerEvent::TappedForMana(_)
+                    )
+                })
             }),
             _ => false,
         }
@@ -8399,6 +8405,18 @@ impl Game {
                 player.pool.add_all(&extra);
             }
         }
+        // CR 106.12a: as it resolves, if it made mana of its own; what
+        // Wild Growth adds on top is another ability's (CR 605.1b). A
+        // permanent the cost sacrificed (CR 602.2b, 601.2h) is still on
+        // the battlefield here, and is read as it last was there.
+        if tap
+            && !a
+                .adds
+                .minus(&self.tapped_for_mana(a.source, &chars))
+                .is_empty()
+        {
+            self.trigger_on(Event::TappedForMana(a.source));
+        }
         // CR 120.3a, 120.3f: its damage to its controller is life lost,
         // and gained back if it has lifelink; CR 615.6: none, prevented.
         let damage = if !self.unpreventable && self.you_have(p, ForYou::PreventAllDamage) {
@@ -9557,12 +9575,18 @@ impl Game {
                 }
                 // CR 111.2: its creator owns and controls it.
                 Effect::Create {
+                    who: w,
                     n,
                     token,
                     size,
                     tapped,
                     attacking,
                 } => {
+                    // CR 608.2b: a target player who is no longer a legal
+                    // target creates nothing.
+                    let Some(p) = who(w) else {
+                        continue;
+                    };
                     self.entering.get_or_insert_with(Vec::new);
                     let n = self.amount(&at, n);
                     let mut token = token;
@@ -12107,7 +12131,8 @@ impl Game {
                                 .into_iter()
                                 .collect()
                         }
-                        (TriggerEvent::BecomesTapped(f), Event::BecameTapped(id)) => f
+                        (TriggerEvent::BecomesTapped(f), Event::BecameTapped(id))
+                        | (TriggerEvent::TappedForMana(f), Event::TappedForMana(id)) => f
                             .matches(&seen(*id))
                             .then_some((Some(*id), None))
                             .into_iter()

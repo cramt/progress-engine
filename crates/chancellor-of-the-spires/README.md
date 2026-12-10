@@ -1144,11 +1144,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-09 273 of the 500 replay to
-the end and 75.89% of their lines are followed** (24,025 of 31,659), 3
+Worked card by card from there, **on 2026-12-10 275 of the 500 replay to
+the end and 75.93% of their lines are followed** (24,039 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
-and 286 games have no card the engine refuses before any game (from 21). The
+and 288 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -1984,6 +1984,14 @@ a step of yours, or beside "each opponent", it refuses. And the replay
 reads a "draws a card with" line as one of the objects of that name that
 were waiting, not a count of them, since a draw can put another of the
 name on the stack.
+"Whenever you tap this land for mana" triggers as a mana ability with
+{T} in its cost resolves and makes mana of its own, Wild Growth's on
+top not counted, from a permanent its controller taps (CR 106.12,
+106.12a, 602.2), and a player a target names creates a token, owning
+and controlling it (CR 111.2: Forbidden Orchard's "Whenever you tap
+this land for mana, target opponent creates a 1/1 colorless Spirit
+creature token."); one that adds mana is a triggered mana ability and
+refuses (CR 605.1b, 605.4a).
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

@@ -226,6 +226,7 @@ const INDEXED: &[&str] = &[
     "Wall of Roots",
     "Llanowar Elves",
     "City of Brass",
+    "Forbidden Orchard",
     "Burst Lightning",
     "Gush",
     "Coral Eel",
@@ -3001,6 +3002,33 @@ fn a_city_of_brass_trigger_line_is_it_tapped_for_mana() {
     assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
     let game = r.game.unwrap();
     assert_eq!(game.player(ALICE).life(), 19);
+}
+
+/// Forbidden Orchard's "Whenever you tap this land for mana" line with
+/// nothing on the stack: it was tapped for mana, which the log never
+/// shows, and the opponent it targets creates the Spirit (CR 106.12a,
+/// 111.2).
+#[test]
+fn a_forbidden_orchard_trigger_line_is_it_tapped_for_mana() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Forbidden Orchard].
+        alice puts a triggered ability from [Forbidden Orchard] onto the stack (Whenever you tap this land for mana, target opponent creates a 1/1 colorless Spirit creature token.) targeting bob.
+        bob's [Forbidden Orchard] creates a Spirit Token under bob's control.
+        alice casts [Raging Goblin].
+        bob has conceded from the game.
+    ");
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    let game = r.game.unwrap();
+    let chars = game.characteristics();
+    let spirit = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Spirit Token"))
+        .map(|(id, _)| *id)
+        .expect("a Spirit token");
+    assert_eq!(chars[&spirit].controller, BOB);
 }
 
 /// Accumulated Knowledge's {1} paid by City of Brass would trigger it

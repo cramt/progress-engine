@@ -603,7 +603,7 @@ fn a_creature_cant_be_cast_at_instant_speed() {
         Err(Rejected::Refused { card, refusal }) => {
             assert_eq!(
                 (card.as_str(), refusal.node.as_str()),
-                ("Beast Within", "Effect::Create")
+                ("Beast Within", "a token created by Player::ControllerOf")
             )
         }
         other => panic!("{other:?}"),

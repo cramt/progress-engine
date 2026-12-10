@@ -757,6 +757,15 @@ fn invented(name: &str) -> Option<CardText> {
         // A creature with {X} in its cost and nothing else, as no printed
         // card is.
         "X Test Bear" => ("Creature — Bear", "{X}{W}", "", vec![Color::White], Some(pt(2, 2))),
+        // "Whenever you tap … for mana" with a filter that isn't the land
+        // itself, and an effect that isn't mana, as no printed card is.
+        "Land Tithe" => (
+            "Artifact",
+            "{0}",
+            "Whenever you tap a land for mana, you gain 1 life.",
+            vec![],
+            None,
+        ),
         _ => return None,
     };
     Some(CardText {
@@ -5754,6 +5763,185 @@ fn city_of_brass_hurts_when_tapped_and_a_trigger_adds_mana_of_a_colour_chosen() 
     assert_eq!(options.len(), 5);
     step(&mut game, Answer::Mana(options[1]));
     assert_eq!(game.player(ME).pool().total(), 1);
+}
+
+/// Forbidden Orchard's "Whenever you tap this land for mana, target
+/// opponent creates a 1/1 colorless Spirit creature token." triggers on
+/// its mana ability, with {T} in its cost, making mana (CR 106.12,
+/// 106.12a), and the opponent who creates the Spirit owns and controls it
+/// (CR 111.2).
+#[test]
+fn forbidden_orchard_tapped_for_mana_gives_an_opponent_a_spirit() {
+    let mut game = deal(
+        &[("Forbidden Orchard", 60)],
+        &[("Forest", 60)],
+        &[("Forbidden Orchard", 1)],
+    );
+    play(&mut game, "Forbidden Orchard");
+    let orchard = creature(&game, "Forbidden Orchard").unwrap();
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let tap = actions
+        .iter()
+        .find(|a| matches!(a, Action::Mana(m) if m.source == orchard))
+        .copied()
+        .unwrap();
+    let Decision::Targets { slots, .. } = step(&mut game, Answer::Act(tap)) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(slots, vec![vec![Target::Player(THEM)]]);
+    step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    assert_eq!(game.stack().len(), 1);
+    assert_eq!(game.player(ME).pool().total(), 1);
+    resolve(&mut game);
+    let spirit = creature(&game, "Spirit Token").expect("a Spirit token");
+    let chars = game.characteristics();
+    assert_eq!(chars[&spirit].controller, THEM);
+    assert_eq!(game.owner(game.permanents()[&spirit].card), THEM);
+    assert_eq!(pt_of(&game, spirit), pt(1, 1));
+}
+
+/// Groundchuck & Dirtbag's "Whenever you tap a land for mana, add {G}."
+/// is a triggered mana ability (CR 605.1b), which never goes on the stack
+/// (CR 605.4a): the engine refuses it rather than put it there.
+#[test]
+fn a_you_tap_for_mana_trigger_that_adds_mana_is_refused() {
+    let (refused, _) = Game::reads(&card("Groundchuck & Dirtbag"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "a triggered mana ability on tapping for mana"
+    );
+}
+
+/// Gaea's Cradle with no creature, enchanted by Wild Growth: the {G} it
+/// makes is Wild Growth's, and the Cradle's own ability made none, so it
+/// wasn't tapped for mana for "Whenever you tap a land for mana" (CR
+/// 106.12a, 605.1b).
+#[test]
+fn mana_another_ability_adds_is_not_the_lands_own() {
+    let mut game = deal(
+        &[
+            ("Forest", 20),
+            ("Gaea's Cradle", 20),
+            ("Wild Growth", 10),
+            ("Land Tithe", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Forest", 1),
+            ("Gaea's Cradle", 1),
+            ("Wild Growth", 1),
+            ("Land Tithe", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Land Tithe", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Gaea's Cradle");
+    let cradle = creature(&game, "Gaea's Cradle").unwrap();
+    cast(&mut game, "Wild Growth", Some(vec![Target::Object(cradle)]));
+    while !game.stack().is_empty() {
+        resolve(&mut game);
+    }
+    let aura = creature(&game, "Wild Growth").expect("Wild Growth entered");
+    assert_eq!(game.attached_to(aura), Some(cradle));
+    assert_eq!(game.player(ME).life(), 21, "the Forest was tapped for mana");
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let tap = actions
+        .iter()
+        .find(|a| matches!(a, Action::Mana(m) if m.source == cradle))
+        .copied()
+        .expect("the Cradle activates");
+    step(&mut game, Answer::Act(tap));
+    assert_eq!(game.player(ME).pool().total(), 1, "Wild Growth's {{G}}");
+    assert!(
+        game.stack().is_empty(),
+        "the Cradle made no mana of its own"
+    );
+}
+
+/// A token is made by you or a target player; Beast Within's "Its
+/// controller creates a 3/3 green Beast creature token." names a player
+/// the lowering doesn't follow yet, and refuses by name.
+#[test]
+fn a_token_created_by_another_player_is_refused() {
+    let (refused, _) = Game::reads(&card("Beast Within"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "a token created by Player::ControllerOf"
+    );
+}
+
+/// "Whenever you tap a land for mana": a land its controller taps, not one
+/// an opponent taps (CR 602.2, 106.12), and only when the ability makes
+/// mana (CR 106.12a): Gaea's Cradle with no creature makes none.
+#[test]
+fn you_tap_for_mana_is_not_an_opponent_tapping() {
+    let mut game = deal_both(
+        &[("Forest", 30), ("Gaea's Cradle", 10), ("Land Tithe", 20)],
+        &[("Forest", 60)],
+        &[("Forest", 1), ("Gaea's Cradle", 1), ("Land Tithe", 1)],
+        &[("Forest", 2)],
+    );
+    cast(&mut game, "Land Tithe", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    let theirs = creature(&game, "Forest").unwrap();
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let tap = actions
+        .iter()
+        .find(|a| matches!(a, Action::Mana(m) if m.source == theirs))
+        .copied()
+        .unwrap();
+    step(&mut game, Answer::Act(tap));
+    assert!(game.stack().is_empty(), "their Forest is not mine to tap");
+    my_next_main(&mut game);
+    play(&mut game, "Gaea's Cradle");
+    let cradle = creature(&game, "Gaea's Cradle").unwrap();
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let tap = actions
+        .iter()
+        .find(|a| matches!(a, Action::Mana(m) if m.source == cradle))
+        .copied()
+        .expect("Gaea's Cradle activates with no creature");
+    assert!(matches!(tap, Action::Mana(m) if m.adds.is_empty()));
+    step(&mut game, Answer::Act(tap));
+    assert!(
+        game.stack().is_empty(),
+        "no mana made, so not tapped for mana"
+    );
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    let mine = game
+        .permanents()
+        .iter()
+        .find(|(id, p)| {
+            game.card(p.card).is_some_and(|t| t.name == "Forest")
+                && game.characteristics()[*id].controller == ME
+        })
+        .map(|(id, _)| *id)
+        .unwrap();
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let tap = actions
+        .iter()
+        .find(|a| matches!(a, Action::Mana(m) if m.source == mine))
+        .copied()
+        .unwrap();
+    step(&mut game, Answer::Act(tap));
+    assert_eq!(game.stack().len(), 1);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 21);
 }
 
 /// CR 118.12a: Mana Leak counters the spell unless its controller pays
