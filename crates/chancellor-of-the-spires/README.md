@@ -1144,8 +1144,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-10 275 of the 500 replay to
-the end and 76.01% of their lines are followed** (24,064 of 31,659), 3
+Worked card by card from there, **on 2026-12-11 277 of the 500 replay to
+the end and 76.24% of their lines are followed** (24,138 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
 and 288 games have no card the engine refuses before any game (from 21). The
@@ -2005,7 +2005,10 @@ hand, which no line names, the one the hand listed after it leaves out,
 hidden until a line casts it from exile; a trigger line
 reached while the legend rule waits on a choice, which comes before the
 trigger goes on the stack (CR 704.3, 704.5j), the copy kept the first and
-each other a way back; the colour chosen, which few logs print, tried
+each other a way back; what a search putting its find onto the battlefield
+found, a permanent later lines show acting that no line casts or plays
+tried first (Hour of Promise's second Valakut, shown only by its
+triggers); the colour chosen, which few logs print, tried
 first among the colours of the opponent's spells and abilities on the
 stack, and every colour a way back; a line saying a spell left with its
 targets illegal followed only by one of its name that did, not one that

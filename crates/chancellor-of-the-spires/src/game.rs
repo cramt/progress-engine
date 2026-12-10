@@ -2121,6 +2121,8 @@ pub enum Decision {
         player: PlayerId,
         filter: CardFilter,
         reveals: bool,
+        /// Whether what it finds is put onto the battlefield.
+        enters: bool,
         known: Vec<CardId>,
         hidden: usize,
     },
@@ -4442,6 +4444,7 @@ impl Game {
                     player: *player,
                     filter: filter.clone(),
                     reveals: *reveals,
+                    enters: *enters,
                     known: library
                         .iter()
                         .copied()

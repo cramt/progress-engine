@@ -2224,10 +2224,11 @@ impl Driver<'_> {
                         Decision::Search {
                             player,
                             filter,
+                            enters,
                             known,
                             hidden,
                             reveals: false,
-                        } => self.search(player, &filter, known, hidden)?,
+                        } => self.search(player, &filter, enters, known, hidden)?,
                         Decision::Priority { .. }
                             if !game.stack().is_empty() && game.turn() == turn =>
                         {
@@ -3869,10 +3870,11 @@ impl Driver<'_> {
             Decision::Search {
                 player,
                 filter,
+                enters,
                 known,
                 hidden,
                 ..
-            } => self.search(player, &filter, known, hidden),
+            } => self.search(player, &filter, enters, known, hidden),
             Decision::May { card, .. } => self.may(card),
             Decision::ChooseName { player, card, .. } => self.choose_name(player, card),
             Decision::ChooseCreatureType { player, card } => self.choose_type(player, card),
@@ -8482,6 +8484,7 @@ impl Driver<'_> {
         &mut self,
         p: PlayerId,
         filter: &crate::lower::CardFilter,
+        enters: bool,
         known: Vec<CardId>,
         hidden: usize,
     ) -> Followed {
@@ -8632,6 +8635,16 @@ impl Driver<'_> {
                     .filter(|n| !arrived.contains(n))
                     .map(str::to_string),
             );
+            // A permanent later lines show acting that no line casts or
+            // plays is most likely what a search putting its find onto
+            // the battlefield found, so it is tried first, the rest in
+            // their order behind it: Hour of Promise finding a second
+            // Valakut, shown only by six triggers where one would have
+            // made four. A card found into a hand would still have to be
+            // cast or played to act there.
+            if enters {
+                names.sort_by_key(|n| !unexplained.contains(n));
+            }
             for n in names {
                 let Ok(text) = self.text(&n) else { continue };
                 let did = if !self.hypothesis(&text.name) {

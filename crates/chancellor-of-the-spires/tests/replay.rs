@@ -716,6 +716,103 @@ fn the_legend_rule_keeps_the_copy_later_lines_need() {
     );
 }
 
+/// CR 701.23a: a permanent later lines show acting that no line casts or
+/// plays came from somewhere the log doesn't show, so a search that may
+/// find it tries it first. Alice's spells need only green, which would put
+/// a Forest first, but a Forest-typed land with Forbidden Orchard's trigger
+/// triggers the next turn and was never played: her Wooded Foothills finds
+/// it with no going back.
+#[test]
+fn a_search_finds_first_a_permanent_later_lines_show_acting_but_none_plays() {
+    let grove = || {
+        face(
+            "Orchard Grove",
+            "Land — Forest",
+            "",
+            "Whenever you tap this land for mana, target opponent creates a 1/1 colorless Spirit creature token.",
+            &[],
+        )
+    };
+    let (_, r) = run_with(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Wooded Foothills].
+        alice activates an ability of [Wooded Foothills] ( Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle.).
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice puts a triggered ability from [Orchard Grove] onto the stack (Whenever you tap this land for mana, target opponent creates a 1/1 colorless Spirit creature token.) targeting bob.
+        bob's [Orchard Grove] creates a Spirit Token under bob's control.
+        alice casts [Llanowar Elves].
+        bob has conceded from the game.
+    ",
+        &mut |n| match n {
+            "Orchard Grove" => Some(grove()),
+            n => cards(n),
+        },
+        &[],
+    );
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did.starts_with("found Orchard Grove")),
+        "{:#?}",
+        r.trace
+    );
+    assert!(
+        !r.trace.iter().any(|t| t.did.starts_with("chose again")),
+        "{:#?}",
+        r.trace
+    );
+    assert_eq!(on_battlefield(&r.game.unwrap(), "Orchard Grove"), 1);
+}
+
+/// The other way round: a search that puts its card into a hand can't
+/// explain a permanent later lines show acting that no line plays, which
+/// would have had to be played to act, so it tries the rest in their order.
+#[test]
+fn a_search_into_a_hand_doesnt_first_find_a_permanent_none_plays() {
+    let tutor = || {
+        face(
+            "Hand Tutor",
+            "Sorcery",
+            "{G}",
+            "Search your library for a card, put that card into your hand, then shuffle.",
+            &[Color::Green],
+        )
+    };
+    let (_, r) = run_with(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Forest].
+        alice casts [Hand Tutor].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice activates an ability of [Mishra's Factory] ( This land becomes a 2/2 Assembly-Worker artifact creature until end of turn. It's still a land.)
+        bob has conceded from the game.
+    ",
+        &mut |n| match n {
+            "Hand Tutor" => Some(tutor()),
+            n => cards(n),
+        },
+        &[],
+    );
+    let first = r
+        .trace
+        .iter()
+        .find(|t| t.did.starts_with("found "))
+        .expect("a find");
+    assert!(
+        !first.did.starts_with("found Mishra's Factory"),
+        "{:#?}",
+        r.trace
+    );
+}
+
 /// CR 701.23b: when the log says the search failed, it found nothing, and
 /// Grizzly Bears off one Island can't be paid for.
 #[test]
