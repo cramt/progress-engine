@@ -290,7 +290,7 @@ cost: {4}{R}{R}{R}
 > At the beginning of your upkeep, this enchantment deals 5 damage to any target.
 > At the beginning of each end step, your life total becomes 5.
 > Creatures without flying can't attack you.
-= Triggered { trigger: At(Upkeep(Yours)), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(5), to: [Objects(Objects { quant: AnyTarget { n: N(1) }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
+= Triggered { trigger: At(Upkeep(Yours)), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(5), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
 = Triggered { trigger: At(EndStep(Each)), effect: [LifeTotalBecomes { who: You, n: N(5) }], limits: [] }
 = Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithoutKeyword("flying")], or: None } }, rule: CantAttackPlayer(You) }])
 
@@ -680,14 +680,14 @@ cost: {1}{R}
 > Replicate {1}{R} (When you cast this spell, copy it for each time you paid its replicate cost. You may choose new targets for the copies.)
 > Pyromatics deals 1 damage to any target.
 = Keywords([Keyword { name: "replicate", param: Some(Cost([Mana(Mana(["1", "R"]))])) }])
-= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: AnyTarget { n: N(1) }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 
 ## Pyrotechnics
 face: Pyrotechnics
 type: Sorcery
 cost: {4}{R}
 > Pyrotechnics deals 4 damage divided as you choose among any number of targets.
-= Spell([DamageDivided { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), among: Objects { quant: AnyTarget { n: AnyAmount }, filter: Filter { alts: [], kind: None, posts: [], or: None } } }])
+= Spell([DamageDivided { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), among: Objects { quant: AnyTarget { n: AnyAmount, up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } } }])
 
 ## Raging Kronch
 face: Raging Kronch

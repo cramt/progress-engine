@@ -1138,7 +1138,14 @@ mod tests {
     fn a_card_bound_to_any_target_is_flagged() {
         let nonland = || vec![vec![Adj::Non("land".into())]];
         let tree = |card: u8| Ability::Let {
-            bind: vec![obj(Quant::AnyTarget { n: Amount::N(1) }, vec![], None)],
+            bind: vec![obj(
+                Quant::AnyTarget {
+                    n: Amount::N(1),
+                    up_to: false,
+                },
+                vec![],
+                None,
+            )],
             ability: Box::new(Ability::Spell(vec![
                 Effect::Choose(Choice::Objects(obj(Quant::Introduced(0), vec![], None))),
                 Effect::With {

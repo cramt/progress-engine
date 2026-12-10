@@ -309,7 +309,7 @@ face: Forked Bolt
 type: Sorcery
 cost: {R}
 > Forked Bolt deals 2 damage divided as you choose among one or two targets.
-= Spell([DamageDivided { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), among: Objects { quant: AnyTarget { n: Between(1, 2) }, filter: Filter { alts: [], kind: None, posts: [], or: None } } }])
+= Spell([DamageDivided { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), among: Objects { quant: AnyTarget { n: Between(1, 2), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } } }])
 
 ## Furious Rise
 face: Furious Rise

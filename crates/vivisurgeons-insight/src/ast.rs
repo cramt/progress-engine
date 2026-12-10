@@ -890,8 +890,12 @@ pub enum Quant {
         n: Amount,
         up_to: bool,
     },
+    /// "any target", "any number of targets", "up to two targets": targets
+    /// that may each be a creature, player, planeswalker or battle (CR
+    /// 115.4); `up_to` as `Target`'s.
     AnyTarget {
         n: Amount,
+        up_to: bool,
     },
     /// "any other target": a creature, player, planeswalker or battle other
     /// than the object the sentence named before it (its source, or an
@@ -3611,7 +3615,7 @@ pub fn where_over_targets(a: &mut Ability) {
                 o.quant,
                 Quant::Target { n: Amount::X, .. }
                     | Quant::OtherTarget { n: Amount::X, .. }
-                    | Quant::AnyTarget { n: Amount::X }
+                    | Quant::AnyTarget { n: Amount::X, .. }
             );
             true
         }

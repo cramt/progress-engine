@@ -761,7 +761,7 @@ cost: {4}{U}{R}
 > −2: Ral deals 3 damage divided as you choose among one, two, or three targets.
 > −7: Draw seven cards. Ral deals 7 damage to each creature your opponents control.
 = Loyalty { change: N(1), effect: [Draw { who: You, n: N(1) }] }
-= Loyalty { change: N(-2), effect: [DamageDivided { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), among: Objects { quant: AnyTarget { n: Between(1, 3) }, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }
+= Loyalty { change: N(-2), effect: [DamageDivided { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), among: Objects { quant: AnyTarget { n: Between(1, 3), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }
 = Loyalty { change: N(-7), effect: [Draw { who: You, n: N(7) }, Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(7), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } })] }] }
 
 ## Reinforced Bulwark

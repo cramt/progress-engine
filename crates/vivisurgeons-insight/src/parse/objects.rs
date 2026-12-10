@@ -2342,12 +2342,12 @@ fn objects_read(p: &mut P) -> Option<Objects> {
             let filter = filter(p)?;
             (filter.kind == Some(Noun::Commander)).then_some(Objects { quant: Quant::Possessive(who), filter })
         },
-        |p| p.words("any target").map(|_| Objects { quant: Quant::AnyTarget { n: Amount::N(1) }, filter: Filter::default() }),
+        |p| p.words("any target").map(|_| Objects { quant: Quant::AnyTarget { n: Amount::N(1), up_to: false }, filter: Filter::default() }),
         // "divided as you choose among one or two targets".
-        |p| p.words("one or two targets").map(|_| Objects { quant: Quant::AnyTarget { n: Amount::Between(1, 2) }, filter: Filter::default() }),
-        |p| p.words("one , two , or three targets").map(|_| Objects { quant: Quant::AnyTarget { n: Amount::Between(1, 3) }, filter: Filter::default() }),
+        |p| p.words("one or two targets").map(|_| Objects { quant: Quant::AnyTarget { n: Amount::Between(1, 2), up_to: false }, filter: Filter::default() }),
+        |p| p.words("one , two , or three targets").map(|_| Objects { quant: Quant::AnyTarget { n: Amount::Between(1, 3), up_to: false }, filter: Filter::default() }),
         // "divided as you choose among any number of targets" (Magma Opus).
-        |p| p.words("any number of targets").map(|_| Objects { quant: Quant::AnyTarget { n: Amount::AnyAmount }, filter: Filter::default() }),
+        |p| p.words("any number of targets").map(|_| Objects { quant: Quant::AnyTarget { n: Amount::AnyAmount, up_to: false }, filter: Filter::default() }),
         // "any other target": other than the object the sentence names
         // before it.
         |p| p.words("any other target").map(|_| Objects { quant: Quant::AnyOtherTarget, filter: Filter::default() }),
@@ -2367,7 +2367,7 @@ fn objects_read(p: &mut P) -> Option<Objects> {
             alts.extend(second.alts);
             Some(Objects { quant: Quant::One, filter: Filter { alts, posts: second.posts, ..Filter::default() } })
         },
-        |p| { let n = amount(p)?; p.words("target")?; p.word("targets").map(|_| Objects { quant: Quant::AnyTarget { n }, filter: Filter::default() }) },
+        |p| { let n = amount(p)?; p.words("target")?; p.word("targets").map(|_| Objects { quant: Quant::AnyTarget { n, up_to: false }, filter: Filter::default() }) },
         // "up to one other target creature or spell": "other" said before
         // "target" holds of every kind the filter lists.
         |p| {

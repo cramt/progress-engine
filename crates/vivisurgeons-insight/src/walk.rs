@@ -2651,7 +2651,7 @@ impl Walk for Quant {
             Quant::Target { n, .. } => {
                 Walk::walk(n, v);
             }
-            Quant::AnyTarget { n } => {
+            Quant::AnyTarget { n, .. } => {
                 Walk::walk(n, v);
             }
             Quant::N(f0) => {

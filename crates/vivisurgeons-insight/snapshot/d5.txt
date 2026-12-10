@@ -182,7 +182,7 @@ face: Dark Nourishment
 type: Instant
 cost: {4}{B}
 > Dark Nourishment deals 3 damage to any target. You gain 3 life.
-= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: AnyTarget { n: N(1) }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, GainLife { who: You, n: N(3) }])
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, GainLife { who: You, n: N(3) }])
 
 ## Death Ward
 face: Death Ward
@@ -329,7 +329,7 @@ cost: {4}{R}{R}
 > You may sacrifice two Mountains rather than pay this spell's mana cost.
 > Fireblast deals 4 damage to any target.
 = Static([AlternativeCost([Sacrifice(Objects { quant: N(N(2)), filter: Filter { alts: [[Subtype("mountain")]], kind: None, posts: [], or: None } })])])
-= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Objects(Objects { quant: AnyTarget { n: N(1) }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 
 ## Frontline Heroism
 face: Frontline Heroism

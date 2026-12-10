@@ -333,7 +333,7 @@ cost: {1}{R}{W}
 > As an additional cost to cast this spell, sacrifice a permanent.
 > Foundry Helix deals 4 damage to any target. If the sacrificed permanent was an artifact, you gain 4 life.
 = Let { bind: [/* sacrificed */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }], ability: Static([AdditionalCost([Sacrifice(Objects { quant: Introduced(0) /* sacrificed */, filter: Filter { alts: [], kind: None, posts: [], or: None } })])]) }
-= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Objects(Objects { quant: AnyTarget { n: N(1) }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, If { order: Leading, cond: Past(Is { what: Objects { quant: LinkedBound { line: 0, binder: 0 }, filter: Filter { alts: [], kind: Some(Permanent), posts: [Marked(Sacrificed)], or: None } }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }), then: [GainLife { who: You, n: N(4) }] }])
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, If { order: Leading, cond: Past(Is { what: Objects { quant: LinkedBound { line: 0, binder: 0 }, filter: Filter { alts: [], kind: Some(Permanent), posts: [Marked(Sacrificed)], or: None } }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }), then: [GainLife { who: You, n: N(4) }] }])
 
 ## Galadhrim Bow
 face: Galadhrim Bow
@@ -394,7 +394,7 @@ face: Grim Lavamancer
 type: Creature — Human Wizard
 cost: {R}
 > {R}, {T}, Exile two cards from your graveyard: This creature deals 2 damage to any target.
-= Activated { cost: [Mana(Mana(["R"])), Tap, Exile(Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } })], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: AnyTarget { n: N(1) }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
+= Activated { cost: [Mana(Mana(["R"])), Tap, Exile(Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } })], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
 
 ## Gutter Skulk
 face: Gutter Skulk

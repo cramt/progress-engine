@@ -4768,7 +4768,11 @@ impl<'a> Scope<'a> {
         };
         match to {
             [i::Recipient::Objects(o)]
-                if o.quant == (Quant::AnyTarget { n: i::Amount::N(1) })
+                if o.quant
+                    == (Quant::AnyTarget {
+                        n: i::Amount::N(1),
+                        up_to: false,
+                    })
                     && o.filter == i::Filter::default() =>
             {
                 Ok(DamageTo::Target(self.slot(TargetSpec::Any)))
