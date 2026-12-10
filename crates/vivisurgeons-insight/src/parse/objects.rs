@@ -2247,7 +2247,8 @@ fn objects_read(p: &mut P) -> Option<Objects> {
         |p| {
             p.words("each of")?;
             let o = objects(p)?;
-            matches!(o.quant, Quant::Target { .. } | Quant::AnyNumberOfTarget | Quant::AnyNumberOfOtherTarget).then_some(o)
+            // "each of up to two other target creatures" (Alharu) too.
+            matches!(o.quant, Quant::Target { .. } | Quant::OtherTarget { .. } | Quant::AnyNumberOfTarget | Quant::AnyNumberOfOtherTarget).then_some(o)
         },
         // "two or more of those creatures": some of an earlier noun.
         |p| {

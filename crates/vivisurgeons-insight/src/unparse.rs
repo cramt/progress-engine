@@ -5394,6 +5394,9 @@ fn objects_plain(o: &mut Out, x: &Objects) {
             filter(o, f, n);
         }
         Quant::OtherTarget { n: k, up_to } => {
+            if *k != Amount::N(1) {
+                syn::each_of(o);
+            }
             if *up_to {
                 o.w("up to");
             }

@@ -4353,6 +4353,27 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// Alharu: "each of up to two other target creatures" is those targets
+    /// ([each-of-targets]).
+    #[test]
+    fn each_of_up_to_two_other_target_creatures() {
+        let s = bound_tree(
+            "Creature",
+            "When this creature enters, put a +1/+1 counter on each of up to two other target creatures.",
+        );
+        assert!(
+            s.contains("quant: OtherTarget { n: N(2), up_to: true }"),
+            "{s}"
+        );
+        // Near miss: "other" creatures that aren't targets.
+        let s = bound_tree(
+            "Creature",
+            "When this creature enters, put a +1/+1 counter on each of up to two other creatures.",
+        );
+        assert!(!s.contains("OtherTarget"), "{s}");
+        assert!(!s.contains("Some(Triggered"), "{s}");
+    }
+
     /// Silent Arbiter, Crawlspace: a bound on how many creatures one
     /// declaration holds ([no-more-than-declared]).
     #[test]
