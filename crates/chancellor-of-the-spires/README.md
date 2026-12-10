@@ -1145,7 +1145,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-10 275 of the 500 replay to
-the end and 75.93% of their lines are followed** (24,039 of 31,659), 3
+the end and 76.01% of their lines are followed** (24,064 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
 and 288 games have no card the engine refuses before any game (from 21). The
@@ -1992,6 +1992,11 @@ and controlling it (CR 111.2: Forbidden Orchard's "Whenever you tap
 this land for mana, target opponent creates a 1/1 colorless Spirit
 creature token."); one that adds mana is a triggered mana ability and
 refuses (CR 605.1b, 605.4a).
+A spell's own "This spell can't be countered." works on the stack, and a
+counter there does nothing to it, but a face-down spell has no text to
+say it (CR 113.6g, 101.2, 708.2: Abrupt Decay's "This spell can't be
+countered. Destroy target nonland permanent with mana value 3 or
+less."); said of other spells, outside a cost change, it still refuses.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

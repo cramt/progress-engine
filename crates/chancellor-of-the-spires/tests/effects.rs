@@ -8569,6 +8569,95 @@ fn cunning_nightbonder_makes_flash_spells_cheaper_and_uncounterable() {
     assert!(creature(&game, "Ambush Viper").is_some());
 }
 
+/// CR 113.6g, 101.2, 701.6a: Abrupt Decay's "This spell can't be
+/// countered." works on the stack: their Counterspell resolves and
+/// counters nothing, and Decay destroys their Ornithopter.
+#[test]
+fn abrupt_decay_cant_be_countered() {
+    let mut game = deal_both(
+        &[("Swamp", 20), ("Forest", 20), ("Abrupt Decay", 20)],
+        &[("Island", 40), ("Ornithopter", 10), ("Counterspell", 10)],
+        &[("Swamp", 1), ("Forest", 1), ("Abrupt Decay", 1)],
+        &[("Island", 2), ("Ornithopter", 1), ("Counterspell", 1)],
+    );
+    play(&mut game, "Swamp");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    cast_as(&mut game, THEM, "Ornithopter", None);
+    resolve(&mut game);
+    let thopter = creature(&game, "Ornithopter").expect("theirs");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Forest");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let decay = in_hand(&game, ME, "Abrupt Decay").unwrap();
+    cast(
+        &mut game,
+        "Abrupt Decay",
+        Some(vec![Target::Object(thopter)]),
+    );
+    step(&mut game, Answer::Act(Action::Pass));
+    cast_as(
+        &mut game,
+        THEM,
+        "Counterspell",
+        Some(vec![Target::Spell(decay)]),
+    );
+    resolve(&mut game);
+    assert!(game
+        .stack()
+        .iter()
+        .any(|o| matches!(o, StackObject::Spell { card, .. } if *card == decay)));
+    resolve(&mut game);
+    assert!(creature(&game, "Ornithopter").is_none());
+}
+
+/// CR 708.2, 113.6g: Akroma, Angel of Fury cast face down is a 2/2 with
+/// no text, so its "This spell can't be countered." says nothing, and
+/// their Counterspell counters it.
+#[test]
+fn a_face_down_spell_has_no_cant_be_countered() {
+    let mut game = deal_both(
+        &[("Mountain", 40), ("Akroma, Angel of Fury", 20)],
+        &[("Island", 40), ("Counterspell", 20)],
+        &[("Mountain", 3), ("Akroma, Angel of Fury", 1)],
+        &[("Island", 2), ("Counterspell", 1)],
+    );
+    play(&mut game, "Mountain");
+    for _ in 0..2 {
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Island");
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        play(&mut game, "Mountain");
+    }
+    let akroma = cast_face_down(&mut game, "Akroma, Angel of Fury");
+    step(&mut game, Answer::Act(Action::Pass));
+    cast_as(
+        &mut game,
+        THEM,
+        "Counterspell",
+        Some(vec![Target::Spell(akroma)]),
+    );
+    resolve(&mut game);
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    assert!(game.player(ME).graveyard().contains(&akroma));
+}
+
+/// "Can't be countered" said of other spells than itself, outside a cost
+/// change, is still refused by name.
+#[test]
+fn other_spells_cant_be_countered_is_refused() {
+    let text = CardText {
+        oracle: Oracle::OneFace("Creature spells you control can't be countered.".into()),
+        type_line: "Enchantment".into(),
+        pt: None,
+        ..card("Abrupt Decay")
+    };
+    let (refused, _) = Game::reads(&text);
+    assert_eq!(refused.expect("refused").node, "Restrict");
+}
+
 /// CR 601.2b, 700.2a: Red Elemental Blast's mode is chosen as it is cast,
 /// before its target; with no blue spell on the stack only "Destroy
 /// target blue permanent" can be chosen, and it destroys their Flying

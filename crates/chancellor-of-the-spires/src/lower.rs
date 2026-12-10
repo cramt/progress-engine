@@ -9207,6 +9207,14 @@ pub fn attacks_each_combat(parts: &[i::Static]) -> bool {
         if what.quant == Quant::SelfRef && what.filter == i::Filter::default())
 }
 
+/// Whether a static is its own spell's "This spell can't be countered"
+/// (CR 113.6g). Said of other spells it stays the general refusal of a
+/// restriction, but where a cost change says it (`cost_change`).
+pub fn cant_be_countered(parts: &[i::Static]) -> bool {
+    matches!(parts, [i::Static::Restrict { what, rule: i::Restriction::CantBeCountered }]
+        if what.quant == Quant::SelfRef && what.filter == i::Filter::default())
+}
+
 /// A static that restricts attacking its controller, as `AttackRule`, or
 /// `None` for any other static.
 pub fn attack_rule(bind: &[Objects], parts: &[i::Static]) -> Option<Result<AttackRule, String>> {

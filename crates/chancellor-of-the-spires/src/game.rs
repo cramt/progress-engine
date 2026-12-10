@@ -462,6 +462,9 @@ struct Runnable {
     /// An instant's or sorcery's instructions (CR 113.3a).
     spell: Option<SpellText>,
     flash: bool,
+    /// "This spell can't be countered", which works on the stack (CR
+    /// 113.6g).
+    uncounterable: bool,
     /// What it lets its owner do from their opening hand (CR 103.6).
     opening: Option<Opening>,
     /// Cycling (CR 702.29a), by its index, and its cost and instruction.
@@ -8019,10 +8022,23 @@ impl Game {
                     .is_some_and(|k| k.runs.as_ref().is_ok_and(|r| r.flash)))
     }
 
-    /// CR 101.2: a spell a static on the battlefield says can't be
-    /// countered, as Cunning Nightbonder's "spells with flash you cast …
-    /// can't be countered".
+    /// CR 101.2: a spell that says it can't be countered, as Abrupt
+    /// Decay's "This spell can't be countered." (CR 113.6g), or that a
+    /// static on the battlefield says can't be, as Cunning Nightbonder's
+    /// "spells with flash you cast … can't be countered".
     fn uncounterable(&self, card: CardId, caster: PlayerId) -> bool {
+        // CR 708.2: a face-down spell has no text of its own to say it.
+        let face_down = self.stack.iter().any(
+            |o| matches!(o, StackObject::Spell { card: c, via: Via::FaceDown, .. } if *c == card),
+        );
+        if !face_down
+            && self
+                .known(card)
+                .and_then(|k| k.runs.as_ref().ok())
+                .is_some_and(|r| r.uncounterable)
+        {
+            return true;
+        }
         let Some(spell) = self.spell_chars(card) else {
             return false;
         };
@@ -14965,6 +14981,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         triggered: BTreeMap::new(),
         spell: None,
         flash: false,
+        uncounterable: false,
         opening: None,
         for_you: BTreeMap::new(),
         cycling: None,
@@ -15327,6 +15344,9 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
             }
             i::Ability::Static(parts) if lower::attacks_each_combat(parts) => {
                 runs.must_attack.insert(n);
+            }
+            i::Ability::Static(parts) if lower::cant_be_countered(parts) => {
+                runs.uncounterable = true;
             }
             i::Ability::Static(parts) if lower::attack_rule(bind, parts).is_some() => {
                 let rule = lower::attack_rule(bind, parts)
