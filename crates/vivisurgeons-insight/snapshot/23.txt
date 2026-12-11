@@ -426,7 +426,7 @@ cost: {1}{W}{B}{G}
 > Flying, vigilance, toxic 2
 > Corrupted — At the beginning of your end step, each opponent who has three or more poison counters exiles the top card of their library face down. You may look at and play those cards for as long as they remain exiled, and you may spend mana as though it were mana of any color to cast those spells.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }, Keyword { name: "toxic", param: Some(N(N(2))) }])
-= BROKE at "has" after: corrupted — at the beginning of your end step , each opponent who
+= BROKE at "three" after: corrupted — at the beginning of your end step , each opponent who has
 
 ## Katara, Waterbending Master
 face: Katara, Waterbending Master

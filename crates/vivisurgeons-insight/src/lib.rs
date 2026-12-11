@@ -4783,6 +4783,27 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// Oath of Scholars, Consuming Tide: "who has more cards in hand than
+    /// they do" qualifies the player as "controls more" does
+    /// ([controls-more-than]).
+    #[test]
+    fn has_more_than_post() {
+        let s = bound_tree(
+            "Sorcery",
+            "Draw a card for each opponent who has more cards in their hand than you.",
+        );
+        assert!(
+            s.contains("posts: [HasMoreThan { what: CardsInHand, than: You }]"),
+            "{s}"
+        );
+        // Near miss: "more poison counters" is no holding this post reads.
+        let s = bound_tree(
+            "Sorcery",
+            "Draw a card for each opponent who has more poison counters than you.",
+        );
+        assert!(!s.contains("HasMoreThan"), "{s}");
+    }
+
     /// Aragorn, Company Leader: "those kinds of counters" are the counters
     /// the trigger's event put, bound by it ([backref]).
     #[test]

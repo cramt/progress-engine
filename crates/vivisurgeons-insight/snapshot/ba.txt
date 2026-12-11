@@ -201,7 +201,7 @@ face: Consuming Tide
 type: Sorcery
 cost: {2}{U}{U}
 > Each player chooses a nonland permanent they control. Return all nonland permanents not chosen this way to their owners' hands. Then you draw a card for each opponent who has more cards in their hand than you.
-= BROKE at "has" after: each player chooses a nonland permanent they control . return all nonland permanents not chosen this way to their owners 's hands . then you draw a card for each opponent who
+= Spell([Performed { by: Each, effect: Choose(Objects(Objects { quant: One, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [Controller(That)], or: None } })) }, Move { what: Objects { quant: All, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [Not(Marked(Chosen))], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [HasMoreThan { what: CardsInHand, than: You }], or: None } }, then: [Draw { who: You, n: N(1) }] }])
 
 ## Corpse Knight
 face: Corpse Knight

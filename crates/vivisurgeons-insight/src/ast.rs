@@ -1645,6 +1645,12 @@ pub enum Post {
     /// "and is their opponent" (Oath of Druids): a player who is an
     /// opponent of `of`.
     OpponentOf(Player),
+    /// "target player who has more cards in hand than they do" (Oath of
+    /// Scholars): `Condition::HasMore` said of the player the post is on.
+    HasMoreThan {
+        what: Holding,
+        than: Player,
+    },
     /// "the number of opponents who control a creature with power 4 or
     /// greater" (Summon: Yojimbo): a player who controls one or more of
     /// the objects.

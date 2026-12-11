@@ -713,7 +713,7 @@ cost: {3}
 > {T}: Add one mana of any color.
 > Corrupted — Whenever this artifact becomes tapped, each opponent who has three or more poison counters loses 1 life.
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
-= BROKE at "has" after: corrupted — whenever this artifact becomes tapped , each opponent who
+= BROKE at "three" after: corrupted — whenever this artifact becomes tapped , each opponent who has
 
 ## Pillarfield Ox
 face: Pillarfield Ox

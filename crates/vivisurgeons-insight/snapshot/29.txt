@@ -87,7 +87,7 @@ cost: {1}{B}
 = Activated { cost: [Mana(Mana(["B"]))], effect: [ClassLevel(2)], limits: [] }
 = Triggered { trigger: InterveningIf(At(Upkeep(EachOpponent)), PlayerHasAtMost { who: That, at_most: 1, what: CardsInHand }), effect: [LoseLife { who: That, n: N(2) }], limits: [] }
 = Activated { cost: [Mana(Mana(["3", "B"]))], effect: [ClassLevel(3)], limits: [] }
-= BROKE at "has" after: at the beginning of your draw step , draw an additional card for each opponent who
+= BROKE at "one" after: at the beginning of your draw step , draw an additional card for each opponent who has
 
 ## Barkhide Mauler
 face: Barkhide Mauler

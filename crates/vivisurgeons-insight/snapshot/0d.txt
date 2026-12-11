@@ -594,7 +594,7 @@ face: Oath of Mages
 type: Enchantment
 cost: {1}{R}
 > At the beginning of each player's upkeep, that player chooses target player who has more life than they do and is their opponent. The first player may have this enchantment deal 1 damage to the second player.
-= BROKE at "has" after: at the beginning of each player 's upkeep , that player chooses target player who
+= BROKE at "." after: at the beginning of each player 's upkeep , that player chooses target player who has more life than they do and is their opponent . the first player may have this enchantment deal 1 damage to the second player
 
 ## One Dozen Eyes
 face: One Dozen Eyes

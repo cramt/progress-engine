@@ -7219,6 +7219,25 @@ fn post(o: &mut Out, q: &Post, n: Num) {
                 p => player(o, p),
             }
         }
+        Post::HasMoreThan { what, than } => {
+            o.w("who has more");
+            match what {
+                Holding::Life => o.w("life"),
+                Holding::CardsInHand => {
+                    o.w("cards in");
+                    syn::own(o, &Player::That);
+                    o.w("hand");
+                }
+                Holding::CardsInGraveyard => o.w("cards in their graveyard"),
+                Holding::Opponents => o.w("opponents"),
+            }
+            o.w("than");
+            match than {
+                Player::That => o.w("they do"),
+                Player::You => syn::you_do(o),
+                p => player(o, p),
+            }
+        }
         Post::OpponentOf(of) => {
             o.w("and is");
             match of {

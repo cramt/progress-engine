@@ -650,7 +650,7 @@ cost: {2}{G}
 > This creature gets +10/+10 for each player who has lost the game.
 > Whenever this creature deals combat damage to a player, you may mill that many cards. Put any number of land cards from among them onto the battlefield tapped.
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "has" after: this creature gets <pt> for each player who
+= BROKE at "lost" after: this creature gets <pt> for each player who has
 = Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [May { who: You, then: [Mill { who: You, n: ThatMany }] }, Move { what: Objects { quant: AnyNumber, filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [FromAmong(Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }] }], limits: [] }
 
 ## Ray of Dissolution

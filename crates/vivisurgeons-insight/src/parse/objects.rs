@@ -1407,6 +1407,19 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             p.attempt(|p| p.word("do"));
             Some(Post::ControlsMoreThan { what, than })
         },
+        // "target player who has more cards in hand than they do" (Oath of
+        // Scholars), as [controls-more-than] reads "controls more".
+        |p| {
+            p.words("who has more")?;
+            let what = super::conditions::holding(p)?;
+            p.word("than")?;
+            let than = alt!(p;
+                |p| p.word("you").map(|_| Player::You),
+                |p| p.word("they").map(|_| Player::That),
+            )?;
+            p.attempt(|p| p.word("do"));
+            Some(Post::HasMoreThan { what, than })
+        },
         // "target player who controls more creatures than they do and is
         // their opponent" (Oath of Druids): "their" is the player choosing.
         |p| {
