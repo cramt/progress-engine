@@ -764,7 +764,7 @@ face: Scholarship Sponsor
 type: Creature — Human Advisor
 cost: {3}{W}
 > When this creature enters, each player who controls fewer lands than the player who controls the most lands searches their library for a number of basic land cards less than or equal to the difference, puts those cards onto the battlefield tapped, then shuffles.
-= BROKE at "lands" after: when this creature enters , each player who controls fewer
+= BROKE at "the" after: when this creature enters , each player who controls fewer lands than
 
 ## Sealock Monster
 face: Sealock Monster

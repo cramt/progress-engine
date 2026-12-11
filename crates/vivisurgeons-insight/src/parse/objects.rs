@@ -54,7 +54,7 @@ fn player_read(p: &mut P) -> Option<Player> {
                 |p| p.words("each opponent").map(|_| Player::EachOpponent),
             )?;
             if p.peek_word() != Some("who") { return None; }
-            let q = post(p).filter(|q| matches!(q, Post::WasDealtDamageThisTurn { .. } | Post::AttackedThisTurn(_) | Post::ControlsMoreThan { .. }))?;
+            let q = post(p).filter(|q| matches!(q, Post::WasDealtDamageThisTurn { .. } | Post::AttackedThisTurn(_) | Post::ControlsMoreThan { .. } | Post::ControlsFewerThan { .. }))?;
             Some(Player::Who { who: Box::new(who), posts: vec![q] })
         },
         |p| {
@@ -1399,7 +1399,9 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
         |p| {
             p.word("who")?;
             p.one_of(&["controls", "control"])?;
-            p.word("more")?;
+            // "who controls fewer creatures than you" (Voice of Many): the
+            // mirror.
+            let more = p.one_of(&["more", "fewer"])? == "more";
             let what = filter(p)?;
             p.word("than")?;
             let than = alt!(p;
@@ -1407,7 +1409,7 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
                 |p| p.word("they").map(|_| Player::That),
             )?;
             p.attempt(|p| p.word("do"));
-            Some(Post::ControlsMoreThan { what, than })
+            Some(if more { Post::ControlsMoreThan { what, than } } else { Post::ControlsFewerThan { what, than } })
         },
         // "target player who has more cards in hand than they do" (Oath of
         // Scholars), as [controls-more-than] reads "controls more".

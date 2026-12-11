@@ -12,4 +12,12 @@
 
 **Tree:** `Post::ControlsMoreThan { what, than: You }` on the plural players, in `CountOf`
 
-**Status:** settled (b100): the plural is the same post, said with "control" after a plural subject (the renderer picks the verb's number, as `WhoControls` does). Oreskos Explorer's "players" counts you too, and you never control more lands than you, so the count is of opponents in effect; the tree keeps "players" as printed. Near miss: "than each other player" is not read (the comparison is with you or the player choosing). Unread: Birth of the Imperium III and Voice of Many say "who controls fewer creatures than you", which needs a fewer comparison the post has no field for; Wojek Investigator's "investigate once for each opponent who has more cards in hand than you" breaks at "once"; Keeper of the Flame and Keeper of the Light ("as you activate this ability"); Namor, Atlantean King ("attacks a player who has more life than you")
+**Status:** settled (b100): the plural is the same post, said with "control" after a plural subject (the renderer picks the verb's number, as `WhoControls` does). Oreskos Explorer's "players" counts you too, and you never control more lands than you, so the count is of opponents in effect; the tree keeps "players" as printed. Near miss: "than each other player" is not read (the comparison is with you or the player choosing). Unread: Wojek Investigator's "investigate once for each opponent who has more cards in hand than you" breaks at "once"; Keeper of the Flame and Keeper of the Light ("as you activate this ability"); Namor, Atlantean King ("attacks a player who has more life than you")
+
+---
+
+**Text:** "draw a card for each opponent who controls fewer creatures than you" (Voice of Many), "III — Draw two cards for each opponent who controls fewer creatures than you" (Birth of the Imperium)
+
+**Tree:** `Post::ControlsFewerThan { what, than }`, the mirror of `ControlsMoreThan`
+
+**Status:** settled (b100): fewer objects of the filter than `than` controls, checked as the post is (here as the loop's set is fixed at the start, CR 608.2h's "for each"); "than you"/"than they do" as the first entry. A separate post, not a field, so no `ControlsMoreThan` tree moved. Near miss: "controls less creatures" is not read. Birth of the Imperium's chapter I ("for each opponent you have") still fails, so the card stays unparsed

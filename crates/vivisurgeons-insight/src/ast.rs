@@ -1642,6 +1642,13 @@ pub enum Post {
         what: Filter,
         than: Player,
     },
+    /// "each opponent who controls fewer creatures than you" (Voice of
+    /// Many): the mirror of `ControlsMoreThan`, fewer objects of the
+    /// filter than `than` controls ([controls-more-than]).
+    ControlsFewerThan {
+        what: Filter,
+        than: Player,
+    },
     /// "and is their opponent" (Oath of Druids): a player who is an
     /// opponent of `of`.
     OpponentOf(Player),

@@ -824,7 +824,7 @@ face: Voice of Many
 type: Creature — Elf Druid
 cost: {2}{G}{G}
 > When this creature enters, draw a card for each opponent who controls fewer creatures than you.
-= BROKE at "creatures" after: when this creature enters , draw a card for each opponent who controls fewer
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [ControlsFewerThan { what: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None }, than: You }], or: None } }, then: [Draw { who: You, n: N(1) }] }], limits: [] }
 
 ## War Oracle
 face: War Oracle

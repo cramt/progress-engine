@@ -5644,6 +5644,21 @@ mod round_nine_d {
             s.contains("kind: Some(Opponent), posts: [ControlsMoreThan { what: Filter { alts: [[Type(\"creature\")]]"),
             "{s}"
         );
+        // Voice of Many: the mirror, "fewer".
+        let s = bound_tree(
+            "Creature",
+            "When this creature enters, draw a card for each opponent who controls fewer creatures than you.",
+        );
+        assert!(
+            s.contains("posts: [ControlsFewerThan { what: Filter { alts: [[Type(\"creature\")]]"),
+            "{s}"
+        );
+        // Near miss: "less" is no comparison the post reads.
+        let s = bound_tree(
+            "Creature",
+            "When this creature enters, draw a card for each opponent who controls less creatures than you.",
+        );
+        assert!(!s.contains("ControlsFewerThan"), "{s}");
         // Near miss: the comparison is with you or the player choosing.
         let s = bound_tree(
             "Creature",
