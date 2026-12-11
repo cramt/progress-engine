@@ -500,7 +500,7 @@ fn other_targets(lines: &mut [Line]) {
                 return true;
             };
             let mine = match o.quant {
-                Quant::AnyTarget { .. } | Quant::AnyOtherTarget => {
+                Quant::AnyTarget { .. } | Quant::AnyOtherTarget { .. } => {
                     Some(BTreeSet::from(["battle", "creature", "planeswalker"]))
                 }
                 _ => types(&o.filter),
@@ -518,7 +518,7 @@ fn other_targets(lines: &mut [Line]) {
                 | Quant::AnyNumberOfTarget
                 | Quant::AnyNumberOfOtherTarget
                 | Quant::AnyTarget { .. }
-                | Quant::AnyOtherTarget => before.push(mine),
+                | Quant::AnyOtherTarget { .. } => before.push(mine),
                 _ => {}
             }
             true

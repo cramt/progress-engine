@@ -2797,7 +2797,7 @@ fn name_of(info: &BinderInfo, verb: &str) -> String {
         o.quant,
         Quant::Target { .. }
             | Quant::AnyTarget { .. }
-            | Quant::AnyOtherTarget
+            | Quant::AnyOtherTarget { .. }
             | Quant::AnyNumberOfTarget
             | Quant::AnyNumberOfOtherTarget
             | Quant::AnotherTarget

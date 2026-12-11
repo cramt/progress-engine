@@ -5141,7 +5141,7 @@ fn obj_num(x: &Objects) -> Num {
         | Quant::One
         | Quant::Another
         | Quant::AnotherTarget
-        | Quant::AnyOtherTarget
+        | Quant::AnyOtherTarget { .. }
         | Quant::SecondTarget
         | Quant::SelfOrAnother(_)
         | Quant::SelfOrA(_)
@@ -5419,7 +5419,7 @@ fn objects_plain(o: &mut Out, x: &Objects) {
             n: Amount::AnyAmount,
             ..
         } => o.w("any number of targets"),
-        Quant::AnyOtherTarget => o.w("any other target"),
+        Quant::AnyOtherTarget { .. } => o.w("any other target"),
         Quant::AnyTarget {
             n: k @ Amount::Between(..),
             ..

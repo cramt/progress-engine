@@ -160,7 +160,7 @@ fn zone_of(f: &Filter) -> Option<Zone> {
 }
 
 fn targeted_any(q: &Quant) -> bool {
-    matches!(q, Quant::AnyTarget { .. } | Quant::AnyOtherTarget)
+    matches!(q, Quant::AnyTarget { .. } | Quant::AnyOtherTarget { .. })
 }
 
 /// What a description names, by its words. `None`: it could be anything

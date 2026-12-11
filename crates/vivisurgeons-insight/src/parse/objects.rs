@@ -2350,7 +2350,7 @@ fn objects_read(p: &mut P) -> Option<Objects> {
         |p| p.words("any number of targets").map(|_| Objects { quant: Quant::AnyTarget { n: Amount::AnyAmount, up_to: false }, filter: Filter::default() }),
         // "any other target": other than the object the sentence names
         // before it.
-        |p| p.words("any other target").map(|_| Objects { quant: Quant::AnyOtherTarget, filter: Filter::default() }),
+        |p| p.words("any other target").map(|_| Objects { quant: Quant::AnyOtherTarget { than: OtherThan::Source }, filter: Filter::default() }),
         // "a Shaman or another Wizard you control": the second alternative is
         // one other than this object, and the posts hold of both.
         |p| {

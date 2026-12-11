@@ -144,7 +144,7 @@ pub(crate) fn targeted(o: &Objects) -> bool {
         o.quant,
         Quant::Target { .. }
             | Quant::AnyTarget { .. }
-            | Quant::AnyOtherTarget
+            | Quant::AnyOtherTarget { .. }
             | Quant::AnyNumberOfTarget
             | Quant::AnyNumberOfOtherTarget
             | Quant::AnotherTarget
@@ -2700,7 +2700,7 @@ fn resolve_one(
         };
         let any_target = |t: &Target| {
             matches!(t, Target::Intro(l, i) if get((*l, *i)).obj.as_ref().is_some_and(|o| {
-                matches!(o.quant, Quant::AnyTarget { .. } | Quant::AnyOtherTarget)
+                matches!(o.quant, Quant::AnyTarget { .. } | Quant::AnyOtherTarget { .. })
                     && o.filter.alts.is_empty()
             }))
         };
