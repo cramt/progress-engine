@@ -2056,6 +2056,18 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             p.words("are created")?;
             Some(Effect::CreateThose { by: Actor::Passive, n, those })
         },
+        // Winding Constrictor's "that many plus one of each of those kinds
+        // of counters are put on that permanent instead": the replaced
+        // event said in the passive, as its "would be put on" was.
+        |p| {
+            let n = amount(p)?;
+            p.word("of")?;
+            let those = objects(p)?;
+            if those.quant != Quant::Unresolved(Hint::Antecedent) || !matches!(those.filter.kind, Some(Noun::Counter(_))) { return None; }
+            p.words("are put on")?;
+            let on = objects(p)?;
+            Some(Effect::PutThose { by: Actor::Passive, n, those, on })
+        },
         // "that many plus one +1/+1 counters are put on it", "that many
         // -1/-1 counters minus one are put on it".
         |p| {

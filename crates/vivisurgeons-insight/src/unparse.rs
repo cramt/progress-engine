@@ -11940,6 +11940,18 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 objects(o, those);
             }
         },
+        Effect::PutThose {
+            by: Actor::Passive,
+            n,
+            those,
+            on,
+        } => {
+            amount(o, n);
+            o.w("of");
+            objects(o, those);
+            o.w("are put on");
+            objects(o, on);
+        }
         Effect::PutThose { by, n, those, on } => {
             actor_subj(o, by, "put", cx);
             amount(o, n);

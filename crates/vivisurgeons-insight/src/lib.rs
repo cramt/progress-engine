@@ -5591,6 +5591,30 @@ mod round_nine_d {
         assert!(!s.contains("Unresolved"), "{s}");
     }
 
+    /// Winding Constrictor: the replaced counters said in the passive are
+    /// put again in the passive, of the replaced event's counters on its
+    /// permanent ([backref]).
+    #[test]
+    fn those_kinds_of_counters_are_put_in_the_passive() {
+        let s = bound_tree(
+            "Creature",
+            "If one or more counters would be put on an artifact or creature you control, that many plus one of each of those kinds of counters are put on that permanent instead.",
+        );
+        assert!(
+            s.contains(
+                "PutThose { by: Passive, n: Plus(ThatMany, 1), those: Objects { quant: Bound(1)"
+            ),
+            "{s}"
+        );
+        assert!(s.contains("on: Objects { quant: Bound(0)"), "{s}");
+        // Near miss: what is put again must be the replaced counters.
+        let s = bound_tree(
+            "Creature",
+            "If one or more counters would be put on an artifact or creature you control, that many plus one of those creatures are put on that permanent instead.",
+        );
+        assert!(!s.contains("PutThose"), "{s}");
+    }
+
     /// Dreams of Steel and Oil: "the chosen cards" after two choices is
     /// both cards chosen ([marked-pool]).
     #[test]

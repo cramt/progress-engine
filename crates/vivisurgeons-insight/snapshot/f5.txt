@@ -1026,7 +1026,7 @@ type: Creature — Snake
 cost: {B}{G}
 > If one or more counters would be put on an artifact or creature you control, that many plus one of each of those kinds of counters are put on that permanent instead.
 > If you would get one or more counters, you get that many plus one of each of those kinds of counters instead.
-= BROKE at "put" after: if one or more counters would be put on an artifact or creature you control , that many plus one of each of those kinds of counters are
+= Let { bind: [/* it */ Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(None)), posts: [], or: None } }, /* it2 */ Objects { quant: One, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Static([Replacement { event: CountersPut { by: None, counters: Objects { quant: Introduced(1) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, on: Objects { quant: Introduced(0) /* it2 */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, instead: [PutThose { by: Passive, n: Plus(ThatMany, 1), those: Objects { quant: Bound(1) /* it */, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [], or: None } }, on: Objects { quant: Bound(0) /* it2 */, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } } }] }]) }
 = BROKE at "counters" after: if you would get one or more
 
 ## Yuan-Ti Fang-Blade

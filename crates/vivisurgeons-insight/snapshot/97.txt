@@ -507,7 +507,7 @@ type: Enchantment
 cost: {3}{G}
 > If one or more counters would be put on a creature, Spacecraft, or Planet you control, twice that many of each of those kinds of counters are put on it instead.
 > Warp {G} (You may cast this card from your hand for its warp cost. Exile this enchantment at the beginning of the next end step, then you may cast it from exile on a later turn.)
-= BROKE at "put" after: if one or more counters would be put on a creature , spacecraft , or planet you control , twice that many of each of those kinds of counters are
+= Let { bind: [/* it */ Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(None)), posts: [], or: None } }, /* it2 */ Objects { quant: One, filter: Filter { alts: [[Type("creature")], [Subtype("spacecraft")], [Subtype("planet")]], kind: None, posts: [Controller(You)], or: None } }], ability: Static([Replacement { event: CountersPut { by: None, counters: Objects { quant: Introduced(1) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, on: Objects { quant: Introduced(0) /* it2 */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, instead: [PutThose { by: Passive, n: Twice(ThatMany), those: Objects { quant: Bound(1) /* it */, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [], or: None } }, on: Objects { quant: Bound(0) /* it2 */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }]) }
 = Keywords([Keyword { name: "warp", param: Some(Cost([Mana(Mana(["G"]))])) }])
 
 ## Loxodon Lifechanter
