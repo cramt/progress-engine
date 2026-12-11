@@ -30,6 +30,14 @@ pub(super) fn step(p: &mut P) -> Option<Step> {
     if p.attempt(|p| p.words("each of your main phases")).is_some() {
         return Some(Step::Main(Whose::Yours));
     }
+    // "each of your postcombat main phases": every main phase after the
+    // first (CR 505.1a), as "your postcombat main phase" begins each one
+    // ([each-of-your-postcombat-main-phases]).
+    if p.attempt(|p| p.words("each of your postcombat main phases"))
+        .is_some()
+    {
+        return Some(Step::PostcombatMain(Whose::Yours));
+    }
     // "at the beginning of your first main phase of the game" (Chancellor of
     // the Tangle): the precombat main phase of your first turn (CR 505.1a).
     if p.attempt(|p| p.words("your first main phase of the game"))

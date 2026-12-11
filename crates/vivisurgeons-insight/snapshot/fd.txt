@@ -1104,7 +1104,7 @@ cost: {1}{W}{B}
 > At the beginning of each of your postcombat main phases, you may pay X life, where X is the number of opponents that were dealt combat damage this turn. If you do, draw X cards.
 > Partner (You can have two commanders if both have partner.)
 = Keywords([Keyword { name: "lifelink", param: None }])
-= BROKE at "postcombat" after: at the beginning of each of your
+= Triggered { trigger: At(PostcombatMain(Yours)), effect: [Where { then: [May { who: You, then: [Pay { who: You, cost: [PayLife(X)] }] }, IfYouDo([Draw { who: You, n: X }])], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [WasDealtDamageThisTurn { by: None, combat: true }], or: None } }) }], limits: [] }
 = Keywords([Keyword { name: "partner", param: None }])
 
 ## U.S.Agent, John Walker

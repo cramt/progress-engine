@@ -588,7 +588,7 @@ cost: {3}{R}{W}{B}
 > At the beginning of each of your postcombat main phases, you may convert Megatron. If you do, add {C} for each 1 life your opponents have lost this turn.
 = Keywords([Keyword { name: "more than meets the eye", param: Some(Cost([Mana(Mana(["1", "R", "W", "B"]))])) }])
 = BROKE at "." after: your opponents can't cast spells during combat
-= BROKE at "postcombat" after: at the beginning of each of your
+= BROKE at "~" after: at the beginning of each of your postcombat main phases , you may convert
 
 ## Megatron, Tyrant // Megatron, Destructive Force
 face: Megatron, Destructive Force

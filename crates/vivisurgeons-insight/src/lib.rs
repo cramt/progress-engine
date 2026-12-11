@@ -4604,6 +4604,23 @@ mod round_nine_d {
         assert!(s.contains("AnyOtherTarget { than: Source }"), "{s}");
     }
 
+    /// Tymna: "each of your postcombat main phases" is the step "your
+    /// postcombat main phase" begins ([each-of-your-postcombat-main-phases]).
+    #[test]
+    fn each_of_your_postcombat_main_phases() {
+        let s = bound_tree(
+            "Creature",
+            "At the beginning of each of your postcombat main phases, draw a card.",
+        );
+        assert!(s.contains("At(PostcombatMain(Yours))"), "{s}");
+        // Near miss: another step said the same way is not this arm's.
+        let s = bound_tree(
+            "Creature",
+            "At the beginning of each of your upkeeps, draw a card.",
+        );
+        assert_eq!(s, "[None]");
+    }
+
     /// Tekuthal, Ezuri: proliferating is a keyword action a trigger or a
     /// replacement watches for ([performs-proliferate]).
     #[test]

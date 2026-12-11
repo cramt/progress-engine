@@ -984,6 +984,19 @@ mod syn {
         any_of(o, &["your main phase", "each of your main phases"]);
     }
 
+    /// Named rewrite [each-of-your-postcombat-main-phases]: "each of your
+    /// postcombat main phases" is "your postcombat main phase", which begins
+    /// every main phase after the first (CR 505.1a).
+    pub fn your_postcombat_main_phase(o: &mut Out) {
+        any_of(
+            o,
+            &[
+                "your postcombat main phase",
+                "each of your postcombat main phases",
+            ],
+        );
+    }
+
     /// "a number of +1/+1 counters on it equal to N" and "X +1/+1 counters
     /// on it, where X is N": the same count, named or defined.
     pub fn where_x(o: &mut Out, a_number: Out, where_x: Out) {
@@ -14312,6 +14325,10 @@ fn step(o: &mut Out, s: &Step) {
     }
     if matches!(s, Step::Main(Whose::Yours)) {
         syn::your_main_phase(o);
+        return;
+    }
+    if matches!(s, Step::PostcombatMain(Whose::Yours)) {
+        syn::your_postcombat_main_phase(o);
         return;
     }
     if *w == Whose::Each {

@@ -888,7 +888,7 @@ cost: {1}{B}
 > At the beginning of each of your postcombat main phases, if you gained 3 or more life this turn, exile Sorin, then return him to the battlefield transformed under his owner's control.
 = Keywords([Keyword { name: "lifelink", param: None }])
 = Keywords([Keyword { name: "extort", param: None }])
-= BROKE at "postcombat" after: at the beginning of each of your
+= Triggered { trigger: InterveningIf(At(PostcombatMain(Yours)), AmountIs { n: LifeGainedThisTurn(You), op: Ge, value: N(3) }), effect: [Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: true, under: Some(OwnerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), order: None }], limits: [] }
 
 ## Sorin of House Markov // Sorin, Ravenous Neonate
 face: Sorin, Ravenous Neonate
