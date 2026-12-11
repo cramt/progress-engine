@@ -510,6 +510,10 @@ struct Runnable {
     /// Gift's additional cost, an opponent its caster may choose (CR
     /// 702.174a): only "gift a card", on an instant or sorcery.
     gift: bool,
+    /// Ascend on a permanent (CR 702.131b): its controller gets the city's
+    /// blessing once they control ten or more permanents. Its place among
+    /// the unread abilities, which an effect may remove (CR 613.1f).
+    ascend: Option<u16>,
     /// "As an additional cost to cast this spell, sacrifice a land": paid
     /// whichever way it is cast (CR 601.2f, 118.9d), but face down, when
     /// it has no text (CR 702.37c).
@@ -794,6 +798,8 @@ pub struct Player {
     last_turn: Option<u32>,
     /// Whether they have lost life this turn (CR 119.3).
     lost_life: bool,
+    /// The city's blessing (CR 702.131c), kept for the rest of the game.
+    citys_blessing: bool,
     /// The cards they drew this turn (CR 121.1), wherever they are now.
     drawn: Vector<CardId>,
     /// Their commanders' colour identity (CR 903.4), or `None` with no
@@ -2925,6 +2931,7 @@ impl Game {
                 turn_began: None,
                 last_turn: None,
                 lost_life: false,
+                citys_blessing: false,
                 drawn: Vector::new(),
                 identity,
                 mulligans: 0,
@@ -7029,6 +7036,7 @@ impl Game {
         source_chars: &Chars,
     ) -> bool {
         match c {
+            lower::OnlyIf::CitysBlessing => self.player(p).citys_blessing,
             lower::OnlyIf::OpponentLostLife => self
                 .players
                 .iter()
@@ -14526,6 +14534,41 @@ impl Game {
         self.waiting = Waiting::Priority { player: p, passes };
     }
 
+    /// CR 702.131b: a player controlling a permanent with ascend and ten
+    /// or more permanents gets the city's blessing. Checked whenever
+    /// state-based actions are, so before any player has priority (CR
+    /// 117.5): ten held only partway through one resolution, and gone
+    /// before it ends, is missed. No game is known to need it.
+    fn ascend(&mut self) {
+        let now = self.characteristics();
+        for q in 0..self.players.len() {
+            let q = PlayerId(q as u8);
+            if self.player(q).citys_blessing {
+                continue;
+            }
+            let theirs: Vec<(&ObjectId, &Chars)> =
+                now.iter().filter(|(_, c)| c.controller == q).collect();
+            // Read from the permanent as it is now: one face down, or
+            // that lost its abilities, has no ascend (CR 708.2, 613.1f).
+            let ascends = theirs.iter().any(|(id, c)| {
+                self.permanents
+                    .get(*id)
+                    .and_then(|perm| self.known(perm.card))
+                    .and_then(|k| k.runs.as_ref().ok())
+                    .and_then(|r| r.ascend)
+                    .is_some_and(|n| c.abilities.contains(&Ability::Unread(n)))
+            });
+            if ascends && theirs.len() >= 10 {
+                self.players[q.0 as usize].citys_blessing = true;
+            }
+        }
+    }
+
+    /// Whether `p` has the city's blessing (CR 702.131c).
+    pub fn citys_blessing(&self, p: PlayerId) -> bool {
+        self.player(p).citys_blessing
+    }
+
     /// Perform state-based actions until none apply (CR 704.3). A player
     /// who loses leaves the game, and the game ends when one player or none
     /// is left. A commander's owner choosing where it goes stops the check
@@ -14552,6 +14595,7 @@ impl Game {
             });
             return checked;
         }
+        self.ascend();
         loop {
             // CR 704.5d, 111.7: a token in a zone other than the
             // battlefield ceases to exist; CR 704.5e: a copy of a card,
@@ -15179,6 +15223,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         kicker: None,
         buyback: None,
         gift: false,
+        ascend: None,
         additional: None,
         enchant: None,
         mana_triggers: BTreeMap::new(),
@@ -15427,6 +15472,18 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                             Unrunnable::new(node.clone(), format!("the game can't run {node} yet"))
                         })?;
                         runs.gift = true;
+                    } else if k.name.eq_ignore_ascii_case("ascend") && k.param.is_none() {
+                        // CR 702.131a: on an instant or sorcery it is a
+                        // spell ability, which isn't run.
+                        if runs.lowered.chars.is(CardType::Instant)
+                            || runs.lowered.chars.is(CardType::Sorcery)
+                        {
+                            return Err(Unrunnable::new(
+                                "keyword ascend on a spell",
+                                "the game can't run ascend on an instant or sorcery yet",
+                            ));
+                        }
+                        runs.ascend = Some(n);
                     } else if let Some(cost) = morph_cost(k) {
                         // Read with the card (`Known::morph`); one the
                         // engine can't pay is never turned face up.

@@ -158,6 +158,8 @@ fn glasswright() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Blood Moon",
+    "Arch of Orazca",
     "Unmoored Ego",
     "Spiteful Visions",
     "Deduce",
@@ -2109,6 +2111,60 @@ fn a_card_put_from_among_others_is_one_a_later_spell_aims_at() {
         "{:#?}",
         r.trace
     );
+}
+
+/// Arch of Orazca's ascend (CR 702.131b, 702.131c): alice gets the city's
+/// blessing once she controls ten permanents, and only then may activate
+/// its "{5}, {T}: Draw a card. Activate only if you have the city's
+/// blessing.", here on the turn she plays her tenth land.
+/// Under Blood Moon the Arch is a Mountain with no ascend (CR 305.7), so
+/// ten permanents give no blessing.
+fn arch_of_orazca(turns: u32) -> Replay {
+    arch_with(turns, false)
+}
+
+fn arch_with(turns: u32, moon: bool) -> Replay {
+    let mut lines = String::from("alice chooses to play first.\n");
+    for t in 1..=turns {
+        let land = if t == 1 { "Arch of Orazca" } else { "Island" };
+        lines += &format!("Turn {t}: alice\nalice plays [{land}].\n");
+        if t < turns {
+            let bob = if moon { "Mountain" } else { "Island" };
+            lines += &format!("Turn {t}: bob\nbob plays [{bob}].\n");
+            if moon && t == 3 {
+                lines += "bob casts [Blood Moon].\n";
+            }
+        }
+    }
+    lines += "
+        alice activates an ability of [Arch of Orazca] (Draw a card.)
+        alice draws a card with [Arch of Orazca].
+        bob has conceded from the game.
+    ";
+    run(&lines).1
+}
+
+#[test]
+fn arch_of_orazca_draws_only_with_the_citys_blessing() {
+    let r = arch_of_orazca(10);
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    assert!(r.game.unwrap().citys_blessing(ALICE));
+    let r = arch_of_orazca(9);
+    assert!(
+        matches!(
+            r.end,
+            End::Stopped {
+                stop: Stop::Diverged(Divergence::NeverOffered { .. }),
+                ..
+            }
+        ),
+        "{:?}",
+        r.end
+    );
+    assert!(!r.game.unwrap().citys_blessing(ALICE));
+    let r = arch_with(10, true);
+    assert!(matches!(r.end, End::Stopped { .. }), "{:#?}", r.trace);
+    assert!(!r.game.unwrap().citys_blessing(ALICE));
 }
 
 /// Escape to the Wilds (CR 611.2a, 305.2): alice plays a second land the

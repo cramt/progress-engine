@@ -7903,6 +7903,8 @@ pub enum OnlyIf {
     /// "this land entered this turn": the source, as the object it is now
     /// (CR 400.7), entered the battlefield this turn.
     EnteredThisTurn,
+    /// "you have the city's blessing" (CR 702.131c).
+    CitysBlessing,
 }
 
 pub(crate) fn only_if(c: &i::Condition) -> Result<OnlyIf, String> {
@@ -7950,6 +7952,7 @@ pub(crate) fn only_if(c: &i::Condition) -> Result<OnlyIf, String> {
             OnlyIf::OpponentControlsMore(f)
         }
         i::Condition::YouControl(o) => OnlyIf::YouControl(you_control(o)?),
+        i::Condition::CitysBlessing(i::Player::You) => OnlyIf::CitysBlessing,
         i::Condition::DidThisTurn(e)
             if matches!(&**e, i::Event::Enters { what, under: None, state: None }
                 if itself(what)) =>

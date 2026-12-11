@@ -1144,8 +1144,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-11 279 of the 500 replay to
-the end and 76.35% of their lines are followed** (24,173 of 31,659), 3
+Worked card by card from there, **on 2026-12-11 280 of the 500 replay to
+the end and 76.46% of their lines are followed** (24,206 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
 and 288 games have no card the engine refuses before any game (from 21). The
@@ -2005,6 +2005,12 @@ Search target opponent's graveyard, hand, and library for up to four
 cards with that name and exile them. That player shuffles, then draws a
 card for each card exiled from their hand this way."); a hidden card in
 that graveyard refuses, and "any number" and "all" still refuse.
+Ascend on a permanent gives its controller the city's blessing for the
+rest of the game once they control ten permanents, read through the
+layers, so not face down or under Blood Moon, and checked with
+state-based actions; "Activate only if you have the city's blessing"
+reads it (CR 702.131b–c: Arch of Orazca); ascend on an instant or
+sorcery still refuses.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it
