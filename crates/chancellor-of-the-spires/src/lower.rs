@@ -1831,6 +1831,35 @@ fn objects(o: &Objects) -> Result<Filter, String> {
             // reads the battlefield already.
             Post::In(i::Zone::Battlefield) => continue,
             Post::OfChosenType => Pred::OfChosenType,
+            // Kaheera's "creature you control that's a Cat, Elemental,
+            // Nightmare, Dinosaur, or Beast": any one of them, each a
+            // single subtype, said after the noun.
+            Post::ThatIs(that)
+                if !that.alts.is_empty()
+                    && that.kind.is_none()
+                    && that.posts.is_empty()
+                    && that.or.is_none() =>
+            {
+                let any: Option<Vec<Prop>> = that
+                    .alts
+                    .iter()
+                    .map(|alt| match alt.as_slice() {
+                        // Brenard's "creature … that's a Food or a Golem":
+                        // a word no creature type, read as one, would match
+                        // no creature that Food is (CR 205.3g).
+                        [Adj::Subtype(t)]
+                            if !types.contains(&CardType::Creature)
+                                || vivisurgeons_insight::vocab::vocab()
+                                    .creature_types
+                                    .contains(&t.to_lowercase()) =>
+                        {
+                            Some(Prop::Subtype(subtype(t, &types)))
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                Pred::IsAny(any.ok_or_else(|| short(post))?)
+            }
             // Only a keyword the layers name is one a filter can see; the
             // rest they carry unread (`keyword`).
             Post::WithKeyword(k) | Post::WithoutKeyword(k) => {

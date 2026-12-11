@@ -7230,6 +7230,74 @@ fn engineered_plague_shrinks_the_creature_type_chosen_as_it_enters() {
     assert_eq!(pt_of(&game, bears), pt(1, 1));
 }
 
+/// CR 613.4c, 613.1f, 205.3m: Kaheera's "Each other creature you control
+/// that's a Cat, Elemental, Nightmare, Dinosaur, or Beast gets +1/+1 and
+/// has vigilance" pumps Savannah Lions, a Cat, and Raptor Companion, a
+/// Dinosaur, but not Benevolent Bodyguard, a Human Cleric, nor Kaheera
+/// itself.
+#[test]
+fn kaheera_pumps_only_the_other_creatures_of_its_types() {
+    use chancellor_of_the_spires::model::Keyword;
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Savannah Lions", 10),
+            ("Benevolent Bodyguard", 5),
+            ("Raptor Companion", 5),
+            ("Kaheera, the Orphanguard", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 3),
+            ("Savannah Lions", 1),
+            ("Benevolent Bodyguard", 1),
+            ("Raptor Companion", 1),
+            ("Kaheera, the Orphanguard", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    let lions = creature(&game, "Savannah Lions").unwrap();
+    assert_eq!(pt_of(&game, lions), pt(2, 1));
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Kaheera, the Orphanguard", None);
+    resolve(&mut game);
+    let kaheera = creature(&game, "Kaheera, the Orphanguard").unwrap();
+    assert_eq!(pt_of(&game, lions), pt(3, 2));
+    assert!(game.characteristics()[&lions].has(Keyword::Vigilance));
+    assert_eq!(pt_of(&game, kaheera), pt(3, 2));
+    my_next_main(&mut game);
+    cast(&mut game, "Raptor Companion", None);
+    resolve(&mut game);
+    // A Dinosaur, the fourth of its types.
+    let raptor = creature(&game, "Raptor Companion").unwrap();
+    assert_eq!(pt_of(&game, raptor), pt(4, 2));
+    cast(&mut game, "Benevolent Bodyguard", None);
+    resolve(&mut game);
+    let bodyguard = creature(&game, "Benevolent Bodyguard").unwrap();
+    assert_eq!(pt_of(&game, bodyguard), pt(1, 1));
+    assert!(!game.characteristics()[&bodyguard].has(Keyword::Vigilance));
+}
+
+/// Brenard's "creature you control that's a Food or a Golem" names Food,
+/// an artifact type (CR 205.3g), which no creature type would match: the
+/// filter refuses rather than read it as one.
+#[test]
+fn a_creature_filter_thats_a_noncreature_subtype_is_refused() {
+    let text = CardText {
+        oracle: Oracle::OneFace(
+            "Each other creature you control that's a Food or a Golem gets +1/+1.".into(),
+        ),
+        ..card("Kaheera, the Orphanguard")
+    };
+    let (refused, _) = Game::reads(&text);
+    assert_eq!(refused.expect("refused").node, "ThatIs");
+}
+
 /// Plague Engineer's "Creatures of the chosen type your opponents control
 /// get -1/-1" spares its controller's own.
 #[test]

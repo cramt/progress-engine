@@ -1144,11 +1144,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-11 281 of the 500 replay to
-the end and 76.50% of their lines are followed** (24,219 of 31,659), 3
+Worked card by card from there, **on 2026-12-11 283 of the 500 replay to
+the end and 76.55% of their lines are followed** (24,234 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
-and 293 games have no card the engine refuses before any game (from 21). The
+and 295 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2019,6 +2019,12 @@ from a hand, mana abilities left (CR 614.12a, 201.4, 602.5, 605.1a:
 Pithing Needle). Naming a card with two faces or halves refuses, and so
 does a way onto the battlefield that skips the choice; a permanent that
 becomes a copy without entering has chosen no name and bans nothing.
+A permanent filter's "that's a Cat, Elemental, Nightmare, Dinosaur, or
+Beast" said after the noun matches any one of those subtypes (CR 205.3m:
+Kaheera, the Orphanguard's "Each other creature you control that's a
+Cat, Elemental, Nightmare, Dinosaur, or Beast gets +1/+1 and has
+vigilance."); a word no creature type said of creatures (Brenard's
+"Food"), and alternatives that aren't subtypes, still refuse.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it
