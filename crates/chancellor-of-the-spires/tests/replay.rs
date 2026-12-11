@@ -2002,6 +2002,115 @@ fn tempting_wurm_tries_none_when_the_name_shown_soon_could_have_come_another_way
     assert_eq!(*entry, liliana, "{:?}", r.end);
 }
 
+/// A spell of bob's aimed, by the end of his next turn, at a card of a
+/// name no public zone holds and no line names before is aimed at one the
+/// Wurm let him put: Lightning Bolt at his own Grizzly Bears. One he casts
+/// first is what is aimed at, and a Bolt a turn later is too late to say.
+fn tempting_wurm_then_bolt(bob: &str, later: &str) -> Replay {
+    wurm_after("", bob, later)
+}
+
+/// As `tempting_wurm_then_bolt`, alice doing `alice3` the turn before the
+/// Wurm.
+fn wurm_after(alice3: &str, bob: &str, later: &str) -> Replay {
+    let wurm = "alice puts triggered ability from [Tempting Wurm] onto the stack (When Tempting Wurm enters the battlefield, each opponent may put any number of artifact, creature,...).";
+    run(&format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Forest].
+        {alice3}
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Tempting Wurm].
+        {wurm}
+        Turn 4: bob
+        bob draws a card.
+        bob plays [Mountain].
+        {bob}
+        Turn 5: alice
+        alice draws a card.
+        Turn 5: bob
+        bob draws a card.
+        {later}
+        alice has conceded from the game.
+    "
+    ))
+    .1
+}
+
+#[test]
+fn a_card_put_from_among_others_is_one_a_later_spell_aims_at() {
+    let bolt = "bob casts [Lightning Bolt] targeting [Grizzly Bears].";
+    let cast = "bob casts [Grizzly Bears].";
+    for (bob, later, put) in [
+        (bolt.to_string(), "", "Grizzly Bears"),
+        (format!("{cast}\n{bolt}"), "", "none"),
+    ] {
+        let r = tempting_wurm_then_bolt(&bob, later);
+        assert_eq!(r.end, End::Finished, "{bob}: {:#?}", r.trace);
+        let said = format!("put {put} onto the battlefield from their hand");
+        assert!(
+            r.trace.iter().any(|t| t.did == said),
+            "{bob}: {:#?}",
+            r.trace
+        );
+    }
+    // A name a line shows acting is tried before the one only a target
+    // shows: the Raging Goblin alone, then, the Bolt finding no Bears,
+    // both.
+    let r = tempting_wurm_then_bolt(
+        &format!("{bolt}\nalice is being attacked by [Raging Goblin]"),
+        "",
+    );
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    // Gone back to: the first way, the Goblin alone, left no Bears.
+    assert!(
+        r.trace.iter().any(|t| t.did
+            == "chose again: put Raging Goblin and Grizzly Bears onto the battlefield from their hand"),
+        "{:#?}",
+        r.trace
+    );
+    // A face-down permanent may be a Grizzly Bears, so the target names
+    // nothing: none is put, and the Bolt's line is where it stops.
+    let r = wurm_after("alice casts a card face down.", bolt, "");
+    assert!(matches!(r.end, End::Stopped { .. }), "{:#?}", r.trace);
+    assert!(
+        r.trace.iter().all(|t| !t.did.contains("put Grizzly Bears")),
+        "{:#?}",
+        r.trace
+    );
+    // Past his next turn: no name, so the Bolt's line is where it stops.
+    let r = tempting_wurm_then_bolt("", bolt);
+    assert!(matches!(r.end, End::Stopped { .. }), "{:#?}", r.trace);
+    assert!(
+        !r.trace
+            .iter()
+            .any(|t| t.did == "put Grizzly Bears onto the battlefield from their hand"),
+        "{:#?}",
+        r.trace
+    );
+}
+
 /// Escape to the Wilds (CR 611.2a, 305.2): alice plays a second land the
 /// turn she casts it, from exile or from her hand, which the log never
 /// says. Bob's Duress then shows her hand: `kept` lands of it.

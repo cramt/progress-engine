@@ -9928,6 +9928,70 @@ impl Driver<'_> {
             }
         }
         candidates.truncate(CHOSEN_NAMES);
+        // Then, behind every name a line shows acting, a card a spell of
+        // theirs aims at by the end of their next turn whose name no
+        // public zone holds and no line names before: most likely a
+        // permanent of theirs that entered unseen (Devastating Onslaught
+        // copying a Temur Battlecrier no line casts). It is weaker than
+        // a line showing the permanent act, since the target may be a
+        // spell, a hidden card or a token, so it neither drops none nor
+        // stands in for a name when the replay would stop by name.
+        let mut aimed: BTreeSet<String> = BTreeSet::new();
+        {
+            let in_public_zone = |n: &str| {
+                let is = |c: &CardId| game.card(*c).is_some_and(|t| t.name == n);
+                game.permanents().values().any(|perm| is(&perm.card))
+                    || game.exile().iter().any(is)
+                    || game.players().iter().any(|q| q.graveyard().iter().any(is))
+                    || game.stack().iter().any(|o| match o {
+                        StackObject::Spell { card, .. } => is(card),
+                        _ => false,
+                    })
+            };
+            // A card no one named in a public zone, a face-down permanent
+            // or a hidden card in a graveyard, may be of any name.
+            let unnamed_public = game
+                .permanents()
+                .values()
+                .any(|perm| game.card(perm.card).is_none())
+                || game.exile().iter().any(|c| game.card(*c).is_none())
+                || game
+                    .players()
+                    .iter()
+                    .any(|q| q.graveyard().iter().any(|c| game.card(*c).is_none()));
+            let mut mentioned: BTreeSet<&str> = BTreeSet::new();
+            let mut theirs_begun = game.active() == p;
+            for e in self.entries.iter().skip(self.at) {
+                if let Event::TurnBegins(t) = &e.event {
+                    if self.seat(t.active) == p {
+                        theirs_begun = true;
+                    } else if theirs_begun {
+                        break;
+                    }
+                }
+                if let Event::Casts(c) = &e.event {
+                    if self.seat(c.player) == p && !unnamed_public {
+                        for a in &c.targets {
+                            let log::Target::Object(Object::Card(x)) = &a.target else {
+                                continue;
+                            };
+                            let n = x.name();
+                            if !x.is_token()
+                                && !mentioned.contains(n)
+                                && !in_public_zone(n)
+                                && !candidates.iter().any(|c| c == n)
+                                && candidates.len() < CHOSEN_NAMES
+                            {
+                                candidates.push(n.to_string());
+                                most.insert(n.to_string(), 1);
+                                aimed.insert(n.to_string());
+                            }
+                        }
+                    }
+                }
+                mentioned.extend(e.event.cards().into_iter().map(|c| c.name()));
+            }
+        }
         // Each choice of names, the most cards first, a name taken twice
         // only for two cards of it.
         let mut choices: Vec<Vec<usize>> = Vec::new();
@@ -9961,6 +10025,9 @@ impl Driver<'_> {
             }
         }
         choices.extend(beyond);
+        // A choice taking a name only a target shows comes after every one
+        // that takes none, so it never stands before what lines show acting.
+        choices.sort_by_key(|c| c.iter().any(|k| aimed.contains(&candidates[*k])));
         // None put leaves a card a line soon after shows on the
         // battlefield with nothing to explain it (Tempting Wurm's opponent
         // attacking with a Phyrexian Negator no line casts in their next
@@ -10078,7 +10145,7 @@ impl Driver<'_> {
         // Battlecrier), and the replay stops there by name, the spell or
         // the trigger's source that put it, rather than diverge.
         let hidden = cards.iter().any(|c| before.card(*c).is_none());
-        if candidates.is_empty() && up_to > 0 && hidden {
+        if candidates.iter().all(|c| aimed.contains(c)) && up_to > 0 && hidden {
             let until = self.their_next_turn_ends(p);
             let card = before
                 .resolving()

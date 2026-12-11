@@ -1145,7 +1145,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-11 279 of the 500 replay to
-the end and 76.31% of their lines are followed** (24,158 of 31,659), 3
+the end and 76.35% of their lines are followed** (24,173 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
 and 288 games have no card the engine refuses before any game (from 21). The
@@ -2018,7 +2018,11 @@ found, a permanent later lines show acting that no line casts or plays
 tried first (Hour of Promise's second Valakut, shown only by its
 triggers); what Unmoored Ego found, which no line prints, as many of the
 hand as the line after draws for, the graveyard's cards of the name, and
-none of the library; the colour chosen, which few logs print, tried
+none of the library; a card put from among those looked at that no
+line shows acting, taken, behind every name one does, from a target of
+a spell its player casts by the end of their next turn whose name no
+public zone holds and no line names before (Michelangelo's Technique's
+Temur Battlecrier, which Devastating Onslaught later copies); the colour chosen, which few logs print, tried
 first among the colours of the opponent's spells and abilities on the
 stack, and every colour a way back; a line saying a spell left with its
 targets illegal followed only by one of its name that did, not one that
