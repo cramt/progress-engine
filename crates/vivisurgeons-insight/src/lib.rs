@@ -5589,6 +5589,27 @@ mod round_nine_d {
         assert!(!s.contains("Unresolved"), "{s}");
     }
 
+    /// Revelation, Telepathy, Enduring Renewal: playing with hands revealed
+    /// is each such player's own hand ([play-with-hand-revealed]).
+    #[test]
+    fn players_play_with_their_hands_revealed() {
+        let s = bound_tree("Enchantment", "Players play with their hands revealed.");
+        assert!(s.contains("Static([PlayWithHandRevealed(Each)])"), "{s}");
+        let s = bound_tree(
+            "Enchantment",
+            "Your opponents play with their hands revealed.",
+        );
+        assert!(
+            s.contains("Static([PlayWithHandRevealed(EachOpponent)])"),
+            "{s}"
+        );
+        let s = bound_tree("Enchantment", "Play with your hand revealed.");
+        assert!(s.contains("Static([PlayWithHandRevealed(You)])"), "{s}");
+        // Near miss: only "revealed" is read.
+        let s = bound_tree("Enchantment", "Players play with their hands hidden.");
+        assert!(!s.contains("PlayWithHandRevealed"), "{s}");
+    }
+
     /// Blood Feud: "another target creature" after "target creature" is
     /// other than that target ([other-target]).
     #[test]

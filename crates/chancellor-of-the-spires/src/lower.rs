@@ -685,6 +685,7 @@ fn listed_not_characteristics(s: &i::Static) -> bool {
             | PermissionRules { .. }
             | PlayFrom { .. }
             | PlayWithTopRevealed { .. }
+            | PlayWithHandRevealed { .. }
             | LookAtTopAnyTime
             | UntapDuring { .. }
             | MaxHandSize

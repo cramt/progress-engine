@@ -869,6 +869,19 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
             if who.as_ref().is_some_and(|w| *w == Player::Each) != (whose == Player::That) { return None; }
             Some(vec![Static::PlayWithTopRevealed(who.unwrap_or(whose))])
         },
+        // "Players play with their hands revealed" (Revelation), "Your
+        // opponents play with their hands revealed" (Telepathy), "Play with
+        // your hand revealed" (Enduring Renewal): each such player's own
+        // hand ([play-with-hand-revealed]).
+        |p| {
+            if !p.next_words_are(&["play", "with"]) && !p.next_words_are(&["players", "play", "with"]) && !p.next_words_are(&["your", "opponents", "play", "with"]) { return None; }
+            let who = alt!(p;
+                |p| p.words("players play with their hands revealed").map(|_| Player::Each),
+                |p| p.words("your opponents play with their hands revealed").map(|_| Player::EachOpponent),
+                |p| p.words("play with your hand revealed").map(|_| Player::You),
+            )?;
+            Some(vec![Static::PlayWithHandRevealed(who)])
+        },
         |p| { p.word("skip")?; step(p).map(|s| vec![Static::SkipStep(s)]) },
         // "Players skip their untap steps" (Stasis): every untap step is
         // skipped, each player's own ([players-skip]).

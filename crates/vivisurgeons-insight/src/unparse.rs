@@ -18257,6 +18257,11 @@ fn static_other(o: &mut Out, s: &Static) {
             o.w("players play with the top card of their libraries revealed")
         }
         Static::PlayWithTopRevealed(_) => o.w("play with the top card of your library revealed"),
+        Static::PlayWithHandRevealed(who) => match who {
+            Player::Each => o.w("players play with their hands revealed"),
+            Player::EachOpponent => o.w("your opponents play with their hands revealed"),
+            _ => o.w("play with your hand revealed"),
+        },
         Static::SkipStep(s) => {
             let skip = out(|o| {
                 o.w("skip");

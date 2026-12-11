@@ -5075,6 +5075,10 @@ pub enum Static {
     },
     /// "Play with the top card of your library revealed."
     PlayWithTopRevealed(Player),
+    /// "Play with your hand revealed", "Players play with their hands
+    /// revealed": each such player's hand stays revealed while the
+    /// static applies ([play-with-hand-revealed]).
+    PlayWithHandRevealed(Player),
     /// "cost an additional 3 life to cast".
     AdditionalCostFor {
         what: Objects,

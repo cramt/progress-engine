@@ -708,7 +708,7 @@ face: Revelation
 type: World Enchantment
 cost: {G}
 > Players play with their hands revealed.
-= BROKE at "." after: players play with their hands revealed
+= Static([PlayWithHandRevealed(Each)])
 
 ## Riptide Biologist
 face: Riptide Biologist

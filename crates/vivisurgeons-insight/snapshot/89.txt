@@ -1072,7 +1072,7 @@ cost: {2}{U}
 > Flying
 > Players play with their hands revealed.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "." after: players play with their hands revealed
+= Static([PlayWithHandRevealed(Each)])
 
 ## War Effort
 face: War Effort

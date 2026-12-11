@@ -3126,6 +3126,9 @@ impl Walk for Static {
             Static::PlayWithTopRevealed(f0) => {
                 Walk::walk(f0, v);
             }
+            Static::PlayWithHandRevealed(f0) => {
+                Walk::walk(f0, v);
+            }
             Static::AdditionalCostFor { what, cost } => {
                 Walk::walk(what, v);
                 for x0 in (cost).iter_mut() {

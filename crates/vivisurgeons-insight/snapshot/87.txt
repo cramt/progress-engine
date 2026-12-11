@@ -346,7 +346,7 @@ cost: {2}{W}{W}
 > Play with your hand revealed.
 > If you would draw a card, reveal the top card of your library instead. If it's a creature card, put it into your graveyard. Otherwise, draw a card.
 > Whenever a creature is put into your graveyard from the battlefield, return it to your hand.
-= BROKE at "." after: play with your hand revealed
+= Static([PlayWithHandRevealed(You)])
 = BROKE at "." after: if you would draw a card , reveal the top card of your library instead . if it's a creature card , put it into your graveyard
 = Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: When(PutInto { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Graveyard(You), from: Battlefield }), effect: [Move { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }], limits: [] } }
 

@@ -846,7 +846,7 @@ face: Telepathy
 type: Enchantment
 cost: {U}
 > Your opponents play with their hands revealed.
-= BROKE at "." after: your opponents play with their hands revealed
+= Static([PlayWithHandRevealed(EachOpponent)])
 
 ## Tempestra, Dame of Games
 face: Tempestra, Dame of Games
