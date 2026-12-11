@@ -2378,6 +2378,12 @@ pub enum Effect {
         counter: Counter,
         n: Amount,
     },
+    /// "Remove all fate counters from all permanents": every counter of
+    /// the kind on each.
+    RemoveAllCounters {
+        on: On,
+        counter: Counter,
+    },
     /// "Target creature gets +3/+3 until end of turn": a continuous effect
     /// on the object as it resolves (CR 611.2c), ending in cleanup (CR
     /// 514.2).
@@ -2830,6 +2836,13 @@ pub enum On {
     /// as those objects, so one that left is no longer among them (CR
     /// 400.7, 603.7c).
     Made(Slot),
+    /// "Each nonland permanent without a fate counter on it": those of
+    /// `each` with or without the counters, read from the battlefield
+    /// (CR 109.3).
+    EachCounted {
+        each: Box<On>,
+        counters: Vec<HasCounter>,
+    },
 }
 
 /// How much: a number, or "that much", the amount of the event that
@@ -4680,42 +4693,11 @@ impl<'a> Scope<'a> {
     fn permanent_target(&self, o: &Objects) -> Result<TargetSpec, String> {
         // "with no counters on it" (Heartless Act): counters aren't
         // characteristics (CR 109.3), so the filter `objects` reads can't
-        // say them; only a target, chosen from the battlefield and checked
-        // again there (CR 601.2c, 608.2b), reads them.
-        let mut counted = Vec::new();
-        let mut o = o.clone();
-        let mut refused = None;
-        o.filter.posts.retain(|p| {
-            let (kind, with) = match p {
-                Post::WithCounter(kind) => (kind, true),
-                Post::Not(q) => match &**q {
-                    Post::WithCounter(kind) => (kind, false),
-                    _ => return true,
-                },
-                _ => return true,
-            };
-            let kind = match kind {
-                None => None,
-                Some(k) => match counter(k) {
-                    Some(c) => Some(c),
-                    None => {
-                        refused = Some(short(p));
-                        return false;
-                    }
-                },
-            };
-            counted.push(if with {
-                Pred::WithCounter(kind)
-            } else {
-                Pred::WithoutCounter(kind)
-            });
-            false
-        });
-        if let Some(r) = refused {
-            return Err(r);
-        }
+        // say them; a target reads them from the battlefield as it is
+        // chosen and checked again (CR 601.2c, 608.2b), as `on` does.
+        let (o, counted) = peel_counters(o)?;
         let with_counters = |mut f: Filter| {
-            f.0.extend(counted.iter().cloned());
+            f.0.extend(counted.iter().cloned().map(Pred::Counter));
             f
         };
         let o = &o;
@@ -4824,27 +4806,43 @@ impl<'a> Scope<'a> {
         });
         // "Creatures you control get +1/+1 until end of turn": a bare
         // plural is each object its filter matches.
-        match (&o.quant, counted) {
+        let each = match (&o.quant, counted) {
             (Quant::Each | Quant::All | Quant::Plural, Some(k)) => {
                 let Post::With(i::Compare { op, value, .. }) = &o.filter.posts[k] else {
                     unreachable!("found above")
                 };
                 let mut rest = each_permanent(o);
                 rest.filter.posts.remove(k);
-                Ok(On::EachWithManaValue {
-                    filter: objects(&rest)?,
-                    cmp: cmp(*op),
-                    n: Box::new(self.resolved_amount(value)?),
-                })
+                let (rest, counters) = peel_counters(&rest)?;
+                (
+                    On::EachWithManaValue {
+                        filter: objects(&rest)?,
+                        cmp: cmp(*op),
+                        n: Box::new(self.resolved_amount(value)?),
+                    },
+                    counters,
+                )
             }
             (Quant::Each | Quant::All | Quant::Plural, None) => {
-                Ok(On::Each(objects(&each_permanent(o))?))
+                let (rest, counters) = peel_counters(&each_permanent(o))?;
+                (On::Each(objects(&rest)?), counters)
             }
-            _ => match self.made_by(o) {
-                Some(slot) => slot.map(On::Made),
-                None => Ok(On::One(self.obj(o)?)),
+            _ => {
+                return match self.made_by(o) {
+                    Some(slot) => slot.map(On::Made),
+                    None => Ok(On::One(self.obj(o)?)),
+                };
+            }
+        };
+        // Oblivion Stone's "each nonland permanent without a fate counter
+        // on it": the counters on each, as the instruction is followed.
+        Ok(match each {
+            (each, counters) if counters.is_empty() => each,
+            (each, counters) => On::EachCounted {
+                each: Box::new(each),
+                counters,
             },
-        }
+        })
     }
 
     /// The cards "exiled this way" names: those the one instruction before
@@ -5775,6 +5773,12 @@ impl<'a> Scope<'a> {
                     i::Amount::X => self.resolved_amount(k)?,
                     k => Amount::N(n(k)?),
                 },
+            },
+            // Oblivion Stone's "then remove all fate counters from all
+            // permanents".
+            i::Effect::RemoveAllCountersOf { kind, from } => Effect::RemoveAllCounters {
+                on: self.on(from)?,
+                counter: counter(kind).ok_or_else(node)?,
             },
             // "Put a +1/+1 counter and a double strike counter on ~": each
             // kind put on in turn.
@@ -8440,6 +8444,42 @@ fn permanents_paid(o: &Objects) -> Result<(u32, Filter), String> {
         f.0.push(Pred::YouControl);
     }
     Ok((n, f))
+}
+
+/// The filter without its "with a +1/+1 counter on it" and "with no
+/// counters on it", and those, which no `Chars` can answer (CR 109.3): only a
+/// reader of the battlefield's counters may take them. A kind of counter
+/// `counter` can't read refuses.
+fn peel_counters(o: &Objects) -> Result<(Objects, Vec<HasCounter>), String> {
+    let mut o = o.clone();
+    let mut counted = Vec::new();
+    let mut refused = None;
+    o.filter.posts.retain(|p| {
+        let (kind, with) = match p {
+            Post::WithCounter(kind) => (kind, true),
+            Post::Not(q) => match &**q {
+                Post::WithCounter(kind) => (kind, false),
+                _ => return true,
+            },
+            _ => return true,
+        };
+        let kind = match kind {
+            None => None,
+            Some(k) => match counter(k) {
+                Some(c) => Some(c),
+                None => {
+                    refused = Some(short(p));
+                    return false;
+                }
+            },
+        };
+        counted.push(HasCounter { kind, with });
+        false
+    });
+    match refused {
+        Some(r) => Err(r),
+        None => Ok((o, counted)),
+    }
 }
 
 /// Blast Zone's "each nonland permanent with mana value equal to …": the

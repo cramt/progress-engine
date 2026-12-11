@@ -180,6 +180,37 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             None,
         ),
+        // Oblivion Stone's two abilities, cheap enough to cast in a turn.
+        "Fate Marker" => (
+            "Instant",
+            "{0}",
+            "Put a fate counter on target permanent.",
+            vec![],
+            None,
+        ),
+        // The other way round: each with a counter.
+        "Counter Purge" => (
+            "Sorcery",
+            "{B}",
+            "Destroy each creature with a +1/+1 counter on it.",
+            vec![Color::Black],
+            None,
+        ),
+        // Any kind: each with no counter at all.
+        "Clean Sweep" => (
+            "Sorcery",
+            "{B}",
+            "Destroy each creature with no counters on it.",
+            vec![Color::Black],
+            None,
+        ),
+        "Fate Sweep" => (
+            "Sorcery",
+            "{B}",
+            "Destroy each nonland permanent without a fate counter on it, then remove all fate counters from all permanents.",
+            vec![Color::Black],
+            None,
+        ),
         // Blast Zone's sweep with no charge counter, so mana value 0,
         // which every land has too.
         "Zero Zone" => (
@@ -9108,6 +9139,28 @@ fn heartless_act_does_nothing_to_a_target_given_a_counter_in_response() {
         .any(|c| game.card(*c).is_some_and(|t| t.name == "Heartless Act")));
 }
 
+/// "Destroy each creature with a +1/+1 counter on it.": their Countered
+/// Bear goes, their Flying Men stay.
+#[test]
+fn each_creature_with_a_counter_is_only_those_with_one() {
+    let (mut game, men, _) = men_and_a_countered_bear(&["Counter Purge"], 2);
+    cast(&mut game, "Counter Purge", None);
+    resolve(&mut game);
+    assert_eq!(creature(&game, "Countered Bear"), None);
+    assert_eq!(creature(&game, "Flying Men"), Some(men));
+}
+
+/// "Destroy each creature with no counters on it.", of any kind: their
+/// Flying Men go, their Countered Bear, with a +1/+1 counter, stays.
+#[test]
+fn each_creature_with_no_counters_spares_one_with_any() {
+    let (mut game, _, bear) = men_and_a_countered_bear(&["Clean Sweep"], 2);
+    cast(&mut game, "Clean Sweep", None);
+    resolve(&mut game);
+    assert_eq!(creature(&game, "Flying Men"), None);
+    assert_eq!(creature(&game, "Countered Bear"), Some(bear));
+}
+
 fn modes(ks: &[u8]) -> Modes {
     Modes::of(ks.iter().copied()).expect("modes")
 }
@@ -11492,6 +11545,54 @@ fn destroy_each_nonland_permanent_leaves_the_lands() {
     assert_eq!(creature(&game, "Raging Goblin"), None);
     assert_eq!(creature(&game, "Flying Men"), None);
     for land in ["Swamp", "Mountain", "Island"] {
+        assert!(creature(&game, land).is_some(), "{land}");
+    }
+}
+
+/// Oblivion Stone's "Destroy each nonland permanent without a fate counter
+/// on it, then remove all fate counters from all permanents.": my Raging
+/// Goblin, given a fate counter, stays and loses it; their Flying Men,
+/// with none, go; the lands stay.
+#[test]
+fn a_fate_counter_saves_a_permanent_from_oblivion_stones_sweep() {
+    let fate = Counter::named("fate");
+    let mut game = deal_both(
+        &[
+            ("Mountain", 15),
+            ("Swamp", 15),
+            ("Raging Goblin", 10),
+            ("Fate Marker", 10),
+            ("Fate Sweep", 10),
+        ],
+        &[("Island", 40), ("Flying Men", 20)],
+        &[
+            ("Mountain", 1),
+            ("Swamp", 1),
+            ("Raging Goblin", 1),
+            ("Fate Marker", 1),
+            ("Fate Sweep", 1),
+        ],
+        &[("Island", 1), ("Flying Men", 1)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Raging Goblin", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    cast_as(&mut game, THEM, "Flying Men", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Swamp");
+    let goblin = creature(&game, "Raging Goblin").unwrap();
+    cast(&mut game, "Fate Marker", Some(vec![Target::Object(goblin)]));
+    resolve(&mut game);
+    assert_eq!(game.counters_on(goblin, &fate), 1);
+    cast(&mut game, "Fate Sweep", None);
+    resolve(&mut game);
+    assert_eq!(creature(&game, "Raging Goblin"), Some(goblin));
+    assert_eq!(game.counters_on(goblin, &fate), 0, "removed after");
+    assert_eq!(creature(&game, "Flying Men"), None);
+    for land in ["Mountain", "Swamp", "Island"] {
         assert!(creature(&game, land).is_some(), "{land}");
     }
 }

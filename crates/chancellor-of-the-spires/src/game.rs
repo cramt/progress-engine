@@ -3657,16 +3657,18 @@ impl Game {
         self.shuffled
     }
 
-    /// Whether the permanent has a counter of this kind on it, or any
-    /// counter for `None` (CR 122.1).
-    fn has_counter(&self, id: ObjectId, kind: Option<&Counter>) -> bool {
-        self.battlefield
+    /// Whether the permanent has, or lacks, the counter `c` asks about
+    /// (CR 122.1).
+    fn has_counter(&self, id: ObjectId, c: &model::HasCounter) -> bool {
+        let has = self
+            .battlefield
             .objects
             .get(&id)
-            .is_some_and(|o| match kind {
+            .is_some_and(|o| match &c.kind {
                 Some(k) => o.counters.get(k).is_some_and(|n| *n > 0),
                 None => o.counters.values().any(|n| *n > 0),
-            })
+            });
+        has == c.with
     }
 
     /// How many counters of this kind are on the permanent, or were as it
@@ -10241,6 +10243,12 @@ impl Game {
                         return;
                     }
                 }
+                Effect::RemoveAllCounters { on, counter } => {
+                    for o in self.objects_on(&at, &on) {
+                        let n = self.counters_on(o, &counter);
+                        self.battlefield.remove_counters(o, &counter, n);
+                    }
+                }
                 Effect::PutCounters { on, counter, n } => {
                     let n = self.amount(&at, n);
                     for o in self.objects_on(&at, &on) {
@@ -11469,6 +11477,11 @@ impl Game {
                 .copied()
                 .filter(|o| self.permanents.contains_key(o))
                 .collect(),
+            lower::On::EachCounted { each, counters } => self
+                .objects_on(at, each)
+                .into_iter()
+                .filter(|o| counters.iter().all(|c| self.has_counter(*o, c)))
+                .collect(),
             lower::On::EachWithManaValue { filter, cmp, n } => {
                 let n = self.amount(at, (**n).clone());
                 let mut preds = filter.0.clone();
@@ -11826,8 +11839,7 @@ impl Game {
                     // "Other": not the permanent whose enters trigger it
                     // is, the only reading lowered (`lower`'s `own_enters`).
                     Pred::Other => object.is_some_and(|s| s != o),
-                    Pred::WithCounter(kind) => self.has_counter(o, kind.as_ref()),
-                    Pred::WithoutCounter(kind) => !self.has_counter(o, kind.as_ref()),
+                    Pred::Counter(c) => self.has_counter(o, c),
                     other => Filter(vec![other.clone()]).matches_card(c),
                 })
             }),

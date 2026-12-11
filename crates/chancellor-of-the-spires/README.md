@@ -1145,7 +1145,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-11 285 of the 500 replay to
-the end and 77.00% of their lines are followed** (24,377 of 31,659), 3
+the end and 77.00% of their lines are followed** (24,379 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
 and 298 games have no card the engine refuses before any game (from 21). The
@@ -2043,6 +2043,11 @@ each permanent on the battlefield the words match, as "each creature"
 is (Blast Zone's "Destroy each nonland permanent with mana value equal
 to the number of charge counters on this land.", Anarchy's "Destroy all
 white permanents.").
+Said of each permanent an instruction acts on, "with" or "without a fate
+counter on it" reads the counters too, and "remove all fate counters
+from all permanents" takes every counter of the kind off each (Oblivion
+Stone's "Destroy each nonland permanent without a fate counter on it,
+then remove all fate counters from all permanents.").
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it
