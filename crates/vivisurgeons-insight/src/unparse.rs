@@ -15112,6 +15112,11 @@ fn would(o: &mut Out, e: &Event) {
             player(o, p);
             o.w("would draw a card");
         }
+        Event::Performs { who, action } => {
+            player(o, who);
+            o.w("would");
+            o.w(action);
+        }
         Event::DrawsByCycling { who, of } => {
             o.w("a cycling ability of");
             objects(o, of);

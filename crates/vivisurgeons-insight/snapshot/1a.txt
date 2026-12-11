@@ -1022,7 +1022,7 @@ cost: {U}{B}
 > • If you don't control a creature named The Hollow Sentinel, create The Hollow Sentinel, a legendary 3/3 colorless Phyrexian Golem artifact creature token.
 > • Target artifact creature you control gains flying and lifelink until end of turn.
 = Keywords([Keyword { name: "lifelink", param: None }, Keyword { name: "toxic", param: Some(N(N(1))) }])
-= BROKE at "," after: whenever you proliferate
+= Triggered { trigger: When(Performs { who: You, action: "proliferate" }), effect: [Modal { choose: One, modes: [[If { order: Leading, cond: YouDontControl(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [NamedCard("the hollow sentinel")], or: None } }), then: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), colors: [Colorless], types: ["legendary", "phyrexian", "golem", "artifact", "creature"], keywords: [], abilities: [], named: None, attacking: None }, name: "the hollow sentinel" }] }], [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "flying", param: None }, Keyword { name: "lifelink", param: None }], dur: UntilEndOfTurn }]] }], limits: [] }
 
 ## Yawgmoth Demon
 face: Yawgmoth Demon

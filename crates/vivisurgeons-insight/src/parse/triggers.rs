@@ -200,7 +200,7 @@ fn player_predicate(p: &mut P, who: &Player) -> Option<Event> {
         // "Whenever you scry or surveil", "Whenever you investigate": a
         // keyword action with no object.
         |p| {
-            let action = ["scry", "surveil", "investigate"].into_iter().find(|a| p.verb(a).is_some())?;
+            let action = ["scry", "surveil", "investigate", "proliferate"].into_iter().find(|a| p.verb(a).is_some())?;
             Some(Event::Performs { who: who.clone(), action: action.into() })
         },
         |p| { let v = player_verb(p, who)?; objects(p).map(v) },

@@ -1147,7 +1147,7 @@ cost: {U}{B}
 > When you proliferate, return this card from your graveyard to your hand.
 = Keywords([Keyword { name: "flying", param: None }])
 = Keywords([Keyword { name: "toxic", param: Some(N(N(1))) }])
-= BROKE at "," after: when you proliferate
+= Triggered { trigger: When(Performs { who: You, action: "proliferate" }), effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
 ## Voldaren Pariah // Abolisher of Bloodlines
 face: Voldaren Pariah

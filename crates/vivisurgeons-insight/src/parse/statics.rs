@@ -397,6 +397,13 @@ pub(super) fn replacement(p: &mut P) -> Option<Vec<Static>> {
             let what = Objects { quant: Quant::One, filter: Filter { kind: Some(Noun::Source), ..Filter::default() } };
             Some(if noncombat { Event::DealsNoncombatDamageTo { what, to } } else { Event::DealsDamageTo { what, to } })
         },
+        // Tekuthal: "If you would proliferate, proliferate twice instead":
+        // the keyword action a trigger reads as `Performs` ([performs-proliferate]).
+        |p| {
+            p.words("you would")?;
+            p.verb("proliferate")?;
+            Some(Event::Performs { who: Player::You, action: "proliferate".into() })
+        },
         // Unpredictable Cyclone: "a cycling ability of another nonland card
         // would cause you to draw a card".
         |p| {

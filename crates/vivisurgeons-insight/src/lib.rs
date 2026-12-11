@@ -4604,6 +4604,29 @@ mod round_nine_d {
         assert!(s.contains("AnyOtherTarget { than: Source }"), "{s}");
     }
 
+    /// Tekuthal, Ezuri: proliferating is a keyword action a trigger or a
+    /// replacement watches for ([performs-proliferate]).
+    #[test]
+    fn proliferate_is_watched() {
+        let s = bound_tree(
+            "Creature",
+            "If you would proliferate, proliferate twice instead.",
+        );
+        assert!(
+            s.contains("Replacement { event: Performs { who: You, action: \"proliferate\" }, instead: [Repeat { times: N(2)"),
+            "{s}"
+        );
+        let s = bound_tree("Creature", "Whenever you proliferate, draw a card.");
+        assert!(
+            s.contains("When(Performs { who: You, action: \"proliferate\" })"),
+            "{s}"
+        );
+        // Near miss: "would" with another keyword action is not read by
+        // this arm.
+        let s = bound_tree("Creature", "If you would scry, proliferate instead.");
+        assert_eq!(s, "[None]");
+    }
+
     /// Scheming Symmetry: "Choose two target players. Each of them
     /// searches …" is two target players each searching, and each finds
     /// their own card ([choose-target-players-each]).

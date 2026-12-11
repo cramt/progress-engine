@@ -299,7 +299,7 @@ cost: {2}{G}{U}
 > When Ezuri enters, you may pay {3}. If you do, proliferate twice.
 > Whenever you proliferate, draw a card.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["3"]))] }] }, IfYouDo([Repeat { times: N(2), then: [Action { by: None, name: "proliferate", n: None }] }])], limits: [] }
-= BROKE at "," after: whenever you proliferate
+= Triggered { trigger: When(Performs { who: You, action: "proliferate" }), effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Fetid Gargantua
 face: Fetid Gargantua

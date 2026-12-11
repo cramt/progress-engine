@@ -837,7 +837,7 @@ face: Scheming Aspirant
 type: Creature — Phyrexian Advisor
 cost: {1}{B}
 > Whenever you proliferate, each opponent loses 2 life and you gain 2 life.
-= BROKE at "," after: whenever you proliferate
+= Triggered { trigger: When(Performs { who: You, action: "proliferate" }), effect: [LoseLife { who: EachOpponent, n: N(2) }, GainLife { who: You, n: N(2) }], limits: [] }
 
 ## Shade of Trokair
 face: Shade of Trokair

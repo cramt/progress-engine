@@ -758,7 +758,7 @@ cost: {2}{U}{U}
 > If you would proliferate, proliferate twice instead.
 > {1}{U/P}{U/P}, Remove three counters from among other artifacts, creatures, and planeswalkers you control: Put an indestructible counter on Tekuthal. ({U/P} can be paid with either {U} or 2 life.)
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "," after: if you would proliferate
+= Static([Replacement { event: Performs { who: You, action: "proliferate" }, instead: [Repeat { times: N(2), then: [Action { by: None, name: "proliferate", n: None }] }] }])
 = BROKE at "other" after: {1} {U/P} {U/P} , remove three counters from among
 
 ## Temporal Eddy
