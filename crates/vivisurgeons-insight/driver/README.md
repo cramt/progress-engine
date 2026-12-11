@@ -128,8 +128,10 @@ list's hardest last cards (b93 and b94 were briefed on mtgo-logs' last 6).
 
 ## Review and triage
 
-Review inputs are every new tree, an even sample of up to 300 changed
-trees, and every relexed card, in files of about 90. A relexed card has a
+Review inputs are every new tree, up to 300 changed trees split fairly over
+their edit signatures (the tokens each edit added and removed; a signature
+under its share is read whole, so a refactor across 800 trees can't crowd out
+the 16 whose meaning moved, as it did in b97), and every relexed card, in files of about 90. A relexed card has a
 line that still doesn't parse whose text as the lexer leaves it changed
 (`insight snapshot` writes those lines to `<snap>.unparsed`), shown beside its
 Oracle text from the bulk file: a rewrite before the parse, like a short name

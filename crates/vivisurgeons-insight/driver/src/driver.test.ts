@@ -27,7 +27,7 @@ import {
   snapDiff,
 } from "./parse.ts";
 import { triage } from "./queue.ts";
-import { sample } from "./review.ts";
+import { editSignature, sample, sampleChanged } from "./review.ts";
 import { parseReport, parseReview } from "./schemas.ts";
 import { netRetry, run, transientNetwork } from "./sh.ts";
 import type { Queued } from "./types.ts";
@@ -137,6 +137,29 @@ test("sampling is even and deterministic", () => {
   const xs = Array.from({ length: 10 }, (_, i) => i);
   assert.deepEqual(sample(xs, 5), [0, 2, 4, 6, 8]);
   assert.deepEqual(sample(xs, 20), xs);
+});
+
+test("the changed sample reads every rare edit whole", () => {
+  const tree = (i: number, field: string) => ({
+    old: [`Target { n: N(${i}) }`],
+    new: [`Target { n: N(${i}), ${field} }`],
+  });
+  const refactor = Array.from({ length: 90 }, (_, i) =>
+    tree(i, "up_to: false"),
+  );
+  const meaning = Array.from({ length: 6 }, (_, i) =>
+    tree(i, "than: EarlierTargets"),
+  );
+  // Interleaved as a card-sorted diff would have them.
+  const changed = [...refactor.slice(0, 45), ...meaning, ...refactor.slice(45)];
+  const picked = sampleChanged(changed, 20);
+  assert.equal(picked.length, 20);
+  for (const m of meaning) assert.ok(picked.includes(m));
+  assert.equal(
+    new Set(refactor.map((r) => editSignature(r.old, r.new))).size,
+    1,
+  );
+  assert.deepEqual(sampleChanged(changed, 200), changed);
 });
 
 const q = (

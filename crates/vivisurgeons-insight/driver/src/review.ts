@@ -21,6 +21,58 @@ export function sample<T>(xs: T[], cap: number): T[] {
   return Array.from({ length: cap }, (_, i) => xs[Math.floor(i * step)] as T);
 }
 
+/**
+ * What a changed tree's edit did, as the sets of tokens it added and removed.
+ * A refactor that adds one field to 800 trees gives them all one signature,
+ * and the 16 trees whose meaning moved in the same batch another.
+ */
+export function editSignature(old: string[], now: string[]): string {
+  const bag = (ts: string[]) => {
+    const m = new Map<string, number>();
+    for (const t of ts.join(" ").match(/[A-Za-z_][A-Za-z0-9_]*|\d+|\S/g) ?? [])
+      m.set(t, (m.get(t) ?? 0) + 1);
+    return m;
+  };
+  const a = bag(old);
+  const b = bag(now);
+  const more = (x: Map<string, number>, y: Map<string, number>) =>
+    [...x]
+      .filter(([t, n]) => n > (y.get(t) ?? 0))
+      .map(([t]) => t)
+      .sort();
+  return `+${more(b, a).join(" ")} -${more(a, b).join(" ")}`;
+}
+
+/**
+ * Up to `cap` changed trees, split fairly across edit signatures, smallest
+ * first: a signature smaller than its fair share is read whole, and what it
+ * leaves over goes to the bigger ones, each sampled evenly. An even sample
+ * over the whole diff starves the rare edits: b97 changed 898 trees, 882 of
+ * them representation only, and 3 of the 16 that moved a meaning reached a
+ * blind reviewer; Arm the Cathars' vigilance-for-one-target fault was among
+ * the 13 nobody read.
+ */
+export function sampleChanged<T extends { old: string[]; new: string[] }>(
+  changed: T[],
+  cap: number,
+): T[] {
+  if (changed.length <= cap) return changed;
+  const groups = new Map<string, number[]>();
+  changed.forEach((r, i) => {
+    const sig = editSignature(r.old, r.new);
+    groups.set(sig, [...(groups.get(sig) ?? []), i]);
+  });
+  const bySize = [...groups.values()].sort((x, y) => x.length - y.length);
+  const picked = new Set<number>();
+  let left = cap;
+  bySize.forEach((g, n) => {
+    const take = sample(g, Math.floor(left / (bySize.length - n)));
+    for (const i of take) picked.add(i);
+    left -= take.length;
+  });
+  return changed.filter((_, i) => picked.has(i));
+}
+
 const HEADS = {
   new: "# New trees: abilities that did not parse before this batch.\n",
   changed:
@@ -62,7 +114,8 @@ export function siblingsInput(
 }
 
 /**
- * The reviewers' inputs: every new tree, an even sample of the changed ones,
+ * The reviewers' inputs: every new tree, a sample of the changed ones that
+ * reads every edit signature (`sampleChanged`),
  * and every relexed card, in files of about `size` entries. `oracle` holds
  * the relexed cards' Oracle text.
  */
@@ -89,7 +142,7 @@ export function buildInputs(
       c.map((r) => `== ${r.card}\n  text: ${r.text}\n  tree: ${r.tree}`),
     );
   });
-  const picked = sample(diff.changed, changedCap);
+  const picked = sampleChanged(diff.changed, changedCap);
   chunks(picked, size).forEach((c, i) => {
     write(
       "changed",
