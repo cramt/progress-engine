@@ -284,7 +284,7 @@ face: Deserter's Disciple
 type: Creature — Human Rebel Ally
 cost: {1}{R}
 > {T}: Another target creature you control with power 2 or less can't be blocked this turn.
-= Activated { cost: [Tap], effect: [Restrict { what: Objects { quant: AnotherTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), With(Compare { stat: Power, op: Le, value: N(2) })], or: None } }, rule: CantBeBlocked, dur: ThisTurn }], limits: [] }
+= Activated { cost: [Tap], effect: [Restrict { what: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), With(Compare { stat: Power, op: Le, value: N(2) })], or: None } }, rule: CantBeBlocked, dur: ThisTurn }], limits: [] }
 
 ## Destiny Spinner
 face: Destiny Spinner
@@ -380,7 +380,7 @@ cost: {5}{G}
 > Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)
 > At the beginning of combat on your turn, another target creature you control gains melee until end of turn. (If a creature has multiple instances of melee, each triggers separately.)
 = Keywords([Keyword { name: "melee", param: None }])
-= Triggered { trigger: At(Combat(Yours)), effect: [Modify { what: Objects { quant: AnotherTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "melee", param: None }], dur: UntilEndOfTurn }], limits: [] }
+= Triggered { trigger: At(Combat(Yours)), effect: [Modify { what: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "melee", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Firemind's Foresight
 face: Firemind's Foresight
@@ -794,7 +794,7 @@ face: Radha, Coalition Warlord
 type: Legendary Creature — Elf Warrior
 cost: {2}{R}{G}
 > Domain — Whenever Radha becomes tapped, another target creature you control gets +X/+X until end of turn, where X is the number of basic land types among lands you control.
-= Labelled { label: "domain", ability: Triggered { trigger: When(BecomesTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Where { then: [Modify { what: Objects { quant: AnotherTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: X, toughness: X, signed: true }), gains: [], dur: UntilEndOfTurn }], x: NumberOfBasicLandTypes(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [] } }
+= Labelled { label: "domain", ability: Triggered { trigger: When(BecomesTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Where { then: [Modify { what: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: X, toughness: X, signed: true }), gains: [], dur: UntilEndOfTurn }], x: NumberOfBasicLandTypes(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [] } }
 
 ## Raiders' Wake
 face: Raiders' Wake

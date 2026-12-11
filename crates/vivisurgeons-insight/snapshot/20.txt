@@ -604,7 +604,7 @@ face: Pit Fight
 type: Instant
 cost: {1}{R/G}
 > Target creature you control fights another target creature. (Each deals damage equal to its power to the other.)
-= Spell([Fight { a: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, b: Objects { quant: AnotherTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }])
+= Spell([Fight { a: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, b: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }])
 
 ## Pledge of Unity
 face: Pledge of Unity
@@ -964,7 +964,7 @@ type: Creature — Werewolf
 > {2}{G}{G}: Another target Wolf or Werewolf you control fights target creature you don't control.
 > Nightbound (If a player casts at least two spells during their own turn, it becomes day next turn.)
 = Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Green], types: ["wolf", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
-= Activated { cost: [Mana(Mana(["2", "G", "G"]))], effect: [Fight { a: Objects { quant: AnotherTarget, filter: Filter { alts: [[Subtype("wolf")], [Subtype("werewolf")]], kind: None, posts: [Controller(You)], or: None } }, b: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [NotControlledBy(You)], or: None } } }], limits: [] }
+= Activated { cost: [Mana(Mana(["2", "G", "G"]))], effect: [Fight { a: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Subtype("wolf")], [Subtype("werewolf")]], kind: None, posts: [Controller(You)], or: None } }, b: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [NotControlledBy(You)], or: None } } }], limits: [] }
 = Keywords([Keyword { name: "nightbound", param: None }])
 
 ## Track Down

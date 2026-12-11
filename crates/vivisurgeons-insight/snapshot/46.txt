@@ -975,7 +975,7 @@ cost: {2}{U}
 > {T}: Untap another target permanent.
 > Cycling {1}{U} ({1}{U}, Discard this card: Draw a card.)
 > When you cycle this card, untap target permanent.
-= Activated { cost: [Tap], effect: [Untap(Objects { quant: AnotherTarget, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })], limits: [] }
+= Activated { cost: [Tap], effect: [Untap(Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })], limits: [] }
 = Keywords([Keyword { name: "cycling", param: Some(Cost([Mana(Mana(["1", "U"]))])) }])
 = Triggered { trigger: When(Cycles { who: You, what: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }), effect: [Untap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })], limits: [] }
 

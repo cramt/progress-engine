@@ -789,7 +789,7 @@ cost: {2}{W}
 > {W}, {T}: Another target creature you control gains lifelink until end of turn.
 > Whenever you gain life, put a +1/+1 counter on target creature you control. If you have a full party, put three +1/+1 counters on that creature instead.
 = Keywords([Keyword { name: "lifelink", param: None }])
-= Activated { cost: [Mana(Mana(["W"])), Tap], effect: [Modify { what: Objects { quant: AnotherTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "lifelink", param: None }], dur: UntilEndOfTurn }], limits: [] }
+= Activated { cost: [Mana(Mana(["W"])), Tap], effect: [Modify { what: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "lifelink", param: None }], dur: UntilEndOfTurn }], limits: [] }
 = BROKE at "a" after: whenever you gain life , put a <pt> counter on target creature you control . if you have
 
 ## Tomakul Honor Guard

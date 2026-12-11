@@ -1616,7 +1616,6 @@ pub(super) fn continue_target(es: &mut [Effect]) {
     if !matches!(
         o.quant,
         Quant::Target { .. }
-            | Quant::AnotherTarget
             | Quant::OtherTarget { .. }
             | Quant::AnyNumberOfTarget
             | Quant::AnyNumberOfOtherTarget

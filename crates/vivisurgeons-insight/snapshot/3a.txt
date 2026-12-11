@@ -72,7 +72,7 @@ cost: {2}{G}
 > Reach
 > When this creature enters, you may have it fight another target creature. (Each deals damage equal to its power to the other.)
 = Keywords([Keyword { name: "reach", param: None }])
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Fight { a: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, b: Objects { quant: AnotherTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }] }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Fight { a: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, b: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }] }], limits: [] }
 
 ## Ayula, Queen Among Bears
 face: Ayula, Queen Among Bears
@@ -163,7 +163,7 @@ type: Artifact
 cost: {R}
 > At the beginning of your upkeep, put an oil counter on another target nontoken artifact or creature you control.
 > {2}, {T}: Create a 1/1 red Phyrexian Goblin creature token. Activate only if an oil counter was removed from a permanent you controlled this turn or a permanent with an oil counter on it was put into a graveyard this turn.
-= Triggered { trigger: At(Upkeep(Yours)), effect: [PutCounters { n: N(1), kind: "oil", on: Objects { quant: AnotherTarget, filter: Filter { alts: [[State(Nontoken), Type("artifact")], [State(Nontoken), Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
+= Triggered { trigger: At(Upkeep(Yours)), effect: [PutCounters { n: N(1), kind: "oil", on: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[State(Nontoken), Type("artifact")], [State(Nontoken), Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
 = BROKE at "from" after: {2} , {T} : create a <pt> red phyrexian goblin creature token . activate only if an oil counter was removed
 
 ## Circle of Protection: Green

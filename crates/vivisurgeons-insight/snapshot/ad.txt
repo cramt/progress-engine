@@ -14,7 +14,7 @@ cost: {W}{U}{B}
 > −6: Choose left or right. Each player gains control of all nonland permanents other than Aminatou controlled by the next player in the chosen direction.
 > Aminatou, the Fateshifter can be your commander.
 = Loyalty { change: N(1), effect: [Draw { who: You, n: N(1) }, Move { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } }, from: None, to: TopOfLibrary(You), tapped: false, transformed: false, under: None, order: None }] }
-= Let { bind: [/* target */ Objects { quant: AnotherTarget, filter: Filter { alts: [], kind: Some(Permanent), posts: [Owner(You)], or: None } }], ability: Loyalty { change: N(-1), effect: [Exile(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Move { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: Some(You), order: None }] } }
+= Let { bind: [/* target */ Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [], kind: Some(Permanent), posts: [Owner(You)], or: None } }], ability: Loyalty { change: N(-1), effect: [Exile(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Move { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: Some(You), order: None }] } }
 = BROKE at "or" after: N(-6) : choose left
 = Static([CanBeCommander])
 
@@ -316,7 +316,7 @@ type: Creature — Zombie Wizard
 cost: {3}{U}
 > {T}: You may tap or untap another target permanent.
 > Unearth {U} ({U}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
-= Activated { cost: [Tap], effect: [May { who: You, then: [TapOrUntap(Objects { quant: AnotherTarget, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })] }], limits: [] }
+= Activated { cost: [Tap], effect: [May { who: You, then: [TapOrUntap(Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })] }], limits: [] }
 = Keywords([Keyword { name: "unearth", param: Some(Cost([Mana(Mana(["U"]))])) }])
 
 ## Flash Counter
@@ -546,7 +546,7 @@ cost: {B}
 > Deathtouch
 > When Mabel enters, remove up to three counters from another target creature or planeswalker.
 = Keywords([Keyword { name: "deathtouch", param: None }])
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [RemoveAnyCounters { n: UpTo(N(3)), from: Objects { quant: AnotherTarget, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [], or: None } } }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [RemoveAnyCounters { n: UpTo(N(3)), from: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Meek Attack
 face: Meek Attack

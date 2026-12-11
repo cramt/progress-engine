@@ -1049,7 +1049,7 @@ face: Stockpiling Celebrant
 type: Creature — Dwarf Knight
 cost: {2}{W}
 > When this creature enters, you may return another target nonland permanent you control to its owner's hand. If you do, scry 2.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Move { what: Objects { quant: AnotherTarget, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [Controller(You)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }] }, IfYouDo([Scry(N(2))])], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Move { what: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [Controller(You)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }] }, IfYouDo([Scry(N(2))])], limits: [] }
 
 ## Swans of Bryn Argoll
 face: Swans of Bryn Argoll

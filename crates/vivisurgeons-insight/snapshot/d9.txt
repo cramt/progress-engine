@@ -895,7 +895,7 @@ cost: {2}{B}
 > {B}, {T}: Another target creature you control gains deathtouch until end of turn.
 > Whenever you cast a noncreature spell, The Destined Black Mage deals 1 damage to each opponent. If you have a full party, it deals 3 damage to each opponent instead.
 = Keywords([Keyword { name: "deathtouch", param: None }])
-= Activated { cost: [Mana(Mana(["B"])), Tap], effect: [Modify { what: Objects { quant: AnotherTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "deathtouch", param: None }], dur: UntilEndOfTurn }], limits: [] }
+= Activated { cost: [Mana(Mana(["B"])), Tap], effect: [Modify { what: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "deathtouch", param: None }], dur: UntilEndOfTurn }], limits: [] }
 = BROKE at "a" after: whenever you cast a noncreature spell , ~ deals 1 damage to each opponent . if you have
 
 ## The Master of Lake-town

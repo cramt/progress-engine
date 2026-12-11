@@ -443,7 +443,7 @@ face: Lake-town Toymaker
 type: Creature — Human Artificer
 cost: {3}{W}
 > At the beginning of combat on your turn, if you've drawn two or more cards this turn, another target creature you control gets +3/+0 and gains first strike until end of turn.
-= Triggered { trigger: InterveningIf(At(Combat(Yours)), AmountIs { n: CardsDrawnThisTurn(You), op: Ge, value: N(2) }), effect: [Modify { what: Objects { quant: AnotherTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(3), toughness: N(0), signed: true }), gains: [Keyword { name: "first strike", param: None }], dur: UntilEndOfTurn }], limits: [] }
+= Triggered { trigger: InterveningIf(At(Combat(Yours)), AmountIs { n: CardsDrawnThisTurn(You), op: Ge, value: N(2) }), effect: [Modify { what: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(3), toughness: N(0), signed: true }), gains: [Keyword { name: "first strike", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Lay Bare
 face: Lay Bare
@@ -877,7 +877,7 @@ cost: {2}{R}
 > Haste
 > Whenever this creature attacks, it becomes a copy of another target nonlegendary attacking creature until end of turn.
 = Keywords([Keyword { name: "haste", param: None }])
-= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [BecomesCopy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, of: Objects { quant: AnotherTarget, filter: Filter { alts: [[Non("legendary"), State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }, dur: UntilEndOfTurn, except: [] }], limits: [] }
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [BecomesCopy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, of: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Non("legendary"), State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }, dur: UntilEndOfTurn, except: [] }], limits: [] }
 
 ## Valiant Veteran
 face: Valiant Veteran
@@ -962,7 +962,7 @@ cost: {W}{B}
 > Whenever this creature attacks, another target Knight you control gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
 = Keywords([Keyword { name: "deathtouch", param: None }])
 = BROKE at "of" after: ~ 's toughness is equal to the number
-= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: AnotherTarget, filter: Filter { alts: [[Subtype("knight")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "indestructible", param: None }], dur: UntilEndOfTurn }], limits: [] }
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Subtype("knight")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "indestructible", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Xantcha, Sleeper Agent
 face: Xantcha, Sleeper Agent

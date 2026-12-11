@@ -206,7 +206,7 @@ face: Cryptoplasm
 type: Creature — Shapeshifter
 cost: {1}{U}{U}
 > At the beginning of your upkeep, you may have this creature become a copy of another target creature, except it has this ability.
-= Triggered { trigger: At(Upkeep(Yours)), effect: [May { who: You, then: [BecomesCopy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, of: Objects { quant: AnotherTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, dur: Permanent, except: [HasThisAbility] }] }], limits: [] }
+= Triggered { trigger: At(Upkeep(Yours)), effect: [May { who: You, then: [BecomesCopy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, of: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, dur: Permanent, except: [HasThisAbility] }] }], limits: [] }
 
 ## Crystalline Crawler
 face: Crystalline Crawler

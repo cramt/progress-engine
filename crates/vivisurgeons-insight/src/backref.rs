@@ -149,7 +149,6 @@ pub(crate) fn targeted(o: &Objects) -> bool {
             | Quant::AnyOtherTarget { .. }
             | Quant::AnyNumberOfTarget
             | Quant::AnyNumberOfOtherTarget
-            | Quant::AnotherTarget
             | Quant::SecondTarget
             | Quant::OtherTarget { .. }
     )

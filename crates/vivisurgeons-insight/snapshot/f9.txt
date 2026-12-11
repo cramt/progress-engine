@@ -708,7 +708,7 @@ cost: {3}{W}
 > II, III — Slipstream — Another target creature you control gets +1/+0 and gains flying until end of turn.
 > Flying
 = Chapter { chapters: [1], effect: [Labelled { label: "aerial blast", then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Tapped), Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } })] }] }] }
-= Chapter { chapters: [2, 3], effect: [Labelled { label: "slipstream", then: [Modify { what: Objects { quant: AnotherTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [Keyword { name: "flying", param: None }], dur: UntilEndOfTurn }] }] }
+= Chapter { chapters: [2, 3], effect: [Labelled { label: "slipstream", then: [Modify { what: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [Keyword { name: "flying", param: None }], dur: UntilEndOfTurn }] }] }
 = Keywords([Keyword { name: "flying", param: None }])
 
 ## Supreme Inquisitor

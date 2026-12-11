@@ -390,7 +390,7 @@ type: Legendary Creature — Elf Warrior
 cost: {1}{G}{G}
 > {G}: Regenerate another target Elf.
 > {2}{G}{G}{G}: Elf creatures you control get +3/+3 and gain trample until end of turn.
-= Activated { cost: [Mana(Mana(["G"]))], effect: [Regenerate(Objects { quant: AnotherTarget, filter: Filter { alts: [[Subtype("elf")]], kind: None, posts: [], or: None } })], limits: [] }
+= Activated { cost: [Mana(Mana(["G"]))], effect: [Regenerate(Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Subtype("elf")]], kind: None, posts: [], or: None } })], limits: [] }
 = Activated { cost: [Mana(Mana(["2", "G", "G", "G"]))], effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("elf"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(3), toughness: N(3), signed: true }), gains: [Keyword { name: "trample", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Faerie Conclave

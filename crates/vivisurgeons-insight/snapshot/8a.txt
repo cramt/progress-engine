@@ -466,7 +466,7 @@ type: Artifact
 cost: {1}
 > {1}, {T}: Untap another target artifact.
 > {3}, {T}: Target creature can't be blocked this turn.
-= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [Untap(Objects { quant: AnotherTarget, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } })], limits: [] }
+= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [Untap(Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } })], limits: [] }
 = Activated { cost: [Mana(Mana(["3"])), Tap], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBeBlocked, dur: ThisTurn }], limits: [] }
 
 ## Marble Titan

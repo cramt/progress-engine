@@ -328,7 +328,6 @@ fn those_tokens(lines: &mut [Line]) {
                         if matches!(
                             of.quant,
                             Quant::Target { .. }
-                                | Quant::AnotherTarget
                                 | Quant::OtherTarget { .. }
                                 | Quant::AnyTarget { .. }
                         ) {
@@ -491,7 +490,6 @@ fn other_targets(lines: &mut [Line]) {
             q,
             Quant::Target { .. }
                 | Quant::OtherTarget { .. }
-                | Quant::AnotherTarget
                 | Quant::SecondTarget
                 | Quant::AnyNumberOfTarget
                 | Quant::AnyNumberOfOtherTarget
@@ -590,6 +588,13 @@ fn other_targets(lines: &mut [Line]) {
                 _ => types(&o.filter),
             };
             match &mut o.quant {
+                // "another target": folded in b100, not yet read against
+                // the targets before it.
+                Quant::OtherTarget {
+                    n: ast::Amount::N(1),
+                    up_to: false,
+                    ..
+                } => before.push(mine),
                 Quant::OtherTarget { than, .. } => {
                     if before.iter().any(|t| overlap(t, &mine)) {
                         *than = OtherThan::EarlierTargets;
@@ -603,7 +608,6 @@ fn other_targets(lines: &mut [Line]) {
                     before.push(mine);
                 }
                 Quant::Target { .. }
-                | Quant::AnotherTarget
                 | Quant::SecondTarget
                 | Quant::AnyNumberOfTarget
                 | Quant::AnyNumberOfOtherTarget
@@ -4883,7 +4887,8 @@ mod round_nine_d {
             "Whenever another creature you control dies, put a +1/+1 counter on another target creature you control.",
         );
         assert!(
-            s.contains("AnotherTarget") && !s.contains("OtherThan("),
+            s.contains("OtherTarget { n: N(1), up_to: false, than: Source }")
+                && !s.contains("OtherThan("),
             "{s}"
         );
         // Near miss: a graveyard target after a cast, not a death.

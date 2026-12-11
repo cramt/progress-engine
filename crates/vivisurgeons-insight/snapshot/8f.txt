@@ -250,7 +250,7 @@ face: Eardrum Rattler
 type: Creature — Human Bard
 cost: {1}{R}
 > {1}, {T}: Another target creature you control with power 2 or less can't be blocked this turn.
-= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [Restrict { what: Objects { quant: AnotherTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), With(Compare { stat: Power, op: Le, value: N(2) })], or: None } }, rule: CantBeBlocked, dur: ThisTurn }], limits: [] }
+= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [Restrict { what: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), With(Compare { stat: Power, op: Le, value: N(2) })], or: None } }, rule: CantBeBlocked, dur: ThisTurn }], limits: [] }
 
 ## Eliminate the Competition
 face: Eliminate the Competition

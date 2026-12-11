@@ -13,3 +13,11 @@
 **Tree:** `OtherTarget { n, up_to, than }`: `than: EarlierTargets` when the ability chose a target before it that could be one of these (a card type in common, or either side names none), else `than: Source`
 
 **Status:** settled (b97): CR 115.3 lets one object be chosen once for each "target" in an ability; "other" takes that away, so the object can't be any earlier target that could also be one of these. The rulings say so: Rally Maneuver "You cannot target the same creature twice", Arm the Cathars "all three targets must be different creatures", Blue Dragon "cannot target the same creature multiple times" (and its last two targets "can be any creature", so the Dragon itself is not excluded). With no such target before it, "other" means other than the object the ability is of (except a graveyard target after a death the trigger names, which is other than the dead object's card: [other-target-than-the-dead], Colfenor): Alharu's enters trigger, and Amy Rose and Rhino, Terrible Trampler, whose earlier targets (an Equipment; an artifact or land) can't be the creatures that follow (the type test reads Equipment and Vehicle as artifacts, Auras and Sagas as enchantments, creature and land subtypes as their types). Settled per ability after it is read (`lib.rs`'s `other_targets`); a quoted ability is its own scope. Open: an artifact target before creatures (Rhino) could be an artifact creature; the reading takes "other" against the source there, as the printed types differ. `AnyOtherTarget` is read the same way ([any-other-target], b98); `AnyNumberOfOtherTarget` is unchanged.
+
+---
+
+**Text:** "another target creature", "another target permanent you control"
+
+**Tree:** `OtherTarget { n: N(1), up_to: false, than }`, rendered "another target"
+
+**Status:** settled (b100): "another target" is one other target, the same quant as "up to one other target" without the up-to; it had its own unit quant, which no `than` could be set on. Folded as a representation change (360 corpus trees, proved by a sed of the old snapshot); no tree said "one other target", so the rendering is unambiguous

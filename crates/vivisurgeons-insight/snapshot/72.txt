@@ -174,7 +174,7 @@ cost: {1}{U}{R}{W}
 > +1: Create a 1/1 red Wizard creature token with "{T}: Add {R}. Spend this mana only to cast a planeswalker spell."
 > −3: You draw X cards and Commodore Guff deals X damage to each opponent, where X is the number of planeswalkers you control.
 > Commodore Guff can be your commander.
-= Triggered { trigger: At(EndStep(Yours)), effect: [PutCounters { n: N(1), kind: "loyalty", on: Objects { quant: AnotherTarget, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
+= Triggered { trigger: At(EndStep(Yours)), effect: [PutCounters { n: N(1), kind: "loyalty", on: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
 = Loyalty { change: N(1), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Red], types: ["wizard", "creature"], keywords: [], abilities: [Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["R"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("planeswalker")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }], named: None, attacking: None } }] }
 = Loyalty { change: N(-3), effect: [Where { then: [Draw { who: You, n: X }, Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Player(EachOpponent)] }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [Controller(You)], or: None } }) }] }
 = Static([CanBeCommander])

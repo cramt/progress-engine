@@ -2809,7 +2809,6 @@ fn name_of(info: &BinderInfo, verb: &str) -> String {
             | Quant::AnyOtherTarget { .. }
             | Quant::AnyNumberOfTarget
             | Quant::AnyNumberOfOtherTarget
-            | Quant::AnotherTarget
             | Quant::SecondTarget
             | Quant::OtherTarget { .. }
     ) {

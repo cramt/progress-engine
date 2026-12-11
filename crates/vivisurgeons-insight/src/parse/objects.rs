@@ -1766,7 +1766,7 @@ pub(super) fn quant(p: &mut P) -> Option<Quant> {
         |p| { p.words("one , two , or three target")?; Some(Quant::Target { n: Amount::Between(1, 3), up_to: false }) },
         |p| { p.words("up to")?; let n = amount(p)?; p.word("target")?; Some(Quant::Target { n, up_to: true }) },
         |p| { p.words("up to")?; amount(p).map(Quant::UpTo) },
-        |p| p.words("another target").map(|_| Quant::AnotherTarget),
+        |p| p.words("another target").map(|_| Quant::OtherTarget { n: Amount::N(1), up_to: false, than: OtherThan::Source }),
         |p| p.words("a second target").map(|_| Quant::SecondTarget),
         |p| p.words("any number of other target").map(|_| Quant::AnyNumberOfOtherTarget),
         |p| p.words("any number of target").map(|_| Quant::AnyNumberOfTarget),

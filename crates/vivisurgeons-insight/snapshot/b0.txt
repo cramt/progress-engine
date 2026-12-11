@@ -948,7 +948,7 @@ cost: {W}
 > Lifelink
 > {2}, {T}: Target opponent gains control of another target permanent you control. If they do, you draw a card.
 = Keywords([Keyword { name: "lifelink", param: None }])
-= Activated { cost: [Mana(Mana(["2"])), Tap], effect: [Performed { by: TargetOpponent, effect: GainControl { what: Objects { quant: AnotherTarget, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, dur: Permanent } }, IfYouDo([Draw { who: You, n: N(1) }])], limits: [] }
+= Activated { cost: [Mana(Mana(["2"])), Tap], effect: [Performed { by: TargetOpponent, effect: GainControl { what: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, dur: Permanent } }, IfYouDo([Draw { who: You, n: N(1) }])], limits: [] }
 
 ## Stolen Vitality
 face: Stolen Vitality

@@ -972,7 +972,7 @@ cost: {2}{W}{B}
 > {1}, {T}: Put a fate counter on another target creature.
 > {W}, {T}: Exile target creature that has a fate counter on it, then return it to the battlefield under its owner's control.
 > {B}, {T}: Exile target creature that has a fate counter on it. Its controller draws two cards.
-= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [PutCounters { n: N(1), kind: "fate", on: Objects { quant: AnotherTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], limits: [] }
+= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [PutCounters { n: N(1), kind: "fate", on: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], limits: [] }
 = BROKE at "fate" after: {W} , {T} : exile target creature that has a
 = BROKE at "fate" after: {B} , {T} : exile target creature that has a
 

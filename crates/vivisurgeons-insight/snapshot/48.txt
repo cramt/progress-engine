@@ -929,7 +929,7 @@ face: Rime Tender
 type: Snow Creature — Human Druid
 cost: {1}{G}
 > {T}: Untap another target snow permanent.
-= Activated { cost: [Tap], effect: [Untap(Objects { quant: AnotherTarget, filter: Filter { alts: [[Supertype("snow")]], kind: Some(Permanent), posts: [], or: None } })], limits: [] }
+= Activated { cost: [Tap], effect: [Untap(Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Supertype("snow")]], kind: Some(Permanent), posts: [], or: None } })], limits: [] }
 
 ## Rishadan Port
 face: Rishadan Port

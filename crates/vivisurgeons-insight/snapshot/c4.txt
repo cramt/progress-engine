@@ -356,7 +356,7 @@ cost: {1}{U}
 > {T}: Move a counter of each kind not on Goldberry from another target permanent you control onto Goldberry.
 > {U}, {T}: Move one or more counters from Goldberry onto another target permanent you control. If you do, draw a card.
 = BROKE at "kind" after: {T} : move a counter of each
-= Activated { cost: [Mana(Mana(["U"])), Tap], effect: [MoveCounters { counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(None)), posts: [], or: None } }, from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects { quant: AnotherTarget, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } } }, IfYouDo([Draw { who: You, n: N(1) }])], limits: [] }
+= Activated { cost: [Mana(Mana(["U"])), Tap], effect: [MoveCounters { counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(None)), posts: [], or: None } }, from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } } }, IfYouDo([Draw { who: You, n: N(1) }])], limits: [] }
 
 ## Heartwood Treefolk
 face: Heartwood Treefolk
@@ -442,7 +442,7 @@ cost: {2}{W}
 > Flying (This creature can't be blocked except by creatures with flying or reach.)
 > When this creature enters, put a +1/+1 counter on another target creature you control.
 = Keywords([Keyword { name: "flying", param: None }])
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: AnotherTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
 
 ## Klauth, Unrivaled Ancient
 face: Klauth, Unrivaled Ancient

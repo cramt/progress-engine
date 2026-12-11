@@ -576,7 +576,7 @@ cost: {W}{U}{B}{R}{G}
 > First strike, vigilance, trample
 > At the beginning of combat on your turn, another target Elemental you control gains myriad until end of turn. (Whenever it attacks, for each opponent other than defending player, you may create a token copy that's tapped and attacking that player or a planeswalker they control. Exile the tokens at end of combat.)
 = Keywords([Keyword { name: "first strike", param: None }, Keyword { name: "vigilance", param: None }, Keyword { name: "trample", param: None }])
-= Triggered { trigger: At(Combat(Yours)), effect: [Modify { what: Objects { quant: AnotherTarget, filter: Filter { alts: [[Subtype("elemental")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "myriad", param: None }], dur: UntilEndOfTurn }], limits: [] }
+= Triggered { trigger: At(Combat(Yours)), effect: [Modify { what: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Subtype("elemental")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "myriad", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Merciless Eternal
 face: Merciless Eternal

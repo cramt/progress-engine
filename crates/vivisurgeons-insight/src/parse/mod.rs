@@ -2476,7 +2476,6 @@ fn other_target_than_the_dead(e: &Event, like: &[Adj], effect: &mut [Effect]) {
         fn enter(&mut self, o: &mut Objects) -> bool {
             let (n, up_to) = match &o.quant {
                 Quant::OtherTarget { n, up_to, .. } => (n.clone(), *up_to),
-                Quant::AnotherTarget => (Amount::N(1), false),
                 _ => return true,
             };
             let in_graveyard = o.filter.posts.iter().any(|p| {
@@ -3926,7 +3925,6 @@ fn clause_object(q: &Quant) -> Option<Quant> {
     match q {
         Quant::Target { .. }
         | Quant::AnyTarget { .. }
-        | Quant::AnotherTarget
         | Quant::OtherTarget { .. }
         | Quant::SecondTarget
         | Quant::Enchanted

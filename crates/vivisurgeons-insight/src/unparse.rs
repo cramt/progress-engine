@@ -5203,7 +5203,6 @@ fn obj_num(x: &Objects) -> Num {
         Quant::Each
         | Quant::One
         | Quant::Another
-        | Quant::AnotherTarget
         | Quant::AnyOtherTarget { .. }
         | Quant::SecondTarget
         | Quant::SelfOrAnother(_)
@@ -5524,6 +5523,14 @@ fn objects_plain(o: &mut Out, x: &Objects) {
             syn::all_the(o);
             filter(o, f, n);
         }
+        Quant::OtherTarget {
+            n: Amount::N(1),
+            up_to: false,
+            ..
+        } => {
+            o.w("another target");
+            filter(o, f, n);
+        }
         Quant::OtherTarget { n: k, up_to, .. } => {
             if *k != Amount::N(1) {
                 syn::each_of(o);
@@ -5698,10 +5705,6 @@ fn objects_plain(o: &mut Out, x: &Objects) {
         }
         Quant::Another => {
             o.w("another");
-            filter(o, f, n);
-        }
-        Quant::AnotherTarget => {
-            o.w("another target");
             filter(o, f, n);
         }
         Quant::SecondTarget => {
@@ -8075,10 +8078,7 @@ fn target_in_delayed(c: &Choice, s: &Step, then: &[Effect]) -> Option<Effect> {
     let mut inner = inner.clone();
     match c {
         Choice::Objects(t)
-            if matches!(
-                t.quant,
-                Quant::Target { .. } | Quant::OtherTarget { .. } | Quant::AnotherTarget
-            ) =>
+            if matches!(t.quant, Quant::Target { .. } | Quant::OtherTarget { .. }) =>
         {
             let x = match &mut inner {
                 Effect::Destroy { what, .. } => what,
@@ -9357,7 +9357,6 @@ fn same_subject(a: &Objects, b: &Objects) -> bool {
             && matches!(
                 a.quant,
                 Quant::Target { .. }
-                    | Quant::AnotherTarget
                     | Quant::OtherTarget { .. }
                     | Quant::AnyNumberOfTarget
                     | Quant::AnyNumberOfOtherTarget

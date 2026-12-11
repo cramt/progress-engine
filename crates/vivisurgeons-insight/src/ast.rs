@@ -950,12 +950,12 @@ pub enum Quant {
     /// tree says `One` with `Adj::OtherThan(that object)` instead
     /// ([other-than-trigger], [other-than-subject], [other-than-named-before]).
     Another,
-    AnotherTarget,
     /// "a second target permanent": another use of "target", which may
     /// choose the same object as the first (CR 115.3), where "another
     /// target" may not.
     SecondTarget,
-    /// "up to one other target creature": targets, none of them what `than`
+    /// "up to one other target creature", "another target creature" (one,
+    /// not up to): targets, none of them what `than`
     /// names, whatever kinds the filter lists ([other-target]).
     OtherTarget {
         n: Amount,
@@ -3023,11 +3023,7 @@ pub fn delayed_target_mut(e: &mut Effect) -> Option<&mut Objects> {
         Effect::Destroy { what, .. } => what,
         e => e.sole_object_mut()?,
     };
-    matches!(
-        x.quant,
-        Quant::Target { .. } | Quant::OtherTarget { .. } | Quant::AnotherTarget
-    )
-    .then_some(x)
+    matches!(x.quant, Quant::Target { .. } | Quant::OtherTarget { .. }).then_some(x)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

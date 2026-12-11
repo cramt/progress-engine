@@ -156,7 +156,7 @@ face: Crystalline Resonance
 type: Enchantment
 cost: {2}{U}
 > Whenever you cycle a card, you may have this enchantment become a copy of another target permanent until your next turn, except it has this ability.
-= Triggered { trigger: When(Cycles { who: You, what: Some(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }) }), effect: [May { who: You, then: [BecomesCopy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, of: Objects { quant: AnotherTarget, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }, dur: UntilYourNextTurn, except: [HasThisAbility] }] }], limits: [] }
+= Triggered { trigger: When(Cycles { who: You, what: Some(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }) }), effect: [May { who: You, then: [BecomesCopy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, of: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }, dur: UntilYourNextTurn, except: [HasThisAbility] }] }], limits: [] }
 
 ## Cultbrand Cinder
 face: Cultbrand Cinder
@@ -563,7 +563,7 @@ face: Nanoform Sentinel
 type: Artifact Creature — Robot
 cost: {2}{U}
 > Whenever this creature becomes tapped, untap another target permanent. This ability triggers only once each turn.
-= Triggered { trigger: When(BecomesTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Untap(Objects { quant: AnotherTarget, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })], limits: [TimesPerTurn(1)] }
+= Triggered { trigger: When(BecomesTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Untap(Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })], limits: [TimesPerTurn(1)] }
 
 ## Nephalia Seakite
 face: Nephalia Seakite

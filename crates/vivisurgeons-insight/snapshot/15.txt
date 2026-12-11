@@ -420,7 +420,7 @@ cost: {4}{W}{W}
 > Flying
 > {3}{W}: Put a +1/+1 counter on another target creature with flying.
 = Keywords([Keyword { name: "flying", param: None }])
-= Activated { cost: [Mana(Mana(["3", "W"]))], effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: AnotherTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("flying")], or: None } } }], limits: [] }
+= Activated { cost: [Mana(Mana(["3", "W"]))], effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("flying")], or: None } } }], limits: [] }
 
 ## High Noon
 face: High Noon
@@ -805,7 +805,7 @@ type: Creature — Elemental
 cost: {2}{U}
 > {U}, {T}: You may tap or untap another target creature.
 > Landfall — Whenever a land you control enters, you may untap this creature.
-= Activated { cost: [Mana(Mana(["U"])), Tap], effect: [May { who: You, then: [TapOrUntap(Objects { quant: AnotherTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }], limits: [] }
+= Activated { cost: [Mana(Mana(["U"])), Tap], effect: [May { who: You, then: [TapOrUntap(Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }], limits: [] }
 = Labelled { label: "landfall", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Untap(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] } }
 
 ## Torsten Von Ursus
@@ -818,7 +818,7 @@ face: True Polymorph
 type: Instant
 cost: {4}{U}{U}
 > Target artifact or creature becomes a copy of another target artifact or creature.
-= Spell([BecomesCopy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [], or: None } }, of: Objects { quant: AnotherTarget, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [], or: None } }, dur: Permanent, except: [] }])
+= Spell([BecomesCopy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [], or: None } }, of: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [], or: None } }, dur: Permanent, except: [] }])
 
 ## Ugin, the Spirit Dragon
 face: Ugin, the Spirit Dragon

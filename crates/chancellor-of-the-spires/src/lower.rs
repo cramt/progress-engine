@@ -4776,6 +4776,14 @@ impl<'a> Scope<'a> {
                 than: i::OtherThan::EarlierTargets,
                 ..
             } => Err("an other target, other than a target before it".into()),
+            // "another target creature": Insight folded it into
+            // `OtherTarget` (b100); it was refused before the fold, and
+            // lowering it is its own change.
+            Quant::OtherTarget {
+                n: i::Amount::N(1),
+                up_to: false,
+                ..
+            } => Err("an object another target".into()),
             // "up to one other target nonland permanent" (Aang's Iceberg):
             // other than this permanent, in its own enters trigger naming
             // no target before.
