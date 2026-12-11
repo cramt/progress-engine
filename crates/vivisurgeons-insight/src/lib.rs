@@ -5591,6 +5591,27 @@ mod round_nine_d {
         assert!(!s.contains("Unresolved"), "{s}");
     }
 
+    /// Heidegger, Shinra Executive: "opponents who control more creatures
+    /// than you" is the plural of Oath of Druids' post
+    /// ([controls-more-than]).
+    #[test]
+    fn opponents_who_control_more_than_you() {
+        let s = bound_tree(
+            "Creature",
+            "At the beginning of your end step, create a number of 1/1 white Soldier creature tokens equal to the number of opponents who control more creatures than you.",
+        );
+        assert!(
+            s.contains("kind: Some(Opponent), posts: [ControlsMoreThan { what: Filter { alts: [[Type(\"creature\")]]"),
+            "{s}"
+        );
+        // Near miss: the comparison is with you or the player choosing.
+        let s = bound_tree(
+            "Creature",
+            "At the beginning of your end step, create a number of 1/1 white Soldier creature tokens equal to the number of opponents who control more creatures than each other player.",
+        );
+        assert!(!s.contains("ControlsMoreThan"), "{s}");
+    }
+
     /// Winding Constrictor: the replaced counters said in the passive are
     /// put again in the passive, of the replaced event's counters on its
     /// permanent ([backref]).

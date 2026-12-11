@@ -7210,7 +7210,9 @@ fn post(o: &mut Out, q: &Post, n: Num) {
         Post::WasCastThisTurn => o.w("that were cast this turn"),
         Post::LostLifeThisTurn => o.w("who lost life this turn"),
         Post::ControlsMoreThan { what, than } => {
-            o.w("who controls more");
+            o.w("who");
+            o.verb("control", n);
+            o.w("more");
             filter(o, what, Num::Pl);
             o.w("than");
             match than {

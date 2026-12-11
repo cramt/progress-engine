@@ -763,7 +763,7 @@ face: Oreskos Explorer
 type: Creature — Cat Scout
 cost: {1}{W}
 > When this creature enters, search your library for up to X Plains cards, where X is the number of players who control more lands than you. Reveal those cards, put them into your hand, then shuffle.
-= BROKE at "lands" after: when this creature enters , search your library for up to x plains cards , where x is the number of players who control more
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Where { then: [With { bind: [/* found */ Objects { quant: UpTo(X), filter: Filter { alts: [[Subtype("plains")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Reveal { who: You, what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, Shuffle(You)] }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [ControlsMoreThan { what: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None }, than: You }], or: None } }) }], limits: [] }
 
 ## Pale Moon
 face: Pale Moon

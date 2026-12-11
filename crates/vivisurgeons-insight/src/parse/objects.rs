@@ -1397,7 +1397,9 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
         // Druids): "they" is the player choosing, said before
         // ([controls-more-than]).
         |p| {
-            p.words("who controls more")?;
+            p.word("who")?;
+            p.one_of(&["controls", "control"])?;
+            p.word("more")?;
             let what = filter(p)?;
             p.word("than")?;
             let than = alt!(p;

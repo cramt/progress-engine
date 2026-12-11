@@ -690,7 +690,7 @@ face: Priest of the Blessed Graf
 type: Creature — Human Cleric
 cost: {2}{W}
 > At the beginning of your end step, create X 1/1 white Spirit creature tokens with flying, where X is the number of opponents who control more lands than you.
-= BROKE at "lands" after: at the beginning of your end step , create x <pt> white spirit creature tokens with flying , where x is the number of opponents who control more
+= Triggered { trigger: At(EndStep(Yours)), effect: [Where { then: [Create { who: You, n: X, token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["spirit", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [], named: None, attacking: None } }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [ControlsMoreThan { what: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None }, than: You }], or: None } }) }], limits: [] }
 
 ## Put Away
 face: Put Away
