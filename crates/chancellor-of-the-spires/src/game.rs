@@ -9769,11 +9769,30 @@ impl Game {
                         self.arrive_with(card, owner, tapped, None, None, Some((counter, 1)));
                     }
                 }
+                // A commander may go to the command zone instead (CR
+                // 903.9b), a choice the engine doesn't ask: refused, as
+                // for a library.
                 Effect::ToOwnersHand(on) => {
                     for o in self.objects_on(&at, &on) {
-                        if self.permanents.contains_key(&o) {
-                            self.leave_battlefield(o, Zone::Hand);
+                        let Some(perm) = self.permanents.get(&o) else {
+                            continue;
+                        };
+                        if self.cards[perm.card.0 as usize].commander {
+                            self.unknowable.borrow_mut().get_or_insert_with(|| {
+                                Rejected::Refused {
+                                    card: self
+                                        .face_name(at.what.card())
+                                        .unwrap_or("an instruction")
+                                        .to_string(),
+                                    refusal: Unrunnable::new(
+                                        "a commander put into a hand",
+                                        "puts a commander into its owner's hand, which its owner may replace",
+                                    ),
+                                }
+                            });
+                            continue;
                         }
+                        self.leave_battlefield(o, Zone::Hand);
                     }
                 }
                 // CR 400.3: its owner's library, whoever controls it. A

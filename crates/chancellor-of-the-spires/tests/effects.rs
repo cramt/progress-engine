@@ -180,6 +180,23 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             None,
         ),
+        // Blast Zone's sweep with no charge counter, so mana value 0,
+        // which every land has too.
+        "Zero Zone" => (
+            "Artifact",
+            "{0}",
+            "{T}, Sacrifice this artifact: Destroy each nonland permanent with mana value equal to the number of charge counters on this artifact.",
+            vec![],
+            None,
+        ),
+        // Blast Zone's "each nonland permanent" with no mana value.
+        "Nonland Sweep" => (
+            "Sorcery",
+            "{B}",
+            "Destroy each nonland permanent.",
+            vec![Color::Black],
+            None,
+        ),
         // A one-drop with a counter on it, for Heartless Act's "with no
         // counters on it".
         "Countered Bear" => (
@@ -11346,6 +11363,137 @@ fn blast_zone_pays_its_x_twice_and_puts_x_charge_counters() {
     assert_eq!(untapped_lands(&game, ME), 0, "{{X}}{{X}} at 1 is two mana");
     resolve(&mut game);
     assert_eq!(game.counters_on(zone, &charge), 2);
+}
+
+/// CR 608.2h: Blast Zone's "Destroy each nonland permanent with mana value
+/// equal to the number of charge counters on this land." counts the one
+/// charge counter it entered with, on the land as it last existed,
+/// sacrificed to pay: Raging Goblin, of mana value 1, is destroyed, and
+/// Grizzly Bears, of 2, and the lands, all 0, stay.
+#[test]
+fn blast_zone_destroys_each_nonland_permanent_of_its_counters_mana_value() {
+    let mut game = deal(
+        &[
+            ("Mountain", 20),
+            ("Forest", 20),
+            ("Raging Goblin", 5),
+            ("Grizzly Bears", 5),
+            ("Blast Zone", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Mountain", 1),
+            ("Forest", 2),
+            ("Raging Goblin", 1),
+            ("Grizzly Bears", 1),
+            ("Blast Zone", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Raging Goblin", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Blast Zone");
+    let zone = creature(&game, "Blast Zone").unwrap();
+    let lands = game
+        .permanents()
+        .keys()
+        .filter(|o| game.characteristics()[o].is(CardType::Land))
+        .count();
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("priority")
+    };
+    let blast = actions
+        .iter()
+        .find(|a| {
+            matches!(a, Action::Activate(x) if x.source == zone)
+                && !matches!(
+                    game.clone().step(Answer::Act(**a)),
+                    Ok(Decision::AnnounceX { .. })
+                )
+        })
+        .copied()
+        .expect("the destroy ability is offered");
+    let d = step(&mut game, Answer::Act(blast));
+    pay_all(&mut game, d);
+    assert!(!game.permanents().contains_key(&zone), "sacrificed to pay");
+    resolve(&mut game);
+    assert_eq!(creature(&game, "Raging Goblin"), None);
+    assert!(creature(&game, "Grizzly Bears").is_some());
+    let left = game
+        .permanents()
+        .keys()
+        .filter(|o| game.characteristics()[o].is(CardType::Land))
+        .count();
+    assert_eq!(left, lands - 1, "only the Zone, sacrificed");
+}
+
+/// "Each nonland permanent with mana value equal to the number of charge
+/// counters on this artifact", with none: Ornithopter, of mana value 0,
+/// is destroyed, and the Swamp, of 0 too, stays, being a land.
+#[test]
+fn a_sweep_of_nonland_permanents_by_mana_value_leaves_the_lands() {
+    let mut game = deal(
+        &[("Swamp", 30), ("Ornithopter", 10), ("Zero Zone", 10)],
+        &[("Island", 60)],
+        &[("Swamp", 1), ("Ornithopter", 1), ("Zero Zone", 1)],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    cast(&mut game, "Zero Zone", None);
+    resolve(&mut game);
+    let zone = creature(&game, "Zero Zone").unwrap();
+    let swamp = creature(&game, "Swamp").unwrap();
+    let d = activate(&mut game, zone);
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    assert_eq!(creature(&game, "Ornithopter"), None);
+    assert_eq!(creature(&game, "Swamp"), Some(swamp));
+}
+
+/// "Destroy each nonland permanent.": Raging Goblin and their Flying Men
+/// go, the lands stay.
+#[test]
+fn destroy_each_nonland_permanent_leaves_the_lands() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 20),
+            ("Mountain", 20),
+            ("Raging Goblin", 10),
+            ("Nonland Sweep", 10),
+        ],
+        &[("Island", 40), ("Flying Men", 20)],
+        &[
+            ("Swamp", 1),
+            ("Mountain", 1),
+            ("Raging Goblin", 1),
+            ("Nonland Sweep", 1),
+        ],
+        &[("Island", 1), ("Flying Men", 1)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Raging Goblin", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    cast_as(&mut game, THEM, "Flying Men", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Nonland Sweep", None);
+    resolve(&mut game);
+    assert_eq!(creature(&game, "Raging Goblin"), None);
+    assert_eq!(creature(&game, "Flying Men"), None);
+    for land in ["Swamp", "Mountain", "Island"] {
+        assert!(creature(&game, land).is_some(), "{land}");
+    }
 }
 
 /// CR 110.2a, 608.2h: Reanimate puts a creature card from a graveyard onto

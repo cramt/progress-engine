@@ -4820,7 +4820,7 @@ impl<'a> Scope<'a> {
                 let Post::With(i::Compare { op, value, .. }) = &o.filter.posts[k] else {
                     unreachable!("found above")
                 };
-                let mut rest = o.clone();
+                let mut rest = each_permanent(o);
                 rest.filter.posts.remove(k);
                 Ok(On::EachWithManaValue {
                     filter: objects(&rest)?,
@@ -4828,7 +4828,9 @@ impl<'a> Scope<'a> {
                     n: Box::new(self.resolved_amount(value)?),
                 })
             }
-            (Quant::Each | Quant::All | Quant::Plural, None) => Ok(On::Each(objects(o)?)),
+            (Quant::Each | Quant::All | Quant::Plural, None) => {
+                Ok(On::Each(objects(&each_permanent(o))?))
+            }
             _ => match self.made_by(o) {
                 Some(slot) => slot.map(On::Made),
                 None => Ok(On::One(self.obj(o)?)),
@@ -7530,19 +7532,7 @@ impl<'a> Scope<'a> {
 /// has none on the battlefield.
 fn target_filter(o: &Objects) -> Result<Filter, String> {
     // "target permanent": any of them, by whatever else the filter says.
-    let filter = match o.filter.kind {
-        None => o.filter.clone(),
-        Some(i::Noun::Permanent) => i::Filter {
-            kind: None,
-            alts: if o.filter.alts.is_empty() {
-                vec![vec![]]
-            } else {
-                o.filter.alts.clone()
-            },
-            ..o.filter.clone()
-        },
-        _ => return Err("a target of a kind of object".into()),
-    };
+    let filter = of_permanents(&o.filter).ok_or("a target of a kind of object")?;
     let f = objects(&Objects {
         quant: Quant::All,
         filter,
@@ -8443,24 +8433,41 @@ fn permanents_paid(o: &Objects) -> Result<(u32, Filter), String> {
     Ok((n, f))
 }
 
+/// Blast Zone's "each nonland permanent with mana value equal to …": the
+/// battlefield's nonland permanents, which an instruction's `On::Each`
+/// reads already. Another kind of object is left for `objects` to refuse.
+fn each_permanent(o: &Objects) -> Objects {
+    Objects {
+        filter: of_permanents(&o.filter).unwrap_or_else(|| o.filter.clone()),
+        ..o.clone()
+    }
+}
+
+/// A filter said of "permanents" as one with no noun, which `objects`
+/// reads over the battlefield already: "nonland permanent" is any
+/// nonland one. `None` for another kind of object (a spell, a card).
+fn of_permanents(f: &i::Filter) -> Option<i::Filter> {
+    match f.kind {
+        None => Some(f.clone()),
+        Some(i::Noun::Permanent) => Some(i::Filter {
+            kind: None,
+            alts: if f.alts.is_empty() {
+                vec![vec![]]
+            } else {
+                f.alts.clone()
+            },
+            ..f.clone()
+        }),
+        _ => None,
+    }
+}
+
 /// What an instruction has a player sacrifice: the permanents of theirs
 /// a filter matches, read without a source, so only what a permanent is
 /// on its own (CR 701.21a: they can sacrifice only their own).
 fn sacrificed(o: &Objects) -> Result<Filter, String> {
     // "Permanents": any of them, by whatever else the filter says.
-    let filter = match o.filter.kind {
-        None => o.filter.clone(),
-        Some(i::Noun::Permanent) => i::Filter {
-            kind: None,
-            alts: if o.filter.alts.is_empty() {
-                vec![vec![]]
-            } else {
-                o.filter.alts.clone()
-            },
-            ..o.filter.clone()
-        },
-        _ => return Err("sacrificing a kind of object".into()),
-    };
+    let filter = of_permanents(&o.filter).ok_or("sacrificing a kind of object")?;
     let f = objects(&Objects {
         quant: Quant::All,
         filter,

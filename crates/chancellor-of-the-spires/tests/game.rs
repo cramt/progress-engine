@@ -1075,7 +1075,7 @@ fn loam_coverage() {
     }
     assert_eq!(cards.len(), 90);
     // The README's number: a change that moves it updates it there.
-    assert_eq!((runs.len(), whole.len()), (50, 40));
+    assert_eq!((runs.len(), whole.len()), (50, 41));
 }
 
 fn hidden(n: usize) -> DeckCards {
@@ -1619,6 +1619,53 @@ fn a_hidden_card_cast_face_down_costs_three() {
     assert_eq!(owed.to_string(), "{3}");
     game.step(Answer::Pay(Payment::Cancel)).unwrap();
     assert!(game.player(ME).hand().contains(&c));
+}
+
+/// CR 903.9b: Unsummon's "Return target creature to its owner's hand."
+/// at my commander, Rograkh: I may put it into the command zone instead,
+/// a choice the engine doesn't offer, so the spell is refused by name.
+#[test]
+fn a_commander_returned_to_its_owners_hand_is_refused() {
+    let deck = || DeckCards {
+        hidden: 0,
+        companion: None,
+        commander: vec![card("Rograkh, Son of Rohgahh")],
+        library: [
+            copies(&CardText::basic("Island"), 20),
+            copies(&card("Unsummon"), 20),
+        ]
+        .concat(),
+    };
+    let seed = (0..)
+        .find(|s| {
+            let game = Game::new(vec![deck(), forests(20)], *s);
+            ["Unsummon", "Island"]
+                .iter()
+                .all(|n| in_hand(&game, ME, n).is_some())
+        })
+        .unwrap();
+    let mut game = Game::new(vec![deck(), forests(20)], seed);
+    let rograkh = game.command()[0];
+    my_next_main(&mut game);
+    let island = in_hand(&game, ME, "Island").unwrap();
+    act(&mut game, Action::PlayLand(island));
+    act(&mut game, Action::Cast(rograkh));
+    assert!(pay(&mut game));
+    resolve_stack(&mut game);
+    let id = permanent(&game, rograkh).expect("on the battlefield");
+    let unsummon = in_hand(&game, ME, "Unsummon").unwrap();
+    act(&mut game, Action::Cast(unsummon));
+    game.step(Answer::Targets(vec![Target::Object(id)]))
+        .unwrap();
+    assert!(pay(&mut game));
+    act(&mut game, Action::Pass);
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Unsummon");
+            assert_eq!(refusal.node, "a commander put into a hand");
+        }
+        other => panic!("{other:?}"),
+    }
 }
 
 /// CR 903.9b: Kozilek, Butcher of Truth's "its owner shuffles their

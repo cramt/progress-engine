@@ -463,7 +463,7 @@ non-mana activated ability
 the engine can't run (a limit, another cost, another effect) is
 carried and never offered, so the card plays and the ability doesn't.
 
-**50 of Loam's 90 distinct cards are played or cast and resolved, 40 of
+**50 of Loam's 90 distinct cards are played or cast and resolved, 41 of
 them with every ability running** (the basics, Birds of Paradise, Elvish
 Mystic, Command Tower, Karplusan Forest, Yavimaya, Cradle of Growth, the
 fetchlands Misty Rainforest, Prismatic Vista, Scalding Tarn and Wooded
@@ -490,8 +490,8 @@ a land you control to its owner's hand" is chosen as it resolves, 38,
 ("Create a 2/2 green Bear creature token, then mill three cards."), 39,
 2026-12-07, and Spellseeker, since a search can describe a card by its
 mana value ("an instant or sorcery card with mana value 2 or less"), 40,
-2026-12-09), Blast Zone played too since it
-enters with its counter, its abilities carried, and Glint-Horn
+2026-12-09, and Blast Zone, since an instruction's "each nonland
+permanent" is the battlefield's, 41, 2026-12-11), and Glint-Horn
 Buccaneer since a trigger can wait for a discard, its activated ability
 carried, 46, 2026-11-29, 48, 2026-12-03, 49, 2026-12-07, 50, 2026-12-09:
 `cargo test -p chancellor-of-the-spires --test game loam_coverage --
@@ -1144,11 +1144,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-11 284 of the 500 replay to
-the end and 76.80% of their lines are followed** (24,313 of 31,659), 3
+Worked card by card from there, **on 2026-12-11 285 of the 500 replay to
+the end and 77.00% of their lines are followed** (24,377 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
-and 296 games have no card the engine refuses before any game (from 21). The
+and 298 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2038,6 +2038,11 @@ on it" reads the counters on each permanent as it is chosen and again as
 it resolves; counters are no characteristic (CR 109.3), so only a target
 says them (Heartless Act's "Destroy target creature with no counters on
 it.").
+An instruction's "each nonland permanent" or "all white permanents" is
+each permanent on the battlefield the words match, as "each creature"
+is (Blast Zone's "Destroy each nonland permanent with mana value equal
+to the number of charge counters on this land.", Anarchy's "Destroy all
+white permanents.").
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it
