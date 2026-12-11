@@ -494,6 +494,9 @@ struct Runnable {
     evasions: BTreeMap<u16, lower::Evasion>,
     /// The indices of its "attacks each combat if able" (CR 508.1d).
     must_attack: BTreeSet<u16>,
+    /// The indices of its "Activated abilities of sources with the chosen
+    /// name can't be activated unless they're mana abilities" (CR 602.5).
+    bans_named: BTreeSet<u16>,
     /// The costs it may be cast for rather than its mana cost, and from
     /// where (CR 118.9): flashback, Fireblast's sacrifice. By the index of
     /// the ability that allows it.
@@ -629,6 +632,12 @@ impl SpellText {
     }
 }
 
+/// What a permanent's controller chose for it as it entered (CR 614.12a).
+enum Chosen {
+    Type(Subtype),
+    Name(Box<str>),
+}
+
 /// A replacement effect on how its own permanent enters (CR 614.1c–d).
 #[derive(PartialEq)]
 enum Enters {
@@ -664,6 +673,9 @@ enum Enters {
     },
     /// "As this enchantment enters, choose a creature type" (CR 614.12a).
     ChooseCreatureType,
+    /// Pithing Needle's "As this artifact enters, choose a card name" (CR
+    /// 614.12a, 201.4).
+    ChooseName,
     /// Vesuva's "You may have this land enter tapped as a copy of any land
     /// on the battlefield" (CR 614.1c, 707.5).
     AsCopy(AsCopy),
@@ -878,6 +890,9 @@ pub struct Permanent {
     pub face_down: bool,
     /// A battle's protector (CR 310.9), chosen as it entered.
     pub protector: Option<PlayerId>,
+    /// The card name chosen as it entered (CR 614.12a, 201.4), which its
+    /// abilities' "the chosen name" means.
+    pub named: Option<Box<str>>,
 }
 
 /// What a target is (CR 115.1): a player, or a permanent, which is a new
@@ -1642,6 +1657,14 @@ enum Waiting {
     /// CR 614.12a: `card` is about to enter under `player`'s control, who
     /// chooses a creature type for it first; then `then`.
     ChooseCreatureType {
+        player: PlayerId,
+        card: CardId,
+        tapped: bool,
+        then: Then,
+    },
+    /// CR 614.12a, 201.4: `card` is about to enter under `player`'s
+    /// control, who chooses a card name for it first; then `then`.
+    ChooseNameEntering {
         player: PlayerId,
         card: CardId,
         tapped: bool,
@@ -4312,6 +4335,12 @@ impl Game {
                 player: *player,
                 card: *card,
             },
+            // CR 201.4: the name of any card.
+            Waiting::ChooseNameEntering { player, card, .. } => Decision::ChooseName {
+                player: *player,
+                card: *card,
+                filter: CardFilter(vec![Filter(Vec::new())]),
+            },
             Waiting::EnterAsCopy {
                 player,
                 card,
@@ -5545,6 +5574,35 @@ impl Game {
                 .contains(&t.to_lowercase()) =>
             {
                 let chosen = Subtype::Creature(lower::capitalised(t));
+                self.arrive_chosen(card, player, tapped, Chosen::Type(chosen));
+                self.proceed(then);
+            }
+            (
+                Waiting::ChooseNameEntering {
+                    player,
+                    card,
+                    tapped,
+                    then,
+                },
+                Answer::Name(text),
+            ) => {
+                // CR 201.4: a card's name, not a token's.
+                if lower::printed(text).is_err() {
+                    return Err(Rejected::Illegal(answer));
+                }
+                // CR 201.4b, 201.4d: one face's or half's name, which the
+                // answer, the whole card's text, doesn't say.
+                if text.name.contains(" // ") {
+                    return Err(Rejected::Refused {
+                        card: self.face_name(card).unwrap_or("a card").to_string(),
+                        refusal: Unrunnable::new(
+                            "a card name of a card with two faces or halves",
+                            "chooses the name of a card with two faces or halves, which is \
+                             one face's name, as it enters (CR 201.4b, 201.4d)",
+                        ),
+                    });
+                }
+                let chosen = Chosen::Name(text.name.as_str().into());
                 self.arrive_chosen(card, player, tapped, chosen);
                 self.proceed(then);
             }
@@ -6104,18 +6162,27 @@ impl Game {
                     .map(|c| Action::PlayBack(*c)),
             );
         }
-        // CR 702.29a: cycling any time its owner has priority.
-        actions.extend(
-            player
-                .hand
-                .iter()
-                .filter(|c| {
-                    self.known(**c)
-                        .and_then(|k| k.runs.as_ref().ok())
-                        .is_some_and(|r| r.cycling.is_some())
-                })
-                .map(|c| Action::Cycle(*c)),
-        );
+        // CR 702.29a: cycling any time its owner has priority, but of a
+        // card whose name is banned (CR 602.5).
+        let cycles: Vec<CardId> = player
+            .hand
+            .iter()
+            .filter(|c| {
+                self.known(**c)
+                    .and_then(|k| k.runs.as_ref().ok())
+                    .is_some_and(|r| r.cycling.is_some())
+            })
+            .copied()
+            .collect();
+        if !cycles.is_empty() {
+            let banned = self.banned_names(&self.characteristics());
+            actions.extend(
+                cycles
+                    .into_iter()
+                    .filter(|c| self.face_name(*c).is_some_and(|n| !banned.contains(n)))
+                    .map(Action::Cycle),
+            );
+        }
         let from_command = self
             .command
             .iter()
@@ -6447,11 +6514,20 @@ impl Game {
     fn activations(&self, p: PlayerId) -> Vec<Activation> {
         let player = self.player(p);
         let mut out = Vec::new();
-        for (id, chars) in self.characteristics() {
+        let all = self.characteristics();
+        let banned = self.banned_names(&all);
+        for (id, chars) in all {
             if chars.controller != p {
                 continue;
             }
             let perm = &self.permanents[&id];
+            // CR 602.5.
+            if self
+                .face_name(perm.card)
+                .is_some_and(|name| banned.contains(name))
+            {
+                continue;
+            }
             let Some(runs) = self.known(perm.card).and_then(|k| k.runs.as_ref().ok()) else {
                 continue;
             };
@@ -6528,6 +6604,29 @@ impl Game {
                     source: id,
                     ability: *ability,
                 });
+            }
+        }
+        out
+    }
+
+    /// The names whose sources' activated abilities other than mana
+    /// abilities can't be activated (CR 602.5, 605.1a): each chosen as it
+    /// entered by a permanent that has Pithing Needle's restriction now.
+    fn banned_names(&self, all: &BTreeMap<ObjectId, Chars>) -> BTreeSet<Box<str>> {
+        let mut out = BTreeSet::new();
+        for (id, chars) in all {
+            let perm = &self.permanents[id];
+            let Some(Ok(runs)) = self.known(perm.card).map(|k| &k.runs) else {
+                continue;
+            };
+            let restricts = runs
+                .bans_named
+                .iter()
+                .any(|n| chars.abilities.contains(&Ability::Unread(*n)));
+            // One that became a copy where it was, entering never, chose
+            // no name, and its "the chosen name" names none (CR 614.12a).
+            if let (true, Some(name)) = (restricts, &perm.named) {
+                out.insert(name.clone());
             }
         }
         out
@@ -9592,7 +9691,7 @@ impl Game {
                     let tapped = how.tapped;
                     let chooses = defending.len() > 1
                         || how.chooses()
-                        || self.chooses_type(card, owner)
+                        || self.chooses_as_enters(card, owner)
                         || self.as_copy(card, owner).is_some();
                     if chooses {
                         self.halted = Some(Rejected::Refused {
@@ -9641,7 +9740,7 @@ impl Game {
                         let copies = self
                             .as_copy(card, owner)
                             .is_some_and(|(_, of)| !of.is_empty());
-                        if copies || how.chooses() || self.chooses_type(card, owner) {
+                        if copies || how.chooses() || self.chooses_as_enters(card, owner) {
                             self.halted = Some(Rejected::Refused {
                                 card: self.card(card).expect("a card in a graveyard is known").name.clone(),
                                 refusal: Unrunnable::new(
@@ -13595,6 +13694,7 @@ impl Game {
                 Enters::WithCounters(..)
                 | Enters::WithCountersPerCard { .. }
                 | Enters::ChooseCreatureType
+                | Enters::ChooseName
                 | Enters::Prepared
                 | Enters::AsCopy(_) => {}
             }
@@ -13602,18 +13702,28 @@ impl Game {
         how
     }
 
-    /// Whether the card's own "as this enters, choose a creature type"
-    /// applies as it would enter (CR 614.12).
-    fn chooses_type(&self, card: CardId, controller: PlayerId) -> bool {
+    /// Whether the card's own "as this enters, choose a creature type" or
+    /// "… choose a card name" applies as it would enter (CR 614.12).
+    fn chooses_as_enters(&self, card: CardId, controller: PlayerId) -> bool {
+        self.chooses(card, controller, &Enters::ChooseCreatureType)
+            || self.chooses(card, controller, &Enters::ChooseName)
+    }
+
+    /// Whether the card's own `choice` applies as it would enter (CR
+    /// 614.12).
+    fn chooses(&self, card: CardId, controller: PlayerId, choice: &Enters) -> bool {
         let runs = self.runs_of(card);
+        if !runs.enters.values().any(|e| e == choice) {
+            return false;
+        }
         let mut chars = runs.lowered.chars.clone();
         chars.controller = controller;
         let mut would = self.layer_state();
         let id = would.enter(chars, runs.lowered.statics.clone());
         let me = &characteristics(&would)[&id];
-        runs.enters.iter().any(|(n, e)| {
-            *e == Enters::ChooseCreatureType && me.abilities.contains(&Ability::Unread(*n))
-        })
+        runs.enters
+            .iter()
+            .any(|(n, e)| e == choice && me.abilities.contains(&Ability::Unread(*n)))
     }
 
     /// The card's own "enter as a copy of", if it applies as it would
@@ -13778,8 +13888,18 @@ impl Game {
 
     /// The card is put onto the battlefield, a new object (CR 400.7).
     fn place(&mut self, card: CardId, controller: PlayerId, tapped: bool, then: Then) {
+        // CR 614.12a: the name is chosen before it enters.
+        if self.chooses(card, controller, &Enters::ChooseName) {
+            self.waiting = Waiting::ChooseNameEntering {
+                player: controller,
+                card,
+                tapped,
+                then,
+            };
+            return;
+        }
         // CR 614.12a: the type is chosen before it enters.
-        if self.chooses_type(card, controller) {
+        if self.chooses(card, controller, &Enters::ChooseCreatureType) {
             self.waiting = Waiting::ChooseCreatureType {
                 player: controller,
                 card,
@@ -13798,9 +13918,9 @@ impl Game {
         self.arrive_attached(card, controller, tapped, None);
     }
 
-    /// As `arrive`, with the creature type chosen as it entered, there
-    /// before anything sees it enter.
-    fn arrive_chosen(&mut self, card: CardId, controller: PlayerId, tapped: bool, chosen: Subtype) {
+    /// As `arrive`, with the creature type or name chosen as it entered,
+    /// there before anything sees it enter.
+    fn arrive_chosen(&mut self, card: CardId, controller: PlayerId, tapped: bool, chosen: Chosen) {
         self.arrive_with(card, controller, tapped, None, Some(chosen), None);
     }
 
@@ -13822,9 +13942,27 @@ impl Game {
         controller: PlayerId,
         tapped: bool,
         to: Option<ObjectId>,
-        chosen: Option<Subtype>,
+        chosen: Option<Chosen>,
         extra: Option<(Counter, u32)>,
     ) {
+        let (chosen, named) = match chosen {
+            None => (None, None),
+            Some(Chosen::Type(t)) => (Some(t), None),
+            Some(Chosen::Name(n)) => (None, Some(n)),
+        };
+        // A way in that skipped the choice would leave "the chosen name"
+        // naming nothing it should (CR 614.12a).
+        if named.is_none() && self.chooses(card, controller, &Enters::ChooseName) {
+            self.halted = Some(Rejected::Refused {
+                card: self.face_name(card).unwrap_or("a card").to_string(),
+                refusal: Unrunnable::new(
+                    "a card name chosen as it enters, by this way in",
+                    "puts a permanent onto the battlefield that chooses a card name as it \
+                     enters by a way the game can't ask that choice in yet (CR 614.12a)",
+                ),
+            });
+            return;
+        }
         let runs = self.runs_of(card);
         let mut chars = runs.lowered.chars.clone();
         chars.controller = controller;
@@ -13855,6 +13993,7 @@ impl Game {
                 deathtouched: false,
                 face_down: false,
                 protector: protector.map(|(p, _)| p),
+                named,
             },
         );
         // CR 614.1c, 122.6: with its counters as it enters, before what
@@ -14097,6 +14236,7 @@ impl Game {
                 deathtouched: false,
                 face_down: true,
                 protector: None,
+                named: None,
             },
         );
         self.trigger_on(Event::Entered(id));
@@ -15035,7 +15175,7 @@ impl Game {
             let tapped = how.tapped;
             if aura
                 || how.chooses()
-                || self.chooses_type(c, owner)
+                || self.chooses_as_enters(c, owner)
                 || self.as_copy(c, owner).is_some()
             {
                 self.halted = Some(Rejected::Refused {
@@ -15218,6 +15358,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         combat_rules: BTreeMap::new(),
         evasions: BTreeMap::new(),
         must_attack: BTreeSet::new(),
+        bans_named: BTreeSet::new(),
         alternatives: BTreeMap::new(),
         from_graveyard: BTreeMap::new(),
         kicker: None,
@@ -15587,6 +15728,9 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
             i::Ability::Static(parts) if lower::cant_be_countered(parts) => {
                 runs.uncounterable = true;
             }
+            i::Ability::Static(parts) if lower::bans_named_activations(parts) => {
+                runs.bans_named.insert(n);
+            }
             i::Ability::Static(parts) if lower::attack_rule(bind, parts).is_some() => {
                 let rule = lower::attack_rule(bind, parts)
                     .expect("an attack rule")
@@ -15928,6 +16072,9 @@ fn enters(parts: &[i::Static], line: Option<&str>) -> Result<Enters, String> {
             if itself(what) && lower::chooses_creature_type(then) =>
         {
             Ok(Enters::ChooseCreatureType)
+        }
+        [i::Static::AsEnters { what, then }] if itself(what) && lower::chooses_card_name(then) => {
+            Ok(Enters::ChooseName)
         }
         [i::Static::AsEnters { what, then }] if itself(what) => {
             match (

@@ -5219,6 +5219,74 @@ fn unmoored_ego_exiles_up_to_four_of_the_name_and_redraws_the_hands() {
     assert_eq!(game.shuffled(), shuffled + 1);
 }
 
+/// CR 614.12a, 201.4, 602.5, 605.1a: Pithing Needle's name is chosen
+/// before it enters, and the activated abilities of sources with that name
+/// aren't offered but their mana abilities are: Mishra's Factory's {1} on
+/// the battlefield, Gempalm Incinerator's cycling in the hand. Another name
+/// bans neither.
+#[test]
+fn pithing_needle_bans_the_activated_abilities_of_the_name_it_chose() {
+    for (name, factory_banned, cycling_banned) in [
+        ("Mishra's Factory", true, false),
+        ("Gempalm Incinerator", false, true),
+        ("Grizzly Bears", false, false),
+    ] {
+        let mut game = deal(
+            &[
+                ("Mountain", 30),
+                ("Mishra's Factory", 10),
+                ("Pithing Needle", 10),
+                ("Gempalm Incinerator", 10),
+            ],
+            &[("Forest", 60)],
+            &[
+                ("Mishra's Factory", 1),
+                ("Mountain", 3),
+                ("Pithing Needle", 1),
+                ("Gempalm Incinerator", 1),
+            ],
+        );
+        play(&mut game, "Mishra's Factory");
+        my_next_main(&mut game);
+        play(&mut game, "Mountain");
+        my_next_main(&mut game);
+        play(&mut game, "Mountain");
+        cast(&mut game, "Pithing Needle", None);
+        let Decision::ChooseName { player, .. } = resolve(&mut game) else {
+            panic!("{:?}", game.decision())
+        };
+        assert_eq!(player, ME);
+        assert!(creature(&game, "Pithing Needle").is_none(), "not there yet");
+        // One face's name, which a two-faced card's whole text doesn't say.
+        assert!(matches!(
+            game.clone().step(Answer::Name(Box::new(card(
+                "Aberrant Researcher // Perfected Form"
+            )))),
+            Err(Rejected::Refused { .. })
+        ));
+        step(&mut game, Answer::Name(Box::new(card(name))));
+        let needle = creature(&game, "Pithing Needle").expect("entered");
+        assert_eq!(game.permanents()[&needle].named.as_deref(), Some(name));
+        my_next_main(&mut game);
+        play(&mut game, "Mountain");
+        let factory = creature(&game, "Mishra's Factory").unwrap();
+        let gempalm = in_hand(&game, ME, "Gempalm Incinerator").unwrap();
+        let Decision::Priority { actions, .. } = game.decision() else {
+            panic!("{:?}", game.decision())
+        };
+        let activates = actions
+            .iter()
+            .any(|a| matches!(a, Action::Activate(x) if x.source == factory));
+        let taps = actions
+            .iter()
+            .any(|a| matches!(a, Action::Mana(m) if m.source == factory));
+        let cycles = actions.contains(&Action::Cycle(gempalm));
+        assert_eq!(activates, !factory_banned, "{name}");
+        assert!(taps, "{name}: a mana ability stays");
+        assert_eq!(cycles, !cycling_banned, "{name}");
+    }
+}
+
 /// CR 201.4a, 701.20a, 701.9a, 702.34a, 118.9, 601.2h: Cabal Therapy
 /// names a nonland card, a land's name refused; their hand is revealed and
 /// every card of that name discarded. From my graveyard it is cast again

@@ -486,7 +486,8 @@ fn not_characteristics(s: &i::Static) -> bool {
             what.quant == Quant::SelfRef
                 && (pays_life_or_tapped(then).is_some()
                     || reveals_or_tapped(then).is_some()
-                    || chooses_creature_type(then))
+                    || chooses_creature_type(then)
+                    || chooses_card_name(then))
         }
         // "You may have this land enter tapped as a copy of any land on
         // the battlefield": a replacement effect on its own entering (CR
@@ -520,6 +521,28 @@ fn not_characteristics(s: &i::Static) -> bool {
 /// "As this enchantment enters, choose a creature type" (CR 614.12a).
 pub fn chooses_creature_type(then: &[i::Effect]) -> bool {
     matches!(then, [i::Effect::Choose(i::Choice::CreatureType)])
+}
+
+/// Pithing Needle's "As this artifact enters, choose a card name": any
+/// card's name (CR 614.12a, 201.4).
+pub fn chooses_card_name(then: &[i::Effect]) -> bool {
+    matches!(then, [i::Effect::Choose(i::Choice::CardName(f))]
+        if *f == (i::Filter { kind: Some(i::Noun::Card), ..i::Filter::default() }))
+}
+
+/// Pithing Needle's "Activated abilities of sources with the chosen name
+/// can't be activated unless they're mana abilities" (CR 602.5, 605.1a):
+/// the name is the one its permanent chose as it entered.
+pub fn bans_named_activations(parts: &[i::Static]) -> bool {
+    matches!(parts, [i::Static::Restrict {
+        what,
+        rule: i::Restriction::NoNonManaActivatedAbilities,
+    }] if what.quant == Quant::Plural
+        && what.filter == (i::Filter {
+            kind: Some(i::Noun::Source),
+            posts: vec![Post::WithChosenName],
+            ..i::Filter::default()
+        }))
 }
 
 /// Mox Diamond's "If this artifact would enter, you may discard a land

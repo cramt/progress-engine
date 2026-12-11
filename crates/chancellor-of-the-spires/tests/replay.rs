@@ -158,6 +158,7 @@ fn glasswright() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Pithing Needle",
     "Blood Moon",
     "Arch of Orazca",
     "Unmoored Ego",
@@ -3084,6 +3085,60 @@ fn unmoored_ego_exiles_as_many_of_the_hand_as_the_log_draws_for() {
         // Seven, less two lands played, plus two draws.
         assert_eq!(game.player(BOB).hand().len(), 7, "{after}");
     }
+}
+
+/// Pithing Needle's name is the log's "names … for" line (CR 614.12a,
+/// 201.4): Mishra's Factory named, bob's activation of it is one the game
+/// never offers, so the replay stops there; Island named, it follows.
+fn needled(name: &str) -> Replay {
+    run(&format!(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Mountain].
+        alice casts [Pithing Needle].
+        alice names {name} for [Pithing Needle].
+        Turn 1: bob
+        bob plays [Mishra's Factory].
+        Turn 2: alice
+        alice plays [Mountain].
+        Turn 2: bob
+        bob plays [Island].
+        bob activates an ability of [Mishra's Factory] ( Mishra's Factory becomes a 2/2 Assembly-Worker artifact creature until end of turn. It's still a ...).
+        alice has conceded from the game.
+    "
+    ))
+    .1
+}
+
+#[test]
+fn pithing_needle_takes_the_logs_name_and_bans_its_activations() {
+    let activated = |r: &Replay| {
+        r.trace
+            .iter()
+            .any(|t| t.did.starts_with("activated Mishra's Factory"))
+    };
+    let r = needled("Island");
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    assert!(activated(&r), "{:#?}", r.trace);
+    let r = needled("Mishra's Factory");
+    assert!(
+        matches!(&r.end, End::Stopped { stop: Stop::Diverged(Divergence::NeverOffered { what }), .. }
+            if what == "activate Mishra's Factory"),
+        "{:?}",
+        r.end
+    );
+    assert!(!activated(&r), "{:#?}", r.trace);
+    let game = r.game.unwrap();
+    let needle = game
+        .permanents()
+        .values()
+        .find(|p| {
+            game.card(p.card)
+                .is_some_and(|c| c.name == "Pithing Needle")
+        })
+        .expect("entered");
+    assert_eq!(needle.named.as_deref(), Some("Mishra's Factory"));
 }
 
 /// Of two Unmoored Egos one turn, the first's search doesn't read the

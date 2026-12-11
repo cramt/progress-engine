@@ -1144,11 +1144,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-11 280 of the 500 replay to
-the end and 76.46% of their lines are followed** (24,206 of 31,659), 3
+Worked card by card from there, **on 2026-12-11 281 of the 500 replay to
+the end and 76.50% of their lines are followed** (24,219 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
-and 288 games have no card the engine refuses before any game (from 21). The
+and 293 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2011,6 +2011,14 @@ layers, so not face down or under Blood Moon, and checked with
 state-based actions; "Activate only if you have the city's blessing"
 reads it (CR 702.131b–c: Arch of Orazca); ascend on an instant or
 sorcery still refuses.
+A card name chosen as a permanent enters is chosen before it enters,
+the log's "names … for" line, and "Activated abilities of sources with
+the chosen name can't be activated unless they're mana abilities" takes
+those abilities out of what is offered, on the battlefield and cycling
+from a hand, mana abilities left (CR 614.12a, 201.4, 602.5, 605.1a:
+Pithing Needle). Naming a card with two faces or halves refuses, and so
+does a way onto the battlefield that skips the choice; a permanent that
+becomes a copy without entering has chosen no name and bans nothing.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it
