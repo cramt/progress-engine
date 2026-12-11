@@ -158,6 +158,7 @@ fn glasswright() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Unmoored Ego",
     "Spiteful Visions",
     "Deduce",
     "Mental Note",
@@ -2875,6 +2876,82 @@ fn cabal_therapy_names_and_flashes_back() {
     assert_eq!(game.exile().len(), 1);
     assert_eq!(game.player(BOB).graveyard().len(), 3);
     assert_eq!(game.player(BOB).hand().len(), 4);
+}
+
+/// Unmoored Ego's search prints no line but the draws for the cards found
+/// in the hand (CR 701.23b): so many of bob's hidden cards are named and
+/// exiled, and drawn for; with no draw line, none of the hand is.
+fn unmoored_ego(after: &str) -> Replay {
+    run(&format!(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Swamp].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Island].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice plays [Swamp].
+        alice casts [Unmoored Ego] targeting bob.
+        alice names Grizzly Bears for [Unmoored Ego].
+        {after}
+        bob has conceded from the game.
+    "
+    ))
+    .1
+}
+
+#[test]
+fn unmoored_ego_exiles_as_many_of_the_hand_as_the_log_draws_for() {
+    for (after, exiled) in [("bob draws two cards with [Unmoored Ego].", 2), ("", 0)] {
+        let r = unmoored_ego(after);
+        assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+        let game = r.game.unwrap();
+        let bears = game
+            .exile()
+            .iter()
+            .filter(|c| game.card(**c).is_some_and(|t| t.name == "Grizzly Bears"))
+            .count();
+        assert_eq!(bears, exiled, "{after}");
+        // Seven, less two lands played, plus two draws.
+        assert_eq!(game.player(BOB).hand().len(), 7, "{after}");
+    }
+}
+
+/// Of two Unmoored Egos one turn, the first's search doesn't read the
+/// second's draw line: it found none of the hand, the second two.
+#[test]
+fn unmoored_ego_doesnt_read_the_next_ones_draws() {
+    let mut lines = String::from("alice chooses to play first.\n");
+    for t in 1..=6 {
+        let land = if t % 2 == 1 { "Swamp" } else { "Island" };
+        lines += &format!("Turn {t}: alice\nalice plays [{land}].\n");
+        if t < 6 {
+            lines += &format!("Turn {t}: bob\nbob plays [Island].\n");
+        }
+    }
+    lines += "
+        alice casts [Unmoored Ego] targeting bob.
+        alice names Grizzly Bears for [Unmoored Ego].
+        alice casts [Unmoored Ego] targeting bob.
+        alice names Grizzly Bears for [Unmoored Ego].
+        bob draws two cards with [Unmoored Ego].
+        bob has conceded from the game.
+    ";
+    let r = run(&lines).1;
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    let said: Vec<&str> = r
+        .trace
+        .iter()
+        .map(|t| t.did.as_str())
+        .filter(|d| d.starts_with("found "))
+        .collect();
+    assert_eq!(said.len(), 2, "{said:?}");
+    assert!(said[0].starts_with("found 0 "), "{said:?}");
+    assert!(said[1].starts_with("found 2 "), "{said:?}");
 }
 
 /// The log's "from the graveyard" is flashback's or, for Gravecrawler, its

@@ -3877,6 +3877,7 @@ impl Driver<'_> {
             } => self.search(player, &filter, enters, known, hidden),
             Decision::May { card, .. } => self.may(card),
             Decision::ChooseName { player, card, .. } => self.choose_name(player, card),
+            Decision::SearchNamed { .. } => self.search_named(),
             Decision::ChooseCreatureType { player, card } => self.choose_type(player, card),
             Decision::PayUnless {
                 player,
@@ -6583,7 +6584,89 @@ impl Driver<'_> {
         };
         let text = self.text(&name)?;
         self.consumed.insert(k);
-        self.act(Answer::Name(Box::new(text)))
+        self.act(Answer::Name(Box::new(text)))?;
+        // Unmoored Ego's search follows the name with no line of its own
+        // but the draws, which read ahead from here.
+        if matches!(self.game().decision(), Decision::SearchNamed { .. }) {
+            self.search_named()?;
+        }
+        Ok(())
+    }
+
+    /// A search for cards of a name chosen in a player's graveyard, hand
+    /// and library, each exiled (Unmoored Ego's), which the log never
+    /// shows but by the cards drawn for those of the hand: so many of the
+    /// hand, the graveyard's named cards up to the rest, and none of the
+    /// library, whose cards are hidden and may be left there (CR 701.23b).
+    fn search_named(&mut self) -> Followed {
+        let Decision::SearchNamed {
+            card,
+            whose,
+            name,
+            up_to,
+            graveyard,
+            hand,
+            hidden_hand,
+            ..
+        } = self.game().decision()
+        else {
+            unreachable!("asked only at a SearchNamed")
+        };
+        let by = self.name_of(card);
+        // The draw line for those of the hand, before the next turn, and
+        // before another cast of the card, whose line it would be.
+        let drawn = self
+            .entries
+            .iter()
+            .enumerate()
+            .skip(self.at)
+            .take_while(|(k, e)| {
+                *k == self.at
+                    || !matches!(&e.event, Event::TurnBegins(_))
+                        && !matches!(&e.event, Event::Casts(c)
+                            if matches!(&c.card, Object::Card(x) if x.name() == by))
+            })
+            .find_map(|(k, e)| match &e.event {
+                Event::Draws {
+                    player,
+                    count,
+                    with: Some(log::Source::Card(s)),
+                } if self.seat(*player) == whose
+                    && s.name() == by
+                    && !self.consumed.contains(&k) =>
+                {
+                    Some((k, *count))
+                }
+                _ => None,
+            });
+        if let Some((k, _)) = drawn {
+            self.consumed.insert(k);
+        }
+        let drawn = drawn.map(|(_, n)| n);
+        // No draw line: none was exiled from the hand.
+        let from_hand = drawn.unwrap_or(0) as usize; // zero: no line draws, so none of the hand was found
+        if from_hand > hand.len() + hidden_hand.len() || from_hand > up_to as usize {
+            return Err(Stop::Diverged(Divergence::Draw));
+        }
+        let text = self.text(&name)?;
+        let mut found: Vec<Found> = hand.iter().map(|c| Found::Card(*c)).collect();
+        found.extend(
+            hidden_hand
+                .iter()
+                .map(|c| Found::Hidden(*c, Box::new(text.clone()))),
+        );
+        found.truncate(from_hand);
+        let room = up_to as usize - from_hand;
+        found.extend(graveyard.iter().take(room).map(|c| Found::Card(*c)));
+        let did = format!(
+            "found {from_hand} {name} in the hand and {} in the graveyard, none in the \
+             library, which the log never shows",
+            graveyard.len().min(room)
+        );
+        self.act(Answer::Finds(found))?;
+        let at = self.at;
+        self.did(at, did);
+        Ok(())
     }
 
     /// Whether the line being followed returns permanents to a hand that

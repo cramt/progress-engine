@@ -1990,6 +1990,17 @@ pub enum Effect {
         /// the card found (CR 701.23a, 701.20a).
         reveals: bool,
     },
+    /// "Search target opponent's graveyard, hand, and library for up to
+    /// four cards with that name and exile them. That player shuffles,
+    /// then draws a card for each card exiled from their hand this way."
+    /// (Unmoored Ego): the resolving instruction's controller finds up to
+    /// `up_to` cards of the name chosen before among `whose`'s three zones
+    /// (CR 701.23a–b), they're exiled, `whose` shuffles, and draws one for
+    /// each found in their hand.
+    SearchNamed {
+        whose: Who,
+        up_to: u32,
+    },
     /// "Search your library for up to two basic land cards": the cards
     /// each search of one found, bound together to `into`.
     Gather {
@@ -6612,6 +6623,56 @@ impl<'a> Scope<'a> {
         }])
     }
 
+    /// "Search target opponent's graveyard, hand, and library for up to
+    /// four cards with that name and exile them. That player shuffles,
+    /// then draws a card for each card exiled from their hand this way.":
+    /// all of it one instruction, since which zone each card was found in
+    /// is what the draws count.
+    fn search_named(&mut self, n: u32, then: &[i::Effect]) -> Result<Vec<Effect>, String> {
+        let [i::Effect::Search {
+            who: i::Player::You,
+            zones,
+            either: false,
+            what,
+            and,
+        }, i::Effect::Exile(exiled), i::Effect::Shuffle(shuffler), rest @ ..] = then
+        else {
+            return Err("cards with the chosen name found other than to be exiled".into());
+        };
+        let found = |o: &Objects, q: Quant| o.quant == q && o.filter == i::Filter::default();
+        if !and.is_empty() || !found(what, Quant::Introduced(0)) || !found(exiled, Quant::Bound(0))
+        {
+            return Err("cards with the chosen name found other than to be exiled".into());
+        }
+        let [i::Zone::Graveyard(p), i::Zone::Hand(i::Player::That), i::Zone::Library(i::Player::That)] =
+            zones.as_slice()
+        else {
+            return Err("a search for cards with the chosen name of other zones".into());
+        };
+        let whose = self.who(p)?;
+        if self.who(shuffler)? != whose {
+            return Err("a library shuffled other than the one searched".into());
+        }
+        match rest {
+            [i::Effect::ForEach {
+                each, then: drawn, ..
+            }] if each.quant == Quant::Plural
+                && each.filter
+                    == (i::Filter {
+                        kind: Some(i::Noun::Card),
+                        posts: vec![Post::MarkedFrom {
+                            how: i::Marked::Exiled,
+                            from: i::Zone::Hand(i::Player::That),
+                        }],
+                        ..i::Filter::default()
+                    })
+                && matches!(drawn.as_slice(), [i::Effect::Draw { who, n: i::Amount::N(1) }]
+                    if self.who(who).as_ref() == Ok(&whose)) => {}
+            _ => return Err("after a search for cards with the chosen name".into()),
+        }
+        Ok(vec![Effect::SearchNamed { whose, up_to: n }])
+    }
+
     /// `With`: the cards an instruction makes or finds, bound for the
     /// rest of the list (`then`), "what the first instruction makes"
     /// (`Made`) or "one of them" (`N(1)` from among a binder's cards).
@@ -6669,6 +6730,22 @@ impl<'a> Scope<'a> {
                     self.revealing.insert(s);
                 }
                 s
+            }
+            // "Search target opponent's graveyard, hand, and library for
+            // up to four cards with that name and exile them": the name
+            // chosen before (CR 201.4a), so a search of three zones at once.
+            [o] if self.named
+                && o.filter
+                    == (i::Filter {
+                        kind: Some(i::Noun::Card),
+                        posts: vec![Post::WithThatName],
+                        ..i::Filter::default()
+                    }) =>
+            {
+                let Quant::UpTo(i::Amount::N(n)) = o.quant else {
+                    return Err(format!("{} cards with the chosen name", short(&o.quant)));
+                };
+                return self.search_named(n, then);
             }
             // "Search your library for up to two basic land cards": a
             // search for one, as many times, none finding what one before

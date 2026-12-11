@@ -1812,6 +1812,16 @@ enum Waiting {
         on: lower::On,
         resume: Resuming,
     },
+    /// CR 701.23a–b: `player` finds up to `up_to` cards named `name` in
+    /// `whose` graveyard, hand and library, to be exiled, and `whose`
+    /// draws one for each of their hand's.
+    SearchNamed {
+        player: PlayerId,
+        whose: PlayerId,
+        name: Box<str>,
+        up_to: u32,
+        resume: Resuming,
+    },
     Over(Outcome),
 }
 
@@ -2255,6 +2265,23 @@ pub enum Decision {
     ChooseColor {
         player: PlayerId,
         card: CardId,
+    },
+    /// CR 701.23a–b: for `card`'s instruction, find up to `up_to` cards
+    /// named `name` among `whose` graveyard, hand and library, answered
+    /// `Answer::Finds`: a card named so already (`graveyard`, `hand`,
+    /// `library`), or a hidden card of their hand or library named as it
+    /// is found (`Found::Hidden`). Each is exiled.
+    SearchNamed {
+        player: PlayerId,
+        card: CardId,
+        whose: PlayerId,
+        name: Box<str>,
+        up_to: u32,
+        graveyard: Vec<CardId>,
+        hand: Vec<CardId>,
+        library: Vec<CardId>,
+        hidden_hand: Vec<CardId>,
+        hidden_library: Vec<CardId>,
     },
     Over(Outcome),
 }
@@ -4430,6 +4457,40 @@ impl Game {
                 player: *player,
                 card: resume.what.card(),
             },
+            Waiting::SearchNamed {
+                player,
+                whose,
+                name,
+                up_to,
+                resume,
+                ..
+            } => {
+                let q = self.player(*whose);
+                let named = |zone: &Vector<CardId>| -> Vec<CardId> {
+                    zone.iter()
+                        .copied()
+                        .filter(|c| self.card(*c).is_some_and(|t| *t.name == **name))
+                        .collect()
+                };
+                let hidden = |zone: &Vector<CardId>| -> Vec<CardId> {
+                    zone.iter()
+                        .copied()
+                        .filter(|c| self.known(*c).is_none())
+                        .collect()
+                };
+                Decision::SearchNamed {
+                    player: *player,
+                    card: resume.what.card(),
+                    whose: *whose,
+                    name: name.clone(),
+                    up_to: *up_to,
+                    graveyard: named(&q.graveyard),
+                    hand: named(&q.hand),
+                    library: named(&q.library),
+                    hidden_hand: hidden(&q.hand),
+                    hidden_library: hidden(&q.library),
+                }
+            }
             Waiting::Search {
                 player,
                 filter,
@@ -5894,6 +5955,98 @@ impl Game {
                 }
                 let mut resume = resume;
                 resume.name = Some(text.name.as_str().into());
+                self.follow(resume);
+            }
+            (
+                Waiting::SearchNamed {
+                    whose,
+                    name,
+                    up_to,
+                    resume,
+                    ..
+                },
+                Answer::Finds(found),
+            ) => {
+                let q = self.player(whose);
+                let distinct: BTreeSet<CardId> = found
+                    .iter()
+                    .filter_map(|f| match f {
+                        Found::Card(c) | Found::Hidden(c, _) => Some(*c),
+                        Found::Nothing => None,
+                    })
+                    .collect();
+                if found.len() > up_to as usize || distinct.len() != found.len() {
+                    return Err(Rejected::Illegal(answer));
+                }
+                // Where each was found, and its face if named now.
+                enum In {
+                    Graveyard,
+                    Hand,
+                    Library,
+                }
+                let mut taken: Vec<(CardId, In, Option<Face>)> = Vec::new();
+                for f in found {
+                    let (c, face) = match f {
+                        Found::Card(c) if self.card(*c).is_some_and(|t| *t.name == *name) => {
+                            (*c, None)
+                        }
+                        Found::Hidden(c, text)
+                            if text.name.as_str() == &*name && self.known(*c).is_none() =>
+                        {
+                            let face = Face::of((**text).clone());
+                            let known = Arc::clone(face.up().expect("named"));
+                            if let Some(refused) = self.breaks_presumption(*c, &known) {
+                                return Err(refused);
+                            }
+                            (*c, Some(face))
+                        }
+                        _ => return Err(Rejected::Illegal(answer)),
+                    };
+                    let zone = if q.graveyard.contains(&c) && face.is_none() {
+                        In::Graveyard
+                    } else if q.hand.contains(&c) {
+                        In::Hand
+                    } else if q.library.contains(&c) {
+                        In::Library
+                    } else {
+                        return Err(Rejected::Illegal(answer));
+                    };
+                    taken.push((c, zone, face));
+                }
+                let linked = (!matches!(resume.what, Instructions::Spell { .. }))
+                    .then_some(resume.object)
+                    .flatten();
+                let mut from_hand = 0;
+                for (c, zone, face) in taken {
+                    if let Some(face) = face {
+                        self.cards[c.0 as usize].face = face;
+                    }
+                    let player = &mut self.players[whose.0 as usize];
+                    match zone {
+                        In::Graveyard => player.graveyard.keep(|x| *x != c),
+                        In::Hand => {
+                            player.hand.keep(|x| *x != c);
+                            from_hand += 1;
+                        }
+                        In::Library => player.library.keep(|x| *x != c),
+                    }
+                    self.put_in_exile(c);
+                    if let Some(source) = linked {
+                        self.exiled_with.insert(c, source);
+                    }
+                    // CR 903.9a.
+                    if self.cards[c.0 as usize].commander {
+                        self.commanders_moved.push_back(c);
+                    }
+                }
+                // CR 701.24a.
+                let mut library = std::mem::take(&mut self.players[whose.0 as usize].library);
+                self.rng.shuffle(&mut library);
+                self.players[whose.0 as usize].library = library;
+                self.shuffled += 1;
+                for _ in 0..from_hand {
+                    self.draw(whose);
+                }
                 self.follow(resume);
             }
             (Waiting::ChooseColor { on, resume, .. }, Answer::Color(c)) => {
@@ -10547,6 +10700,31 @@ impl Game {
                     };
                     return;
                 }
+                Effect::SearchNamed { whose: w, up_to } => {
+                    let Some(q) = who(w) else { continue };
+                    let Some(name) = at.name.clone() else {
+                        self.refuse_reading(&at, "name chosen");
+                        continue;
+                    };
+                    // A hidden card of their graveyard may be one of the
+                    // name, which everyone would see (CR 400.2).
+                    let graveyard = self.player(q).graveyard.clone();
+                    if self.unread(
+                        graveyard,
+                        self.face_name(at.what.card()).unwrap_or("an instruction"),
+                        "a search of a graveyard for cards of a name",
+                    ) {
+                        continue;
+                    }
+                    self.waiting = Waiting::SearchNamed {
+                        player: p,
+                        whose: q,
+                        name,
+                        up_to,
+                        resume,
+                    };
+                    return;
+                }
                 Effect::ProtectionFromAColor { on } => {
                     self.waiting = Waiting::ChooseColor {
                         player: p,
@@ -11926,6 +12104,7 @@ impl Game {
             | Waiting::PayLifeOr { at, .. }
             | Waiting::ChooseName { resume: at, .. }
             | Waiting::ChooseColor { resume: at, .. }
+            | Waiting::SearchNamed { resume: at, .. }
             | Waiting::Sacrifice {
                 then: AfterSacrifice::Resolving(at),
                 ..

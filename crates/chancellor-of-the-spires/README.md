@@ -1144,8 +1144,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-11 277 of the 500 replay to
-the end and 76.24% of their lines are followed** (24,138 of 31,659), 3
+Worked card by card from there, **on 2026-12-11 279 of the 500 replay to
+the end and 76.31% of their lines are followed** (24,158 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
 and 288 games have no card the engine refuses before any game (from 21). The
@@ -1997,6 +1997,14 @@ counter there does nothing to it, but a face-down spell has no text to
 say it (CR 113.6g, 101.2, 708.2: Abrupt Decay's "This spell can't be
 countered. Destroy target nonland permanent with mana value 3 or
 less."); said of other spells, outside a cost change, it still refuses.
+A search of a player's graveyard, hand and library for up to so many
+cards of a name chosen finds only cards of that name, none twice, which
+are exiled, and that player shuffles and draws one for each found in
+their hand (CR 701.23a–b, 701.24a: Unmoored Ego's "Choose a card name.
+Search target opponent's graveyard, hand, and library for up to four
+cards with that name and exile them. That player shuffles, then draws a
+card for each card exiled from their hand this way."); a hidden card in
+that graveyard refuses, and "any number" and "all" still refuse.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it
@@ -2008,7 +2016,9 @@ trigger goes on the stack (CR 704.3, 704.5j), the copy kept the first and
 each other a way back; what a search putting its find onto the battlefield
 found, a permanent later lines show acting that no line casts or plays
 tried first (Hour of Promise's second Valakut, shown only by its
-triggers); the colour chosen, which few logs print, tried
+triggers); what Unmoored Ego found, which no line prints, as many of the
+hand as the line after draws for, the graveyard's cards of the name, and
+none of the library; the colour chosen, which few logs print, tried
 first among the colours of the opponent's spells and abilities on the
 stack, and every colour a way back; a line saying a spell left with its
 targets illegal followed only by one of its name that did, not one that

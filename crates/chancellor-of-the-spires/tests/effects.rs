@@ -5153,6 +5153,72 @@ fn goblin_ringleader_takes_the_goblins_it_reveals() {
     }
 }
 
+/// CR 201.4a, 701.23a–b, 701.24a, 121.1: Unmoored Ego names a card, then
+/// finds up to four of that name among the target opponent's graveyard,
+/// hand and library, none of another name and none twice. Those found are
+/// exiled, the library shuffled, and its owner draws one for each of their
+/// hand's, not for the library's.
+#[test]
+fn unmoored_ego_exiles_up_to_four_of_the_name_and_redraws_the_hands() {
+    let mut game = deal_both(
+        &[("Swamp", 15), ("Island", 15), ("Unmoored Ego", 30)],
+        &[("Forest", 30), ("Grizzly Bears", 30)],
+        &[("Swamp", 2), ("Island", 1), ("Unmoored Ego", 1)],
+        &[("Grizzly Bears", 2), ("Forest", 1)],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Unmoored Ego", Some(vec![Target::Player(THEM)]));
+    let Decision::ChooseName { player, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(player, ME);
+    let Decision::SearchNamed {
+        player,
+        whose,
+        up_to,
+        hand,
+        library,
+        ..
+    } = step(&mut game, Answer::Name(Box::new(card("Grizzly Bears"))))
+    else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!((player, whose, up_to), (ME, THEM, 4));
+    let bears_in_hand = named(&game, game.player(THEM).hand(), "Grizzly Bears");
+    assert!(bears_in_hand >= 2);
+    assert_eq!(hand.len(), bears_in_hand);
+    let forest = in_hand(&game, THEM, "Forest").expect("dealt");
+    let finds = |cards: &[CardId]| cards.iter().map(|c| Found::Card(*c)).collect::<Vec<_>>();
+    // Another name, the same card twice, or five, are no answer.
+    for wrong in [
+        vec![Found::Card(forest)],
+        finds(&[hand[0], hand[0]]),
+        finds(&[hand[0], hand[1], library[0], library[1], library[2]]),
+    ] {
+        assert!(game.clone().step(Answer::Finds(wrong)).is_err());
+    }
+    let library_before = game.player(THEM).library().len();
+    let hand_before = game.player(THEM).hand().len();
+    let exiled_before = game.exile().len();
+    let shuffled = game.shuffled();
+    step(
+        &mut game,
+        Answer::Finds(finds(&[hand[0], hand[1], library[0], library[1]])),
+    );
+    assert_eq!(game.exile().len(), exiled_before + 4);
+    for c in [hand[0], hand[1], library[0], library[1]] {
+        assert!(game.exile().contains(&c));
+    }
+    // Two found in the hand, two drawn for them; none for the library's.
+    assert_eq!(game.player(THEM).hand().len(), hand_before);
+    assert_eq!(game.player(THEM).library().len(), library_before - 4);
+    assert_eq!(game.shuffled(), shuffled + 1);
+}
+
 /// CR 201.4a, 701.20a, 701.9a, 702.34a, 118.9, 601.2h: Cabal Therapy
 /// names a nonland card, a land's name refused; their hand is revealed and
 /// every card of that name discarded. From my graveyard it is cast again
