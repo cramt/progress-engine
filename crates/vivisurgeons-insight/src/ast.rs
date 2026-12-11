@@ -1634,6 +1634,17 @@ pub enum Post {
     WasCastThisTurn,
     /// "each opponent who lost life this turn".
     LostLifeThisTurn,
+    /// "target player who controls more creatures than they do" (Oath of
+    /// Druids), "each opponent who controls more lands than you" (Ward of
+    /// Bones): a player who controls more objects of the filter than
+    /// `than` does, counted as the post is checked.
+    ControlsMoreThan {
+        what: Filter,
+        than: Player,
+    },
+    /// "and is their opponent" (Oath of Druids): a player who is an
+    /// opponent of `of`.
+    OpponentOf(Player),
     /// "the number of opponents who control a creature with power 4 or
     /// greater" (Summon: Yojimbo): a player who controls one or more of
     /// the objects.

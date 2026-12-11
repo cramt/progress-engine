@@ -71,6 +71,28 @@ impl<'a> P<'a> {
 
     /// Whether the next token is inside a quoted ability. A function of the
     /// position alone, so the memos stay sound.
+    /// "that player chooses target player …. The first player may …" (Oath
+    /// of Druids): whether the line said a player choosing a target player
+    /// before here, so "the first player" is the one who chose
+    /// ([first-player-chose]). A function of the position alone, as the
+    /// memo needs.
+    fn after_player_chose_target_player(&self) -> bool {
+        self.said_before(&["that", "player", "chooses", "target", "player"])
+    }
+
+    /// Whether the line said these words, in a row, before here: a
+    /// function of the position alone, as the memo needs.
+    fn said_before(&self, said: &[&str]) -> bool {
+        let words: Vec<&str> = self.t[..self.i.min(self.t.len())]
+            .iter()
+            .map(|t| match t {
+                Tok::Word(w) => w.as_str(),
+                _ => "",
+            })
+            .collect();
+        words.windows(said.len()).any(|w| w == said)
+    }
+
     fn in_quote(&self) -> bool {
         self.t[..self.i.min(self.t.len())]
             .iter()
@@ -116,6 +138,15 @@ impl<'a> P<'a> {
         } else {
             self_ref()
         })
+    }
+
+    /// Whether the next words are these, without moving or marking how far
+    /// the parse got: a long phrase whose first word is common ("and is
+    /// their opponent") otherwise moves every "BROKE at" past that word.
+    fn next_words_are(&self, said: &[&str]) -> bool {
+        said.iter()
+            .enumerate()
+            .all(|(k, s)| matches!(self.t.get(self.i + k), Some(Tok::Word(w)) if w == s))
     }
 
     fn peek_word(&self) -> Option<&'a str> {

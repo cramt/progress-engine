@@ -638,7 +638,7 @@ face: Oath of Druids
 type: Enchantment
 cost: {1}{G}
 > At the beginning of each player's upkeep, that player chooses target player who controls more creatures than they do and is their opponent. The first player may reveal cards from the top of their library until they reveal a creature card. If the first player does, that player puts that card onto the battlefield and all other cards revealed this way into their graveyard.
-= BROKE at "creatures" after: at the beginning of each player 's upkeep , that player chooses target player who controls more
+= Triggered { trigger: At(Upkeep(Each)), effect: [Performed { by: That, effect: Choose(Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Player), posts: [ControlsMoreThan { what: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None }, than: That }, OpponentOf(That)], or: None } })) }, With { bind: [/* revealed */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [], or: None } }], then: [May { who: That, then: [UntilFound { who: That, verb: Reveal, zone: TopOfLibrary(That), until: Objects { quant: Introduced(0) /* revealed */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }, IfYouDo([Performed { by: That, effect: Move { what: Objects { quant: Bound(0) /* revealed */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None } }, Performed { by: That, effect: Move { what: Objects { quant: All, filter: Filter { alts: [[OtherThan(Objects { quant: Bound(0) /* revealed */, filter: Filter { alts: [], kind: None, posts: [], or: None } })]], kind: Some(Card), posts: [Marked(Revealed)], or: None } }, from: None, to: Graveyard(That), tapped: false, transformed: false, under: None, order: None } }])] }], limits: [] }
 
 ## Oko's Accomplices
 face: Oko's Accomplices
@@ -992,8 +992,8 @@ type: Artifact
 cost: {6}
 > Each opponent who controls more creatures than you can't cast creature spells. The same is true for artifacts and enchantments.
 > Each opponent who controls more lands than you can't play lands.
-= BROKE at "you" after: each opponent who controls more creatures than
-= BROKE at "you" after: each opponent who controls more lands than
+= BROKE at "is" after: each opponent who controls more creatures than you can't cast creature spells . the same
+= BROKE at "play" after: each opponent who controls more lands than you can't
 
 ## Wave of Rats
 face: Wave of Rats

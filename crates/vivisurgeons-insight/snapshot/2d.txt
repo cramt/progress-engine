@@ -704,7 +704,7 @@ face: Oath of Lieges
 type: Enchantment
 cost: {1}{W}
 > At the beginning of each player's upkeep, that player chooses target player who controls more lands than they do and is their opponent. The first player may search their library for a basic land card, put that card onto the battlefield, then shuffle.
-= BROKE at "lands" after: at the beginning of each player 's upkeep , that player chooses target player who controls more
+= Triggered { trigger: At(Upkeep(Each)), effect: [Performed { by: That, effect: Choose(Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Player), posts: [ControlsMoreThan { what: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None }, than: That }, OpponentOf(That)], or: None } })) }, May { who: That, then: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: That, zones: [Library(That)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Performed { by: That, effect: Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None } }, Shuffle(That)] }] }], limits: [] }
 
 ## Ohabi Caleria
 face: Ohabi Caleria

@@ -1231,6 +1231,14 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
             Some(vec![Static::ActivationsPerTurn { what, keyword, times, during }])
         },
         |p| {
+            // "Each opponent who controls more creatures than you can't cast
+            // creature spells. The same is true for artifacts and
+            // enchantments." (Ward of Bones): the count changes kind with
+            // the spells, which `SameFor`, the same static for more objects,
+            // can't say ([controls-more-than]).
+            if p.said_before(&["who", "controls", "more"]) {
+                return None;
+            }
             p.words("the same is true for")?;
             let mut v = vec![objects(p)?];
             while let Some(o) = p.attempt(|p| { p.one_of(&[", and", "and", ","])?; objects(p) }) {

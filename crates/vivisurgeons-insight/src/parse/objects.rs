@@ -54,7 +54,7 @@ fn player_read(p: &mut P) -> Option<Player> {
                 |p| p.words("each opponent").map(|_| Player::EachOpponent),
             )?;
             if p.peek_word() != Some("who") { return None; }
-            let q = post(p).filter(|q| matches!(q, Post::WasDealtDamageThisTurn { .. } | Post::AttackedThisTurn(_)))?;
+            let q = post(p).filter(|q| matches!(q, Post::WasDealtDamageThisTurn { .. } | Post::AttackedThisTurn(_) | Post::ControlsMoreThan { .. }))?;
             Some(Player::Who { who: Box::new(who), posts: vec![q] })
         },
         |p| {
@@ -126,6 +126,7 @@ fn player_read(p: &mut P) -> Option<Player> {
         |p| p.words("that attacking player").map(|_| Player::AttackingPlayer),
         |p| p.words("that player").map(|_| Player::That),
         |p| p.words("those players").map(|_| Player::That),
+        first_player_chose,
         // "then the player shuffles" (Rootwater Thief): the player named
         // before, as "that player" ([that-player]); "the player who …" and
         // "the player with …" describe one instead.
@@ -1392,6 +1393,28 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             Some(Post::Attacked { this_combat })
         },
         |p| p.words("who lost life this turn").map(|_| Post::LostLifeThisTurn),
+        // "target player who controls more creatures than they do" (Oath of
+        // Druids): "they" is the player choosing, said before
+        // ([controls-more-than]).
+        |p| {
+            p.words("who controls more")?;
+            let what = filter(p)?;
+            p.word("than")?;
+            let than = alt!(p;
+                |p| p.word("you").map(|_| Player::You),
+                |p| p.word("they").map(|_| Player::That),
+            )?;
+            p.attempt(|p| p.word("do"));
+            Some(Post::ControlsMoreThan { what, than })
+        },
+        // "target player who controls more creatures than they do and is
+        // their opponent" (Oath of Druids): "their" is the player choosing.
+        |p| {
+            if !p.next_words_are(&["and", "is", "their", "opponent"]) {
+                return None;
+            }
+            p.words("and is their opponent").map(|_| Post::OpponentOf(Player::That))
+        },
         // "who attacked you or a planeswalker you control this turn".
         |p| {
             p.words("who attacked")?;
@@ -1711,6 +1734,7 @@ pub(super) fn player_simple(p: &mut P) -> Option<Player> {
         |p| p.words("your opponents").map(|_| Player::EachOpponent),
         |p| p.words("that attacking player").map(|_| Player::AttackingPlayer),
         |p| p.words("that player").map(|_| Player::That),
+        first_player_chose,
         that_opponent,
         |p| p.words("defending player").map(|_| Player::DefendingPlayer),
         |p| p.words("enchanted player").map(|_| Player::Enchanted),
@@ -2458,4 +2482,14 @@ pub(super) fn first_or_second(p: &mut P) -> Option<Ordinal> {
         |p| p.word("first").map(|_| Ordinal::First),
         |p| p.word("second").map(|_| Ordinal::Second),
     )
+}
+
+/// Named rewrite [first-player-chose]: "The first player may …" after
+/// "that player chooses target player …" (the Oaths) is that player, the
+/// one who chose, not the target.
+fn first_player_chose(p: &mut P) -> Option<Player> {
+    if !p.after_player_chose_target_player() {
+        return None;
+    }
+    p.words("the first player").map(|_| Player::That)
 }

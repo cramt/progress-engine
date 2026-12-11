@@ -863,6 +863,15 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             p.tok(&Tok::Comma)?;
             Some(vec![Effect::IfYouDo(clauses(p)?)])
         },
+        // "If the first player does" (Oath of Druids): the player who chose
+        // ([first-player-chose]).
+        |p| {
+            if !p.after_player_chose_target_player() {
+                return None;
+            }
+            p.words("if the first player does ,")?;
+            Some(vec![Effect::IfYouDo(clauses(p)?)])
+        },
         // "When you do, if …, …": the "if" right after the trigger condition
         // is an intervening "if" (CR 603.4), for a reflexive trigger too.
         |p| {

@@ -460,6 +460,12 @@ mod syn {
         alt(o, vec![each, once]);
     }
 
+    /// "who controls more lands than you" or "… than you do" (Ward of
+    /// Bones, Keeper of the Beasts): the same comparison.
+    pub fn you_do(o: &mut Out) {
+        alt(o, vec![of("you do"), of("you")]);
+    }
+
     pub fn same_stat_as(o: &mut Out, equal_to: Out, same_as: Out) {
         alt(o, vec![equal_to, same_as]);
     }
@@ -1675,6 +1681,8 @@ mod syn {
                 "the player",
                 "those players",
                 "that opponent",
+                // Named rewrite [first-player-chose] (Oath of Druids).
+                "the first player",
             ],
         );
     }
@@ -7201,6 +7209,24 @@ fn post(o: &mut Out, q: &Post, n: Num) {
         }
         Post::WasCastThisTurn => o.w("that were cast this turn"),
         Post::LostLifeThisTurn => o.w("who lost life this turn"),
+        Post::ControlsMoreThan { what, than } => {
+            o.w("who controls more");
+            filter(o, what, Num::Pl);
+            o.w("than");
+            match than {
+                Player::That => o.w("they do"),
+                Player::You => syn::you_do(o),
+                p => player(o, p),
+            }
+        }
+        Post::OpponentOf(of) => {
+            o.w("and is");
+            match of {
+                Player::That => o.w("their"),
+                p => whose(o, p),
+            }
+            o.w("opponent");
+        }
         Post::HasAtLeast { n: k, what } => {
             o.w("with");
             syn::number(o, *k);
@@ -9147,9 +9173,15 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                     by: b2,
                     effect: second,
                 },
+                // "that player puts that card onto the battlefield and all other
+                // cards revealed this way into their graveyard" (Oath of
+                // Druids): the rest said as all the others.
             ) if b1 == b2
                 && matches!(**pm, Effect::Move { .. })
-                && matches!(&**second, Effect::Move { what: rest, .. } if matches!(rest.quant, Quant::Rest { .. })) =>
+                && matches!(&**second, Effect::Move { what: rest, .. }
+                    if matches!(rest.quant, Quant::Rest { .. })
+                        || rest.quant == Quant::All
+                            && rest.filter.alts.iter().flatten().any(|a| matches!(a, Adj::OtherThan(_)))) =>
             {
                 let without = out(|o| move_put_rest(o, second, false));
                 syn::gapped(o, full, without);

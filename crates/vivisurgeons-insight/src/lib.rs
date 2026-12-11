@@ -4754,6 +4754,35 @@ mod round_nine_d {
         assert!(s.contains("With { bind: [Objects { quant: Made"), "{s}");
     }
 
+    /// Oath of Druids: the target player's filter compares creature counts
+    /// with the player choosing, and "the first player" is that player
+    /// ([controls-more-than], [first-player-chose]).
+    #[test]
+    fn oath_of_druids() {
+        let s = bound_tree(
+            "Enchantment",
+            "At the beginning of each player's upkeep, that player chooses target player who controls more creatures than they do and is their opponent. The first player may reveal cards from the top of their library until they reveal a creature card. If the first player does, that player puts that card onto the battlefield and all other cards revealed this way into their graveyard.",
+        );
+        assert!(
+            s.contains("posts: [ControlsMoreThan { what: Filter { alts: [[Type(\"creature\")]], kind: None, posts: [], or: None }, than: That }, OpponentOf(That)]")
+                && s.contains("May { who: That, then: [UntilFound { who: That"),
+            "{s}"
+        );
+        // Near miss: "and is your opponent" is not read.
+        let s = bound_tree(
+            "Enchantment",
+            "At the beginning of each player's upkeep, that player chooses target player who controls more creatures than they do and is your opponent.",
+        );
+        assert_eq!(s, "[None]");
+        // Near miss: with no player choosing a target player before it,
+        // "the first player" is not that player.
+        let s = bound_tree(
+            "Sorcery",
+            "Target player draws a card. The first player discards a card.",
+        );
+        assert_eq!(s, "[None]");
+    }
+
     /// Aragorn, Company Leader: "those kinds of counters" are the counters
     /// the trigger's event put, bound by it ([backref]).
     #[test]

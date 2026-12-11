@@ -2610,6 +2610,13 @@ impl Walk for Post {
                     Walk::walk(x0, v);
                 }
             }
+            Post::ControlsMoreThan { what, than } => {
+                Walk::walk(what, v);
+                Walk::walk(than, v);
+            }
+            Post::OpponentOf(f0) => {
+                Walk::walk(f0, v);
+            }
             Post::WhoControls(f0) => {
                 Walk::walk(&mut **f0, v);
             }
