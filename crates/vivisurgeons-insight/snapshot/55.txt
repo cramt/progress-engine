@@ -414,7 +414,7 @@ face: Magus of the Arena
 type: Creature — Human Wizard
 cost: {4}{R}{R}
 > {3}, {T}: Tap target creature you control and target creature of an opponent's choice they control. Those creatures fight each other. (Each deals damage equal to its power to the other.)
-= Activated { cost: [Mana(Mana(["3"])), Tap], effect: [Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }), Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(AnOpponent), Controller(That)], or: None } }), FightEachOther(Objects { quant: Unresolved(Listed), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [] }
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, /* target2 */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(AnOpponent), Controller(That)], or: None } }], ability: Activated { cost: [Mana(Mana(["3"])), Tap], effect: [Tap(Objects { quant: Introduced(1) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Tap(Objects { quant: Introduced(0) /* target2 */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), FightEachOther(Objects { quant: Bounds([Bound(1), Bound(0)]) /* target, target2 */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [] } }
 
 ## Malevolent Whispers
 face: Malevolent Whispers

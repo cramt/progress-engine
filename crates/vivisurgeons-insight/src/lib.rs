@@ -5560,6 +5560,37 @@ mod round_nine_d {
         assert!(s.contains("then: [Create {"), "{s}");
     }
 
+    /// Arm the Cathars: a plural "those creatures" after three targets is
+    /// all three, and Don & Leo's "them" after an "exile X and Y" said as
+    /// two exiles is both ([listed-objects]).
+    #[test]
+    fn those_creatures_after_targets_are_every_target() {
+        let s = bound_tree(
+            "Instant",
+            "Until end of turn, target creature gets +3/+3, up to one other target creature gets +2/+2, and up to one other target creature gets +1/+1. Those creatures gain vigilance until end of turn.",
+        );
+        assert!(
+            s.contains("Modify { what: Objects { quant: Bounds([Bound(2), Bound(1), Bound(0)])"),
+            "{s}"
+        );
+        let s = bound_tree(
+            "Creature",
+            "At the beginning of your end step, exile up to one target artifact you control and up to one target creature you control. Then return them to the battlefield under their owners' control.",
+        );
+        assert!(s.contains("quant: Bounds([Bound(1), Bound(0)])"), "{s}");
+        assert!(!s.contains("Unresolved"), "{s}");
+        // Near miss: one target before "those creatures" is that target.
+        let s = bound_tree(
+            "Sorcery",
+            "Target creature gets +2/+2 until end of turn. Those creatures gain trample until end of turn.",
+        );
+        assert!(
+            s.contains("Modify { what: Objects { quant: Bound(0)"),
+            "{s}"
+        );
+        assert!(!s.contains("Unresolved"), "{s}");
+    }
+
     /// Dreams of Steel and Oil: "the chosen cards" after two choices is
     /// both cards chosen ([marked-pool]).
     #[test]

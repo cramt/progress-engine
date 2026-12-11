@@ -2133,12 +2133,29 @@ fn resolve_one(
             // The latest effect with two or more objects, or (Both) the
             // last object of each of the two effects before.
             let mut groups: Vec<(Group, Vec<Target>)> = Vec::new();
+            // A verb said once for two or more objects reads as one effect
+            // per object ("exile up to one target artifact you control and
+            // up to one target creature you control", Don & Leo), and Arm
+            // the Cathars' three "gets" are three of one verb: for `Listed`
+            // a run of effects with one verb is one group. The parser marks
+            // `Listed` only after such a run ([listed-objects]).
+            let verb_of = |x: &Ev| x.effect_frame.map(|f| ld.c.frames[f].verb.as_str());
+            let mut last_verb: Option<(usize, Option<&str>)> = None;
             for ((l, i), t) in mentions.iter() {
                 let x = get((*l, *i));
                 if matches!(t, Target::Intro(..)) && !compat(r, x) {
                     continue;
                 }
-                let key = (*l, if *l == li { x.effect_frame } else { None });
+                let mut key = (*l, if *l == li { x.effect_frame } else { None });
+                if k == Kind::Text(Hint::Listed) && *l == li {
+                    let v = verb_of(x);
+                    if let (Some((g, _)), Some((pl, pv))) = (groups.last(), last_verb) {
+                        if pl == *l && pv.is_some() && pv == v {
+                            key = *g;
+                        }
+                    }
+                    last_verb = Some((*l, v));
+                }
                 match groups.last_mut() {
                     Some((g, v)) if *g == key => {
                         if !v.contains(t) {

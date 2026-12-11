@@ -1967,6 +1967,20 @@ pub(super) fn pronoun(p: &mut P) -> Option<Objects> {
                     f.posts.push(Post::Marked(Marked::Revealed));
                     return Some(Objects { quant: Quant::All, filter: f });
                 }
+                // Arm the Cathars' "target creature gets +3/+3, up to one
+                // other target creature gets +2/+2, and up to one other
+                // target creature gets +1/+1. Those creatures gain
+                // vigilance": a plural "those" after two or more targets of
+                // the same ability (or mode) is every one of them, not the
+                // last ([listed-objects]).
+                None if matches!(&p.t[start], Tok::Word(w) if w == "those")
+                    && f.posts.is_empty()
+                    && f.or.is_none()
+                    && plural_type_noun(&p.t[start + 1..p.i])
+                    && targets_in_mode(&p.t[..start]) >= 2 =>
+                {
+                    return Some(Objects { quant: Quant::Unresolved(Hint::Listed), filter: f });
+                }
                 None => {}
             }
             Some(Objects { quant: Quant::Unresolved(Hint::Antecedent), filter: f })
@@ -2024,6 +2038,31 @@ fn plural_noun(np: &[Tok]) -> bool {
             _ => None,
         })
         .unwrap_or(false)
+}
+
+/// Whether a noun phrase ends in a plural card type or "permanents":
+/// "those creatures", not "that creature" or "those cards".
+fn plural_type_noun(np: &[Tok]) -> bool {
+    matches!(
+        np.iter().rev().find_map(|t| match t {
+            Tok::Word(w) => Some(w.as_str()),
+            _ => None,
+        }),
+        Some("creatures" | "permanents" | "artifacts" | "lands" | "enchantments" | "planeswalkers")
+    )
+}
+
+/// How many times the word "target" stands in the words of an ability
+/// before a phrase, counted from the start of its mode.
+fn targets_in_mode(before: &[Tok]) -> usize {
+    let from = before
+        .iter()
+        .rposition(|t| matches!(t, Tok::Bullet))
+        .map_or(0, |i| i + 1);
+    before[from..]
+        .iter()
+        .filter(|t| matches!(t, Tok::Word(w) if w == "target"))
+        .count()
 }
 
 /// Whether the words of an ability before a phrase exile something, so
