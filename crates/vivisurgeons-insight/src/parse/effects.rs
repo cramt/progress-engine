@@ -1465,6 +1465,23 @@ fn effect_main(p: &mut P) -> Option<Effect> {
         |p| p.words("you take the initiative").map(|_| Effect::Designation("initiative".into())),
         |p| p.words("the ring tempts you").map(|_| Effect::Designation("ring".into())),
         |p| {
+            // "Choose two target players. Each of them searches …" (Scheming
+            // Symmetry) is the next sentence's subject, which `player` reads
+            // ([choose-target-players-each]).
+            let at = p.i;
+            let subject = p
+                .attempt(|p| {
+                    p.word("choose")?;
+                    super::amounts::number(p)?;
+                    p.words("target players")?;
+                    p.tok(&Tok::Period)?;
+                    p.words("each of them")
+                })
+                .is_some();
+            p.i = at;
+            if subject {
+                return None;
+            }
             p.word("choose")?;
             let c = alt!(p;
                 // "choose a color other than blue" (Thriving Isle), "a

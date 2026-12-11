@@ -2184,6 +2184,13 @@ mod syn {
         );
     }
 
+    /// Named rewrite [choose-target-players-each]: "Choose two target
+    /// players. Each of them searches …" (Scheming Symmetry) is "two target
+    /// players each search …".
+    pub fn choose_target_players_each(o: &mut Out, plain: Out, chosen: Out) {
+        alt(o, vec![plain, chosen]);
+    }
+
     /// The same, with the verb agreeing: "each player doesn't lose",
     /// "players don't lose" (Upwelling).
     pub fn each_player_verb(o: &mut Out, singular: &str, plural: &str) {
@@ -5052,6 +5059,33 @@ fn subj(o: &mut Out, who: &Player, verb: &str, cx: &Cx) {
         }
     });
     let after = out(|o| o.verb(verb, n));
+    // Named rewrite [choose-target-players-each]: "two target players each
+    // search …" is "choose two target players. each of them searches …"
+    // (Scheming Symmetry).
+    let chosen_k = match who {
+        Player::NTarget { n: k, up_to: false }
+            if !cx.modal && *who != inherited && !continues_player(cx, who) =>
+        {
+            Some(*k)
+        }
+        _ => None,
+    };
+    if let Some(k) = chosen_k {
+        let chosen = out(|o| {
+            o.w("choose");
+            syn::number(o, k);
+            o.w("target players");
+            o.w(".");
+            o.w("each of them");
+            o.verb(verb, Num::Sg);
+        });
+        let plain = out(|o| {
+            o.add(said);
+            o.add(after);
+        });
+        syn::choose_target_players_each(o, plain, chosen);
+        return;
+    }
     // "you may have that player lose 2 life": after "may", another
     // player's verb is said with "have".
     if cx.modal && *who != inherited {
@@ -5081,6 +5115,9 @@ fn subj(o: &mut Out, who: &Player, verb: &str, cx: &Cx) {
     if *who == inherited {
         let alone_n = if cx.modal || cx.implied.is_none() {
             Num::Pl
+        } else if matches!(who, Player::NTarget { up_to: false, .. }) {
+            // "each of them searches …, then shuffles" ([choose-target-players-each]).
+            Num::Any
         } else {
             n
         };
@@ -5089,6 +5126,11 @@ fn subj(o: &mut Out, who: &Player, verb: &str, cx: &Cx) {
     } else if continues_player(cx, who) && (n != Num::Pl || *who != Player::You) {
         // "that player shuffles", "those players …, then shuffle": the
         // verb agrees with however the subject was said.
+        let n = if matches!(who, Player::NTarget { up_to: false, .. }) {
+            Num::Any
+        } else {
+            n
+        };
         let alone = out(|o| o.verb(verb, n));
         syn::subject(o, said, alone, after);
     } else {
@@ -11596,7 +11638,14 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             } else if cx.implied.as_ref() == Some(by) || continues_player(cx, by) {
                 // "each other player may search … and put that card …"
                 // (Hired Giant): after "may" the verb is bare.
-                let n = if cx.modal { Num::Pl } else { n };
+                let n = if cx.modal {
+                    Num::Pl
+                } else if matches!(by, Player::NTarget { up_to: false, .. }) {
+                    // [choose-target-players-each]: "each of them … puts".
+                    Num::Any
+                } else {
+                    n
+                };
                 syn::subject(o, said, rest(n), rest(n));
             } else {
                 o.add(said);

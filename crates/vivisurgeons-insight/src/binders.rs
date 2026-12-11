@@ -983,13 +983,22 @@ fn digs_each(e: &Effect) -> bool {
     matches!(
         e,
         Effect::UntilFound {
-            who: Player::Each | Player::EachOpponent | Player::EachOtherPlayer,
+            who: Player::Each
+                | Player::EachOpponent
+                | Player::EachOtherPlayer
+                | Player::NTarget { .. },
             ..
         } | Effect::Search {
-            who: Player::Each | Player::EachOpponent | Player::EachOtherPlayer,
+            who: Player::Each
+                | Player::EachOpponent
+                | Player::EachOtherPlayer
+                | Player::NTarget { .. },
             ..
         } | Effect::Sacrifice {
-            who: Player::Each | Player::EachOpponent | Player::EachOtherPlayer,
+            who: Player::Each
+                | Player::EachOpponent
+                | Player::EachOtherPlayer
+                | Player::NTarget { .. },
             ..
         }
     )

@@ -76,6 +76,17 @@ fn player_read(p: &mut P) -> Option<Player> {
             p.words("target players each")?;
             Some(Player::NTarget { n, up_to })
         },
+        // "Choose two target players. Each of them searches …" (Scheming
+        // Symmetry): the same players, each doing it
+        // ([choose-target-players-each]).
+        |p| {
+            p.word("choose")?;
+            let n = super::amounts::number(p).filter(|n| *n > 1)?;
+            p.words("target players")?;
+            p.tok(&Tok::Period)?;
+            p.words("each of them")?;
+            Some(Player::NTarget { n, up_to: false })
+        },
         |p| p.words("any number of target opponents").map(|_| Player::AnyNumberOfTargetOpponents),
         |p| p.words("each other player").map(|_| Player::EachOtherPlayer),
         // "each of that player's opponents" ([opponents-of]); "each of your

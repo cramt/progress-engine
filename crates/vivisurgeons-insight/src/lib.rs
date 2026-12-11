@@ -4604,6 +4604,29 @@ mod round_nine_d {
         assert!(s.contains("AnyOtherTarget { than: Source }"), "{s}");
     }
 
+    /// Scheming Symmetry: "Choose two target players. Each of them
+    /// searches …" is two target players each searching, and each finds
+    /// their own card ([choose-target-players-each]).
+    #[test]
+    fn choose_target_players_each_of_them() {
+        let s = bound_tree(
+            "Sorcery",
+            "Choose two target players. Each of them searches their library for a card, then shuffles and puts that card on top.",
+        );
+        assert!(
+            s.contains("bind: [Objects { quant: NFromEach(N(1))")
+                && s.contains("Search { who: NTarget { n: 2, up_to: false }"),
+            "{s}"
+        );
+        // Near miss: "choose two target creatures. Each of them …" names
+        // no players, so it is no player subject.
+        let s = bound_tree(
+            "Sorcery",
+            "Choose two target creatures. Each of them gets +1/+1 until end of turn.",
+        );
+        assert!(!s.contains("NTarget"), "{s}");
+    }
+
     /// Burn Together: "Then sacrifice it" is the target creature you
     /// control, never the other target, which may be anyone's
     /// ([sacrifice-yours]).
