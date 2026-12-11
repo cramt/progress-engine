@@ -187,7 +187,7 @@ cost: {G}{U}
 > {1}{G}, {T}: This turn, each creature you control enters with an additional +1/+1 counter on it.
 > {1}{U}, {T}: Move a +1/+1 counter from target creature you control onto another target creature you control.
 = Activated { cost: [Mana(Mana(["1", "G"])), Tap], effect: [During { dur: ThisTurn, then: [EntersWithCounters { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, n: Additional(N(1)), kind: "+1/+1" }] }], limits: [] }
-= Activated { cost: [Mana(Mana(["1", "U"])), Tap], effect: [MoveCounters { counters: Objects { quant: One, filter: Filter { alts: [], kind: Some(Counter(Some("+1/+1"))), posts: [], or: None } }, from: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, to: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
+= Activated { cost: [Mana(Mana(["1", "U"])), Tap], effect: [MoveCounters { counters: Objects { quant: One, filter: Filter { alts: [], kind: Some(Counter(Some("+1/+1"))), posts: [], or: None } }, from: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, to: Objects { quant: OtherTarget { n: N(1), up_to: false, than: EarlierTargets }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
 
 ## Comeuppance
 face: Comeuppance

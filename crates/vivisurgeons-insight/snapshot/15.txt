@@ -818,7 +818,7 @@ face: True Polymorph
 type: Instant
 cost: {4}{U}{U}
 > Target artifact or creature becomes a copy of another target artifact or creature.
-= Spell([BecomesCopy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [], or: None } }, of: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [], or: None } }, dur: Permanent, except: [] }])
+= Spell([BecomesCopy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [], or: None } }, of: Objects { quant: OtherTarget { n: N(1), up_to: false, than: EarlierTargets }, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [], or: None } }, dur: Permanent, except: [] }])
 
 ## Ugin, the Spirit Dragon
 face: Ugin, the Spirit Dragon

@@ -1192,7 +1192,7 @@ face: Toils of Night and Day
 type: Instant — Arcane
 cost: {2}{U}
 > You may tap or untap target permanent, then you may tap or untap another target permanent.
-= Spell([May { who: You, then: [TapOrUntap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })] }, May { who: You, then: [TapOrUntap(Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })] }])
+= Spell([May { who: You, then: [TapOrUntap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })] }, May { who: You, then: [TapOrUntap(Objects { quant: OtherTarget { n: N(1), up_to: false, than: EarlierTargets }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })] }])
 
 ## Tomik, Wielder of Law
 face: Tomik, Wielder of Law

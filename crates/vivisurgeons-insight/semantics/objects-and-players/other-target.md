@@ -21,3 +21,11 @@
 **Tree:** `OtherTarget { n: N(1), up_to: false, than }`, rendered "another target"
 
 **Status:** settled (b100): "another target" is one other target, the same quant as "up to one other target" without the up-to; it had its own unit quant, which no `than` could be set on. Folded as a representation change (360 corpus trees, proved by a sed of the old snapshot); no tree said "one other target", so the rendering is unambiguous
+
+---
+
+**Text:** "Target creature fights another target creature" (Blood Feud, Pit Fight), "Target creature gets +2/+2 until end of turn. Another target creature gets -2/-2" (Consume Strength), "Target artifact or creature becomes a copy of another target artifact or creature" (True Polymorph), "If this spell was kicked, destroy another target land" (Dwarven Landslide)
+
+**Tree:** `OtherTarget { n: N(1), up_to: false, than: EarlierTargets }` when an earlier target of the ability (or mode) could be the same object, by the second entry's type test; else `than: Source`
+
+**Status:** settled (b100): "another target" is read as the second entry reads "up to one other target": CR 115.3 lets one object fill two "target" words, and "another" takes that away. 38 corpus trees moved to `EarlierTargets` (Blood Feud, Breaking of the Fellowship, Clash of Titans, Combine Guildmage, Consume Strength, Cosmic Hunger, Deadshot, Dissension in the Ranks, Domri Rade, Drooling Groodion, Dwarven Landslide, Falling Timber, Fall of the Hammer, Fate Transfer, Garruk Savage Herald, Hidden Strings, Hulk's Thunderclap, Itzquinth, Jilt, Leeching Bite, Markov Retribution, Mutiny, Nexus Mentality, Pit Fight, Ral Zarek, Rites of Reaping, Rookie Mistake, Rushing River, Saheeli Sublime Artificer, Schismotivate, Steal Strength, The Curse of Fenric, Toils of Night and Day, True Polymorph, Ulvenwald Tracker, Urborg Repossession, Wayta, Withdraw); each reads "other than the first target". Near miss: "Destroy target land. Put a +1/+1 counter on another target creature" keeps `Source`. Rhino's open question (an artifact creature filling an "artifact" and a "creature" target) applies here too

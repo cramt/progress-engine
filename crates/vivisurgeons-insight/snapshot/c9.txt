@@ -782,7 +782,7 @@ cost: {2}{U}{R}
 > +1: Tap target permanent, then untap another target permanent.
 > −2: Ral Zarek deals 3 damage to any target.
 > −7: Flip five coins. Take an extra turn after this one for each coin that comes up heads.
-= Loyalty { change: N(1), effect: [Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }), Untap(Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })] }
+= Loyalty { change: N(1), effect: [Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }), Untap(Objects { quant: OtherTarget { n: N(1), up_to: false, than: EarlierTargets }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })] }
 = Loyalty { change: N(-2), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }
 = BROKE at "five" after: N(-7) : flip
 

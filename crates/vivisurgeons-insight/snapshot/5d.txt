@@ -203,7 +203,7 @@ face: Dissension in the Ranks
 type: Instant
 cost: {3}{R}{R}
 > Target blocking creature fights another target blocking creature.
-= Spell([Fight { a: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Blocking), Type("creature")]], kind: None, posts: [], or: None } }, b: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[State(Blocking), Type("creature")]], kind: None, posts: [], or: None } } }])
+= Spell([Fight { a: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Blocking), Type("creature")]], kind: None, posts: [], or: None } }, b: Objects { quant: OtherTarget { n: N(1), up_to: false, than: EarlierTargets }, filter: Filter { alts: [[State(Blocking), Type("creature")]], kind: None, posts: [], or: None } } }])
 
 ## Drafna, Founder of Lat-Nam
 face: Drafna, Founder of Lat-Nam

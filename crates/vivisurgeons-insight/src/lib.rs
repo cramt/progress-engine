@@ -588,13 +588,6 @@ fn other_targets(lines: &mut [Line]) {
                 _ => types(&o.filter),
             };
             match &mut o.quant {
-                // "another target": folded in b100, not yet read against
-                // the targets before it.
-                Quant::OtherTarget {
-                    n: ast::Amount::N(1),
-                    up_to: false,
-                    ..
-                } => before.push(mine),
                 Quant::OtherTarget { than, .. } => {
                     if before.iter().any(|t| overlap(t, &mine)) {
                         *than = OtherThan::EarlierTargets;
@@ -5594,6 +5587,27 @@ mod round_nine_d {
             "{s}"
         );
         assert!(!s.contains("Unresolved"), "{s}");
+    }
+
+    /// Blood Feud: "another target creature" after "target creature" is
+    /// other than that target ([other-target]).
+    #[test]
+    fn another_target_is_other_than_an_earlier_target() {
+        let s = bound_tree("Sorcery", "Target creature fights another target creature.");
+        assert!(
+            s.contains("OtherTarget { n: N(1), up_to: false, than: EarlierTargets }"),
+            "{s}"
+        );
+        // Near miss: an earlier land target can't be the creature, so
+        // "another" is other than the source.
+        let s = bound_tree(
+            "Sorcery",
+            "Destroy target land. Put a +1/+1 counter on another target creature.",
+        );
+        assert!(
+            s.contains("OtherTarget { n: N(1), up_to: false, than: Source }"),
+            "{s}"
+        );
     }
 
     /// Heidegger, Shinra Executive: "opponents who control more creatures
