@@ -1351,7 +1351,7 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
         |p| {
             p.one_of(&["that had a counter put on them this way", "that had a counter put on it this way"])?;
             let on = antecedent();
-            Some(Post::DidThisWay(Box::new(Event::CountersPut { by: None, n: Quant::One, kind: None, on })))
+            Some(Post::DidThisWay(Box::new(Event::CountersPut { by: None, counters: Event::counters(Quant::One, None), on })))
         },
         |p| { p.word("who")?; let e = did(p, Player::That)?; p.words("this way")?; Some(Post::DidThisWay(Box::new(e))) },
         |p| { p.word("who")?; p.one_of(&["control", "controls"])?; objects(p).map(|o| Post::WhoControls(Box::new(o))) },

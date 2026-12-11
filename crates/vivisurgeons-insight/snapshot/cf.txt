@@ -564,7 +564,7 @@ cost: {B}{R}
 > Menace
 > If one or more +1/+1 counters would be put on an Army, Goblin, or Orc you control, that many plus one +1/+1 counters are put on it instead.
 = Keywords([Keyword { name: "menace", param: None }])
-= Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Subtype("army")], [Subtype("goblin")], [Subtype("orc")]], kind: None, posts: [Controller(You)], or: None } }], ability: Static([Replacement { event: CountersPut { by: None, n: AtLeast(N(1)), kind: Some("+1/+1"), on: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, instead: [CountersArePut { n: Plus(ThatMany, 1), kind: "+1/+1", on: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }]) }
+= Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Subtype("army")], [Subtype("goblin")], [Subtype("orc")]], kind: None, posts: [Controller(You)], or: None } }], ability: Static([Replacement { event: CountersPut { by: None, counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(Some("+1/+1"))), posts: [], or: None } }, on: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, instead: [CountersArePut { n: Plus(ThatMany, 1), kind: "+1/+1", on: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }]) }
 
 ## Mistform Ultimus
 face: Mistform Ultimus

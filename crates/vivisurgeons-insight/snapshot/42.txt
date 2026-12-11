@@ -63,7 +63,7 @@ cost: {2}{G}{U}
 > Whenever one or more +1/+1 counters are put on Berta, add one mana of any color.
 > {X}, {T}: Create a 0/0 green and blue Fractal creature token and put X +1/+1 counters on it.
 = Keywords([Keyword { name: "increment", param: None }])
-= Triggered { trigger: When(CountersPut { by: None, n: AtLeast(N(1)), kind: Some("+1/+1"), on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
+= Triggered { trigger: When(CountersPut { by: None, counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(Some("+1/+1"))), posts: [], or: None } }, on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
 = Activated { cost: [Mana(Mana(["X"])), Tap], effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(0), toughness: N(0), signed: false }), colors: [Green, Blue], types: ["fractal", "creature"], keywords: [], abilities: [], named: None, attacking: None } }, PutCounters { n: X, kind: "+1/+1", on: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }], limits: [] }
 
 ## Blazing Hope

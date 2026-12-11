@@ -318,7 +318,7 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                     let (n, kind) = counters_phrase(p)?;
                     p.word("on")?;
                     let on = objects(p)?;
-                    Some(Event::CountersPut { by: Some(Actor::Player(who.clone())), n, kind, on })
+                    Some(Event::CountersPut { by: Some(Actor::Player(who.clone())), counters: Event::counters(n, kind), on })
                 },
                 |p| {
                     p.word("searched")?;

@@ -505,7 +505,7 @@ cost: {1}{G/U}{G/U}
 > Whenever one or more +1/+1 counters are put on Lonis, investigate that many times.
 > Whenever you sacrifice a Clue, put a +1/+1 counter on another target creature you control.
 = Keywords([Keyword { name: "evolve", param: None }])
-= Triggered { trigger: When(CountersPut { by: None, n: AtLeast(N(1)), kind: Some("+1/+1"), on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Repeat { times: ThatMany, then: [Action { by: None, name: "investigate", n: None }] }], limits: [] }
+= Triggered { trigger: When(CountersPut { by: None, counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(Some("+1/+1"))), posts: [], or: None } }, on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Repeat { times: ThatMany, then: [Action { by: None, name: "investigate", n: None }] }], limits: [] }
 = Triggered { trigger: When(Sacrifices { who: You, what: Objects { quant: One, filter: Filter { alts: [[Subtype("clue")]], kind: None, posts: [], or: None } } }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: AnotherTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
 
 ## Lore Broker

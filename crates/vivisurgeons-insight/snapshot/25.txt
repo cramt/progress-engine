@@ -407,7 +407,7 @@ cost: {2}{G}
 > When this creature enters, support 2. (Put a +1/+1 counter on each of up to two other target creatures.)
 > Whenever you put one or more counters on a creature you don't control, draw a card.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Action { by: None, name: "support", n: Some(N(2)) }], limits: [] }
-= Triggered { trigger: When(CountersPut { by: Some(Player(You)), n: AtLeast(N(1)), kind: None, on: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [NotControlledBy(You)], or: None } } }), effect: [Draw { who: You, n: N(1) }], limits: [] }
+= Triggered { trigger: When(CountersPut { by: Some(Player(You)), counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(None)), posts: [], or: None } }, on: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [NotControlledBy(You)], or: None } } }), effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Genesis of the Daleks
 face: Genesis of the Daleks

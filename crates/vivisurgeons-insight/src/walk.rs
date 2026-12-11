@@ -1886,11 +1886,11 @@ impl Walk for Event {
                     Walk::walk(x0, v);
                 }
             }
-            Event::CountersPut { by, n, on, .. } => {
+            Event::CountersPut { by, counters, on } => {
                 if let Some(x0) = (by).as_mut() {
                     Walk::walk(x0, v);
                 }
-                Walk::walk(n, v);
+                Walk::walk(counters, v);
                 Walk::walk(on, v);
             }
             Event::TappedForMana(f0) => {

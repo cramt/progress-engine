@@ -433,7 +433,7 @@ pub(super) fn replacement(p: &mut P) -> Option<Vec<Static>> {
                 |p| { p.words("would put")?; let (n, kind) = counters_phrase(p)?; p.word("on")?; Some((n, kind, objects(p)?)) },
                 |p| { let (n, kind) = counters_phrase(p)?; p.words("would be put on")?; Some((n, kind, objects(p)?)) },
             )?;
-            Some(Event::CountersPut { by, n, kind, on })
+            Some(Event::CountersPut { by, counters: Event::counters(n, kind), on })
         },
         // "If a spell or ability an opponent controls causes you to discard
         // this card, put it onto the battlefield instead of putting it into

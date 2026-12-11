@@ -193,7 +193,7 @@ fn player_predicate(p: &mut P, who: &Player) -> Option<Event> {
             let (n, kind) = counters_phrase(p)?;
             p.word("on")?;
             let on = objects(p)?;
-            Some(Event::CountersPut { by: Some(Actor::Player(who.clone())), n, kind, on })
+            Some(Event::CountersPut { by: Some(Actor::Player(who.clone())), counters: Event::counters(n, kind), on })
         },
         |p| {
             p.verb("put")?;
@@ -265,7 +265,7 @@ pub(super) fn single_event(p: &mut P) -> Option<Event> {
             let (n, kind) = counters_phrase(p)?;
             p.one_of(&["are put on", "is put on"])?;
             let on = objects(p)?;
-            Some(Event::CountersPut { by: None, n, kind, on })
+            Some(Event::CountersPut { by: None, counters: Event::counters(n, kind), on })
         },
         |p| {
             let of = objects_no_player(p)?;

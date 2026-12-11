@@ -4424,10 +4424,12 @@ pub enum Event {
         under: Option<Player>,
     },
     /// "one or more +1/+1 counters would be put on a creature you control".
+    /// `counters` are the counters put, a `Noun::Counter` of their kind
+    /// (none for "counters" of any kind), so the event can bind them for a
+    /// later "those kinds of counters" (Aragorn, Company Leader).
     CountersPut {
         by: Option<Actor>,
-        n: Quant,
-        kind: Option<CounterKind>,
+        counters: Objects,
         on: Objects,
     },
     TappedForMana(Objects),
@@ -4667,6 +4669,19 @@ pub enum Event {
         what: Objects,
         into: Objects,
     },
+}
+
+impl Event {
+    /// The counters a `CountersPut` puts: `n` of the kind, or of any kind.
+    pub fn counters(n: Quant, kind: Option<CounterKind>) -> Objects {
+        Objects {
+            quant: n,
+            filter: Filter {
+                kind: Some(Noun::Counter(kind)),
+                ..Filter::default()
+            },
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]

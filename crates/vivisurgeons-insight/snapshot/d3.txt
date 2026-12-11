@@ -264,7 +264,7 @@ cost: {3}{U}
 > Mentor (Whenever this creature attacks, put a +1/+1 counter on target attacking creature with lesser power.)
 > Creatures you control have "Whenever one or more counters are put on this creature for the first time each turn, draw a card."
 = Keywords([Keyword { name: "mentor", param: None }])
-= Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, ability: Triggered { trigger: When(FirstTimeEachTurn(CountersPut { by: None, n: AtLeast(N(1)), kind: None, on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } })), effect: [Draw { who: You, n: N(1) }], limits: [] } }])
+= Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, ability: Triggered { trigger: When(FirstTimeEachTurn(CountersPut { by: None, counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(None)), posts: [], or: None } }, on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } })), effect: [Draw { who: You, n: N(1) }], limits: [] } }])
 
 ## Daring Apprentice
 face: Daring Apprentice

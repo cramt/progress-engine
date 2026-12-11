@@ -226,7 +226,7 @@ cost: {4}{G}
 > Training (Whenever this creature attacks with another creature with greater power, put a +1/+1 counter on this creature.)
 > Whenever one or more +1/+1 counters are put on one or more Humans you control, draw a card. This ability triggers only once each turn.
 = Keywords([Keyword { name: "training", param: None }])
-= Triggered { trigger: When(CountersPut { by: None, n: AtLeast(N(1)), kind: Some("+1/+1"), on: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Subtype("human")]], kind: None, posts: [Controller(You)], or: None } } }), effect: [Draw { who: You, n: N(1) }], limits: [TimesPerTurn(1)] }
+= Triggered { trigger: When(CountersPut { by: None, counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(Some("+1/+1"))), posts: [], or: None } }, on: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Subtype("human")]], kind: None, posts: [Controller(You)], or: None } } }), effect: [Draw { who: You, n: N(1) }], limits: [TimesPerTurn(1)] }
 
 ## Coat with Venom
 face: Coat with Venom

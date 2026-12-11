@@ -14647,17 +14647,17 @@ fn event(o: &mut Out, e: &Event) {
             }
             objects(o, what);
         }
-        Event::CountersPut { by, n, kind, on } => {
+        Event::CountersPut { by, counters, on } => {
             match by {
                 Some(Actor::Player(p)) => {
                     player(o, p);
                     o.verb("put", player_num(p));
-                    counters_phrase(o, n, kind);
+                    counters_phrase(o, counters);
                     o.w("on");
                 }
                 _ => {
-                    counters_phrase(o, n, kind);
-                    o.w(if quant_is_one(n) {
+                    counters_phrase(o, counters);
+                    o.w(if quant_is_one(&counters.quant) {
                         "is put on"
                     } else {
                         "are put on"
@@ -15052,7 +15052,12 @@ fn quant_is_one(q: &Quant) -> bool {
     matches!(q, Quant::One | Quant::N(Amount::N(1)))
 }
 
-fn counters_phrase(o: &mut Out, n: &Quant, kind: &Option<CounterKind>) {
+fn counters_phrase(o: &mut Out, counters: &Objects) {
+    let n = &counters.quant;
+    let kind = match &counters.filter.kind {
+        Some(Noun::Counter(k)) => k,
+        _ => &None,
+    };
     let x = Objects {
         quant: n.clone(),
         filter: Filter::default(),
@@ -15111,7 +15116,7 @@ fn would(o: &mut Out, e: &Event) {
                 o.w("control");
             }
         }
-        Event::CountersPut { by, n, kind, on } => match by {
+        Event::CountersPut { by, counters, on } => match by {
             Some(by) => {
                 match by {
                     Actor::Player(p) => player(o, p),
@@ -15119,12 +15124,12 @@ fn would(o: &mut Out, e: &Event) {
                     _ => o.w("it"),
                 }
                 o.w("would put");
-                counters_phrase(o, n, kind);
+                counters_phrase(o, counters);
                 o.w("on");
                 objects(o, on);
             }
             None => {
-                counters_phrase(o, n, kind);
+                counters_phrase(o, counters);
                 o.w("would be put on");
                 objects(o, on);
             }

@@ -89,7 +89,7 @@ cost: {3}{G}{U}
 > Whenever one or more loyalty counters are put on planeswalkers you control, put that many +1/+1 counters on this creature.
 = Keywords([Keyword { name: "trample", param: None }])
 = BROKE at "planeswalkers" after: this creature enters with a <pt> counter on it for each loyalty counter on
-= Triggered { trigger: When(CountersPut { by: None, n: AtLeast(N(1)), kind: Some("loyalty"), on: Objects { quant: Plural, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [Controller(You)], or: None } } }), effect: [PutCounters { n: ThatMany, kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+= Triggered { trigger: When(CountersPut { by: None, counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(Some("loyalty"))), posts: [], or: None } }, on: Objects { quant: Plural, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [Controller(You)], or: None } } }), effect: [PutCounters { n: ThatMany, kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Birthing Pod
 face: Birthing Pod

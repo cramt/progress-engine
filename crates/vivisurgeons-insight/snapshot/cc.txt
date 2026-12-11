@@ -198,7 +198,7 @@ cost: {1}{W}
 > Vigilance
 > Whenever one or more +1/+1 counters are put on this creature, draw a card. This ability triggers only once each turn.
 = Keywords([Keyword { name: "vigilance", param: None }])
-= Triggered { trigger: When(CountersPut { by: None, n: AtLeast(N(1)), kind: Some("+1/+1"), on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Draw { who: You, n: N(1) }], limits: [TimesPerTurn(1)] }
+= Triggered { trigger: When(CountersPut { by: None, counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(Some("+1/+1"))), posts: [], or: None } }, on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Draw { who: You, n: N(1) }], limits: [TimesPerTurn(1)] }
 
 ## Dwarven Catapult
 face: Dwarven Catapult

@@ -494,7 +494,7 @@ cost: {4}{W}
 > Lifelink
 > Whenever you put one or more +1/+1 counters on one or more other Heroes you control, you may create a 0/4 colorless Wall creature token with defender.
 = Keywords([Keyword { name: "lifelink", param: None }])
-= Triggered { trigger: When(CountersPut { by: Some(Player(You)), n: AtLeast(N(1)), kind: Some("+1/+1"), on: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[State(Other), Subtype("hero")]], kind: None, posts: [Controller(You)], or: None } } }), effect: [May { who: You, then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(0), toughness: N(4), signed: false }), colors: [Colorless], types: ["wall", "creature"], keywords: [Keyword { name: "defender", param: None }], abilities: [], named: None, attacking: None } }] }], limits: [] }
+= Triggered { trigger: When(CountersPut { by: Some(Player(You)), counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(Some("+1/+1"))), posts: [], or: None } }, on: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[State(Other), Subtype("hero")]], kind: None, posts: [Controller(You)], or: None } } }), effect: [May { who: You, then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(0), toughness: N(4), signed: false }), colors: [Colorless], types: ["wall", "creature"], keywords: [Keyword { name: "defender", param: None }], abilities: [], named: None, attacking: None } }] }], limits: [] }
 
 ## Invulnerability
 face: Invulnerability

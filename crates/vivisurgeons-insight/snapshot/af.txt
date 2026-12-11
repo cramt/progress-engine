@@ -933,7 +933,7 @@ face: Terrasymbiosis
 type: Enchantment
 cost: {2}{G}
 > Whenever you put one or more +1/+1 counters on a creature you control, you may draw that many cards. Do this only once each turn.
-= Triggered { trigger: When(CountersPut { by: Some(Player(You)), n: AtLeast(N(1)), kind: Some("+1/+1"), on: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }), effect: [May { who: You, then: [Draw { who: You, n: ThatMany }] }], limits: [DoOnlyOncePerTurn] }
+= Triggered { trigger: When(CountersPut { by: Some(Player(You)), counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(Some("+1/+1"))), posts: [], or: None } }, on: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }), effect: [May { who: You, then: [Draw { who: You, n: ThatMany }] }], limits: [DoOnlyOncePerTurn] }
 
 ## The Terror of Serpent's Pass
 face: The Terror of Serpent's Pass

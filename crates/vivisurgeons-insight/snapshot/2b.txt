@@ -308,7 +308,7 @@ cost: {4}{B}
 > {2}{B}: Adapt 2. (If this creature has no +1/+1 counters on it, put two +1/+1 counters on it.)
 > Whenever one or more +1/+1 counters are put on this creature, you may draw two cards. If you do, you lose 2 life.
 = Activated { cost: [Mana(Mana(["2", "B"]))], effect: [Action { by: None, name: "adapt", n: Some(N(2)) }], limits: [] }
-= Triggered { trigger: When(CountersPut { by: None, n: AtLeast(N(1)), kind: Some("+1/+1"), on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [May { who: You, then: [Draw { who: You, n: N(2) }] }, IfYouDo([LoseLife { who: You, n: N(2) }])], limits: [] }
+= Triggered { trigger: When(CountersPut { by: None, counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(Some("+1/+1"))), posts: [], or: None } }, on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [May { who: You, then: [Draw { who: You, n: N(2) }] }, IfYouDo([LoseLife { who: You, n: N(2) }])], limits: [] }
 
 ## Forbid
 face: Forbid

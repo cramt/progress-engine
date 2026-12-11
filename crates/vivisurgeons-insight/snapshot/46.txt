@@ -504,7 +504,7 @@ face: Mikey & Leo, Chaos & Order
 type: Legendary Creature — Mutant Ninja Turtle
 cost: {G/W}{G/W}
 > Whenever you put a counter on a creature you control, draw a card. This ability triggers only once each turn.
-= Triggered { trigger: When(CountersPut { by: Some(Player(You)), n: One, kind: None, on: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }), effect: [Draw { who: You, n: N(1) }], limits: [TimesPerTurn(1)] }
+= Triggered { trigger: When(CountersPut { by: Some(Player(You)), counters: Objects { quant: One, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [], or: None } }, on: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }), effect: [Draw { who: You, n: N(1) }], limits: [TimesPerTurn(1)] }
 
 ## Mockingbird, Bobbi Morse
 face: Mockingbird, Bobbi Morse
@@ -760,7 +760,7 @@ cost: {R}{G}{W}
 > Whenever you put a lore counter on a Saga you control, put a +1/+1 counter on up to one other target creature.
 = Keywords([Keyword { name: "vigilance", param: None }, Keyword { name: "trample", param: None }, Keyword { name: "lifelink", param: None }])
 = BROKE at "from" after: boast — {1} : put a lore counter on target saga you control or remove one
-= Triggered { trigger: When(CountersPut { by: Some(Player(You)), n: One, kind: Some("lore"), on: Objects { quant: One, filter: Filter { alts: [[Subtype("saga")]], kind: None, posts: [Controller(You)], or: None } } }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: OtherTarget { n: N(1), up_to: true, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], limits: [] }
+= Triggered { trigger: When(CountersPut { by: Some(Player(You)), counters: Objects { quant: One, filter: Filter { alts: [], kind: Some(Counter(Some("lore"))), posts: [], or: None } }, on: Objects { quant: One, filter: Filter { alts: [[Subtype("saga")]], kind: None, posts: [Controller(You)], or: None } } }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: OtherTarget { n: N(1), up_to: true, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Sonar Strike
 face: Sonar Strike

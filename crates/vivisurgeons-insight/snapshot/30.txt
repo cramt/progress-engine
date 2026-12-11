@@ -349,7 +349,7 @@ face: Flourishing Defenses
 type: Enchantment
 cost: {4}{G}
 > Whenever a -1/-1 counter is put on a creature, you may create a 1/1 green Elf Warrior creature token.
-= Triggered { trigger: When(CountersPut { by: None, n: One, kind: Some("-1/-1"), on: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }), effect: [May { who: You, then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["elf", "warrior", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }], limits: [] }
+= Triggered { trigger: When(CountersPut { by: None, counters: Objects { quant: One, filter: Filter { alts: [], kind: Some(Counter(Some("-1/-1"))), posts: [], or: None } }, on: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }), effect: [May { who: You, then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["elf", "warrior", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }], limits: [] }
 
 ## Folk of the Pines
 face: Folk of the Pines
