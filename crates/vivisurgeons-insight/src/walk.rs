@@ -23,6 +23,9 @@ pub trait Visitor {
     /// Before and after a condition's parts.
     fn condition(&mut self, _c: &mut Condition) {}
     fn condition_done(&mut self, _c: &mut Condition) {}
+    /// Before and after a trigger or replacement event's parts.
+    fn event(&mut self, _e: &mut Event) {}
+    fn event_done(&mut self, _e: &mut Event) {}
     /// Before and after an amount's parts.
     fn amount(&mut self, _a: &mut Amount) {}
     fn amount_done(&mut self, _a: &mut Amount) {}
@@ -1758,6 +1761,7 @@ impl Walk for Effect {
 impl Walk for Event {
     #[allow(clippy::all)]
     fn walk(&mut self, v: &mut dyn Visitor) {
+        v.event(self);
         match self {
             Event::ManaSpent(f0) => {
                 for x0 in (f0).iter_mut() {
@@ -2081,6 +2085,7 @@ impl Walk for Event {
             }
             _ => {}
         }
+        v.event_done(self);
     }
 }
 

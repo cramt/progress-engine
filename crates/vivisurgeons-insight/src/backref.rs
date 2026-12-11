@@ -50,7 +50,9 @@ pub struct Place {
 ///
 /// - an object introduces unless it is itself a reference (a pointer,
 ///   `Itself`, the card, the granting card, the ability), a player or a
-///   counter, or is said inside an amount or an existence condition;
+///   counter, or is said inside an amount or an existence condition; the
+///   counters a `CountersPut` event puts do introduce, for "those kinds of
+///   counters" (`Collect` decides that, since only it sees the event);
 /// - a target always introduces, wherever it is said: it is chosen as the
 ///   spell or ability is put on the stack (CR 601.2c);
 /// - an effect that makes, moves or picks objects no `Objects` names
@@ -151,6 +153,10 @@ pub(crate) fn targeted(o: &Objects) -> bool {
             | Quant::SecondTarget
             | Quant::OtherTarget { .. }
     )
+}
+
+fn is_counter(f: &Filter) -> bool {
+    matches!(f.kind, Some(Noun::Counter(_)))
 }
 
 fn not_object(f: &Filter) -> bool {
@@ -386,6 +392,9 @@ struct Collect {
     /// (first, past the last, the `Or`'s number, the option).
     trigger_options: Vec<(usize, usize, usize, usize)>,
     trigger_ors: usize,
+    /// The counters of the `CountersPut` event being read, which introduce
+    /// ([backref]: Aragorn, Company Leader's "those kinds of counters").
+    counters_next: Option<Objects>,
     /// Each `Modal` open: its frame, where each mode's effects end (counted
     /// over all its modes), and how many of its effects have begun.
     modals: Vec<(usize, Vec<usize>, usize)>,
@@ -447,6 +456,7 @@ impl Collect {
             trigger_options: Vec::new(),
             trigger_ors: 0,
             modals: Vec::new(),
+            counters_next: None,
         }
     }
 
@@ -687,13 +697,18 @@ impl Visitor for Collect {
         self.decl += 1;
         let place = self.place();
         let role = if let Some(k) = reference(o) {
-            if not_object(&o.filter) {
+            // A counter said again ("those kinds of counters") points at
+            // the counters an event put; a player is out of scope.
+            if not_object(&o.filter) && !is_counter(&o.filter) {
                 Role::OutOfScope
             } else {
                 Role::Ref(k)
             }
         } else if o.quant == Quant::SelfRef {
             Role::SelfMention
+        } else if self.counters_next.as_ref() == Some(o) {
+            self.counters_next = None;
+            Role::Intro
         } else if let Some(i) = self.keyword_objects_next.iter().position(|x| x == o) {
             self.keyword_objects_next.remove(i);
             Role::Skip
@@ -802,6 +817,16 @@ impl Visitor for Collect {
         }
     }
 
+    fn event(&mut self, e: &mut Event) {
+        if let Event::CountersPut { counters, .. } = e {
+            self.counters_next = Some(counters.clone());
+        }
+    }
+    fn event_done(&mut self, e: &mut Event) {
+        if matches!(e, Event::CountersPut { .. }) {
+            self.counters_next = None;
+        }
+    }
     fn effect(&mut self, e: &mut Effect) {
         // An effect said straight in a `Modal` begins the next of its effects.
         let here = self.here();
@@ -1095,6 +1120,10 @@ fn is_tokenish(e: &Ev) -> bool {
 /// Whether a reference said with `r`'s filter can mean the introducer `e`.
 fn compat(r: &Objects, e: &Ev) -> bool {
     let rf = &r.filter;
+    // Counters are said again only as counters, and nothing else is.
+    if is_counter(rf) != e.obj.as_ref().is_some_and(|o| is_counter(&o.filter)) {
+        return false;
+    }
     if let Some(how) = marked_how(rf) {
         if !verb_matches(how, &e.verb) {
             return false;
@@ -1161,7 +1190,10 @@ fn compat(r: &Objects, e: &Ev) -> bool {
         Some(Noun::Ability) if !matches!(ek, Some(Noun::Ability | Noun::SpellOrAbility)) => {
             return false
         }
-        Some(Noun::Player | Noun::Opponent | Noun::Counter(_) | Noun::ManaSymbol) => return false,
+        Some(Noun::Player | Noun::Opponent | Noun::ManaSymbol) => return false,
+        // Only counters are left here (checked above), and counters of
+        // any kind fit: "those kinds of counters" names the kinds put.
+        Some(Noun::Counter(_)) => {}
         _ => {}
     }
     if matches!(ek, Some(Noun::Ability))
@@ -3715,7 +3747,11 @@ pub fn fits(r: &Objects, b: &Objects) -> bool {
             b.filter.kind,
             Some(Noun::Card | Noun::PermanentCard | Noun::Permanent) | None
         );
-    b.quant == Quant::Made || card_cast || compat(&r, &e)
+    // An `Introduced` site is the binder said where it comes to exist, with
+    // its words moved into the binder: it is the binder, whatever it is
+    // (the counters a counters-put event binds, which no bare word fits).
+    let own_site = matches!(r.quant, Quant::Introduced(_));
+    b.quant == Quant::Made || card_cast || own_site || compat(&r, &e)
 }
 
 /// One ability's events in reading order, with no resolving: what

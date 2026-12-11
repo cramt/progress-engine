@@ -228,6 +228,9 @@ fn generate(src: &str) -> String {
              /// Before and after a condition's parts.\n    \
              fn condition(&mut self, _c: &mut Condition) {}\n    \
              fn condition_done(&mut self, _c: &mut Condition) {}\n    \
+             /// Before and after a trigger or replacement event's parts.\n    \
+             fn event(&mut self, _e: &mut Event) {}\n    \
+             fn event_done(&mut self, _e: &mut Event) {}\n    \
              /// Before and after an amount's parts.\n    \
              fn amount(&mut self, _a: &mut Amount) {}\n    \
              fn amount_done(&mut self, _a: &mut Amount) {}\n    \
@@ -338,6 +341,7 @@ fn generate(src: &str) -> String {
             "Effect" => format!("v.effect(self);\n{body}\nv.effect_done(self);"),
             "Condition" => format!("v.condition(self);\n{body}\nv.condition_done(self);"),
             "Amount" => format!("v.amount(self);\n{body}\nv.amount_done(self);"),
+            "Event" => format!("v.event(self);\n{body}\nv.event_done(self);"),
             "Cost" => format!("v.cost(self);\n{body}\nv.cost_done(self);"),
             "Static" => format!("v.statik(self);\n{body}\nv.statik_done(self);"),
             "Player" => format!("v.player(self);\n{body}"),

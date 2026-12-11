@@ -24,7 +24,7 @@ use vivisurgeons_insight::walk::{Visitor, Walk};
 /// linked ability), a "that spell" said of a card, a damage amount said
 /// after its target, or "the cards from your hand" read as a reference.
 const UNRESOLVED: [(Hint, usize); 5] = [
-    (Hint::Antecedent, 42),
+    (Hint::Antecedent, 36),
     (Hint::Linked, 6),
     (Hint::Listed, 7),
     (Hint::Pool, 2),

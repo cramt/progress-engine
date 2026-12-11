@@ -4754,6 +4754,32 @@ mod round_nine_d {
         assert!(s.contains("With { bind: [Objects { quant: Made"), "{s}");
     }
 
+    /// Aragorn, Company Leader: "those kinds of counters" are the counters
+    /// the trigger's event put, bound by it ([backref]).
+    #[test]
+    fn those_kinds_of_counters_bind_the_event() {
+        let s = bound_tree(
+            "Creature",
+            "Whenever you put one or more counters on Some Card, put one of each of those kinds of counters on up to one other target creature.",
+        );
+        assert!(
+            s.contains("Let { bind: [Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(None))")
+                && s.contains("those: Objects { quant: Bound(0), filter: Filter { alts: [], kind: Some(Counter(None))")
+                && !s.contains("Unresolved"),
+            "{s}"
+        );
+        // Near miss: with no counters put, "those kinds of counters" has
+        // nothing to name; the creature that died is no counter.
+        let s = bound_tree(
+            "Creature",
+            "Whenever another creature you control dies, put one of each of those kinds of counters on up to one other target creature.",
+        );
+        assert!(
+            s.contains("those: Objects { quant: Unresolved(Antecedent)"),
+            "{s}"
+        );
+    }
+
     /// Special Move: a reference in one mode never means an object said in
     /// another, and "other" excludes only its own mode's earlier targets
     /// ([mode-scope]).
