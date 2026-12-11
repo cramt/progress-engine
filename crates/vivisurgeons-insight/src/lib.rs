@@ -499,7 +499,13 @@ fn other_targets(lines: &mut [Line]) {
                 | Quant::AnyOtherTarget { .. }
         )
     }
-    struct Earlier(Vec<Vec<Option<BTreeSet<&'static str>>>>);
+    // The targets said before, per open ability; and the modes of each open
+    // `Modal`, read apart and held until its walk is done.
+    #[allow(clippy::type_complexity)]
+    struct Earlier(
+        Vec<Vec<Option<BTreeSet<&'static str>>>>,
+        Vec<Vec<Vec<ast::Effect>>>,
+    );
     impl Visitor for Earlier {
         fn ability(&mut self, _: &mut ast::Ability) -> bool {
             self.0.push(Vec::new());
@@ -513,6 +519,27 @@ fn other_targets(lines: &mut [Line]) {
         // than the creature dealing the damage ([other-than-source]), not
         // the Aura. A source that is a target leaves it to `EarlierTargets`.
         fn effect(&mut self, e: &mut ast::Effect) {
+            // Special Move's "Choose two — … • Dash Attack — Put two +1/+1
+            // counters on target attacking or blocking creature you control.
+            // • Foot Toss — Target creature you control deals damage equal
+            // to its power to any other target": each mode is its own
+            // instruction, so "other" excludes the targets said before in
+            // its own mode only, never another mode's ([any-other-target],
+            // [other-target]). The modes are taken out and read apart here,
+            // so the walk going on finds them empty; `effect_done` puts
+            // them back.
+            if let ast::Effect::Modal { modes, .. } = e {
+                let mut held = std::mem::take(modes);
+                let before = self.0.last().cloned();
+                for m in held.iter_mut() {
+                    let mut apart = Earlier(before.iter().cloned().collect(), Vec::new());
+                    for x in m.iter_mut() {
+                        x.walk(&mut apart);
+                    }
+                }
+                self.1.push(held);
+                return;
+            }
             let ast::Effect::Damage {
                 source: Some(s),
                 to,
@@ -545,6 +572,11 @@ fn other_targets(lines: &mut [Line]) {
                         filter: Filter::default(),
                     }))]];
                 }
+            }
+        }
+        fn effect_done(&mut self, e: &mut ast::Effect) {
+            if let ast::Effect::Modal { modes, .. } = e {
+                *modes = self.1.pop().expect("held at the Modal's effect()");
             }
         }
         fn enter(&mut self, o: &mut Objects) -> bool {
@@ -583,7 +615,7 @@ fn other_targets(lines: &mut [Line]) {
     }
     for l in lines.iter_mut() {
         let Ok(a) = &mut l.parsed else { continue };
-        a.walk(&mut Earlier(Vec::new()));
+        a.walk(&mut Earlier(Vec::new(), Vec::new()));
     }
 }
 
@@ -4720,6 +4752,39 @@ mod round_nine_d {
             "Whenever this creature attacks, for each creature token you control that entered this turn, create a tapped and attacking token that's a copy of that token. At the beginning of the next end step, sacrifice those tokens.",
         );
         assert!(s.contains("With { bind: [Objects { quant: Made"), "{s}");
+    }
+
+    /// Special Move: a reference in one mode never means an object said in
+    /// another, and "other" excludes only its own mode's earlier targets
+    /// ([mode-scope]).
+    #[test]
+    fn modes_are_scoped() {
+        let s = bound_tree(
+            "Instant",
+            "Choose two —\n• Dash Attack — Put two +1/+1 counters on target attacking or blocking creature you control.\n• Foot Toss — Target creature you control deals damage equal to its power to any other target. Then sacrifice it.",
+        );
+        // One binder, Foot Toss's own creature; Dash Attack's target is no
+        // candidate for "it".
+        assert!(
+            s.contains("Let { bind: [Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type(\"creature\")]], kind: None, posts: [Controller(You)], or: None } }], ability")
+                && s.contains("Sacrifice { who: You, what: Objects { quant: Bound(0)")
+                && s.contains("AnyOtherTarget { than: EarlierTargets }"),
+            "{s}"
+        );
+        // Near miss: with no target before it in its own mode, "other" is
+        // other than the source, though another mode said a target.
+        let s = bound_tree(
+            "Instant",
+            "Choose two —\n• Put two +1/+1 counters on target creature you control.\n• Some Card deals 2 damage to any other target.",
+        );
+        assert!(s.contains("AnyOtherTarget { than: Source }"), "{s}");
+        // Near miss: a second effect in the same mode still refers back to
+        // its own mode's target.
+        let s = bound_tree(
+            "Instant",
+            "Choose one —\n• Tap target creature. It doesn't untap during its controller's next untap step.\n• Draw a card.",
+        );
+        assert!(s.contains("Bound(0)"), "{s}");
     }
 
     /// Colfenor: a graveyard target after a death the trigger names is other

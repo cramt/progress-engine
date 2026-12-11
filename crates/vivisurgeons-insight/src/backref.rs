@@ -304,6 +304,9 @@ struct Ev {
     /// It is the cards a draw or a mill of more than one card made, or the
     /// tokens a creation of more than one made ([property-of-one]).
     many: bool,
+    /// For each `Modal` it is said in, outermost first: the Modal's frame
+    /// and the mode ([mode-scope]).
+    modes: Vec<(usize, usize)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -383,6 +386,9 @@ struct Collect {
     /// (first, past the last, the `Or`'s number, the option).
     trigger_options: Vec<(usize, usize, usize, usize)>,
     trigger_ors: usize,
+    /// Each `Modal` open: its frame, where each mode's effects end (counted
+    /// over all its modes), and how many of its effects have begun.
+    modals: Vec<(usize, Vec<usize>, usize)>,
 }
 
 const EXISTENTIAL: [&str; 19] = [
@@ -440,6 +446,7 @@ impl Collect {
             attacks: 0,
             trigger_options: Vec::new(),
             trigger_ors: 0,
+            modals: Vec::new(),
         }
     }
 
@@ -572,6 +579,15 @@ impl Collect {
             .map(|&(.., n, k)| (n, k))
     }
 
+    /// The mode of each open `Modal` the next object is said in.
+    fn modes(&self) -> Vec<(usize, usize)> {
+        self.modals
+            .iter()
+            .filter(|m| m.2 > 0)
+            .map(|(f, ends, begun)| (*f, ends.iter().filter(|&&e| e < *begun).count()))
+            .collect()
+    }
+
     fn effect_frame(&self) -> Option<usize> {
         self.stack
             .iter()
@@ -619,6 +635,7 @@ impl Collect {
             attack: None,
             trigger_option: self.trigger_option(decl),
             many: false,
+            modes: self.modes(),
         });
         id
     }
@@ -786,6 +803,11 @@ impl Visitor for Collect {
     }
 
     fn effect(&mut self, e: &mut Effect) {
+        // An effect said straight in a `Modal` begins the next of its effects.
+        let here = self.here();
+        if let Some(m) = self.modals.last_mut().filter(|m| m.0 == here) {
+            m.2 += 1;
+        }
         if !self.effect_in_ability() {
             let n = match self.nested.last_mut() {
                 Some((_, n)) => {
@@ -802,6 +824,16 @@ impl Visitor for Collect {
             }
         }
         self.push_frame(Fk::Effect, verb_of(e));
+        if let Effect::Modal { modes, .. } = e {
+            let ends = modes
+                .iter()
+                .scan(0, |n, m| {
+                    *n += m.len();
+                    Some(*n)
+                })
+                .collect();
+            self.modals.push((self.here(), ends, 0));
+        }
         self.subject_of = matches!(
             e,
             Effect::Damage {
@@ -854,6 +886,9 @@ impl Visitor for Collect {
         // The objects it made are said in it.
         let top = self.roots.last().and_then(|r| r.1);
         let id = self.pop_frame();
+        if self.modals.last().is_some_and(|m| m.0 == id) {
+            self.modals.pop();
+        }
         if !self.effect_in_ability() {
             if let Some(r) = self.roots.last_mut() {
                 r.1 = None;
@@ -1823,9 +1858,26 @@ fn resolve_one(
                     || x.anc.iter().any(|&a| counted_by_x(&lds[l].c.evs[a])))
         })
     };
+    // "Choose two — • Dash Attack — Put two +1/+1 counters on target
+    // attacking or blocking creature you control. • Foot Toss — Target
+    // creature you control deals damage equal to its power to any other
+    // target. Then sacrifice it." (Special Move): each option is a mode (CR
+    // 700.2), chosen or not on its own, so a reference in one never means
+    // an object said in another ([mode-scope]).
+    let other_mode = |(l, i): (usize, usize)| {
+        l == li
+            && get((l, i))
+                .modes
+                .iter()
+                .any(|(f, m)| e.modes.iter().any(|(g, n)| f == g && m != n))
+    };
     let push_pool = |cands: &mut Vec<Target>, pred: &dyn Fn(&Ev) -> bool| {
         for &(l, i) in intros.iter().rev() {
-            if pred(get((l, i))) && compat(r, get((l, i))) && !made_by_where((l, i)) {
+            if pred(get((l, i)))
+                && compat(r, get((l, i)))
+                && !made_by_where((l, i))
+                && !other_mode((l, i))
+            {
                 cands.push(Target::Intro(l, i));
             }
         }
@@ -3653,6 +3705,7 @@ pub fn fits(r: &Objects, b: &Objects) -> bool {
         attack: None,
         trigger_option: None,
         many: false,
+        modes: Vec::new(),
     };
     // "cast target nonland permanent card …, and mana … to cast that
     // spell": a card cast is the spell, and so is a permanent exiled and

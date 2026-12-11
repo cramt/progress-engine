@@ -882,6 +882,8 @@ pub enum OtherThan {
     /// Every target the ability chose before it that could be one of these:
     /// without "other" one object could be chosen for each "target" (CR
     /// 115.3); with it, not (Arm the Cathars' and Rally Maneuver's rulings).
+    /// In a modal ability, only the targets said before it in its own mode
+    /// (Special Move's Foot Toss, [mode-scope]).
     EarlierTargets,
 }
 
