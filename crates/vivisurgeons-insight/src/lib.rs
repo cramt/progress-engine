@@ -4604,6 +4604,29 @@ mod round_nine_d {
         assert!(s.contains("AnyOtherTarget { than: Source }"), "{s}");
     }
 
+    /// Burn Together: "Then sacrifice it" is the target creature you
+    /// control, never the other target, which may be anyone's
+    /// ([sacrifice-yours]).
+    #[test]
+    fn sacrifice_it_is_yours() {
+        let s = bound_tree(
+            "Instant",
+            "Target creature you control deals damage equal to its power to any other target. Then sacrifice it.",
+        );
+        assert!(
+            s.starts_with("[Some(Let { bind: [Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type(\"creature\")]], kind: None, posts: [Controller(You)], or: None } }], ability")
+                && s.contains("Sacrifice { who: You, what: Objects { quant: Bound(0)"),
+            "{s}"
+        );
+        // Near miss: the tokens a creation made are yours unsaid, so "those
+        // tokens" stays the copies, not the creature tokens you control.
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature attacks, for each creature token you control that entered this turn, create a tapped and attacking token that's a copy of that token. At the beginning of the next end step, sacrifice those tokens.",
+        );
+        assert!(s.contains("With { bind: [Objects { quant: Made"), "{s}");
+    }
+
     /// Colfenor: a graveyard target after a death the trigger names is other
     /// than the dead creature's card ([other-target-than-the-dead]).
     #[test]

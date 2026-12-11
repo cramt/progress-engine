@@ -241,6 +241,9 @@ fn verb_of(e: &Effect) -> String {
         Effect::Move { to, .. } => format!("Move>{}", head(to)),
         Effect::UntilFound { verb, .. } => format!("UntilFound>{verb:?}"),
         Effect::Action { name, .. } => format!("Action>{name}"),
+        Effect::Sacrifice {
+            who: Player::You, ..
+        } => "Sacrifice>You".into(),
         _ => head(e),
     }
 }
@@ -2561,6 +2564,33 @@ fn resolve_one(
         if let Some(s) = source.filter(|s| cands.contains(s) && cands.iter().any(|t| t != s)) {
             cands.retain(|t| *t != s);
             note = "the damage's recipient, not its source".into();
+        }
+    }
+    // "Target creature you control deals damage equal to its power to any
+    // other target. Then sacrifice it." (Burn Together): a player can't
+    // sacrifice a permanent they don't control (CR 701.21a), so what you
+    // sacrifice is the candidate said to be yours, not a target that may be
+    // anyone's ([sacrifice-yours]). Only against targets: tokens you made
+    // are yours unsaid (Redoubled Stormsinger's "sacrifice those tokens").
+    if cands.len() > 1
+        && e.frames.last().is_some_and(|&f| {
+            ld.c.frames[f].kind == Fk::Effect && ld.c.frames[f].verb == "Sacrifice>You"
+        })
+    {
+        let obj = |t: &Target| match t {
+            Target::Intro(l, i) => get((*l, *i)).obj.clone(),
+            _ => None,
+        };
+        let yours = |t: &Target| {
+            obj(t).is_some_and(|o| o.filter.posts.contains(&Post::Controller(Player::You)))
+        };
+        let anyones_target = |t: &Target| obj(t).is_some_and(|o| targeted(&o));
+        if cands.iter().filter(|t| yours(t)).count() == 1
+            && cands.iter().all(|t| yours(t) || anyones_target(t))
+            && !cands.iter().all(yours)
+        {
+            cands.retain(yours);
+            note = "what you sacrifice is yours".into();
         }
     }
     // "Sacrifice a creature. When you do, ~ deals X damage to any target,
