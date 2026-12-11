@@ -924,6 +924,24 @@ fn basic_land_type(word: &str) -> Option<BasicLandType> {
     })
 }
 
+/// A subtype one of a filter's alternatives says, read with the card
+/// types its noun says, or `None` where the reading is unsure: a word no
+/// creature type said of creatures (Brenard's "creature … that's a Food
+/// or a Golem"), which read as one would match no creature that Food is
+/// (CR 205.3g), or said with no noun a word no creature type (Champion of
+/// the Flame's "each Aura and Equipment"), which an artifact creature's
+/// type line files among its creature types.
+fn creature_subtype(word: &str, types: &BTreeSet<CardType>) -> Option<Prop> {
+    let creature_type = vivisurgeons_insight::vocab::vocab()
+        .creature_types
+        .contains(&word.to_lowercase());
+    let sure = match types.is_empty() {
+        true => creature_type,
+        false => !types.contains(&CardType::Creature) || creature_type,
+    };
+    sure.then(|| Prop::Subtype(subtype(word, types)))
+}
+
 /// A subtype is a land type on a land, a creature type on a creature or
 /// kindred (CR 205.3d), and otherwise kept as written.
 fn subtype(word: &str, types: &BTreeSet<CardType>) -> Subtype {
@@ -1745,16 +1763,33 @@ fn objects(o: &Objects) -> Result<Filter, String> {
     };
     let f = &o.filter;
     // "Artifact or enchantment": any of single types, supertypes or
-    // colours.
+    // colours; "other Squirrels, Bats, Lizards, and Rats": the words every
+    // alternative says, and any of one more each.
     if f.alts.len() > 1 {
+        let common: Vec<Adj> = f.alts[0]
+            .iter()
+            .filter(|a| f.alts.iter().all(|alt| alt.contains(a)))
+            .cloned()
+            .collect();
+        let types: BTreeSet<CardType> = common
+            .iter()
+            .filter_map(|a| match a {
+                Adj::Type(t) => card_type(t),
+                _ => None,
+            })
+            .collect();
         let any: Option<Vec<Prop>> = f
             .alts
             .iter()
-            .map(|alt| match alt.as_slice() {
-                [Adj::Type(t)] => card_type(t).map(Prop::Type),
-                [Adj::Supertype(t)] => supertype(t).map(Prop::Supertype),
-                [Adj::Color(c)] => color_prop(c),
-                _ => None,
+            .map(|alt| {
+                let own: Vec<&Adj> = alt.iter().filter(|a| !common.contains(a)).collect();
+                match own.as_slice() {
+                    [Adj::Type(t)] => card_type(t).map(Prop::Type),
+                    [Adj::Supertype(t)] => supertype(t).map(Prop::Supertype),
+                    [Adj::Color(c)] => color_prop(c),
+                    [Adj::Subtype(t)] => creature_subtype(t, &types),
+                    _ => None,
+                }
             })
             .collect();
         let Some(any) = any else {
@@ -1764,7 +1799,7 @@ fn objects(o: &Objects) -> Result<Filter, String> {
         let rest = Objects {
             quant: Quant::All,
             filter: i::Filter {
-                alts: vec![vec![]],
+                alts: vec![common],
                 ..f.clone()
             },
         };
@@ -1844,17 +1879,7 @@ fn objects(o: &Objects) -> Result<Filter, String> {
                     .alts
                     .iter()
                     .map(|alt| match alt.as_slice() {
-                        // Brenard's "creature … that's a Food or a Golem":
-                        // a word no creature type, read as one, would match
-                        // no creature that Food is (CR 205.3g).
-                        [Adj::Subtype(t)]
-                            if !types.contains(&CardType::Creature)
-                                || vivisurgeons_insight::vocab::vocab()
-                                    .creature_types
-                                    .contains(&t.to_lowercase()) =>
-                        {
-                            Some(Prop::Subtype(subtype(t, &types)))
-                        }
+                        [Adj::Subtype(t)] => creature_subtype(t, &types),
                         _ => None,
                     })
                     .collect();
@@ -4976,7 +5001,13 @@ impl<'a> Scope<'a> {
                 n: k,
             } => Effect::EachLosesLife {
                 whose: Whose::Opponents,
-                n: Amount::N(n(k)?),
+                n: match k {
+                    // Valley Rotcaller's "each opponent loses X life …,
+                    // where X is the number of other Squirrels, Bats,
+                    // Lizards, and Rats you control" (CR 608.2h).
+                    i::Amount::X if self.x.is_some() => self.resolved_amount(k)?,
+                    k => Amount::N(n(k)?),
+                },
             },
             i::Effect::LoseLife { who, n: k } => Effect::LoseLife {
                 who: self.who(who)?,
@@ -5015,6 +5046,9 @@ impl<'a> Scope<'a> {
                     i::Amount::ToughnessOf(o) => Amount::ToughnessOf(self.obj(o)?),
                     // "You gain that much life": the event's amount.
                     i::Amount::ThatMany if self.amount => Amount::ThatMuch,
+                    // "… and you gain X life, where X is …" (Valley
+                    // Rotcaller).
+                    i::Amount::X if self.x.is_some() => self.resolved_amount(k)?,
                     k => Amount::N(n(k)?),
                 },
             },

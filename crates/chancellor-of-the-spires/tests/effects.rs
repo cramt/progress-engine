@@ -5077,6 +5077,58 @@ fn hired_claw_triggers_when_its_controller_attacks_with_a_lizard() {
     assert_eq!(game.player(THEM).life(), 18);
 }
 
+/// CR 608.2h, 603.2: Valley Rotcaller's "Whenever this creature attacks,
+/// each opponent loses X life and you gain X life, where X is the number
+/// of other Squirrels, Bats, Lizards, and Rats you control" counts Bog
+/// Rats and Dakmor Bat, but not Cyclopean Mummy, a Zombie, itself, a
+/// Squirrel, nor the opponent's Bog Rats.
+#[test]
+fn valley_rotcaller_drains_for_each_other_creature_of_its_types() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 30),
+            ("Bog Rats", 5),
+            ("Dakmor Bat", 5),
+            ("Cyclopean Mummy", 10),
+            ("Valley Rotcaller", 10),
+        ],
+        &[("Swamp", 40), ("Bog Rats", 20)],
+        &[
+            ("Swamp", 3),
+            ("Bog Rats", 1),
+            ("Dakmor Bat", 1),
+            ("Cyclopean Mummy", 1),
+            ("Valley Rotcaller", 1),
+        ],
+        &[("Swamp", 1), ("Bog Rats", 1)],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Bog Rats", None);
+    resolve(&mut game);
+    // Theirs, a Rat no one but its controller counts.
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Swamp");
+    cast_as(&mut game, THEM, "Bog Rats", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Valley Rotcaller", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Dakmor Bat", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    cast(&mut game, "Cyclopean Mummy", None);
+    resolve(&mut game);
+    let rotcaller = creature(&game, "Valley Rotcaller").unwrap();
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(rotcaller, THEM)]));
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 18);
+    assert_eq!(game.player(ME).life(), 22);
+}
+
 /// CR 603.7a–c: Portent's "Draw a card at the beginning of the next
 /// turn's upkeep" is a delayed trigger: it waits for the opponent's
 /// upkeep, then triggers once.

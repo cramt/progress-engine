@@ -1145,10 +1145,10 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-11 283 of the 500 replay to
-the end and 76.55% of their lines are followed** (24,234 of 31,659), 3
+the end and 76.65% of their lines are followed** (24,266 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
-and 295 games have no card the engine refuses before any game (from 21). The
+and 296 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2025,6 +2025,14 @@ Kaheera, the Orphanguard's "Each other creature you control that's a
 Cat, Elemental, Nightmare, Dinosaur, or Beast gets +1/+1 and has
 vigilance."); a word no creature type said of creatures (Brenard's
 "Food"), and alternatives that aren't subtypes, still refuse.
+A filter's alternatives share the words each of them says, and each adds
+one, a subtype too: "other Squirrels, Bats, Lizards, and Rats you
+control" is another permanent you control of any of those types, counted
+for an X as each instruction resolves (CR 608.2h: Valley Rotcaller's
+"Whenever this creature attacks, each opponent loses X life and you gain
+X life, where X is the number of other Squirrels, Bats, Lizards, and
+Rats you control."); said with no noun, a word no creature type
+(Champion of the Flame's "each Aura and Equipment") still refuses.
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it
