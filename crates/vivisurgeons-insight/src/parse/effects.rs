@@ -1808,10 +1808,7 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             // (Memoricide): the player is said once and targeted once, so
             // the zones after the first are that player's
             // ([target-opponent-choice]).
-            let then = match whose {
-                Player::Target | Player::TargetOpponent => Player::That,
-                ref w => w.clone(),
-            };
+            let then = super::sentences::continued_player(whose.clone());
             // [search-zones]: "library and/or graveyard", "graveyard, hand,
             // and library" (Memoricide), "library, graveyard, and/or outside
             // the game" (Invasion of Arcavios): the first zone is the

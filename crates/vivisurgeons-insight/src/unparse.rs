@@ -9339,7 +9339,11 @@ fn same_player(a: &Player, b: &Player) -> bool {
     a == b
         || *b == Player::That
             && match a {
-                Player::Target | Player::TargetOpponent => true,
+                Player::Target
+                | Player::TargetOpponent
+                | Player::NTarget { .. }
+                | Player::AnyNumberOfTarget
+                | Player::AnyNumberOfTargetOpponents => true,
                 Player::OwnerOf(o) | Player::ControllerOf(o) => {
                     matches!(o.quant, Quant::Target { .. })
                 }

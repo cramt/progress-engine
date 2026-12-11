@@ -1174,10 +1174,7 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             // has the same subject, not an unstated "you".
             // "Target opponent may draw a card": the one target, then that
             // player again ([may-subject], [continued-subject]).
-            let outer = p.implied.replace(match &who {
-                Player::Target | Player::TargetOpponent => Player::That,
-                w => w.clone(),
-            });
+            let outer = p.implied.replace(continued_player(who.clone()));
             let e = p.attempt(|p| {
                 let mut then = match p.attempt(look_at_and_play) {
                     Some(both) => both,
@@ -1548,9 +1545,17 @@ fn object_subject_mut(e: &mut Effect) -> Option<&mut Objects> {
 /// A player subject continued by a later verb: a target, or the owner or
 /// controller of a target ("The owner of target permanent shuffles it into
 /// their library, then draws two cards"), is that player, chosen once.
-fn continued_player(w: Player) -> Player {
+pub(super) fn continued_player(w: Player) -> Player {
     match &w {
-        Player::Target | Player::TargetOpponent => Player::That,
+        // A plural target ("two target players each search …, then
+        // shuffle", Scheming Symmetry; "any number of target players each
+        // mill a card and lose 1 life", Tinybones Joins Up) is chosen once
+        // too: saying it again would choose the players again.
+        Player::Target
+        | Player::TargetOpponent
+        | Player::NTarget { .. }
+        | Player::AnyNumberOfTarget
+        | Player::AnyNumberOfTargetOpponents => Player::That,
         Player::OwnerOf(o) | Player::ControllerOf(o) if matches!(o.quant, Quant::Target { .. }) => {
             Player::That
         }

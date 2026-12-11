@@ -5889,7 +5889,7 @@ face: Priest of Forgotten Gods
 type: Creature — Human Cleric
 cost: {1}{B}
 > {T}, Sacrifice two other creatures: Any number of target players each lose 2 life and sacrifice a creature of their choice. You add {B}{B} and draw a card. (Activate only as an instant.)
-= Activated { cost: [Tap, Sacrifice(Objects { quant: N(N(2)), filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [], or: None } })], effect: [LoseLife { who: AnyNumberOfTarget, n: N(2) }, Sacrifice { who: AnyNumberOfTarget, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }, AddMana(Symbols(Mana(["B", "B"]))), Draw { who: You, n: N(1) }], limits: [] }
+= Activated { cost: [Tap, Sacrifice(Objects { quant: N(N(2)), filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [], or: None } })], effect: [LoseLife { who: AnyNumberOfTarget, n: N(2) }, Sacrifice { who: That, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }, AddMana(Symbols(Mana(["B", "B"]))), Draw { who: You, n: N(1) }], limits: [] }
 
 ## Primal Might
 face: Primal Might
@@ -9195,7 +9195,7 @@ cost: {3}{B}
 > Choose one. If you control a commander as you cast this spell, you may choose both instead.
 > • Any number of target opponents each sacrifice a creature with the greatest power among creatures that player controls and lose 3 life.
 > • Return target creature card from your graveyard to the battlefield.
-= Spell([Modal { choose: Upgrade { base: One, cond: AsYouCastIt(YouControl(Objects { quant: One, filter: Filter { alts: [], kind: Some(Commander), posts: [], or: None } })), to: N(2), may: true }, modes: [[Sacrifice { who: AnyNumberOfTargetOpponents, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [GreatestAmong { stat: Power, among: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } } }], or: None } } }, LoseLife { who: AnyNumberOfTargetOpponents, n: N(3) }], [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }]] }])
+= Spell([Modal { choose: Upgrade { base: One, cond: AsYouCastIt(YouControl(Objects { quant: One, filter: Filter { alts: [], kind: Some(Commander), posts: [], or: None } })), to: N(2), may: true }, modes: [[Sacrifice { who: AnyNumberOfTargetOpponents, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [GreatestAmong { stat: Power, among: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } } }], or: None } } }, LoseLife { who: That, n: N(3) }], [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }]] }])
 
 ## Windcaller Aven
 face: Windcaller Aven

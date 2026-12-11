@@ -4644,6 +4644,30 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// Tinybones Joins Up: "any number of target players each mill a card
+    /// and lose 1 life" chooses the players once; the life loss is
+    /// theirs, said back as `That` ([continued-subject]).
+    #[test]
+    fn plural_target_players_continued() {
+        let s = bound_tree(
+            "Sorcery",
+            "Any number of target players each mill a card and lose 1 life.",
+        );
+        assert!(
+            s.contains("Mill { who: AnyNumberOfTarget")
+                && s.contains("LoseLife { who: That")
+                && s.matches("AnyNumberOfTarget").count() == 1,
+            "{s}"
+        );
+        // Near miss: a clause with its own subject after "and" is not
+        // continued, so "you" stays you.
+        let s = bound_tree(
+            "Sorcery",
+            "Any number of target players each mill a card and you lose 1 life.",
+        );
+        assert!(s.contains("LoseLife { who: You"), "{s}");
+    }
+
     /// Scheming Symmetry: "Choose two target players. Each of them
     /// searches …" is two target players each searching, and each finds
     /// their own card ([choose-target-players-each]).
@@ -4656,6 +4680,14 @@ mod round_nine_d {
         assert!(
             s.contains("bind: [Objects { quant: NFromEach(N(1))")
                 && s.contains("Search { who: NTarget { n: 2, up_to: false }"),
+            "{s}"
+        );
+        // "then shuffles and puts that card on top" continues the two
+        // players chosen once ([continued-subject]), never a second choice.
+        assert!(
+            s.contains("Shuffle(That)")
+                && s.contains("Performed { by: That")
+                && s.matches("NTarget").count() == 1,
             "{s}"
         );
         // Near miss: "choose two target creatures. Each of them …" names

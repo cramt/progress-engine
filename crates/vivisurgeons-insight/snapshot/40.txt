@@ -754,7 +754,7 @@ face: Priest of Forgotten Gods
 type: Creature — Human Cleric
 cost: {1}{B}
 > {T}, Sacrifice two other creatures: Any number of target players each lose 2 life and sacrifice a creature of their choice. You add {B}{B} and draw a card. (Activate only as an instant.)
-= Activated { cost: [Tap, Sacrifice(Objects { quant: N(N(2)), filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [], or: None } })], effect: [LoseLife { who: AnyNumberOfTarget, n: N(2) }, Sacrifice { who: AnyNumberOfTarget, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }, AddMana(Symbols(Mana(["B", "B"]))), Draw { who: You, n: N(1) }], limits: [] }
+= Activated { cost: [Tap, Sacrifice(Objects { quant: N(N(2)), filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [], or: None } })], effect: [LoseLife { who: AnyNumberOfTarget, n: N(2) }, Sacrifice { who: That, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }, AddMana(Symbols(Mana(["B", "B"]))), Draw { who: You, n: N(1) }], limits: [] }
 
 ## Prosperity Tycoon
 face: Prosperity Tycoon

@@ -3181,10 +3181,7 @@ impl Visitor for FromRevealedHand {
             // it" (Discordant Dirge): the player is targeted once, so the
             // hand after is that player's ([target-opponent-choice]).
             Effect::RevealHand(who) | Effect::LookAtHand { whose: who, .. } => {
-                self.0 = Some(match who {
-                    Player::Target | Player::TargetOpponent => Player::That,
-                    w => w.clone(),
-                });
+                self.0 = Some(sentences::continued_player(who.clone()));
                 self.1 = false;
             }
             Effect::Modal { .. } => self.0 = None,
