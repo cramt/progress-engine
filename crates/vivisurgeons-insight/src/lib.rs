@@ -4520,6 +4520,40 @@ mod round_nine_d {
         );
     }
 
+    /// Colfenor: a graveyard target after a death the trigger names is other
+    /// than the dead creature's card ([other-target-than-the-dead]).
+    #[test]
+    fn other_target_than_the_dead() {
+        let s = bound_tree(
+            "Creature",
+            "Whenever Some Card or another creature you control dies, return up to one other target creature card from your graveyard to your hand.",
+        );
+        assert!(
+            s.contains("Target { n: N(1), up_to: true }, filter: Filter { alts: [[OtherThan(Objects { quant: Bound(0)"),
+            "{s}"
+        );
+        // Near miss: the same death, but the target is on the battlefield,
+        // where the dead creature isn't: "another" stays other than the
+        // source.
+        let s = bound_tree(
+            "Creature",
+            "Whenever another creature you control dies, put a +1/+1 counter on another target creature you control.",
+        );
+        assert!(
+            s.contains("AnotherTarget") && !s.contains("OtherThan("),
+            "{s}"
+        );
+        // Near miss: a graveyard target after a cast, not a death.
+        let s = bound_tree(
+            "Creature",
+            "Whenever you cast a creature spell, return up to one other target creature card from your graveyard to your hand.",
+        );
+        assert!(
+            s.contains("OtherTarget {") && !s.contains("OtherThan("),
+            "{s}"
+        );
+    }
+
     /// Shower of Coals, Pinnacle of Rage: "each of up to three targets",
     /// "each of two targets" are targets of any kind ([each-of-targets]).
     #[test]

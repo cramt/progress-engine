@@ -2366,6 +2366,7 @@ fn other_than_the_trigger(e: &Event, cond: Option<&mut Condition>, effect: &mut 
         return;
     }
     let like: Vec<Adj> = kinds(&object.filter).into_iter().cloned().collect();
+    other_target_than_the_dead(e, &like, effect);
     if like.is_empty() {
         return;
     }
@@ -2416,6 +2417,69 @@ fn other_than_the_trigger(e: &Event, cond: Option<&mut Condition>, effect: &mut 
     }
     for x in effect {
         x.walk(&mut v);
+    }
+}
+
+/// Colfenor's "Whenever ~ or another creature you control dies, return up
+/// to one other target creature card … from your graveyard": a target in a
+/// graveyard after a death the trigger names is "other" than the dead
+/// object's card, not the source (Colfenor's ruling: it "can't target the
+/// creature card whose death caused the ability to trigger", and when two
+/// die together each may be the other's target). Only a graveyard target
+/// that could be that card; one on the battlefield or after a spell keeps
+/// [other-target]'s reading ([other-target-than-the-dead]).
+fn other_target_than_the_dead(e: &Event, like: &[Adj], effect: &mut [Effect]) {
+    let died = match e {
+        Event::Dies(_) => true,
+        Event::PutInto { to, .. } => matches!(
+            to,
+            Zone::Graveyard(_) | Zone::AGraveyard | Zone::OwnersGraveyard
+        ),
+        _ => false,
+    };
+    if !died {
+        return;
+    }
+    struct V<'a>(&'a [Adj]);
+    impl Visitor for V<'_> {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            let (n, up_to) = match &o.quant {
+                Quant::OtherTarget { n, up_to, .. } => (n.clone(), *up_to),
+                Quant::AnotherTarget => (Amount::N(1), false),
+                _ => return true,
+            };
+            let in_graveyard = o.filter.posts.iter().any(|p| {
+                matches!(
+                    p,
+                    Post::In(Zone::Graveyard(_) | Zone::AGraveyard | Zone::OwnersGraveyard)
+                )
+            });
+            let could_be = self.0.is_empty()
+                || o.filter.alts.is_empty()
+                || o.filter.alts.iter().all(|g| {
+                    !g.iter()
+                        .any(|a| matches!(a, Adj::Type(_) | Adj::Subtype(_)))
+                })
+                || o.filter.alts.iter().flatten().any(|a| self.0.contains(a));
+            if !in_graveyard || !could_be {
+                return true;
+            }
+            let dead = Adj::OtherThan(Box::new(Objects {
+                quant: Quant::Unresolved(Hint::Triggering),
+                filter: Filter::default(),
+            }));
+            o.quant = Quant::Target { n, up_to };
+            if o.filter.alts.is_empty() {
+                o.filter.alts.push(vec![]);
+            }
+            for g in &mut o.filter.alts {
+                g.insert(0, dead.clone());
+            }
+            true
+        }
+    }
+    for x in effect {
+        x.walk(&mut V(like));
     }
 }
 

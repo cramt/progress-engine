@@ -5349,6 +5349,37 @@ fn objects_plain(o: &mut Out, x: &Objects) {
             o.w("with the same name as each of");
             objects(o, each);
         }
+        // Colfenor's "up to one other target creature card", other than the
+        // dead creature's card ([other-target-than-the-dead]).
+        Quant::Target { n: k, up_to }
+            if !f.alts.is_empty()
+                && f.alts
+                    .iter()
+                    .all(|g| matches!(g.first(), Some(Adj::OtherThan(_)))) =>
+        {
+            let rest = Filter {
+                alts: f
+                    .alts
+                    .iter()
+                    .map(|g| g[1..].to_vec())
+                    .filter(|g| !g.is_empty())
+                    .collect(),
+                ..f.clone()
+            };
+            if (k, up_to) == (&Amount::N(1), &false) {
+                o.w("another target");
+            } else {
+                if *k != Amount::N(1) {
+                    syn::each_of(o);
+                }
+                if *up_to {
+                    o.w("up to");
+                }
+                amount(o, k);
+                o.w("other target");
+            }
+            filter(o, &rest, n);
+        }
         Quant::Target { n: k, up_to } => {
             if *k != Amount::N(1) {
                 syn::each_of(o);
