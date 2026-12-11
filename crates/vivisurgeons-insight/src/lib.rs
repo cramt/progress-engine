@@ -486,6 +486,19 @@ fn other_targets(lines: &mut [Line]) {
             _ => true,
         }
     }
+    fn is_target(q: &Quant) -> bool {
+        matches!(
+            q,
+            Quant::Target { .. }
+                | Quant::OtherTarget { .. }
+                | Quant::AnotherTarget
+                | Quant::SecondTarget
+                | Quant::AnyNumberOfTarget
+                | Quant::AnyNumberOfOtherTarget
+                | Quant::AnyTarget { .. }
+                | Quant::AnyOtherTarget { .. }
+        )
+    }
     struct Earlier(Vec<Vec<Option<BTreeSet<&'static str>>>>);
     impl Visitor for Earlier {
         fn ability(&mut self, _: &mut ast::Ability) -> bool {
@@ -494,6 +507,45 @@ fn other_targets(lines: &mut [Line]) {
         }
         fn ability_done(&mut self, _: &mut ast::Ability) {
             self.0.pop();
+        }
+        // Pain for All's "enchanted creature deals damage equal to its power
+        // to any other target": with no earlier target, "other" is other
+        // than the creature dealing the damage ([other-than-source]), not
+        // the Aura. A source that is a target leaves it to `EarlierTargets`.
+        fn effect(&mut self, e: &mut ast::Effect) {
+            let ast::Effect::Damage {
+                source: Some(s),
+                to,
+                ..
+            } = e
+            else {
+                return;
+            };
+            if is_target(&s.quant)
+                || matches!(s.quant, Quant::SelfRef | Quant::Unresolved(_))
+                || self.0.last().is_some_and(|b| !b.is_empty())
+            {
+                return;
+            }
+            for r in to.iter_mut() {
+                let ast::Recipient::Objects(o) = r else {
+                    continue;
+                };
+                if o.quant
+                    == (Quant::AnyOtherTarget {
+                        than: OtherThan::Source,
+                    })
+                {
+                    o.quant = Quant::AnyTarget {
+                        n: ast::Amount::N(1),
+                        up_to: false,
+                    };
+                    o.filter.alts = vec![vec![Adj::OtherThan(Box::new(Objects {
+                        quant: Quant::Unresolved(ast::Hint::Antecedent),
+                        filter: Filter::default(),
+                    }))]];
+                }
+            }
         }
         fn enter(&mut self, o: &mut Objects) -> bool {
             let Some(before) = self.0.last_mut() else {
@@ -512,13 +564,18 @@ fn other_targets(lines: &mut [Line]) {
                     }
                     before.push(mine);
                 }
+                Quant::AnyOtherTarget { than } => {
+                    if before.iter().any(|t| overlap(t, &mine)) {
+                        *than = OtherThan::EarlierTargets;
+                    }
+                    before.push(mine);
+                }
                 Quant::Target { .. }
                 | Quant::AnotherTarget
                 | Quant::SecondTarget
                 | Quant::AnyNumberOfTarget
                 | Quant::AnyNumberOfOtherTarget
-                | Quant::AnyTarget { .. }
-                | Quant::AnyOtherTarget { .. } => before.push(mine),
+                | Quant::AnyTarget { .. } => before.push(mine),
                 _ => {}
             }
             true
@@ -4518,6 +4575,33 @@ mod round_nine_d {
             s.contains("OtherTarget { n: N(1), up_to: true, than: Source }"),
             "{s}"
         );
+    }
+
+    /// The Brothers' War, Arc Trail: "any other target" after "any target"
+    /// is other than that target; Pain for All's is other than the creature
+    /// dealing the damage ([any-other-target]).
+    #[test]
+    fn any_other_target_says_what_it_is_other_than() {
+        let s = bound_tree(
+            "Sorcery",
+            "Some Card deals 2 damage to any target and 1 damage to any other target.",
+        );
+        assert!(s.contains("AnyOtherTarget { than: EarlierTargets }"), "{s}");
+        let s = bound_tree(
+            "Enchantment — Aura",
+            "When this Aura enters, enchanted creature deals damage equal to its power to any other target.",
+        );
+        assert!(
+            s.contains("AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [[OtherThan(Objects { quant: Bound(0)"),
+            "{s}"
+        );
+        // Near miss: the card deals the damage and named no target before,
+        // so "other" is other than the source (Screaming Nemesis).
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature is dealt damage, it deals that much damage to any other target.",
+        );
+        assert!(s.contains("AnyOtherTarget { than: Source }"), "{s}");
     }
 
     /// Colfenor: a graveyard target after a death the trigger names is other

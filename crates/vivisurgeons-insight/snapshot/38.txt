@@ -359,7 +359,7 @@ face: Explosive Welcome
 type: Instant
 cost: {7}{R}
 > Explosive Welcome deals 5 damage to any target and 3 damage to any other target. Add {R}{R}{R}.
-= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(5), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: AnyOtherTarget { than: Source }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, AddMana(Symbols(Mana(["R", "R", "R"])))])
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(5), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: AnyOtherTarget { than: EarlierTargets }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, AddMana(Symbols(Mana(["R", "R", "R"])))])
 
 ## Faerie Artisans
 face: Faerie Artisans

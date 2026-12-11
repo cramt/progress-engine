@@ -5412,6 +5412,18 @@ fn objects_plain(o: &mut Out, x: &Objects) {
             amount(o, k);
             o.w("targets");
         }
+        // Pain for All: other than the creature dealing the damage.
+        Quant::AnyTarget {
+            n: Amount::N(1),
+            up_to: false,
+        } if f
+            .alts
+            .iter()
+            .flatten()
+            .any(|a| matches!(a, Adj::OtherThan(_))) =>
+        {
+            o.w("any other target")
+        }
         Quant::AnyTarget {
             n: Amount::N(1), ..
         } => o.w("any target"),
