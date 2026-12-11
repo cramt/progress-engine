@@ -4677,6 +4677,47 @@ impl<'a> Scope<'a> {
     /// ability's cost (CR 107.3a), which comes before its targets (CR
     /// 601.2b–c, 602.2b). Text with no such cost has no X to read here.
     fn permanent_target(&self, o: &Objects) -> Result<TargetSpec, String> {
+        // "with no counters on it" (Heartless Act): counters aren't
+        // characteristics (CR 109.3), so the filter `objects` reads can't
+        // say them; only a target, chosen from the battlefield and checked
+        // again there (CR 601.2c, 608.2b), reads them.
+        let mut counted = Vec::new();
+        let mut o = o.clone();
+        let mut refused = None;
+        o.filter.posts.retain(|p| {
+            let (kind, with) = match p {
+                Post::WithCounter(kind) => (kind, true),
+                Post::Not(q) => match &**q {
+                    Post::WithCounter(kind) => (kind, false),
+                    _ => return true,
+                },
+                _ => return true,
+            };
+            let kind = match kind {
+                None => None,
+                Some(k) => match counter(k) {
+                    Some(c) => Some(c),
+                    None => {
+                        refused = Some(short(p));
+                        return false;
+                    }
+                },
+            };
+            counted.push(if with {
+                Pred::WithCounter(kind)
+            } else {
+                Pred::WithoutCounter(kind)
+            });
+            false
+        });
+        if let Some(r) = refused {
+            return Err(r);
+        }
+        let with_counters = |mut f: Filter| {
+            f.0.extend(counted.iter().cloned());
+            f
+        };
+        let o = &o;
         let x = o.filter.posts.iter().position(|p| {
             matches!(
                 p,
@@ -4688,7 +4729,7 @@ impl<'a> Scope<'a> {
             )
         });
         let Some(k) = x else {
-            return Ok(TargetSpec::Permanent(target_filter(o)?));
+            return Ok(TargetSpec::Permanent(with_counters(target_filter(o)?)));
         };
         if !self.cost_x {
             return Err("a target with mana value X no cost sets".into());
@@ -4699,7 +4740,7 @@ impl<'a> Scope<'a> {
         let mut rest = o.clone();
         rest.filter.posts.remove(k);
         Ok(TargetSpec::PermanentManaValueX {
-            filter: target_filter(&rest)?,
+            filter: with_counters(target_filter(&rest)?),
             cmp: cmp(*op),
         })
     }

@@ -163,6 +163,32 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Heartless Act the other way round: a target with a +1/+1
+        // counter on it.
+        // A counter put on a target in response (CR 608.2b).
+        "Counter Gift" => (
+            "Instant",
+            "{B}",
+            "Put a +1/+1 counter on target creature.",
+            vec![Color::Black],
+            None,
+        ),
+        "Counter Snuffer" => (
+            "Instant",
+            "{B}",
+            "Destroy target creature with a +1/+1 counter on it.",
+            vec![Color::Black],
+            None,
+        ),
+        // A one-drop with a counter on it, for Heartless Act's "with no
+        // counters on it".
+        "Countered Bear" => (
+            "Creature — Bear",
+            "{G}",
+            "This creature enters with a +1/+1 counter on it.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
         // "That player" of a step trigger that works from the graveyard.
         "Upkeep Haunt" => (
             "Creature — Spirit",
@@ -8947,6 +8973,122 @@ fn red_elemental_blast_offers_only_a_mode_with_a_legal_target() {
     }
     resolve(&mut game);
     assert_eq!(creature(&game, "Flying Men"), None);
+}
+
+/// Their Flying Men, with no counter, and their Countered Bear, which
+/// entered with a +1/+1 counter, with me in my main phase holding one of
+/// each of `spells` and `swamps` Swamps out (two at least).
+fn men_and_a_countered_bear(spells: &[&str], swamps: usize) -> (Game, ObjectId, ObjectId) {
+    let mut mine = vec![("Swamp", 30)];
+    let mut wants = vec![("Swamp", swamps)];
+    for spell in spells {
+        mine.push((*spell, 10));
+        wants.push((*spell, 1));
+    }
+    let mut game = deal_both(
+        &mine,
+        &[
+            ("Island", 20),
+            ("Forest", 20),
+            ("Flying Men", 10),
+            ("Countered Bear", 10),
+        ],
+        &wants,
+        &[
+            ("Island", 1),
+            ("Forest", 1),
+            ("Flying Men", 1),
+            ("Countered Bear", 1),
+        ],
+    );
+    play(&mut game, "Swamp");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    cast_as(&mut game, THEM, "Flying Men", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Swamp");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Countered Bear", None);
+    resolve(&mut game);
+    let men = creature(&game, "Flying Men").expect("theirs");
+    let bear = creature(&game, "Countered Bear").expect("theirs");
+    assert_eq!(game.counters_on(bear, &Counter::PlusOne), 1);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    for _ in 2..swamps {
+        play(&mut game, "Swamp");
+        my_next_main(&mut game);
+    }
+    (game, men, bear)
+}
+
+/// CR 109.3, 601.2c: Heartless Act's "Destroy target creature with no
+/// counters on it." can target their Flying Men but not their Countered
+/// Bear, which has a +1/+1 counter, and destroys the Men.
+#[test]
+fn heartless_act_targets_only_a_creature_with_no_counters() {
+    let (mut game, men, bear) = men_and_a_countered_bear(&["Heartless Act"], 2);
+    let act = in_hand(&game, ME, "Heartless Act").unwrap();
+    let Decision::Mode { .. } = step(&mut game, Answer::Act(Action::Cast(act))) else {
+        panic!("{:?}", game.decision())
+    };
+    let Decision::Targets { slots, .. } = step(&mut game, Answer::Mode(mode(0))) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(slots, vec![vec![Target::Object(men)]]);
+    assert!(game
+        .clone()
+        .step(Answer::Targets(vec![Target::Object(bear)]))
+        .is_err());
+    let mut d = step(&mut game, Answer::Targets(vec![Target::Object(men)]));
+    while let Decision::Pay { actions, .. } = d {
+        d = step(&mut game, Answer::Pay(actions[0]));
+    }
+    resolve(&mut game);
+    assert_eq!(creature(&game, "Flying Men"), None);
+    assert_eq!(creature(&game, "Countered Bear"), Some(bear));
+}
+
+/// "Target creature with a +1/+1 counter on it": the Bear, never the Men.
+#[test]
+fn a_target_with_a_counter_of_a_kind_needs_one() {
+    let (mut game, men, bear) = men_and_a_countered_bear(&["Counter Snuffer"], 2);
+    let snuffer = in_hand(&game, ME, "Counter Snuffer").unwrap();
+    let Decision::Targets { slots, .. } = step(&mut game, Answer::Act(Action::Cast(snuffer)))
+    else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(slots, vec![vec![Target::Object(bear)]]);
+    assert!(game
+        .clone()
+        .step(Answer::Targets(vec![Target::Object(men)]))
+        .is_err());
+}
+
+/// CR 608.2b: Heartless Act targets their Flying Men, and with it on the
+/// stack a +1/+1 counter is put on the Men: as it resolves its only target
+/// is illegal, so it doesn't resolve and the Men stay.
+#[test]
+fn heartless_act_does_nothing_to_a_target_given_a_counter_in_response() {
+    let (mut game, men, _) = men_and_a_countered_bear(&["Heartless Act", "Counter Gift"], 3);
+    let act = in_hand(&game, ME, "Heartless Act").unwrap();
+    let Decision::Mode { .. } = step(&mut game, Answer::Act(Action::Cast(act))) else {
+        panic!("{:?}", game.decision())
+    };
+    step(&mut game, Answer::Mode(mode(0)));
+    let d = step(&mut game, Answer::Targets(vec![Target::Object(men)]));
+    pay_all(&mut game, d);
+    cast(&mut game, "Counter Gift", Some(vec![Target::Object(men)]));
+    resolve(&mut game);
+    assert_eq!(game.counters_on(men, &Counter::PlusOne), 1);
+    resolve(&mut game);
+    assert_eq!(creature(&game, "Flying Men"), Some(men));
+    assert!(game
+        .player(ME)
+        .graveyard()
+        .iter()
+        .any(|c| game.card(*c).is_some_and(|t| t.name == "Heartless Act")));
 }
 
 fn modes(ks: &[u8]) -> Modes {

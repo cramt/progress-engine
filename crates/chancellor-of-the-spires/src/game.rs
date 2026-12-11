@@ -3657,6 +3657,18 @@ impl Game {
         self.shuffled
     }
 
+    /// Whether the permanent has a counter of this kind on it, or any
+    /// counter for `None` (CR 122.1).
+    fn has_counter(&self, id: ObjectId, kind: Option<&Counter>) -> bool {
+        self.battlefield
+            .objects
+            .get(&id)
+            .is_some_and(|o| match kind {
+                Some(k) => o.counters.get(k).is_some_and(|n| *n > 0),
+                None => o.counters.values().any(|n| *n > 0),
+            })
+    }
+
     /// How many counters of this kind are on the permanent, or were as it
     /// last existed (CR 608.2h).
     pub fn counters_on(&self, id: ObjectId, kind: &Counter) -> u32 {
@@ -11795,6 +11807,8 @@ impl Game {
                     // "Other": not the permanent whose enters trigger it
                     // is, the only reading lowered (`lower`'s `own_enters`).
                     Pred::Other => object.is_some_and(|s| s != o),
+                    Pred::WithCounter(kind) => self.has_counter(o, kind.as_ref()),
+                    Pred::WithoutCounter(kind) => !self.has_counter(o, kind.as_ref()),
                     other => Filter(vec![other.clone()]).matches_card(c),
                 })
             }),

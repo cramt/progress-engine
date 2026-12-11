@@ -1144,8 +1144,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-11 283 of the 500 replay to
-the end and 76.65% of their lines are followed** (24,266 of 31,659), 3
+Worked card by card from there, **on 2026-12-11 284 of the 500 replay to
+the end and 76.80% of their lines are followed** (24,313 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
 and 296 games have no card the engine refuses before any game (from 21). The
@@ -2033,6 +2033,11 @@ for an X as each instruction resolves (CR 608.2h: Valley Rotcaller's
 X life, where X is the number of other Squirrels, Bats, Lizards, and
 Rats you control."); said with no noun, a word no creature type
 (Champion of the Flame's "each Aura and Equipment") still refuses.
+A permanent target's "with no counters on it" or "with a +1/+1 counter
+on it" reads the counters on each permanent as it is chosen and again as
+it resolves; counters are no characteristic (CR 109.3), so only a target
+says them (Heartless Act's "Destroy target creature with no counters on
+it.").
 And
 the replay's inferences: the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

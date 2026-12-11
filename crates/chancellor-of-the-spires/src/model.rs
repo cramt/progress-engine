@@ -291,6 +291,14 @@ pub enum Pred {
     HasKeyword(Keyword),
     /// "without flying": doesn't have it.
     LacksKeyword(Keyword),
+    /// "with a +1/+1 counter on it": the permanent has a counter of the
+    /// kind on it, or of any kind for `None`. Counters aren't
+    /// characteristics (CR 109.3), so no `Chars` carries them: only a
+    /// permanent target's filter has this, which `Game::legal_targets`
+    /// reads against the battlefield (`lower`'s `permanent_target`).
+    WithCounter(Option<Counter>),
+    /// "with no counters on it": has none of the kind, or none at all.
+    WithoutCounter(Option<Counter>),
 }
 
 /// A comparison of a number against a fixed one.
@@ -409,6 +417,9 @@ impl Filter {
             Pred::Power(cmp, n) => power_holds(s.chars, *cmp, *n),
             Pred::HasKeyword(k) => s.chars.has(*k),
             Pred::LacksKeyword(k) => !s.chars.has(*k),
+            Pred::WithCounter(_) | Pred::WithoutCounter(_) => {
+                unreachable!("only a permanent target's filter reads counters")
+            }
         })
     }
 }
