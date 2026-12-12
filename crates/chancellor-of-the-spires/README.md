@@ -1144,8 +1144,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-11 285 of the 500 replay to
-the end and 77.00% of their lines are followed** (24,379 of 31,659), 3
+Worked card by card from there, **on 2026-12-12 286 of the 500 replay to
+the end and 77.07% of their lines are followed** (24,399 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
 and 298 games have no card the engine refuses before any game (from 21). The
@@ -2048,8 +2048,16 @@ counter on it" reads the counters too, and "remove all fate counters
 from all permanents" takes every counter of the kind off each (Oblivion
 Stone's "Destroy each nonland permanent without a fate counter on it,
 then remove all fate counters from all permanents.").
+A hand looked at (CR 701.20e) and a "may" choice from it, none a legal
+answer, follows its "if you do" only when a card was chosen, the card
+bound for it (CR 608.2d, 608.2c: Vendilion Clique's "look at target
+player's hand. You may choose a nonland card from it. If you do, that
+player reveals the chosen card, puts it on the bottom of their library,
+then draws a card.").
 And
-the replay's inferences: the permanent an instruction returned, the one
+the replay's inferences: the card chosen from a hand looked at, which
+only its "reveals [X] and puts it on the bottom" line names, none when no
+such line comes; the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it
 names; the card an instruction exiled from a revealed
 hand, which no line names, the one the hand listed after it leaves out,

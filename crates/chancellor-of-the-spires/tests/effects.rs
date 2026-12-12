@@ -1211,6 +1211,120 @@ fn creature(game: &Game, name: &str) -> Option<chancellor_of_the_spires::model::
         .map(|(id, _)| *id)
 }
 
+/// Vendilion Clique on the battlefield, its enters trigger targeting
+/// their hand of Forests and Grizzly Bears, resolved to its choice.
+fn clique_looking_at_their_hand() -> Game {
+    let mut game = deal_both(
+        &[("Island", 30), ("Vendilion Clique", 30)],
+        &[("Forest", 30), ("Grizzly Bears", 30)],
+        &[("Island", 3), ("Vendilion Clique", 1)],
+        &[("Forest", 1), ("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Vendilion Clique", None);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+    step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    game
+}
+
+/// CR 701.20e, 608.2d, 608.2c, 400.3: Vendilion Clique's "look at target
+/// player's hand. You may choose a nonland card from it. If you do, that
+/// player reveals the chosen card, puts it on the bottom of their library,
+/// then draws a card." I choose their Grizzly Bears: it goes to the
+/// bottom of their library and they draw. A land isn't a choice.
+#[test]
+fn vendilion_clique_bottoms_the_card_chosen_and_its_owner_draws() {
+    let mut game = clique_looking_at_their_hand();
+    let Decision::ChooseFromHand {
+        player,
+        whose,
+        hand,
+        legal,
+        unsure,
+        may: true,
+        then: HandChoice::Chosen(_),
+    } = resolve(&mut game)
+    else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!((player, whose, unsure), (ME, THEM, 0));
+    assert!(legal
+        .iter()
+        .all(|c| game.card(*c).unwrap().name == "Grizzly Bears"));
+    let forest = *hand
+        .iter()
+        .find(|c| game.card(**c).unwrap().name == "Forest")
+        .expect("dealt");
+    assert!(game.step(Answer::Pick(Some(forest))).is_err());
+    let bears = legal[0];
+    let size = game.player(THEM).hand().len();
+    let library = game.player(THEM).library().len();
+    step(&mut game, Answer::Pick(Some(bears)));
+    assert_eq!(game.player(THEM).library().back(), Some(&bears));
+    assert!(!game.player(THEM).hand().contains(&bears));
+    // The card bottomed, one drawn from the top: the same size.
+    assert_eq!(game.player(THEM).hand().len(), size);
+    assert_eq!(game.player(THEM).library().len(), library);
+    assert!(game.stack().is_empty());
+}
+
+/// CR 608.2d: the choice is a "may", so I may choose nothing though a
+/// nonland card is there, and then "if you do" isn't followed: nothing
+/// moves and no one draws.
+#[test]
+fn vendilion_clique_choosing_nothing_draws_nothing() {
+    let mut game = clique_looking_at_their_hand();
+    let Decision::ChooseFromHand { legal, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    assert!(!legal.is_empty());
+    let hand = game.player(THEM).hand().clone();
+    let library = game.player(THEM).library().len();
+    step(&mut game, Answer::Pick(None));
+    assert_eq!(game.player(THEM).hand(), &hand);
+    assert_eq!(game.player(THEM).library().len(), library);
+    assert!(game.stack().is_empty());
+}
+
+/// Salt Vampire's "When this creature enters, look at target opponent's
+/// hand. You may choose a nonland card from it. If you do, that player
+/// exiles that card, then draws a card.": the exile acts on a card still
+/// in a hand, which is no permanent, so it is refused by name rather than
+/// read as a permanent that isn't there, leaving only the draw.
+#[test]
+fn a_card_chosen_from_a_hand_acted_on_as_a_permanent_is_refused() {
+    let (refused, _) = Game::reads(&card("Salt Vampire"));
+    let refused = refused.expect("refused");
+    assert_eq!(refused.node, "a card in a hand acted on as a permanent");
+}
+
+/// CR 608.2d: Thoughtseize's "You choose a nonland card from it" is no
+/// "may": with a nonland card there, choosing none is refused.
+#[test]
+fn thoughtseize_may_not_choose_nothing_when_a_card_matches() {
+    let mut game = deal_both(
+        &[("Swamp", 30), ("Thoughtseize", 30)],
+        &[("Forest", 30), ("Grizzly Bears", 30)],
+        &[("Swamp", 1), ("Thoughtseize", 1)],
+        &[("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Thoughtseize", Some(vec![Target::Player(THEM)]));
+    let Decision::ChooseFromHand {
+        legal, may: false, ..
+    } = resolve(&mut game)
+    else {
+        panic!("{:?}", game.decision())
+    };
+    assert!(!legal.is_empty());
+    assert!(game.step(Answer::Pick(None)).is_err());
+}
+
 /// CR 601.2c, 701.20a, 701.9a, 119.3, 608.2n: Thoughtseize targets a
 /// player as it is cast; resolving, their hand is revealed, I choose a
 /// nonland card of it, they discard it, and I lose 2 life. A land is
@@ -1230,6 +1344,7 @@ fn thoughtseize_discards_the_nonland_card_chosen_from_the_revealed_hand() {
         legal,
         hand,
         unsure,
+        may: false,
         then: HandChoice::Discard,
     } = resolve(&mut game)
     else {

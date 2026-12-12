@@ -2478,6 +2478,48 @@ impl Driver<'_> {
             // A card revealed from a library by a resolving instruction,
             // named as the engine asks (`reveal`), which reads this line
             // ahead.
+            // Vendilion Clique's "If you do, that player reveals the chosen
+            // card, puts it on the bottom of their library": the card
+            // chosen from a hand looked at (CR 701.20e, 608.2d), which the
+            // log names only here. A hidden card of that hand is named as
+            // it.
+            Reveals {
+                player,
+                cards,
+                how: log::Reveal::ToBottom,
+            } if cards.len() == 1 => {
+                let p = self.seat(*player);
+                let name = cards[0].name().to_string();
+                match self.until_choice()? {
+                    Decision::ChooseFromHand {
+                        whose,
+                        then: lower::HandChoice::Chosen(_),
+                        ..
+                    } if whose == p => {}
+                    _ => return Err(unfollowed(Some(&name))),
+                }
+                let text = self.text(&name)?;
+                let game = self.game();
+                let hand = game.player(p).hand().clone();
+                let known = hand
+                    .iter()
+                    .find(|c| game.card(**c).is_some_and(|k| k.name == text.name));
+                let c = match known {
+                    Some(c) => *c,
+                    None => {
+                        let Some(c) = hand.iter().find(|c| game.card(**c).is_none()) else {
+                            return Err(Stop::Diverged(Divergence::NotInHand { card: name }));
+                        };
+                        name_hidden(game, *c, text)?;
+                        *c
+                    }
+                };
+                self.act(Answer::Pick(Some(c)))?;
+                self.did(
+                    i,
+                    "the card chosen from the hand looked at, revealed and put on the bottom (CR 701.20e, 701.20a)",
+                );
+            }
             Reveals {
                 how: log::Reveal::With(log::Source::Card(by)),
                 cards,
@@ -3758,6 +3800,17 @@ impl Driver<'_> {
             Decision::ChooseFromHand { hand, .. } if hand.is_empty() => {
                 self.act(Answer::Pick(None))
             }
+            // "You may choose a nonland card from it": a card chosen is
+            // revealed, and the log prints that (`Reveal::ToBottom`), so
+            // with no line for it none was.
+            // A line printing the card chosen reached after another line
+            // answered here stops as that line unfollowed, not as this
+            // choice: no game is known to order them so.
+            Decision::ChooseFromHand {
+                may: true,
+                then: lower::HandChoice::Chosen(_),
+                ..
+            } => self.act(Answer::Pick(None)),
             Decision::ChooseFromHand { .. } => Err(Stop::Diverged(Divergence::Unlogged {
                 what: "a card chosen from a revealed hand".into(),
             })),

@@ -1516,6 +1516,7 @@ enum Waiting {
         chooser: PlayerId,
         whose: PlayerId,
         filter: CardFilter,
+        may: bool,
         then: lower::HandChoice,
         resume: Resuming,
     },
@@ -2021,14 +2022,16 @@ pub enum Decision {
     /// CR 701.20a: `whose` hand is revealed, and `player` chooses a card of
     /// it `legal` lists, answered with `Answer::Pick`; `None` is legal
     /// only when no card can match: none listed, none hidden and none the
-    /// engine can't read. A card to be exiled may also be one the engine
-    /// can't read, which the answer vouches for.
+    /// engine can't read, or when the choice is a "may" (CR 608.2d). A
+    /// card to be exiled may also be one the engine can't read, which the
+    /// answer vouches for.
     ChooseFromHand {
         player: PlayerId,
         whose: PlayerId,
         hand: Vec<CardId>,
         legal: Vec<CardId>,
         unsure: usize,
+        may: bool,
         /// Whether the card chosen is discarded or exiled.
         then: lower::HandChoice,
     },
@@ -3470,6 +3473,7 @@ impl Game {
                 | Effect::MayPayX { then: effects, .. }
                 | Effect::MayPayMana { then: effects, .. }
                 | Effect::IfCard { then: effects, .. }
+                | Effect::IfChosen { then: effects, .. }
                 | Effect::IfTarget { then: effects, .. }
                 | Effect::IfThisTurn { then: effects, .. }
                 | Effect::IfCheck { then: effects, .. }
@@ -4119,6 +4123,7 @@ impl Game {
                 chooser,
                 whose,
                 filter,
+                may,
                 then,
                 ..
             } => {
@@ -4134,6 +4139,7 @@ impl Game {
                         .filter(|c| read(c).is_some_and(|ch| filter.matches(ch)))
                         .collect(),
                     unsure: hand.iter().filter(|c| read(c).is_none()).count(),
+                    may: *may,
                     hand,
                 }
             }
@@ -4938,7 +4944,10 @@ impl Game {
                 },
                 Answer::Pick(pick),
             ) => {
-                let Decision::ChooseFromHand { legal, unsure, .. } = self.decision() else {
+                let Decision::ChooseFromHand {
+                    legal, unsure, may, ..
+                } = self.decision()
+                else {
                     unreachable!("waiting on a choice from a hand")
                 };
                 // A card the engine can't read, exiled: one the caller
@@ -4959,8 +4968,12 @@ impl Game {
                             self.put_in_exile(*c);
                             resume.found.insert(into, vec![*c]);
                         }
+                        // Left where it is, for what follows to read.
+                        lower::HandChoice::Chosen(into) => {
+                            resume.found.insert(into, vec![*c]);
+                        }
                     },
-                    None if legal.is_empty() && unsure == 0 => {}
+                    None if may || (legal.is_empty() && unsure == 0) => {}
                     _ => return Err(Rejected::Illegal(answer)),
                 }
                 self.follow(resume);
@@ -9521,6 +9534,7 @@ impl Game {
                 Effect::RevealChoose {
                     who: w,
                     filter,
+                    may,
                     then,
                 } => {
                     let Some(q) = who(w) else { continue };
@@ -9528,6 +9542,7 @@ impl Game {
                         chooser: p,
                         whose: q,
                         filter,
+                        may,
                         then,
                         resume,
                     };
@@ -11046,6 +11061,14 @@ impl Game {
                     let mut asked = here.next.clone();
                     *asked.last_mut().expect("a cursor") -= 1;
                     if at.held.get(&asked) == Some(&false) {
+                        at = here;
+                        at.next.push(0);
+                    }
+                }
+                // CR 608.2c: "if you do" of a choice, followed only if a
+                // card was chosen.
+                Effect::IfChosen { card, .. } => {
+                    if at.found.get(&card).is_some_and(|c| !c.is_empty()) {
                         at = here;
                         at.next.push(0);
                     }

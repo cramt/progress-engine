@@ -295,6 +295,7 @@ const INDEXED: &[&str] = &[
     "Sword of Light and Shadow",
     "Ramosian Sergeant",
     "Mind Stone",
+    "Vendilion Clique",
 ];
 
 fn index() -> &'static IndexFile {
@@ -1355,6 +1356,70 @@ fn a_revealed_hand_and_a_trigger_replay() {
         r.end.stop(),
         Some(&Stop::Diverged(Divergence::HandSize { log: 6, engine: 7 }))
     );
+}
+
+/// Vendilion Clique as the log prints it: its trigger targeting bob, the
+/// card alice chose from his hand looked at (CR 701.20e) printed only as
+/// "reveals [X] and puts it on the bottom of their library", which names
+/// that hidden card of his hand, then his draw.
+#[test]
+fn a_card_chosen_from_a_hand_looked_at_replays() {
+    let lines = "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Plains].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Island].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Plains].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Island].
+        alice casts [Vendilion Clique].
+        alice puts a triggered ability from [Vendilion Clique] onto the stack (When Vendilion Clique enters, look at target player's hand. You may choose a nonland card from it. I...) targeting bob.
+        bob reveals [Elite Vanguard] and puts it on the bottom of their library.
+        bob draws a card with [Vendilion Clique].
+        alice has conceded from the game.
+    ";
+    let (_, r) = run(lines);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.unwrap();
+    let bottom = *game.player(BOB).library().back().unwrap();
+    assert_eq!(game.card(bottom).unwrap().name, "Elite Vanguard");
+    // One bottomed, one drawn.
+    assert_eq!(game.player(BOB).hand().len(), 7);
+    assert_eq!(game.player(BOB).library().len(), 60 - 7 - 2 + 1 - 1);
+
+    // With no line for a card chosen, none was, and bob draws nothing.
+    let none = lines.replace(
+        "bob reveals [Elite Vanguard] and puts it on the bottom of their library.\n        bob draws a card with [Vendilion Clique].\n",
+        "Turn 3: bob\n        bob draws a card.\n",
+    );
+    assert_ne!(none, lines);
+    let (_, r) = run(&none);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.unwrap();
+    // The trigger resolved, choosing none, before bob's turn: his only
+    // draw is his draw step's.
+    assert!(game.stack().is_empty());
+    assert_eq!(game.player(BOB).hand().len(), 8);
+    assert_eq!(game.player(BOB).library().len(), 60 - 7 - 3);
+    let bottom = *game.player(BOB).library().back().unwrap();
+    assert!(game.card(bottom).is_none());
+
+    // A land is no nonland card: the log choosing one is no game the
+    // engine plays.
+    let land = lines.replace("reveals [Elite Vanguard]", "reveals [Plains]");
+    let (_, r) = run(&land);
+    assert!(r.end.stop().is_some(), "{:?}", r.trace);
 }
 
 /// An attack and a block as the log prints them (CR 508.1, 509.1): Raging

@@ -2156,6 +2156,9 @@ pub enum Effect {
     RevealChoose {
         who: Who,
         filter: CardFilter,
+        /// "You may choose": none is a legal answer even where a card
+        /// matches (CR 608.2d).
+        may: bool,
         then: HandChoice,
     },
     /// CR 119.3.
@@ -2538,6 +2541,13 @@ pub enum Effect {
         otherwise: bool,
         then: Vec<Effect>,
     },
+    /// "You may choose a nonland card from it. If you do, …": these
+    /// instructions only if a card was chosen and bound to `card` (CR
+    /// 608.2c).
+    IfChosen {
+        card: Slot,
+        then: Vec<Effect>,
+    },
     /// Pyroblast's "Counter target spell if it's blue": these instructions
     /// only if the target in the slot still matches the filter as they
     /// are followed, a spell by its card's characteristics and a
@@ -2712,6 +2722,7 @@ impl Effect {
             | Effect::MayPayX { then, .. }
             | Effect::MayPayMana { then, .. }
             | Effect::IfCard { then, .. }
+            | Effect::IfChosen { then, .. }
             | Effect::IfTarget { then, .. }
             | Effect::IfControl { then, .. }
             | Effect::IfAmount { then, .. }
@@ -2754,6 +2765,10 @@ pub enum HandChoice {
     Discard,
     /// It is exiled (CR 701.13a), and bound to this slot for what follows.
     Exile(Slot),
+    /// It stays where it is, bound to this slot for what follows ("If you
+    /// do, that player reveals the chosen card, puts it on the bottom of
+    /// their library"), and none chosen leaves the slot empty.
+    Chosen(Slot),
 }
 
 /// How long a card exiled may be played from exile.
@@ -4736,7 +4751,14 @@ impl<'a> Scope<'a> {
                 Err("one of the permanents an instruction made".into())
             }
             Quant::Introduced(i) | Quant::Bound(i) if self.found(i.into()).is_some() => {
-                Ok(Obj::Found(self.found(i.into()).expect("found")?))
+                let slot = self.found(i.into()).expect("found")?;
+                // `Obj::Found` is the permanent a found card became; a card
+                // still in a hand is none (Salt Vampire's "that player
+                // exiles the chosen card").
+                if self.in_hand.contains(&slot) {
+                    return Err("a card in a hand acted on as a permanent".into());
+                }
+                Ok(Obj::Found(slot))
             }
             Quant::Introduced(i) | Quant::Bound(i) => Ok(Obj::Target(self.binder(i.into())?)),
             Quant::Target {
@@ -6540,6 +6562,11 @@ impl<'a> Scope<'a> {
                 if *tapped && *to != i::Zone::Battlefield {
                     return Err(node());
                 }
+                let that = match to {
+                    i::Zone::BottomOfLibrary(i::Player::That) => Some(self.who(&i::Player::That)?),
+                    _ => None,
+                };
+                let that = that.as_ref();
                 match (to, order) {
                     (i::Zone::Hand(p), None) => Effect::ToHand {
                         who: match (p, &cards) {
@@ -6578,6 +6605,23 @@ impl<'a> Scope<'a> {
                     // order said, its owner arranges them, as for "in any
                     // order" (CR 401.4).
                     (i::Zone::BottomOfLibrary(i::Player::You), Some(i::Order::Any) | None) => {
+                        Effect::ToLibrary {
+                            cards,
+                            top: false,
+                            from,
+                            order: Arranged::Chosen,
+                        }
+                    }
+                    // Vendilion Clique's "that player … puts it on the
+                    // bottom of their library", of a card chosen from that
+                    // player's hand: a card in a hand is in its owner's
+                    // (CR 400.3), so "their library" is the owner's, where
+                    // it goes.
+                    (i::Zone::BottomOfLibrary(i::Player::That), None)
+                        if matches!(&cards, Cards::Bound(slot)
+                            if self.in_hand.contains(slot)
+                                && that.is_some() && self.whose.get(slot) == that) =>
+                    {
                         Effect::ToLibrary {
                             cards,
                             top: false,
@@ -7109,6 +7153,60 @@ impl<'a> Scope<'a> {
         let mut out = Vec::new();
         let mut k = 0;
         while k < effects.len() {
+            // Vendilion Clique's "look at target player's hand. You may
+            // choose a nonland card from it. If you do, …": the hand seen
+            // by the controller alone (CR 701.20e), a card of it chosen or
+            // none while the instruction is followed (CR 608.2d), and what
+            // "if you do" says followed only if one was (CR 608.2c), the
+            // card bound for it.
+            if let (
+                i::Effect::LookAtHand {
+                    who: i::Player::You,
+                    whose,
+                },
+                Some(i::Effect::With { bind, then }),
+            ) = (&effects[k], effects.get(k + 1))
+            {
+                let who = self.who(whose)?;
+                let (
+                    [card],
+                    [i::Effect::May {
+                        who: chooser,
+                        then: chose,
+                    }, i::Effect::IfYouDo(more)],
+                ) = (bind.as_slice(), then.as_slice())
+                else {
+                    return Err("Effect::With after LookAtHand".into());
+                };
+                let [i::Effect::Choose(i::Choice::Objects(chosen))] = chose.as_slice() else {
+                    return Err("a \"may\" after LookAtHand other than a choice".into());
+                };
+                if *chooser != i::Player::You
+                    || chosen.quant != Quant::Introduced(0)
+                    || chosen.filter != i::Filter::default()
+                {
+                    return Err("a hand looked at and chosen from otherwise".into());
+                }
+                let slot = self.new_slot();
+                out.push(Effect::LookAtHand(who));
+                out.push(Effect::RevealChoose {
+                    who,
+                    filter: self.card_in_hand(card, who)?,
+                    may: true,
+                    then: HandChoice::Chosen(slot),
+                });
+                self.in_hand.insert(slot);
+                self.whose.insert(slot, who);
+                self.withs.push(Some(slot));
+                let lowered = self.effects(more);
+                self.withs.pop();
+                out.push(Effect::IfChosen {
+                    card: slot,
+                    then: lowered?,
+                });
+                k += 2;
+                continue;
+            }
             if let (i::Effect::RevealHand(p), Some(i::Effect::With { bind, then })) =
                 (&effects[k], effects.get(k + 1))
             {
@@ -7147,6 +7245,7 @@ impl<'a> Scope<'a> {
                 out.push(Effect::RevealChoose {
                     who,
                     filter: self.card_in_hand(card, who)?,
+                    may: false,
                     then,
                 });
                 // The card chosen is bound for the rest: an exiled one by
@@ -7155,6 +7254,7 @@ impl<'a> Scope<'a> {
                 self.withs.push(match then {
                     HandChoice::Exile(into) => Some(into),
                     HandChoice::Discard => None,
+                    HandChoice::Chosen(_) => unreachable!("only a hand looked at binds a choice"),
                 });
                 let rest = self.effects(rest);
                 self.withs.pop();
