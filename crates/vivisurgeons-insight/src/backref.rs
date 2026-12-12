@@ -1741,6 +1741,52 @@ fn pointer_of(
     })
 }
 
+/// What the bare "it" of the condition before this one settled on, when `e`
+/// is the bare "it" a leading "If it's …" tests and the effect just before
+/// its `If` is another leading `If` testing one ([parallel-ifs]).
+fn parallel_if_subject(
+    ld: &LineData,
+    li: usize,
+    e: &Ev,
+    mentions: &[((usize, usize), Target)],
+) -> Option<Target> {
+    let frame = &ld.c.frames;
+    let ci = e.frames.iter().rposition(|&f| frame[f].kind == Fk::Cond)?;
+    // The reference is the condition's own object, not one inside it.
+    if ci + 1 != e.frames.len() || frame[e.frames[ci]].verb != "Is" {
+        return None;
+    }
+    let (parent, holder) = (*e.frames.get(ci.checked_sub(2)?)?, e.frames[ci - 1]);
+    let leading_if = |f: usize| frame[f].verb == "If" && frame[f].trail == Trail::No;
+    if !leading_if(holder) {
+        return None;
+    }
+    let items = &frame[parent].items;
+    let here = items
+        .iter()
+        .position(|it| matches!(it, Item::Fr(f) if *f == holder))?;
+    let before = items[..here].iter().rev().find_map(|it| match it {
+        Item::Fr(f) if frame[*f].kind == Fk::Effect => Some(*f),
+        _ => None,
+    })?;
+    if !leading_if(before) {
+        return None;
+    }
+    let cond = frame[before].items.iter().find_map(|it| match it {
+        Item::Fr(f) if frame[*f].kind == Fk::Cond && frame[*f].verb == "Is" => Some(*f),
+        _ => None,
+    })?;
+    mentions.iter().find_map(|((l, i), t)| {
+        let x = &ld.c.evs[*i];
+        (*l == li
+            && x.frames.last() == Some(&cond)
+            && x.obj
+                .as_ref()
+                .is_some_and(|o| o.filter == Filter::default()))
+        .then(|| t.clone())
+    })
+}
+
 /// What the source of the effect an `Instead` replaces settled on, when
 /// `e` is the source of that `Instead`'s own effect.
 fn replaced_subject(
@@ -3197,6 +3243,20 @@ fn resolve_one(
         if cands.iter().any(card) && cands.iter().any(staying) {
             cands.retain(|t| !staying(t));
             note = "a card, not permanents that stay".into();
+        }
+    }
+    // "If it's a creature, it becomes a copy of this creature. If it's a
+    // land, it becomes an Island" (The Flood of Mars): leading conditions
+    // said one after another, each testing a bare "it", ask the same
+    // question of one object, so the later "it" is what the earlier one
+    // picked, not the card the first branch's effects named since
+    // ([parallel-ifs]).
+    if cands.len() > 1 && k == Kind::Text(Hint::Antecedent) && r.filter == Filter::default() {
+        if let Some(prev) = parallel_if_subject(ld, li, e, mentions) {
+            if cands.contains(&prev) {
+                cands.retain(|t| *t == prev);
+                note = "what the condition said before it asked about".into();
+            }
         }
     }
     let class = match cands.len() {

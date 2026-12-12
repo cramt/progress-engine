@@ -4751,6 +4751,33 @@ mod round_nine_d {
         assert!(s.contains("With { bind: [Objects { quant: Made"), "{s}");
     }
 
+    /// The Flood of Mars: "If it's a creature, … If it's a land, it becomes
+    /// an Island" asks both questions of the target, never of the card the
+    /// first branch's copy named ([parallel-ifs]).
+    #[test]
+    fn parallel_ifs_test_one_object() {
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature attacks, put a flood counter on another target creature or land. If it's a creature, it becomes a copy of this creature. If it's a land, it becomes an Island in addition to its other types.",
+        );
+        assert!(
+            s.contains("Becomes { what: Objects { quant: Bound(0)")
+                && s.matches("cond: Is { what: Objects { quant: Bound(0)").count() == 2
+                && !s.contains("quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[Type(\"land\")]]"),
+            "{s}"
+        );
+        // Near miss: with no "If it's …" just before, the "it" of "If it's
+        // a land" is not held to an earlier condition's object.
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature attacks, put a flood counter on another target creature or land. Then it becomes a copy of this creature. If it's a land, it becomes an Island in addition to its other types.",
+        );
+        assert!(
+            s.contains("cond: Is { what: Objects { quant: SelfRef"),
+            "{s}"
+        );
+    }
+
     /// Oath of Druids: the target player's filter compares creature counts
     /// with the player choosing, and "the first player" is that player
     /// ([controls-more-than], [first-player-chose]).
