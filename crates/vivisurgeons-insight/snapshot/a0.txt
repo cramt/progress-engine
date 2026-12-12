@@ -826,7 +826,7 @@ face: Rampaging Ceratops
 type: Creature — Dinosaur
 cost: {4}{R}
 > This creature can't be blocked except by three or more creatures.
-= BROKE at "or" after: this creature can't be blocked except by three
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedByFewerThan(3) }])
 
 ## Raven's Run Dragoon
 face: Raven's Run Dragoon

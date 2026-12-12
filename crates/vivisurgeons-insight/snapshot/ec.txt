@@ -1033,7 +1033,7 @@ type: Creature — Troll
 cost: {5}{B}
 > This creature can't be blocked except by three or more creatures.
 > Swampcycling {1} ({1}, Discard this card: Search your library for a Swamp card, reveal it, put it into your hand, then shuffle.)
-= BROKE at "or" after: this creature can't be blocked except by three
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedByFewerThan(3) }])
 = Keywords([Keyword { name: "swampcycling", param: Some(Cost([Mana(Mana(["1"]))])) }])
 
 ## Twincast

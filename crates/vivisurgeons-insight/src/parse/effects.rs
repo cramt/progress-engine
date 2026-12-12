@@ -600,6 +600,14 @@ pub(super) fn restriction_bare(p: &mut P) -> Option<Restriction> {
             Some(Restriction::AttacksPlayerOtherThan(pl))
         },
         |p| p.words("can't attack").map(|_| Restriction::CantAttack),
+        // "can't be blocked except by three or more creatures"
+        // ([blocked-by-at-least]).
+        |p| {
+            p.words("can't be blocked except by")?;
+            let n = number(p)?;
+            p.words("or more creatures")?;
+            (n > 1).then_some(Restriction::CantBeBlockedByFewerThan(n))
+        },
         |p| { p.words("can't be blocked except by")?; filter(p).map(Restriction::CantBeBlockedExceptBy) },
         |p| p.words("can't be blocked").map(|_| Restriction::CantBeBlocked),
         |p| p.words("can't be attacked").map(|_| Restriction::CantBeAttacked),

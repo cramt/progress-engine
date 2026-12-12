@@ -697,7 +697,7 @@ cost: {11}
 > Annihilator 3 (Whenever this creature attacks, defending player sacrifices three permanents of their choice.)
 > This creature can't be blocked except by three or more creatures.
 = Keywords([Keyword { name: "annihilator", param: Some(N(N(3))) }])
-= BROKE at "or" after: this creature can't be blocked except by three
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedByFewerThan(3) }])
 
 ## Phantasmal Bear
 face: Phantasmal Bear

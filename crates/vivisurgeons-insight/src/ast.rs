@@ -4241,6 +4241,10 @@ pub enum Restriction {
     CanBlockOnly(Filter),
     CantBeBlockedBy(Filter),
     CantBeBlockedByMoreThanOne,
+    /// "can't be blocked except by three or more creatures" (Pathrazer of
+    /// Ulamog): a block by fewer is illegal (CR 509.1b), as menace is for
+    /// two ([blocked-by-at-least]).
+    CantBeBlockedByFewerThan(u32),
     CanBlockAdditional(Amount),
     /// "can block any number of creatures": no bound on how many it
     /// blocks, where an X would be a number someone chooses.

@@ -797,7 +797,7 @@ cost: {7}
 > This creature can't be blocked except by three or more creatures.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntap(You) }])
 = Activated { cost: [PayLife(N(8))], effect: [Untap(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
-= BROKE at "or" after: this creature can't be blocked except by three
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedByFewerThan(3) }])
 
 ## Preacher of the Schism
 face: Preacher of the Schism

@@ -937,7 +937,7 @@ cost: {1}{B/R}{B/R}
 > Menace
 > Each creature you control with menace can't be blocked except by three or more creatures.
 = Keywords([Keyword { name: "menace", param: None }])
-= BROKE at "or" after: each creature you control with menace can't be blocked except by three
+= Static([Restrict { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), WithKeyword("menace")], or: None } }, rule: CantBeBlockedByFewerThan(3) }])
 
 ## Soothsaying
 face: Soothsaying

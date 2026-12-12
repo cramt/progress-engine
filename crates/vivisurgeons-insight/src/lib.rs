@@ -4776,6 +4776,24 @@ mod round_nine_d {
         );
     }
 
+    /// Pathrazer of Ulamog: "can't be blocked except by three or more
+    /// creatures" ([blocked-by-at-least]).
+    #[test]
+    fn blocked_only_by_three_or_more() {
+        let s = bound_tree(
+            "Creature",
+            "This creature can't be blocked except by three or more creatures.",
+        );
+        assert!(s.contains("rule: CantBeBlockedByFewerThan(3)"), "{s}");
+        // Near miss: "one or more" restricts nothing a block could do, and
+        // no card says it.
+        let s = bound_tree(
+            "Creature",
+            "This creature can't be blocked except by one or more creatures.",
+        );
+        assert!(!s.contains("CantBeBlockedByFewerThan"), "{s}");
+    }
+
     /// Hamlet Vanguard: "enters with two +1/+1 counters on it for each
     /// other nontoken Human you control" is twice that count
     /// ([counters-for-each]).

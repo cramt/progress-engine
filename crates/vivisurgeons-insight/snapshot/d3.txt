@@ -515,7 +515,7 @@ cost: {3}{U}{U}{U}
 > This creature can't be blocked except by three or more creatures.
 > If a spell or ability you control would counter a spell, instead exile that spell and you may play that card without paying its mana cost.
 > When Guile is put into a graveyard from anywhere, shuffle it into its owner's library.
-= BROKE at "or" after: this creature can't be blocked except by three
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedByFewerThan(3) }])
 = BROKE at "counter" after: if a spell or ability you control would
 = Triggered { trigger: When(PutInto { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: AGraveyard, from: Anywhere }), effect: [ShuffleInto { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 

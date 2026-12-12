@@ -463,7 +463,7 @@ type: Artifact Creature — Necron
 cost: {4}{B}{B}
 > Multi-threat Eliminator — This creature can't be blocked except by six or more creatures.
 > Unearth {4}{B}{B} ({4}{B}{B}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
-= BROKE at "or" after: multi-threat eliminator — this creature can't be blocked except by six
+= Labelled { label: "multi-threat eliminator", ability: Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedByFewerThan(6) }]) }
 = Keywords([Keyword { name: "unearth", param: Some(Cost([Mana(Mana(["4", "B", "B"]))])) }])
 
 ## Hostile Realm
