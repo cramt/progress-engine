@@ -459,7 +459,7 @@ cost: {2}{B}{B}
 > Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
 > Destroy target creature or planeswalker. Each creature that convoked this spell connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on that creature.)
 = Keywords([Keyword { name: "convoke", param: None }])
-= BROKE at "convoked" after: destroy target creature or planeswalker . each creature that
+= Spell([Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [], or: None } }, no_regen: false }, Action { by: Some(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Convoked(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), name: "connive", n: None }])
 
 ## Living Tempest
 face: Living Tempest

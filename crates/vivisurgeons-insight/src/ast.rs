@@ -1479,6 +1479,10 @@ pub enum Post {
     /// craft cost that put this permanent onto the battlefield (CR
     /// 702.167c).
     UsedToCraft(Box<Objects>),
+    /// "each creature that convoked it" (Venerated Loxodon): a creature
+    /// tapped to pay for mana in that spell's total cost (CR 702.51c); on a
+    /// card's own text "it" is the card ([convoked]).
+    Convoked(Box<Objects>),
     /// "that shares a creature type with it"; with no object, with each other.
     SharesType {
         card_type: String,

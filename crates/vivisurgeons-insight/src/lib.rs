@@ -4776,6 +4776,27 @@ mod round_nine_d {
         );
     }
 
+    /// Venerated Loxodon: "each creature that convoked it" is each creature
+    /// tapped to pay for this spell's cost ([convoked]).
+    #[test]
+    fn creatures_that_convoked_it() {
+        let s = bound_tree(
+            "Creature",
+            "When this creature enters, put a +1/+1 counter on each creature that convoked it.",
+        );
+        assert!(
+            s.contains("on: Objects { quant: Each, filter: Filter { alts: [[Type(\"creature\")]], kind: None, posts: [Convoked(Objects { quant: SelfRef"),
+            "{s}"
+        );
+        // Near miss: what a creature convoked is this card, said as "it" or
+        // "this spell", never another spell.
+        let s = bound_tree(
+            "Creature",
+            "When this creature enters, put a +1/+1 counter on each creature that convoked a spell.",
+        );
+        assert!(!s.contains("Convoked"), "{s}");
+    }
+
     /// Boarded Window: "Creatures attacking you" is the post "that are
     /// attacking you" with the relative clause reduced ([attacking-player]).
     #[test]

@@ -982,7 +982,7 @@ cost: {4}{W}
 > Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
 > When this creature enters, put a +1/+1 counter on each creature that convoked it.
 = Keywords([Keyword { name: "convoke", param: None }])
-= BROKE at "convoked" after: when this creature enters , put a <pt> counter on each creature that
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Convoked(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } } }], limits: [] }
 
 ## Viridian Joiner
 face: Viridian Joiner

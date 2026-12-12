@@ -21,7 +21,7 @@ cost: {5}{G}{G}
 > This creature enters with two +1/+1 counters on it for each creature that convoked it.
 = Keywords([Keyword { name: "convoke", param: None }])
 = Keywords([Keyword { name: "trample", param: None }, Keyword { name: "ward", param: Some(Cost([Mana(Mana(["2"]))])) }])
-= BROKE at "convoked" after: this creature enters with two <pt> counters on it for each creature that
+= BROKE at "." after: this creature enters with two <pt> counters on it for each creature that convoked it
 
 ## Angelic Ascension
 face: Angelic Ascension
