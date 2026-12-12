@@ -2532,6 +2532,33 @@ fn damages_a_player(e: &Event) -> bool {
 /// ([other-than-named-before]). A delayed trigger's own event counts too
 /// (Human Torch).
 fn other_than_that_player(e: &Event, effect: &mut [Effect]) {
+    // The Lord of Pain: "Whenever a player casts their first spell each
+    // turn, choose another target player": a player is never the source,
+    // so "another" is other than the player who cast it, and its ruling
+    // says so ("must target a player other than the one who cast the
+    // spell") ([other-target-player]).
+    struct Caster;
+    impl Visitor for Caster {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            if let Quant::OtherTarget { n, up_to, .. } = &o.quant {
+                if matches!(o.filter.kind, Some(Noun::Player | Noun::Opponent))
+                    && o.filter.alts.is_empty()
+                {
+                    o.quant = Quant::Target {
+                        n: n.clone(),
+                        up_to: *up_to,
+                    };
+                    o.filter.alts = vec![vec![Adj::OtherThanPlayer(Player::That)]];
+                }
+            }
+            true
+        }
+    }
+    if matches!(e, Event::Casts { who, .. } if *who != Player::You) {
+        for x in effect.iter_mut() {
+            x.walk(&mut Caster);
+        }
+    }
     struct Players;
     impl Visitor for Players {
         fn enter(&mut self, o: &mut Objects) -> bool {

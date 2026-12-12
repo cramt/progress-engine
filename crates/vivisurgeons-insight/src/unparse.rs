@@ -5412,12 +5412,14 @@ fn objects_plain(o: &mut Out, x: &Objects) {
             objects(o, each);
         }
         // Colfenor's "up to one other target creature card", other than the
-        // dead creature's card ([other-target-than-the-dead]).
+        // dead creature's card ([other-target-than-the-dead]); The Lord of
+        // Pain's "another target player", other than the caster
+        // ([other-target-player]).
         Quant::Target { n: k, up_to }
             if !f.alts.is_empty()
-                && f.alts
-                    .iter()
-                    .all(|g| matches!(g.first(), Some(Adj::OtherThan(_)))) =>
+                && f.alts.iter().all(|g| {
+                    matches!(g.first(), Some(Adj::OtherThan(_) | Adj::OtherThanPlayer(_)))
+                }) =>
         {
             let rest = Filter {
                 alts: f

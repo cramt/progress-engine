@@ -4778,6 +4778,32 @@ mod round_nine_d {
         );
     }
 
+    /// The Lord of Pain: "choose another target player" after a player
+    /// casts is a player other than the caster, never other than the card
+    /// ([other-target-player]).
+    #[test]
+    fn another_target_player_is_not_the_caster() {
+        let s = bound_tree(
+            "Creature",
+            "Whenever a player casts their first spell each turn, choose another target player. Some Card deals damage equal to that spell's mana value to the chosen player.",
+        );
+        assert!(
+            s.contains("Choose(Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[OtherThanPlayer(That)]], kind: Some(Player)"),
+            "{s}"
+        );
+        // Near miss: "another target creature" after the same trigger is
+        // other than the card, as before.
+        let s = bound_tree(
+            "Creature",
+            "Whenever a player casts their first spell each turn, choose another target creature. Some Card deals damage equal to that spell's mana value to the chosen creature.",
+        );
+        assert!(
+            s.contains("OtherTarget { n: N(1), up_to: false, than: Source }")
+                && !s.contains("OtherThanPlayer"),
+            "{s}"
+        );
+    }
+
     /// Oath of Druids: the target player's filter compares creature counts
     /// with the player choosing, and "the first player" is that player
     /// ([controls-more-than], [first-player-chose]).
