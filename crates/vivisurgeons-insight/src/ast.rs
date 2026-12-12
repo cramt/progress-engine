@@ -4245,6 +4245,13 @@ pub enum Restriction {
     /// Ulamog): a block by fewer is illegal (CR 509.1b), as menace is for
     /// two ([blocked-by-at-least]).
     CantBeBlockedByFewerThan(u32),
+    /// "can't attack alone", "can't block alone", "can't attack or block
+    /// alone": it may be declared an attacker (a blocker) only beside
+    /// another creature declared with it (CR 506.5, 508.1c, 509.1b)
+    /// ([alone]).
+    CantAttackAlone,
+    CantBlockAlone,
+    CantAttackOrBlockAlone,
     CanBlockAdditional(Amount),
     /// "can block any number of creatures": no bound on how many it
     /// blocks, where an X would be a number someone chooses.

@@ -309,7 +309,7 @@ face: Ember Beast
 type: Creature — Beast
 cost: {2}{R}
 > This creature can't attack or block alone.
-= BROKE at "." after: this creature can't attack or block alone
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantAttackOrBlockAlone }])
 
 ## Ephemerate
 face: Ephemerate

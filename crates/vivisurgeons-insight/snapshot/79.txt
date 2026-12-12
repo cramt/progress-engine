@@ -715,7 +715,7 @@ type: Creature — Human Soldier
 cost: {2}{W}
 > This creature can't attack alone.
 > Whenever this creature attacks, untap target creature.
-= BROKE at "." after: this creature can't attack alone
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantAttackAlone }])
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Untap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Mine Raider

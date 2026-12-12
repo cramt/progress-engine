@@ -195,7 +195,7 @@ face: Craven Hulk
 type: Creature — Giant Coward
 cost: {3}{R}
 > This creature can't block alone.
-= BROKE at "." after: this creature can't block alone
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBlockAlone }])
 
 ## Dawn's Reflection
 face: Dawn's Reflection

@@ -1,0 +1,7 @@
+# [alone]
+
+**Text:** "This creature can't attack alone." (Bonded Construct, Militia Rallier, Raging Kronch …), "This creature can't block alone." (Craven Hulk), "This creature can't attack or block alone." (Mogg Flunkies, Ember Beast, Wojek Bodyguard …)
+
+**Tree:** `Restrict { rule: CantAttackAlone }`, `CantBlockAlone`, `CantAttackOrBlockAlone`, beside `CantAttack`, `CantBlock` and `CantAttackOrBlock`
+
+**Status:** settled (b101): CR 506.5, "A creature attacks alone if it's the only creature declared as an attacker during the declare attackers step" (and blocks alone the same way); a restriction the declaration of attackers or blockers must obey (CR 508.1c, 509.1b), so it may be declared only with another creature. Three variants, one per rule the corpus says, as the rules without "alone" are; no wrapper over any restriction, which could say "can't be countered alone". Read ahead of "can't attack or block", "can't attack" and "can't block", whose arms would take the prefix and leave "alone" (PEG). Only the static rule: "can't attack alone this turn" is not read (unit test; no card says it). Siblings swept (grep of baseline.snap.unparsed for "can't (attack|block|attack or block) alone"): 16 lines, 15 read now; Pipsqueak, Rebel Strongarm's "unless he has a +1/+1 counter on him" breaks at "him". Not siblings: "can't be blocked as long as it's attacking alone" (Dream Prowler, Gutter Skulker, Yuan-Ti Malison, Security Bypass) is a condition on the attacker.

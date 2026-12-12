@@ -660,7 +660,7 @@ face: Pipsqueak, Rebel Strongarm
 type: Legendary Creature — Human Rebel Ally
 cost: {2}{W}
 > Pipsqueak can't attack alone unless he has a +1/+1 counter on him.
-= BROKE at "a" after: ~ can't attack alone unless he has
+= BROKE at "him" after: ~ can't attack alone unless he has a <pt> counter on
 
 ## Piracy
 face: Piracy

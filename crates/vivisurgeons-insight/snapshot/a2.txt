@@ -694,7 +694,7 @@ face: Raging Kronch
 type: Creature — Beast
 cost: {2}{R}
 > This creature can't attack alone.
-= BROKE at "." after: this creature can't attack alone
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantAttackAlone }])
 
 ## Ramses Overdark
 face: Ramses Overdark

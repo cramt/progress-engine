@@ -91,7 +91,7 @@ reports every one. The lists in `milestones/` say where they came from, and
 | My decks: every card in the 20 decks of cramt/mtg | 1201/1207 (99.5%) | 2498/2504 (99.8%) | reopened by 3 new decks; 1023 cards pinned |
 | Standard after the early-2027 rotation | 3147/3517 (89.5%) | 6665/7055 (94.5%) | |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
-| All of Standard | 4457/5157 (86.4%) | 9676/10421 (92.9%) | |
+| All of Standard | 4458/5157 (86.4%) | 9677/10421 (92.9%) | |
 | EDHREC top 2000 | 1874/1987 (94.3%) | 3724/3849 (96.8%) | |
 | EDHREC top 5000 | 4346/4977 (87.3%) | 9396/10087 (93.1%) | |
 | Commander precons | 4989/6151 (81.1%) | 10969/12228 (89.7%) | |
@@ -161,7 +161,7 @@ The semantics log, `semantics/`, records each call, one row per file.
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
 | EDHREC top 2000 | 3713/3714 (99.97%) |
-| All parsed abilities | 53223/53245 (99.96%) |
+| All parsed abilities | 53238/53260 (99.96%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading

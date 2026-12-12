@@ -1106,7 +1106,7 @@ cost: {1}{W}
 > Vigilance
 > This creature can't attack alone.
 = Keywords([Keyword { name: "vigilance", param: None }])
-= BROKE at "." after: this creature can't attack alone
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantAttackAlone }])
 
 ## Vampire Lacerator
 face: Vampire Lacerator

@@ -601,7 +601,7 @@ face: Mogg Flunkies
 type: Creature — Goblin
 cost: {1}{R}
 > This creature can't attack or block alone.
-= BROKE at "." after: this creature can't attack or block alone
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantAttackOrBlockAlone }])
 
 ## Molten Psyche
 face: Molten Psyche

@@ -4776,6 +4776,21 @@ mod round_nine_d {
         );
     }
 
+    /// Mogg Flunkies: "can't attack or block alone" is one restriction on
+    /// both declarations, not "can't attack or block" with a word left
+    /// over ([alone]).
+    #[test]
+    fn cant_attack_or_block_alone() {
+        let s = bound_tree("Creature", "This creature can't attack or block alone.");
+        assert!(s.contains("rule: CantAttackOrBlockAlone"), "{s}");
+        let s = bound_tree("Creature", "This creature can't block alone.");
+        assert!(s.contains("rule: CantBlockAlone"), "{s}");
+        // Near miss: no card says it for a turn, and the static rule is not
+        // an effect with a duration.
+        let s = bound_tree("Creature", "This creature can't attack alone this turn.");
+        assert_eq!(s, "[None]");
+    }
+
     /// Pathrazer of Ulamog: "can't be blocked except by three or more
     /// creatures" ([blocked-by-at-least]).
     #[test]

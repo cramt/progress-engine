@@ -881,8 +881,8 @@ cost: {1}{W}
 > This creature can't attack alone.
 > Enchanted creature gets +3/+2 and can't attack alone.
 = Keywords([Keyword { name: "bestow", param: Some(Cost([Mana(Mana(["4", "W"]))])) }])
-= BROKE at "." after: this creature can't attack alone
-= BROKE at "." after: enchanted creature gets <pt> and can't attack alone
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantAttackAlone }])
+= Static([Modify { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(3), toughness: N(2), signed: true }), has: [], per: None }, Restrict { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantAttackAlone }])
 
 ## Silverquill Apprentice
 face: Silverquill Apprentice

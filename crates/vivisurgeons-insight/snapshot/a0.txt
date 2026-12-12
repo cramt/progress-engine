@@ -72,7 +72,7 @@ face: Bonded Construct
 type: Artifact Creature — Construct
 cost: {1}
 > This creature can't attack alone.
-= BROKE at "." after: this creature can't attack alone
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantAttackAlone }])
 
 ## Broadside Bombardiers
 face: Broadside Bombardiers

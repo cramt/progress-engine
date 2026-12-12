@@ -9914,6 +9914,9 @@ fn restriction(o: &mut Out, r: &Restriction, n: Num) {
         Restriction::CantBeBlockedByMoreThanOne => {
             o.w("can't be blocked by more than one creature")
         }
+        Restriction::CantAttackAlone => o.w("can't attack alone"),
+        Restriction::CantBlockAlone => o.w("can't block alone"),
+        Restriction::CantAttackOrBlockAlone => o.w("can't attack or block alone"),
         Restriction::CantBeBlockedByFewerThan(k) => {
             o.w("can't be blocked except by");
             syn::number(o, *k);

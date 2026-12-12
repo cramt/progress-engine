@@ -1051,7 +1051,7 @@ cost: {2}{R}
 > Mentor (Whenever this creature attacks, put a +1/+1 counter on target attacking creature with lesser power.)
 > This creature can't attack or block alone.
 = Keywords([Keyword { name: "mentor", param: None }])
-= BROKE at "." after: this creature can't attack or block alone
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantAttackOrBlockAlone }])
 
 ## Wonder
 face: Wonder
