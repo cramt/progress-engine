@@ -1822,6 +1822,13 @@ mod syn {
     /// "each of those creatures", "each of up to two target creatures";
     /// "each with power greater than …": "each" says distributively what a
     /// rule about the objects says of each of them anyway.
+    /// Named rewrite [attacking-player]: "creatures attacking you" ->
+    /// "creatures that are attacking you", English's reduced relative
+    /// clause, with no rules meaning of its own (Boarded Window).
+    pub fn that_is_attacking(o: &mut Out, long: Out, short: Out) {
+        alt(o, vec![long, short]);
+    }
+
     /// Named rewrite [second-target]: "a second target" -> "another
     /// target", said after a first target. Daghatar the Adamant's ruling:
     /// "The two targets of the last ability must be different creatures."
@@ -7424,9 +7431,14 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             }
         }
         Post::AttackingPlayer(p) => {
-            that_is(o, n);
-            o.w("attacking");
-            player(o, p);
+            let mut long = Out::default();
+            that_is(&mut long, n);
+            long.w("attacking");
+            player(&mut long, p);
+            let mut short = Out::default();
+            short.w("attacking");
+            player(&mut short, p);
+            syn::that_is_attacking(o, long, short);
         }
         Post::On(x) => {
             o.w("on");

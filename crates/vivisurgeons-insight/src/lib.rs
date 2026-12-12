@@ -4776,6 +4776,25 @@ mod round_nine_d {
         );
     }
 
+    /// Boarded Window: "Creatures attacking you" is the post "that are
+    /// attacking you" with the relative clause reduced ([attacking-player]).
+    #[test]
+    fn creatures_attacking_you() {
+        let s = bound_tree("Artifact", "Creatures attacking you get -1/-0.");
+        assert_eq!(
+            s,
+            "[Some(Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type(\"creature\")]], kind: None, posts: [AttackingPlayer(You)], or: None } }, pt: Some(Pt { power: N(-1), toughness: N(0), signed: true }), has: [], per: None }]))]"
+        );
+        // Near miss: "attacking your opponents" is any one of them, which
+        // the corpus says as `AnOpponent` ("one of your opponents"); the
+        // plural player is not read here.
+        let s = bound_tree(
+            "Creature",
+            "Creatures attacking your opponents have double strike.",
+        );
+        assert_eq!(s, "[None]");
+    }
+
     /// The Water Crystal, Bruvac: "If an opponent would mill one or more
     /// cards" is one mill, whose cards "that many" counts
     /// ([mill-one-or-more]).

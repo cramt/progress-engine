@@ -28,7 +28,7 @@ face: Arachnogenesis
 type: Instant
 cost: {2}{G}
 > Create X 1/2 green Spider creature tokens with reach, where X is the number of creatures attacking you. Prevent all combat damage that would be dealt this turn by non-Spider creatures.
-= BROKE at "." after: create x <pt> green spider creature tokens with reach , where x is the number of creatures attacking you
+= Spell([Where { then: [Create { who: You, n: X, token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(2), signed: false }), colors: [Green], types: ["spider", "creature"], keywords: [Keyword { name: "reach", param: None }], abilities: [], named: None, attacking: None } }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [AttackingPlayer(You)], or: None } }) }, Prevent { combat_only: true, n: None, to: None, by: Some(Objects { quant: Plural, filter: Filter { alts: [[Non("spider"), Type("creature")]], kind: None, posts: [], or: None } }), dur: ThisTurn, then: [] }])
 
 ## Archdemon of Paliano
 face: Archdemon of Paliano

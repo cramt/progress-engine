@@ -551,7 +551,7 @@ type: Legendary Creature — Human Wizard
 cost: {2}{U}
 > Whenever an opponent attacks you, choose target creature attacking you. Put a stun counter on that creature.
 > {3}{U}: Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
-= BROKE at "." after: whenever an opponent attacks you , choose target creature attacking you
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [AttackingPlayer(You)], or: None } }], ability: Triggered { trigger: When(PlayerAttacks { who: AnOpponent, at: Some(You) }), effect: [Choose(Objects(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), PutCounters { n: N(1), kind: "stun", on: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], limits: [] } }
 = Activated { cost: [Mana(Mana(["3", "U"]))], effect: [Action { by: None, name: "proliferate", n: None }], limits: [] }
 
 ## Magmatic Galleon

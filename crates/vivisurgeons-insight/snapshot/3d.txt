@@ -99,7 +99,7 @@ face: Blessed Reversal
 type: Instant
 cost: {1}{W}
 > You gain 3 life for each creature attacking you.
-= BROKE at "." after: you gain 3 life for each creature attacking you
+= Spell([GainLife { who: You, n: Thrice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [AttackingPlayer(You)], or: None } })) }])
 
 ## Blood Clock
 face: Blood Clock

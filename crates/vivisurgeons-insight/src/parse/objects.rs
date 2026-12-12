@@ -241,9 +241,23 @@ pub(super) fn type_word(w: &str) -> Option<Adj> {
     None
 }
 
+/// "creatures attacking you": a type word, then "attacking" and a player,
+/// the reduced "that are attacking you" ([attacking-player]), not the state
+/// word "attacking" said after the type.
+fn attacking_a_player_after_type(p: &P) -> bool {
+    p.i > 0
+        && matches!(&p.t[p.i - 1], Tok::Word(t) if type_word(t).is_some())
+        && ["you", "an", "that"]
+            .iter()
+            .any(|w| p.next_words_are(&["attacking", w]))
+}
+
 pub(super) fn descriptor(p: &mut P) -> Option<Adj> {
     if p.words("attacking or blocking").is_some() {
         return Some(Adj::State(State::AttackingOrBlocking));
+    }
+    if attacking_a_player_after_type(p) {
+        return None;
     }
     let w = p.peek_word()?;
     // "a permanent spell": an artifact, battle, creature, enchantment, or
@@ -1224,6 +1238,14 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
         },
         |p| { p.one_of(&["that's attacking", "that are attacking"])?; let pl = player_simple(p).or_else(|| p.word("you").map(|_| Player::You))?; Some(Post::AttackingPlayer(pl)) },
         |p| p.one_of(&["that's attacking", "that are attacking"]).map(|_| Post::Attacking),
+        // "Creatures attacking you get -1/-0" (Boarded Window): the same
+        // post with the relative clause reduced ([attacking-player]).
+        |p| {
+            if !attacking_a_player_after_type(p) {
+                return None;
+            }
+            p.word("attacking")?;
+            let pl = player_simple(p).or_else(|| p.word("you").map(|_| Player::You))?; Some(Post::AttackingPlayer(pl)) },
         |p| p.words("on the battlefield").map(|_| Post::In(Zone::Battlefield)),
         |p| { p.word("on")?; let o = pronoun(p)?; Some(Post::On(Box::new(o))) },
         |p| { p.words("put onto the battlefield with")?; objects(p).map(|o| Post::PutOntoBattlefieldWith(Box::new(o))) },

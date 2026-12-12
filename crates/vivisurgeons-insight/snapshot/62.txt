@@ -94,7 +94,7 @@ type: Artifact
 cost: {3}
 > Creatures attacking you get -1/-0.
 > At the beginning of each end step, if you were dealt 4 or more damage this turn, exile this artifact.
-= BROKE at "<pt>" after: creatures attacking you get
+= Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [AttackingPlayer(You)], or: None } }, pt: Some(Pt { power: N(-1), toughness: N(0), signed: true }), has: [], per: None }])
 = BROKE at "were" after: at the beginning of each end step , if you
 
 ## Boreal Outrider
@@ -944,7 +944,7 @@ cost: {3}
 > This creature blocks each combat if able.
 > As long as this creature is untapped, all creatures attacking you get -1/-0.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: BlocksEachCombat }])
-= BROKE at "get" after: as long as this creature is untapped , all creatures attacking you
+= Static([AsLongAs { order: Leading, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Untapped)]], kind: None, posts: [], or: None } }, then: [Modify { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [AttackingPlayer(You)], or: None } }, pt: Some(Pt { power: N(-1), toughness: N(0), signed: true }), has: [], per: None }] }])
 
 ## Wight
 face: Wight
