@@ -1227,6 +1227,95 @@ fn creature(game: &Game, name: &str) -> Option<chancellor_of_the_spires::model::
         .map(|(id, _)| *id)
 }
 
+/// Brain Maggot cast on my second turn, its enters trigger targeting them,
+/// their hand of Grizzly Bears and Forests revealed.
+fn brain_maggot_on_their_hand() -> Game {
+    let mut game = deal_both(
+        &[("Swamp", 30), ("Brain Maggot", 30)],
+        &[
+            ("Mountain", 20),
+            ("Lightning Bolt", 20),
+            ("Grizzly Bears", 20),
+        ],
+        &[("Swamp", 2), ("Brain Maggot", 1)],
+        &[("Mountain", 1), ("Lightning Bolt", 1), ("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Swamp");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Brain Maggot", None);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+    step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    game
+}
+
+/// CR 610.3, 701.20a: Brain Maggot's "target opponent reveals their hand
+/// and you choose a nonland card from it. Exile that card until this
+/// creature leaves the battlefield." Their Grizzly Bears is exiled, and
+/// once their Lightning Bolt kills the Maggot it returns to their hand.
+#[test]
+fn brain_maggot_exiles_a_card_until_it_leaves_and_it_returns_to_hand() {
+    let mut game = brain_maggot_on_their_hand();
+    let Decision::ChooseFromHand {
+        legal,
+        may: false,
+        then: HandChoice::ExileUntilLeaves,
+        ..
+    } = resolve(&mut game)
+    else {
+        panic!("{:?}", game.decision())
+    };
+    let bears = *legal
+        .iter()
+        .find(|c| game.card(**c).unwrap().name == "Grizzly Bears")
+        .expect("dealt");
+    step(&mut game, Answer::Pick(Some(bears)));
+    assert!(game.exile().contains(&bears));
+    assert!(!game.player(THEM).hand().contains(&bears));
+    let maggot = creature(&game, "Brain Maggot").expect("entered");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Object(maggot)]),
+    );
+    resolve(&mut game);
+    assert!(creature(&game, "Brain Maggot").is_none());
+    assert!(!game.exile().contains(&bears));
+    assert!(game.player(THEM).hand().contains(&bears));
+}
+
+/// CR 610.3b: the Maggot Bolted in response to its trigger has left
+/// before the card would be exiled, so the card chosen doesn't move.
+#[test]
+fn brain_maggot_gone_before_its_trigger_resolves_exiles_nothing() {
+    let mut game = brain_maggot_on_their_hand();
+    let maggot = creature(&game, "Brain Maggot").expect("entered");
+    step(&mut game, Answer::Act(Action::Pass));
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Object(maggot)]),
+    );
+    resolve(&mut game);
+    assert!(creature(&game, "Brain Maggot").is_none());
+    let Decision::ChooseFromHand { legal, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    let bears = *legal
+        .iter()
+        .find(|c| game.card(**c).unwrap().name == "Grizzly Bears")
+        .expect("dealt");
+    step(&mut game, Answer::Pick(Some(bears)));
+    assert!(!game.exile().contains(&bears));
+    assert!(game.player(THEM).hand().contains(&bears));
+}
+
 /// Vendilion Clique on the battlefield, its enters trigger targeting
 /// their hand of Forests and Grizzly Bears, resolved to its choice.
 fn clique_looking_at_their_hand() -> Game {

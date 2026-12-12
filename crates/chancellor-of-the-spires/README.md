@@ -1145,10 +1145,10 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-12 286 of the 500 replay to
-the end and 77.19% of their lines are followed** (24,439 of 31,659), 3
+the end and 77.20% of their lines are followed** (24,441 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
-and 301 games have no card the engine refuses before any game (from 21). The
+and 302 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2065,8 +2065,17 @@ instruction still followed, and no spell is cast from one by flashback or
 a permission (Kunoros, Hound of Athreos's "Creature cards in graveyards
 can't enter the battlefield." and "Players can't cast spells from
 graveyards."); said of libraries too (Grafdigger's Cage), it still refuses.
+A card chosen from a revealed hand and exiled "until this creature leaves
+the battlefield" goes back to its owner's hand when the creature leaves,
+and doesn't move if the creature has left already (CR 610.3, 610.3b:
+Brain Maggot's "target opponent reveals their hand and you choose a
+nonland card from it. Exile that card until this creature leaves the
+battlefield.", Kitesail Freebooter's the same).
 And
-the replay's inferences: the card chosen from a hand looked at, which
+the replay's inferences: a hand revealed to Brain Maggot or Kitesail
+Freebooter, which the log lists whole before the exile without naming the
+card taken, stopped by name, or followed when the source has left and
+nothing moves; the card chosen from a hand looked at, which
 only its "reveals [X] and puts it on the bottom" line names, none when no
 such line comes; the permanent an instruction returned, the one
 its "returns" line names, each line answering only as many returns as it

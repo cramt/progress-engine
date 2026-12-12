@@ -2824,6 +2824,10 @@ pub enum HandChoice {
     Discard,
     /// It is exiled (CR 701.13a), and bound to this slot for what follows.
     Exile(Slot),
+    /// Brain Maggot's "Exile that card until this creature leaves the
+    /// battlefield": exiled, and returned to its owner's hand as the
+    /// ability's source leaves (CR 610.3).
+    ExileUntilLeaves,
     /// It stays where it is, bound to this slot for what follows ("If you
     /// do, that player reveals the chosen card, puts it on the bottom of
     /// their library"), and none chosen leaves the slot empty.
@@ -7272,7 +7276,9 @@ impl<'a> Scope<'a> {
                 let who = self.who(p)?;
                 let (
                     [card],
-                    [i::Effect::Choose(i::Choice::Objects(chosen)), then @ (i::Effect::Discard { .. } | i::Effect::Exile(_)), rest @ ..],
+                    [i::Effect::Choose(i::Choice::Objects(chosen)), then @ (i::Effect::Discard { .. }
+                    | i::Effect::Exile(_)
+                    | i::Effect::ExileUntilLeaves { .. }), rest @ ..],
                 ) = (bind.as_slice(), then.as_slice())
                 else {
                     return Err("Effect::With after RevealHand".into());
@@ -7293,6 +7299,14 @@ impl<'a> Scope<'a> {
                     // "Exile that card." (CR 701.13a): bound for what
                     // follows, "that card".
                     i::Effect::Exile(what) => (HandChoice::Exile(self.new_slot()), what),
+                    // "until this creature leaves the battlefield": its
+                    // own permanent, the source of the ability.
+                    i::Effect::ExileUntilLeaves { what, until } => {
+                        if !itself(until) {
+                            return Err("a card from a hand exiled until another leaves".into());
+                        }
+                        (HandChoice::ExileUntilLeaves, what)
+                    }
                     _ => unreachable!("matched above"),
                 };
                 if !blank(chosen, Quant::Introduced(0))
@@ -7312,7 +7326,7 @@ impl<'a> Scope<'a> {
                 // runs.
                 self.withs.push(match then {
                     HandChoice::Exile(into) => Some(into),
-                    HandChoice::Discard => None,
+                    HandChoice::Discard | HandChoice::ExileUntilLeaves => None,
                     HandChoice::Chosen(_) => unreachable!("only a hand looked at binds a choice"),
                 });
                 let rest = self.effects(rest);

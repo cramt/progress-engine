@@ -296,6 +296,7 @@ const INDEXED: &[&str] = &[
     "Ramosian Sergeant",
     "Mind Stone",
     "Vendilion Clique",
+    "Brain Maggot",
 ];
 
 fn index() -> &'static IndexFile {
@@ -1420,6 +1421,70 @@ fn a_card_chosen_from_a_hand_looked_at_replays() {
     let land = lines.replace("reveals [Elite Vanguard]", "reveals [Plains]");
     let (_, r) = run(&land);
     assert!(r.end.stop().is_some(), "{:?}", r.trace);
+}
+
+/// Brain Maggot's "Exile that card until this creature leaves the
+/// battlefield" from bob's revealed hand, which the log lists whole before
+/// the exile and never names the card taken: with the Maggot there it
+/// stops by name; Bolted in response, nothing moves (CR 610.3b) and the
+/// game goes on; a list a card short of his hand diverges.
+#[test]
+fn a_card_exiled_until_its_source_leaves_from_a_revealed_hand_replays() {
+    let lines = "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Swamp].
+        alice casts [Brain Maggot].
+        alice puts a triggered ability from [Brain Maggot] onto the stack (When this creature enters, target opponent reveals their hand and you choose a nonland card from it....) targeting bob.
+        bob reveals their hand to [Brain Maggot]'s ability, containing [Mountain], [Mountain], [Mountain], [Mountain], [Elite Vanguard], [Lightning Bolt], and [Mountain].
+        Turn 2: bob
+        bob draws a card.
+        alice has conceded from the game.
+    ";
+    let (_, r) = run(lines);
+    assert!(
+        matches!(
+            r.end.stop(),
+            Some(Stop::Unfollowed { event, .. }) if event.contains("listed whole")
+        ),
+        "{:?}",
+        r.end
+    );
+
+    // Bolted in response: the hand is listed, and nothing is exiled.
+    let bolted = lines
+        .replace(
+            "targeting bob.\n",
+            "targeting bob.\n        bob casts [Lightning Bolt] targeting [Brain Maggot].\n",
+        )
+        .replace(" [Lightning Bolt], and [Mountain].", " and [Mountain].");
+    assert_ne!(bolted, lines);
+    let (_, r) = run(&bolted);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.unwrap();
+    assert!(game.exile().is_empty());
+    assert_eq!(game.player(BOB).hand().len(), 7);
+
+    // A card short: the engine's hand is bigger than the log's.
+    let short = lines.replace(
+        " [Lightning Bolt], and [Mountain].",
+        " and [Lightning Bolt].",
+    );
+    assert_ne!(short, lines);
+    let (_, r) = run(&short);
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Diverged(Divergence::HandSize { log: 6, engine: 7 }))
+    );
 }
 
 /// An attack and a block as the log prints them (CR 508.1, 509.1): Raging

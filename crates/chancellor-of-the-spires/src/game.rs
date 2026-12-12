@@ -2753,8 +2753,8 @@ pub struct Game {
     /// is a new object, face up unless that exile says otherwise.
     exiled_face_down: OrdSet<CardId>,
     /// Each card exiled "until" this permanent leaves the battlefield,
-    /// which returns it then (CR 610.3).
-    exiled_until: OrdMap<CardId, ObjectId>,
+    /// which returns it then to the zone it was exiled from (CR 610.3).
+    exiled_until: OrdMap<CardId, (ObjectId, ExiledFrom)>,
     /// Adventurer cards exiled as their Adventure resolved, each with the
     /// player who may cast it from exile while it stays there (CR 715.3d).
     adventuring: OrdMap<CardId, PlayerId>,
@@ -4957,8 +4957,10 @@ impl Game {
                 // knows matched, as the replay knows from the log's list
                 // of the rest of the revealed hand (CR 701.20a).
                 let hidden = |c: &CardId| {
-                    matches!(then, lower::HandChoice::Exile(_))
-                        && self.player(whose).hand.contains(c)
+                    matches!(
+                        then,
+                        lower::HandChoice::Exile(_) | lower::HandChoice::ExileUntilLeaves
+                    ) && self.player(whose).hand.contains(c)
                         && self.known(*c).and_then(|k| k.printed.as_ref()).is_none()
                 };
                 match pick {
@@ -4970,6 +4972,30 @@ impl Game {
                             self.players[whose.0 as usize].hand.keep(|h| h != c);
                             self.put_in_exile(*c);
                             resume.found.insert(into, vec![*c]);
+                        }
+                        // CR 610.3, 610.3b: exiled until the ability's
+                        // source leaves, and not at all if it has left
+                        // since the ability triggered.
+                        lower::HandChoice::ExileUntilLeaves => {
+                            let Some(source) = resume.object else {
+                                return Err(Rejected::Refused {
+                                    card: self
+                                        .face_name(resume.what.card())
+                                        .unwrap_or("an ability")
+                                        .to_string(),
+                                    refusal: Unrunnable::new(
+                                        "ExileUntilLeaves from a hand with no source",
+                                        "exiles a card until its source leaves the \
+                                         battlefield, and the instruction has no source there",
+                                    ),
+                                });
+                            };
+                            if self.permanents.contains_key(&source) {
+                                self.players[whose.0 as usize].hand.keep(|h| h != c);
+                                self.put_in_exile(*c);
+                                self.exiled_with.insert(*c, source);
+                                self.exiled_until.insert(*c, (source, ExiledFrom::Hand));
+                            }
                         }
                         // Left where it is, for what follows to read.
                         lower::HandChoice::Chosen(into) => {
@@ -6460,6 +6486,22 @@ impl Game {
         match (&k.morph, &k.runs) {
             (Some(Morph::Mana(cost)), Ok(_)) => Some(cost.clone()),
             _ => None,
+        }
+    }
+
+    /// Whether the card chosen from a hand now, to be exiled until the
+    /// ability's source leaves, won't move because the source has left
+    /// already (CR 610.3b).
+    pub fn exile_until_source_left(&self) -> bool {
+        match &self.waiting {
+            Waiting::ChooseFromHand {
+                then: lower::HandChoice::ExileUntilLeaves,
+                resume,
+                ..
+            } => resume
+                .object
+                .is_some_and(|o| !self.permanents.contains_key(&o)),
+            _ => false,
         }
     }
 
@@ -9727,7 +9769,8 @@ impl Game {
                             self.leave_battlefield(o, Zone::Exile);
                             if self.exile.contains(&card) {
                                 self.exiled_with.insert(card, source);
-                                self.exiled_until.insert(card, source);
+                                self.exiled_until
+                                    .insert(card, (source, ExiledFrom::Battlefield));
                             }
                         }
                     }
@@ -15308,15 +15351,25 @@ impl Game {
         let back: Vec<CardId> = self
             .exiled_until
             .iter()
-            .filter(|(_, o)| **o == id)
+            .filter(|(_, (o, _))| *o == id)
             .map(|(c, _)| *c)
             .collect();
         for c in back {
-            self.exiled_until.remove(&c);
+            let Some((_, from)) = self.exiled_until.remove(&c) else {
+                unreachable!("listed above")
+            };
             if !self.exile.contains(&c) || self.cards[c.0 as usize].made != Made::Card {
                 continue;
             }
             let owner = self.owner(c);
+            // Brain Maggot's: back to its owner's hand, hidden there as
+            // it was if no one named it.
+            if from == ExiledFrom::Hand {
+                self.exile.keep(|x| *x != c);
+                self.exiled_with.remove(&c);
+                self.players[owner.0 as usize].hand.push_back(c);
+                continue;
+            }
             let Some(k) = self.known(c).filter(|k| k.runs.is_ok()) else {
                 self.halted = Some(Rejected::Refused {
                     card: "a hidden card".into(),
@@ -15405,6 +15458,13 @@ impl Game {
             self.return_exiled_until(id);
         }
     }
+}
+
+/// The zone a card exiled "until" an event returns to (CR 610.3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ExiledFrom {
+    Battlefield,
+    Hand,
 }
 
 fn unlowered(r: Refusal) -> Unrunnable {

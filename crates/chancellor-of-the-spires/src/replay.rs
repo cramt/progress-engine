@@ -7076,7 +7076,7 @@ impl Driver<'_> {
     /// must have as many cards as the log's.
     fn hand_choice(&mut self, g: &log::Game, i: usize, p: PlayerId) -> Result<Next, Stop> {
         if let Decision::ChooseFromHand {
-            then: lower::HandChoice::Exile(_),
+            then: lower::HandChoice::Exile(_) | lower::HandChoice::ExileUntilLeaves,
             ..
         } = self.game().decision()
         {
@@ -7197,7 +7197,12 @@ impl Driver<'_> {
     /// hidden card is left out, a known card of a listed name exiled
     /// instead would leave the same cards in hand, and the hidden card
     /// exiled may still be named anything a later line casts from exile,
-    /// so that reading is no way back.
+    /// so that reading is no way back. Brain Maggot's and Kitesail
+    /// Freebooter's exile "until" it leaves (CR 610.3) are logged
+    /// otherwise: the list is the whole hand before the exile, so it must
+    /// be as long as the hand, and with a card to choose it names none,
+    /// which stops by name, unless the source has left already and nothing
+    /// moves (CR 610.3b).
     fn hand_exile(&mut self, g: &log::Game, i: usize, p: PlayerId) -> Result<Next, Stop> {
         let mut j = i;
         let mut revealed = None;
@@ -7232,7 +7237,15 @@ impl Driver<'_> {
             });
         let names = split_halves_once(revealed);
         let hand = self.game().player(p).hand().clone();
-        if names.len() != hand.len() && names.len() + 1 != hand.len() {
+        let until = matches!(
+            self.game().decision(),
+            Decision::ChooseFromHand {
+                then: lower::HandChoice::ExileUntilLeaves,
+                ..
+            }
+        );
+        let after = !until && names.len() + 1 == hand.len();
+        if names.len() != hand.len() && !after {
             return Err(Stop::Diverged(Divergence::HandSize {
                 log: names.len(),
                 engine: hand.len(),
@@ -7293,6 +7306,28 @@ impl Driver<'_> {
         let Decision::ChooseFromHand { legal, .. } = self.game().decision() else {
             unreachable!("waiting on a card chosen from a hand")
         };
+        if until && !legal.is_empty() {
+            if !self.game().exile_until_source_left() {
+                return Err(Stop::Unfollowed {
+                    event: "a card exiled until its source leaves from a hand listed whole, \
+                            which no line names"
+                        .into(),
+                    card: None,
+                });
+            }
+            // CR 610.3b: the source gone, the card chosen doesn't move,
+            // so which one it was is nothing the game keeps.
+            if !conceded {
+                self.act(Answer::Pick(Some(legal[0])))?;
+            }
+            for k in i..j {
+                self.did(
+                    k,
+                    "the hand revealed, its source gone, nothing exiled (CR 610.3b)",
+                );
+            }
+            return Ok(Next::Line(j));
+        }
         match out {
             Some(c) if self.game().card(c).is_some() && !legal.contains(&c) => {
                 return Err(Stop::Diverged(Divergence::LeftOut {
