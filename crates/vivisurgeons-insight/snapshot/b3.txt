@@ -763,7 +763,7 @@ type: Sorcery
 cost: {4}{G}{G}
 > Until end of turn, target creature gets +6/+6 and gains trample, and all creatures able to block it this turn do so.
 > Miracle {G} (You may cast this card for its miracle cost when you draw it if it's the first card you drew this turn.)
-= BROKE at "to" after: until end of turn , target creature gets <pt> and gains trample , and all creatures able
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([During { dur: UntilEndOfTurn, then: [Modify { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(6), toughness: N(6), signed: true }), gains: [Keyword { name: "trample", param: None }], dur: Permanent }, Restrict { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: MustBeBlockedByAll(Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None }), dur: ThisTurn }] }]) }
 = Keywords([Keyword { name: "miracle", param: Some(Cost([Mana(Mana(["G"]))])) }])
 
 ## Rip-Clan Crasher

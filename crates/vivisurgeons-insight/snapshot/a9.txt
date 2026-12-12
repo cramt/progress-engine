@@ -744,7 +744,7 @@ type: Artifact — Equipment
 cost: {3}
 > All creatures able to block equipped creature do so.
 > Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
-= BROKE at "do" after: all creatures able to block equipped creature
+= Static([Restrict { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: MustBeBlockedByAll(Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None }) }])
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["3"]))])) }])
 
 ## Odric, Lunarch Marshal

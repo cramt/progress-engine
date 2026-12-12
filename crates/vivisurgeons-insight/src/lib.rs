@@ -4776,6 +4776,36 @@ mod round_nine_d {
         );
     }
 
+    /// Prized Unicorn, Roar of Challenge: "All creatures able to block X
+    /// do so" is a blocking requirement on X's would-be blockers, a static
+    /// or an effect for this turn ([all-able-block]).
+    #[test]
+    fn all_creatures_able_to_block_do_so() {
+        let s = bound_tree(
+            "Creature",
+            "All creatures able to block this creature do so.",
+        );
+        assert!(
+            s.contains("Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: MustBeBlockedByAll(Filter { alts: [[Type(\"creature\")]]"),
+            "{s}"
+        );
+        let s = bound_tree(
+            "Sorcery",
+            "All creatures able to block target creature this turn do so.",
+        );
+        assert!(
+            s.contains("rule: MustBeBlockedByAll(") && s.contains("dur: ThisTurn"),
+            "{s}"
+        );
+        // Near miss: a permanent's line with "this turn" is an effect with
+        // no cost or trigger to make it happen, not the static.
+        let s = bound_tree(
+            "Creature",
+            "All creatures able to block this creature this turn do so.",
+        );
+        assert_eq!(s, "[None]");
+    }
+
     /// Mogg Flunkies: "can't attack or block alone" is one restriction on
     /// both declarations, not "can't attack or block" with a word left
     /// over ([alone]).

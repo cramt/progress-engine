@@ -210,7 +210,7 @@ face: Declare Dominance
 type: Sorcery
 cost: {3}{G}{G}
 > Target creature gets +3/+3 until end of turn. All creatures able to block it this turn do so.
-= BROKE at "to" after: target creature gets <pt> until end of turn . all creatures able
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Modify { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(3), toughness: N(3), signed: true }), gains: [], dur: UntilEndOfTurn }, Restrict { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: MustBeBlockedByAll(Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None }), dur: ThisTurn }]) }
 
 ## Direct Current
 face: Direct Current

@@ -888,7 +888,7 @@ cost: {2}{G}
 > {G}, {T}: This creature loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {G} to end this effect.
 > All creatures able to block enchanted creature do so.
 = BROKE at "this" after: {G} , {T} : this creature loses
-= BROKE at "do" after: all creatures able to block enchanted creature
+= Static([Restrict { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: MustBeBlockedByAll(Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None }) }])
 
 ## The Fall of Lord Konda // Fragment of Konda
 face: The Fall of Lord Konda

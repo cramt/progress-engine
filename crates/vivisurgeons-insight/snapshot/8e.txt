@@ -1083,7 +1083,7 @@ cost: {4}{G}
 > Choose one —
 > • Run and Hide — Prevent all combat damage that would be dealt to you and creatures you control this turn.
 > • Gather Your Courage — Target creature gets +5/+5 and gains indestructible until end of turn. All creatures your opponents control able to block that creature this turn do so.
-= BROKE at "able" after: choose one — • run and hide — prevent all combat damage that would be dealt to you and creatures you control this turn . • gather your courage — target creature gets <pt> and gains indestructible until end of turn . all creatures your opponents control
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Modal { choose: One, modes: [[Labelled { label: "run and hide", then: [Prevent { combat_only: true, n: None, to: Some([Player(You), Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })]), by: None, dur: ThisTurn, then: [] }] }], [Labelled { label: "gather your courage", then: [Modify { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(5), toughness: N(5), signed: true }), gains: [Keyword { name: "indestructible", param: None }], dur: UntilEndOfTurn }, Restrict { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: MustBeBlockedByAll(Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None }), dur: ThisTurn }] }]] }]) }
 
 ## Zuko's Offense
 face: Zuko's Offense

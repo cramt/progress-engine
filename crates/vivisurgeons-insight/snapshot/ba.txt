@@ -684,7 +684,7 @@ face: Mortipede
 type: Creature — Insect
 cost: {3}{B}
 > {2}{G}: All creatures able to block this creature this turn do so.
-= BROKE at "to" after: {2} {G} : all creatures able
+= Activated { cost: [Mana(Mana(["2", "G"]))], effect: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: MustBeBlockedByAll(Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None }), dur: ThisTurn }], limits: [] }
 
 ## Narcomoeba
 face: Narcomoeba

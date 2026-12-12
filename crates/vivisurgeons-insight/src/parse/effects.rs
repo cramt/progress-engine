@@ -563,6 +563,19 @@ pub(super) fn restriction(p: &mut P) -> Option<Restriction> {
     )
 }
 
+/// "All creatures able to block this creature do so", "… target creature
+/// this turn do so": the object they must block, the requirement, and
+/// whether it lasts this turn ([all-able-block]).
+pub(super) fn all_able_block(p: &mut P) -> Option<(Objects, Restriction, bool)> {
+    p.word("all")?;
+    let by = filter(p)?;
+    p.words("able to block")?;
+    let what = objects(p)?;
+    let this_turn = p.attempt(|p| p.words("this turn")).is_some();
+    p.words("do so")?;
+    Some((what, Restriction::MustBeBlockedByAll(by), this_turn))
+}
+
 pub(super) fn restriction_bare(p: &mut P) -> Option<Restriction> {
     alt!(p;
         |p| p.words("can attack as though it didn't have defender").map(|_| Restriction::AttacksDespiteDefender),
@@ -2327,6 +2340,12 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             let ability = quoted(p)?;
             let dur = p.attempt(duration).unwrap_or(Duration::Permanent);
             Some(Effect::GrantAbility { what, ability: Box::new(ability), dur })
+        },
+        // "All creatures able to block target creature this turn do so"
+        // ([all-able-block]).
+        |p| {
+            let (what, rule, this_turn) = all_able_block(p)?;
+            this_turn.then_some(Effect::Restrict { what, rule, dur: Duration::ThisTurn })
         },
         // "can attack this turn as though it didn't have defender": the
         // duration inside.

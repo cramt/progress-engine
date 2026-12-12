@@ -743,7 +743,7 @@ cost: {1}{B}{G}
 > Deathtouch
 > All creatures able to block this creature do so.
 = Keywords([Keyword { name: "deathtouch", param: None }])
-= BROKE at "do" after: all creatures able to block this creature
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: MustBeBlockedByAll(Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None }) }])
 
 ## Palisade Giant
 face: Palisade Giant

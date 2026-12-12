@@ -529,7 +529,7 @@ cost: {2}{G}
 > All creatures able to block this creature or enchanted creature do so.
 > Enchanted creature gets +1/+1.
 = Keywords([Keyword { name: "bestow", param: Some(Cost([Mana(Mana(["5", "G"]))])) }])
-= BROKE at "or" after: all creatures able to block this creature
+= BROKE at "so" after: all creatures able to block this creature or enchanted creature do
 = Static([Modify { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: None }])
 
 ## Ojutai's Summons

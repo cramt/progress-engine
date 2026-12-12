@@ -4252,6 +4252,11 @@ pub enum Restriction {
     CantAttackAlone,
     CantBlockAlone,
     CantAttackOrBlockAlone,
+    /// "All creatures able to block this creature do so" (Lure, Prized
+    /// Unicorn): a requirement on every creature of the filter that could
+    /// block the restricted object, which blocks it if able (CR 509.1c)
+    /// ([all-able-block]).
+    MustBeBlockedByAll(Filter),
     CanBlockAdditional(Amount),
     /// "can block any number of creatures": no bound on how many it
     /// blocks, where an X would be a number someone chooses.

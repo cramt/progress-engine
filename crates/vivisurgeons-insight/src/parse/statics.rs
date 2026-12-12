@@ -16,6 +16,17 @@ pub(super) fn damage_life_floor(p: &mut P) -> Option<(Player, u32)> {
 }
 
 pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
+    // "All creatures able to block this creature do so." ([all-able-block]).
+    if let Some(s) = p.attempt(|p| {
+        let (what, rule, this_turn) = all_able_block(p)?;
+        if this_turn {
+            return None;
+        }
+        p.end_sentence()?;
+        Some(vec![Static::Restrict { what, rule }])
+    }) {
+        return Some(s);
+    }
     // "Damage can't be prevented." ([damage-cant-be-prevented]).
     if let Some(s) = p.attempt(|p| {
         let combat = p.attempt(|p| p.word("combat")).is_some();

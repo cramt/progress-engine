@@ -2794,6 +2794,9 @@ impl Walk for Restriction {
             Restriction::CantBeBlockedBy(f0) => {
                 Walk::walk(f0, v);
             }
+            Restriction::MustBeBlockedByAll(f0) => {
+                Walk::walk(f0, v);
+            }
             Restriction::CanBlockAdditional(f0) => {
                 Walk::walk(f0, v);
             }

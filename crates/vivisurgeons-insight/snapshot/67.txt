@@ -538,7 +538,7 @@ cost: {1}{G}{G}
 > Enchant creature
 > All creatures able to block enchanted creature do so.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "do" after: all creatures able to block enchanted creature
+= Static([Restrict { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: MustBeBlockedByAll(Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None }) }])
 
 ## Magnificent End
 face: Magnificent End

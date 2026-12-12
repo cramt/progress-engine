@@ -434,7 +434,7 @@ type: Creature — Elf Rogue
 cost: {3}{G}
 > All creatures able to block this creature do so.
 > Scavenge {3}{G}{G} ({3}{G}{G}, Exile this card from your graveyard: Put a number of +1/+1 counters equal to this card's power on target creature. Scavenge only as a sorcery.)
-= BROKE at "do" after: all creatures able to block this creature
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: MustBeBlockedByAll(Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None }) }])
 = Keywords([Keyword { name: "scavenge", param: Some(Cost([Mana(Mana(["3", "G", "G"]))])) }])
 
 ## Graceful Antelope

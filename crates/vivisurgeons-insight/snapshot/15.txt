@@ -235,7 +235,7 @@ face: Elvish Bard
 type: Creature — Elf Shaman Bard
 cost: {3}{G}{G}
 > All creatures able to block this creature do so.
-= BROKE at "do" after: all creatures able to block this creature
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: MustBeBlockedByAll(Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None }) }])
 
 ## Enlarge
 face: Enlarge

@@ -180,7 +180,7 @@ cost: {3}{G}
 > Aftermath (Cast this spell only from your graveyard. Then exile it.)
 > All creatures able to block target creature this turn do so.
 = Keywords([Keyword { name: "aftermath", param: None }])
-= BROKE at "this" after: all creatures able to block target creature
+= Spell([Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: MustBeBlockedByAll(Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None }), dur: ThisTurn }])
 
 ## Displacement Wave
 face: Displacement Wave

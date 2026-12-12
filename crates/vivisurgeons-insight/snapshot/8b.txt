@@ -836,8 +836,8 @@ type: Creature — Spirit
 cost: {1}{G}
 > All creatures able to block this creature do so.
 > Channel — {2}{G}{G}, Discard this card: All creatures able to block target creature this turn do so.
-= BROKE at "do" after: all creatures able to block this creature
-= BROKE at "to" after: channel — {2} {G} {G} , discard this card : all creatures able
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: MustBeBlockedByAll(Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None }) }])
+= Labelled { label: "channel", ability: Activated { cost: [Mana(Mana(["2", "G", "G"])), Discard(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: MustBeBlockedByAll(Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None }), dur: ThisTurn }], limits: [] } }
 
 ## Sidar Kondo of Jamuraa
 face: Sidar Kondo of Jamuraa

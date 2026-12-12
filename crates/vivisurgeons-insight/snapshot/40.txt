@@ -983,7 +983,7 @@ face: Taunting Challenge
 type: Sorcery
 cost: {1}{G}{G}
 > All creatures able to block target creature this turn do so.
-= BROKE at "this" after: all creatures able to block target creature
+= Spell([Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: MustBeBlockedByAll(Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None }), dur: ThisTurn }])
 
 ## Tegan Jovanka
 face: Tegan Jovanka

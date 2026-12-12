@@ -620,7 +620,7 @@ type: Artifact Creature — Cleric
 cost: {5}
 > All Walls able to block this creature do so.
 > Prevent all combat damage that would be dealt to this creature by Walls.
-= BROKE at "do" after: all walls able to block this creature
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: MustBeBlockedByAll(Filter { alts: [[Subtype("wall")]], kind: None, posts: [], or: None }) }])
 = Static([PreventDamage { combat_only: true, to: Some([Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })]), by: Some(Objects { quant: Plural, filter: Filter { alts: [[Subtype("wall")]], kind: None, posts: [], or: None } }) }])
 
 ## March of Burgeoning Life

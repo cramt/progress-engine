@@ -549,7 +549,7 @@ type: Creature — Elf Warrior
 cost: {4}{G}
 > All creatures able to block this creature do so.
 > When this creature enters, clash with an opponent. If you win, put a +1/+1 counter on this creature. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)
-= BROKE at "do" after: all creatures able to block this creature
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: MustBeBlockedByAll(Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None }) }])
 = BROKE at "with" after: when this creature enters , clash
 
 ## Notorious Throng

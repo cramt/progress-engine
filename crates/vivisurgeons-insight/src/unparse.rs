@@ -9914,6 +9914,13 @@ fn restriction(o: &mut Out, r: &Restriction, n: Num) {
         Restriction::CantBeBlockedByMoreThanOne => {
             o.w("can't be blocked by more than one creature")
         }
+        // Said with the blockers as the subject where the restriction is
+        // rendered whole ([all-able-block]); this is the rule alone.
+        Restriction::MustBeBlockedByAll(by) => {
+            o.w("must be blocked by all");
+            filter(o, by, Num::Pl);
+            o.w("able to block it");
+        }
         Restriction::CantAttackAlone => o.w("can't attack alone"),
         Restriction::CantBlockAlone => o.w("can't block alone"),
         Restriction::CantAttackOrBlockAlone => o.w("can't attack or block alone"),
@@ -10857,6 +10864,16 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             o.w("can attack this turn as though");
             syn::it(o);
             o.w("didn't have defender");
+        }
+        // "All creatures able to block target creature this turn do so"
+        // ([all-able-block]).
+        Effect::Restrict {
+            what,
+            rule: Restriction::MustBeBlockedByAll(by),
+            dur: Duration::ThisTurn,
+        } => {
+            all_able_block(o, what, by);
+            o.w("this turn do so");
         }
         Effect::Restrict {
             what,
@@ -13485,6 +13502,15 @@ fn phase_word(k: PhaseKind) -> &'static str {
         PhaseKind::Combat => "combat",
         PhaseKind::Main => "main",
     }
+}
+
+/// "all creatures able to block this creature", before "[this turn] do so"
+/// ([all-able-block]).
+fn all_able_block(o: &mut Out, what: &Objects, by: &Filter) {
+    o.w("all");
+    filter(o, by, Num::Pl);
+    o.w("able to block");
+    objects(o, what);
 }
 
 fn enters_counters(o: &mut Out, n: &Amount, kind: &CounterKind) {
@@ -17374,6 +17400,16 @@ fn static_full(o: &mut Out, s: &Static) {
                     o.w("can't be activated");
                 },
             );
+            return;
+        }
+        // "All creatures able to block this creature do so"
+        // ([all-able-block]): the blockers are the subject.
+        Static::Restrict {
+            rule: Restriction::MustBeBlockedByAll(by),
+            what,
+        } => {
+            all_able_block(o, what, by);
+            o.w("do so");
             return;
         }
         // "Counters can't be put on artifacts, creatures, enchantments, or
