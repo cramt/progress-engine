@@ -1822,6 +1822,13 @@ mod syn {
     /// "each of those creatures", "each of up to two target creatures";
     /// "each with power greater than …": "each" says distributively what a
     /// rule about the objects says of each of them anyway.
+    /// Named rewrite [second-target]: "a second target" -> "another
+    /// target", said after a first target. Daghatar the Adamant's ruling:
+    /// "The two targets of the last ability must be different creatures."
+    pub fn another_target_after_one(o: &mut Out) {
+        alt(o, vec![of("another target"), of("a second target")]);
+    }
+
     pub fn each_of(o: &mut Out) {
         alt(o, vec![Out::default(), of("each of")]);
     }
@@ -5204,7 +5211,6 @@ fn obj_num(x: &Objects) -> Num {
         | Quant::One
         | Quant::Another
         | Quant::AnyOtherTarget { .. }
-        | Quant::SecondTarget
         | Quant::SelfOrAnother(_)
         | Quant::SelfOrA(_)
         | Quant::NthEachTurn { .. }
@@ -5528,9 +5534,13 @@ fn objects_plain(o: &mut Out, x: &Objects) {
         Quant::OtherTarget {
             n: Amount::N(1),
             up_to: false,
-            ..
+            than,
         } => {
-            o.w("another target");
+            if *than == OtherThan::EarlierTargets {
+                syn::another_target_after_one(o);
+            } else {
+                o.w("another target");
+            }
             filter(o, f, n);
         }
         Quant::OtherTarget { n: k, up_to, .. } => {
@@ -5707,10 +5717,6 @@ fn objects_plain(o: &mut Out, x: &Objects) {
         }
         Quant::Another => {
             o.w("another");
-            filter(o, f, n);
-        }
-        Quant::SecondTarget => {
-            o.w("a second target");
             filter(o, f, n);
         }
         // Said only in a comparison ("lesser mana value") or as "other",
@@ -18914,15 +18920,25 @@ mod tests {
             &b,
             "Put target creature card from your graveyard into your hand."
         ));
-        // … but "a second target" may choose the first target again and
-        // "another target" may not (CR 115.3), so the tree keeps them apart.
+        // … and "a second target" is "another target" after a first one
+        // ([second-target], Daghatar the Adamant's ruling) …
         let (c, _) = read(
             "Sorcery",
             "Move a counter from target permanent onto a second target permanent.",
         );
-        assert!(!round_trips(
+        assert!(round_trips(
             &c,
             "Move a counter from target permanent onto another target permanent."
+        ));
+        // … but not where "another" is other than the source: with no first
+        // target there is no second.
+        let (d, _) = read(
+            "Creature — Bear",
+            "When this creature enters, destroy another target creature.",
+        );
+        assert!(!round_trips(
+            &d,
+            "When this creature enters, destroy a second target creature."
         ));
     }
 }

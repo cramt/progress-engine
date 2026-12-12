@@ -950,13 +950,11 @@ pub enum Quant {
     /// tree says `One` with `Adj::OtherThan(that object)` instead
     /// ([other-than-trigger], [other-than-subject], [other-than-named-before]).
     Another,
-    /// "a second target permanent": another use of "target", which may
-    /// choose the same object as the first (CR 115.3), where "another
-    /// target" may not.
-    SecondTarget,
     /// "up to one other target creature", "another target creature" (one,
     /// not up to): targets, none of them what `than`
-    /// names, whatever kinds the filter lists ([other-target]).
+    /// names, whatever kinds the filter lists ([other-target]). "a second
+    /// target creature" is one with `than: EarlierTargets`: a different
+    /// object from the first target ([second-target]).
     OtherTarget {
         n: Amount,
         up_to: bool,

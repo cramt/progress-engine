@@ -490,7 +490,6 @@ fn other_targets(lines: &mut [Line]) {
             q,
             Quant::Target { .. }
                 | Quant::OtherTarget { .. }
-                | Quant::SecondTarget
                 | Quant::AnyNumberOfTarget
                 | Quant::AnyNumberOfOtherTarget
                 | Quant::AnyTarget { .. }
@@ -601,7 +600,6 @@ fn other_targets(lines: &mut [Line]) {
                     before.push(mine);
                 }
                 Quant::Target { .. }
-                | Quant::SecondTarget
                 | Quant::AnyNumberOfTarget
                 | Quant::AnyNumberOfOtherTarget
                 | Quant::AnyTarget { .. } => before.push(mine),

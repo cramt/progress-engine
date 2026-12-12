@@ -692,7 +692,7 @@ cost: {1}{U}
 > Artifact spells you cast cost {1} less to cast.
 > {1}, {T}: Target artifact you control becomes a copy of a second target artifact you control until end of turn, except it isn't legendary. Activate only as a sorcery.
 = Static([CostChange { what: Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [Cast(You)], or: None } }, by: Mana(["1"]), less: true, per: None }])
-= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [BecomesCopy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [Controller(You)], or: None } }, of: Objects { quant: SecondTarget, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [Controller(You)], or: None } }, dur: UntilEndOfTurn, except: [IsNot([Supertype("legendary")])] }], limits: [SorcerySpeed] }
+= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [BecomesCopy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [Controller(You)], or: None } }, of: Objects { quant: OtherTarget { n: N(1), up_to: false, than: EarlierTargets }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [Controller(You)], or: None } }, dur: UntilEndOfTurn, except: [IsNot([Supertype("legendary")])] }], limits: [SorcerySpeed] }
 
 ## Sky Weaver
 face: Sky Weaver

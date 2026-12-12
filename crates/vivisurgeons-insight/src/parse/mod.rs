@@ -3953,7 +3953,6 @@ fn clause_object(q: &Quant) -> Option<Quant> {
         Quant::Target { .. }
         | Quant::AnyTarget { .. }
         | Quant::OtherTarget { .. }
-        | Quant::SecondTarget
         | Quant::Enchanted
         | Quant::Equipped
         // "You may put the exiled card onto the battlefield if it's a

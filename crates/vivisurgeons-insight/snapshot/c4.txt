@@ -804,7 +804,7 @@ cost: {2}{W}
 > Whenever a permanent you control leaves the battlefield, if it had counters on it, put those counters on target permanent you control.
 > {4}{W}: Move any number of counters from target permanent you control onto a second target permanent you control.
 = BROKE at "." after: whenever a permanent you control leaves the battlefield , if it had counters on it , put those counters on target permanent you control
-= Activated { cost: [Mana(Mana(["4", "W"]))], effect: [MoveCounters { counters: Objects { quant: AnyNumber, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [], or: None } }, from: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, to: Objects { quant: SecondTarget, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } } }], limits: [] }
+= Activated { cost: [Mana(Mana(["4", "W"]))], effect: [MoveCounters { counters: Objects { quant: AnyNumber, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [], or: None } }, from: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, to: Objects { quant: OtherTarget { n: N(1), up_to: false, than: EarlierTargets }, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } } }], limits: [] }
 
 ## Robber Fly
 face: Robber Fly
