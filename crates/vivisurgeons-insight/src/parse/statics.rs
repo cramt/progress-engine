@@ -461,6 +461,7 @@ pub(super) fn replacement(p: &mut P) -> Option<Vec<Static>> {
             p.word("would")?;
             alt!(p;
                 |p| p.words("draw one or more cards").map(|_| Event::DrawsOneOrMore(who.clone())),
+                |p| p.words("mill one or more cards").map(|_| Event::MillsOneOrMore(who.clone())),
                 |p| {
                     p.words("draw a card except the first one")?;
                     p.one_of(&["you draw in each of your draw steps", "they draw in each of their draw steps"])?;

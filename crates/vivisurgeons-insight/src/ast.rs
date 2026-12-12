@@ -4621,6 +4621,11 @@ pub enum Event {
     /// "you would draw one or more cards": one event however many, where
     /// "a card" is each draw.
     DrawsOneOrMore(Player),
+    /// "If an opponent would mill one or more cards" (The Water Crystal,
+    /// Bruvac the Grandiloquent): one mill instruction, however many cards
+    /// it mills, which "that many" in what replaces it counts
+    /// ([mill-one-or-more]).
+    MillsOneOrMore(Player),
     /// "If a cycling ability of another nonland card would cause you to draw
     /// a card" (Unpredictable Cyclone): a draw a cycling ability of `of`
     /// makes `who` take (CR 702.29a), which a `Bound` to `of` + `Marked(Cycled)`

@@ -2039,6 +2039,9 @@ impl Walk for Event {
             Event::DrawsOneOrMore(f0) => {
                 Walk::walk(f0, v);
             }
+            Event::MillsOneOrMore(f0) => {
+                Walk::walk(f0, v);
+            }
             Event::DrawsByCycling { who, of } => {
                 Walk::walk(who, v);
                 Walk::walk(of, v);

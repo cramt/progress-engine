@@ -1060,7 +1060,7 @@ cost: {2}{U}{U}
 > If an opponent would mill one or more cards, they mill that many cards plus four instead.
 > {4}{U}{U}, {T}: Each opponent mills cards equal to the number of cards in your hand.
 = Static([CostChange { what: Objects { quant: Plural, filter: Filter { alts: [[Color(Blue)]], kind: Some(Spell), posts: [Cast(You)], or: None } }, by: Mana(["1"]), less: true, per: None }])
-= BROKE at "more" after: if an opponent would mill one or
+= Static([Replacement { event: MillsOneOrMore(AnOpponent), instead: [Mill { who: That, n: Plus(ThatMany, 4) }] }])
 = Activated { cost: [Mana(Mana(["4", "U", "U"])), Tap], effect: [Mill { who: EachOpponent, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } }) }], limits: [] }
 
 ## Thieves' Fortune

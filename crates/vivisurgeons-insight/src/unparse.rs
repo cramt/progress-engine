@@ -14960,6 +14960,11 @@ fn event(o: &mut Out, e: &Event) {
             o.verb("draw", player_num(p));
             o.w("one or more cards");
         }
+        Event::MillsOneOrMore(p) => {
+            player(o, p);
+            o.verb("mill", player_num(p));
+            o.w("one or more cards");
+        }
         Event::DrawsByCycling { who, of } => {
             o.w("a cycling ability of");
             objects(o, of);
@@ -15229,6 +15234,10 @@ fn would(o: &mut Out, e: &Event) {
         Event::DrawsOneOrMore(p) => {
             player(o, p);
             o.w("would draw one or more cards");
+        }
+        Event::MillsOneOrMore(p) => {
+            player(o, p);
+            o.w("would mill one or more cards");
         }
         Event::DrawsExceptFirstInDrawStep(p) => {
             player(o, p);

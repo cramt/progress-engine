@@ -698,6 +698,7 @@ fn event(e: &Event, out: &mut Vec<(*const Objects, To)>) {
         | Event::Activates { .. }
         | Event::TappedForAtLeast { .. }
         | Event::DrawsOneOrMore(_)
+        | Event::MillsOneOrMore(_)
         | Event::DrawsByCycling { .. }
         | Event::AttacksAlone(_)
         | Event::AttacksUnblocked { .. }

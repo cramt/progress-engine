@@ -4776,6 +4776,28 @@ mod round_nine_d {
         );
     }
 
+    /// The Water Crystal, Bruvac: "If an opponent would mill one or more
+    /// cards" is one mill, whose cards "that many" counts
+    /// ([mill-one-or-more]).
+    #[test]
+    fn would_mill_one_or_more() {
+        let s = bound_tree(
+            "Artifact",
+            "If an opponent would mill one or more cards, they mill that many cards plus four instead.",
+        );
+        assert_eq!(
+            s,
+            "[Some(Static([Replacement { event: MillsOneOrMore(AnOpponent), instead: [Mill { who: That, n: Plus(ThatMany, 4) }] }]))]"
+        );
+        // Near miss: "would mill a card" names each card, not one mill of
+        // one or more, and is not read as this event.
+        let s = bound_tree(
+            "Artifact",
+            "If an opponent would mill a card, they mill two cards instead.",
+        );
+        assert!(!s.contains("MillsOneOrMore"), "{s}");
+    }
+
     /// The Lord of Pain: "choose another target player" after a player
     /// casts is a player other than the caster, never other than the card
     /// ([other-target-player]).
