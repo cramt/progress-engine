@@ -21,7 +21,7 @@ cost: {5}{G}{G}
 > This creature enters with two +1/+1 counters on it for each creature that convoked it.
 = Keywords([Keyword { name: "convoke", param: None }])
 = Keywords([Keyword { name: "trample", param: None }, Keyword { name: "ward", param: Some(Cost([Mana(Mana(["2"]))])) }])
-= BROKE at "." after: this creature enters with two <pt> counters on it for each creature that convoked it
+= Static([EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Convoked(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } })), kind: "+1/+1" }])
 
 ## Angelic Ascension
 face: Angelic Ascension

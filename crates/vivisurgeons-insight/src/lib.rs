@@ -4776,6 +4776,28 @@ mod round_nine_d {
         );
     }
 
+    /// Hamlet Vanguard: "enters with two +1/+1 counters on it for each
+    /// other nontoken Human you control" is twice that count
+    /// ([counters-for-each]).
+    #[test]
+    fn enters_with_two_counters_for_each() {
+        let s = bound_tree(
+            "Creature",
+            "This creature enters with two +1/+1 counters on it for each other Beast you control.",
+        );
+        assert!(
+            s.contains("EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[State(Other), Subtype(\"beast\")]]"),
+            "{s}"
+        );
+        // Near miss: no card says four for each, and no amount says four
+        // times another.
+        let s = bound_tree(
+            "Creature",
+            "This creature enters with four +1/+1 counters on it for each other Beast you control.",
+        );
+        assert_eq!(s, "[None]");
+    }
+
     /// Venerated Loxodon: "each creature that convoked it" is each creature
     /// tapped to pay for this spell's cost ([convoked]).
     #[test]

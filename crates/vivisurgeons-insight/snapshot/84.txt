@@ -448,7 +448,7 @@ cost: {2}{G}
 > Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)
 > This creature enters with two +1/+1 counters on it for each other nontoken Human you control.
 = Keywords([Keyword { name: "ward", param: Some(Cost([Mana(Mana(["2"]))])) }])
-= BROKE at "." after: this creature enters with two <pt> counters on it for each other nontoken human you control
+= Static([EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[State(Other), State(Nontoken), Subtype("human")]], kind: None, posts: [Controller(You)], or: None } })), kind: "+1/+1" }])
 
 ## Hammerhead, Maggia Boss
 face: Hammerhead, Maggia Boss

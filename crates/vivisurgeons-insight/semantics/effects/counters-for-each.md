@@ -1,0 +1,7 @@
+# [counters-for-each]
+
+**Text:** "This creature enters with two +1/+1 counters on it for each other nontoken Human you control." (Hamlet Vanguard), "… for each creature that convoked it" (Ancient Imperiosaur), "… for each time it was kicked" (Vodalian Mindsinger), "Converge — This creature enters with two +1/+1 counters on it for each color of mana spent to cast it." (Glinting Creeper)
+
+**Tree:** `EntersWithCounters { n: Twice(<the per-each amount>) }`: `Twice(CountOf(..))`, `Twice(TimesKicked)`, `Twice(ColorsOfManaSpentToCast(..))`; `Thrice` for three
+
+**Status:** settled (b101): "N counters for each X" is N times the number of X, put on as the permanent enters (CR 614.1c, one replacement, one event), as "a counter for each X" is the count itself. Only two and three, the multipliers an `Amount` can say (`Twice`, `Thrice`); "four … for each" is still refused (unit test; no card says it). The renderer says it back as "two +1/+1 counters on it for each …" for those three per-each amounts, or as the count it is (Sin, Unending Cataclysm's "X +1/+1 counters on it, where X is twice the number of counters removed this way", the same tree), through `syn::for_each_count`. Siblings (grep of the b101 snapshot's unparsed lines for "enters with (two|three) … on (it|him|her) for each"): 7 lines, 4 read now; Clay Champion ("three … for each {G}{G} spent to cast it"), Gluttonous Hellkite (the cast trigger's line before it breaks first) and The Swarmlord ("for each time you've cast your commander from the command zone this game") still unread.

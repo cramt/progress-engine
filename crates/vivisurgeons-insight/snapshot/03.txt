@@ -390,7 +390,7 @@ type: Creature — Plant
 cost: {4}{G}
 > Converge — This creature enters with two +1/+1 counters on it for each color of mana spent to cast it.
 > This creature can't be blocked by creatures with power 2 or less.
-= BROKE at "." after: converge — this creature enters with two <pt> counters on it for each color of mana spent to cast it
+= Labelled { label: "converge", ability: Static([EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: Twice(ColorsOfManaSpentToCast(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), kind: "+1/+1" }]) }
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedBy(Filter { alts: [[Type("creature")]], kind: None, posts: [With(Compare { stat: Power, op: Le, value: N(2) })], or: None }) }])
 
 ## Goblin Cratermaker

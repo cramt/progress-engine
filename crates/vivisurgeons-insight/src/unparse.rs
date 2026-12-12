@@ -13484,6 +13484,50 @@ fn enters_counters(o: &mut Out, n: &Amount, kind: &CounterKind) {
         Amount::Additional(b) => (&**b, true),
         b => (b, false),
     };
+    // "two +1/+1 counters on it for each creature that convoked it"
+    // ([counters-for-each]).
+    if let (Amount::Twice(each) | Amount::Thrice(each), false) = (base, extra) {
+        if matches!(
+            **each,
+            Amount::TimesKicked | Amount::CountOf(_) | Amount::ColorsOfManaSpentToCast(_)
+        ) {
+            let k = if matches!(base, Amount::Twice(_)) {
+                2
+            } else {
+                3
+            };
+            let for_each = out(|o| {
+                syn::number(o, k);
+                counter_noun(o, kind, Num::Pl);
+                o.w("on");
+                syn::it(o);
+                o.w("for each");
+                match &**each {
+                    Amount::TimesKicked => o.w("time it was kicked"),
+                    Amount::CountOf(x) => each_objects(o, x),
+                    Amount::ColorsOfManaSpentToCast(x) => {
+                        o.w("color of mana spent to cast");
+                        objects(o, x);
+                    }
+                    _ => unreachable!("matched above"),
+                }
+            });
+            // "X +1/+1 counters on it, where X is twice the number of
+            // counters removed this way" (Sin, Unending Cataclysm).
+            let counted = out(|o| enters_counters_said(o, n, kind));
+            syn::for_each_count(o, for_each, counted);
+            return;
+        }
+    }
+    enters_counters_said(o, n, kind);
+}
+
+/// `enters_counters` as a count or an X, without the "N for each" form.
+fn enters_counters_said(o: &mut Out, n: &Amount, kind: &CounterKind) {
+    let (base, extra) = match n {
+        Amount::Additional(b) => (&**b, true),
+        b => (b, false),
+    };
     // "a +1/+1 counter on it for each color of mana spent to cast it".
     if let (Amount::ColorsOfManaSpentToCast(x), false) = (base, extra) {
         let for_each = out(|o| {

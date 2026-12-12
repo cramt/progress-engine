@@ -999,7 +999,7 @@ cost: {1}{U}{U}
 > This creature enters with two +1/+1 counters on it for each time it was kicked.
 > When this creature enters, gain control of target creature with power less than this creature's power for as long as you control this creature.
 = Keywords([Keyword { name: "kicker", param: Some(EitherOrBoth([Mana(["1", "R"]), Mana(["1", "G"])])) }])
-= BROKE at "." after: this creature enters with two <pt> counters on it for each time it was kicked
+= Static([EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: Twice(TimesKicked), kind: "+1/+1" }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainControl { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [With(Compare { stat: Power, op: Lt, value: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) })], or: None } }, dur: ForAsLongAs(YouControl(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }], limits: [] }
 
 ## Wandering Champion

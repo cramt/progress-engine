@@ -1782,6 +1782,11 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
                 Some(each) if n == Amount::N(1) => each,
                 // "an additional loyalty counter on him for each …".
                 Some(each) if n == Amount::Additional(Box::new(Amount::N(1))) => Amount::Additional(Box::new(each)),
+                // "two +1/+1 counters on it for each creature that convoked
+                // it" (Ancient Imperiosaur): that many for each
+                // ([counters-for-each]).
+                Some(each) if n == Amount::N(2) => Amount::Twice(Box::new(each)),
+                Some(each) if n == Amount::N(3) => Amount::Thrice(Box::new(each)),
                 Some(_) => return None,
                 None => n,
             };
