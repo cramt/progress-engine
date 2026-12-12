@@ -6358,7 +6358,8 @@ impl Game {
         }
         // CR 118.9, 601.2b: a card cast for an alternative cost, from the
         // zone that cost allows, with the timing its type has (CR
-        // 117.1a) or sneak's (CR 702.190a); one whose other costs can't be
+        // 117.1a), sneak's (CR 702.190a), or its type's while another
+        // player is active (CR 102.1); one whose other costs can't be
         // paid isn't (CR 601.2h).
         let zones = [
             (lower::CastFrom::Hand, &player.hand),
@@ -6385,6 +6386,7 @@ impl Game {
                         lower::CastWhen::YourDeclareBlockers => {
                             p == self.active && self.step == Step::DeclareBlockers
                         }
+                        lower::CastWhen::NotYourTurn => as_its_type && p != self.active,
                     };
                     let total = match &runs.additional {
                         Some(more) => alt

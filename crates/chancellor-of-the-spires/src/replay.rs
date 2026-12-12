@@ -1643,6 +1643,8 @@ impl Driver<'_> {
                 // A line that says nothing of how is never sneak's, which
                 // the log names (CR 702.190a).
                 // Nor evoke's, which the log names too (CR 702.74a).
+                // Nor one only when it isn't your turn (Force of Virtue's):
+                // every such line in the logs says "by exiling".
                 let unsaid_from_hand =
                     zones.contains(&(CastFrom::Hand, CastWhen::AsItsType, false));
                 let routes = match via.as_deref() {

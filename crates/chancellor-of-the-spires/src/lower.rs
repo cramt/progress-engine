@@ -8419,6 +8419,11 @@ pub enum CastWhen {
     /// Sneak's "any time you could cast an instant during your declare
     /// blockers step" (CR 702.190a).
     YourDeclareBlockers,
+    /// Force of Virtue's "If it's not your turn, you may exile a white
+    /// card from your hand rather than pay this spell's mana cost": with
+    /// the timing its type has, while another player is the active player
+    /// (CR 102.1).
+    NotYourTurn,
 }
 
 /// Who orders cards put into a library together.
@@ -8962,10 +8967,20 @@ pub fn graveyard_casts(parts: &[i::Static]) -> Option<Result<GraveyardCasts, Str
 }
 
 /// "You may sacrifice two Mountains rather than pay this spell's mana
-/// cost": `None` if the static isn't one alternative cost.
+/// cost", or "If it's not your turn, you may …" before it: `None` if the
+/// static isn't one alternative cost.
 pub fn alternative_cost(parts: &[i::Static]) -> Option<Result<Alternative, String>> {
-    let [i::Static::AlternativeCost(cost)] = parts else {
-        return None;
+    let (cost, when) = match parts {
+        [i::Static::AlternativeCost(cost)] => (cost, CastWhen::AsItsType),
+        [i::Static::If {
+            order: _,
+            cond: i::Condition::NotYourTurn,
+            then,
+        }] => match then.as_slice() {
+            [i::Static::AlternativeCost(cost)] => (cost, CastWhen::NotYourTurn),
+            _ => return None,
+        },
+        _ => return None,
     };
     Some(spell_cost(cost).map(|(mana, other)| Alternative {
         from: CastFrom::Hand,
@@ -8973,7 +8988,7 @@ pub fn alternative_cost(parts: &[i::Static]) -> Option<Result<Alternative, Strin
         other,
         exiled: false,
         instant_or_sorcery: false,
-        when: CastWhen::AsItsType,
+        when,
         evoked: false,
     }))
 }

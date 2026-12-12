@@ -11231,6 +11231,53 @@ fn blazing_shoal_exiles_a_red_card_from_hand_and_its_mana_value_is_x() {
     assert_eq!(game.characteristics()[&goblin].pt, Some(pt(13, 1)));
 }
 
+/// CR 118.9, 102.1: Force of Virtue's "If it's not your turn, you may
+/// exile a white card from your hand rather than pay this spell's mana
+/// cost." In my own turn it isn't offered, with no land to pay for it; in
+/// theirs it is, paid by exiling my other Force of Virtue, and it resolves.
+#[test]
+fn force_of_virtues_exile_is_offered_only_when_it_isnt_your_turn() {
+    let mut game = deal_both(
+        &[("Island", 30), ("Force of Virtue", 30)],
+        &[("Swamp", 60)],
+        &[("Force of Virtue", 2)],
+        &[],
+    );
+    let offered = |game: &Game| -> Option<Action> {
+        let Decision::Priority { player, actions } = game.decision() else {
+            return None;
+        };
+        assert_eq!(player, ME);
+        actions
+            .into_iter()
+            .find(|a| matches!(a, Action::CastAlternative(c, _) if game.card(*c).unwrap().name == "Force of Virtue"))
+    };
+    assert_eq!(game.active(), ME);
+    assert!(offered(&game).is_none(), "my turn");
+    pass_until(&mut game, THEM, Step::Upkeep);
+    step(&mut game, Answer::Act(Action::Pass));
+    assert_eq!(game.active(), THEM);
+    let alt = offered(&game).expect("their turn");
+    let Action::CastAlternative(force, _) = alt else {
+        unreachable!()
+    };
+    let mut d = step(&mut game, Answer::Act(alt));
+    if let Decision::Pay { .. } = d {
+        d = step(&mut game, Answer::Pay(Payment::Spend(ManaPool::default())));
+    }
+    let Decision::PayCards { count, legal, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(count, 1);
+    assert!(!legal.contains(&force), "on the stack");
+    let other = legal[0];
+    assert_eq!(game.card(other).unwrap().name, "Force of Virtue");
+    step(&mut game, Answer::Choose(vec![other]));
+    assert!(game.exile().contains(&other));
+    resolve(&mut game);
+    assert!(creature(&game, "Force of Virtue").is_some());
+}
+
 /// CR 107.3a, 704.5f: Sickening Shoal's "-X/-X", X the mana value of the
 /// black card it exiled, Grave Titan's 6: their Grizzly Bears dies.
 #[test]

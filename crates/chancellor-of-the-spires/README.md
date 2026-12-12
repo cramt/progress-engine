@@ -1145,7 +1145,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-12 286 of the 500 replay to
-the end and 77.07% of their lines are followed** (24,399 of 31,659), 3
+the end and 77.14% of their lines are followed** (24,423 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
 and 298 games have no card the engine refuses before any game (from 21). The
@@ -2054,6 +2054,10 @@ bound for it (CR 608.2d, 608.2c: Vendilion Clique's "look at target
 player's hand. You may choose a nonland card from it. If you do, that
 player reveals the chosen card, puts it on the bottom of their library,
 then draws a card.").
+An alternative cost behind "If it's not your turn" is offered only while
+another player is the active player (CR 118.9, 102.1: Force of Virtue's
+"If it's not your turn, you may exile a white card from your hand rather
+than pay this spell's mana cost.").
 And
 the replay's inferences: the card chosen from a hand looked at, which
 only its "reveals [X] and puts it on the bottom" line names, none when no
