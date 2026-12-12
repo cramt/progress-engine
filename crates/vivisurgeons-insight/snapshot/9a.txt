@@ -187,7 +187,7 @@ face: Delif's Cone
 type: Artifact
 cost: {0}
 > {T}, Sacrifice this artifact: This turn, when target creature you control attacks and isn't blocked, you may gain life equal to its power. If you do, it assigns no combat damage this turn.
-= BROKE at "assigns" after: {T} , sacrifice this artifact : this turn , when target creature you control attacks and isn't blocked , you may gain life equal to its power . if you do , it
+= BROKE at "no" after: {T} , sacrifice this artifact : this turn , when target creature you control attacks and isn't blocked , you may gain life equal to its power . if you do , it assigns
 
 ## Discombobulate
 face: Discombobulate

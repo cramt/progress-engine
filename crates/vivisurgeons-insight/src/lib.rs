@@ -4776,6 +4776,24 @@ mod round_nine_d {
         );
     }
 
+    /// Doran, the Siege Tower: "assigns combat damage equal to its toughness
+    /// rather than its power" ([damage-by-toughness]).
+    #[test]
+    fn assigns_damage_by_toughness() {
+        let s = bound_tree(
+            "Creature",
+            "Each creature you control assigns combat damage equal to its toughness rather than its power.",
+        );
+        assert!(s.contains("rule: AssignsDamageByToughness"), "{s}");
+        // Near miss: the other way round is the rule itself (CR 510.1a),
+        // and no card says it.
+        let s = bound_tree(
+            "Creature",
+            "Each creature you control assigns combat damage equal to its power rather than its toughness.",
+        );
+        assert_eq!(s, "[None]");
+    }
+
     /// Prized Unicorn, Roar of Challenge: "All creatures able to block X
     /// do so" is a blocking requirement on X's would-be blockers, a static
     /// or an effect for this turn ([all-able-block]).

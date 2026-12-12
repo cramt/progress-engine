@@ -323,7 +323,7 @@ cost: {8}{W}
 > Each creature you control with toughness greater than its power assigns combat damage equal to its toughness rather than its power.
 = Static([Where { inner: CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["X"]), less: true, per: None }, x: Greatest { stat: Toughness, among: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } } }])
 = BROKE at "they" after: creatures you control can attack as though
-= BROKE at "assigns" after: each creature you control with toughness greater than its power
+= Static([Restrict { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), With(Compare { stat: Toughness, op: Gt, value: PowerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }) })], or: None } }, rule: AssignsDamageByToughness }])
 
 ## Ghost, Spectral Saboteur
 face: Ghost, Spectral Saboteur
@@ -370,7 +370,7 @@ cost: {1}{W}{U}
 > Each creature you control assigns combat damage equal to its toughness rather than its power.
 > Creatures you control can attack as though they didn't have defender.
 > {2}{W}{U}: Untap target creature.
-= BROKE at "equal" after: each creature you control assigns combat damage
+= Static([Restrict { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, rule: AssignsDamageByToughness }])
 = BROKE at "they" after: creatures you control can attack as though
 = Activated { cost: [Mana(Mana(["2", "W", "U"]))], effect: [Untap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [] }
 

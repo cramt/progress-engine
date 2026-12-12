@@ -43,7 +43,7 @@ cost: {1}{G}
 > Each creature you control assigns combat damage equal to its toughness rather than its power.
 > {G}: Target creature with defender can attack this turn as though it didn't have defender.
 > {2}{G}: Creatures you control get +0/+1 until end of turn.
-= BROKE at "equal" after: each creature you control assigns combat damage
+= Static([Restrict { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, rule: AssignsDamageByToughness }])
 = Activated { cost: [Mana(Mana(["G"]))], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("defender")], or: None } }, rule: AttacksDespiteDefender, dur: ThisTurn }], limits: [] }
 = Activated { cost: [Mana(Mana(["2", "G"]))], effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(0), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 

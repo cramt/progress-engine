@@ -46,7 +46,7 @@ cost: {1}{G}{W}{U}
 > Each creature you control with defender assigns combat damage equal to its toughness rather than its power and can attack as though it didn't have defender.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), WithKeyword("defender")], or: None } }, under: None, state: None }), effect: [Draw { who: You, n: N(1) }], limits: [] }
-= BROKE at "combat" after: each creature you control with defender assigns
+= Static([Restrict { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), WithKeyword("defender")], or: None } }, rule: AssignsDamageByToughness }, Restrict { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), WithKeyword("defender")], or: None } }, rule: AttacksDespiteDefender }])
 
 ## Asgardian Citadel
 face: Asgardian Citadel
@@ -81,7 +81,7 @@ cost: {3}{W}
 > When Bill the Pony enters, create two Food tokens. (They're artifacts with "{2}, {T}, Sacrifice this token: You gain 3 life.")
 > Sacrifice a Food: Until end of turn, target creature you control assigns combat damage equal to its toughness rather than its power.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Create { who: You, n: N(2), token: Token { tapped: false, pt: None, colors: [], types: ["food"], keywords: [], abilities: [], named: Some("food"), attacking: None } }], limits: [] }
-= BROKE at "assigns" after: sacrifice a food : until end of turn , target creature you control
+= Activated { cost: [Sacrifice(Objects { quant: One, filter: Filter { alts: [[Subtype("food")]], kind: None, posts: [], or: None } })], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, rule: AssignsDamageByToughness, dur: UntilEndOfTurn }], limits: [] }
 
 ## Blink
 face: Blink

@@ -593,7 +593,7 @@ cost: {2}{U}
 > When Plagon enters, draw a card for each creature you control with toughness greater than its power.
 > {W/U}: Target creature you control assigns combat damage equal to its toughness rather than its power this turn.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), With(Compare { stat: Toughness, op: Gt, value: PowerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }) })], or: None } }, then: [Draw { who: You, n: N(1) }] }], limits: [] }
-= BROKE at "assigns" after: {W/U} : target creature you control
+= Activated { cost: [Mana(Mana(["W/U"]))], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, rule: AssignsDamageByToughness, dur: ThisTurn }], limits: [] }
 
 ## Professor Hojo
 face: Professor Hojo
@@ -770,7 +770,7 @@ cost: {W}
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
 = Static([Modify { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: None }])
-= BROKE at "assigns" after: as long as enchanted creature has vigilance , it
+= BROKE at "." after: as long as enchanted creature has vigilance , it assigns combat damage equal to its toughness rather than its power
 
 ## Starport Security
 face: Starport Security

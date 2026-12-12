@@ -487,7 +487,7 @@ cost: {2}{B}{R}
 = Keywords([Keyword { name: "trample", param: None }])
 = Triggered { trigger: At(Upkeep(Yours)), effect: [May { who: You, then: [Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }, IfYouDont([Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Draw { who: You, n: N(1) }])], limits: [] }
 = Triggered { trigger: When(BecomesBlocked(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(6), toughness: N(3), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
-= BROKE at "assigns" after: whenever this creature attacks and isn't blocked , it
+= BROKE at "no" after: whenever this creature attacks and isn't blocked , it assigns
 
 ## Llanowar Dead
 face: Llanowar Dead

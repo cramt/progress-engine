@@ -74,7 +74,7 @@ face: Belligerent Brontodon
 type: Creature — Dinosaur
 cost: {5}{G}{W}
 > Each creature you control assigns combat damage equal to its toughness rather than its power.
-= BROKE at "equal" after: each creature you control assigns combat damage
+= Static([Restrict { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, rule: AssignsDamageByToughness }])
 
 ## Blood Aspirant
 face: Blood Aspirant

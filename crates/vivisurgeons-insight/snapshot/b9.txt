@@ -434,7 +434,7 @@ face: Keeper of Tresserhorn
 type: Creature — Avatar
 cost: {5}{B}
 > Whenever this creature attacks and isn't blocked, it assigns no combat damage this turn and defending player loses 2 life.
-= BROKE at "assigns" after: whenever this creature attacks and isn't blocked , it
+= BROKE at "no" after: whenever this creature attacks and isn't blocked , it assigns
 
 ## Kydele, Chosen of Kruphix
 face: Kydele, Chosen of Kruphix

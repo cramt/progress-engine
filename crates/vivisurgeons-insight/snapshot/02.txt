@@ -230,7 +230,7 @@ face: Doran, the Siege Tower
 type: Legendary Creature — Treefolk Shaman
 cost: {W}{B}{G}
 > Each creature assigns combat damage equal to its toughness rather than its power.
-= BROKE at "its" after: each creature assigns combat damage equal to
+= Static([Restrict { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: AssignsDamageByToughness }])
 
 ## Dread Slag
 face: Dread Slag

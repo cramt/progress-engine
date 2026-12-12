@@ -377,7 +377,7 @@ type: Legendary Planeswalker — Huatli
 cost: {2}{G/W}
 > Each creature you control assigns combat damage equal to its toughness rather than its power.
 > −3: You gain life equal to the greatest toughness among creatures you control.
-= BROKE at "equal" after: each creature you control assigns combat damage
+= Static([Restrict { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, rule: AssignsDamageByToughness }])
 = Loyalty { change: N(-3), effect: [GainLife { who: You, n: Greatest { stat: Toughness, among: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } } }] }
 
 ## Incendiary

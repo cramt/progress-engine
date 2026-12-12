@@ -889,7 +889,7 @@ cost: {1}{G}
 > Backup 1 (When this creature enters, put a +1/+1 counter on target creature. If that's another creature, it gains the following ability until end of turn.)
 > This creature assigns combat damage equal to its toughness rather than its power.
 = Keywords([Keyword { name: "backup", param: Some(N(N(1))) }])
-= BROKE at "its" after: this creature assigns combat damage equal to
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: AssignsDamageByToughness }])
 
 ## Syndicate Trafficker
 face: Syndicate Trafficker

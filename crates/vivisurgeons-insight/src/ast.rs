@@ -4257,6 +4257,10 @@ pub enum Restriction {
     /// block the restricted object, which blocks it if able (CR 509.1c)
     /// ([all-able-block]).
     MustBeBlockedByAll(Filter),
+    /// "assigns combat damage equal to its toughness rather than its power"
+    /// (Doran, the Siege Tower): CR 510.1a's power, read as toughness
+    /// ([damage-by-toughness]).
+    AssignsDamageByToughness,
     CanBlockAdditional(Amount),
     /// "can block any number of creatures": no bound on how many it
     /// blocks, where an X would be a number someone chooses.

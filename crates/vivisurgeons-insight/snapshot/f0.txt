@@ -217,7 +217,7 @@ type: Artifact
 cost: {1}
 > {2}, {T}: This turn, when target creature you control attacks and isn't blocked, it assigns no combat damage this turn and you put a cube counter on this artifact.
 > {2}, Remove a cube counter from this artifact: Regenerate target creature.
-= BROKE at "assigns" after: {2} , {T} : this turn , when target creature you control attacks and isn't blocked , it
+= BROKE at "no" after: {2} , {T} : this turn , when target creature you control attacks and isn't blocked , it assigns
 = Activated { cost: [Mana(Mana(["2"])), RemoveCounters { n: N(1), kind: "cube", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [Regenerate(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Deranged Hermit

@@ -9921,6 +9921,15 @@ fn restriction(o: &mut Out, r: &Restriction, n: Num) {
             filter(o, by, Num::Pl);
             o.w("able to block it");
         }
+        Restriction::AssignsDamageByToughness => {
+            o.verb("assign", n);
+            let its = if n == Num::Pl { "their" } else { "its" };
+            o.w("combat damage equal to");
+            o.w(its);
+            o.w("toughness rather than");
+            o.w(its);
+            o.w("power");
+        }
         Restriction::CantAttackAlone => o.w("can't attack alone"),
         Restriction::CantBlockAlone => o.w("can't block alone"),
         Restriction::CantAttackOrBlockAlone => o.w("can't attack or block alone"),

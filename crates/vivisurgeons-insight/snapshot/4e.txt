@@ -36,7 +36,7 @@ cost: {1}{W}
 > As long as equipped creature's toughness is greater than its power, it assigns combat damage equal to its toughness rather than its power.
 > Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
 = Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(0), toughness: N(1), signed: true }), has: [], per: None }])
-= BROKE at "assigns" after: as long as equipped creature 's toughness is greater than its power , it
+= BROKE at "." after: as long as equipped creature 's toughness is greater than its power , it assigns combat damage equal to its toughness rather than its power
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["1"]))])) }])
 
 ## Bitter Ordeal
@@ -958,7 +958,7 @@ cost: {2}{G}
 > Enchanted creature gets +0/+2 and assigns combat damage equal to its toughness rather than its power.
 > Umbra armor (If enchanted creature would be destroyed, instead remove all damage from it and destroy this Aura.)
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "combat" after: enchanted creature gets <pt> and assigns
+= Static([Modify { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(0), toughness: N(2), signed: true }), has: [], per: None }, Restrict { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: AssignsDamageByToughness }])
 = Keywords([Keyword { name: "umbra armor", param: None }])
 
 ## Trusty Retriever

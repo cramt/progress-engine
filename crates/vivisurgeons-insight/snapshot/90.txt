@@ -54,7 +54,7 @@ type: Legendary Creature — Human Warrior
 cost: {4}{W}{W}
 > During your turn, each creature assigns combat damage equal to its toughness rather than its power.
 > Whenever Baldin attacks, up to one hundred target creatures each get +0/+X until end of turn, where X is the number of cards in your hand.
-= BROKE at "combat" after: during your turn , each creature assigns
+= Static([AsLongAs { order: Leading, cond: ItsYourTurn, then: [Restrict { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: AssignsDamageByToughness }] }])
 = BROKE at "target" after: whenever ~ attacks , up to one hundred
 
 ## Beast-Kin Ranger

@@ -986,7 +986,7 @@ cost: {1}{W}{B}
 > Extort (Whenever you cast a spell, you may pay {W/B}. If you do, each opponent loses 1 life and you gain that much life.)
 > Whenever you attack, you may pay 2 life. If you do, until end of turn, creatures you control with toughness greater than their power assign combat damage equal to their toughness rather than their power.
 = Keywords([Keyword { name: "extort", param: None }])
-= BROKE at "assign" after: whenever you attack , you may pay 2 life . if you do , until end of turn , creatures you control with toughness greater than their power
+= Triggered { trigger: When(YouAttack), effect: [May { who: You, then: [Pay { who: You, cost: [PayLife(N(2))] }] }, IfYouDo([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), With(Compare { stat: Toughness, op: Gt, value: PowerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }) })], or: None } }, rule: AssignsDamageByToughness, dur: UntilEndOfTurn }])], limits: [] }
 
 ## The Ur-Dragon
 face: The Ur-Dragon

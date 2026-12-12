@@ -586,6 +586,13 @@ pub(super) fn restriction_bare(p: &mut P) -> Option<Restriction> {
         |p| p.words("can block any number of creatures").map(|_| Restriction::CanBlockAnyNumber),
         // Before the arms these open with: a PEG never retries "alone"
         // ([alone]).
+        // ([damage-by-toughness]).
+        |p| {
+            p.one_of(&[
+                "assigns combat damage equal to its toughness rather than its power",
+                "assign combat damage equal to their toughness rather than their power",
+            ]).map(|_| Restriction::AssignsDamageByToughness)
+        },
         |p| p.words("can't attack or block alone").map(|_| Restriction::CantAttackOrBlockAlone),
         |p| p.words("can't attack alone").map(|_| Restriction::CantAttackAlone),
         |p| p.words("can't block alone").map(|_| Restriction::CantBlockAlone),

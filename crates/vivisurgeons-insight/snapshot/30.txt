@@ -28,7 +28,7 @@ face: Ancient Lumberknot
 type: Creature — Treefolk
 cost: {2}{B}{G}
 > Each creature you control with toughness greater than its power assigns combat damage equal to its toughness rather than its power.
-= BROKE at "assigns" after: each creature you control with toughness greater than its power
+= Static([Restrict { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), With(Compare { stat: Toughness, op: Gt, value: PowerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }) })], or: None } }, rule: AssignsDamageByToughness }])
 
 ## Angler Turtle
 face: Angler Turtle

@@ -1712,6 +1712,17 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
         },
         |p| {
             let rule = restriction(p)?;
+            // "As long as equipped creature's toughness is greater than its
+            // power, it assigns combat damage …" (Bark of Doran): the "it"
+            // binds nothing, as an object said only inside an amount
+            // introduces none, so a bare "it" is not read for this rule yet
+            // ([damage-by-toughness]).
+            if rule == Restriction::AssignsDamageByToughness
+                && what.quant == Quant::Unresolved(Hint::Antecedent)
+                && what.filter == Filter::default()
+            {
+                return None;
+            }
             let restrict = Static::Restrict { what: what.clone(), rule };
             // "… unless their controller pays {X} for each of those
             // creatures, where X is the number of enchantments you control".
