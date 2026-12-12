@@ -532,6 +532,9 @@ struct Runnable {
     /// "Once during each of your turns, you may cast a permanent spell …
     /// from your graveyard" (CR 601.3), by index.
     graveyard_casts: BTreeMap<u16, lower::GraveyardCasts>,
+    /// "Creature cards in graveyards can't enter the battlefield",
+    /// "Players can't cast spells from graveyards" (CR 101.2), by index.
+    graveyard_locks: BTreeMap<u16, lower::GraveyardLock>,
     /// The abilities it carries that nothing offers to activate yet.
     dormant: Vec<String>,
 }
@@ -6280,7 +6283,11 @@ impl Game {
         // CR 601.3: a card a permanent's permission lets its controller
         // cast from their graveyard, once a turn for each permanent and
         // permission, as its type allows (CR 117.1a).
+        let graveyards_closed = self.graveyards_cant_be_cast_from();
         for (id, n, spells) in self.graveyard_permissions(p) {
+            if graveyards_closed {
+                break;
+            }
             for c in player.graveyard.iter() {
                 // A hidden card can't be cast: nothing says what it is.
                 let Some(known) = self.known(*c) else {
@@ -6327,10 +6334,11 @@ impl Game {
                 continue;
             };
             let Ok(runs) = &known.runs else { continue };
-            if runs
-                .from_graveyard
-                .values()
-                .any(|g| self.permits_from_graveyard(p, g))
+            if !graveyards_closed
+                && runs
+                    .from_graveyard
+                    .values()
+                    .any(|g| self.permits_from_graveyard(p, g))
                 && castable(*c, known)
             {
                 actions.push(Action::Cast(*c));
@@ -6396,7 +6404,11 @@ impl Game {
                         None => alt.other.clone(),
                     };
                     let payable = self.other_payable(p, *c, &total);
+                    // CR 101.2: Kunoros's "Players can't cast spells from
+                    // graveyards".
+                    let closed = from == lower::CastFrom::Graveyard && graveyards_closed;
                     if alt.from == from
+                        && !closed
                         && timing
                         && (instant_or_sorcery || !alt.instant_or_sorcery)
                         && targetable
@@ -6449,6 +6461,61 @@ impl Game {
             (Some(Morph::Mana(cost)), Ok(_)) => Some(cost.clone()),
             _ => None,
         }
+    }
+
+    /// The graveyard locks of the permanents on the battlefield now, by
+    /// the abilities the layers leave them (CR 613.1f).
+    fn graveyard_locks(&self) -> Vec<lower::GraveyardLock> {
+        let mut out = Vec::new();
+        for (id, c) in self.characteristics().iter() {
+            let Some(runs) = self
+                .known(self.permanents[id].card)
+                .and_then(|k| k.runs.as_ref().ok())
+            else {
+                continue;
+            };
+            for a in &c.abilities {
+                let Ability::Unread(n) = a else { continue };
+                if let Some(lock) = runs.graveyard_locks.get(n) {
+                    out.push(lock.clone());
+                }
+            }
+        }
+        out
+    }
+
+    /// Kunoros's "Players can't cast spells from graveyards" (CR 101.2).
+    fn graveyards_cant_be_cast_from(&self) -> bool {
+        self.graveyard_locks()
+            .contains(&lower::GraveyardLock::CantCast)
+    }
+
+    /// Whether card `c`, in a graveyard, can't enter the battlefield (CR
+    /// 101.2): a lock's filter matches it there. `Err` names a card a lock
+    /// asks about whose characteristics aren't read.
+    fn cant_enter_from_graveyard(&self, c: CardId) -> Result<bool, Rejected> {
+        let filters: Vec<lower::CardFilter> = self
+            .graveyard_locks()
+            .into_iter()
+            .filter_map(|l| match l {
+                lower::GraveyardLock::CantEnter(f) => Some(f),
+                lower::GraveyardLock::CantCast => None,
+            })
+            .collect();
+        if filters.is_empty() {
+            return Ok(false);
+        }
+        let Some(printed) = self.known(c).and_then(|k| k.printed.as_ref()) else {
+            return Err(Rejected::Refused {
+                card: self.face_name(c).unwrap_or("a hidden card").to_string(),
+                refusal: Unrunnable::new(
+                    "a card no one can read entering past a graveyard lock",
+                    "a card leaves a graveyard for the battlefield past a \"can't enter\" \
+                     the engine can't check it against",
+                ),
+            });
+        };
+        Ok(filters.iter().any(|f| f.matches(printed)))
     }
 
     /// The permissions `p`'s permanents give them now to cast a spell from
@@ -9241,6 +9308,24 @@ impl Game {
                 // longer in the graveyard.
                 Effect::FromGraveyardToBattlefield { slot, tapped } => {
                     if let Some(Target::Card(c)) = at.targets[slot] {
+                        // CR 101.2: a card still in its graveyard that a
+                        // lock says can't enter stays there, whatever else
+                        // its entering would ask; the rest of the
+                        // instructions are still followed.
+                        let in_graveyard = self.player(self.owner(c)).graveyard.contains(&c);
+                        if in_graveyard {
+                            match self.cant_enter_from_graveyard(c) {
+                                Ok(false) => {}
+                                Ok(true) => {
+                                    self.entered();
+                                    continue;
+                                }
+                                Err(r) => {
+                                    self.halted = Some(r);
+                                    return;
+                                }
+                            }
+                        }
                         // CR 303.4f: an Aura put onto the battlefield is
                         // attached to what its controller chooses, which
                         // isn't asked here.
@@ -9765,7 +9850,16 @@ impl Game {
                     let still = self.players[owner.0 as usize].graveyard.contains(&card)
                         && became.is_some()
                         && self.graveyard_stamps.get(&card) == became;
-                    if still {
+                    // CR 101.2: a card a lock says can't enter stays.
+                    let locked = match still.then(|| self.cant_enter_from_graveyard(card)) {
+                        Some(Err(r)) => {
+                            self.halted = Some(r);
+                            return;
+                        }
+                        Some(Ok(locked)) => locked,
+                        None => false,
+                    };
+                    if still && !locked {
                         let how = self.entering(card, owner);
                         let tapped = how.tapped;
                         let copies = self
@@ -15440,6 +15534,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         mana_triggers: BTreeMap::new(),
         extra_lands: BTreeMap::new(),
         graveyard_casts: BTreeMap::new(),
+        graveyard_locks: BTreeMap::new(),
         dormant: Vec::new(),
         lowered,
     };
@@ -15722,6 +15817,17 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                 if let [i::Static::ExtraLand(i::Amount::N(k))] = parts.as_slice() {
                     runs.extra_lands.insert(n, *k);
                 }
+            }
+            i::Ability::Static(parts) if lower::graveyard_lock(parts).is_some() => {
+                let lock = lower::graveyard_lock(parts)
+                    .expect("a graveyard lock")
+                    .map_err(|node| {
+                        Unrunnable::new(
+                            node.clone(),
+                            format!("the game can't run its static ability: {node}"),
+                        )
+                    })?;
+                runs.graveyard_locks.insert(n, lock);
             }
             i::Ability::Static(parts) if lower::graveyard_casts(parts).is_some() => {
                 let permission = lower::graveyard_casts(parts)

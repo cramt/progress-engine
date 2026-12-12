@@ -530,6 +530,65 @@ pub fn chooses_card_name(then: &[i::Effect]) -> bool {
         if *f == (i::Filter { kind: Some(i::Noun::Card), ..i::Filter::default() }))
 }
 
+/// A static on a permanent that closes the graveyards for every player
+/// while it is there: a "can't" over what a rule or effect would do (CR
+/// 101.2).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum GraveyardLock {
+    /// Kunoros's "Creature cards in graveyards can't enter the
+    /// battlefield": a card in any graveyard the filter matches, by its
+    /// characteristics there, stays where it is.
+    CantEnter(CardFilter),
+    /// Kunoros's "Players can't cast spells from graveyards".
+    CantCast,
+}
+
+/// A static closing the graveyards, as `GraveyardLock`, or `None` for any
+/// other static. Said of libraries too (Grafdigger's Cage), it is refused.
+pub fn graveyard_lock(parts: &[i::Static]) -> Option<Result<GraveyardLock, String>> {
+    match parts {
+        [i::Static::Restrict {
+            what,
+            rule: i::Restriction::CantEnterBattlefield,
+        }] => Some((|| {
+            if what.quant != Quant::Plural || what.filter.posts != [Post::In(i::Zone::AGraveyard)] {
+                return Err(
+                    "cards that can't enter the battlefield from other than graveyards".into(),
+                );
+            }
+            card_filter(&Objects {
+                quant: Quant::One,
+                filter: i::Filter {
+                    posts: Vec::new(),
+                    ..what.filter.clone()
+                },
+            })
+            .map(GraveyardLock::CantEnter)
+        })()),
+        [i::Static::PlayerRestrict {
+            who: i::Player::Each,
+            rules,
+        }] => match rules.as_slice() {
+            [i::PlayerRule::CantCast(o)] => Some(
+                if o.quant == Quant::Plural
+                    && o.filter
+                        == (i::Filter {
+                            kind: Some(i::Noun::Spell),
+                            posts: vec![Post::CastFrom(i::Zone::AGraveyard)],
+                            ..i::Filter::default()
+                        })
+                {
+                    Ok(GraveyardLock::CantCast)
+                } else {
+                    Err("a cast restriction other than spells from graveyards".into())
+                },
+            ),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 /// Pithing Needle's "Activated abilities of sources with the chosen name
 /// can't be activated unless they're mana abilities" (CR 602.5, 605.1a):
 /// the name is the one its permanent chose as it entered.

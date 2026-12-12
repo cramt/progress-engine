@@ -1145,10 +1145,10 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-12 286 of the 500 replay to
-the end and 77.14% of their lines are followed** (24,423 of 31,659), 3
+the end and 77.19% of their lines are followed** (24,439 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
-and 298 games have no card the engine refuses before any game (from 21). The
+and 301 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2058,6 +2058,13 @@ An alternative cost behind "If it's not your turn" is offered only while
 another player is the active player (CR 118.9, 102.1: Force of Virtue's
 "If it's not your turn, you may exile a white card from your hand rather
 than pay this spell's mana cost.").
+A permanent's "can't" closes the graveyards for every player while the
+layers leave it the ability (CR 101.2): a creature card there stays where
+it is as a reanimation or undying would move it, the rest of the
+instruction still followed, and no spell is cast from one by flashback or
+a permission (Kunoros, Hound of Athreos's "Creature cards in graveyards
+can't enter the battlefield." and "Players can't cast spells from
+graveyards."); said of libraries too (Grafdigger's Cage), it still refuses.
 And
 the replay's inferences: the card chosen from a hand looked at, which
 only its "reveals [X] and puts it on the bottom" line names, none when no

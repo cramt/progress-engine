@@ -131,6 +131,22 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             Some(pt(1, 1)),
         ),
+        // Kunoros, Hound of Athreos's two locks for no mana.
+        "Graveyard Warden" => (
+            "Creature — Dog",
+            "{0}",
+            "Creature cards in graveyards can't enter the battlefield.\nPlayers can't cast spells from graveyards.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        // Reanimate's return, of an artifact card and with no life.
+        "Artifact Raiser" => (
+            "Sorcery",
+            "{B}",
+            "Put target artifact card from a graveyard onto the battlefield under your control.",
+            vec![Color::Black],
+            None,
+        ),
         // A "Discard your hand" cost beside a target in a graveyard.
         "Hand Dump Raiser" => (
             "Artifact",
@@ -2001,6 +2017,136 @@ fn gravecrawler_is_cast_from_the_graveyard_while_i_control_a_zombie() {
         .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Gravecrawler"))
         .count();
     assert_eq!(crawlers, 2);
+}
+
+/// CR 101.2: Kunoros's "Players can't cast spells from graveyards" (on a
+/// Graveyard Warden) takes back Gravecrawler's permission: offered with a
+/// Zombie, it isn't once the Warden enters.
+#[test]
+fn a_graveyard_lock_stops_gravecrawler_being_cast_from_the_graveyard() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 30),
+            ("Gravecrawler", 20),
+            ("Graveyard Warden", 10),
+        ],
+        &[("Mountain", 30), ("Lightning Bolt", 30)],
+        &[("Swamp", 2), ("Gravecrawler", 2), ("Graveyard Warden", 1)],
+        &[("Mountain", 1), ("Lightning Bolt", 1)],
+    );
+    let first = bolted_gravecrawler(&mut game);
+    play(&mut game, "Swamp");
+    let second = in_hand(&game, ME, "Gravecrawler").expect("dealt");
+    cast_card(&mut game, second, None);
+    resolve(&mut game);
+    assert!(offered_cast(&game, first), "a Zombie now");
+    cast(&mut game, "Graveyard Warden", None);
+    resolve(&mut game);
+    assert!(creature(&game, "Graveyard Warden").is_some());
+    assert!(matches!(
+        game.decision(),
+        Decision::Priority { player: ME, .. }
+    ));
+    assert!(!offered_cast(&game, first), "the graveyards are closed");
+}
+
+/// CR 101.2, 702.34a: Cabal Therapy's flashback, a cast from my graveyard,
+/// isn't offered past "Players can't cast spells from graveyards", though
+/// the Graveyard Warden is a creature to sacrifice for it.
+#[test]
+fn a_graveyard_lock_stops_flashback() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 20),
+            ("Cabal Therapy", 20),
+            ("Graveyard Warden", 20),
+        ],
+        &[("Forest", 30), ("Grizzly Bears", 30)],
+        &[("Swamp", 1), ("Cabal Therapy", 1), ("Graveyard Warden", 1)],
+        &[],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Cabal Therapy", Some(vec![Target::Player(THEM)]));
+    resolve(&mut game);
+    step(&mut game, Answer::Name(Box::new(card("Grizzly Bears"))));
+    let therapy = game.player(ME).graveyard()[0];
+    assert_eq!(game.card(therapy).unwrap().name, "Cabal Therapy");
+    cast(&mut game, "Graveyard Warden", None);
+    resolve(&mut game);
+    assert!(creature(&game, "Graveyard Warden").is_some());
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    assert!(!actions
+        .iter()
+        .any(|a| matches!(a, Action::CastAlternative(c, _) if *c == therapy)));
+}
+
+/// The control for `a_graveyard_lock_stops_flashback`: the same game with
+/// a creature that locks nothing offers the flashback.
+#[test]
+fn flashback_is_offered_with_a_creature_and_no_graveyard_lock() {
+    let mut game = deal_both(
+        &[("Swamp", 20), ("Cabal Therapy", 20), ("Ornithopter", 20)],
+        &[("Forest", 30), ("Grizzly Bears", 30)],
+        &[("Swamp", 1), ("Cabal Therapy", 1), ("Ornithopter", 1)],
+        &[],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Cabal Therapy", Some(vec![Target::Player(THEM)]));
+    resolve(&mut game);
+    step(&mut game, Answer::Name(Box::new(card("Grizzly Bears"))));
+    let therapy = game.player(ME).graveyard()[0];
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    assert!(actions
+        .iter()
+        .any(|a| matches!(a, Action::CastAlternative(c, _) if *c == therapy)));
+}
+
+/// CR 101.2, 702.93a: undying's return is a creature card entering from a
+/// graveyard: past a Graveyard Warden, the Bolted Geralf's Messenger stays.
+#[test]
+fn undying_doesnt_return_past_a_graveyard_lock() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 30),
+            ("Geralf's Messenger", 20),
+            ("Graveyard Warden", 10),
+        ],
+        &[("Mountain", 40), ("Lightning Bolt", 20)],
+        &[
+            ("Swamp", 3),
+            ("Geralf's Messenger", 1),
+            ("Graveyard Warden", 1),
+        ],
+        &[("Mountain", 1), ("Lightning Bolt", 1)],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Geralf's Messenger", None);
+    resolve_targeting_them(&mut game);
+    cast(&mut game, "Graveyard Warden", None);
+    resolve(&mut game);
+    let messenger = creature(&game, "Geralf's Messenger").unwrap();
+    let card = game.permanents()[&messenger].card;
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Object(messenger)]),
+    );
+    resolve_targeting_them(&mut game);
+    assert!(creature(&game, "Geralf's Messenger").is_none());
+    assert!(game.player(ME).graveyard().contains(&card));
 }
 
 /// CR 601.3: "as long as you control a Zombie" counts only mine: their
@@ -9856,6 +10002,55 @@ fn diregraf_colossus_reanimated_from_my_graveyard_is_refused() {
     }
 }
 
+/// CR 101.2: past a Graveyard Warden the Colossus can't enter, so what
+/// its entering would count is never asked: it stays, and Reanimate's
+/// life is still lost, where without the lock the engine refuses.
+#[test]
+fn diregraf_colossus_reanimated_past_a_graveyard_lock_stays() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 40),
+            ("Reanimate", 10),
+            ("Diregraf Colossus", 5),
+            ("Graveyard Warden", 5),
+        ],
+        &[("Swamp", 40), ("Thoughtseize", 20)],
+        &[
+            ("Swamp", 1),
+            ("Reanimate", 1),
+            ("Diregraf Colossus", 1),
+            ("Graveyard Warden", 1),
+        ],
+        &[("Swamp", 1), ("Thoughtseize", 1)],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Graveyard Warden", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Swamp");
+    cast_as(
+        &mut game,
+        THEM,
+        "Thoughtseize",
+        Some(vec![Target::Player(ME)]),
+    );
+    let Decision::ChooseFromHand { hand, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    let colossus = *hand
+        .iter()
+        .find(|c| game.card(**c).unwrap().name == "Diregraf Colossus")
+        .expect("dealt");
+    step(&mut game, Answer::Pick(Some(colossus)));
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let life = game.player(ME).life();
+    cast(&mut game, "Reanimate", Some(vec![Target::Card(colossus)]));
+    resolve(&mut game);
+    assert!(game.player(ME).graveyard().contains(&colossus));
+    assert!(creature(&game, "Diregraf Colossus").is_none());
+    assert_eq!(game.player(ME).life(), life - 3);
+}
+
 /// CR 109.5, 614.1c: their Colossus, reanimated under my control, counts
 /// my graveyard, which it never was in: it enters, with none.
 #[test]
@@ -10175,6 +10370,64 @@ fn permitted(game: &Game) -> Vec<(CardId, chancellor_of_the_spires::model::Objec
             .collect(),
         _ => Vec::new(),
     }
+}
+
+/// CR 101.2: Kunoros's "Players can't cast spells from graveyards" (on a
+/// Graveyard Warden) takes back Lurrus's permission too: the Bolted
+/// Spectral Sailor it offers is no longer offered once the Warden enters.
+#[test]
+fn a_graveyard_lock_stops_lurrus_permission() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 30),
+            ("Island", 10),
+            ("Spectral Sailor", 10),
+            ("Lurrus of the Dream-Den", 5),
+            ("Graveyard Warden", 5),
+        ],
+        &[("Mountain", 30), ("Lightning Bolt", 30)],
+        &[
+            ("Plains", 2),
+            ("Island", 1),
+            ("Spectral Sailor", 1),
+            ("Lurrus of the Dream-Den", 1),
+            ("Graveyard Warden", 1),
+        ],
+        &[("Mountain", 1), ("Lightning Bolt", 1)],
+    );
+    play(&mut game, "Island");
+    let sailor = in_hand(&game, ME, "Spectral Sailor").expect("dealt");
+    cast_card(&mut game, sailor, None);
+    resolve(&mut game);
+    let on = creature(&game, "Spectral Sailor").expect("entered");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Object(on)]),
+    );
+    resolve(&mut game);
+    assert!(game.player(ME).graveyard().contains(&sailor));
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    let lurrus = in_hand(&game, ME, "Lurrus of the Dream-Den").expect("dealt");
+    let d = step(&mut game, Answer::Act(Action::Cast(lurrus)));
+    pay_tapping_first(&mut game, d, "Plains");
+    resolve(&mut game);
+    let lurrus = creature(&game, "Lurrus of the Dream-Den").expect("entered");
+    assert_eq!(permitted(&game), vec![(sailor, lurrus)]);
+    cast(&mut game, "Graveyard Warden", None);
+    resolve(&mut game);
+    assert!(creature(&game, "Graveyard Warden").is_some());
+    assert!(matches!(
+        game.decision(),
+        Decision::Priority { player: ME, .. }
+    ));
+    assert_eq!(permitted(&game), Vec::new(), "the graveyards are closed");
 }
 
 /// CR 601.3: Lurrus of the Dream-Den's "Once during each of your turns,
@@ -11788,6 +12041,73 @@ fn reanimate_returns_a_creature_card_and_costs_its_mana_value_in_life() {
     assert_eq!(game.owner(wurm), THEM);
     assert!(!game.player(THEM).graveyard().contains(&wurm));
     assert_eq!(game.player(ME).life(), life - 6);
+}
+
+/// CR 101.2: Kunoros's "Creature cards in graveyards can't enter the
+/// battlefield" (on a Graveyard Warden): Reanimate's Craw Wurm stays in
+/// their graveyard, and I still lose 6 life, the rest of the instruction.
+#[test]
+fn a_creature_card_reanimated_past_a_graveyard_lock_stays() {
+    let mut game = deal(
+        &[("Swamp", 30), ("Reanimate", 20), ("Graveyard Warden", 10)],
+        &[("Craw Wurm", 60)],
+        &[("Swamp", 1), ("Reanimate", 1), ("Graveyard Warden", 1)],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Graveyard Warden", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let wurm = game
+        .player(THEM)
+        .graveyard()
+        .iter()
+        .copied()
+        .find(|c| game.card(*c).is_some_and(|t| t.name == "Craw Wurm"))
+        .expect("discarded to hand size");
+    let life = game.player(ME).life();
+    cast(&mut game, "Reanimate", Some(vec![Target::Card(wurm)]));
+    resolve(&mut game);
+    assert!(creature(&game, "Craw Wurm").is_none());
+    assert!(game.player(THEM).graveyard().contains(&wurm));
+    assert_eq!(game.player(ME).life(), life - 6);
+}
+
+/// CR 101.2: the lock is on creature cards: an artifact card that is no
+/// creature still enters past it.
+#[test]
+fn a_noncreature_card_returns_past_a_creature_graveyard_lock() {
+    let mut game = deal(
+        &[
+            ("Swamp", 30),
+            ("Artifact Raiser", 20),
+            ("Graveyard Warden", 10),
+        ],
+        &[("Mind Stone", 60)],
+        &[
+            ("Swamp", 1),
+            ("Artifact Raiser", 1),
+            ("Graveyard Warden", 1),
+        ],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Graveyard Warden", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let stone = game
+        .player(THEM)
+        .graveyard()
+        .iter()
+        .copied()
+        .find(|c| game.card(*c).is_some_and(|t| t.name == "Mind Stone"))
+        .expect("discarded to hand size");
+    cast(
+        &mut game,
+        "Artifact Raiser",
+        Some(vec![Target::Card(stone)]),
+    );
+    resolve(&mut game);
+    assert!(!game.player(THEM).graveyard().contains(&stone));
+    assert!(creature(&game, "Mind Stone").is_some());
 }
 
 /// CR 400.3, 608.2h: Condemn puts the attacking creature on the bottom of
