@@ -1021,7 +1021,7 @@ cost: {1}{W}
 > Flying
 > Whenever a permanent entering causes a triggered ability to trigger, counter that ability unless its controller pays {2}.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "ability" after: whenever a permanent entering causes a triggered
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Ability(Triggered)]], kind: Some(Ability), posts: [], or: None } }], ability: Triggered { trigger: When(CausesTrigger { cause: Enters { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }, under: None, state: None }, ability: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, of: None }), effect: [Counter { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: Some(Ability), posts: [], or: None } }, unless: Some((ControllerOf(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), [Mana(Mana(["2"]))])) }], limits: [] } }
 
 ## Sudden Edict
 face: Sudden Edict

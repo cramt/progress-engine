@@ -4839,6 +4839,36 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// Firebender Ascension, Strict Proctor: another ability triggering is
+    /// the event, and "that ability" is it ([causes-trigger]).
+    #[test]
+    fn ability_triggering_is_the_event() {
+        let s = bound_tree(
+            "Enchantment",
+            "Whenever a creature you control attacking causes a triggered ability of that creature to trigger, you may copy that ability.",
+        );
+        assert!(
+            s.contains("When(CausesTrigger { cause: Attacks(Objects { quant: Introduced(1)"),
+            "{s}"
+        );
+        assert!(s.contains("of: Some(Objects { quant: Bound(1)"), "{s}");
+        assert!(s.contains("Copy { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: Some(Ability)"), "{s}");
+        let s = bound_tree(
+            "Creature",
+            "Whenever a permanent entering causes a triggered ability to trigger, counter that ability unless its controller pays {2}.",
+        );
+        assert!(s.contains("CausesTrigger { cause: Enters {"), "{s}");
+        assert!(s.contains("of: None"), "{s}");
+        // Near misses: blocking is no cause the gerund reader takes, and an
+        // activated ability never triggers.
+        for text in [
+            "Whenever a creature you control blocking causes a triggered ability of that creature to trigger, you may copy that ability.",
+            "Whenever a creature you control attacking causes an activated ability of that creature to trigger, you may copy that ability.",
+        ] {
+            assert_eq!(bound_tree("Enchantment", text), "[None]", "{text}");
+        }
+    }
+
     /// Teysa Karlov, Krang, Dr. Beverly Crusher: the gerund that causes the
     /// trigger is its event ([additional-trigger]).
     #[test]

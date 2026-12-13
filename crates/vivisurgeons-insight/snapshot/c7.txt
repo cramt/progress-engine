@@ -7,7 +7,7 @@ cost: {2}{U}
 > Probing Telepathy — Whenever a creature entering under an opponent's control causes a triggered ability of that creature to trigger, you may copy that ability. You may choose new targets for the copy.
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "ward", param: Some(Cost([Mana(Mana(["2"]))])) }])
-= BROKE at "'s" after: probing telepathy — whenever a creature entering under an opponent
+= Labelled { label: "probing telepathy", ability: Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, /* trigger2 */ Objects { quant: One, filter: Filter { alts: [[Ability(Triggered)]], kind: Some(Ability), posts: [], or: None } }], ability: Triggered { trigger: When(CausesTrigger { cause: Enters { what: Objects { quant: Introduced(1) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: Some(AnOpponent), state: None }, ability: Objects { quant: Introduced(0) /* trigger2 */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, of: Some(Objects { quant: Bound(1) /* trigger */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }) }), effect: [May { who: You, then: [Copy { what: Objects { quant: Bound(0) /* trigger2 */, filter: Filter { alts: [], kind: Some(Ability), posts: [], or: None } }, may_choose_new_targets: true }] }], limits: [] } } }
 
 ## Advance Scout
 face: Advance Scout

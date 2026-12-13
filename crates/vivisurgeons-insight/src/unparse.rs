@@ -14558,6 +14558,25 @@ fn step(o: &mut Out, s: &Step) {
 
 fn event(o: &mut Out, e: &Event) {
     match e {
+        Event::CausesTrigger { cause, of, .. } => {
+            let (what, gerund) = match &**cause {
+                Event::Enters { what, .. } => (what, "entering"),
+                Event::Attacks(what) => (what, "attacking"),
+                Event::Dies(what) => (what, "dying"),
+                _ => return,
+            };
+            objects(o, what);
+            o.w(gerund);
+            if let Event::Enters { under, state, .. } = &**cause {
+                enters_rest(o, under, state);
+            }
+            o.w("causes a triggered ability");
+            if let Some(of) = of {
+                o.w("of");
+                objects(o, of);
+            }
+            o.w("to trigger");
+        }
         Event::ManaSpent(uses) => {
             syn::when_mana_spent(o);
             spend_uses(o, uses);
@@ -18288,11 +18307,12 @@ fn static_other(o: &mut Out, s: &Static) {
                 syn::anaphor(o, "ability");
                 o.w("triggers an additional time");
             }
-            Some(Event::Enters { what, .. }) => {
+            Some(Event::Enters { what, under, state }) => {
                 o.w("if");
                 objects(o, what);
                 o.w("entering");
                 syn::the_battlefield(o);
+                enters_rest(o, under, state);
                 o.w("causes a triggered ability of");
                 objects(o, of);
                 o.w("to trigger, that ability triggers an additional time");

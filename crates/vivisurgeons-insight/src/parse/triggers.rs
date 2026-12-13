@@ -217,6 +217,26 @@ fn player_predicate(p: &mut P, who: &Player) -> Option<Event> {
 
 pub(super) fn single_event(p: &mut P) -> Option<Event> {
     alt!(p;
+        // "Whenever a creature you control attacking causes a triggered
+        // ability of that creature to trigger" (Firebender Ascension): the
+        // ability triggering is the event, its cause said as a gerund
+        // ([causes-trigger]).
+        |p| {
+            let what = objects(p)?;
+            let cause = super::statics::cause_gerund(p, &what)?;
+            p.words("causes a triggered ability")?;
+            let of = p.attempt(|p| { p.word("of")?; objects(p) });
+            p.words("to trigger")?;
+            let ability = Objects {
+                quant: Quant::One,
+                filter: Filter {
+                    alts: vec![vec![Adj::Ability(AbilityKind::Triggered)]],
+                    kind: Some(Noun::Ability),
+                    ..Filter::default()
+                },
+            };
+            Some(Event::CausesTrigger { cause: Box::new(cause), ability, of })
+        },
         // "Whenever you attack with two or more creatures" is the player's
         // attack with objects, read below.
         |p| { p.words("you attack")?; (p.peek_word() != Some("with")).then_some(Event::YouAttack) },

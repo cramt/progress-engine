@@ -46,6 +46,32 @@ pub(super) fn counters_for_each(p: &mut P, n: Amount) -> Option<Amount> {
     }
 }
 
+/// The event an object's gerund names before "causes a triggered ability":
+/// "a creature entering", "a creature you control attacking", "a creature
+/// dying" ([additional-trigger], [causes-trigger]). "Entering the
+/// battlefield" is the same event (CR glossary, "enters"); dying is being
+/// put into a graveyard from the battlefield (CR 700.4).
+pub(super) fn cause_gerund(p: &mut P, what: &Objects) -> Option<Event> {
+    alt!(p;
+        // "a creature entering under an opponent's control" (Aboleth Spawn).
+        |p| {
+            p.word("entering")?;
+            p.attempt(|p| p.words("the battlefield"));
+            let under = p.attempt(|p| { p.word("under")?; let w = whose(p)?; p.word("control")?; Some(w) });
+            Some(Event::Enters { what: what.clone(), under, state: None })
+        },
+        |p| p.word("attacking").map(|_| Event::Attacks(what.clone())),
+        |p| p.word("dying").map(|_| Event::Dies(what.clone())),
+        // The object read the trailing "attacking" as its state.
+        |p| {
+            if p.peek_word() != Some("causes") { return None; }
+            let mut x = what.clone();
+            let [g] = &mut x.filter.alts[..] else { return None };
+            (g.pop()? == Adj::State(State::Attacking)).then_some(Event::Attacks(x))
+        },
+    )
+}
+
 pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
     // "All creatures able to block this creature do so." ([all-able-block]).
     if let Some(s) = p.attempt(|p| {
@@ -666,20 +692,7 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
             let what = objects(p)?;
             // "a creature entering", "a creature attacking"; "entering the
             // battlefield" is the same event (CR glossary, "enters").
-            let cause = alt!(p;
-                |p| { p.word("entering")?; p.attempt(|p| p.words("the battlefield")); Some(Event::Enters { what: what.clone(), under: None, state: None }) },
-                |p| p.word("attacking").map(|_| Event::Attacks(what.clone())),
-                // "If a creature dying causes …" (Teysa Karlov): dying is
-                // being put into a graveyard from the battlefield (CR 700.4).
-                |p| p.word("dying").map(|_| Event::Dies(what.clone())),
-                // The object read the trailing "attacking" as its state.
-                |p| {
-                    if p.peek_word() != Some("causes") { return None; }
-                    let mut x = what.clone();
-                    let [g] = &mut x.filter.alts[..] else { return None };
-                    (g.pop()? == Adj::State(State::Attacking)).then_some(Event::Attacks(x))
-                },
-            )?;
+            let cause = cause_gerund(p, &what)?;
             p.words("causes a triggered ability of")?;
             let of = objects(p)?;
             p.words("to trigger , that ability triggers an additional time")?;

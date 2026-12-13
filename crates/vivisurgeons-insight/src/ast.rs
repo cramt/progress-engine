@@ -4637,6 +4637,18 @@ pub enum Event {
         what: Objects,
         to: Vec<Recipient>,
     },
+    /// "Whenever a creature you control attacking causes a triggered ability
+    /// of that creature to trigger" (Firebender Ascension), "Whenever a
+    /// permanent entering causes a triggered ability to trigger" (Strict
+    /// Proctor): a triggered ability triggers because `cause` happened (CR
+    /// 603.2), and this trigger sees the ability itself, which "that
+    /// ability" names. `of` is the source the ability must be of, when one
+    /// is said ([causes-trigger]).
+    CausesTrigger {
+        cause: Box<Event>,
+        ability: Objects,
+        of: Option<Objects>,
+    },
     /// "you activate a loyalty ability".
     Activates {
         who: Player,

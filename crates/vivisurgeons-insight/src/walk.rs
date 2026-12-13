@@ -2021,6 +2021,13 @@ impl Walk for Event {
                     Walk::walk(x0, v);
                 }
             }
+            Event::CausesTrigger { cause, ability, of } => {
+                Walk::walk(&mut **cause, v);
+                Walk::walk(ability, v);
+                if let Some(x0) = (of).as_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
             Event::Activates { who, what } => {
                 Walk::walk(who, v);
                 Walk::walk(what, v);
