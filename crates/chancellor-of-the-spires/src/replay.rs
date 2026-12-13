@@ -485,6 +485,10 @@ struct Reasons {
     unseen_in_graveyard: bool,
 }
 
+/// The stop where the log removes a spell or ability for its targets and
+/// the engine has none of that name left on the stack.
+const RESOLVED_NOT_REMOVED: &str = "RemovedForNoTargets of one the engine resolved";
+
 impl Reasons {
     /// Whether a choice of this kind could have caused the stop.
     fn cause(self, b: Back) -> bool {
@@ -509,6 +513,10 @@ impl Reasons {
         // a trigger, a choice (Duress's, answered with a
         // Lightning Bolt), or a discard (Gerrard's Verdict's,
         // answered with Survival of the Fittest's).
+        // Or a spell or ability the log says left the stack for its
+        // targets, which resolved instead: Reverent Mantra cast in
+        // response to the second of two Mogg Fanatic abilities, not after
+        // it (CR 608.2b).
         let triggers = matches!(
             stop,
             Stop::Diverged(
@@ -517,7 +525,7 @@ impl Reasons {
                     | Divergence::Unlogged { .. }
                     | Divergence::UnloggedDiscard { .. }
             )
-        );
+        ) || matches!(stop, Stop::Unfollowed { event, .. } if event == RESOLVED_NOT_REMOVED);
         let tapped_trigger = matches!(
             stop,
             Stop::Diverged(Divergence::UnloggedTrigger { .. } | Divergence::Untriggered { .. })
@@ -3155,8 +3163,15 @@ impl Driver<'_> {
                             trigger_of.is_none() && called(card)
                         }
                     });
+                    // None of that name left on the stack: the engine
+                    // resolved what the log says left for its targets,
+                    // which another order of casting may explain
+                    // (`Reasons::of`).
                     if !there || game.turn() != turn {
-                        return Err(unfollowed(Some(&name)));
+                        return Err(Stop::Unfollowed {
+                            event: RESOLVED_NOT_REMOVED.into(),
+                            card: Some(name),
+                        });
                     }
                     // Its target sacrificed for mana in response (Skirk
                     // Prospector's "Sacrifice a Goblin"): no line prints a

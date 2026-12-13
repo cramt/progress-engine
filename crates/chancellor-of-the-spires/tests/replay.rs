@@ -297,6 +297,8 @@ const INDEXED: &[&str] = &[
     "Mind Stone",
     "Vendilion Clique",
     "Brain Maggot",
+    "Reverent Mantra",
+    "Mogg Fanatic",
 ];
 
 fn index() -> &'static IndexFile {
@@ -4466,6 +4468,58 @@ fn grim_lavamancer_exiles_the_cards_its_line_names_and_spends_what_fireblast_flo
         .iter()
         .all(|c| game.card(*c).is_some_and(|t| t.name != "Mountain")));
     assert_eq!(on_battlefield(&game, "Mountain"), 0);
+}
+
+/// CR 608.2b: two Mogg Fanatic abilities at alice's Grizzly Bears, then
+/// Reverent Mantra, and the log says one ability left the stack for its
+/// target. Resolving the first ability first leaves only the second to
+/// fizzle, so Mantra was cast in response to the second, not after it
+/// resolved, and the Bears live.
+#[test]
+fn an_ability_removed_for_its_targets_puts_a_spell_cast_before_it_resolved() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Mountain].
+        bob casts [Mogg Fanatic].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Grizzly Bears].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Mountain].
+        bob casts [Mogg Fanatic].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 3: bob
+        bob draws a card.
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 4: bob
+        bob draws a card.
+        bob activates an ability of [Mogg Fanatic] targeting [Grizzly Bears] ( Mogg Fanatic deals 1 damage to any target.).
+        bob activates an ability of [Mogg Fanatic] targeting [Grizzly Bears] ( Mogg Fanatic deals 1 damage to any target.).
+        alice casts [Reverent Mantra].
+        bob's Mogg Fanatic is removed from the stack because it has no legal targets.
+        Turn 5: alice
+        alice draws a card.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Grizzly Bears"), 1);
+    assert_eq!(game.fizzled().len(), 1);
 }
 
 /// CR 602.2b, 701.9a: "discards [Llanowar Elves]." then Survival of the

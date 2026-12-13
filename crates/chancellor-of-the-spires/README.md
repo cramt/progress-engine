@@ -1144,8 +1144,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-12 286 of the 500 replay to
-the end and 77.20% of their lines are followed** (24,441 of 31,659), 3
+Worked card by card from there, **on 2026-12-13 287 of the 500 replay to
+the end and 77.25% of their lines are followed** (24,458 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
 and 302 games have no card the engine refuses before any game (from 21). The
@@ -2074,7 +2074,10 @@ battlefield.", Kitesail Freebooter's the same); a face-down creature dies
 with no trigger of its card read, its characteristics as it last existed
 naming none, though no line ever names the card (CR 708.2a, 603.10a).
 And
-the replay's inferences: a hand revealed to Brain Maggot or Kitesail
+the replay's inferences: a spell or ability the log removes for its
+targets that the engine resolved instead, a reason to go back to casting
+what came after it in response (CR 608.2b: Reverent Mantra above the
+second of two Mogg Fanatic abilities); a hand revealed to Brain Maggot or Kitesail
 Freebooter, which the log lists whole before the exile without naming the
 card taken, stopped by name, or followed when the source has left and
 nothing moves; the card chosen from a hand looked at, which
