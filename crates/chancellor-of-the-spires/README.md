@@ -2070,7 +2070,9 @@ the battlefield" goes back to its owner's hand when the creature leaves,
 and doesn't move if the creature has left already (CR 610.3, 610.3b:
 Brain Maggot's "target opponent reveals their hand and you choose a
 nonland card from it. Exile that card until this creature leaves the
-battlefield.", Kitesail Freebooter's the same).
+battlefield.", Kitesail Freebooter's the same); a face-down creature dies
+with no trigger of its card read, its characteristics as it last existed
+naming none, though no line ever names the card (CR 708.2a, 603.10a).
 And
 the replay's inferences: a hand revealed to Brain Maggot or Kitesail
 Freebooter, which the log lists whole before the exile without naming the

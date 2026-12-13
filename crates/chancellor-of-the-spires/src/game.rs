@@ -3193,6 +3193,11 @@ impl Game {
             None => entry.face.up(),
         }
     }
+    /// Whether the engine knows the card's text: not a hidden card.
+    fn seen(&self, c: CardId) -> bool {
+        self.cards[c.0 as usize].face.up().is_some()
+    }
+
     /// The text the card's abilities are printed on now.
     pub fn printed_up(&self, c: CardId) -> Printed {
         match self.cards[c.0 as usize].copy {
@@ -12828,9 +12833,16 @@ impl Game {
         }
         // CR 603.10a: a creature's own "when this creature dies" looks
         // back at it as it last existed.
+        // A face-down permanent's characteristics as it last existed name
+        // no ability (CR 708.2a), so none of its card's triggers, and a
+        // card the log never named, revealed as it left (CR 708.9), has
+        // no text to read.
         if let Event::Died(id) = &event {
             let l = self.last_known[id].clone();
-            if let Ok(runs) = &self.printed(l.card, l.printed).runs {
+            let runs = self
+                .seen(l.card)
+                .then(|| &self.printed(l.card, l.printed).runs);
+            if let Some(Ok(runs)) = runs {
                 for (n, t) in &runs.triggered {
                     let Some(f) = t.event.parts().into_iter().find_map(|e| match e {
                         TriggerEvent::Dies(f) => Some(f),
@@ -15313,16 +15325,22 @@ impl Game {
                     .iter()
                     .any(|e| matches!(e, Effect::ReturnDiedWithCounter(_)))
             };
-            let printed = self.printed(perm.card, self.last_known[&id].printed);
-            if !chars.is(CardType::Creature)
-                && printed.runs.as_ref().is_ok_and(|r| {
-                    r.triggered
-                        .iter()
-                        .any(|(n, t)| chars.abilities.contains(&Ability::Unread(*n)) && returns(t))
+            // Its text read only for a noncreature: a face-down permanent,
+            // whose card may be one no one has seen, is a creature (CR
+            // 708.2a).
+            let undying = (!chars.is(CardType::Creature))
+                .then(|| self.printed(perm.card, self.last_known[&id].printed))
+                .filter(|printed| {
+                    printed.runs.as_ref().is_ok_and(|r| {
+                        r.triggered.iter().any(|(n, t)| {
+                            chars.abilities.contains(&Ability::Unread(*n)) && returns(t)
+                        })
+                    })
                 })
-            {
+                .map(|printed| printed.text.name.clone());
+            if let Some(card) = undying {
                 self.halted = Some(Rejected::Refused {
-                    card: printed.text.name.clone(),
+                    card,
                     refusal: Unrunnable::new(
                         "undying or persist of a noncreature",
                         "a noncreature permanent with undying or persist was put into a \

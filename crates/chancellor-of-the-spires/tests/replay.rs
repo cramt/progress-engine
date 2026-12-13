@@ -3948,6 +3948,54 @@ fn a_card_cast_face_down_is_the_one_a_later_line_names() {
     assert_eq!(game.player(ALICE).life(), 24);
 }
 
+/// CR 708.2a, 603.10a: a creature cast face down dies to Lightning Bolt
+/// and no line ever names its card. As it last existed it had no text, so
+/// no ability of it triggers, and the card the engine never saw goes to
+/// the graveyard hidden.
+#[test]
+fn a_face_down_creature_whose_card_no_line_names_dies() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice casts a card face down.
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Mountain].
+        bob casts [Lightning Bolt] targeting face-down creature #1.
+        Turn 4: alice
+        alice draws a card.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(
+        game.player(ALICE)
+            .graveyard()
+            .iter()
+            .filter(|c| game.card(**c).is_none())
+            .count(),
+        1
+    );
+}
+
 /// CR 118.12a, 614.10: Solitary Confinement's upkeep trigger is paid with
 /// the card the next line discards, and its controller's draw step is
 /// skipped as the log says; with no discard line it is sacrificed, and
