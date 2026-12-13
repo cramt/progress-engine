@@ -68,7 +68,7 @@ face: Berserk Murlodont
 type: Creature — Beast
 cost: {4}{G}
 > Whenever a Beast becomes blocked, it gets +1/+1 until end of turn for each creature blocking it.
-= BROKE at "." after: whenever a beast becomes blocked , it gets <pt> until end of turn for each creature blocking it
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Subtype("beast")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: When(BecomesBlocked(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockingObject(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, then: [Modify { what: Objects { quant: Bound(1) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }] }], limits: [] } }
 
 ## Branchblight Stalker
 face: Branchblight Stalker

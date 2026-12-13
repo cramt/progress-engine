@@ -920,7 +920,7 @@ face: Spined Sliver
 type: Creature — Sliver
 cost: {R}{G}
 > Whenever a Sliver becomes blocked, that Sliver gets +1/+1 until end of turn for each creature blocking it.
-= BROKE at "." after: whenever a sliver becomes blocked , that sliver gets <pt> until end of turn for each creature blocking it
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Subtype("sliver")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: When(BecomesBlocked(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockingObject(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, then: [Modify { what: Objects { quant: Bound(1) /* trigger */, filter: Filter { alts: [[Subtype("sliver")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }] }], limits: [] } }
 
 ## Stalker Hag
 face: Stalker Hag

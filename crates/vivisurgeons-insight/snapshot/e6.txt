@@ -441,7 +441,7 @@ face: Flowstone Salamander
 type: Creature — Salamander
 cost: {3}{R}{R}
 > {R}: This creature deals 1 damage to target creature blocking it.
-= BROKE at "." after: {R} : this creature deals 1 damage to target creature blocking it
+= Activated { cost: [Mana(Mana(["R"]))], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockingObject(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } })] }], limits: [] }
 
 ## Flying Octobot
 face: Flying Octobot

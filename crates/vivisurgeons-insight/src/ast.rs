@@ -1533,6 +1533,10 @@ pub enum Post {
     /// in its mana cost (CR 107.4, 202.1) ([repeated-mana-symbol]).
     RepeatedManaSymbol,
     AttackingPlayer(Player),
+    /// "each creature blocking it", "target creature blocking this
+    /// creature", "a creature … that's blocking it": a creature blocking
+    /// that attacker (CR 509.1a) ([blocking-object]).
+    BlockingObject(Box<Objects>),
     /// "counter on ~".
     On(Box<Objects>),
     /// "the exiled card": an object an earlier verb picked out.

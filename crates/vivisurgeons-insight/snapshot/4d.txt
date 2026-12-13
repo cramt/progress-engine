@@ -350,7 +350,7 @@ face: Feint
 type: Instant
 cost: {R}
 > Tap all creatures blocking target attacking creature. Prevent all combat damage that would be dealt this turn by that creature and each creature blocking it.
-= BROKE at "." after: tap all creatures blocking target attacking creature
+= BROKE at "." after: tap all creatures blocking target attacking creature . prevent all combat damage that would be dealt this turn by that creature and each creature blocking it
 
 ## Feral Thallid
 face: Feral Thallid

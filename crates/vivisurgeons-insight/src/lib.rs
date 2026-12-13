@@ -4839,6 +4839,43 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// Rabid Elephant, Knight of Dusk, Arc Spitter: "creature blocking it"
+    /// names the attacker it blocks ([blocking-object]).
+    #[test]
+    fn creatures_blocking_it() {
+        let s = bound_tree(
+            "Creature",
+            "{B}{B}: Destroy target creature blocking this creature.",
+        );
+        assert!(
+            s.contains("posts: [BlockingObject(Objects { quant: SelfRef"),
+            "{s}"
+        );
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature becomes blocked, each creature blocking it gets -1/-1 until end of turn.",
+        );
+        assert!(s.contains("quant: Each, filter: Filter { alts: [[Type(\"creature\")]], kind: None, posts: [BlockingObject(Objects { quant: SelfRef"), "{s}");
+        let s = bound_tree(
+            "Creature",
+            "{1}: This creature deals 1 damage to target creature that's blocking it.",
+        );
+        assert!(
+            s.contains("posts: [BlockingObject(Objects { quant: SelfRef"),
+            "{s}"
+        );
+        // Near misses: "that's blocking" with no attacker after it, and
+        // "blocking" after the noun with nothing after it, are the state
+        // alone.
+        let s = bound_tree("Creature", "{1}: Destroy target creature that's blocking.");
+        assert!(s.contains("posts: [Blocking]"), "{s}");
+        let s = bound_tree("Creature", "{1}: Destroy target creature blocking.");
+        assert!(
+            s.contains("State(Blocking)") && !s.contains("BlockingObject"),
+            "{s}"
+        );
+    }
+
     /// One Thousand Lashes, Unstable Mutation: "the upkeep of enchanted
     /// creature's controller" is that player's upkeep ([upkeep-of-controller]).
     #[test]

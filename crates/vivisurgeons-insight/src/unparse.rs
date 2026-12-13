@@ -1829,6 +1829,13 @@ mod syn {
         alt(o, vec![long, short]);
     }
 
+    /// Named rewrite [blocking-object]: "creatures blocking it" ->
+    /// "creatures that are blocking it", the same reduced relative clause
+    /// (Rabid Elephant, Arc Spitter).
+    pub fn that_is_blocking(o: &mut Out, long: Out, short: Out) {
+        alt(o, vec![long, short]);
+    }
+
     /// Named rewrite [second-target]: "a second target" -> "another
     /// target", said after a first target. Daghatar the Adamant's ruling:
     /// "The two targets of the last ability must be different creatures."
@@ -7443,6 +7450,16 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             short.w("attacking");
             player(&mut short, p);
             syn::that_is_attacking(o, long, short);
+        }
+        Post::BlockingObject(x) => {
+            let mut long = Out::default();
+            that_is(&mut long, n);
+            long.w("blocking");
+            objects(&mut long, x);
+            let mut short = Out::default();
+            short.w("blocking");
+            objects(&mut short, x);
+            syn::that_is_blocking(o, long, short);
         }
         Post::On(x) => {
             o.w("on");

@@ -252,11 +252,23 @@ fn attacking_a_player_after_type(p: &P) -> bool {
             .any(|w| p.next_words_are(&["attacking", w]))
 }
 
+/// "creature blocking it", "creature blocking this creature": after a type
+/// word, "blocking" with an object after it is the post
+/// [blocking-object], not the state word ("blocking creatures").
+fn blocking_an_object_after_type(p: &P) -> bool {
+    p.i > 0
+        && matches!(&p.t[p.i - 1], Tok::Word(t) if type_word(t).is_some())
+        && (["it", "this", "target"]
+            .iter()
+            .any(|w| p.next_words_are(&["blocking", w]))
+            || matches!((p.t.get(p.i), p.t.get(p.i + 1)), (Some(Tok::Word(b)), Some(Tok::SelfRef)) if b == "blocking"))
+}
+
 pub(super) fn descriptor(p: &mut P) -> Option<Adj> {
     if p.words("attacking or blocking").is_some() {
         return Some(Adj::State(State::AttackingOrBlocking));
     }
-    if attacking_a_player_after_type(p) {
+    if attacking_a_player_after_type(p) || blocking_an_object_after_type(p) {
         return None;
     }
     let w = p.peek_word()?;
@@ -1038,7 +1050,13 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             if p.one_of(&["in", "from"])? == "from" && p.in_value { return None; }
             zone(p).map(Post::In)
         },
-        |p| p.one_of(&["that's blocking", "that are blocking"]).map(|_| Post::Blocking),
+        // Not "that's blocking it" (Arc Spitter): an object after it is
+        // [blocking-object]'s.
+        |p| {
+            p.one_of(&["that's blocking", "that are blocking"])?;
+            let object = ["it", "this", "target"].iter().any(|w| p.next_words_are(&[w])) || p.peek() == Some(&Tok::SelfRef);
+            (!object).then_some(Post::Blocking)
+        },
         // "~" in a granted ability is the granter (Dire Flail's "sacrifice an
         // artifact other than ~" spares the Equipment), not the ability's own
         // source, so it stays the object it names.
@@ -1246,6 +1264,23 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             }
             p.word("attacking")?;
             let pl = player_simple(p).or_else(|| p.word("you").map(|_| Player::You))?; Some(Post::AttackingPlayer(pl)) },
+        // "each creature blocking it" (Rabid Elephant), "target creature
+        // blocking this creature" (Knight of Dusk), "a creature … that's
+        // blocking it" (Arc Spitter) ([blocking-object]).
+        |p| {
+            if !blocking_an_object_after_type(p) {
+                return None;
+            }
+            p.word("blocking")?;
+            objects(p).map(|o| Post::BlockingObject(Box::new(o)))
+        },
+        |p| {
+            p.one_of(&["that's blocking", "that are blocking"])?;
+            if !["it", "this", "target"].iter().any(|w| p.next_words_are(&[w])) && p.peek() != Some(&Tok::SelfRef) {
+                return None;
+            }
+            objects(p).map(|o| Post::BlockingObject(Box::new(o)))
+        },
         |p| p.words("on the battlefield").map(|_| Post::In(Zone::Battlefield)),
         |p| { p.word("on")?; let o = pronoun(p)?; Some(Post::On(Box::new(o))) },
         |p| { p.words("put onto the battlefield with")?; objects(p).map(|o| Post::PutOntoBattlefieldWith(Box::new(o))) },

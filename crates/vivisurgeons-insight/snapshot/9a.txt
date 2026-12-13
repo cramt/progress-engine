@@ -59,7 +59,7 @@ type: Artifact — Equipment
 cost: {1}
 > Equipped creature has "{1}: This creature deals 1 damage to target creature that's blocking it."
 > Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
-= BROKE at "it" after: equipped creature has " {1} : this creature deals 1 damage to target creature that's blocking
+= Static([HasAbility { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, ability: Activated { cost: [Mana(Mana(["1"]))], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockingObject(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } })] }], limits: [] } }])
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["1"]))])) }])
 
 ## Arcade Gannon

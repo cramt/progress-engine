@@ -40,7 +40,7 @@ face: Armored Transport
 type: Artifact Creature — Construct
 cost: {3}
 > Prevent all combat damage that would be dealt to this creature by creatures blocking it.
-= BROKE at "." after: prevent all combat damage that would be dealt to this creature by creatures blocking it
+= Static([PreventDamage { combat_only: true, to: Some([Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })]), by: Some(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockingObject(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }) }])
 
 ## Armory Paladin
 face: Armory Paladin

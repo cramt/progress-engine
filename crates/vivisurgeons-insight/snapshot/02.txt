@@ -656,7 +656,7 @@ face: Plague Wight
 type: Creature — Zombie
 cost: {1}{B}
 > Whenever this creature becomes blocked, each creature blocking it gets -1/-1 until end of turn.
-= BROKE at "gets" after: whenever this creature becomes blocked , each creature blocking it
+= Triggered { trigger: When(BecomesBlocked(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockingObject(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, pt: Some(Pt { power: N(-1), toughness: N(-1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 
 ## Predator's Gambit
 face: Predator's Gambit

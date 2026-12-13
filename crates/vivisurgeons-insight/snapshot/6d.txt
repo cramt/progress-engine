@@ -256,7 +256,7 @@ face: Gang of Elk
 type: Creature — Elk Beast
 cost: {5}{G}
 > Whenever this creature becomes blocked, it gets +2/+2 until end of turn for each creature blocking it.
-= BROKE at "." after: whenever this creature becomes blocked , it gets <pt> until end of turn for each creature blocking it
+= Triggered { trigger: When(BecomesBlocked(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockingObject(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }] }], limits: [] }
 
 ## Gatstaf Shepherd // Gatstaf Howler
 face: Gatstaf Shepherd
