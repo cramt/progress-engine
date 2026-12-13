@@ -1380,6 +1380,11 @@ fn effect_main(p: &mut P) -> Option<Effect> {
                 None => { p.words("equal to")?; measure(p)? }
             };
             let n = if additional { Amount::Additional(Box::new(n)) } else { n };
+            // "It enters with three +1/+1 counters on it for each creature
+            // card exiled this way" (Mimeoplasm, Revered One): the count is
+            // the amount, one event, never a loop over what it counts
+            // ([counters-for-each]).
+            let n = if counted { n } else { super::statics::counters_for_each(p, n)? };
             Some(Effect::EntersWithCounters { what, n, kind })
         },
         |p| {

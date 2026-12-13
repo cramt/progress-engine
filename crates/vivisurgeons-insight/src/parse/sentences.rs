@@ -2583,6 +2583,13 @@ pub fn effects(p: &mut P) -> Option<Vec<Effect>> {
         // battlefield, then shuffle" (Doubling Chant): the "may" was each
         // pass's, said inside the loop, and the sentence after it never was
         // ([search-by-names]); you shuffle whether or not you searched.
+        // "You may reveal up to two creature cards … from among them.
+        // Put the revealed cards into your hand, then shuffle."
+        // (Knight-Errant of Eos): the revealed cards are whatever was
+        // revealed, none if the option was declined, and the shuffle
+        // after them is no option ([rest-outside-may]).
+        let marked_after_may =
+            matches!(v.last(), Some(Effect::May { .. })) && s.first().is_some_and(moves_marked);
         let by_names = matches!(v.last(), Some(Effect::May { then, .. })
             if matches!(&then[..], [Effect::Search { what, .. }] if matches!(what.quant, Quant::OneNamedAsEach(_))));
         if let Some(branch) = v
@@ -2633,7 +2640,7 @@ pub fn effects(p: &mut P) -> Option<Vec<Effect>> {
             if otherwise
                 || didnt_put
                 || chose_player
-                || s.first().is_some_and(refers_back)
+                || (!marked_after_may && s.first().is_some_and(refers_back))
                 || (option && s.first().is_some_and(casts_from_among_them))
             {
                 branch.extend(s);
@@ -2976,6 +2983,14 @@ fn branch_with_new_object(e: &mut Effect) -> Option<&mut Vec<Effect>> {
         return Some(then);
     }
     then.last_mut().and_then(branch_with_new_object)
+}
+
+/// Whether an effect moves "the revealed cards", "the exiled card": an
+/// earlier clause's objects named by what was done to them.
+fn moves_marked(e: &Effect) -> bool {
+    matches!(e, Effect::Move { what, .. }
+        if what.quant == Quant::Unresolved(Hint::Antecedent)
+            && what.filter.posts.iter().any(|p| matches!(p, Post::Marked(_))))
 }
 
 /// Whether an effect copies a spell or card, in any branch.

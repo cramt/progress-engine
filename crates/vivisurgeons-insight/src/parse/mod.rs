@@ -1483,6 +1483,7 @@ fn refer_to_the_card(statics: &mut [Static]) {
             // "As this land enters, you may pay 2 life. If you don't, it
             // enters tapped."
             Static::AsEnters { what, then } if what.quant == Quant::SelfRef => {
+                entering_is_the_card(then);
                 refer_after_the_card(then);
                 continue;
             }
@@ -1868,6 +1869,30 @@ fn sacrifice_it_is_the_card(toks: &[Tok], effect: &mut [Effect]) {
 /// The card half of the rule over an effect a static says of the card:
 /// "As this land enters, you may pay 2 life. If you don't, it enters
 /// tapped", Mox Diamond's "If this artifact would enter, …".
+/// "As ~ enters, exile up to X creature cards from your graveyard. It
+/// enters with three +1/+1 counters on it for each creature card exiled
+/// this way" (Mimeoplasm, Revered One), "As this creature enters, you may
+/// sacrifice any number of creatures …. If you do, it enters with twice
+/// that many +1/+1 counters on it" (Devouring Hellion): the one object
+/// entering as the card's own replacement applies is the card (CR 614.1c,
+/// 614.12), so "it enters with" there is the card, whatever was named
+/// between ([as-enters-it-is-the-card]).
+fn entering_is_the_card(effects: &mut [Effect]) {
+    for e in effects {
+        match e {
+            Effect::EntersWithCounters { what, .. } if *what == antecedent() => {
+                what.quant = Quant::SelfRef;
+            }
+            Effect::May { then, .. }
+            | Effect::IfYouDo(then)
+            | Effect::IfYouDont(then)
+            | Effect::If { then, .. }
+            | Effect::Otherwise(then) => entering_is_the_card(then),
+            _ => {}
+        }
+    }
+}
+
 fn refer_after_the_card(effect: &mut [Effect]) {
     refer(None, true, None, effect);
 }

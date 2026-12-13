@@ -3809,17 +3809,34 @@ pub fn where_before_may(es: &mut Vec<Effect>) {
         }
     }
     use crate::walk::Walk;
-    let Some((Effect::May { then, .. }, before)) = es.split_last() else {
+    let lone_where = |e: &Effect| matches!(e, Effect::May { then, .. } if matches!(then.as_slice(), [Effect::Where { .. }]));
+    let Some(m) = es.iter().rposition(lone_where) else {
         return;
     };
-    if !matches!(then.as_slice(), [Effect::Where { .. }]) {
-        return;
-    }
-    let Some(i) = before
+    let before = &es[..m];
+    // "You may reveal up to two creature cards with mana value X or less
+    // from among them, where X is …. Put the revealed cards into your
+    // hand, then shuffle." (Knight-Errant of Eos): X is defined whether or
+    // not the option is taken, and what it counted is said of after the
+    // "may", so the `Where` goes around the "may" even when nothing before
+    // says X. Not before "If you do" (Sanctum of Calm Waters), which
+    // answers the "may" itself and says nothing X counted.
+    let answers = matches!(
+        es.get(m + 1),
+        None | Some(
+            Effect::IfYouDo(_)
+                | Effect::IfYouDont(_)
+                | Effect::WhenYouDo(_)
+                | Effect::WhenYouDoIf { .. }
+        )
+    );
+    let i = match before
         .iter()
         .position(|e| effects_say_x(std::slice::from_ref(e)))
-    else {
-        return;
+    {
+        Some(i) => i,
+        None if !answers => m,
+        None => return,
     };
     let mut w = HasWhere(false);
     for e in before.to_vec().iter_mut() {
@@ -3829,6 +3846,7 @@ pub fn where_before_may(es: &mut Vec<Effect>) {
         return;
     }
     let mut tail = es.split_off(i);
+    let after = tail.split_off(m - i + 1);
     let Some(Effect::May { who, then }) = tail.pop() else {
         unreachable!("checked above");
     };
@@ -3837,6 +3855,7 @@ pub fn where_before_may(es: &mut Vec<Effect>) {
     };
     tail.push(Effect::May { who, then: inner });
     es.push(Effect::Where { then: tail, x });
+    es.extend(after);
 }
 
 /// `where_holds_the_rest` in every branch's list as well as the ability's:

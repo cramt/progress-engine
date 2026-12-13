@@ -150,7 +150,7 @@ face: Devouring Hellion
 type: Creature — Hellion
 cost: {2}{R}
 > As this creature enters, you may sacrifice any number of creatures and/or planeswalkers. If you do, it enters with twice that many +1/+1 counters on it.
-= Let { bind: [/* sacrificed */ Objects { quant: AnyNumber, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [], or: None } }], ability: Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [May { who: You, then: [Sacrifice { who: You, what: Objects { quant: Introduced(0) /* sacrificed */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }, IfYouDo([EntersWithCounters { what: Objects { quant: Bound(0) /* sacrificed */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: Twice(ThatMany), kind: "+1/+1" }])] }]) }
+= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [May { who: You, then: [Sacrifice { who: You, what: Objects { quant: AnyNumber, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [], or: None } } }] }, IfYouDo([EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: Twice(ThatMany), kind: "+1/+1" }])] }])
 
 ## Dimir Cutpurse
 face: Dimir Cutpurse

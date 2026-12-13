@@ -15,6 +15,37 @@ pub(super) fn damage_life_floor(p: &mut P) -> Option<(Player, u32)> {
     Some((who, floor))
 }
 
+/// "a charge counter on it for each time it was kicked", "a fellowship
+/// counter on it for each creature you control …", "three +1/+1 counters on
+/// it for each creature card exiled this way" (Mimeoplasm, Revered One):
+/// the counters put on as it enters, `n` of them for each, one event
+/// ([counters-for-each]). `n` as read when no "for each" follows; `None`
+/// for a multiple an `Amount` can't say.
+pub(super) fn counters_for_each(p: &mut P, n: Amount) -> Option<Amount> {
+    let each = p.attempt(|p| {
+        p.words("for each")?;
+        alt!(p;
+            |p| p.words("time it was kicked").map(|_| Amount::TimesKicked),
+            // Converge: "for each color of mana spent to cast it".
+            |p| { p.words("color of mana spent to cast")?; objects(p).map(|o| Amount::ColorsOfManaSpentToCast(Box::new(o))) },
+            |p| objects(p).map(|o| Amount::CountOf(Box::new(o))),
+        )
+    });
+    match each {
+        Some(each) if n == Amount::N(1) => Some(each),
+        // "an additional loyalty counter on him for each …".
+        Some(each) if n == Amount::Additional(Box::new(Amount::N(1))) => {
+            Some(Amount::Additional(Box::new(each)))
+        }
+        // "two +1/+1 counters on it for each creature that convoked
+        // it" (Ancient Imperiosaur): that many for each.
+        Some(each) if n == Amount::N(2) => Some(Amount::Twice(Box::new(each))),
+        Some(each) if n == Amount::N(3) => Some(Amount::Thrice(Box::new(each))),
+        Some(_) => None,
+        None => Some(n),
+    }
+}
+
 pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
     // "All creatures able to block this creature do so." ([all-able-block]).
     if let Some(s) = p.attempt(|p| {
@@ -1789,29 +1820,7 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
                 let n = match n { Amount::Additional(_) => Amount::Additional(Box::new(m)), _ => m };
                 return Some(vec![Static::EntersWithCounters { what: what.clone(), n, kind }]);
             }
-            // "a charge counter on it for each time it was kicked", "a
-            // fellowship counter on it for each creature you control …".
-            let each = p.attempt(|p| {
-                p.words("for each")?;
-                alt!(p;
-                    |p| p.words("time it was kicked").map(|_| Amount::TimesKicked),
-                    // Converge: "for each color of mana spent to cast it".
-                    |p| { p.words("color of mana spent to cast")?; objects(p).map(|o| Amount::ColorsOfManaSpentToCast(Box::new(o))) },
-                    |p| objects(p).map(|o| Amount::CountOf(Box::new(o))),
-                )
-            });
-            let n = match each {
-                Some(each) if n == Amount::N(1) => each,
-                // "an additional loyalty counter on him for each …".
-                Some(each) if n == Amount::Additional(Box::new(Amount::N(1))) => Amount::Additional(Box::new(each)),
-                // "two +1/+1 counters on it for each creature that convoked
-                // it" (Ancient Imperiosaur): that many for each
-                // ([counters-for-each]).
-                Some(each) if n == Amount::N(2) => Amount::Twice(Box::new(each)),
-                Some(each) if n == Amount::N(3) => Amount::Thrice(Box::new(each)),
-                Some(_) => return None,
-                None => n,
-            };
+            let n = counters_for_each(p, n)?;
             let enters = Static::EntersWithCounters { what: what.clone(), n, kind };
             // "enters with a +1/+1 counter on it if you attacked this turn":
             // the replacement applies only if the condition holds as it

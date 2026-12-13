@@ -4879,6 +4879,94 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// Mimeoplasm, Revered One, Torgal: "It enters with three +1/+1
+    /// counters on it for each creature card exiled this way" is one
+    /// replacement putting three times the count on the card, never a loop
+    /// over what it counts ([counters-for-each], [as-enters-it-is-the-card]).
+    #[test]
+    fn it_enters_with_counters_for_each() {
+        let s = bound_tree(
+            "Creature",
+            "As this creature enters, exile up to two creature cards from your graveyard. It enters with three +1/+1 counters on it for each creature card exiled this way.",
+        );
+        assert!(
+            s.contains("EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: Thrice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type(\"creature\")]], kind: Some(Card), posts: [Marked(Exiled)]"),
+            "{s}"
+        );
+        assert!(!s.contains("ForEach"), "{s}");
+        let s = bound_tree(
+            "Creature",
+            "Whenever you cast your first Human creature spell each turn, that creature enters with an additional +1/+1 counter on it for each Dog you control.",
+        );
+        assert!(s.contains("n: Additional(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype(\"dog\")]]"), "{s}");
+        assert!(!s.contains("ForEach"), "{s}");
+        // Near miss: four for each is no amount, so the line stays unread
+        // rather than becoming a loop.
+        let s = bound_tree(
+            "Creature",
+            "As this creature enters, exile up to two creature cards from your graveyard. It enters with four +1/+1 counters on it for each creature card exiled this way.",
+        );
+        assert_eq!(s, "[None]");
+    }
+
+    /// Devouring Hellion: "As this creature enters, you may sacrifice …. If
+    /// you do, it enters with twice that many +1/+1 counters on it": the
+    /// entering object is the card ([as-enters-it-is-the-card]).
+    #[test]
+    fn as_this_enters_it_enters_is_the_card() {
+        let s = bound_tree(
+            "Creature",
+            "As this creature enters, you may sacrifice any number of creatures. If you do, it enters with twice that many +1/+1 counters on it.",
+        );
+        assert!(
+            s.contains("IfYouDo([EntersWithCounters { what: Objects { quant: SelfRef"),
+            "{s}"
+        );
+        // Near miss: as another creature enters, the card is not what
+        // enters, so "it" is left to the resolver.
+        let s = bound_tree(
+            "Creature",
+            "As another creature you control enters, you may exile a creature card from your graveyard. If you do, it enters with a +1/+1 counter on it.",
+        );
+        assert!(s.contains("AsEnters"), "{s}");
+        assert!(
+            !s.contains("EntersWithCounters { what: Objects { quant: SelfRef"),
+            "{s}"
+        );
+    }
+
+    /// Knight-Errant of Eos: "You may reveal up to two creature cards …,
+    /// where X is …. Put the revealed cards into your hand, then shuffle."
+    /// The put and the shuffle happen whether or not anything was revealed
+    /// ([rest-outside-may]), and the `Where` goes around the "may" so the
+    /// binder its X chooses stays inside it ([where-x-binds]).
+    #[test]
+    fn revealed_cards_after_may_are_not_its() {
+        let s = bound_tree(
+            "Creature",
+            "When this creature enters, look at the top six cards of your library. You may reveal up to two creature cards with mana value X or less from among them, where X is the number of creatures you control. Put the revealed cards into your hand, then shuffle.",
+        );
+        assert!(
+            s.contains("then: [May { who: You, then: [Reveal { who: You, what: Objects { quant: Introduced(0), filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }, Move {"),
+            "{s}"
+        );
+        assert!(s.contains("Where { then: [With {"), "{s}");
+        // Near miss: "that card" names the one revealed, which exists only
+        // if the option was taken, so the sentence is the option's.
+        let s = bound_tree(
+            "Creature",
+            "When this creature enters, look at the top six cards of your library. You may reveal a creature card from among them. Put that card into your hand, then shuffle.",
+        );
+        assert!(s.contains("then: [Reveal { who: You, what: Objects { quant: Introduced(0), filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Move {"), "{s}");
+        // Near miss: "If you do" answers the "may", so the `Where` stays
+        // inside it.
+        let s = bound_tree(
+            "Creature",
+            "When this creature enters, look at the top six cards of your library. You may reveal up to two creature cards with mana value X or less from among them, where X is the number of creatures you control. If you do, put the revealed cards into your hand, then shuffle.",
+        );
+        assert!(s.contains("May { who: You, then: [Where {"), "{s}");
+    }
+
     /// Venerated Loxodon: "each creature that convoked it" is each creature
     /// tapped to pay for this spell's cost ([convoked]).
     #[test]
@@ -7783,12 +7871,16 @@ mod round_nine_d {
             "{c}"
         );
         // Near miss: what "as this enters" exiles is no replacement's
-        // `instead`, and stays the static's.
+        // `instead`, and stays the static's (since b102 nothing refers back
+        // to it: "it enters" is the card, [as-enters-it-is-the-card]).
         let d = read_bound(
             "Creature — Human",
             "As this creature enters, exile up to two creature cards from your graveyard. It enters with three +1/+1 counters on it for each creature card exiled this way.",
         );
-        assert!(d.starts_with("Let {") && !d.contains("With {"), "{d}");
+        assert!(
+            d.starts_with("Static([AsEnters") && !d.contains("With {"),
+            "{d}"
+        );
     }
 
     #[test]
