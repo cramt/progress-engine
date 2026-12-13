@@ -1652,7 +1652,8 @@ impl Driver<'_> {
                 // the log names (CR 702.190a).
                 // Nor evoke's, which the log names too (CR 702.74a).
                 // Nor one only when it isn't your turn (Force of Virtue's):
-                // every such line in the logs says "by exiling".
+                // its line says "by exiling", or the line before it exiles
+                // with the spell (`exiled_for`).
                 let unsaid_from_hand =
                     zones.contains(&(CastFrom::Hand, CastWhen::AsItsType, false));
                 let routes = match via.as_deref() {
@@ -1662,6 +1663,31 @@ impl Driver<'_> {
                     None if unsaid_from_hand
                         && self.returned_for(i, cast.player, card.name()).is_some() =>
                     {
+                        vec![Route::Alternative(CastFrom::Hand)]
+                    }
+                    // "P1 exiles [Ball Lightning] with with [Pyrokinesis]'s
+                    // ability." just before a cast line that says nothing of
+                    // how: the card the alternative cost exiled (CR 118.9),
+                    // whatever its condition (Force of Virtue's turn).
+                    // With no alternative cost from a hand the engine
+                    // runs, the cards it exiled would pay for nothing
+                    // (an alternative cost left dormant, Spinning
+                    // Darkness's from a graveyard), so it stops by name:
+                    // the card's own refusal, if the engine refuses it.
+                    None if self.exiled_for(i, card.name()) => {
+                        if !zones.iter().any(|(z, _, _)| *z == CastFrom::Hand) {
+                            Game::runs(&text).map_err(|r| Stop::Refused {
+                                card: card.name().to_string(),
+                                node: r.node,
+                                why: r.why,
+                            })?;
+                            return Err(Stop::Unfollowed {
+                                event: "a cast the line before pays for by exiling, by no \
+                                        alternative cost from a hand the engine runs"
+                                    .into(),
+                                card: Some(card.name().to_string()),
+                            });
+                        }
                         vec![Route::Alternative(CastFrom::Hand)]
                     }
                     None if unsaid_from_hand => {
@@ -5134,15 +5160,35 @@ impl Driver<'_> {
 
     /// Whether the next line (chat aside) casts `name` by exiling a card:
     /// Blazing Shoal's "by exiling a red card with mana value X from your
-    /// hand".
+    /// hand", or Pyrokinesis's line that says nothing of how, after "exiles
+    /// [Ball Lightning] with with [Pyrokinesis]'s ability.".
     fn casts_next(&self, i: usize, name: &str) -> bool {
         self.entries[i + 1..]
             .iter()
             .find(|e| !matches!(e.event, Event::Chat { .. } | Event::Watching { .. }))
             .is_some_and(|e| {
                 matches!(&e.event, Event::Casts(cast)
-                    if cast.via.as_deref().is_some_and(|v| v.starts_with("by exiling "))
+                    if cast.via.as_deref().is_none_or(|v| v.starts_with("by exiling "))
                         && matches!(&cast.card, Object::Card(c) if c.name() == name))
+            })
+    }
+
+    /// Whether the line before line `i` (chat aside) exiles cards with
+    /// `spell`: the cost of the spell line `i` casts.
+    fn exiled_for(&self, i: usize, spell: &str) -> bool {
+        (0..i)
+            .rev()
+            .find(|j| {
+                !matches!(
+                    self.entries[*j].event,
+                    Event::Chat { .. } | Event::Watching { .. }
+                )
+            })
+            .is_some_and(|j| {
+                matches!(&self.entries[j].event, Event::Exiles {
+                    by: Some(log::ExiledBy::Source(log::Source::Card(s))),
+                    ..
+                } if s.name() == spell)
             })
     }
 

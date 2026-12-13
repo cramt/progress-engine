@@ -1145,7 +1145,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-13 287 of the 500 replay to
-the end and 77.25% of their lines are followed** (24,458 of 31,659), 3
+the end and 77.30% of their lines are followed** (24,471 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
 and 302 games have no card the engine refuses before any game (from 21). The
@@ -2077,7 +2077,11 @@ And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting
 what came after it in response (CR 608.2b: Reverent Mantra above the
-second of two Mogg Fanatic abilities); a hand revealed to Brain Maggot or Kitesail
+second of two Mogg Fanatic abilities); a card exiled with a spell on the
+line before a cast line that says nothing of how, the alternative cost
+that pays for it, whatever its condition, and with no alternative cost
+from a hand the engine runs a stop by name, the card's own refusal first
+(CR 118.9: Pyrokinesis, Force of Virtue, Reverent Mantra); a hand revealed to Brain Maggot or Kitesail
 Freebooter, which the log lists whole before the exile without naming the
 card taken, stopped by name, or followed when the source has left and
 nothing moves; the card chosen from a hand looked at, which

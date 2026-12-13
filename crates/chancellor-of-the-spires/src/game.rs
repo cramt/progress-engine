@@ -6921,6 +6921,16 @@ impl Game {
         }
     }
 
+    /// Whether the engine runs a card, before any game: the refusal if
+    /// not.
+    pub fn runs(text: &CardText) -> Result<(), Unrunnable> {
+        known(text.clone())
+            .runs
+            .as_ref()
+            .map(|_| ())
+            .map_err(Clone::clone)
+    }
+
     /// The abilities a card carries that nothing offers, before any game
     /// (`Game::dormant`).
     pub fn dormant_of(text: &CardText) -> Vec<String> {

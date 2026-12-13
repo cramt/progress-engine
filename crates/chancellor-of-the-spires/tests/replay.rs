@@ -299,6 +299,8 @@ const INDEXED: &[&str] = &[
     "Brain Maggot",
     "Reverent Mantra",
     "Mogg Fanatic",
+    "Force of Virtue",
+    "Pyrokinesis",
 ];
 
 fn index() -> &'static IndexFile {
@@ -4520,6 +4522,172 @@ fn an_ability_removed_for_its_targets_puts_a_spell_cast_before_it_resolved() {
     let game = r.game.expect("set up");
     assert_eq!(on_battlefield(&game, "Grizzly Bears"), 1);
     assert_eq!(game.fizzled().len(), 1);
+}
+
+/// CR 118.9: "exiles [Force of Virtue] with with [Force of Virtue]'s
+/// ability." then a cast line that says nothing of how, in bob's turn: the
+/// alternative cost, paid with the card the line before names.
+#[test]
+fn a_card_exiled_with_a_spell_before_its_bare_cast_pays_its_alternative_cost() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        alice exiles [Force of Virtue] with with [Force of Virtue]'s ability.
+        alice casts [Force of Virtue].
+        Turn 2: alice
+        alice draws a card.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Force of Virtue"), 1);
+    assert_eq!(
+        game.exile()
+            .iter()
+            .filter(|c| game.card(**c).is_some_and(|t| t.name == "Force of Virtue"))
+            .count(),
+        1
+    );
+}
+
+/// CR 118.9: Reverent Mantra's "You may exile a white card from your hand
+/// rather than pay this spell's mana cost." with its mana cost payable:
+/// the line before the bare cast, naming bob and with chat between, says
+/// the alternative was paid, so alice's Plains stay untapped.
+#[test]
+fn a_card_exiled_by_the_opponent_named_before_a_bare_cast_pays_over_a_payable_mana_cost() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Plains].
+        bob exiles [Reverent Mantra] with with [Reverent Mantra]'s ability.
+        [CHAT] bob: hm
+        alice casts [Reverent Mantra].
+        Turn 4: bob
+        bob draws a card.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(
+        game.exile()
+            .iter()
+            .filter(|c| game.card(**c).is_some_and(|t| t.name == "Reverent Mantra"))
+            .count(),
+        1
+    );
+    assert!(game
+        .permanents()
+        .values()
+        .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Plains"))
+        .all(|p| !p.tapped));
+}
+
+/// A card exiled with a spell the line after casts with nothing said of
+/// how, though the engine runs no alternative cost of it from a hand: the
+/// exile pays for nothing, so the cast stops by name rather than being
+/// read as one for its mana cost.
+#[test]
+fn a_card_exiled_before_a_bare_cast_with_no_alternative_cost_stops_by_name() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice exiles [Forest] with with [Grizzly Bears]'s ability.
+        alice casts [Grizzly Bears].
+        Turn 2: bob
+        bob draws a card.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped { stop: Stop::Unfollowed { event, card: Some(card) }, .. }
+                if event.contains("by no alternative cost") && card == "Grizzly Bears"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// A card exiled with Pyrokinesis before its bare cast, Pyrokinesis being
+/// a card the engine refuses: the stop is its own refusal, which names
+/// what the engine can't run, not the exile paying for nothing.
+#[test]
+fn a_card_exiled_before_a_bare_cast_of_a_refused_card_stops_at_its_refusal() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Grizzly Bears].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Mountain].
+        bob exiles [Pyrokinesis] with with [Pyrokinesis]'s ability.
+        bob casts [Pyrokinesis] targeting [Grizzly Bears] for 4.
+        Turn 3: alice
+        alice draws a card.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert!(
+        matches!(&r.end, End::Stopped { stop: Stop::Refused { card, .. }, .. } if card == "Pyrokinesis"),
+        "{:?}",
+        r.end
+    );
 }
 
 /// CR 602.2b, 701.9a: "discards [Llanowar Elves]." then Survival of the
