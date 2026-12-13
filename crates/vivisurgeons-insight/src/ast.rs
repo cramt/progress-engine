@@ -4837,6 +4837,11 @@ pub enum Whose {
     /// player chosen as this permanent entered (CR 607.2d links the two
     /// abilities), whom a later "that player" names.
     ChosenPlayers,
+    /// "at the beginning of the upkeep of enchanted creature's controller"
+    /// (One Thousand Lashes): the step of whoever controls that object as
+    /// it begins, whom a later "that player" names
+    /// ([upkeep-of-controller]).
+    ControllersOf(Box<Objects>),
 
     /// "at the beginning of that combat": the one an earlier effect made.
     That,

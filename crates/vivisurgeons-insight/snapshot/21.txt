@@ -300,7 +300,7 @@ cost: {2}{U}
 > Enchant creature
 > At the beginning of the upkeep of enchanted creature's controller, that player may pay any amount of mana. This Aura deals 2 damage to that player. Prevent X of that damage, where X is the amount of mana that player paid this way.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "enchanted" after: at the beginning of the upkeep of
+= BROKE at "x" after: at the beginning of the upkeep of enchanted creature 's controller , that player may pay any amount of mana . this aura deals 2 damage to that player . prevent
 
 ## Fearful Villager // Fearsome Werewolf
 face: Fearful Villager

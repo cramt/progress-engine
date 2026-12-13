@@ -946,7 +946,7 @@ cost: {2}{G}
 > Enchant creature
 > At the beginning of the upkeep of enchanted creature's controller, this Aura deals 1 damage to that player.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "enchanted" after: at the beginning of the upkeep of
+= Triggered { trigger: At(Upkeep(ControllersOf(Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }))), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(That)] }], limits: [] }
 
 ## Water Wings
 face: Water Wings

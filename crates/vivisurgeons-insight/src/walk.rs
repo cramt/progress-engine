@@ -552,6 +552,9 @@ impl Walk for Condition {
             Condition::AttackedWithThisCombat(f0) => {
                 Walk::walk(f0, v);
             }
+            Condition::CastDuring(f0) => {
+                Walk::walk(f0, v);
+            }
             Condition::Searching { who, zone } => {
                 Walk::walk(who, v);
                 Walk::walk(zone, v);
@@ -559,6 +562,9 @@ impl Walk for Condition {
             Condition::AttachedTo { what, to } => {
                 Walk::walk(what, v);
                 Walk::walk(to, v);
+            }
+            Condition::InStep(f0) => {
+                Walk::walk(f0, v);
             }
             Condition::NoManaSpentToCast(f0) => {
                 Walk::walk(f0, v);
@@ -1127,12 +1133,14 @@ impl Walk for Effect {
                     Walk::walk(x0, v);
                 }
             }
-            Effect::Delayed { then, .. } => {
+            Effect::Delayed { step, then } => {
+                Walk::walk(step, v);
                 for x0 in (then).iter_mut() {
                     Walk::walk(x0, v);
                 }
             }
-            Effect::AsYouUntap { then, .. } => {
+            Effect::AsYouUntap { whose, then } => {
+                Walk::walk(whose, v);
                 for x0 in (then).iter_mut() {
                     Walk::walk(x0, v);
                 }
@@ -2961,8 +2969,9 @@ impl Walk for Static {
                     Walk::walk(x0, v);
                 }
             }
-            Static::UntapDuring { what, .. } => {
+            Static::UntapDuring { what, step } => {
                 Walk::walk(what, v);
+                Walk::walk(step, v);
             }
             Static::AsLongAs { cond, then, .. } => {
                 Walk::walk(cond, v);
@@ -3155,8 +3164,12 @@ impl Walk for Static {
                     Walk::walk(x0, v);
                 }
             }
-            Static::ActivationsPerTurn { what, .. } => {
+            Static::SkipStep(f0) => {
+                Walk::walk(f0, v);
+            }
+            Static::ActivationsPerTurn { what, during, .. } => {
                 Walk::walk(what, v);
+                Walk::walk(during, v);
             }
             Static::ControlPlayer(f0) => {
                 Walk::walk(f0, v);
@@ -3368,6 +3381,50 @@ impl Walk for Static {
     }
 }
 
+impl Walk for Step {
+    #[allow(clippy::all)]
+    fn walk(&mut self, v: &mut dyn Visitor) {
+        match self {
+            Step::Upkeep(f0) => {
+                Walk::walk(f0, v);
+            }
+            Step::DrawStep(f0) => {
+                Walk::walk(f0, v);
+            }
+            Step::PrecombatMain(f0) => {
+                Walk::walk(f0, v);
+            }
+            Step::Combat(f0) => {
+                Walk::walk(f0, v);
+            }
+            Step::EndStep(f0) => {
+                Walk::walk(f0, v);
+            }
+            Step::EndOfCombat(f0) => {
+                Walk::walk(f0, v);
+            }
+            Step::SecondMain(f0) => {
+                Walk::walk(f0, v);
+            }
+            Step::PostcombatMain(f0) => {
+                Walk::walk(f0, v);
+            }
+            Step::Main(f0) => {
+                Walk::walk(f0, v);
+            }
+            Step::Untap(f0) => {
+                Walk::walk(f0, v);
+            }
+            Step::DeclareAttackers(f0) => {
+                Walk::walk(f0, v);
+            }
+            Step::DeclareBlockers(f0) => {
+                Walk::walk(f0, v);
+            }
+        }
+    }
+}
+
 impl Walk for TieredMode {
     #[allow(clippy::all)]
     fn walk(&mut self, v: &mut dyn Visitor) {
@@ -3399,17 +3456,20 @@ impl Walk for Trigger {
             Trigger::When(f0) => {
                 Walk::walk(&mut **f0, v);
             }
+            Trigger::At(f0) => {
+                Walk::walk(f0, v);
+            }
             Trigger::InterveningIf(f0, f1) => {
                 Walk::walk(&mut **f0, v);
                 Walk::walk(&mut **f1, v);
             }
-            Trigger::WhenAndAt(f0, _) => {
+            Trigger::WhenAndAt(f0, f1) => {
                 Walk::walk(&mut **f0, v);
+                Walk::walk(f1, v);
             }
             Trigger::State(f0) => {
                 Walk::walk(&mut **f0, v);
             }
-            _ => {}
         }
     }
 }
@@ -3439,6 +3499,18 @@ impl Walk for Unlocked {
         match self {
             Unlocked::Fully(f0) => {
                 Walk::walk(f0, v);
+            }
+            _ => {}
+        }
+    }
+}
+
+impl Walk for Whose {
+    #[allow(clippy::all)]
+    fn walk(&mut self, v: &mut dyn Visitor) {
+        match self {
+            Whose::ControllersOf(f0) => {
+                Walk::walk(&mut **f0, v);
             }
             _ => {}
         }

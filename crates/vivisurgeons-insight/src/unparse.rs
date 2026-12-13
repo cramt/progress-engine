@@ -14523,6 +14523,14 @@ fn step(o: &mut Out, s: &Step) {
         }
         return;
     }
+    if let Whose::ControllersOf(x) = w {
+        o.w("the");
+        o.w(name);
+        o.w("of");
+        objects(o, x);
+        o.w("'s controller");
+        return;
+    }
     if *w == Whose::EnchantedPlayers {
         syn::enchanted_players(o);
         if matches!(s, Step::PrecombatMain(_)) {
@@ -14546,6 +14554,7 @@ fn step(o: &mut Out, s: &Step) {
         Whose::EachOther => "each other player's",
         Whose::EnchantedPlayers => unreachable!("said above"),
         Whose::ChosenPlayers => "the chosen player's",
+        Whose::ControllersOf(_) => unreachable!("said above"),
 
         Whose::That => "that",
     });

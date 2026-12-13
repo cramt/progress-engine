@@ -287,7 +287,7 @@ cost: {U}{U}{U}
 > Enchant land
 > At the beginning of the upkeep of enchanted land's controller, destroy that land unless that player pays {1} or 1 life.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "enchanted" after: at the beginning of the upkeep of
+= BROKE at "1" after: at the beginning of the upkeep of enchanted land 's controller , destroy that land unless that player pays {1} or
 
 ## Ertai Resurrected
 face: Ertai Resurrected

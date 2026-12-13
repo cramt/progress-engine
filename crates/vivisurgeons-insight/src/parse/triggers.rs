@@ -45,6 +45,28 @@ pub(super) fn step(p: &mut P) -> Option<Step> {
     {
         return Some(Step::PrecombatMain(Whose::YourFirst));
     }
+    // "the upkeep of enchanted creature's controller" (One Thousand
+    // Lashes): the upkeep of the player who controls it
+    // ([upkeep-of-controller]).
+    // "the end step of …" (Lingering Death), "the draw step of …"
+    // (Righteous Authority) the same.
+    if let Some(s) = p.attempt(|p| {
+        p.word("the")?;
+        let step: fn(Whose) -> Step = alt!(p;
+            |p| p.word("upkeep").map(|_| Step::Upkeep as fn(Whose) -> Step),
+            |p| p.words("draw step").map(|_| Step::DrawStep as fn(Whose) -> Step),
+            |p| p.words("end step").map(|_| Step::EndStep as fn(Whose) -> Step),
+        )?;
+        p.word("of")?;
+        let what = objects(p)?;
+        // Only the permanent the Aura is attached to: a step can't wait on
+        // a target, which is chosen only as the trigger is put on the stack.
+        (what.quant == Quant::Enchanted).then_some(())?;
+        p.words("'s controller")?;
+        Some(step(Whose::ControllersOf(Box::new(what))))
+    }) {
+        return Some(s);
+    }
     let w = p.attempt(whose_step);
     let named = w.is_some();
     let w = w.unwrap_or(Whose::The);

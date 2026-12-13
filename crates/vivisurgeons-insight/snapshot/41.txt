@@ -179,7 +179,7 @@ cost: {2}{B}{B}
 > Enchant artifact
 > At the beginning of the upkeep of enchanted artifact's controller, this Aura deals 2 damage to that player unless they sacrifice that artifact.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "enchanted" after: at the beginning of the upkeep of
+= Let { bind: [/* trigger */ Objects { quant: Enchanted, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: At(Upkeep(ControllersOf(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }))), effect: [Unless { effect: Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(That)] }, who: That, cost: [Sacrifice(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } })] }], limits: [] } }
 
 ## Cursed Windbreaker
 face: Cursed Windbreaker

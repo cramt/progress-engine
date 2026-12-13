@@ -308,6 +308,7 @@ fn scope(a: Ability, cx: Context, out: &mut Vec<Kind>) {
                         | Whose::EachOther
                         | Whose::EnchantedPlayers
                         | Whose::ChosenPlayers
+                        | Whose::ControllersOf(_)
                 )
             }) || trigger_event(trigger).is_some_and(event_names_player)
             {

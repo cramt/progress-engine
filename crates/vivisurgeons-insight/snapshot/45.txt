@@ -731,7 +731,7 @@ cost: {2}{W}{B}
 > At the beginning of the upkeep of enchanted creature's controller, that player loses 1 life.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
 = Let { bind: [/* enchanted */ Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Static([Restrict { what: Objects { quant: Introduced(0) /* enchanted */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantAttackOrBlock }, Restrict { what: Objects { quant: Bound(0) /* enchanted */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: NoActivatedAbilities }]) }
-= BROKE at "enchanted" after: at the beginning of the upkeep of
+= Triggered { trigger: At(Upkeep(ControllersOf(Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }))), effect: [LoseLife { who: That, n: N(1) }], limits: [] }
 
 ## Overwhelming Remorse
 face: Overwhelming Remorse

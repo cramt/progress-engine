@@ -960,7 +960,7 @@ cost: {U}
 > Enchant creature
 > At the beginning of the upkeep of enchanted creature's controller, that player draws a card.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "enchanted" after: at the beginning of the upkeep of
+= Triggered { trigger: At(Upkeep(ControllersOf(Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }))), effect: [Draw { who: That, n: N(1) }], limits: [] }
 
 ## Surveillance Room
 face: Surveillance Room

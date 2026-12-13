@@ -603,7 +603,7 @@ cost: {2}{G}
 > At the beginning of the upkeep of enchanted creature's controller, this Aura deals 2 damage to that player.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
 = Keywords([Keyword { name: "cumulative upkeep", param: Some(Cost([Mana(Mana(["G"]))])) }])
-= BROKE at "enchanted" after: at the beginning of the upkeep of
+= Triggered { trigger: At(Upkeep(ControllersOf(Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }))), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(That)] }], limits: [] }
 
 ## Magmatic Insight
 face: Magmatic Insight

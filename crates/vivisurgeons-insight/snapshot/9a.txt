@@ -689,7 +689,7 @@ cost: {1}{U}
 > At the beginning of the upkeep of enchanted enchantment's controller, that player loses 2 life unless they pay {2}.
 > Cycling {2} ({2}, Discard this card: Draw a card.)
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("enchantment")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "enchanted" after: at the beginning of the upkeep of
+= Triggered { trigger: At(Upkeep(ControllersOf(Objects { quant: Enchanted, filter: Filter { alts: [[Type("enchantment")]], kind: None, posts: [], or: None } }))), effect: [Unless { effect: LoseLife { who: That, n: N(2) }, who: That, cost: [Mana(Mana(["2"]))] }], limits: [] }
 = Keywords([Keyword { name: "cycling", param: Some(Cost([Mana(Mana(["2"]))])) }])
 
 ## Prayer of Binding

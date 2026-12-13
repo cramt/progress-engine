@@ -4839,6 +4839,40 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// One Thousand Lashes, Unstable Mutation: "the upkeep of enchanted
+    /// creature's controller" is that player's upkeep ([upkeep-of-controller]).
+    #[test]
+    fn step_of_enchanted_permanents_controller() {
+        let s = bound_tree(
+            "Enchantment — Aura",
+            "At the beginning of the upkeep of enchanted creature's controller, that player loses 1 life.",
+        );
+        assert!(
+            s.contains("At(Upkeep(ControllersOf(Objects { quant: Enchanted"),
+            "{s}"
+        );
+        assert!(s.contains("LoseLife { who: That"), "{s}");
+        let s = bound_tree(
+            "Enchantment — Aura",
+            "At the beginning of the end step of enchanted creature's controller, that player sacrifices that creature.",
+        );
+        assert!(
+            s.contains("At(EndStep(ControllersOf(Objects { quant: Introduced(0)"),
+            "{s}"
+        );
+        assert!(
+            s.contains("Sacrifice { who: That, what: Objects { quant: Bound(0)"),
+            "{s}"
+        );
+        // Near miss: a target is chosen only as the trigger goes on the
+        // stack, so no step waits on its controller.
+        let s = bound_tree(
+            "Enchantment — Aura",
+            "At the beginning of the upkeep of target creature's controller, that player loses 1 life.",
+        );
+        assert_eq!(s, "[None]");
+    }
+
     /// Firebender Ascension, Strict Proctor: another ability triggering is
     /// the event, and "that ability" is it ([causes-trigger]).
     #[test]
