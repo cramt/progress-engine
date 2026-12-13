@@ -1145,7 +1145,7 @@ cost: {1}{U}
 > You have no maximum hand size.
 > Max speed — If you would draw a card, draw two cards instead.
 = Keywords([Keyword { name: "start your engines!", param: None }])
-= Static([MaxHandSize])
+= Static([NoMaxHandSize(You)])
 = KeywordOn { keyword: MaxSpeed, ability: Static([Replacement { event: Draws(You), instead: [Draw { who: You, n: N(2) }] }]) }
 
 ## Voltaic Visionary // Volt-Charged Berserker

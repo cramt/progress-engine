@@ -522,7 +522,7 @@ type: Artifact
 cost: {1}
 > You have no maximum hand size.
 > If an effect causes you to discard a card, discard it, but you may put it on top of your library instead of into your graveyard.
-= Static([MaxHandSize])
+= Static([NoMaxHandSize(You)])
 = BROKE at "a" after: if an effect causes you to discard
 
 ## Living Inferno

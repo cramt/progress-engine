@@ -414,7 +414,7 @@ face: Graceful Adept
 type: Creature — Human Wizard
 cost: {2}{U}
 > You have no maximum hand size.
-= Static([MaxHandSize])
+= Static([NoMaxHandSize(You)])
 
 ## Grave Betrayal
 face: Grave Betrayal

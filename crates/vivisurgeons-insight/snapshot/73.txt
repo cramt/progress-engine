@@ -177,7 +177,7 @@ type: Artifact
 cost: {3}
 > You have no maximum hand size.
 > {T}: Add one mana of any color.
-= Static([MaxHandSize])
+= Static([NoMaxHandSize(You)])
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
 
 ## Depower

@@ -808,7 +808,7 @@ cost: {2}{U}
 > You have no maximum hand size.
 > Embiggen Fist — Whenever you cast a spell that targets a creature you control, draw a card. Until end of turn, Ms. Marvel gains "Ms. Marvel's base power is equal to the number of cards in your hand."
 = Keywords([Keyword { name: "reach", param: None }, Keyword { name: "vigilance", param: None }])
-= Static([MaxHandSize])
+= Static([NoMaxHandSize(You)])
 = BROKE at "number" after: embiggen fist — whenever you cast a spell that targets a creature you control , draw a card . until end of turn , ~ gains " ~ 's base power is equal to the
 
 ## Muddle the Mixture

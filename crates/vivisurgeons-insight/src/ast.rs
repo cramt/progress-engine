@@ -4956,7 +4956,10 @@ pub enum Static {
         what: Objects,
         each_equal_to: Amount,
     },
-    MaxHandSize,
+    /// "You have no maximum hand size" (Reliquary Tower), "Players have no
+    /// maximum hand size" (Anvil of Bogardan): who discards to no hand size
+    /// in their cleanup step (CR 514.1).
+    NoMaxHandSize(Player),
     AdditionalCost(Vec<Cost>),
     AlternativeCost(Vec<Cost>),
     /// "Any player may pay {2} for that player to ignore this effect until

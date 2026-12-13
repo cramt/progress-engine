@@ -715,7 +715,7 @@ cost: {3}{U}{U}
 > You have no maximum hand size.
 > At the beginning of your end step, draw a card.
 > (You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)
-= Static([MaxHandSize])
+= Static([NoMaxHandSize(You)])
 = Triggered { trigger: At(EndStep(Yours)), effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Rory Williams

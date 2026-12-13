@@ -4839,6 +4839,19 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// Anvil of Bogardan, Reliquary Tower: whose hand has no maximum size
+    /// ([no-max-hand-size]).
+    #[test]
+    fn players_have_no_maximum_hand_size() {
+        let s = bound_tree("Artifact", "Players have no maximum hand size.");
+        assert_eq!(s, "[Some(Static([NoMaxHandSize(Each)]))]");
+        let s = bound_tree("Land", "You have no maximum hand size.");
+        assert_eq!(s, "[Some(Static([NoMaxHandSize(You)]))]");
+        // Near miss: no card gives only its opponents no maximum hand size.
+        let s = bound_tree("Artifact", "Your opponents have no maximum hand size.");
+        assert_eq!(s, "[None]");
+    }
+
     /// Rabid Elephant, Knight of Dusk, Arc Spitter: "creature blocking it"
     /// names the attacker it blocks ([blocking-object]).
     #[test]

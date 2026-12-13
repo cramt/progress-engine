@@ -633,7 +633,7 @@ cost: {G}{W}{U}
 > You have no maximum hand size.
 > At the beginning of your upkeep, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
 > Whenever you draw your second card each turn, put two +1/+1 counters on Morska.
-= Static([MaxHandSize])
+= Static([NoMaxHandSize(You)])
 = Triggered { trigger: At(Upkeep(Yours)), effect: [Action { by: None, name: "investigate", n: None }], limits: [] }
 = Triggered { trigger: When(DrawsNth { who: You, n: 2 }), effect: [PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 

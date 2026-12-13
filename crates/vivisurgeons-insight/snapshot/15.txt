@@ -867,7 +867,7 @@ type: Artifact — Book
 cost: {5}
 > You have no maximum hand size.
 > At the beginning of your upkeep, you gain 1 life for each card in your hand.
-= Static([MaxHandSize])
+= Static([NoMaxHandSize(You)])
 = Triggered { trigger: At(Upkeep(Yours)), effect: [GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } }) }], limits: [] }
 
 ## Vohar, Vodalian Desecrator

@@ -921,7 +921,7 @@ face: Spellbook
 type: Artifact — Book
 cost: {0}
 > You have no maximum hand size.
-= Static([MaxHandSize])
+= Static([NoMaxHandSize(You)])
 
 ## Steelbane Hydra
 face: Steelbane Hydra

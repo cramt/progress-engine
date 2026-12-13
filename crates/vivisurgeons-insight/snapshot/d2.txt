@@ -54,7 +54,7 @@ cost: {3}{U}{U}
 > You have no maximum hand size.
 > Whenever this creature is dealt damage, draw that many cards.
 = Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } }) }])
-= Static([MaxHandSize])
+= Static([NoMaxHandSize(You)])
 = Triggered { trigger: When(IsDealtDamage(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Draw { who: You, n: ThatMany }], limits: [] }
 
 ## Boldwyr Intimidator

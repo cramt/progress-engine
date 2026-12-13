@@ -18058,7 +18058,15 @@ fn static_other(o: &mut Out, s: &Static) {
             o.w("power and toughness are each equal to");
             measure(o, each_equal_to);
         }
-        Static::MaxHandSize => o.w("you have no maximum hand size"),
+        Static::NoMaxHandSize(who) => {
+            if *who == Player::Each {
+                o.w("players have");
+            } else {
+                player(o, who);
+                o.verb("have", player_num(who));
+            }
+            o.w("no maximum hand size");
+        }
         Static::AdditionalCost(c) => {
             o.w("as an additional cost to cast this spell,");
             costs_said(o, c);
@@ -19008,7 +19016,7 @@ mod tests {
     /// reported, not passed back to `static_full`, which once looped forever.
     #[test]
     fn a_static_with_no_subject_as_a_predicate_ends() {
-        let s = Static::MaxHandSize;
+        let s = Static::NoMaxHandSize(Player::You);
         assert!(static_subject(&s).is_none());
         let said = out(|o| static_predicate(o, &s));
         assert!(format!("{said:?}").contains("unrendered"), "{said:?}");

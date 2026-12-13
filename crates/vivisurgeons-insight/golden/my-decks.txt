@@ -6236,7 +6236,7 @@ face: Reliquary Tower
 type: Land
 > You have no maximum hand size.
 > {T}: Add {C}.
-= Static([MaxHandSize])
+= Static([NoMaxHandSize(You)])
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
 
 ## Remembrance
@@ -8125,7 +8125,7 @@ type: Artifact
 cost: {2}
 > You have no maximum hand size.
 > {T}: Add {C}.
-= Static([MaxHandSize])
+= Static([NoMaxHandSize(You)])
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
 
 ## Thought-Knot Seer
@@ -9363,7 +9363,7 @@ cost: {3}{G}{G}
 = Loyalty { change: N(1), effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [RevealTop { who: You, whose: You, n: N(4) }, Move { what: Objects { quant: All, filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [Marked(Revealed)], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: Rest { of: 0 } /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Graveyard(You), tapped: false, transformed: false, under: None, order: None }] }] }
 = Loyalty { change: N(0), effect: [Move { what: Objects { quant: AnyNumber, filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [In(Hand(You))], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }] }
 = Loyalty { change: N(-3), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [Green], types: ["treefolk", "creature"], keywords: [Keyword { name: "reach", param: None }], abilities: [Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }) }])], named: None, attacking: None } }] }
-= Loyalty { change: N(-8), effect: [Move { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, Emblem([Static([MaxHandSize])])] }
+= Loyalty { change: N(-8), effect: [Move { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, Emblem([Static([NoMaxHandSize(You)])])] }
 
 ## Wrenn and Six
 face: Wrenn and Six

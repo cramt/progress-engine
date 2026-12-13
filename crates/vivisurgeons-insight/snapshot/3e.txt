@@ -1173,7 +1173,7 @@ cost: {U}
 > When this Class becomes level 2, draw two cards.
 > {4}{U}: Level 3
 > Whenever you draw a card, put a +1/+1 counter on target creature you control.
-= Static([MaxHandSize])
+= Static([NoMaxHandSize(You)])
 = Activated { cost: [Mana(Mana(["2", "U"]))], effect: [ClassLevel(2)], limits: [] }
 = Triggered { trigger: When(BecomesLevel { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: 2 }), effect: [Draw { who: You, n: N(2) }], limits: [] }
 = Activated { cost: [Mana(Mana(["4", "U"]))], effect: [ClassLevel(3)], limits: [] }

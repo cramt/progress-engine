@@ -25,7 +25,7 @@ type: Artifact
 cost: {2}
 > Players have no maximum hand size.
 > At the beginning of each player's draw step, that player draws an additional card, then discards a card.
-= BROKE at "." after: players have no maximum hand size
+= Static([NoMaxHandSize(Each)])
 = Triggered { trigger: At(DrawStep(Each)), effect: [Draw { who: That, n: Additional(N(1)) }, Discard { who: That, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }], limits: [] }
 
 ## Arborback Stomper

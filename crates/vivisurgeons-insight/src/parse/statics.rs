@@ -831,7 +831,14 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
             let step = step(p)?;
             Some(vec![Static::UntapDuring { what, step }])
         },
-        |p| p.words("you have no maximum hand size").map(|_| vec![Static::MaxHandSize]),
+        |p| {
+            let who = alt!(p;
+                |p| p.words("you have").map(|_| Player::You),
+                |p| p.words("players have").map(|_| Player::Each),
+            )?;
+            p.words("no maximum hand size")?;
+            Some(vec![Static::NoMaxHandSize(who)])
+        },
         |p| { p.words("you have")?; keyword_list(p).map(|k| vec![Static::YouHave(k)]) },
         // "You and creatures you control have protection from the chosen card
         // type" (Serra's Emissary): the player has it, and so do the

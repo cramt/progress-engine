@@ -863,7 +863,7 @@ cost: {1}{U}
 > You have no maximum hand size.
 > At the beginning of your upkeep, if you have exactly thirteen cards in your hand, you win the game.
 > {3}{U}: Draw a card.
-= Static([MaxHandSize])
+= Static([NoMaxHandSize(You)])
 = BROKE at "exactly" after: at the beginning of your upkeep , if you have
 = Activated { cost: [Mana(Mana(["3", "U"]))], effect: [Draw { who: You, n: N(1) }], limits: [] }
 

@@ -689,7 +689,7 @@ face: Reliquary Tower
 type: Land
 > You have no maximum hand size.
 > {T}: Add {C}.
-= Static([MaxHandSize])
+= Static([NoMaxHandSize(You)])
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
 
 ## Renowned Weaponsmith

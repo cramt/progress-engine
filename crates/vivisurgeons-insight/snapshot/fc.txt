@@ -728,7 +728,7 @@ cost: {5}{U}
 > You have no maximum hand size.
 > The first time you would draw a card each turn except the first card you draw during each of your draw steps, you draw four cards instead.
 = Keywords([Keyword { name: "reach", param: None }])
-= Static([MaxHandSize])
+= Static([NoMaxHandSize(You)])
 = BROKE at "card" after: the first time you would draw a
 
 ## Revival // Revenge

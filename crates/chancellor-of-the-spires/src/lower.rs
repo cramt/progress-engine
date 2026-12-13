@@ -747,7 +747,7 @@ fn listed_not_characteristics(s: &i::Static) -> bool {
             | PlayWithHandRevealed { .. }
             | LookAtTopAnyTime
             | UntapDuring { .. }
-            | MaxHandSize
+            | NoMaxHandSize(_)
             | MaxHandSizeIs { .. }
             | YouHave { .. }
             | SkipStep { .. }

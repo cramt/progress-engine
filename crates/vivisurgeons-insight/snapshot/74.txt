@@ -1083,7 +1083,7 @@ type: Artifact
 cost: {2}
 > You have no maximum hand size.
 > {T}: Add {C}.
-= Static([MaxHandSize])
+= Static([NoMaxHandSize(You)])
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
 
 ## Tibalt's Trickery
@@ -1112,7 +1112,7 @@ cost: {5}{G}{U}
 > You have no maximum hand size.
 > When Tishana enters, draw a card for each creature you control.
 = Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } }) }])
-= Static([MaxHandSize])
+= Static([NoMaxHandSize(You)])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, then: [Draw { who: You, n: N(1) }] }], limits: [] }
 
 ## Tolarian Geyser
