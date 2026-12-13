@@ -496,7 +496,7 @@ type: Legendary Artifact Creature — Utrom Robot
 cost: {4}{U}
 > If a player drawing a card causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
 > Whenever a player draws their second card each turn, put a +1/+1 counter on Krang.
-= BROKE at "a" after: if a player drawing a card causes
+= Static([AdditionalTrigger { of: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, cause: Some(Draws(APlayer)) }])
 = Triggered { trigger: When(DrawsNth { who: APlayer, n: 2 }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Leovold's Operative

@@ -669,6 +669,9 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
             let cause = alt!(p;
                 |p| { p.word("entering")?; p.attempt(|p| p.words("the battlefield")); Some(Event::Enters { what: what.clone(), under: None, state: None }) },
                 |p| p.word("attacking").map(|_| Event::Attacks(what.clone())),
+                // "If a creature dying causes …" (Teysa Karlov): dying is
+                // being put into a graveyard from the battlefield (CR 700.4).
+                |p| p.word("dying").map(|_| Event::Dies(what.clone())),
                 // The object read the trailing "attacking" as its state.
                 |p| {
                     if p.peek_word() != Some("causes") { return None; }
@@ -1140,6 +1143,17 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
         |p| {
             p.word("if")?;
             let who = alt!(p; |p| p.word("you").map(|_| Player::You), player_simple)?;
+            // "If a player drawing a card causes …" (Krang), "If you gaining
+            // life causes …" (Dr. Beverly Crusher): an event with no object.
+            if let Some(cause) = p.attempt(|p| alt!(p;
+                |p| p.words("drawing a card").map(|_| Event::Draws(who.clone())),
+                |p| p.words("gaining life").map(|_| Event::GainsLife(who.clone())),
+            )) {
+                p.words("causes a triggered ability of")?;
+                let of = objects(p)?;
+                p.words("to trigger , that ability triggers an additional time")?;
+                return Some(vec![Static::AdditionalTrigger { of, cause: Some(cause) }]);
+            }
             type Verb = fn(Player, Objects) -> Event;
             let gerund = |p: &mut P| alt!(p;
                 |p| p.word("casting").map(|_| casts as Verb),

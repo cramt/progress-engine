@@ -4839,6 +4839,27 @@ mod round_nine_d {
         assert_eq!(s, "[None]");
     }
 
+    /// Teysa Karlov, Krang, Dr. Beverly Crusher: the gerund that causes the
+    /// trigger is its event ([additional-trigger]).
+    #[test]
+    fn additional_trigger_dying_drawing_gaining() {
+        let tail = "causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.";
+        for (cause, want) in [
+            ("a creature dying", "cause: Some(Dies(Objects { quant: One, filter: Filter { alts: [[Type(\"creature\")]]"),
+            ("a player drawing a card", "cause: Some(Draws(APlayer))"),
+            ("you gaining life", "cause: Some(GainsLife(You))"),
+        ] {
+            let s = bound_tree("Creature", &format!("If {cause} {tail}"));
+            assert!(s.contains(want), "{s}");
+        }
+        // Near misses: a death in combat and a draw of two are no event the
+        // gerund names, so the line stays unread.
+        for cause in ["a creature dying in combat", "a player drawing two cards"] {
+            let s = bound_tree("Creature", &format!("If {cause} {tail}"));
+            assert_eq!(s, "[None]", "{cause}");
+        }
+    }
+
     /// Pathrazer of Ulamog: "can't be blocked except by three or more
     /// creatures" ([blocked-by-at-least]).
     #[test]

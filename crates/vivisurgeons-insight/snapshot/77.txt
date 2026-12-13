@@ -296,7 +296,7 @@ type: Legendary Creature — Phyrexian Horror
 cost: {3}{B}{B}
 > If a creature dying causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
 > {B/P}{B/P}, Exile three creature cards from your graveyard: Put an indestructible counter on Drivnod. ({B/P} can be paid with either {B} or 2 life.)
-= BROKE at "ability" after: if a creature dying causes a triggered
+= Static([AdditionalTrigger { of: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, cause: Some(Dies(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
 = Activated { cost: [Mana(Mana(["B/P", "B/P"])), Exile(Objects { quant: N(N(3)), filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } })], effect: [PutCounters { n: N(1), kind: "indestructible", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Drownyard Amalgam

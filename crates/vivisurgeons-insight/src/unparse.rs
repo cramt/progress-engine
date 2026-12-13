@@ -18304,6 +18304,25 @@ fn static_other(o: &mut Out, s: &Static) {
                 objects(o, of);
                 o.w("to trigger, that ability triggers an additional time");
             }
+            Some(Event::Draws(who) | Event::GainsLife(who)) => {
+                o.w("if");
+                player(o, who);
+                o.w(if matches!(cause, Some(Event::Draws(_))) {
+                    "drawing a card"
+                } else {
+                    "gaining life"
+                });
+                o.w("causes a triggered ability of");
+                objects(o, of);
+                o.w("to trigger, that ability triggers an additional time");
+            }
+            Some(Event::Dies(what)) => {
+                o.w("if");
+                objects(o, what);
+                o.w("dying causes a triggered ability of");
+                objects(o, of);
+                o.w("to trigger, that ability triggers an additional time");
+            }
             Some(e) => {
                 o.w("if");
                 let (who, what, verbs) = match e {

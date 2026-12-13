@@ -1070,7 +1070,7 @@ type: Legendary Creature — Human Advisor
 cost: {2}{W}{B}
 > If a creature dying causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
 > Creature tokens you control have vigilance and lifelink.
-= BROKE at "ability" after: if a creature dying causes a triggered
+= Static([AdditionalTrigger { of: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, cause: Some(Dies(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Token), posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "vigilance", param: None }, Keyword { name: "lifelink", param: None }], per: None }])
 
 ## The Indomitable

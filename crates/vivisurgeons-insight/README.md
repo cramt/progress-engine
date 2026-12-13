@@ -89,11 +89,11 @@ reports every one. The lists in `milestones/` say where they came from, and
 |---|---|---|---|
 | EDHREC top 1000 | 990/991 (99.9%) | 1800/1801 (99.9%) | pinned; Saw in Half was outside the old corpus |
 | My decks: every card in the 20 decks of cramt/mtg | 1201/1207 (99.5%) | 2498/2504 (99.8%) | reopened by 3 new decks; 1023 cards pinned |
-| Standard after the early-2027 rotation | 3148/3517 (89.5%) | 6668/7055 (94.5%) | |
+| Standard after the early-2027 rotation | 3149/3517 (89.5%) | 6669/7055 (94.5%) | |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
-| All of Standard | 4460/5157 (86.5%) | 9681/10421 (92.9%) | |
-| EDHREC top 2000 | 1874/1987 (94.3%) | 3724/3849 (96.8%) | |
-| EDHREC top 5000 | 4348/4977 (87.4%) | 9400/10087 (93.2%) | |
+| All of Standard | 4461/5157 (86.5%) | 9682/10421 (92.9%) | |
+| EDHREC top 2000 | 1876/1987 (94.4%) | 3726/3849 (96.8%) | |
+| EDHREC top 5000 | 4351/4977 (87.4%) | 9403/10087 (93.2%) | |
 | Commander precons | 4992/6151 (81.2%) | 10974/12228 (89.7%) | |
 
 Cards tagged `unique-cr-reference` are left out of the lists too, so Karn
@@ -160,8 +160,8 @@ The semantics log, `semantics/`, records each call, one row per file.
 | EDHREC top 1000 (pinned) | 1800/1800 (100%) |
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
-| EDHREC top 2000 | 3713/3714 (99.97%) |
-| All parsed abilities | 53284/53306 (99.96%) |
+| EDHREC top 2000 | 3725/3726 (99.97%) |
+| All parsed abilities | 53289/53311 (99.96%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading
