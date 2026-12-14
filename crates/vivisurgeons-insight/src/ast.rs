@@ -4365,6 +4365,9 @@ pub enum Restriction {
     /// (Doran, the Siege Tower): CR 510.1a's power, read as toughness
     /// ([damage-by-toughness]).
     AssignsDamageByToughness,
+    /// "assigns no combat damage this turn" (Ophidian): it assigns none in
+    /// the combat damage step (CR 510.1a) ([assigns-no-combat-damage]).
+    AssignsNoCombatDamage,
     CanBlockAdditional(Amount),
     /// "can block any number of creatures": no bound on how many it
     /// blocks, where an X would be a number someone chooses.

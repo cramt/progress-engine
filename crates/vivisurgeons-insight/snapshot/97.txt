@@ -492,7 +492,7 @@ face: Kukemssa Pirates
 type: Creature — Human Pirate
 cost: {3}{U}
 > Whenever this creature attacks and isn't blocked, you may gain control of target artifact defending player controls. If you do, this creature assigns no combat damage this turn.
-= BROKE at "no" after: whenever this creature attacks and isn't blocked , you may gain control of target artifact defending player controls . if you do , this creature assigns
+= Triggered { trigger: When(AttacksUnblocked { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, at: None }), effect: [May { who: You, then: [GainControl { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [Controller(DefendingPlayer)], or: None } }, dur: Permanent }] }, IfYouDo([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: AssignsNoCombatDamage, dur: ThisTurn }])], limits: [] }
 
 ## Lightning Blast
 face: Lightning Blast

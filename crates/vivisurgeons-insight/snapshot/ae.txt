@@ -373,7 +373,7 @@ face: Farrel's Zealot
 type: Creature — Human
 cost: {1}{W}{W}
 > Whenever this creature attacks and isn't blocked, you may have it deal 3 damage to target creature. If you do, this creature assigns no combat damage this turn.
-= BROKE at "no" after: whenever this creature attacks and isn't blocked , you may have it deal 3 damage to target creature . if you do , this creature assigns
+= Triggered { trigger: When(AttacksUnblocked { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, at: None }), effect: [May { who: You, then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }] }, IfYouDo([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: AssignsNoCombatDamage, dur: ThisTurn }])], limits: [] }
 
 ## Fatal Fissure
 face: Fatal Fissure

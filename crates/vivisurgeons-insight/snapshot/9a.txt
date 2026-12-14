@@ -187,7 +187,7 @@ face: Delif's Cone
 type: Artifact
 cost: {0}
 > {T}, Sacrifice this artifact: This turn, when target creature you control attacks and isn't blocked, you may gain life equal to its power. If you do, it assigns no combat damage this turn.
-= BROKE at "no" after: {T} , sacrifice this artifact : this turn , when target creature you control attacks and isn't blocked , you may gain life equal to its power . if you do , it assigns
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Activated { cost: [Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [During { dur: ThisTurn, then: [DelayedWhen { event: AttacksUnblocked { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, at: None }, then: [May { who: You, then: [GainLife { who: You, n: PowerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }] }, IfYouDo([Restrict { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: AssignsNoCombatDamage, dur: ThisTurn }])] }] }], limits: [] } }
 
 ## Discombobulate
 face: Discombobulate

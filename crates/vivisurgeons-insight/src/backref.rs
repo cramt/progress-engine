@@ -536,6 +536,16 @@ impl Collect {
     /// "Whenever a creature attacks you or a planeswalker you control":
     /// the attacker and the objects attacked, in the order they are walked.
     fn attack_said(&mut self, e: Option<&Event>) {
+        // "Whenever enchanted creature attacks and isn't blocked": an
+        // attacker with nothing attacked said ([attacking-is-the-attacker]).
+        if let Some(Event::Attacks(what) | Event::AttacksUnblocked { what, .. }) =
+            e.map(attack_event)
+        {
+            let n = self.attacks;
+            self.attacks += 1;
+            self.attack_next = vec![(what.clone(), n, false)];
+            return;
+        }
         let Some(Event::AttacksAnyOf { what, to }) = e.map(attack_event) else {
             return;
         };
@@ -2620,6 +2630,27 @@ fn resolve_one(
         }
         _ => true,
     });
+    // "Whenever enchanted creature attacks and isn't blocked, its controller
+    // may have it deal damage … to another target creature. If that player
+    // does, the attacking creature assigns no combat damage this turn"
+    // (Farrel's Mantle): a reference described as attacking is the
+    // trigger's attacker, not another creature that may also be attacking
+    // ([attacking-is-the-attacker]).
+    let attacking = r
+        .filter
+        .alts
+        .iter()
+        .any(|a| a.contains(&Adj::State(State::Attacking)));
+    if attacking && cands.len() > 1 {
+        let is_attacker = |t: &Target| match t {
+            Target::Intro(l, i) => matches!(get((*l, *i)).attack, Some((_, false))),
+            _ => false,
+        };
+        if cands.iter().any(is_attacker) {
+            cands.retain(is_attacker);
+            note = "the trigger's attacker".into();
+        }
+    }
     // "each other token you control becomes a copy of that token"
     // (Brudiclad, Telchor Engineer): what becomes a copy is never what it
     // copies, so the reference in a copy's "of" leaves the copying object

@@ -7842,6 +7842,34 @@ mod round_nine_d {
     }
 
     #[test]
+    fn assigns_no_combat_damage_and_the_attacking_creature_is_the_attacker() {
+        let aura = |event: &str| {
+            trees_of(
+                "Enchantment — Aura",
+                &format!("Enchant creature\nWhenever enchanted creature {event}, its controller may have it deal damage equal to its power to another target creature. If that player does, the attacking creature assigns no combat damage this turn."),
+            )
+        };
+        // The attacker the trigger names, so the target is said once and
+        // never bound.
+        let s = aura("attacks and isn't blocked");
+        assert!(
+            s.contains("rule: AssignsNoCombatDamage, dur: ThisTurn")
+                && s.contains("Let { bind: [Objects { quant: Enchanted")
+                && !s.contains("}, Objects { quant: OtherTarget"),
+            "{s}"
+        );
+        // Near miss: a blocking creature isn't the attacking one.
+        let s = aura("blocks");
+        assert!(s.contains("}, Objects { quant: OtherTarget"), "{s}");
+        // Near miss: "assigns no damage" isn't combat damage.
+        let s = trees_of(
+            "Creature — Bear",
+            "Whenever this creature attacks, it assigns no damage this turn.",
+        );
+        assert!(!s.contains("AssignsNoCombatDamage"), "{s}");
+    }
+
+    #[test]
     fn keywords_set_off_by_semicolons_are_one_keyword_line() {
         let s = trees_of(
             "Creature — Pegasus",

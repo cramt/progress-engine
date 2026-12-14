@@ -475,7 +475,7 @@ face: Goblin Vandal
 type: Creature — Goblin Rogue
 cost: {R}
 > Whenever this creature attacks and isn't blocked, you may pay {R}. If you do, destroy target artifact defending player controls and this creature assigns no combat damage this turn.
-= BROKE at "no" after: whenever this creature attacks and isn't blocked , you may pay {R} . if you do , destroy target artifact defending player controls and this creature assigns
+= Triggered { trigger: When(AttacksUnblocked { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, at: None }), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["R"]))] }] }, IfYouDo([Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [Controller(DefendingPlayer)], or: None } }, no_regen: false }, Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: AssignsNoCombatDamage, dur: ThisTurn }])], limits: [] }
 
 ## Gravebane Zombie
 face: Gravebane Zombie

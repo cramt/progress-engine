@@ -635,7 +635,7 @@ face: Ophidian
 type: Creature — Snake
 cost: {2}{U}
 > Whenever this creature attacks and isn't blocked, you may draw a card. If you do, this creature assigns no combat damage this turn.
-= BROKE at "no" after: whenever this creature attacks and isn't blocked , you may draw a card . if you do , this creature assigns
+= Triggered { trigger: When(AttacksUnblocked { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, at: None }), effect: [May { who: You, then: [Draw { who: You, n: N(1) }] }, IfYouDo([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: AssignsNoCombatDamage, dur: ThisTurn }])], limits: [] }
 
 ## Ordruun Veteran
 face: Ordruun Veteran

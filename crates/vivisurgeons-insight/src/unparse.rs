@@ -9992,6 +9992,10 @@ fn restriction(o: &mut Out, r: &Restriction, n: Num) {
             o.w(its);
             o.w("power");
         }
+        Restriction::AssignsNoCombatDamage => {
+            o.verb("assign", n);
+            o.w("no combat damage");
+        }
         Restriction::CantAttackAlone => o.w("can't attack alone"),
         Restriction::CantBlockAlone => o.w("can't block alone"),
         Restriction::CantAttackOrBlockAlone => o.w("can't attack or block alone"),
@@ -11192,23 +11196,38 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             match &then[0] {
                 d @ (Effect::DelayedWhen { event: ev, then }
                 | Effect::DelayedWhenever { event: ev, then }) => {
-                    o.w(if matches!(d, Effect::DelayedWhen { .. }) {
+                    let when = if matches!(d, Effect::DelayedWhen { .. }) {
                         "when"
                     } else {
                         "whenever"
-                    });
+                    };
                     match ev {
                         Event::InterveningIf { event: e, cond } => {
+                            o.w(when);
                             event(o, e);
                             dur(o, td);
                             o.w(", if");
                             condition(o, cond);
                             o.w(",");
                         }
+                        // "This turn, when target creature you control
+                        // attacks and isn't blocked, …" (Delif's Cube): the
+                        // duration said first.
                         _ => {
-                            event(o, ev);
-                            dur(o, td);
-                            o.w(",");
+                            let after = out(|o| {
+                                o.w(when);
+                                event(o, ev);
+                                dur(o, td);
+                                o.w(",");
+                            });
+                            let before = out(|o| {
+                                dur(o, td);
+                                o.w(",");
+                                o.w(when);
+                                event(o, ev);
+                                o.w(",");
+                            });
+                            syn::position(o, after, before);
                         }
                     }
                     clauses(o, then, cx);

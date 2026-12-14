@@ -594,6 +594,8 @@ pub(super) fn restriction_bare(p: &mut P) -> Option<Restriction> {
                 "assign combat damage equal to their toughness rather than their power",
             ]).map(|_| Restriction::AssignsDamageByToughness)
         },
+        // [assigns-no-combat-damage]
+        |p| p.one_of(&["assigns no combat damage", "assign no combat damage"]).map(|_| Restriction::AssignsNoCombatDamage),
         |p| p.words("can't attack or block alone").map(|_| Restriction::CantAttackOrBlockAlone),
         |p| p.words("can't attack alone").map(|_| Restriction::CantAttackAlone),
         |p| p.words("can't block alone").map(|_| Restriction::CantBlockAlone),

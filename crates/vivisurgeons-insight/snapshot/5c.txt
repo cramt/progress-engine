@@ -177,7 +177,7 @@ cost: {1}{B}
 > Enchant creature you control
 > Whenever enchanted creature attacks and isn't blocked, you may have it assign no combat damage this turn. If you do, defending player discards a card at random.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })) }])
-= BROKE at "no" after: whenever enchanted creature attacks and isn't blocked , you may have it assign
+= BROKE at "." after: whenever enchanted creature attacks and isn't blocked , you may have it assign no combat damage this turn
 
 ## Cloakwood Swarmkeeper
 face: Cloakwood Swarmkeeper

@@ -144,7 +144,7 @@ face: Carrion Wurm
 type: Creature — Zombie Wurm
 cost: {3}{B}{B}
 > Whenever this creature attacks or blocks, any player may exile three cards from their graveyard. If a player does, this creature assigns no combat damage this turn.
-= BROKE at "no" after: whenever this creature attacks or blocks , any player may exile three cards from their graveyard . if a player does , this creature assigns
+= Triggered { trigger: When(Or([Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Blocks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [May { who: Each, then: [Exile(Objects { quant: N(N(3)), filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(That))], or: None } })] }, IfYouDo([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: AssignsNoCombatDamage, dur: ThisTurn }])], limits: [] }
 
 ## Chandra, Legacy of Fire
 face: Chandra, Legacy of Fire

@@ -217,7 +217,7 @@ type: Artifact
 cost: {1}
 > {2}, {T}: This turn, when target creature you control attacks and isn't blocked, it assigns no combat damage this turn and you put a cube counter on this artifact.
 > {2}, Remove a cube counter from this artifact: Regenerate target creature.
-= BROKE at "no" after: {2} , {T} : this turn , when target creature you control attacks and isn't blocked , it assigns
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Activated { cost: [Mana(Mana(["2"])), Tap], effect: [During { dur: ThisTurn, then: [DelayedWhen { event: AttacksUnblocked { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, at: None }, then: [Restrict { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: AssignsNoCombatDamage, dur: ThisTurn }, PutCounters { n: N(1), kind: "cube", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }] }], limits: [] } }
 = Activated { cost: [Mana(Mana(["2"])), RemoveCounters { n: N(1), kind: "cube", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [Regenerate(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Deranged Hermit
