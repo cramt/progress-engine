@@ -934,7 +934,7 @@ cost: {U}
 > Enchanted creature doesn't untap during its controller's untap step if it attacked during its controller's last turn.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Tap(Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [] }
-= BROKE at "if" after: enchanted creature doesn't untap during its controller 's untap step
+= BROKE at "during" after: enchanted creature doesn't untap during its controller 's untap step if it attacked
 
 ## Tempest Hawk
 face: Tempest Hawk

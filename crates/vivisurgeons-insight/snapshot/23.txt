@@ -653,7 +653,7 @@ type: Land
 > This land doesn't untap during your untap step if it has a depletion counter on it.
 > At the beginning of your upkeep, remove a depletion counter from this land.
 > {T}: Add {U} or {B}. Put a depletion counter on this land.
-= BROKE at "if" after: this land doesn't untap during your untap step
+= Static([If { order: Trailing, cond: HasCounter { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, kind: Some("depletion") }, then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntap(You) }] }])
 = Triggered { trigger: At(Upkeep(Yours)), effect: [RemoveCounters { n: N(1), kind: "depletion", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["B"]))])), PutCounters { n: N(1), kind: "depletion", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 

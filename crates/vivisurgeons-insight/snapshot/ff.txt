@@ -327,7 +327,7 @@ cost: {1}{R}
 > This creature doesn't untap during your untap step if it attacked during your last turn.
 > This creature can't attack unless defending player controls a Mountain.
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "if" after: this creature doesn't untap during your untap step
+= BROKE at "during" after: this creature doesn't untap during your untap step if it attacked
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: Unless(CantAttack, PlayerControls(DefendingPlayer, Objects { quant: One, filter: Filter { alts: [[Subtype("mountain")]], kind: None, posts: [], or: None } })) }])
 
 ## Golgari Germination

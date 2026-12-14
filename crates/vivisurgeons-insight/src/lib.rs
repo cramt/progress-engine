@@ -7685,6 +7685,26 @@ mod round_nine_d {
     }
 
     #[test]
+    fn doesnt_untap_if_is_a_restriction_while_the_condition_holds() {
+        let s = trees_of(
+            "Land",
+            "This land doesn't untap during your untap step if it has a depletion counter on it.",
+        );
+        assert!(
+            s.contains(
+                "Static([If { order: Trailing, cond: HasCounter { what: Objects { quant: SelfRef"
+            ) && s.contains("rule: DoesntUntap(You)"),
+            "{s}"
+        );
+        // Near miss: another static's trailing "if" is not read here.
+        let s = trees_of(
+            "Creature — Bear",
+            "This creature can't block if you control a Swamp.",
+        );
+        assert!(!s.contains("If { order: Trailing"), "{s}");
+    }
+
+    #[test]
     fn keywords_set_off_by_semicolons_are_one_keyword_line() {
         let s = trees_of(
             "Creature — Pegasus",
