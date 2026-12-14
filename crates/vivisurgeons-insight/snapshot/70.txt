@@ -383,7 +383,7 @@ face: Frilled Cave-Wurm
 type: Creature — Salamander Wurm
 cost: {3}{U}
 > Descend 4 — This creature gets +2/+0 as long as there are four or more permanent cards in your graveyard.
-= BROKE at "4" after: descend
+= Labelled { label: "descend 4", ability: Static([AsLongAs { order: Trailing, cond: AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [In(Graveyard(You))], or: None } }), op: Ge, value: N(4) }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), has: [], per: None }] }]) }
 
 ## Genghis Frog
 face: Genghis Frog

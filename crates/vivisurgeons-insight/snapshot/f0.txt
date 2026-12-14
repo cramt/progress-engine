@@ -1105,7 +1105,7 @@ cost: {U}{B}
 > • Return target nonland permanent to its owner's hand.
 > • Target opponent discards a card.
 > • Look at the top three cards of your library. Put one of them into your hand and the rest into your graveyard.
-= BROKE at "8" after: descend
+= BROKE at "." after: descend 8 — choose one . if there are eight or more permanent cards in your graveyard as you cast this spell , choose one or more instead
 
 ## Wand of Vertebrae
 face: Wand of Vertebrae

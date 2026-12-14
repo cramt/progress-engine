@@ -900,7 +900,7 @@ cost: {2}{U}
 > When The Everflowing Well enters, mill two cards, then draw two cards.
 > Descend 8 — At the beginning of your upkeep, if there are eight or more permanent cards in your graveyard, transform The Everflowing Well.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Mill { who: You, n: N(2) }, Draw { who: You, n: N(2) }], limits: [] }
-= BROKE at "8" after: descend
+= Labelled { label: "descend 8", ability: Triggered { trigger: InterveningIf(At(Upkeep(Yours)), AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [In(Graveyard(You))], or: None } }), op: Ge, value: N(8) }), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] } }
 
 ## The Everflowing Well // The Myriad Pools
 face: The Myriad Pools

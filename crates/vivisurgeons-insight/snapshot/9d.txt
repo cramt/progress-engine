@@ -1216,7 +1216,7 @@ type: Artifact — Vehicle
 > Descend 8 — This Vehicle can't be blocked as long as there are eight or more permanent cards in your graveyard.
 > Crew 1 (Tap any number of creatures you control with total power 1 or more: This Vehicle becomes an artifact creature until end of turn.)
 = Keywords([Keyword { name: "vigilance", param: None }])
-= BROKE at "8" after: descend
+= Labelled { label: "descend 8", ability: Static([AsLongAs { order: Trailing, cond: AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [In(Graveyard(You))], or: None } }), op: Ge, value: N(8) }, then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }] }]) }
 = Keywords([Keyword { name: "crew", param: Some(N(N(1))) }])
 
 ## Westvale Abbey // Ormendahl, Profane Prince

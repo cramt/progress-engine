@@ -1078,6 +1078,12 @@ pub(super) fn flavour_label(p: &mut P) -> Option<String> {
                 label.push(crate::show(p.peek()?));
                 p.bump();
             }
+            // "Descend 8 —": an ability word's number, after the word and
+            // just before the dash (CR 207.2c).
+            Tok::Num(_) if !label.is_empty() && p.t.get(p.i + 1) == Some(&Tok::Dash) => {
+                label.push(crate::show(p.peek()?));
+                p.bump();
+            }
             // "Shiva's Aid", "Do You Like Squirrels?": the possessive and the
             // mark close up on the word before, as printed.
             Tok::Possessive | Tok::Other('!' | '?') => {

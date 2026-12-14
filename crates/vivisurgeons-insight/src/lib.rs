@@ -7685,6 +7685,21 @@ mod round_nine_d {
     }
 
     #[test]
+    fn an_ability_word_may_carry_a_number() {
+        let s = trees_of(
+            "Creature — Dinosaur",
+            "Descend 4 — This creature gets +2/+0 as long as there are four or more permanent cards in your graveyard.",
+        );
+        assert!(s.contains("Labelled { label: \"descend 4\""), "{s}");
+        // Near miss: the number must stand just before the dash.
+        let s = trees_of(
+            "Creature — Dinosaur",
+            "Descend 4 more — This creature gets +2/+0 as long as there are four or more permanent cards in your graveyard.",
+        );
+        assert!(!s.contains("Labelled"), "{s}");
+    }
+
+    #[test]
     fn monstrous_and_renowned_are_designations() {
         let s = trees_of(
             "Creature — Dragon",

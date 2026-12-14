@@ -344,7 +344,7 @@ face: Echo of Dusk
 type: Creature — Vampire Spirit
 cost: {1}{B}
 > Descend 4 — As long as there are four or more permanent cards in your graveyard, this creature gets +1/+1 and has lifelink.
-= BROKE at "4" after: descend
+= Labelled { label: "descend 4", ability: Static([AsLongAs { order: Leading, cond: AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [In(Graveyard(You))], or: None } }), op: Ge, value: N(4) }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [Keyword { name: "lifelink", param: None }], per: None }] }]) }
 
 ## Eclipsed Merrow
 face: Eclipsed Merrow
