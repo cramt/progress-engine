@@ -218,6 +218,14 @@ impl Run<'_> {
             }
             Condition::YourTurn => return self.state.active == Some(source_chars.controller),
             Condition::EnteredThisTurn => return self.state.entered_this_turn.contains(&source),
+            Condition::LifeAboveStart(n) => {
+                return self
+                    .state
+                    .life_above_start
+                    .get(&source_chars.controller)
+                    .map(|d| *d >= i64::from(*n))
+                    .expect("every player's life is set (`Game::layer_state`)")
+            }
             Condition::CountersOnItself(kind, count) => {
                 return count.holds(
                     self.state.objects[&source]

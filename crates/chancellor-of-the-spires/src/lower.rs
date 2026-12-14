@@ -1368,6 +1368,15 @@ fn static_ability(
             {
                 Condition::EnteredThisTurn
             }
+            // "As long as you have at least 7 life more than your starting
+            // life total".
+            i::Condition::AmountIs {
+                n: i::Amount::LifeTotal(i::Player::You),
+                op: i::Op::Ge,
+                value: i::Amount::Plus(start, k),
+            } if **start == i::Amount::StartingLifeTotal(i::Player::You) => {
+                Condition::LifeAboveStart(*k)
+            }
             // "As long as this creature has three or more +1/+1 counters
             // on it".
             i::Condition::AmountIs {

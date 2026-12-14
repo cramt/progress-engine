@@ -20720,3 +20720,198 @@ fn damage_divided_by_an_ability_is_refused() {
         "{refused:?}"
     );
 }
+
+/// A game begun with `leylines` Leyline of Hope on my battlefield, from
+/// a hand holding them and `wants` (CR 103.6a), at my first main phase.
+fn begun_with_leylines(leylines: usize, wants: &[(&str, usize)]) -> Game {
+    for seed in 0..2000 {
+        let mut game = Game::start(Setup {
+            format: Format::Constructed,
+            decks: vec![
+                deck(&[
+                    ("Leyline of Hope", 12),
+                    ("Plains", 30),
+                    ("Chaplain's Blessing", 8),
+                    ("Memnite", 5),
+                    ("Congregate", 5),
+                ]),
+                deck(&[("Island", 60)]),
+            ],
+            mulligans: false,
+            seed,
+        })
+        .unwrap();
+        let hand = game.player(ME).hand().clone();
+        if named(&game, &hand, "Leyline of Hope") != leylines
+            || !wants.iter().all(|(w, k)| named(&game, &hand, w) >= *k)
+        {
+            continue;
+        }
+        let Decision::OpeningHand { player, cards } = game.decision() else {
+            panic!("{:?}", game.decision())
+        };
+        assert_eq!(player, ME);
+        step(&mut game, Answer::Begin(cards));
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        assert_eq!(named(&game, game.player(ME).hand(), "Leyline of Hope"), 0);
+        return game;
+    }
+    panic!("no seed deals {leylines} Leylines and {wants:?}")
+}
+
+/// CR 614.1a, 119.1, 103.4: Leyline of Hope's "If you would gain life, you
+/// gain that much life plus 1 instead" makes Chaplain's Blessing's 5 a 6,
+/// and "As long as you have at least 7 life more than your starting life
+/// total, creatures you control get +2/+2" is off at 26 of a starting 20
+/// and on at 32.
+#[test]
+fn leyline_of_hope_adds_one_to_each_gain_and_grows_creatures_at_seven_more() {
+    let mut game = begun_with_leylines(
+        1,
+        &[("Plains", 1), ("Memnite", 1), ("Chaplain's Blessing", 2)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = creature(&game, "Memnite").unwrap();
+    assert_eq!(game.player(ME).life(), 20);
+    cast(&mut game, "Chaplain's Blessing", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 26, "5 plus 1");
+    assert_eq!(
+        game.characteristics()[&memnite].pt,
+        Some(pt(1, 1)),
+        "6 more"
+    );
+    my_next_main(&mut game);
+    cast(&mut game, "Chaplain's Blessing", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 32);
+    assert_eq!(
+        game.characteristics()[&memnite].pt,
+        Some(pt(3, 3)),
+        "12 more"
+    );
+}
+
+/// CR 614.1a, 616.1: two Leylines of Hope each add 1, Chaplain's
+/// Blessing's 5 a 7, which reaches 7 more than 20 at once, each Leyline's
+/// +2/+2 on.
+#[test]
+fn two_leylines_of_hope_each_add_one() {
+    let mut game = begun_with_leylines(
+        2,
+        &[("Plains", 1), ("Memnite", 1), ("Chaplain's Blessing", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    cast(&mut game, "Chaplain's Blessing", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 27);
+    let memnite = creature(&game, "Memnite").unwrap();
+    assert_eq!(game.characteristics()[&memnite].pt, Some(pt(5, 5)));
+}
+
+/// CR 119.10: Congregate with no creature on the battlefield gains 0 life,
+/// no life gain event, so Leyline of Hope adds nothing to it.
+#[test]
+fn leyline_of_hope_adds_nothing_to_a_gain_of_zero() {
+    let mut game = begun_with_leylines(1, &[("Plains", 4), ("Congregate", 1)]);
+    for _ in 0..3 {
+        play(&mut game, "Plains");
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Plains");
+    assert!(game
+        .characteristics()
+        .values()
+        .all(|c| !c.is(CardType::Creature)));
+    cast(&mut game, "Congregate", Some(vec![Target::Player(ME)]));
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 20);
+}
+
+/// CR 614.1a, 119.1: my Leyline of Hope and theirs, each begun on the
+/// battlefield. Theirs adds nothing to my gain: Chaplain's Blessing's 5 is
+/// 6, by mine alone. Twice is 32, and Memnite gets +2/+2; two Lightning
+/// Bolts bring me to 26, below 7 more than 20, and it is 1/1 again.
+#[test]
+fn leyline_of_hope_is_its_controllers_alone_and_its_anthem_ends_below_seven_more() {
+    let mut found = None;
+    for seed in 0..5000 {
+        let game = Game::start(Setup {
+            format: Format::Constructed,
+            decks: vec![
+                deck(&[
+                    ("Leyline of Hope", 12),
+                    ("Plains", 30),
+                    ("Chaplain's Blessing", 10),
+                    ("Memnite", 8),
+                ]),
+                deck(&[
+                    ("Leyline of Hope", 12),
+                    ("Mountain", 30),
+                    ("Lightning Bolt", 18),
+                ]),
+            ],
+            mulligans: false,
+            seed,
+        })
+        .unwrap();
+        let mine = game.player(ME).hand().clone();
+        let theirs = game.player(THEM).hand().clone();
+        if named(&game, &mine, "Leyline of Hope") == 1
+            && named(&game, &mine, "Plains") >= 1
+            && named(&game, &mine, "Memnite") >= 1
+            && named(&game, &mine, "Chaplain's Blessing") >= 2
+            && named(&game, &theirs, "Leyline of Hope") == 1
+            && named(&game, &theirs, "Mountain") >= 2
+            && named(&game, &theirs, "Lightning Bolt") >= 2
+        {
+            found = Some(game);
+            break;
+        }
+    }
+    let mut game = found.expect("a seed");
+    for _ in 0..2 {
+        let Decision::OpeningHand { cards, .. } = game.decision() else {
+            panic!("{:?}", game.decision())
+        };
+        step(&mut game, Answer::Begin(cards));
+    }
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Plains");
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = creature(&game, "Memnite").unwrap();
+    cast(&mut game, "Chaplain's Blessing", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 26, "5, and 1 for my Leyline only");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    my_next_main(&mut game);
+    cast(&mut game, "Chaplain's Blessing", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 32);
+    assert_eq!(game.characteristics()[&memnite].pt, Some(pt(3, 3)));
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Player(ME)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.characteristics()[&memnite].pt, Some(pt(3, 3)), "29");
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Player(ME)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 26);
+    assert_eq!(game.characteristics()[&memnite].pt, Some(pt(1, 1)));
+}

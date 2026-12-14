@@ -403,6 +403,10 @@ enum ForYou {
     /// planeswalker spells" (Oath of Nissa): how its controller may pay for
     /// a spell of this card type, not what the spell costs (CR 609.4b).
     SpendAsAnyColorToCast(CardType),
+    /// Leyline of Hope's "If you would gain life, you gain that much life
+    /// plus 1 instead" (CR 614.1a), never applied to a gain of 0 (CR
+    /// 119.10).
+    GainLifePlus(u32),
 }
 
 impl ForYou {
@@ -419,6 +423,17 @@ impl ForYou {
                 _ => None,
             },
             [i::Static::SkipStep(i::Step::DrawStep(i::Whose::Yours))] => Some(ForYou::SkipDrawStep),
+            [i::Static::Replacement { event, instead }]
+                if **event == i::Event::GainsLife(i::Player::You) =>
+            {
+                match instead.as_slice() {
+                    [i::Effect::GainLife {
+                        who: i::Player::You,
+                        n: i::Amount::Plus(that, k),
+                    }] if **that == i::Amount::ThatMany => Some(ForYou::GainLifePlus(*k)),
+                    _ => None,
+                }
+            }
             [i::Static::PreventDamage {
                 combat_only: false,
                 to: Some(to),
@@ -811,6 +826,8 @@ impl Step {
 #[derive(Clone, Debug)]
 pub struct Player {
     life: i32,
+    /// The life they began the game with (CR 103.4, 103.4c).
+    starting_life: i32,
     /// The top is the front.
     library: Vector<CardId>,
     hand: Vector<CardId>,
@@ -2987,12 +3004,14 @@ impl Game {
                 Some(c) => return Err(SetupError::NotACompanion(c.name)),
                 None => None,
             };
+            let starting_life = if commander {
+                COMMANDER_LIFE
+            } else {
+                STARTING_LIFE
+            };
             players.push(Player {
-                life: if commander {
-                    COMMANDER_LIFE
-                } else {
-                    STARTING_LIFE
-                },
+                life: starting_life,
+                starting_life,
                 library,
                 hand: Vector::new(),
                 graveyard: Vector::new(),
@@ -3162,6 +3181,37 @@ impl Game {
                             .any(|(n, w)| *w == what && c.abilities.contains(&Ability::Unread(*n)))
                     })
         })
+    }
+
+    /// `q` gains `n` life (CR 119.3), each "gain that much life plus 1
+    /// instead" of a permanent of theirs applied (CR 614.1a), none to a
+    /// gain of 0 (CR 119.10). Adding to it is the only such replacement
+    /// the engine reads, so the order they apply in, the affected
+    /// player's choice (CR 616.1), can't change the total.
+    fn gain_life(&mut self, q: PlayerId, n: u32) {
+        if n == 0 {
+            return;
+        }
+        let mut more = 0;
+        for (id, c) in self.characteristics().iter() {
+            if c.controller != q {
+                continue;
+            }
+            let Some(runs) = self
+                .known(self.permanents[id].card)
+                .and_then(|k| k.runs.as_ref().ok())
+            else {
+                continue;
+            };
+            for (k, w) in &runs.for_you {
+                if let ForYou::GainLifePlus(plus) = w {
+                    if c.abilities.contains(&Ability::Unread(*k)) {
+                        more += plus;
+                    }
+                }
+            }
+        }
+        self.players[q.0 as usize].life += (n + more) as i32;
     }
 
     /// Whether `p`'s next draw step is skipped (CR 614.10), as a
@@ -3852,6 +3902,17 @@ impl Game {
             .iter()
             .enumerate()
             .map(|(q, p)| (PlayerId(q as u8), p.graveyard.len() as u32))
+            .collect();
+        state.life_above_start = self
+            .players
+            .iter()
+            .enumerate()
+            .map(|(q, p)| {
+                (
+                    PlayerId(q as u8),
+                    i64::from(p.life) - i64::from(p.starting_life),
+                )
+            })
             .collect();
         for (card, object) in self.exiled_with.iter() {
             if self.exile.contains(card) {
@@ -9035,7 +9096,7 @@ impl Game {
         };
         self.lose_life(p, damage);
         if lifelink {
-            self.players[p.0 as usize].life += damage as i32;
+            self.gain_life(p, damage);
         }
         if let Some(o) = a.sacrifices {
             self.put_in_graveyard(o);
@@ -9894,7 +9955,7 @@ impl Game {
                 Effect::GainLife { who: w, n } => {
                     let n = self.amount(&at, n);
                     if let Some(q) = who(w) {
-                        self.players[q.0 as usize].life += n as i32;
+                        self.gain_life(q, n);
                     }
                 }
                 // CR 702.12b.
@@ -12104,7 +12165,7 @@ impl Game {
         }
         if has(Keyword::Lifelink) {
             let controller = source.map_or(controller, |c| c.controller);
-            self.players[controller.0 as usize].life += total as i32;
+            self.gain_life(controller, total);
         }
         dealt.total = total;
         dealt

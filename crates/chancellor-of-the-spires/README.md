@@ -1145,7 +1145,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-14 291 of the 500 replay to
-the end and 77.64% of their lines are followed** (24,579 of 31,659), 3
+the end and 77.65% of their lines are followed** (24,584 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
 and 310 games have no card the engine refuses before any game (from 21). The
@@ -2081,7 +2081,11 @@ damage divided among any number of target creatures, one target for each
 point at most, the first required and no object twice for the one word
 "target", the division announced as the spell is cast, each target at
 least 1, and each dealt its share at once, a target gone none, a
-division by an ability refused (CR 601.2c–d, 608.2b: Pyrokinesis).
+division by an ability refused (CR 601.2c–d, 608.2b: Pyrokinesis); a
+replacement adding to each life gain of its controller's, never to a
+gain of 0, and a static on as long as its controller has at least some
+life more than their starting life total (CR 614.1a, 119.10, 103.4:
+Leyline of Hope).
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting

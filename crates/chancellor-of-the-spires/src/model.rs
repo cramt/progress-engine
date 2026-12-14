@@ -673,6 +673,10 @@ pub enum Condition {
     /// "As long as this Aura entered this turn": its source entered the
     /// battlefield this turn, as the object it is now (CR 400.7).
     EnteredThisTurn,
+    /// Leyline of Hope's "As long as you have at least 7 life more than
+    /// your starting life total": its controller's life less the life they
+    /// began the game with (CR 103.4, 119.1) is at least this.
+    LifeAboveStart(u32),
 }
 
 /// "You control a Mountain or a Plains", "you control two or fewer other
@@ -806,6 +810,9 @@ pub struct State {
     /// How many cards each player's graveyard holds, for a condition that
     /// counts them; the game sets it as it reads the layers.
     pub graveyards: OrdMap<PlayerId, u32>,
+    /// Each player's life less their starting life total (CR 103.4), for
+    /// a condition that reads it; the game sets it too.
+    pub life_above_start: OrdMap<PlayerId, i64>,
     /// How many cards in exile each permanent's abilities exiled, for a
     /// condition that counts them (CR 607.2a); the game sets it too.
     pub exiled_with: OrdMap<ObjectId, u32>,
