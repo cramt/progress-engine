@@ -7685,6 +7685,24 @@ mod round_nine_d {
     }
 
     #[test]
+    fn counters_a_player_has() {
+        let s = trees_of(
+            "Legendary Creature — Human Soldier",
+            "This creature gets +1/+1 for each experience counter you have.",
+        );
+        assert!(
+            s.contains("kind: Some(Counter(Some(\"experience\"))), posts: [OnPlayer(You)]"),
+            "{s}"
+        );
+        // Near miss: a player named through each object of a loop.
+        let s = trees_of(
+            "Sorcery",
+            "Each creature gets -1/-1 until end of turn for each poison counter its controller has.",
+        );
+        assert!(!s.contains("OnPlayer"), "{s}");
+    }
+
+    #[test]
     fn whenever_you_expend_a_number() {
         let s = trees_of(
             "Creature — Raccoon",

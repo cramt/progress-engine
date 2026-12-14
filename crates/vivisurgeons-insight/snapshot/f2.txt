@@ -66,7 +66,7 @@ cost: {2}{B}
 > {2}{B}: Until end of turn, Azula gets +1/+1 for each experience counter you have and gains menace.
 = Keywords([Keyword { name: "firebending", param: Some(N(N(1))) }])
 = BROKE at "discarded" after: whenever ~ attacks , you may discard a card . then you get an experience counter for each player who
-= BROKE at "have" after: {2} {B} : until end of turn , ~ gets <pt> for each experience counter you
+= BROKE at "menace" after: {2} {B} : until end of turn , ~ gets <pt> for each experience counter you have and gains
 
 ## Banishing Betrayal
 face: Banishing Betrayal

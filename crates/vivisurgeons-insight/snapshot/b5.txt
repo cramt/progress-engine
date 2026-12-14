@@ -62,7 +62,7 @@ cost: {3}
 > Whenever Azlask or another colorless creature you control dies, you get an experience counter.
 > {W}{U}{B}{R}{G}: Creatures you control get +X/+X until end of turn, where X is the number of experience counters you have. Scions and Spawns you control gain indestructible and annihilator 1 until end of turn.
 = Triggered { trigger: When(Dies(Objects { quant: SelfOrAnother(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), filter: Filter { alts: [[Color(Colorless), Type("creature")]], kind: None, posts: [Controller(You)], or: None } })), effect: [GetCounters { who: You, n: N(1), kind: "experience" }], limits: [] }
-= BROKE at "have" after: {W} {U} {B} {R} {G} : creatures you control get <pt> until end of turn , where x is the number of experience counters you
+= Activated { cost: [Mana(Mana(["W", "U", "B", "R", "G"]))], effect: [Where { then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: X, toughness: X, signed: true }), gains: [], dur: UntilEndOfTurn }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("experience"))), posts: [OnPlayer(You)], or: None } }) }, Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("scion")], [Subtype("spawn")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "indestructible", param: None }, Keyword { name: "annihilator", param: Some(N(N(1))) }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Azorius Charm
 face: Azorius Charm

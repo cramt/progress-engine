@@ -435,7 +435,7 @@ cost: {1}{U}
 > Whenever you cast a spell during an opponent's turn, you get an experience counter.
 > Whenever Katara attacks, you may draw a card for each experience counter you have. If you do, discard a card.
 = Triggered { trigger: When(While { event: Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }, cond: OpponentsTurn }), effect: [GetCounters { who: You, n: N(1), kind: "experience" }], limits: [] }
-= BROKE at "have" after: whenever ~ attacks , you may draw a card for each experience counter you
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [May { who: You, then: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("experience"))), posts: [OnPlayer(You)], or: None } }, then: [Draw { who: You, n: N(1) }] }] }, IfYouDo([Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }])], limits: [] }
 
 ## Knight of the Stampede
 face: Knight of the Stampede

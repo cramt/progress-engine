@@ -938,7 +938,7 @@ cost: {3}{G}
 > When this creature enters, put a hexproof counter on target creature. Then move any number of counters from among creatures you control onto that creature.
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "hexproof", param: None }])
-= BROKE at "onto" after: when this creature enters , put a hexproof counter on target creature . then move any number of counters from among creatures you control
+= BROKE at "that" after: when this creature enters , put a hexproof counter on target creature . then move any number of counters from among creatures you control onto
 
 ## Slobad, Goblin Tinkerer
 face: Slobad, Goblin Tinkerer

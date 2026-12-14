@@ -773,7 +773,7 @@ cost: {4}{G}{G}
 > Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)
 > At the beginning of your upkeep, create a 1/1 green Phyrexian Insect creature token with infect for each poison counter your opponents have.
 = Keywords([Keyword { name: "infect", param: None }])
-= BROKE at "have" after: at the beginning of your upkeep , create a <pt> green phyrexian insect creature token with infect for each poison counter your opponents
+= Triggered { trigger: At(Upkeep(Yours)), effect: [Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("poison"))), posts: [OnPlayer(EachOpponent)], or: None } }), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["phyrexian", "insect", "creature"], keywords: [Keyword { name: "infect", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Prized Elephant
 face: Prized Elephant

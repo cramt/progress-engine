@@ -267,7 +267,7 @@ cost: {2}{G}{U}
 > Whenever a creature you control with power 2 or less enters, you get an experience counter.
 > At the beginning of combat on your turn, put X +1/+1 counters on another target creature you control, where X is the number of experience counters you have.
 = Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), With(Compare { stat: Power, op: Le, value: N(2) })], or: None } }, under: None, state: None }), effect: [GetCounters { who: You, n: N(1), kind: "experience" }], limits: [] }
-= BROKE at "have" after: at the beginning of combat on your turn , put x <pt> counters on another target creature you control , where x is the number of experience counters you
+= Triggered { trigger: At(Combat(Yours)), effect: [Where { then: [PutCounters { n: X, kind: "+1/+1", on: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("experience"))), posts: [OnPlayer(You)], or: None } }) }], limits: [] }
 
 ## Fatehold Chronologist // Peer Review
 face: Fatehold Chronologist

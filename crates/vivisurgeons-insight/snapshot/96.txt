@@ -250,7 +250,7 @@ cost: {1}{W}{B}
 > Whenever you cast an enchantment spell, you get an experience counter.
 > {1}{W}{B}: Create a white and black Spirit enchantment creature token. It has "This creature's power and toughness are each equal to the number of experience counters you have."
 = Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("enchantment")]], kind: Some(Spell), posts: [], or: None } } }), effect: [GetCounters { who: You, n: N(1), kind: "experience" }], limits: [] }
-= BROKE at "have" after: {1} {W} {B} : create a white and black spirit enchantment creature token . it has " this creature 's power and toughness are each equal to the number of experience counters you
+= Activated { cost: [Mana(Mana(["1", "W", "B"]))], effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [White, Black], types: ["spirit", "enchantment", "creature"], keywords: [], abilities: [Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("experience"))), posts: [OnPlayer(You)], or: None } }) }])], named: None, attacking: None } }], limits: [] }
 
 ## Deadly Tempest
 face: Deadly Tempest

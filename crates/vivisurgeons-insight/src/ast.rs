@@ -1606,6 +1606,9 @@ pub enum Post {
     },
     /// "counter on ~".
     On(Box<Objects>),
+    /// "experience counters you have": counters a player has (CR 122.1);
+    /// only on a counter.
+    OnPlayer(Player),
     /// "the exiled card": an object an earlier verb picked out.
     Marked(Marked),
     PutOntoBattlefieldWith(Box<Objects>),

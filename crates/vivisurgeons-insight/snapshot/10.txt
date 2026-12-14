@@ -347,7 +347,7 @@ cost: {2}{W}{B}
 > Whenever a nontoken creature you control dies, if it had counters on it, create X tapped 2/1 white and black Inkling creature tokens with flying, where X is the number of counters it had on it.
 = Keywords([Keyword { name: "flying", param: None }])
 = Keywords([Keyword { name: "mentor", param: None }])
-= BROKE at "it" after: whenever a nontoken creature you control dies , if it had counters on it , create x tapped <pt> white and black inkling creature tokens with flying , where x is the number of counters
+= BROKE at "had" after: whenever a nontoken creature you control dies , if it had counters on it , create x tapped <pt> white and black inkling creature tokens with flying , where x is the number of counters it
 
 ## Feral Ferocity
 face: Feral Ferocity

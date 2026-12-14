@@ -1743,6 +1743,21 @@ fn total_of_the_chosen(q: Post) -> Vec<Post> {
 /// X or less" says the values differ and bounds each.
 fn posts_one(p: &mut P, counter: bool) -> Option<Vec<Post>> {
     alt!(p;
+        // "for each experience counter you have": a player's counters (CR
+        // 122.1). Only after a counter: "cards you have" is no such thing.
+        |p| {
+            if !counter {
+                return None;
+            }
+            let who = player(p)?;
+            // "its controller has" (Phyresis Outbreak) names a player
+            // through an object each pass of a loop picks: not read here.
+            if matches!(who, Player::ControllerOf(_) | Player::OwnerOf(_)) {
+                return None;
+            }
+            p.one_of(&["have", "has"])?;
+            Some(vec![Post::OnPlayer(who)])
+        },
         // "Each creature that's enchanted by an Aura you control" (Eriette).
         |p| {
             p.attempt(|p| p.one_of(&["that's", "that are"]));

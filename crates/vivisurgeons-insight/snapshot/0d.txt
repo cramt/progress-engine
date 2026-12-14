@@ -1085,7 +1085,7 @@ cost: {1}{B}{B}
 > Whenever this creature deals combat damage to a player, you may sacrifice it. If you do, that player discards a card for each poison counter they have.
 = Keywords([Keyword { name: "flying", param: None }])
 = Keywords([Keyword { name: "infect", param: None }])
-= BROKE at "have" after: whenever this creature deals combat damage to a player , you may sacrifice it . if you do , that player discards a card for each poison counter they
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [May { who: You, then: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }, IfYouDo([Discard { who: That, what: Objects { quant: N(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("poison"))), posts: [OnPlayer(That)], or: None } })), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }])], limits: [] }
 
 ## Wingmantle Chaplain
 face: Wingmantle Chaplain

@@ -83,7 +83,7 @@ cost: {1}{G}{W}
 > Arwen enters with an indestructible counter on her.
 > {1}, Remove an indestructible counter from Arwen: Another target creature gains indestructible until end of turn. Put a +1/+1 counter and a lifelink counter on that creature and a +1/+1 counter and a lifelink counter on Arwen.
 = Static([EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(1), kind: "indestructible" }])
-= BROKE at "and" after: {1} , remove an indestructible counter from ~ : another target creature gains indestructible until end of turn . put a <pt> counter and a lifelink counter on that creature and a <pt> counter
+= BROKE at "a" after: {1} , remove an indestructible counter from ~ : another target creature gains indestructible until end of turn . put a <pt> counter and a lifelink counter on that creature and a <pt> counter and
 
 ## Bane Alley Broker
 face: Bane Alley Broker

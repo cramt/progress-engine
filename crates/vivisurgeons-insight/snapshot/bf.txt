@@ -990,7 +990,7 @@ cost: {2}{W}{B}{G}
 > Vishgraz gets +1/+1 for each poison counter your opponents have.
 = Keywords([Keyword { name: "menace", param: None }, Keyword { name: "toxic", param: Some(N(N(1))) }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Create { who: You, n: N(3), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Colorless], types: ["phyrexian", "mite", "artifact", "creature"], keywords: [Keyword { name: "toxic", param: Some(N(N(1))) }], abilities: [Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBlock }])], named: None, attacking: None } }], limits: [] }
-= BROKE at "have" after: ~ gets <pt> for each poison counter your opponents
+= Static([Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: Some(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("poison"))), posts: [OnPlayer(EachOpponent)], or: None } })) }])
 
 ## Void
 face: Void

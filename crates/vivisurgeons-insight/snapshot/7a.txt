@@ -1073,7 +1073,7 @@ cost: {2}{R}{G}
 > {1}, Remove a +1/+1 counter from Ulasht: Choose one —
 > • Ulasht deals 1 damage to target creature.
 > • Create a 1/1 green Saproling creature token.
-= BROKE at "for" after: ~ enters with a <pt> counter on it for each other red creature you control and a <pt> counter on it
+= BROKE at "each" after: ~ enters with a <pt> counter on it for each other red creature you control and a <pt> counter on it for
 = Activated { cost: [Mana(Mana(["1"])), RemoveCounters { n: N(1), kind: "+1/+1", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [Modal { choose: One, modes: [[Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }], [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["saproling", "creature"], keywords: [], abilities: [], named: None, attacking: None } }]] }], limits: [] }
 
 ## Unctus, Grand Metatect

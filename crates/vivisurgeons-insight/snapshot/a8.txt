@@ -485,7 +485,7 @@ cost: {2}{R}{W}
 > Kalemne gets +1/+1 for each experience counter you have.
 = Keywords([Keyword { name: "double strike", param: None }, Keyword { name: "vigilance", param: None }])
 = Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [With(Compare { stat: ManaValue, op: Ge, value: N(5) })], or: None } } }), effect: [GetCounters { who: You, n: N(1), kind: "experience" }], limits: [] }
-= BROKE at "have" after: ~ gets <pt> for each experience counter you
+= Static([Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: Some(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("experience"))), posts: [OnPlayer(You)], or: None } })) }])
 
 ## Kami of the Painted Road
 face: Kami of the Painted Road

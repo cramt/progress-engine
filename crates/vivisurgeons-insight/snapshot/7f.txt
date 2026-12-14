@@ -669,7 +669,7 @@ face: Mycosynth Fiend
 type: Creature — Phyrexian Horror
 cost: {2}{G}
 > This creature gets +1/+1 for each poison counter your opponents have.
-= BROKE at "have" after: this creature gets <pt> for each poison counter your opponents
+= Static([Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: Some(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("poison"))), posts: [OnPlayer(EachOpponent)], or: None } })) }])
 
 ## Noose Constrictor
 face: Noose Constrictor
@@ -896,7 +896,7 @@ cost: {2}{G}
 > Creatures you control with three or more +1/+1 counters on them have haste.
 > {T}: Add {G}.
 = Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [With(Compare { stat: ManaValue, op: Ge, value: N(5) })], or: None } }], ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Where { then: [EntersWithCounters { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, n: Additional(X), kind: "+1/+1" }], x: Minus(ManaValueOf(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), N(4)) }], limits: [] } }
-= BROKE at "have" after: creatures you control with three or more <pt> counters on them
+= BROKE at "haste" after: creatures you control with three or more <pt> counters on them have
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["G"])))], limits: [] }
 
 ## S.H.I.E.L.D. Flying Car

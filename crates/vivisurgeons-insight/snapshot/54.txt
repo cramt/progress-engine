@@ -539,8 +539,8 @@ type: Legendary Creature — Goblin Wizard
 cost: {2}{U}{R}
 > Whenever you cast an instant or sorcery spell with mana value greater than the number of experience counters you have, you get an experience counter.
 > Instant and sorcery spells you cast cost {1} less to cast for each experience counter you have.
-= BROKE at "have" after: whenever you cast an instant or sorcery spell with mana value greater than the number of experience counters you
-= BROKE at "have" after: instant and sorcery spells you cast cost {1} less to cast for each experience counter you
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [With(Compare { stat: ManaValue, op: Gt, value: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("experience"))), posts: [OnPlayer(You)], or: None } }) })], or: None } } }), effect: [GetCounters { who: You, n: N(1), kind: "experience" }], limits: [] }
+= Static([CostChange { what: Objects { quant: Plural, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [Cast(You)], or: None } }, by: Mana(["1"]), less: true, per: Some(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("experience"))), posts: [OnPlayer(You)], or: None } }) }])
 
 ## Murk Dwellers
 face: Murk Dwellers

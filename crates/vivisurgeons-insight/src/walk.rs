@@ -2596,6 +2596,9 @@ impl Walk for Post {
             Post::On(f0) => {
                 Walk::walk(&mut **f0, v);
             }
+            Post::OnPlayer(f0) => {
+                Walk::walk(f0, v);
+            }
             Post::PutOntoBattlefieldWith(f0) => {
                 Walk::walk(&mut **f0, v);
             }

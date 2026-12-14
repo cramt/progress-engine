@@ -7498,6 +7498,10 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             o.w("on");
             objects(o, x);
         }
+        Post::OnPlayer(who) => {
+            player(o, who);
+            o.verb("have", player_num(who));
+        }
         Post::Marked(m) => {
             syn::that_was(o);
             o.w(marked_word(*m));

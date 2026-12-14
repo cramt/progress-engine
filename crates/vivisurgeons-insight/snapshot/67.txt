@@ -377,7 +377,7 @@ type: Land
 > {T}: Add {C}.
 > {T}: Choose target commander that entered this turn. Put a +1/+1 counter on it if it's a creature and a loyalty counter on it if it's a planeswalker.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= BROKE at "if" after: {T} : choose target commander that entered this turn . put a <pt> counter on it if it's a creature and a loyalty counter on it
+= BROKE at "it's" after: {T} : choose target commander that entered this turn . put a <pt> counter on it if it's a creature and a loyalty counter on it if
 
 ## Fresh Start
 face: Fresh Start
@@ -611,9 +611,9 @@ cost: {2}{W}{B}
 > Minthara has ward {X}, where X is the number of experience counters you have.
 > At the beginning of your end step, if a permanent you controlled left the battlefield this turn, you get an experience counter.
 > Creatures you control get +1/+0 for each experience counter you have.
-= BROKE at "have" after: ~ has ward {X} , where x is the number of experience counters you
+= Static([Where { inner: Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "ward", param: Some(Cost([Mana(Mana(["X"]))])) }], per: None }, x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("experience"))), posts: [OnPlayer(You)], or: None } }) }])
 = BROKE at "left" after: at the beginning of your end step , if a permanent you controlled
-= BROKE at "have" after: creatures you control get <pt> for each experience counter you
+= Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), has: [], per: Some(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("experience"))), posts: [OnPlayer(You)], or: None } })) }])
 
 ## Moment of Glory
 face: Moment of Glory
@@ -719,7 +719,7 @@ type: Creature — Boar
 cost: {1}{G}
 > Whenever you gain life, put that many ribbon counters on this creature. Then if there are three or more ribbon counters on this creature, remove those counters and untap it.
 > {T}: Add one mana of any color.
-= BROKE at "and" after: whenever you gain life , put that many ribbon counters on this creature . then if there are three or more ribbon counters on this creature , remove those counters
+= BROKE at "untap" after: whenever you gain life , put that many ribbon counters on this creature . then if there are three or more ribbon counters on this creature , remove those counters and
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
 
 ## Rakdos, the Muscle

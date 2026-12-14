@@ -63,7 +63,7 @@ cost: {1}{U}{R}
 > {3}, {T}: Draw a card for each experience counter you have, then discard a card. Atreus deals 2 damage to each opponent.
 > Partner—Father & son (You can have two commanders if both have this ability.)
 = Keywords([Keyword { name: "reach", param: None }])
-= BROKE at "have" after: {3} , {T} : draw a card for each experience counter you
+= Activated { cost: [Mana(Mana(["3"])), Tap], effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("experience"))), posts: [OnPlayer(You)], or: None } }, then: [Draw { who: You, n: N(1) }] }, Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(EachOpponent)] }], limits: [] }
 = Keywords([Keyword { name: "partner", param: Some(PartnerText(FatherAndSon)) }])
 
 ## Avengers Hangar
