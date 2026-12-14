@@ -1016,7 +1016,7 @@ cost: {3}{R}{G}
 > Enrage — Whenever Vrondiss is dealt damage, you may create a 5/4 red and green Dragon Spirit creature token with "When this token deals damage, sacrifice it."
 > Whenever you roll one or more dice, you may have Vrondiss deal 1 damage to itself.
 = Labelled { label: "enrage", ability: Triggered { trigger: When(IsDealtDamage(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [May { who: You, then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(5), toughness: N(4), signed: false }), colors: [Red, Green], types: ["dragon", "spirit", "creature"], keywords: [], abilities: [Triggered { trigger: When(DealsDamage(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }], named: None, attacking: None } }] }], limits: [] } }
-= BROKE at "." after: whenever you roll one or more dice , you may have ~ deal 1 damage to itself
+= Triggered { trigger: When(RollsDice { who: You, each_die: false }), effect: [May { who: You, then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Itself] }] }], limits: [] }
 
 ## Vulture, Scheming Scavenger
 face: Vulture, Scheming Scavenger

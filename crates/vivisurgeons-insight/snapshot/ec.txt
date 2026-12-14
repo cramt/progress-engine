@@ -343,7 +343,7 @@ face: Goblin Bangchuckers
 type: Creature — Goblin Warrior
 cost: {2}{R}{R}
 > {T}: Flip a coin. If you win the flip, this creature deals 2 damage to any target. If you lose the flip, this creature deals 2 damage to itself.
-= BROKE at "." after: {T} : flip a coin . if you win the flip , this creature deals 2 damage to any target . if you lose the flip , this creature deals 2 damage to itself
+= Activated { cost: [Tap], effect: [FlipCoin, If { order: Leading, cond: WonFlip(true), then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }, If { order: Leading, cond: WonFlip(false), then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Itself] }] }], limits: [] }
 
 ## Grave Endeavor
 face: Grave Endeavor

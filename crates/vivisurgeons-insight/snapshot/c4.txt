@@ -847,7 +847,7 @@ face: Self-Destruct
 type: Instant
 cost: {1}{R}
 > Target creature you control deals X damage to any other target and X damage to itself, where X is its power.
-= BROKE at "," after: target creature you control deals x damage to any other target and x damage to itself
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Spell([Where { then: [Damage { source: Some(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Objects(Objects { quant: AnyOtherTarget { than: EarlierTargets }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, Damage { source: Some(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }), n: X, to: [Itself] }], x: PowerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }]) }
 
 ## Shadow Rift
 face: Shadow Rift

@@ -9681,6 +9681,7 @@ fn recipient(o: &mut Out, r: &Recipient) {
             }
         },
         Recipient::Same | Recipient::ControllerChooses => {}
+        Recipient::Itself => o.w("itself"),
         Recipient::AttackedBy(x) => {
             o.w("the player or planeswalker");
             pronoun_or(

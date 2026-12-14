@@ -183,7 +183,7 @@ face: Cut Propulsion
 type: Instant
 cost: {2}{R}
 > Target creature deals damage to itself equal to its power. If that creature has flying, it deals twice that much damage to itself instead.
-= BROKE at "to" after: target creature deals damage to itself equal
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Damage { source: Some(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: PowerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), to: [Itself] }, Instead { cond: Is { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, filter: Filter { alts: [], kind: None, posts: [WithKeyword("flying")], or: None } }, then: [Damage { source: Some(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: Twice(ThatMany), to: [Itself] }] }]) }
 
 ## Dark Endurance
 face: Dark Endurance

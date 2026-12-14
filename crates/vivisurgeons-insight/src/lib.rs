@@ -7590,6 +7590,26 @@ mod round_nine_d {
     }
 
     #[test]
+    fn damage_to_itself_is_dealt_to_its_source() {
+        let s = trees_of(
+            "Instant",
+            "Target creature deals damage to itself equal to its power.",
+        );
+        assert!(s.contains("to: [Itself]"), "{s}");
+        let s = trees_of(
+            "Sorcery",
+            "Each creature deals damage to itself equal to its power.",
+        );
+        assert!(
+            s.contains("PowerOf(Objects { quant: Itself") && s.contains("to: [Itself]"),
+            "{s}"
+        );
+        // Near miss: with no source said, "itself" names nothing.
+        let s = trees_of("Artifact", "{1}: Deal 1 damage to itself.");
+        assert!(!s.contains("Itself"), "{s}");
+    }
+
+    #[test]
     fn a_minus_zero_counter_keeps_its_sign() {
         let s = trees_of(
             "Creature — Wall",

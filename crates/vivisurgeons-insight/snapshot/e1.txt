@@ -607,7 +607,7 @@ face: Psionic Entity
 type: Creature — Illusion
 cost: {4}{U}
 > {T}: This creature deals 2 damage to any target and 3 damage to itself.
-= BROKE at "." after: {T} : this creature deals 2 damage to any target and 3 damage to itself
+= Activated { cost: [Tap], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Itself] }], limits: [] }
 
 ## Pummeler for Hire
 face: Pummeler for Hire

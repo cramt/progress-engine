@@ -1225,7 +1225,7 @@ face: Wave of Reckoning
 type: Sorcery
 cost: {4}{W}
 > Each creature deals damage to itself equal to its power.
-= BROKE at "to" after: each creature deals damage to itself equal
+= Spell([Damage { source: Some(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), n: PowerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }), to: [Itself] }])
 
 ## Whisk Away
 face: Whisk Away

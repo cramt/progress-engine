@@ -3270,6 +3270,12 @@ pub enum Recipient {
     /// "tokens that are tapped and attacking": attacking whom its controller
     /// chooses as it enters (CR 508.4).
     ControllerChooses,
+    /// "Target creature deals damage to itself equal to its power" (Justice
+    /// Strike), "Each creature deals damage to itself" (Wave of
+    /// Reckoning): the source of the damage, each one in turn when it is a
+    /// set; never a second reference to the source's object
+    /// ([damage-to-itself]).
+    Itself,
 }
 
 #[derive(Clone, Debug, PartialEq)]

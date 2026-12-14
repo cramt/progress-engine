@@ -760,7 +760,7 @@ face: Psionic Sliver
 type: Creature — Sliver
 cost: {4}{U}
 > All Sliver creatures have "{T}: This creature deals 2 damage to any target and 3 damage to itself."
-= BROKE at "." after: all sliver creatures have " {T} : this creature deals 2 damage to any target and 3 damage to itself
+= Static([HasAbility { what: Objects { quant: All, filter: Filter { alts: [[Subtype("sliver"), Type("creature")]], kind: None, posts: [], or: None } }, ability: Activated { cost: [Tap], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Itself] }], limits: [] } }])
 
 ## Psychic Symbiont
 face: Psychic Symbiont

@@ -920,7 +920,7 @@ cost: {5}
 = Keywords([Keyword { name: "indestructible", param: None }])
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Player)] }])
 = Triggered { trigger: When(IsDealtDamage(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: ThatMany, to: [Player(Chosen)] }], limits: [] }
-= BROKE at "." after: {T} : this creature deals 1 damage to itself
+= Activated { cost: [Tap], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Itself] }], limits: [] }
 
 ## Summoner's Pact
 face: Summoner's Pact

@@ -871,7 +871,7 @@ face: Solar Blaze
 type: Sorcery
 cost: {2}{R}{W}
 > Each creature deals damage to itself equal to its power.
-= BROKE at "to" after: each creature deals damage to itself equal
+= Spell([Damage { source: Some(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), n: PowerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }), to: [Itself] }])
 
 ## Soratami Savant
 face: Soratami Savant

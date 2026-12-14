@@ -804,7 +804,7 @@ face: Sunflare Shaman
 type: Creature — Elemental Shaman
 cost: {1}{R}
 > {1}{R}, {T}: This creature deals X damage to any target and X damage to itself, where X is the number of Elemental cards in your graveyard.
-= BROKE at "," after: {1} {R} , {T} : this creature deals x damage to any target and x damage to itself
+= Activated { cost: [Mana(Mana(["1", "R"])), Tap], effect: [Where { then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Itself] }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("elemental")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }) }], limits: [] }
 
 ## Sworn Defender
 face: Sworn Defender

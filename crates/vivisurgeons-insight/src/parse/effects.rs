@@ -902,6 +902,7 @@ fn effect_main(p: &mut P) -> Option<Effect> {
                 |p| { p.words("damage equal to")?; let n = measure(p)?; p.word("to")?; Some((n, recipients(p)?)) },
                 |p| { p.words("damage to")?; let r = recipients(p)?; p.words("equal to")?; Some((measure(p)?, r)) },
             )?;
+            let to = damage_to_itself(source.as_ref(), to)?;
             Some(Effect::Damage { source, n, to })
         },
         // destroy / exile
@@ -3171,8 +3172,22 @@ pub(super) fn recipient(p: &mut P) -> Option<Recipient> {
         // is always a player in Oracle text, the singular "they"; objects
         // are "each of them".
         |p| p.word("them").map(|_| Recipient::Player(Player::That)),
+        // The damage's own source ([damage-to-itself]).
+        |p| p.word("itself").map(|_| Recipient::Itself),
         |p| objects(p).map(Recipient::Objects),
     )
+}
+
+/// "Target creature deals damage to itself equal to its power" (Justice
+/// Strike), "Each creature deals damage to itself equal to its power"
+/// (Wave of Reckoning): the source is its own recipient,
+/// `Recipient::Itself` ([damage-to-itself]). With no source said, nothing
+/// is "itself", and the clause is refused.
+pub(super) fn damage_to_itself(
+    source: Option<&Objects>,
+    to: Vec<Recipient>,
+) -> Option<Vec<Recipient>> {
+    (source.is_some() || !to.contains(&Recipient::Itself)).then_some(to)
 }
 
 pub(super) fn recipients(p: &mut P) -> Option<Vec<Recipient>> {

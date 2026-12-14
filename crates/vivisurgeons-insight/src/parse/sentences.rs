@@ -818,6 +818,8 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             let (n1, to1) = one(p)?;
             p.word("and")?;
             let (n2, to2) = one(p)?;
+            let to1 = super::effects::damage_to_itself(Some(&source), to1)?;
+            let to2 = super::effects::damage_to_itself(Some(&source), to2)?;
             Some(vec![
                 Effect::Damage { source: Some(source.clone()), n: n1, to: to1 },
                 Effect::Damage { source: Some(source), n: n2, to: to2 },
