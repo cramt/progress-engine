@@ -120,7 +120,7 @@ cost: {4}{G}{G}
 > This spell costs {1} less to cast for each opponent you have.
 > Trample
 > When this creature enters, each player searches their library for up to two basic land cards, puts them onto the battlefield, then shuffles.
-= BROKE at "have" after: this spell costs {1} less to cast for each opponent you
+= Static([CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1"]), less: true, per: Some(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [], or: None } }) }])
 = Keywords([Keyword { name: "trample", param: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [With { bind: [/* found */ Objects { quant: UpToFromEach(N(2)), filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: Each, zones: [Library(That)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Performed { by: Each, effect: Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None } }, Shuffle(Each)] }], limits: [] }
 

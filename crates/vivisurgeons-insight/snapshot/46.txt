@@ -105,7 +105,7 @@ type: Land
 > {5}, {T}: Create a 1/1 black Rat creature token for each opponent you have.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Color)] }])
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: Stated, within: Some(Chosen) })], limits: [] }
-= BROKE at "have" after: {5} , {T} : create a <pt> black rat creature token for each opponent you
+= Activated { cost: [Mana(Mana(["5"])), Tap], effect: [Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [], or: None } }), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Black], types: ["rat", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Boon of Erebos
 face: Boon of Erebos

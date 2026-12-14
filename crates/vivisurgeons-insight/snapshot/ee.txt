@@ -105,7 +105,7 @@ cost: {2}{W}{U}{B}
 > I — Create a 2/2 white Astartes Warrior creature token with vigilance for each opponent you have.
 > II — Each opponent sacrifices a creature of their choice.
 > III — Draw two cards for each opponent who controls fewer creatures than you.
-= BROKE at "have" after: i — create a <pt> white astartes warrior creature token with vigilance for each opponent you
+= Chapter { chapters: [1], effect: [Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [], or: None } }), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [White], types: ["astartes", "warrior", "creature"], keywords: [Keyword { name: "vigilance", param: None }], abilities: [], named: None, attacking: None } }] }
 = Chapter { chapters: [2], effect: [Sacrifice { who: EachOpponent, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }] }
 = Chapter { chapters: [3], effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [ControlsFewerThan { what: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None }, than: You }], or: None } }, then: [Draw { who: You, n: N(2) }] }] }
 

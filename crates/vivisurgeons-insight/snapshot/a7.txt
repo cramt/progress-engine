@@ -1114,7 +1114,7 @@ cost: {1}{W}
 > When this creature enters, exile a card from the top of your library face down for each opponent you have.
 > Coven — At the beginning of your end step, if you control three or more creatures with different powers, put a card exiled with this creature into its owner's hand.
 = Keywords([Keyword { name: "defender", param: None }])
-= BROKE at "have" after: when this creature enters , exile a card from the top of your library face down for each opponent you
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [], or: None } }, then: [ExileFaceDown(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } })] }], limits: [] }
 = Labelled { label: "coven", ability: Triggered { trigger: InterveningIf(At(EndStep(Yours)), YouControl(Objects { quant: AtLeast(N(3)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [DifferentValues(Power)], or: None } })), effect: [Move { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] } }
 
 ## Wall of Razors

@@ -840,7 +840,7 @@ cost: {1}{W}{U}
 > When Rasputin enters, put a dream counter on it for each opponent you have. Each opponent creates a 1/1 red Goblin creature token.
 > {T}, Remove one or more dream counters from Rasputin: Add that much {C}.
 > {T}, Remove a dream counter from Rasputin: Create a 2/2 white Knight creature token with protection from red.
-= BROKE at "have" after: when ~ enters , put a dream counter on it for each opponent you
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [PutCounters { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [], or: None } }), kind: "dream", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Create { who: EachOpponent, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Red], types: ["goblin", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 = BROKE at "more" after: {T} , remove one or
 = Activated { cost: [Tap, RemoveCounters { n: N(1), kind: "dream", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [White], types: ["knight", "creature"], keywords: [Keyword { name: "protection", param: Some(Colors([Red])) }], abilities: [], named: None, attacking: None } }], limits: [] }
 

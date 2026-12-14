@@ -7870,6 +7870,32 @@ mod round_nine_d {
     }
 
     #[test]
+    fn the_number_of_opponents_you_have_counts_your_opponents() {
+        let s = trees_of(
+            "Creature — Rat",
+            "When this creature enters, draw cards equal to the number of opponents you have.",
+        );
+        assert!(
+            s.contains("n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [], or: None } })"),
+            "{s}"
+        );
+        // Near miss: "you have" that goes on says something about you, and
+        // isn't read as the end of the count.
+        let lines = read_face(
+            &Face {
+                name: "Some Card",
+                type_line: "Creature — Rat",
+                text: "When this creature enters, draw a card for each opponent you have more life than.",
+            },
+            "Some Card",
+        );
+        match &lines[0].parsed {
+            Err(b) => assert_ne!(b.at, "more", "{}", b.read),
+            Ok(a) => panic!("{a:?}"),
+        }
+    }
+
+    #[test]
     fn keywords_set_off_by_semicolons_are_one_keyword_line() {
         let s = trees_of(
             "Creature — Pegasus",

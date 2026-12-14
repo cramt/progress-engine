@@ -178,7 +178,7 @@ type: Creature — Human Soldier
 cost: {2}{W}{B}
 > Command Section — When this creature enters, create a number of 1/1 white Soldier creature tokens equal to the number of opponents you have.
 > Bring it Down! — Whenever this creature attacks, creatures you control gain deathtouch until end of turn.
-= BROKE at "have" after: command section — when this creature enters , create a number of <pt> white soldier creature tokens equal to the number of opponents you
+= Labelled { label: "command section", ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [], or: None } }), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["soldier", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] } }
 = Labelled { label: "bring it down!", ability: Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "deathtouch", param: None }], dur: UntilEndOfTurn }], limits: [] } }
 
 ## Conservatory

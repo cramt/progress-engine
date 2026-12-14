@@ -185,7 +185,7 @@ face: Dack Fayden, Helping Hand
 type: Legendary Creature — Human Advisor
 cost: {4}{W}{W}
 > When Dack Fayden enters, reveal cards from the top of your library until you reveal X creature cards, where X is the number of opponents you have. Put those creature cards onto the battlefield, then shuffle. They're goaded for the rest of the game. For each of those permanents, choose a different opponent. Each opponent gains control of the permanent for which they were chosen.
-= BROKE at "have" after: when ~ enters , reveal cards from the top of your library until you reveal x creature cards , where x is the number of opponents you
+= BROKE at "goaded" after: when ~ enters , reveal cards from the top of your library until you reveal x creature cards , where x is the number of opponents you have . put those creature cards onto the battlefield , then shuffle . they're
 
 ## Darksteel Garrison
 face: Darksteel Garrison

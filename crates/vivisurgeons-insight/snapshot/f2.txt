@@ -371,7 +371,7 @@ cost: {2}{B}{G}
 > When this creature enters, create a number of Food tokens equal to the number of opponents you have. (Food tokens are artifacts with "{2}, {T}, Sacrifice this token: You gain 3 life.")
 > {1}{G}, Sacrifice another nonland permanent: This creature gets +2/+2 until end of turn.
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "have" after: when this creature enters , create a number of food tokens equal to the number of opponents you
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [], or: None } }), token: Token { tapped: false, pt: None, colors: [], types: ["food"], keywords: [], abilities: [], named: Some("food"), attacking: None } }], limits: [] }
 = Activated { cost: [Mana(Mana(["1", "G"])), Sacrifice(Objects { quant: Another, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [], or: None } })], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 
 ## Guidelight Matrix

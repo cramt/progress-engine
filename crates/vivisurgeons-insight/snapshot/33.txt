@@ -558,7 +558,7 @@ cost: {5}{U}{U}
 > When this creature enters, draw cards equal to the number of opponents you have.
 > {3}{U}: Create a 1/1 colorless Thopter artifact creature token with flying.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "have" after: when this creature enters , draw cards equal to the number of opponents you
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Draw { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [], or: None } }) }], limits: [] }
 = Activated { cost: [Mana(Mana(["3", "U"]))], effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Colorless], types: ["thopter", "artifact", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Intangible Virtue

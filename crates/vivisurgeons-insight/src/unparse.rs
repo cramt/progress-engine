@@ -1235,6 +1235,18 @@ mod syn {
         alt(o, vec![all, each]);
     }
 
+    /// Named rewrite [opponents-you-have]: "the number of opponents you
+    /// have", "for each opponent you have" (Chittering Witch, Rot Hulk) are
+    /// your opponents, "you have" only saying whose.
+    pub fn opponents_you_have(o: &mut Out, n: Num) {
+        let plain = out(|o| o.noun("opponent", n));
+        let had = out(|o| {
+            o.noun("opponent", n);
+            o.w("you have");
+        });
+        alt(o, vec![plain, had]);
+    }
+
     pub fn position(o: &mut Out, before: Out, after: Out) {
         alt(o, vec![before, after]);
     }
@@ -6334,7 +6346,7 @@ fn kind_noun(o: &mut Out, k: &Noun, n: Num) {
         Noun::Card => o.noun("card", n),
         Noun::Token => o.noun("token", n),
         Noun::Player => o.noun("player", n),
-        Noun::Opponent => o.noun("opponent", n),
+        Noun::Opponent => syn::opponents_you_have(o, n),
         Noun::Ability => o.noun("ability", n),
         Noun::Source => o.noun("source", n),
         Noun::Commander => o.noun("commander", n),

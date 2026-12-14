@@ -419,7 +419,24 @@ pub(super) fn kind(p: &mut P) -> Option<Noun> {
         |p| p.one_of(&["cards", "card"]).map(|_| Noun::Card),
         |p| p.one_of(&["tokens", "token"]).map(|_| Noun::Token),
         |p| p.one_of(&["players", "player"]).map(|_| Noun::Player),
-        |p| p.one_of(&["opponents", "opponent"]).map(|_| Noun::Opponent),
+        |p| {
+            p.one_of(&["opponents", "opponent"])?;
+            // "the number of opponents you have", "for each opponent you
+            // have": your opponents, said with "you have" at the end of the
+            // count ([opponents-you-have]).
+            // Looked at before it is read, so "opponents you have more life
+            // than" doesn't move where the line broke.
+            if p.next_words_are(&["you", "have"]) {
+                let at = p.i;
+                p.i += 2;
+                let ends = p.end_of_clause();
+                p.i = at;
+                if ends {
+                    p.words("you have")?;
+                }
+            }
+            Some(Noun::Opponent)
+        },
         |p| p.one_of(&["abilities", "ability"]).map(|_| Noun::Ability),
         |p| p.one_of(&["sources", "source"]).map(|_| Noun::Source),
         |p| p.one_of(&["commanders", "commander"]).map(|_| Noun::Commander),
