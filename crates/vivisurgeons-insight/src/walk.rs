@@ -1854,6 +1854,9 @@ impl Walk for Event {
             Event::BecomesCrewed(f0) => {
                 Walk::walk(f0, v);
             }
+            Event::BecomesDesignated { what, .. } => {
+                Walk::walk(what, v);
+            }
             Event::Crews { by, what, .. } => {
                 Walk::walk(by, v);
                 Walk::walk(what, v);

@@ -675,7 +675,7 @@ cost: {2}{G}{G}
 > {X}{X}{G}: Monstrosity X. (If this creature isn't monstrous, put X +1/+1 counters on it and it becomes monstrous.)
 > When Polukranos becomes monstrous, it deals X damage divided as you choose among any number of target creatures your opponents control. Each of those creatures deals damage equal to its power to Polukranos.
 = Activated { cost: [Mana(Mana(["X", "X", "G"]))], effect: [Action { by: None, name: "monstrosity", n: Some(X) }], limits: [] }
-= BROKE at "," after: when ~ becomes monstrous
+= Let { bind: [/* target */ Objects { quant: AnyNumberOfTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } }], ability: Triggered { trigger: When(BecomesDesignated { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, designation: Monstrous }), effect: [DamageDivided { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, among: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Damage { source: Some(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), n: PowerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }), to: [Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] } }
 
 ## Protective Bubble
 face: Protective Bubble

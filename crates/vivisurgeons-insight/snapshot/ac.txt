@@ -1141,7 +1141,7 @@ cost: {2}{G}
 > Renown 2 (When this creature deals combat damage to a player, if it isn't renowned, put two +1/+1 counters on it and it becomes renowned.)
 > Whenever a creature you control becomes renowned, draw a card.
 = Keywords([Keyword { name: "renown", param: Some(N(N(2))) }])
-= BROKE at "," after: whenever a creature you control becomes renowned
+= Triggered { trigger: When(BecomesDesignated { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, designation: Renowned }), effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Varis, Silverymoon Ranger
 face: Varis, Silverymoon Ranger

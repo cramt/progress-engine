@@ -202,6 +202,11 @@ fn defines_x(a: &Ability) -> bool {
                 Static::AdditionalCost(_) | Static::OptionalAdditionalCost(_)
             ) && x(format!("{s:?}"))
         }),
+        // "{X}{X}{G}: Monstrosity X": the card's other abilities may refer
+        // to X, its value as the permanent became monstrous (CR 701.37c).
+        Ability::Activated { effect, .. } => {
+            format!("{effect:?}").contains("Action { by: None, name: \"monstrosity\", n: Some(X) }")
+        }
         _ => false,
     }
 }

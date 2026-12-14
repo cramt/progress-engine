@@ -1,0 +1,7 @@
+# [designations]
+
+**Text:** "When this creature becomes monstrous" (Stormbreath Dragon), "As long as this creature is monstrous, it has hexproof and indestructible" (Fleecemane Lion), "Whenever a creature you control becomes renowned" (Valeron Wardens), "If it's renowned, untap it" (Enshrouding Mist), "a renowned creature you control" (Aragorn, Hornburg Hero)
+
+**Tree:** a state `State::Designated(Designation)` ("is monstrous", "renowned creature"), and the event `Event::BecomesDesignated { what, designation }`, `Designation` one of `Monstrous`, `Renowned`. An X in a card's other abilities, beside "Monstrosity X", is that X (lint `unbound-x` takes "Monstrosity X" as defining it)
+
+**Status:** settled (b104): CR 701.37b and 702.112b make monstrous and renowned designations "that [have] no rules meaning other than to act as a marker", which a permanent keeps until it leaves the battlefield; so a state of the object, not a counter or an ability, and one closed list for both the state and the event, so the event can name nothing that isn't one ("becomes prepared" is refused, the near miss in unit test `monstrous_and_renowned_are_designations`). CR 701.37c: "If a permanent's ability instructs a player to "monstrosity X," other abilities of that permanent may also refer to X", the value as it became monstrous (Hydra Broodmaster, Polukranos, Vitality Hunter, Death Kiss). Saddled stays `State::Saddled` (a designation until end of turn, CR 702.171b) with its own event. b104: 33 lines parse.

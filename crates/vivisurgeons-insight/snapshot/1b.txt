@@ -700,7 +700,7 @@ cost: {1}{W}
 > Renown 1 (When this creature deals combat damage to a player, if it isn't renowned, put a +1/+1 counter on it and it becomes renowned.)
 > When this creature becomes renowned, you may search your library for an Equipment card, reveal it, put it into your hand, then shuffle.
 = Keywords([Keyword { name: "renown", param: Some(N(N(1))) }])
-= BROKE at "," after: when this creature becomes renowned
+= Triggered { trigger: When(BecomesDesignated { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, designation: Renowned }), effect: [May { who: You, then: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Subtype("equipment")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Reveal { who: You, what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, Shuffle(You)] }] }], limits: [] }
 
 ## River of Tears
 face: River of Tears

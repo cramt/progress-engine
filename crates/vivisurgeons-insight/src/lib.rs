@@ -7685,6 +7685,30 @@ mod round_nine_d {
     }
 
     #[test]
+    fn monstrous_and_renowned_are_designations() {
+        let s = trees_of(
+            "Creature — Dragon",
+            "When this creature becomes monstrous, draw a card.",
+        );
+        assert!(
+            s.contains("When(BecomesDesignated { what: Objects { quant: SelfRef")
+                && s.contains("designation: Monstrous"),
+            "{s}"
+        );
+        let s = trees_of(
+            "Creature — Lion",
+            "As long as this creature is renowned, it has vigilance.",
+        );
+        assert!(s.contains("State(Designated(Renowned))"), "{s}");
+        // Near miss: "prepared" is no designation a permanent becomes.
+        let s = trees_of(
+            "Creature — Wizard",
+            "When this creature becomes prepared, draw a card.",
+        );
+        assert!(!s.contains("BecomesDesignated"), "{s}");
+    }
+
+    #[test]
     fn a_creature_exploits_a_creature() {
         let s = trees_of(
             "Creature — Zombie",

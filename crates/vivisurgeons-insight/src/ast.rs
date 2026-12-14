@@ -1288,6 +1288,17 @@ pub enum AbilityKind {
     Ninjutsu,
 }
 
+/// A designation a permanent becomes and keeps until it leaves the
+/// battlefield, with no rules meaning but as a marker (CR 701.37b,
+/// 702.112b).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Designation {
+    /// Monstrosity's (CR 701.37a).
+    Monstrous,
+    /// Renown's (CR 702.112a).
+    Renowned,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum State {
     Tapped,
@@ -1315,6 +1326,9 @@ pub enum State {
     Prepared,
     /// "attacks while saddled": a designation until end of turn (CR 702.171b).
     Saddled,
+    /// "if this creature is monstrous": a designation it keeps until it
+    /// leaves the battlefield (CR 701.37b, 702.112b).
+    Designated(Designation),
     /// "all enchanted creatures", "a creature you control that's enchanted":
     /// with an Aura attached (CR 303.4), any Aura; apart from
     /// `Quant::Enchanted`, the one this Aura enchants.
@@ -4504,6 +4518,13 @@ pub enum Event {
     /// "Whenever this Vehicle becomes crewed": its crew ability resolved and
     /// it became an artifact creature (CR 702.122a).
     BecomesCrewed(Objects),
+    /// "When this creature becomes monstrous": its monstrosity resolved
+    /// while it wasn't (CR 701.37a); "becomes renowned" likewise (CR
+    /// 702.112a). Once only: it stays so until it leaves (CR 701.37b).
+    BecomesDesignated {
+        what: Objects,
+        designation: Designation,
+    },
     /// "an Assassin crewed it", "this creature crews a Vehicle": `by` was
     /// tapped to pay `what`'s crew cost (CR 702.122a), `saddle` its saddle
     /// cost (CR 702.171a). `by` is described as it was when tapped, so an

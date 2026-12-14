@@ -670,6 +670,7 @@ fn event(e: &Event, out: &mut Vec<(*const Objects, To)>) {
         | Event::BecomesTapped(_)
         | Event::BecomesUntapped(_)
         | Event::BecomesCrewed(_)
+        | Event::BecomesDesignated { .. }
         | Event::Crews { .. }
         | Event::Exploits { .. }
         | Event::BecomesTarget { .. }

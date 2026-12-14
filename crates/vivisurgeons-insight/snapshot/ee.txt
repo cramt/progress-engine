@@ -45,7 +45,7 @@ cost: {2}{G}{G}{G}
 > When this creature becomes monstrous, destroy target creature with flying an opponent controls.
 = Keywords([Keyword { name: "reach", param: None }])
 = Activated { cost: [Mana(Mana(["3", "G", "G", "G"]))], effect: [Action { by: None, name: "monstrosity", n: Some(N(3)) }], limits: [] }
-= BROKE at "," after: when this creature becomes monstrous
+= Triggered { trigger: When(BecomesDesignated { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, designation: Monstrous }), effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("flying"), Controller(AnOpponent)], or: None } }, no_regen: false }], limits: [] }
 
 ## Architects of Will
 face: Architects of Will

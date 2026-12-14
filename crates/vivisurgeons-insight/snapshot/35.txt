@@ -224,7 +224,7 @@ cost: {8}
 > As long as this creature is monstrous, it has trample and can attack as though it didn't have defender.
 = Keywords([Keyword { name: "defender", param: None }, Keyword { name: "indestructible", param: None }])
 = Activated { cost: [Mana(Mana(["10"]))], effect: [Action { by: None, name: "monstrosity", n: Some(N(10)) }], limits: [] }
-= BROKE at "," after: as long as this creature is monstrous
+= Static([AsLongAs { order: Leading, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Designated(Monstrous))]], kind: None, posts: [], or: None } }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "trample", param: None }], per: None }, Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: AttacksDespiteDefender }] }])
 
 ## Conclave Tribunal
 face: Conclave Tribunal

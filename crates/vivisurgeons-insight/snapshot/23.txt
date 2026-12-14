@@ -417,7 +417,7 @@ cost: {4}{B}{B}
 > When Hythonia becomes monstrous, destroy all non-Gorgon creatures.
 = Keywords([Keyword { name: "deathtouch", param: None }])
 = Activated { cost: [Mana(Mana(["6", "B", "B"]))], effect: [Action { by: None, name: "monstrosity", n: Some(N(3)) }], limits: [] }
-= BROKE at "," after: when ~ becomes monstrous
+= Triggered { trigger: When(BecomesDesignated { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, designation: Monstrous }), effect: [Destroy { what: Objects { quant: All, filter: Filter { alts: [[Non("gorgon"), Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }], limits: [] }
 
 ## Ixhel, Scion of Atraxa
 face: Ixhel, Scion of Atraxa

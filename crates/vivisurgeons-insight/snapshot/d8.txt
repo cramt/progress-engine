@@ -344,7 +344,7 @@ cost: {G}{W}
 > {3}{G}{W}: Monstrosity 1. (If this creature isn't monstrous, put a +1/+1 counter on it and it becomes monstrous.)
 > As long as this creature is monstrous, it has hexproof and indestructible.
 = Activated { cost: [Mana(Mana(["3", "G", "W"]))], effect: [Action { by: None, name: "monstrosity", n: Some(N(1)) }], limits: [] }
-= BROKE at "," after: as long as this creature is monstrous
+= Static([AsLongAs { order: Leading, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Designated(Monstrous))]], kind: None, posts: [], or: None } }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "hexproof", param: None }, Keyword { name: "indestructible", param: None }], per: None }] }])
 
 ## Fluctuator
 face: Fluctuator
@@ -1240,7 +1240,7 @@ cost: {4}{R}
 > {5}{R}{R}: Monstrosity 1. (If this creature isn't monstrous, put a +1/+1 counter on it and it becomes monstrous.)
 > When this creature becomes monstrous, it deals 2 damage to each opponent and each creature they control.
 = Activated { cost: [Mana(Mana(["5", "R", "R"]))], effect: [Action { by: None, name: "monstrosity", n: Some(N(1)) }], limits: [] }
-= BROKE at "," after: when this creature becomes monstrous
+= Triggered { trigger: When(BecomesDesignated { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, designation: Monstrous }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(EachOpponent), Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } })] }], limits: [] }
 
 ## Wildwood Scourge
 face: Wildwood Scourge

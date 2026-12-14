@@ -698,7 +698,7 @@ cost: {1}{R}{R}
 > Whenever an opponent casts a noncreature spell, if this creature is renowned, this creature deals 2 damage to that player.
 = Keywords([Keyword { name: "haste", param: None }])
 = Keywords([Keyword { name: "renown", param: Some(N(N(1))) }])
-= BROKE at "," after: whenever an opponent casts a noncreature spell , if this creature is renowned
+= Triggered { trigger: InterveningIf(When(Casts { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } } }), Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Designated(Renowned))]], kind: None, posts: [], or: None } }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(That)] }], limits: [] }
 
 ## Serra Paragon
 face: Serra Paragon

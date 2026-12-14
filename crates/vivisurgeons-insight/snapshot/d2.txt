@@ -390,7 +390,7 @@ cost: {2}{W}{W}
 > As long as this creature is monstrous, it has reach and can block an additional ninety-nine creatures each combat.
 = Keywords([Keyword { name: "vigilance", param: None }])
 = Activated { cost: [Mana(Mana(["3", "W", "W", "W"]))], effect: [Action { by: None, name: "monstrosity", n: Some(N(3)) }], limits: [] }
-= BROKE at "," after: as long as this creature is monstrous
+= BROKE at "ninety-nine" after: as long as this creature is monstrous , it has reach and can block an additional
 
 ## Hunter's Mark
 face: Hunter's Mark

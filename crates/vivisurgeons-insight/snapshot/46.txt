@@ -42,7 +42,7 @@ cost: {4}{B}{G}
 > When this creature enters or becomes monstrous, destroy target permanent.
 > {5}{B}{G}: Monstrosity 4. (If this creature isn't monstrous, put four +1/+1 counters on it and it becomes monstrous.)
 = Keywords([Keyword { name: "menace", param: None }, Keyword { name: "trample", param: None }])
-= BROKE at "," after: when this creature enters or becomes monstrous
+= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, BecomesDesignated { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, designation: Monstrous }])), effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }, no_regen: false }], limits: [] }
 = Activated { cost: [Mana(Mana(["5", "B", "G"]))], effect: [Action { by: None, name: "monstrosity", n: Some(N(4)) }], limits: [] }
 
 ## Amphibian Downpour

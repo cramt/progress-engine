@@ -980,7 +980,7 @@ cost: {3}{R}{R}
 > {6}{R}{R}: Monstrosity 3. (If this creature isn't monstrous, put three +1/+1 counters on it and it becomes monstrous.)
 > When this creature becomes monstrous, creatures without flying your opponents control can't block this turn.
 = Activated { cost: [Mana(Mana(["6", "R", "R"]))], effect: [Action { by: None, name: "monstrosity", n: Some(N(3)) }], limits: [] }
-= BROKE at "," after: when this creature becomes monstrous
+= Triggered { trigger: When(BecomesDesignated { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, designation: Monstrous }), effect: [Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithoutKeyword("flying"), Controller(EachOpponent)], or: None } }, rule: CantBlock, dur: ThisTurn }], limits: [] }
 
 ## Taiga
 face: Taiga

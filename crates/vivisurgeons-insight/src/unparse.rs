@@ -6286,6 +6286,8 @@ fn state_word(s: State) -> &'static str {
         State::FaceUp => "face-up",
         State::Prepared => "prepared",
         State::Saddled => "saddled",
+        State::Designated(Designation::Monstrous) => "monstrous",
+        State::Designated(Designation::Renowned) => "renowned",
         State::Enchanted => "enchanted",
         State::Equipped => "equipped",
     }
@@ -14811,6 +14813,10 @@ fn event(o: &mut Out, e: &Event) {
             obj_subj(o, x, "become");
             o.w("crewed");
         }
+        Event::BecomesDesignated { what, designation } => {
+            obj_subj(o, what, "become");
+            o.w(state_word(State::Designated(*designation)));
+        }
         Event::BecomesUntapped(x) => {
             obj_subj(o, x, "become");
             o.w("untapped");
@@ -15205,6 +15211,7 @@ fn event_subject(e: &Event) -> Option<Subject<'_>> {
         | Event::IsDealtDamage(x)
         | Event::BecomesTapped(x)
         | Event::BecomesCrewed(x)
+        | Event::BecomesDesignated { what: x, .. }
         | Event::BecomesUntapped(x)
         | Event::TurnedFaceUp(x)
         | Event::TappedForMana(x)
@@ -18997,6 +19004,16 @@ fn statics_joined(o: &mut Out, ss: &[Static]) {
                 // "… can attack as though it didn't have defender and it
                 // can't be blocked": the subject again by pronoun, or not.
                 let pred = out(|o| static_predicate(o, s));
+                // "it has vigilance and "{T}: …"" (Honored Hierarch):
+                // "has" said once for both, as in `statics`.
+                let pred = if matches!(ss[i - 1], Static::Modify { .. } | Static::HasAbility { .. })
+                    && matches!(s, Static::HasAbility { .. })
+                {
+                    let without = out(|o| o.0.extend(pred.0.iter().skip(1).cloned()));
+                    out(|o| syn::gapped(o, pred, without))
+                } else {
+                    pred
+                };
                 let it = out(syn::it);
                 syn::subject(o, it, pred.clone(), pred);
                 i += 1;

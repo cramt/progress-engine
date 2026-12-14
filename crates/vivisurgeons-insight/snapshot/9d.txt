@@ -216,7 +216,7 @@ cost: {5}{R}
 > When this creature becomes monstrous, goad up to X target creatures your opponents control.
 = BROKE at "power" after: whenever a creature an opponent controls attacks one of your opponents , double its
 = Activated { cost: [Mana(Mana(["X", "X", "R"]))], effect: [Action { by: None, name: "monstrosity", n: Some(X) }], limits: [] }
-= BROKE at "," after: when this creature becomes monstrous
+= Triggered { trigger: When(BecomesDesignated { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, designation: Monstrous }), effect: [ActionOn { who: You, name: "goad", what: Objects { quant: Target { n: X, up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } } }], limits: [] }
 
 ## Debris Beetle
 face: Debris Beetle

@@ -266,7 +266,7 @@ cost: {2}{R}{R}
 > {5}{R}{R}: Monstrosity 3. (If this creature isn't monstrous, put three +1/+1 counters on it and it becomes monstrous.)
 > When this creature becomes monstrous, each player sacrifices three lands of their choice.
 = Activated { cost: [Mana(Mana(["5", "R", "R"]))], effect: [Action { by: None, name: "monstrosity", n: Some(N(3)) }], limits: [] }
-= BROKE at "," after: when this creature becomes monstrous
+= Triggered { trigger: When(BecomesDesignated { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, designation: Monstrous }), effect: [Sacrifice { who: Each, what: Objects { quant: N(N(3)), filter: Filter { alts: [[Type("land")]], kind: None, posts: [ChosenBy(That)], or: None } } }], limits: [] }
 
 ## Embraal Gear-Smasher
 face: Embraal Gear-Smasher

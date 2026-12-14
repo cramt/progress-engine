@@ -383,7 +383,7 @@ cost: {G}
 > Renown 1 (When this creature deals combat damage to a player, if it isn't renowned, put a +1/+1 counter on it and it becomes renowned.)
 > As long as this creature is renowned, it has vigilance and "{T}: Add one mana of any color."
 = Keywords([Keyword { name: "renown", param: Some(N(N(1))) }])
-= BROKE at "," after: as long as this creature is renowned
+= Static([AsLongAs { order: Leading, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Designated(Renowned))]], kind: None, posts: [], or: None } }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "vigilance", param: None }], per: None }, HasAbility { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, ability: Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] } }] }])
 
 ## Horizon Spellbomb
 face: Horizon Spellbomb

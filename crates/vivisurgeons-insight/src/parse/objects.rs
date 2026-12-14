@@ -223,8 +223,18 @@ pub(super) fn state_word(w: &str) -> Option<State> {
         "double-faced" => State::DoubleFaced,
         "transformed" => State::Transformed,
         "suspended" => State::Suspended,
+        "monstrous" => State::Designated(Designation::Monstrous),
+        "renowned" => State::Designated(Designation::Renowned),
         _ => return None,
     })
+}
+
+/// "monstrous", "renowned" (CR 701.37b, 702.112b).
+pub(super) fn designation(p: &mut P) -> Option<Designation> {
+    alt!(p;
+        |p| p.word("monstrous").map(|_| Designation::Monstrous),
+        |p| p.word("renowned").map(|_| Designation::Renowned),
+    )
 }
 
 /// A type or subtype named by a word that may be plural.

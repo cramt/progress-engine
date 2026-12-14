@@ -350,7 +350,7 @@ cost: {R}
 > Renown 1 (When this creature deals combat damage to a player, if it isn't renowned, put a +1/+1 counter on it and it becomes renowned.)
 > As long as this creature is renowned, it has menace. (It can't be blocked except by two or more creatures.)
 = Keywords([Keyword { name: "renown", param: Some(N(N(1))) }])
-= BROKE at "," after: as long as this creature is renowned
+= Static([AsLongAs { order: Leading, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Designated(Renowned))]], kind: None, posts: [], or: None } }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "menace", param: None }], per: None }] }])
 
 ## Graham O'Brien
 face: Graham O'Brien
