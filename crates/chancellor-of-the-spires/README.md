@@ -1144,11 +1144,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-14 290 of the 500 replay to
-the end and 77.49% of their lines are followed** (24,532 of 31,659), 3
+Worked card by card from there, **on 2026-12-14 291 of the 500 replay to
+the end and 77.64% of their lines are followed** (24,579 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
-and 306 games have no card the engine refuses before any game (from 21). The
+and 310 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2076,7 +2076,12 @@ naming none, though no line ever names the card (CR 708.2a, 603.10a);
 an additional cost exiling cards from the graveyard, X of them the X
 announced for the mana cost's {X}, an X more than the graveyard holds
 refused by name as it is paid, and an X of cards with no {X} in the mana
-cost refused (CR 601.2h, 107.3a: Skeletal Scrying, Stitched Drake).
+cost refused (CR 601.2h, 107.3a: Skeletal Scrying, Stitched Drake);
+damage divided among any number of target creatures, one target for each
+point at most, the first required and no object twice for the one word
+"target", the division announced as the spell is cast, each target at
+least 1, and each dealt its share at once, a target gone none, a
+division by an ability refused (CR 601.2c–d, 608.2b: Pyrokinesis).
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting
@@ -2087,7 +2092,9 @@ that pays for it, whatever its condition, and with no alternative cost
 from a hand the engine runs a stop by name, the card's own refusal first
 (CR 118.9: Pyrokinesis, Force of Virtue, Reverent Mantra), or the
 additional cost's for a spell with one (Skeletal Scrying), the cards a
-spell's graveyard cost exiles that no line names a stop by name; a hand revealed to Brain Maggot or Kitesail
+spell's graveyard cost exiles that no line names a stop by name; the
+division of damage, each target's "for 3" on the cast line, one with
+none a stop by name; a hand revealed to Brain Maggot or Kitesail
 Freebooter, which the log lists whole before the exile without naming the
 card taken, stopped by name, or followed when the source has left and
 nothing moves; the card chosen from a hand looked at, which

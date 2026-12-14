@@ -20493,3 +20493,230 @@ fn skeletal_scrying_is_offered_over_an_empty_graveyard() {
     assert_eq!((count, legal.len()), (0, 0));
     step(&mut game, Answer::Choose(vec![]));
 }
+
+/// Their two Llanowar Elves and Grizzly Bears, and my four Pyrokinesis in
+/// hand, one to exile for each other's alternative cost.
+fn pyrokinesis_over_three() -> (Game, Vec<chancellor_of_the_spires::model::ObjectId>) {
+    let mut game = deal_both(
+        &[("Mountain", 30), ("Pyrokinesis", 30)],
+        &[
+            ("Forest", 40),
+            ("Grizzly Bears", 10),
+            ("Llanowar Elves", 10),
+        ],
+        &[("Mountain", 1), ("Pyrokinesis", 4)],
+        &[("Forest", 3), ("Grizzly Bears", 1), ("Llanowar Elves", 2)],
+    );
+    play(&mut game, "Mountain");
+    let pyro = in_hand(&game, ME, "Pyrokinesis").unwrap();
+    assert!(
+        !matches!(game.decision(), Decision::Priority { actions, .. }
+            if actions.iter().any(|a| matches!(a, Action::CastAlternative(c, _) if *c == pyro))),
+        "no creature to target"
+    );
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Llanowar Elves", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::Upkeep);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::Upkeep);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Llanowar Elves", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let mut theirs: Vec<_> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| {
+            game.owner(p.card) == THEM && game.card(p.card).is_some_and(|t| t.name != "Forest")
+        })
+        .map(|(o, _)| *o)
+        .collect();
+    theirs.sort_by_key(|o| game.card(game.permanents()[o].card).unwrap().name.clone());
+    assert_eq!(theirs.len(), 3);
+    (game, theirs)
+}
+
+/// Casts Pyrokinesis for its alternative cost, to its targets decision.
+fn cast_pyrokinesis(game: &mut Game) -> Decision {
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let alt = actions
+        .into_iter()
+        .find(|a| {
+            matches!(a, Action::CastAlternative(c, _)
+                if game.card(*c).unwrap().name == "Pyrokinesis")
+        })
+        .expect("offered");
+    step(game, Answer::Act(alt))
+}
+
+/// CR 601.2c–d, 120.3: Pyrokinesis's "deals 4 damage divided as you
+/// choose among any number of target creatures": one creature isn't
+/// chosen twice; the division gives each target at least 1 and sums to
+/// 4; 2, 1 and 1 kill Grizzly Bears and both Llanowar Elves at once.
+#[test]
+fn pyrokinesis_divides_four_damage_among_its_targets() {
+    let (mut game, theirs) = pyrokinesis_over_three();
+    let [bears, elf1, elf2] = theirs[..] else {
+        unreachable!()
+    };
+    let d = cast_pyrokinesis(&mut game);
+    let Decision::Targets { slots, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(
+        slots.len(),
+        4,
+        "one target for each point of damage at most"
+    );
+    assert!(!slots[0].contains(&Target::Nothing), "one or more targets");
+    let t = Target::Object;
+    assert!(game
+        .step(Answer::Targets(vec![
+            t(bears),
+            t(bears),
+            Target::Nothing,
+            Target::Nothing
+        ]))
+        .is_err());
+    assert!(
+        game.step(Answer::Targets(vec![
+            t(bears),
+            t(elf1),
+            t(bears),
+            Target::Nothing
+        ]))
+        .is_err(),
+        "a later slot of the word"
+    );
+    let d = step(
+        &mut game,
+        Answer::Targets(vec![t(bears), t(elf1), t(elf2), Target::Nothing]),
+    );
+    let Decision::Divide { n, among, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!((n, among), (4, vec![t(bears), t(elf1), t(elf2)]));
+    for wrong in [vec![3, 1], vec![2, 2, 0], vec![2, 1, 2]] {
+        assert!(
+            game.step(Answer::Divide(wrong.clone())).is_err(),
+            "{wrong:?}"
+        );
+    }
+    let mut d = step(&mut game, Answer::Divide(vec![2, 1, 1]));
+    if let Decision::Pay { .. } = d {
+        d = step(&mut game, Answer::Pay(Payment::Spend(ManaPool::default())));
+    }
+    let Decision::PayCards { legal, .. } = d else {
+        panic!("{d:?}")
+    };
+    step(&mut game, Answer::Choose(vec![legal[0]]));
+    resolve(&mut game);
+    for o in [bears, elf1, elf2] {
+        assert!(!game.permanents().contains_key(&o), "dead");
+    }
+}
+
+/// CR 601.2d: one target takes all 4, with no division to announce; a
+/// 1/1 and a 2/2 left alone by the targets chosen live.
+#[test]
+fn pyrokinesis_with_one_target_deals_it_all() {
+    let (mut game, theirs) = pyrokinesis_over_three();
+    let [bears, elf1, elf2] = theirs[..] else {
+        unreachable!()
+    };
+    cast_pyrokinesis(&mut game);
+    let mut d = step(
+        &mut game,
+        Answer::Targets(vec![
+            Target::Object(elf1),
+            Target::Nothing,
+            Target::Nothing,
+            Target::Nothing,
+        ]),
+    );
+    if let Decision::Pay { .. } = d {
+        d = step(&mut game, Answer::Pay(Payment::Spend(ManaPool::default())));
+    }
+    let Decision::PayCards { legal, .. } = d else {
+        panic!("{d:?}")
+    };
+    step(&mut game, Answer::Choose(vec![legal[0]]));
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&elf1));
+    assert!(game.permanents().contains_key(&elf2));
+    assert!(game.permanents().contains_key(&bears));
+}
+
+/// CR 608.2b: Pyrokinesis's targets Grizzly Bears for 3 and a Llanowar
+/// Elves for 1, and a second Pyrokinesis cast above it kills that Elves
+/// first: the Bears still takes its 3 and dies, the Elves gone is dealt
+/// none, and the other Elves, never a target, lives.
+#[test]
+fn pyrokinesis_deals_a_target_gone_nothing_and_the_rest_their_shares() {
+    let (mut game, theirs) = pyrokinesis_over_three();
+    let [bears, elf1, elf2] = theirs[..] else {
+        unreachable!()
+    };
+    let t = Target::Object;
+    let pay = |game: &mut Game, mut d: Decision| {
+        if let Decision::Pay { .. } = d {
+            d = step(game, Answer::Pay(Payment::Spend(ManaPool::default())));
+        }
+        let Decision::PayCards { legal, .. } = d else {
+            panic!("{d:?}")
+        };
+        step(game, Answer::Choose(vec![legal[0]]));
+    };
+    cast_pyrokinesis(&mut game);
+    step(
+        &mut game,
+        Answer::Targets(vec![t(bears), t(elf1), Target::Nothing, Target::Nothing]),
+    );
+    let d = step(&mut game, Answer::Divide(vec![3, 1]));
+    pay(&mut game, d);
+    cast_pyrokinesis(&mut game);
+    let d = step(
+        &mut game,
+        Answer::Targets(vec![
+            t(elf1),
+            Target::Nothing,
+            Target::Nothing,
+            Target::Nothing,
+        ]),
+    );
+    pay(&mut game, d);
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&elf1));
+    assert!(
+        game.permanents().contains_key(&bears),
+        "the first still waits"
+    );
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&bears));
+    assert!(game.permanents().contains_key(&elf2));
+}
+
+/// CR 601.2d: a division the engine announces only as a spell is cast,
+/// so Dragonlord Atarka's enters trigger dividing 5 damage is refused.
+#[test]
+fn damage_divided_by_an_ability_is_refused() {
+    let game = deal(
+        &[("Mountain", 30), ("Dragonlord Atarka", 30)],
+        &[("Island", 60)],
+        &[("Dragonlord Atarka", 1)],
+    );
+    let atarka = in_hand(&game, ME, "Dragonlord Atarka").unwrap();
+    let refused = game.refusal(atarka).expect("refused");
+    assert!(
+        refused.node.contains("damage divided by an ability"),
+        "{refused:?}"
+    );
+}

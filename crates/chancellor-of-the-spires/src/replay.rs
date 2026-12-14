@@ -4083,6 +4083,12 @@ impl Driver<'_> {
                 of,
                 may,
             } => self.enter_as_copy(player, card, &of, may),
+            // A spell cast as something resolves, whose line isn't the
+            // one followed: its division is that line's.
+            Decision::Divide { card, .. } => Err(Stop::Unfollowed {
+                event: "a division of damage away from its cast line".into(),
+                card: Some(self.name_of(card)),
+            }),
             d @ (Decision::Pay { .. }
             | Decision::PayX { .. }
             | Decision::Gift { .. }
@@ -4327,9 +4333,11 @@ impl Driver<'_> {
             .count();
         let skip_upto = aims.len() < slots.len() && slots.len() - aims.len() == upto;
         // Or the last "up to" slots of one word "target" that has more
-        // than one ("up to three target cards"), when they are the only
-        // ones that may be empty: slots of one word are alike, so which
-        // of them are left empty is no choice (CR 601.2c).
+        // than one ("up to three target cards", Pyrokinesis's "any number
+        // of target creatures", whose first must be chosen), when they
+        // are the only ones that may be empty: slots of one word are
+        // alike, so which of them are left empty is no choice (CR
+        // 601.2c).
         let mut alike_empty = vec![false; slots.len()];
         if aims.len() < slots.len() && !skip_upto {
             let missing = slots.len() - aims.len();
@@ -4344,7 +4352,9 @@ impl Driver<'_> {
             let group: Vec<usize> = of_word(w).collect();
             if group.len() < missing
                 || group.len() == 1
-                || !group.iter().all(|k| slots[*k].contains(&Target::Nothing))
+                || !group[group.len() - missing..]
+                    .iter()
+                    .all(|k| slots[*k].contains(&Target::Nothing))
             {
                 return Err(wrong());
             }
@@ -4935,7 +4945,30 @@ impl Driver<'_> {
         } = self.game().decision()
         {
             let chosen = self.aim(targets, &slots, &word, &theirs, name)?;
-            self.act(Answer::Targets(chosen))?;
+            self.act(Answer::Targets(chosen.clone()))?;
+            // CR 601.2d: "targeting [Mogg Fanatic] for 2, and [Grim
+            // Lavamancer] for 2.": each target's share, its note.
+            if let Decision::Divide { among, .. } = self.game().decision() {
+                let named: Vec<(Target, &log::Aim)> = chosen
+                    .iter()
+                    .filter(|t| **t != Target::Nothing)
+                    .copied()
+                    .zip(targets)
+                    .collect();
+                let shares = among
+                    .iter()
+                    .map(|t| {
+                        named.iter().find(|(c, _)| c == t).and_then(|(_, a)| {
+                            a.note.as_deref()?.strip_prefix("for ")?.parse().ok()
+                        })
+                    })
+                    .collect::<Option<Vec<u32>>>()
+                    .ok_or_else(|| Stop::Unfollowed {
+                        event: "a division of damage the log doesn't give".into(),
+                        card: Some(name.to_string()),
+                    })?;
+                self.act(Answer::Divide(shares))?;
+            }
         } else if !targets.is_empty() {
             return Err(Stop::Diverged(Divergence::Targets {
                 card: name.to_string(),

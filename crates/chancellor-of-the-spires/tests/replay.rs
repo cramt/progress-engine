@@ -302,6 +302,7 @@ const INDEXED: &[&str] = &[
     "Force of Virtue",
     "Pyrokinesis",
     "Skeletal Scrying",
+    "Misdirection",
 ];
 
 fn index() -> &'static IndexFile {
@@ -4654,9 +4655,9 @@ fn a_card_exiled_before_a_bare_cast_with_no_alternative_cost_stops_by_name() {
     );
 }
 
-/// A card exiled with Pyrokinesis before its bare cast, Pyrokinesis being
-/// a card the engine refuses: the stop is its own refusal, which names
-/// what the engine can't run, not the exile paying for nothing.
+/// A card exiled with Misdirection before its bare cast, Misdirection
+/// being a card the engine refuses: the stop is its own refusal, which
+/// names what the engine can't run, not the exile paying for nothing.
 #[test]
 fn a_card_exiled_before_a_bare_cast_of_a_refused_card_stops_at_its_refusal() {
     let (_, r) = run("
@@ -4665,7 +4666,36 @@ fn a_card_exiled_before_a_bare_cast_of_a_refused_card_stops_at_its_refusal() {
         bob begins the game with seven cards in hand.
         Turn 1: alice
         alice skips their draw step.
+        alice plays [Mountain].
+        alice casts [Lightning Bolt] targeting bob.
+        bob exiles [Misdirection] with with [Misdirection]'s ability.
+        bob casts [Misdirection] targeting [Lightning Bolt].
+        Turn 1: bob
+        bob draws a card.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert!(
+        matches!(&r.end, End::Stopped { stop: Stop::Refused { card, .. }, .. } if card == "Misdirection"),
+        "{:?}",
+        r.end
+    );
+}
+
+/// CR 601.2d, 120.3: "casts [Pyrokinesis] targeting [Grizzly Bears] for 3,
+/// and [Llanowar Elves] for 1.", cast by exiling a red card (CR 118.9):
+/// the division the line gives, both creatures die.
+#[test]
+fn pyrokinesis_divides_its_damage_as_the_line_says() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
         alice plays [Forest].
+        alice casts [Llanowar Elves].
         Turn 1: bob
         bob draws a card.
         bob plays [Mountain].
@@ -4677,7 +4707,43 @@ fn a_card_exiled_before_a_bare_cast_of_a_refused_card_stops_at_its_refusal() {
         bob draws a card.
         bob plays [Mountain].
         bob exiles [Pyrokinesis] with with [Pyrokinesis]'s ability.
-        bob casts [Pyrokinesis] targeting [Grizzly Bears] for 4.
+        bob casts [Pyrokinesis] targeting [Grizzly Bears] for 3, and [Llanowar Elves] for 1.
+        Turn 3: alice
+        alice draws a card.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Grizzly Bears"), 0);
+    assert_eq!(on_battlefield(&game, "Llanowar Elves"), 0);
+}
+
+/// "casts [Pyrokinesis] targeting [Grizzly Bears] and [Llanowar Elves]."
+/// with no share given: a division the log doesn't say stops by name.
+#[test]
+fn pyrokinesis_with_no_division_in_the_line_stops_by_name() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        alice casts [Llanowar Elves].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Grizzly Bears].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Mountain].
+        bob exiles [Pyrokinesis] with with [Pyrokinesis]'s ability.
+        bob casts [Pyrokinesis] targeting [Grizzly Bears] and [Llanowar Elves].
         Turn 3: alice
         alice draws a card.
         alice has conceded from the game.
@@ -4685,7 +4751,11 @@ fn a_card_exiled_before_a_bare_cast_of_a_refused_card_stops_at_its_refusal() {
         Winner: bob
     ");
     assert!(
-        matches!(&r.end, End::Stopped { stop: Stop::Refused { card, .. }, .. } if card == "Pyrokinesis"),
+        matches!(
+            &r.end,
+            End::Stopped { stop: Stop::Unfollowed { event, card: Some(card) }, .. }
+                if event == "a division of damage the log doesn't give" && card == "Pyrokinesis"
+        ),
         "{:?}",
         r.end
     );
@@ -8764,4 +8834,37 @@ fn a_spells_cost_of_no_cards_needs_no_line() {
         Winner: alice
     ");
     assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+}
+
+/// CR 601.2d: "casts [Pyrokinesis] targeting [Grizzly Bears] for 4.": one
+/// target takes it all, no division asked.
+#[test]
+fn pyrokinesis_at_one_target_deals_it_all() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Grizzly Bears].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Mountain].
+        bob exiles [Pyrokinesis] with with [Pyrokinesis]'s ability.
+        bob casts [Pyrokinesis] targeting [Grizzly Bears] for 4.
+        Turn 3: alice
+        alice draws a card.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert_eq!(on_battlefield(&r.game.expect("set up"), "Grizzly Bears"), 0);
 }

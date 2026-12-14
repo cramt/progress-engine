@@ -1487,6 +1487,16 @@ enum Waiting {
         base: ManaCost,
         from_command: bool,
     },
+    /// CR 601.2d: `player` casting `card` divides `n` damage among the
+    /// targets chosen in `slots`, then pays `owed`.
+    Divide {
+        player: PlayerId,
+        card: CardId,
+        slots: Vec<usize>,
+        n: u32,
+        owed: ManaCost,
+        from_command: bool,
+    },
     /// CR 602.2b, 601.2b, 107.3a: `player` activating `card`'s ability
     /// from `object` announces the X for the `symbols` {X} in its cost,
     /// before its targets are chosen and `cards` and `owed` paid.
@@ -1960,6 +1970,15 @@ pub enum Decision {
         player: PlayerId,
         card: CardId,
         cost: ManaCost,
+    },
+    /// CR 601.2d: `player` casting `card` divides `n` damage among
+    /// `among`, its targets in slot order, answered `Answer::Divide`: one
+    /// amount for each, each at least 1, summing to `n`.
+    Divide {
+        player: PlayerId,
+        card: CardId,
+        n: u32,
+        among: Vec<Target>,
     },
     /// CR 601.2b, 702.27a: `player` casting `card` announces whether they
     /// pay its buyback, `cost` more and what `other` asks, answered
@@ -2526,6 +2545,9 @@ pub enum Answer {
     Kick(bool),
     /// CR 601.2b, 702.27a: `true` pays the spell's buyback.
     Buyback(bool),
+    /// CR 601.2d: the damage each target gets, in `Decision::Divide`'s
+    /// order.
+    Divide(Vec<u32>),
     /// CR 702.174a, 702.174k: the opponent the spell's gift is promised
     /// to, `None` not promising it.
     Gift(Option<PlayerId>),
@@ -2805,6 +2827,9 @@ pub struct Game {
     /// Spells on the stack whose buyback was paid (CR 702.27a), which go
     /// to their owner's hand as they resolve.
     bought_back: OrdSet<CardId>,
+    /// The division of damage announced for each spell on the stack that
+    /// divides it (CR 601.2d), by target slot, 0 for a slot left empty.
+    divided: OrdMap<CardId, Vector<u32>>,
     /// Cards madness exiled as they were discarded (CR 702.35a), read only
     /// while the trigger it gave each is waiting, on the stack or
     /// resolving.
@@ -3041,6 +3066,7 @@ impl Game {
             hasty: OrdSet::new(),
             evoked: OrdSet::new(),
             bought_back: OrdSet::new(),
+            divided: OrdMap::new(),
             kicked: OrdSet::new(),
             madness: OrdSet::new(),
             cast_resolving: None,
@@ -4368,6 +4394,18 @@ impl Game {
                 card: *card,
                 cost: self.runs_of(*card).kicker.clone().expect("a kicker"),
             },
+            Waiting::Divide {
+                player,
+                card,
+                slots,
+                n,
+                ..
+            } => Decision::Divide {
+                player: *player,
+                card: *card,
+                n: *n,
+                among: self.divided_among(slots),
+            },
             Waiting::Buyback { player, card, .. } => {
                 let (cost, other) = self.runs_of(*card).buyback.clone().expect("a buyback");
                 Decision::Buyback {
@@ -4928,16 +4966,37 @@ impl Game {
                         if let Some(StackObject::Spell { targets, .. }) = self.stack.back_mut() {
                             *targets = chosen.clone();
                         }
-                        // CR 601.2f–g.
-                        self.waiting = Waiting::Paying {
-                            player,
-                            spell: match self.stack.back() {
-                                Some(StackObject::Spell { card, .. }) => *card,
-                                _ => unreachable!("the spell is on top"),
-                            },
-                            owed,
-                            paying: Paying::Spell { from_command },
+                        let spell = match self.stack.back() {
+                            Some(StackObject::Spell { card, .. }) => *card,
+                            _ => unreachable!("the spell is on top"),
                         };
+                        // CR 601.2d: the division announced, then the
+                        // cost determined and paid (CR 601.2f–h); one
+                        // target takes it all, no choice.
+                        let divides = self.divides(spell);
+                        match divides {
+                            Some((slots, n)) if self.divided_among(&slots).len() > 1 => {
+                                self.waiting = Waiting::Divide {
+                                    player,
+                                    card: spell,
+                                    slots,
+                                    n,
+                                    owed,
+                                    from_command,
+                                };
+                            }
+                            _ => {
+                                if let Some((slots, n)) = divides {
+                                    self.divide(spell, &slots, &[n]);
+                                }
+                                self.waiting = Waiting::Paying {
+                                    player,
+                                    spell,
+                                    owed,
+                                    paying: Paying::Spell { from_command },
+                                };
+                            }
+                        }
                     }
                     Choosing::Trigger { pending, then } => {
                         self.push_trigger(pending, chosen.clone());
@@ -5594,6 +5653,32 @@ impl Game {
                     base
                 };
                 self.buyback_or_x(player, card, base, from_command);
+            }
+            (
+                Waiting::Divide {
+                    player,
+                    card,
+                    slots,
+                    n,
+                    owed,
+                    from_command,
+                },
+                Answer::Divide(amounts),
+            ) => {
+                let among = self.divided_among(&slots);
+                if amounts.len() != among.len()
+                    || amounts.contains(&0)
+                    || amounts.iter().try_fold(0u32, |a, k| a.checked_add(*k)) != Some(n)
+                {
+                    return Err(Rejected::Illegal(answer));
+                }
+                self.divide(card, &slots, amounts);
+                self.waiting = Waiting::Paying {
+                    player,
+                    spell: card,
+                    owed,
+                    paying: Paying::Spell { from_command },
+                };
             }
             (
                 Waiting::Buyback {
@@ -8792,6 +8877,7 @@ impl Game {
         self.hasty.remove(&card);
         self.evoked.remove(&card);
         self.kicked.remove(&card);
+        self.divided.remove(&card);
         // CR 702.27a: as it resolves, not as it is countered or doesn't
         // resolve (CR 608.2b).
         let bought = self.bought_back.remove(&card).is_some();
@@ -10302,6 +10388,50 @@ impl Game {
                     }
                     _ => {}
                 },
+                // CR 601.2d, 120.3: each target dealt its share at once, a
+                // target illegal now none (CR 608.2b).
+                Effect::DamageDivided { slots, .. } => {
+                    let shares = match at.what {
+                        Instructions::Spell { card, .. } => self.divided.get(&card).cloned(),
+                        _ => None,
+                    };
+                    let Some(shares) = shares else {
+                        self.unknowable
+                            .borrow_mut()
+                            .get_or_insert_with(|| Rejected::Refused {
+                                card: self
+                                    .face_name(at.what.card())
+                                    .unwrap_or("an instruction")
+                                    .to_string(),
+                                refusal: Unrunnable::new(
+                                    "damage divided with no division announced",
+                                    "divides damage as it wasn't cast, or inside another \
+                                     instruction, where the game announces no division",
+                                ),
+                            });
+                        continue;
+                    };
+                    let hits: Vec<(Target, u32)> = slots
+                        .iter()
+                        .zip(shares)
+                        .filter_map(|(s, k)| match at.targets[*s] {
+                            Some(t @ Target::Object(_)) => Some((t, k)),
+                            // zero: a target illegal now, or none chosen, is dealt none (CR 608.2b).
+                            None | Some(Target::Nothing) => None,
+                            // Its slots are permanents' (`lower`), never these.
+                            Some(
+                                t @ (Target::Player(_)
+                                | Target::Spell(_)
+                                | Target::Ability(_)
+                                | Target::Card(_)),
+                            ) => unreachable!("damage divided among permanents, not {t:?}"),
+                        })
+                        .collect();
+                    let source = self.source_of(&at);
+                    let hit = self.deal(source.as_ref(), at.controller, &hits);
+                    let by = at.object.filter(|o| self.permanents.contains_key(o));
+                    self.damage_triggers(hit, by, false, at.controller);
+                }
                 Effect::Damage {
                     to: DamageTo::Each(f),
                     n,
@@ -12262,7 +12392,56 @@ impl Game {
                 legal.push(Target::Nothing);
                 legal
             }
+            // Which others its word's slots hold is `coheres`'s.
+            TargetSpec::OfWord { spec, .. } => self.legal_targets(spec, p, source, object, x),
         }
+    }
+
+    /// The slots and damage of the instruction dividing damage among the
+    /// targets of `spell` on the stack, if it has one.
+    fn divides(&self, spell: CardId) -> Option<(Vec<usize>, u32)> {
+        let mode = self.stack.iter().rev().find_map(|o| match o {
+            StackObject::Spell { card, mode, .. } if *card == spell => Some(*mode),
+            _ => None,
+        })?;
+        let program = self.runs_of(spell).spell.as_ref()?.program(mode)?;
+        // One at most (`lower`'s `Scope::divides`), modes joined too.
+        program.effects.iter().find_map(|e| match e {
+            Effect::DamageDivided { slots, n } => Some((slots.clone(), *n)),
+            _ => None,
+        })
+    }
+
+    /// The targets chosen in `slots` for the spell on top of the stack,
+    /// in slot order, those left empty aside.
+    fn divided_among(&self, slots: &[usize]) -> Vec<Target> {
+        let Some(StackObject::Spell { targets, .. }) = self.stack.back() else {
+            return Vec::new();
+        };
+        slots
+            .iter()
+            .filter_map(|s| targets.get(*s))
+            .filter(|t| **t != Target::Nothing)
+            .copied()
+            .collect()
+    }
+
+    /// Records `amounts`, one for each target chosen in `slots` in order,
+    /// as `spell`'s division, by slot.
+    fn divide(&mut self, spell: CardId, slots: &[usize], amounts: &[u32]) {
+        let targets = match self.stack.back() {
+            Some(StackObject::Spell { targets, .. }) => targets.clone(),
+            _ => unreachable!("the spell is on top"),
+        };
+        let mut amounts = amounts.iter();
+        let by_slot = slots
+            .iter()
+            .map(|s| match targets.get(*s) {
+                Some(Target::Nothing) | None => 0,
+                Some(_) => *amounts.next().expect("an amount for each target"),
+            })
+            .collect();
+        self.divided.insert(spell, by_slot);
     }
 
     /// What no one slot's legal targets say: a card "from their
@@ -12270,6 +12449,27 @@ impl Game {
     /// player", and the slots of one word "target" hold no object twice
     /// (CR 601.2c).
     fn coheres(&self, slots: &[TargetSpec], chosen: &[Target]) -> bool {
+        // CR 601.2c: an object chosen once for each word "target".
+        let of_word = |s: &TargetSpec| match s {
+            TargetSpec::OfWord { word, .. } => Some(*word),
+            TargetSpec::UpToOne(inner) => match &**inner {
+                TargetSpec::OfWord { word, .. } => Some(*word),
+                _ => None,
+            },
+            _ => None,
+        };
+        let twice = slots.iter().zip(chosen).enumerate().any(|(k, (s, t))| {
+            *t != Target::Nothing
+                && of_word(s).is_some_and(|w| {
+                    slots[..k]
+                        .iter()
+                        .zip(chosen)
+                        .any(|(s2, t2)| of_word(s2) == Some(w) && t2 == t)
+                })
+        });
+        if twice {
+            return false;
+        }
         let of = |s: &TargetSpec| match s {
             TargetSpec::GraveyardCardOf { player, word, .. } => Some((*player, *word)),
             TargetSpec::UpToOne(inner) => match &**inner {

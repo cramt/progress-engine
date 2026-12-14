@@ -2396,6 +2396,15 @@ pub enum Effect {
         to: DamageTo,
         n: Amount,
     },
+    /// Pyrokinesis's "deals 4 damage divided as you choose among any
+    /// number of target creatures": `n` damage from the spell, divided as
+    /// it was cast among the targets chosen in `slots`, each at least 1
+    /// (CR 601.2d), all dealt at once (CR 120.3), none to a target
+    /// illegal as it resolves (CR 608.2b).
+    DamageDivided {
+        slots: Vec<usize>,
+        n: u32,
+    },
     /// "If any source you control would deal damage to a permanent or
     /// player this turn, it deals double that damage to that permanent or
     /// player instead" (Quest for Pure Flame): a replacement effect (CR
@@ -3090,6 +3099,11 @@ pub enum TargetSpec {
     /// 115.6, 601.2c). `Scope::slot_up_to_one` makes it, never around
     /// another.
     UpToOne(Box<TargetSpec>),
+    /// One of several slots made from one word "target", `word` the
+    /// first of them, the slot's own kind of target, an object no other
+    /// slot of that word holds (CR 601.2c): Pyrokinesis's "any number of
+    /// target creatures".
+    OfWord { spec: Box<TargetSpec>, word: usize },
 }
 
 impl TargetSpec {
@@ -3098,7 +3112,7 @@ impl TargetSpec {
     pub fn theirs(&self) -> Option<usize> {
         match self {
             TargetSpec::GraveyardCardOf { player, .. } => Some(*player),
-            TargetSpec::UpToOne(t) => t.theirs(),
+            TargetSpec::UpToOne(t) | TargetSpec::OfWord { spec: t, .. } => t.theirs(),
             _ => None,
         }
     }
@@ -3107,7 +3121,9 @@ impl TargetSpec {
     /// (`GraveyardCardOf`'s), if it does.
     pub fn word(&self) -> Option<usize> {
         match self {
-            TargetSpec::GraveyardCardOf { word, .. } => Some(*word),
+            TargetSpec::GraveyardCardOf { word, .. } | TargetSpec::OfWord { word, .. } => {
+                Some(*word)
+            }
             TargetSpec::UpToOne(t) => t.word(),
             _ => None,
         }
@@ -3117,7 +3133,7 @@ impl TargetSpec {
     pub fn in_graveyard(&self) -> bool {
         match self {
             TargetSpec::GraveyardCard { .. } | TargetSpec::GraveyardCardOf { .. } => true,
-            TargetSpec::UpToOne(t) => t.in_graveyard(),
+            TargetSpec::UpToOne(t) | TargetSpec::OfWord { spec: t, .. } => t.in_graveyard(),
             _ => false,
         }
     }
@@ -3425,6 +3441,7 @@ pub enum Intervening {
 pub fn spell(bind: &[Objects], effects: &[i::Effect]) -> Result<Program, String> {
     let mut scope = Scope::new(bind);
     scope.cost_x = true;
+    scope.spell = true;
     let lowered = scope.effects(effects)?;
     scope.program.effects = lowered;
     Ok(scope.program)
@@ -3496,6 +3513,7 @@ pub fn modes(
         }
         let mut scope = Scope::new(bind);
         scope.cost_x = true;
+        scope.spell = true;
         scope.withs.extend(std::iter::repeat_n(None, found.len()));
         let lowered = scope.effects(m)?;
         scope.program.effects = lowered;
@@ -4456,6 +4474,10 @@ struct Scope<'a> {
     /// Whether the instructions being lowered are a "may"'s, followed
     /// only if its player chose to.
     in_may: bool,
+    /// Whether they are a spell's, whose division of damage is announced
+    /// as it is cast (CR 601.2d), and whether one divides it already.
+    spell: bool,
+    divides: bool,
     /// Whether the instructions are a triggered ability's that functions
     /// only while its card is exiled (`Triggered::from_exile`), so "this
     /// card" is the card in exile.
@@ -4537,6 +4559,8 @@ impl<'a> Scope<'a> {
             player: None,
             amount: false,
             in_may: false,
+            spell: false,
+            divides: false,
             in_exile: false,
             caster: false,
             event_object: None,
@@ -5740,6 +5764,50 @@ impl<'a> Scope<'a> {
                     to,
                     n: self.compared_amount(k)?,
                 }
+            }
+            // CR 601.2d: at most one target for each point of damage, as
+            // each gets at least one; the first must be chosen, damage
+            // divided among one or more targets.
+            i::Effect::DamageDivided {
+                source: Some(source),
+                n: i::Amount::N(k),
+                among:
+                    among @ Objects {
+                        quant: Quant::AnyNumberOfTarget,
+                        ..
+                    },
+            } if source.quant == Quant::SelfRef && source.filter == i::Filter::default() => {
+                // The engine announces a division only as a spell is cast,
+                // for its one instruction dividing damage.
+                if !self.spell {
+                    return Err("damage divided by an ability".into());
+                }
+                if self.divides {
+                    return Err("damage divided twice by one spell".into());
+                }
+                if self.in_may {
+                    return Err("damage divided as a \"may\" is followed".into());
+                }
+                self.divides = true;
+                if graveyard_card(among).is_some() {
+                    return Err("damage divided among cards in a graveyard".into());
+                }
+                let filter = target_filter(among)?;
+                let word = self.program.targets.len();
+                let slots = (0..*k)
+                    .map(|j| {
+                        let spec = TargetSpec::OfWord {
+                            spec: Box::new(TargetSpec::Permanent(filter.clone())),
+                            word,
+                        };
+                        self.slot(if j == 0 {
+                            spec
+                        } else {
+                            TargetSpec::UpToOne(Box::new(spec))
+                        })
+                    })
+                    .collect();
+                Effect::DamageDivided { slots, n: *k }
             }
             i::Effect::Damage {
                 source: Some(source),
