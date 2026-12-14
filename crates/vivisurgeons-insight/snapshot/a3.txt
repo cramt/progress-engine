@@ -433,7 +433,7 @@ face: Lu Bu, Master-at-Arms
 type: Legendary Creature — Human Soldier Warrior
 cost: {5}{R}
 > Haste; horsemanship (This creature can't be blocked except by creatures with horsemanship.)
-= BROKE at ";" after: haste
+= Keywords([Keyword { name: "haste", param: None }, Keyword { name: "horsemanship", param: None }])
 
 ## Luke Cage, Power Man
 face: Luke Cage, Power Man

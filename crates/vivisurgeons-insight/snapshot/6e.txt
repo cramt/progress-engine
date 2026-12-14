@@ -136,7 +136,7 @@ cost: {W}
 face: Kenzo the Hardhearted
 type: Legendary Creature — Human Samurai
 > Double strike; bushido 2 (Whenever this creature blocks or becomes blocked, it gets +2/+2 until end of turn.)
-= BROKE at ";" after: double strike
+= Keywords([Keyword { name: "double strike", param: None }, Keyword { name: "bushido", param: Some(N(N(2))) }])
 
 ## Cavalier of Flame
 face: Cavalier of Flame

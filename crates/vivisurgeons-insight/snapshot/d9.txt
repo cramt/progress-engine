@@ -445,7 +445,7 @@ face: Livonya Silone
 type: Legendary Creature — Human Warrior
 cost: {2}{R}{R}{G}{G}
 > First strike; legendary landwalk (This creature can't be blocked as long as defending player controls a legendary land.)
-= BROKE at ";" after: first strike
+= Keywords([Keyword { name: "first strike", param: None }, Keyword { name: "legendary landwalk", param: None }])
 
 ## Lotus Cobra
 face: Lotus Cobra

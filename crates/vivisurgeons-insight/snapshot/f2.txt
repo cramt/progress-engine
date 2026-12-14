@@ -352,7 +352,7 @@ type: Creature — Insect
 cost: {2}{R/G}{R/G}
 > ({R/G} can be paid with either {R} or {G}.)
 > Trample; haste; shroud (This creature can't be the target of spells or abilities.)
-= BROKE at ";" after: trample
+= Keywords([Keyword { name: "trample", param: None }, Keyword { name: "haste", param: None }, Keyword { name: "shroud", param: None }])
 
 ## Gleaming Overseer
 face: Gleaming Overseer

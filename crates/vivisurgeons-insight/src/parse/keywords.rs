@@ -231,7 +231,10 @@ pub(super) fn keyword_line(p: &mut P) -> Option<Vec<Keyword>> {
                 }
             }
             p.one_of(&[",", ";"])
-                .or_else(|| p.tok(&Tok::Comma).map(|_| ","))?;
+                .or_else(|| p.tok(&Tok::Comma).map(|_| ","))
+                // "Flying; banding (Any creatures …)": a keyword with
+                // reminder text is set off by semicolons.
+                .or_else(|| p.tok(&Tok::Semi).map(|_| ";"))?;
             keyword(p)
         });
         match next {

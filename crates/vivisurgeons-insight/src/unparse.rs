@@ -1068,6 +1068,13 @@ mod syn {
         alt(o, vec![Out::default(), of(".")]);
     }
 
+    /// The mark between two keywords of a line: a comma, or a semicolon
+    /// where one of them carries reminder text ("Flying; banding (Any
+    /// creatures with banding …)", Mesa Pegasus), which the reader drops.
+    pub fn keyword_separator(o: &mut Out) {
+        alt(o, vec![of(","), of(";")]);
+    }
+
     // ---------------------------------------- ellipsis and word order
 
     /// A clause whose subject is the one before it, or "you" for an
@@ -3111,7 +3118,7 @@ fn ability_into(o: &mut Out, a: &Ability) {
                         syn::and_from(o, listed, and_from);
                     }
                     _ => {
-                        o.w(",");
+                        syn::keyword_separator(o);
                         keyword(o, k);
                     }
                 }

@@ -1167,7 +1167,7 @@ face: Zhang Fei, Fierce Warrior
 type: Legendary Creature — Human Soldier Warrior
 cost: {4}{W}{W}
 > Vigilance; horsemanship (This creature can't be blocked except by creatures with horsemanship.)
-= BROKE at ";" after: vigilance
+= Keywords([Keyword { name: "vigilance", param: None }, Keyword { name: "horsemanship", param: None }])
 
 ## Zodiac Pig
 face: Zodiac Pig

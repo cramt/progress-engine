@@ -442,7 +442,7 @@ type: Creature — Ape Berserker
 cost: {3}{G}{G}
 > Trample; rampage 2 (Whenever this creature becomes blocked, it gets +2/+2 until end of turn for each creature blocking it beyond the first.)
 > This creature can't be blocked except by three or more creatures.
-= BROKE at ";" after: trample
+= Keywords([Keyword { name: "trample", param: None }, Keyword { name: "rampage", param: Some(N(N(2))) }])
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedByFewerThan(3) }])
 
 ## Grave-Shell Scarab

@@ -1130,7 +1130,7 @@ cost: {1}{R}
 > Cumulative upkeep—Have an opponent create a 1/1 red Survivor creature token. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)
 > Trample; rampage 1 (Whenever this creature becomes blocked, it gets +1/+1 until end of turn for each creature blocking it beyond the first.)
 = BROKE at "<pt>" after: cumulative upkeep — have an opponent create a
-= BROKE at ";" after: trample
+= Keywords([Keyword { name: "trample", param: None }, Keyword { name: "rampage", param: Some(N(N(1))) }])
 
 ## Volatile Fjord
 face: Volatile Fjord

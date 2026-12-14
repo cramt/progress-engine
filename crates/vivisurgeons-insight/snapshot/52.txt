@@ -463,7 +463,7 @@ cost: {3}{B}{R}
 > Haste; fear (This creature can't be blocked except by artifact creatures and/or black creatures.)
 > Whenever this creature deals combat damage to a player, put a charge counter on it.
 > At the beginning of your end step, this creature deals damage equal to the number of charge counters on it to each opponent.
-= BROKE at ";" after: haste
+= Keywords([Keyword { name: "haste", param: None }, Keyword { name: "fear", param: None }])
 = Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [PutCounters { n: N(1), kind: "charge", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Triggered { trigger: At(EndStep(Yours)), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("charge"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), to: [Player(EachOpponent)] }], limits: [] }
 

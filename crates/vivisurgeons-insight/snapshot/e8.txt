@@ -77,7 +77,7 @@ cost: {6}{W}{W}
 > Flash; convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
 > Flying
 > When this creature enters, prevent the next 5 damage that would be dealt this turn to any number of targets, divided as you choose.
-= BROKE at ";" after: flash
+= Keywords([Keyword { name: "flash", param: None }, Keyword { name: "convoke", param: None }])
 = Keywords([Keyword { name: "flying", param: None }])
 = BROKE at "as" after: when this creature enters , prevent the next 5 damage that would be dealt this turn to any number of targets , divided
 

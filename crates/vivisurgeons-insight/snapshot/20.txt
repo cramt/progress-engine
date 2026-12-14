@@ -987,7 +987,7 @@ type: Creature — Spirit
 cost: {G}
 > Defender; reach (This creature can block creatures with flying.)
 > Traproot Kami's toughness is equal to the number of Forests on the battlefield.
-= BROKE at ";" after: defender
+= Keywords([Keyword { name: "defender", param: None }, Keyword { name: "reach", param: None }])
 = BROKE at "of" after: ~ 's toughness is equal to the number
 
 ## Trazyn the Infinite

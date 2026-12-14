@@ -461,7 +461,7 @@ face: Kjeldoran Skycaptain
 type: Creature — Human Soldier
 cost: {4}{W}
 > Flying; first strike; banding (Any creatures with banding, and up to one without, can attack in a band. Bands are blocked as a group. If any creatures with banding you control are blocking or being blocked by a creature, you divide that creature's combat damage, not its controller, among any of the creatures it's being blocked by or is blocking.)
-= BROKE at ";" after: flying
+= Keywords([Keyword { name: "flying", param: None }, Keyword { name: "first strike", param: None }, Keyword { name: "banding", param: None }])
 
 ## Learn from the Past
 face: Learn from the Past

@@ -7685,6 +7685,26 @@ mod round_nine_d {
     }
 
     #[test]
+    fn keywords_set_off_by_semicolons_are_one_keyword_line() {
+        let s = trees_of(
+            "Creature — Pegasus",
+            "Flying; banding (Any creatures with banding, and up to one without, can attack in a band.)",
+        );
+        assert!(
+            s.contains(
+                "Keywords([Keyword { name: \"flying\", param: None }, Keyword { name: \"banding\""
+            ),
+            "{s}"
+        );
+        // Near miss: what follows a semicolon must be a keyword.
+        let s = trees_of(
+            "Creature — Pegasus",
+            "Flying; this creature attacks each combat if able.",
+        );
+        assert!(!s.contains("Keywords("), "{s}");
+    }
+
+    #[test]
     fn for_each_creature_in_your_party() {
         let s = trees_of(
             "Sorcery",

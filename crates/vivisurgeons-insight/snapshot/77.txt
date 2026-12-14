@@ -89,7 +89,7 @@ face: Bayou Dragonfly
 type: Creature — Insect
 cost: {1}{G}
 > Flying; swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)
-= BROKE at ";" after: flying
+= Keywords([Keyword { name: "flying", param: None }, Keyword { name: "swampwalk", param: None }])
 
 ## Benthic Djinn
 face: Benthic Djinn

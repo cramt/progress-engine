@@ -1168,7 +1168,7 @@ face: Teeka's Dragon
 type: Artifact Creature — Dragon
 cost: {9}
 > Flying; trample; rampage 4 (Whenever this creature becomes blocked, it gets +4/+4 until end of turn for each creature blocking it beyond the first.)
-= BROKE at ";" after: flying
+= Keywords([Keyword { name: "flying", param: None }, Keyword { name: "trample", param: None }, Keyword { name: "rampage", param: Some(N(N(4))) }])
 
 ## The Surgical Bay
 face: The Surgical Bay
