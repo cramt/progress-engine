@@ -914,9 +914,39 @@ fn invented(name: &str) -> Option<CardText> {
     })
 }
 
+/// Split cards, from Scryfall's own record of the card (its faces' text,
+/// names, mana costs and type lines; its colours and mana value whole)
+/// through `deck::text`, as the replay reads the bulk file.
+fn split(name: &str) -> Option<CardText> {
+    let json = match name {
+        "Dead // Gone" => {
+            r#"{"name":"Dead // Gone","layout":"split","colors":["R"],
+            "type_line":"Instant // Instant","mana_cost":"{R} // {2}{R}","cmc":4.0,"faces":[
+              {"name":"Dead","type_line":"Instant","mana_cost":"{R}",
+               "oracle":"Dead deals 2 damage to target creature."},
+              {"name":"Gone","type_line":"Instant","mana_cost":"{2}{R}",
+               "oracle":"Return target creature you don't control to its owner's hand."}]}"#
+        }
+        "Fire // Ice" => {
+            r#"{"name":"Fire // Ice","layout":"split","colors":["R","U"],
+            "type_line":"Instant // Instant","mana_cost":"{1}{R} // {1}{U}","cmc":4.0,"faces":[
+              {"name":"Fire","type_line":"Instant","mana_cost":"{1}{R}",
+               "oracle":"Fire deals 2 damage divided as you choose among one or two targets."},
+              {"name":"Ice","type_line":"Instant","mana_cost":"{1}{U}",
+               "oracle":"Tap target permanent.\nDraw a card."}]}"#
+        }
+        _ => return None,
+    };
+    let card: chip_scryfall::index::Card = facet_json::from_str(json).expect("an index card");
+    Some(deck::text(&card))
+}
+
 /// Cards with two faces, whose faces' own text the committed index,
 /// built before faces kept it, joins; as Scryfall has them.
 fn two_faced(name: &str) -> Option<CardText> {
+    if let Some(card) = split(name) {
+        return Some(card);
+    }
     let face = |name: &str, type_line: &str, cost: &str, text: &str, mv, color, pt| CardText {
         name: name.into(),
         type_line: type_line.into(),
@@ -8097,6 +8127,146 @@ fn a_modal_double_faced_card_is_played_or_cast_by_either_face() {
     step(&mut game, Answer::Pick(None));
     assert_eq!(named(&game, game.player(ME).graveyard(), PELAKKA), 1);
     assert_eq!(game.side_up(second), Side::Front);
+}
+
+/// CR 709.3a, 601.2c: a split card is cast by one half, and only that
+/// half is evaluated. Dead targets a creature, so with none on the
+/// battlefield it isn't offered, though the card's halves together are
+/// an instant with no target of their own. (Gone the engine can't run,
+/// and a card it can't run is offered to be refused by name as it is
+/// cast.)
+#[test]
+fn a_split_card_is_cast_only_as_a_half_that_can_be() {
+    const DEAD: &str = "Dead // Gone";
+    let game = deal_both(
+        &[("Mountain", 30), (DEAD, 30)],
+        &[("Swamp", 60)],
+        &[("Mountain", 1), (DEAD, 1)],
+        &[],
+    );
+    let mut game = game;
+    play(&mut game, "Mountain");
+    let dead = in_hand(&game, ME, DEAD).unwrap();
+    let actions = offered(&game);
+    assert!(!actions.contains(&Action::Cast(dead)), "{actions:?}");
+}
+
+/// CR 709.3b, 709.4: Ice cast is Ice alone on the stack, its half's
+/// name; resolved, the card in the graveyard is Fire // Ice again.
+#[test]
+fn a_split_card_is_its_half_on_the_stack_and_whole_after() {
+    const FIRE: &str = "Fire // Ice";
+    let mut game = deal_both(
+        &[("Island", 30), (FIRE, 30)],
+        &[("Swamp", 60)],
+        &[("Island", 2), (FIRE, 1)],
+        &[],
+    );
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    let ice = in_hand(&game, ME, FIRE).unwrap();
+    assert_eq!(game.face_name(ice), Some(FIRE));
+    let island = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Island"))
+        .map(|(o, _)| *o)
+        .unwrap();
+    let d = step(&mut game, Answer::Act(Action::CastBack(ice)));
+    let d = match d {
+        Decision::Targets { .. } => step(&mut game, Answer::Targets(vec![Target::Object(island)])),
+        d => panic!("{d:?}"),
+    };
+    pay(&mut game, d);
+    assert_eq!(game.face_name(ice), Some("Ice"));
+    assert_eq!(game.side_up(ice), Side::Back);
+    resolve(&mut game);
+    assert!(game.player(ME).graveyard().contains(&ice));
+    assert_eq!(game.face_name(ice), Some(FIRE));
+}
+
+/// CR 709.3a: each half is evaluated by itself. Before any permanent
+/// is on the battlefield, Fire ("one or two targets") may be cast at a
+/// player and Ice ("Tap target permanent.") may not.
+#[test]
+fn each_half_of_a_split_card_is_evaluated_by_itself() {
+    const FIRE: &str = "Fire // Ice";
+    let game = deal_both(
+        &[("Island", 30), (FIRE, 30)],
+        &[("Swamp", 60)],
+        &[(FIRE, 1)],
+        &[],
+    );
+    assert!(game.permanents().is_empty());
+    let fire = in_hand(&game, ME, FIRE).unwrap();
+    let actions = offered(&game);
+    assert!(actions.contains(&Action::Cast(fire)), "{actions:?}");
+    assert!(!actions.contains(&Action::CastBack(fire)), "{actions:?}");
+}
+
+/// CR 709.4, 709.4b: in a hand a split card has both halves' mana costs
+/// together, so Dead // Gone is mana value 4 there, and Pelakka
+/// Predation's "a card from it with mana value 3 or greater" may choose
+/// it, where Dead alone ({R}) or Gone ({2}{R}) is less.
+#[test]
+fn a_split_card_in_a_hand_has_its_halves_mana_value_together() {
+    const DEAD: &str = "Dead // Gone";
+    const PELAKKA: &str = "Pelakka Predation // Pelakka Caverns";
+    let mut game = deal_both(
+        &[("Mountain", 30), (DEAD, 30)],
+        &[("Swamp", 40), (PELAKKA, 20)],
+        &[("Mountain", 1), (DEAD, 1)],
+        &[("Swamp", 3), (PELAKKA, 1)],
+    );
+    play(&mut game, "Mountain");
+    for _ in 0..2 {
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Swamp");
+        my_next_main(&mut game);
+    }
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Swamp");
+    let pelakka = in_hand(&game, THEM, PELAKKA).unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cast(pelakka)));
+    assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+    let d = step(&mut game, Answer::Targets(vec![Target::Player(ME)]));
+    pay(&mut game, d);
+    let Decision::ChooseFromHand { legal, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    let split: Vec<CardId> = game
+        .player(ME)
+        .hand()
+        .iter()
+        .copied()
+        .filter(|c| game.card(*c).is_some_and(|t| t.name == DEAD))
+        .collect();
+    assert!(!split.is_empty());
+    assert_eq!(legal, split);
+}
+
+/// CR 709.4a: a split card has both its halves' names, and a player who
+/// names one names the card: Cabal Therapy naming Gone discards each
+/// Dead // Gone from the hand.
+#[test]
+fn a_split_card_is_called_by_either_half_s_name() {
+    const DEAD: &str = "Dead // Gone";
+    let mut game = deal_both(
+        &[("Swamp", 30), ("Cabal Therapy", 30)],
+        &[("Mountain", 30), (DEAD, 30)],
+        &[("Swamp", 1), ("Cabal Therapy", 1)],
+        &[(DEAD, 1)],
+    );
+    let held = named(&game, game.player(THEM).hand(), DEAD);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Cabal Therapy", Some(vec![Target::Player(THEM)]));
+    resolve(&mut game);
+    let gone = card(DEAD).face(Side::Back).unwrap();
+    assert_eq!(gone.name, "Gone");
+    step(&mut game, Answer::Name(Box::new(gone)));
+    assert_eq!(named(&game, game.player(THEM).hand(), DEAD), 0);
+    assert_eq!(named(&game, game.player(THEM).graveyard(), DEAD), held);
 }
 
 /// CR 715.3, 715.3b, 715.3d, 715.4: an adventurer card cast as its

@@ -6840,6 +6840,13 @@ impl Driver<'_> {
             }));
         };
         let text = self.text(&name)?;
+        // CR 201.4b: a split card is named by one half, the half the log
+        // prints; its two names together are no name, which the game
+        // refuses.
+        let text = match (text.layout(), text.face(text.side_named(&name))) {
+            (Some(TwoFaced::Split), Some(half)) if half.name == name => half,
+            _ => text,
+        };
         self.consumed.insert(k);
         self.act(Answer::Name(Box::new(text)))?;
         // Unmoored Ego's search follows the name with no line of its own

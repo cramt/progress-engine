@@ -132,11 +132,21 @@ pub enum Printed {
 enum Face {
     Hidden,
     One(Arc<Known>),
-    /// A card with two faces the engine plays (CR 712, 715), each read as
-    /// a card of its own, and the side up: its front in every zone but the
-    /// stack and the battlefield (CR 712.8a, 715.4), the face cast or
-    /// played on them (CR 712.8f, 715.3b).
-    Two(Arc<TwoFaces>, Side),
+    /// A card with two faces the engine plays (CR 709, 712, 715), each
+    /// read as a card of its own, and which characteristics it has.
+    Two(Arc<TwoFaces>, Up),
+}
+
+/// Which characteristics a card with two faces has.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Up {
+    /// The card's, in every zone but the stack and the battlefield: a
+    /// double-faced or adventurer card's front's (CR 712.8a, 715.4), a
+    /// split card's halves' together (CR 709.4).
+    Card,
+    /// The face cast or played (CR 709.3b, 712.8f, 715.3b), or turned up
+    /// by transforming (CR 701.27a).
+    Face(Side),
 }
 
 impl Face {
@@ -159,14 +169,21 @@ impl Face {
                     )),
                     _ => known(front),
                 };
+                // A split card's halves together are no card the engine
+                // casts: only a half is (CR 709.3).
+                let card = match layout {
+                    TwoFaced::Split => known(text.clone()),
+                    _ => Arc::clone(&front),
+                };
                 Face::Two(
                     Arc::new(TwoFaces {
                         layout,
                         text,
+                        card,
                         front,
                         back,
                     }),
-                    Side::Front,
+                    Up::Card,
                 )
             }
             _ => Face::One(known(text)),
@@ -178,7 +195,8 @@ impl Face {
         match self {
             Face::Hidden => None,
             Face::One(k) => Some(k),
-            Face::Two(two, side) => Some(two.face(*side)),
+            Face::Two(two, Up::Card) => Some(&two.card),
+            Face::Two(two, Up::Face(side)) => Some(two.face(*side)),
         }
     }
 }
@@ -188,6 +206,8 @@ impl Face {
 struct TwoFaces {
     layout: TwoFaced,
     text: CardText,
+    /// What it is off the stack and the battlefield (`Up::Card`).
+    card: Arc<Known>,
     front: Arc<Known>,
     back: Arc<Known>,
 }
@@ -3346,6 +3366,17 @@ impl Game {
             None => Printed::Face(self.side_up(c)),
         }
     }
+    /// What a cast of `c` by its front, as `known`, evaluates: a split
+    /// card's left half, not its halves together, which no cast is (CR
+    /// 709.3a); a back half, or any other card, as it is.
+    fn evaluated<'a>(&'a self, c: CardId, known: &'a Known) -> &'a Known {
+        match self.two_faces(c) {
+            Some(two) if two.layout == TwoFaced::Split && std::ptr::eq(known, &*two.card) => {
+                &two.front
+            }
+            _ => known,
+        }
+    }
     /// A two-faced card's faces.
     fn two_faces(&self, c: CardId) -> Option<&TwoFaces> {
         match &self.cards[c.0 as usize].face {
@@ -3357,16 +3388,23 @@ impl Game {
     /// its front.
     pub fn side_up(&self, c: CardId) -> Side {
         match &self.cards[c.0 as usize].face {
-            Face::Two(_, side) => *side,
+            Face::Two(_, Up::Face(side)) => *side,
             _ => Side::Front,
         }
     }
     /// Turn a two-faced card's `side` up, as it is cast or played (CR
-    /// 712.11b, 712.12), or its front as it leaves the stack or the
-    /// battlefield (CR 712.8a). A card with one face has only its front.
+    /// 709.3, 712.11b, 712.12) or transforms. A card with one face has
+    /// only its front.
     fn turn_up(&mut self, c: CardId, side: Side) {
         if let Face::Two(_, up) = &mut self.cards[c.0 as usize].face {
-            *up = side;
+            *up = Up::Face(side);
+        }
+    }
+    /// A two-faced card leaving the stack or the battlefield has its
+    /// card's characteristics again (CR 709.4, 712.8a, 715.4).
+    fn turn_to_card(&mut self, c: CardId) {
+        if let Face::Two(_, up) = &mut self.cards[c.0 as usize].face {
+            *up = Up::Card;
         }
     }
     /// Name a hidden card (the module's "Hidden cards"). A card already
@@ -4697,7 +4735,7 @@ impl Game {
                 let named = |zone: &Vector<CardId>| -> Vec<CardId> {
                     zone.iter()
                         .copied()
-                        .filter(|c| self.card(*c).is_some_and(|t| *t.name == **name))
+                        .filter(|c| self.card(*c).is_some_and(|t| t.has_name(name)))
                         .collect()
                 };
                 let hidden = |zone: &Vector<CardId>| -> Vec<CardId> {
@@ -6285,8 +6323,20 @@ impl Game {
                 self.follow(resume);
             }
             (Waiting::ChooseName { filter, resume, .. }, Answer::Name(text)) => {
+                // CR 201.4b: a split card's name is one half's, which the
+                // answer, the whole card's text, doesn't say.
+                if text.layout() == Some(TwoFaced::Split) {
+                    return Err(Rejected::Refused {
+                        card: text.name.clone(),
+                        refusal: Unrunnable::new(
+                            "a card name of a split card's halves together",
+                            "a name chosen is one half's, not both (CR 201.4b)",
+                        ),
+                    });
+                }
                 // CR 201.4a: a card whose Oracle text has the
-                // characteristics, not a token.
+                // characteristics, not a token; of a split card's half,
+                // that half's (CR 201.4b).
                 if !lower::printed(text).is_ok_and(|c| filter.matches(&c)) {
                     return Err(Rejected::Illegal(answer));
                 }
@@ -6324,7 +6374,7 @@ impl Game {
                 let mut taken: Vec<(CardId, In, Option<Face>)> = Vec::new();
                 for f in found {
                     let (c, face) = match f {
-                        Found::Card(c) if self.card(*c).is_some_and(|t| *t.name == *name) => {
+                        Found::Card(c) if self.card(*c).is_some_and(|t| t.has_name(&name)) => {
                             (*c, None)
                         }
                         Found::Hidden(c, text)
@@ -6460,6 +6510,7 @@ impl Game {
             .iter()
             .filter(|c| self.owner(**c) == p && self.cards[c.0 as usize].commander);
         let castable = |c: CardId, known: &Known| {
+            let known = self.evaluated(c, known);
             // CR 305.9; a card with no mana cost can't be paid for, and
             // alternative costs aren't modelled (CR 118.6).
             if is_land(&known.text.type_line) || matches!(known.cost, Ok(None)) {
@@ -8974,9 +9025,9 @@ impl Game {
             && self
                 .two_faces(card)
                 .is_some_and(|t| t.layout == TwoFaced::Adventure);
-        // CR 712.8a, 715.4: its front face, its normal characteristics, in
-        // any other zone.
-        self.turn_up(card, Side::Front);
+        // CR 709.4, 712.8a, 715.4: its card's characteristics, in any
+        // other zone.
+        self.turn_to_card(card);
         if let (true, Some(controller)) = (adventure, resolved) {
             self.put_in_exile(card);
             self.adventuring.insert(card, controller);
@@ -11498,7 +11549,7 @@ impl Game {
                         .filter(|c| {
                             at.name
                                 .as_ref()
-                                .is_some_and(|n| self.card(*c).is_some_and(|t| *t.name == **n))
+                                .is_some_and(|n| self.card(*c).is_some_and(|t| t.has_name(n)))
                         })
                         .collect();
                     self.discard(q, &cards);
@@ -11863,7 +11914,7 @@ impl Game {
                 self.counted_graveyards(at, whose)
                     .filter(|c| {
                         self.known(*c).is_some_and(|k| {
-                            named.as_ref().is_none_or(|n| k.text.name == *n)
+                            named.as_ref().is_none_or(|n| k.text.has_name(n))
                                 && k.printed.as_ref().is_some_and(|ch| filter.matches(ch))
                         })
                     })
@@ -15846,7 +15897,7 @@ impl Game {
         }
         // CR 712.8a: its front face in any other zone, and no copy: the
         // copy effect applied to the object, which is gone (CR 400.7).
-        self.turn_up(perm.card, Side::Front);
+        self.turn_to_card(perm.card);
         self.cards[perm.card.0 as usize].copy = None;
         let owner = self.owner(perm.card);
         match to {

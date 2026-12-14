@@ -158,11 +158,20 @@ impl fmt::Display for Refusal {
 /// A card's characteristics outside the battlefield as far as its type
 /// line, mana value and colours say, without its text: what a card in a
 /// hand or library is matched by when its text can't be lowered. A
-/// multi-faced card is its front face (CR 712.8a); a split card's mana
-/// value is its halves' together (CR 709.4).
+/// multi-faced card is its front face (CR 712.8a); a split card has each
+/// half's types and its mana value is theirs together (CR 709.4b, 709.4c).
 pub fn printed(c: &crate::deck::CardText) -> Result<Chars, Refusal> {
-    let front = c.type_line.split("//").next().unwrap_or("").trim();
-    let (types, supertypes, subtypes) = type_line(front)?;
+    let halves: Vec<&str> = match c.layout() {
+        Some(crate::deck::TwoFaced::Split) => c.type_line.split("//").map(str::trim).collect(),
+        _ => vec![c.type_line.split("//").next().unwrap_or("").trim()],
+    };
+    let (mut types, mut supertypes, mut subtypes): Types = Default::default();
+    for half in halves {
+        let (t, sup, sub) = type_line(half)?;
+        types.extend(t);
+        supertypes.extend(sup);
+        subtypes.extend(sub);
+    }
     Ok(Chars {
         types,
         supertypes,

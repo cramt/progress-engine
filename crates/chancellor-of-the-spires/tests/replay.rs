@@ -130,6 +130,21 @@ fn scalding_viper() -> CardText {
     .unwrap()
 }
 
+/// A split card, from Scryfall's own record of it through `deck::text`,
+/// as the replay reads the bulk file.
+fn fire_ice() -> CardText {
+    let card: chip_scryfall::index::Card = facet_json::from_str(
+        r#"{"name":"Fire // Ice","layout":"split","colors":["R","U"],
+        "type_line":"Instant // Instant","mana_cost":"{1}{R} // {1}{U}","cmc":4.0,"faces":[
+          {"name":"Fire","type_line":"Instant","mana_cost":"{1}{R}",
+           "oracle":"Fire deals 2 damage divided as you choose among one or two targets."},
+          {"name":"Ice","type_line":"Instant","mana_cost":"{1}{U}",
+           "oracle":"Tap target permanent.\nDraw a card."}]}"#,
+    )
+    .expect("an index card");
+    deck::text(&card)
+}
+
 /// A preparation card, likewise.
 fn glasswright() -> CardText {
     CardText::two_faced(
@@ -327,6 +342,7 @@ fn cards(name: &str) -> Option<CardText> {
         "Scalding Viper" | "Steam Clean" => Some(scalding_viper()),
         "Delver of Secrets" | "Insectile Aberration" => Some(delver()),
         "Goblin Glasswright" | "Craft with Pride" => Some(glasswright()),
+        "Fire" | "Ice" | "Fire // Ice" => Some(fire_ice()),
         n if INDEXED.contains(&n) => Some(deck::card(n, index()).unwrap()),
         _ => None,
     }
@@ -3186,6 +3202,55 @@ fn cabal_therapy_names_and_flashes_back() {
     assert_eq!(game.player(BOB).hand().len(), 4);
 }
 
+/// CR 201.4b, 709.4a: Cabal Therapy names one half of a split card, as
+/// the log prints it, and each Fire // Ice, called by either name, is
+/// discarded.
+#[test]
+fn cabal_therapy_names_a_half_of_a_split_card() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Swamp].
+        alice casts [Cabal Therapy] targeting bob.
+        alice names Ice for [Cabal Therapy].
+        bob reveals their hand to [Cabal Therapy], containing [Fire // Ice], [Island], [Island], [Island], [Island], [Island], and [Fire // Ice].
+        bob discards [Fire // Ice].
+        bob discards [Fire // Ice].
+        bob has conceded from the game.
+    ");
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    let game = r.game.unwrap();
+    let discarded: Vec<_> = game
+        .player(BOB)
+        .graveyard()
+        .iter()
+        .map(|c| game.card(*c).unwrap().name.clone())
+        .collect();
+    assert_eq!(discarded, ["Fire // Ice", "Fire // Ice"]);
+}
+
+/// CR 201.4b: a name chosen is one half's; a split card's two names
+/// together are none, and the game stops by name there.
+#[test]
+fn naming_both_halves_of_a_split_card_is_refused() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Swamp].
+        alice casts [Cabal Therapy] targeting bob.
+        alice names Fire // Ice for [Cabal Therapy].
+        bob has conceded from the game.
+    ");
+    let End::Stopped {
+        stop: Stop::Refused { node, .. },
+        ..
+    } = &r.end
+    else {
+        panic!("{:?}", r.end)
+    };
+    assert_eq!(node, "a card name of a split card's halves together");
+}
+
 /// Unmoored Ego's search prints no line but the draws for the cards found
 /// in the hand (CR 701.23b): so many of bob's hidden cards are named and
 /// exiled, and drawn for; with no draw line, none of the hand is.
@@ -4116,6 +4181,60 @@ fn a_log_names_the_face_played_or_cast_and_an_adventure_is_cast_from_exile() {
     assert_eq!(on_battlefield(&game, "Scalding Viper // Steam Clean"), 1);
     assert!(game.exile().is_empty());
     assert_eq!(on_battlefield(&game, "Grizzly Bears"), 1);
+}
+
+/// CR 709.3, 709.3b, 709.4: a log names the half of a split card cast.
+/// Fire is cast with its damage divided between the Bears and bob, and
+/// Ice, a second copy, taps the Bears and draws; each goes to the
+/// graveyard as Fire // Ice.
+#[test]
+fn a_log_names_the_half_of_a_split_card_cast() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Island].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Grizzly Bears].
+        Turn 3: alice
+        alice draws a card.
+        alice casts [Fire] targeting [Grizzly Bears] for 1, and bob for 1.
+        Turn 3: bob
+        bob draws a card.
+        Turn 4: alice
+        alice draws a card.
+        alice casts [Ice] targeting [Grizzly Bears].
+        alice draws a card with [Ice].
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(game.player(BOB).life(), 19);
+    let bears = game
+        .permanents()
+        .values()
+        .find(|p| game.card(p.card).is_some_and(|c| c.name == "Grizzly Bears"))
+        .expect("the Bears survive 1 damage");
+    assert!(bears.tapped);
+    let graveyard: Vec<_> = game
+        .player(ALICE)
+        .graveyard()
+        .iter()
+        .map(|c| game.card(*c).unwrap().name.clone())
+        .collect();
+    assert_eq!(graveyard, ["Fire // Ice", "Fire // Ice"]);
 }
 
 /// CR 722.3a, 722.3c: "[Goblin Glasswright] prepares Craft with Pride"

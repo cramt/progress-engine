@@ -1149,11 +1149,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-14 296 of the 500 replay to
-the end and 78.52% of their lines are followed** (24,858 of 31,659), 3
+Worked card by card from there, **on 2026-12-14 298 of the 500 replay to
+the end and 78.59% of their lines are followed** (24,882 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
-and 323 games have no card the engine refuses before any game (from 21). The
+and 324 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2121,7 +2121,11 @@ name refused (CR 202.2, 202.2d, 202.2e: Stomp red, not colourless);
 damage divided among "one or two targets", each a creature, player,
 planeswalker or battle and none chosen twice, as many slots as the text
 allows up to the damage, a division by any other count of any targets
-refused (CR 601.2c, 601.2d, 115.4: Forked Bolt, for Fire).
+refused (CR 601.2c, 601.2d, 115.4: Forked Bolt, for Fire); a split
+card, cast by either half and only that half evaluated, on the stack
+that half alone and anywhere else both halves together, its mana value
+theirs added, each half's types and either half's name, a Room refused
+(CR 709.3, 709.3a, 709.3b, 709.4, 709.4a–c, 709.5: Fire // Ice).
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting

@@ -35,17 +35,16 @@ pub struct CardText {
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Oracle {
     OneFace(String),
-    /// A card with two faces the engine plays (CR 712, 715): the front's
-    /// name and text, the card's own characteristics being the front's,
-    /// and the other face whole.
+    /// A card with two faces the engine plays (CR 709, 712, 715), each
+    /// face whole, the card's own characteristics being the front's but a
+    /// split card's (CR 709.4).
     TwoFaces {
         layout: TwoFaced,
-        front_name: String,
-        front: String,
+        front: Box<CardText>,
         back: Box<CardText>,
     },
-    /// More than one face, of a layout the engine doesn't play yet (split,
-    /// flip …), or from an index that keeps only their text
+    /// More than one face, of a layout the engine doesn't play yet (flip,
+    /// a Room …), or from an index that keeps only their text
     /// joined: Scryfall's layout and the joined text.
     Faces {
         layout: String,
@@ -72,6 +71,12 @@ pub enum TwoFaced {
     /// itself, whose characteristics a copy of the prepared permanent in
     /// exile has (CR 722.2, 722.3, 722.3c).
     Prepare,
+    /// A split card of two spell halves, its front the left: either half
+    /// is cast, and on the stack only that half's characteristics exist
+    /// (CR 709.3, 709.3b); in every other zone it has both halves'
+    /// together (CR 709.4). A split card with a shared type line, a
+    /// permanent's, isn't one (CR 709.5).
+    Split,
 }
 
 impl TwoFaced {
@@ -81,7 +86,7 @@ impl TwoFaced {
     /// (CR 722.3).
     pub fn casts_back(self) -> bool {
         match self {
-            TwoFaced::Modal | TwoFaced::Adventure => true,
+            TwoFaced::Modal | TwoFaced::Adventure | TwoFaced::Split => true,
             TwoFaced::Transforming | TwoFaced::Prepare => false,
         }
     }
@@ -130,15 +135,14 @@ impl CardText {
         front: CardText,
         back: CardText,
     ) -> Option<CardText> {
-        let (Oracle::OneFace(text), Oracle::OneFace(_)) = (&front.oracle, &back.oracle) else {
+        let (Oracle::OneFace(_), Oracle::OneFace(_)) = (&front.oracle, &back.oracle) else {
             return None;
         };
         Some(CardText {
             name,
             oracle: Oracle::TwoFaces {
                 layout,
-                front_name: front.name.clone(),
-                front: text.clone(),
+                front: Box::new(front.clone()),
                 back: Box::new(back),
             },
             ..front
@@ -148,21 +152,11 @@ impl CardText {
     /// One face of a two-faced card as a card of its own, the face's name
     /// and characteristics; `None` for any other card.
     pub fn face(&self, side: Side) -> Option<CardText> {
-        let Oracle::TwoFaces {
-            front_name,
-            front,
-            back,
-            ..
-        } = &self.oracle
-        else {
+        let Oracle::TwoFaces { front, back, .. } = &self.oracle else {
             return None;
         };
         Some(match side {
-            Side::Front => CardText {
-                name: front_name.clone(),
-                oracle: Oracle::OneFace(front.clone()),
-                ..self.clone()
-            },
+            Side::Front => (**front).clone(),
             Side::Back => (**back).clone(),
         })
     }
@@ -190,18 +184,31 @@ impl CardText {
     pub fn is_called(&self, name: &str) -> bool {
         self.name == name
             || match &self.oracle {
-                Oracle::TwoFaces {
-                    front_name, back, ..
-                } => front_name == name || back.name == name,
+                Oracle::TwoFaces { front, back, .. } => front.name == name || back.name == name,
                 _ => false,
             }
+    }
+
+    /// Whether the card has the name a player chose, outside the stack: a
+    /// split card has each half's and is called by either (CR 709.4a).
+    pub fn has_name(&self, name: &str) -> bool {
+        match &self.oracle {
+            Oracle::TwoFaces {
+                layout: TwoFaced::Split,
+                front,
+                back,
+            } => front.name == name || back.name == name,
+            _ => self.name == name,
+        }
     }
 
     /// Its text, each face's in turn.
     pub fn rules_text(&self) -> String {
         match &self.oracle {
             Oracle::OneFace(t) => t.clone(),
-            Oracle::TwoFaces { front, back, .. } => format!("{front}\n{}", back.rules_text()),
+            Oracle::TwoFaces { front, back, .. } => {
+                format!("{}\n{}", front.rules_text(), back.rules_text())
+            }
             Oracle::Faces { joined, .. } => joined.clone(),
         }
     }
@@ -328,6 +335,9 @@ pub fn text(card: &Card) -> CardText {
         "transform" => TwoFaced::Transforming,
         "adventure" => TwoFaced::Adventure,
         "prepare" => TwoFaced::Prepare,
+        // A Room's halves share a permanent's type line (CR 709.5),
+        // which the engine doesn't play.
+        "split" if !is_permanent(&card.type_line) => TwoFaced::Split,
         _ => {
             return one(Oracle::Faces {
                 layout: card.layout.clone(),
@@ -345,14 +355,16 @@ pub fn text(card: &Card) -> CardText {
     };
     // Scryfall gives colours face by face where each face is an object of
     // its own (a double-faced card's), a colour indicator folded in (CR
-    // 202.2e). An adventurer's and a prepare card's faces share one, and
-    // theirs it gives on the card alone, its main face's; a face's own are
-    // then its mana cost's (CR 202.2), or Stomp is red because Bonecrusher
-    // Giant is.
+    // 202.2e). An adventurer's, a prepare card's and a split card's faces
+    // share one, and theirs it gives on the card alone, its main face's
+    // or its halves' together; a face's own are then its mana cost's (CR
+    // 202.2), or Stomp is red because Bonecrusher Giant is.
     let face_colors = |f: &chip_scryfall::index::Face| match layout {
         TwoFaced::Modal | TwoFaced::Transforming => Some(colors(&f.colors)),
-        TwoFaced::Adventure | TwoFaced::Prepare if f.colors.is_empty() => cost_colors(&f.mana_cost),
-        TwoFaced::Adventure | TwoFaced::Prepare => Some(colors(&f.colors)),
+        TwoFaced::Adventure | TwoFaced::Prepare | TwoFaced::Split if f.colors.is_empty() => {
+            cost_colors(&f.mana_cost)
+        }
+        TwoFaced::Adventure | TwoFaced::Prepare | TwoFaced::Split => Some(colors(&f.colors)),
     };
     let (Some(front_colors), Some(back_colors)) = (face_colors(front), face_colors(back)) else {
         // A mana symbol whose colour the engine can't read ({L}, an
@@ -383,13 +395,45 @@ pub fn text(card: &Card) -> CardText {
         },
         _ => face(back, back_text, back_colors),
     };
-    CardText::two_faced(
+    let two = CardText::two_faced(
         card.name.clone(),
         layout,
         face(front, front_text, front_colors),
         back,
     )
-    .expect("faces of one face each")
+    .expect("faces of one face each");
+    match layout {
+        // Both halves' characteristics together, not its left's (CR
+        // 709.4): Scryfall gives them whole, its mana value the halves'
+        // mana costs' together (CR 709.4b).
+        TwoFaced::Split => CardText {
+            type_line: card.type_line.clone(),
+            mana_cost: card.mana_cost.clone(),
+            mana_value: card.cmc as u32,
+            colors: colors(&card.colors),
+            pt: None,
+            defense: None,
+            ..two
+        },
+        _ => two,
+    }
+}
+
+/// Whether either half of a type line names a permanent type (CR 110.4).
+fn is_permanent(type_line: &str) -> bool {
+    type_line.split("//").any(|half| {
+        let types = half.split('—').next().unwrap_or("");
+        [
+            "Artifact",
+            "Battle",
+            "Creature",
+            "Enchantment",
+            "Land",
+            "Planeswalker",
+        ]
+        .iter()
+        .any(|t| types.split_whitespace().any(|w| w == *t))
+    })
 }
 
 /// The mana value of a printed mana cost (CR 202.3): each symbol 1, a
@@ -529,6 +573,54 @@ mod tests {
               {"name":"Coronation of the Wilds","type_line":"Sorcery — Adventure",
                "mana_cost":"{2}{G}",
                "oracle":"Target creature you control becomes a legendary Noble in addition to its other types and gains \"{T}: Add one mana of any color.\"\nDraw a card."}]}"#,
+        ));
+        assert!(
+            matches!(card.oracle, Oracle::Faces { .. }),
+            "{:?}",
+            card.oracle
+        );
+    }
+    /// CR 709.4c: a split card has each half's card types, Thrash //
+    /// Threat an instant and a sorcery off the stack.
+    #[test]
+    fn a_split_card_has_both_halves_types() {
+        let card = text(&indexed(
+            r#"{"name":"Thrash // Threat","layout":"split","colors":["G","R"],
+            "type_line":"Instant // Sorcery","mana_cost":"{R/G}{R/G} // {2}{R}{G}","cmc":6.0,
+            "faces":[
+              {"name":"Thrash","type_line":"Instant","mana_cost":"{R/G}{R/G}",
+               "oracle":"Target creature you control deals damage equal to its power to target creature or planeswalker you don't control."},
+              {"name":"Threat","type_line":"Sorcery","mana_cost":"{2}{R}{G}",
+               "oracle":"Create a 4/4 red and green Beast creature token with trample."}]}"#,
+        ));
+        let chars = lower::printed(&card).expect("read");
+        assert!(
+            chars.is(crate::model::CardType::Instant) && chars.is(crate::model::CardType::Sorcery)
+        );
+        assert_eq!(chars.mana_value, 6);
+        assert_eq!(
+            card.face(Side::Front).unwrap().colors,
+            vec![Color::Red, Color::Green]
+        );
+        let threat = card.face(Side::Back).unwrap();
+        assert_eq!(
+            (threat.type_line.as_str(), threat.mana_value),
+            ("Sorcery", 4)
+        );
+    }
+
+    /// A Room is a split card with a shared type line, a permanent's (CR
+    /// 709.5), and not one the engine plays.
+    #[test]
+    fn a_split_permanent_is_refused() {
+        let card = text(&indexed(
+            r#"{"name":"Bottomless Pool // Locker Room","layout":"split","colors":["U"],
+            "type_line":"Enchantment — Room // Enchantment — Room","mana_cost":"{U} // {4}{U}",
+            "cmc":6.0,"faces":[
+              {"name":"Bottomless Pool","type_line":"Enchantment — Room","mana_cost":"{U}",
+               "oracle":"When you unlock this door, return up to one target creature to its owner's hand."},
+              {"name":"Locker Room","type_line":"Enchantment — Room","mana_cost":"{4}{U}",
+               "oracle":"Whenever one or more creatures you control deal combat damage to a player, draw a card."}]}"#,
         ));
         assert!(
             matches!(card.oracle, Oracle::Faces { .. }),
