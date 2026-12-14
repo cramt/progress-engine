@@ -422,3 +422,55 @@ fn a_card_is_matched_with_or_without_a_keyword_by_its_own_abilities() {
     assert!(with.matches_card(&flier) && !with.matches_card(&walker));
     assert!(without.matches_card(&walker) && !without.matches_card(&flier));
 }
+
+/// CR 205.1a, 205.4b: "becomes a 4/4 Ape creature" sets the card types
+/// and the creature types; a legendary Forest Elf land creature is a
+/// legendary Ape creature, its land type gone with the land type, and an
+/// instant keeps its card type. Set as a land creature, the Forest stays;
+/// as an Island land, the Island replaces it and the Elf goes.
+#[test]
+fn cr_205_1a_set_types_replace_the_old_and_their_subtypes_go_with_them() {
+    let ape = || Op::SetTypes {
+        types: set([CardType::Creature]),
+        subtypes: set([Subtype::Creature("Ape".into())]),
+    };
+    let dryad = || {
+        let mut c = chars(&[CardType::Land, CardType::Creature], 1, Some(pt(1, 1)));
+        c.supertypes.insert(Supertype::Legendary);
+        c.subtypes = set([
+            Subtype::BasicLand(BasicLandType::Forest),
+            Subtype::Creature("Elf".into()),
+        ]);
+        c
+    };
+    let mut c = dryad();
+    ape().apply(&mut c, &dryad(), None);
+    assert_eq!(c.types, set([CardType::Creature]));
+    assert_eq!(c.supertypes, set([Supertype::Legendary]));
+    assert_eq!(c.subtypes, set([Subtype::Creature("Ape".into())]));
+    let mut c = dryad();
+    Op::SetTypes {
+        types: set([CardType::Land, CardType::Creature]),
+        subtypes: set([Subtype::Creature("Ape".into())]),
+    }
+    .apply(&mut c, &dryad(), None);
+    assert_eq!(
+        c.subtypes,
+        set([
+            Subtype::BasicLand(BasicLandType::Forest),
+            Subtype::Creature("Ape".into())
+        ])
+    );
+    let mut c = dryad();
+    Op::SetTypes {
+        types: set([CardType::Land]),
+        subtypes: set([Subtype::BasicLand(BasicLandType::Island)]),
+    }
+    .apply(&mut c, &dryad(), None);
+    assert_eq!(c.subtypes, set([Subtype::BasicLand(BasicLandType::Island)]));
+    let mut c = chars(&[CardType::Instant], 1, None);
+    let printed = c.clone();
+    ape().apply(&mut c, &printed, None);
+    assert_eq!(c.types, set([CardType::Instant, CardType::Creature]));
+    assert_eq!(ape().layer(), Layer::Type);
+}

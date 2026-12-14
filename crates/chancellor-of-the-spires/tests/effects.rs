@@ -171,6 +171,32 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Blue],
             Some(pt(1, 1)),
         ),
+        // Phyrexian Totem's "if it's a creature", read of a creature that
+        // has died by the time it resolves.
+        "Martyred Elf" => (
+            "Creature — Elf",
+            "{G}",
+            "Whenever this permanent is dealt damage, if it's a creature, you gain 2 life.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
+        // Hidden Gibbons on an Equipment, whose subtype the engine can't
+        // tell goes with the artifact type it loses.
+        "Hidden Gear" => (
+            "Artifact — Equipment",
+            "{1}",
+            "When an opponent casts an instant spell, if this permanent is an artifact, it becomes a 4/4 Ape creature.",
+            vec![],
+            None,
+        ),
+        // The same until end of turn, activated.
+        "Ape Gear" => (
+            "Artifact — Equipment",
+            "{1}",
+            "{1}: This artifact becomes a 2/2 Ape creature until end of turn.",
+            vec![],
+            None,
+        ),
         // Ramosian Sergeant's search for nothing to pay but a tap.
         "Rebel Beacon" => (
             "Artifact",
@@ -21106,5 +21132,184 @@ fn an_untap_restriction_on_another_permanent_is_refused() {
         let (refused, _) = Game::reads(&c);
         let refused = refused.unwrap_or_else(|| panic!("{text}: refused"));
         assert!(refused.node.starts_with(node), "{text}: {}", refused.node);
+    }
+}
+
+/// My `name` on the battlefield, and their Lightning Bolt cast at me in
+/// their first main phase, its trigger on the stack if it triggered.
+fn bolted_by_them(name: &str) -> Game {
+    let mut game = deal_both(
+        &[("Forest", 30), (name, 30)],
+        &[("Mountain", 30), ("Lightning Bolt", 30)],
+        &[("Forest", 1), (name, 1)],
+        &[("Mountain", 2), ("Lightning Bolt", 2)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, name, None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Player(ME)]),
+    );
+    game
+}
+
+/// CR 603.4, 205.1a, 611.2a: Hidden Gibbons's "When an opponent casts an
+/// instant spell, if this permanent is an enchantment, it becomes a 4/4
+/// Ape creature." It is a 4/4 Ape creature from then on, no longer an
+/// enchantment, so their next instant doesn't trigger it.
+#[test]
+fn hidden_gibbons_becomes_an_ape_for_good_and_triggers_no_more() {
+    let mut game = bolted_by_them("Hidden Gibbons");
+    assert!(matches!(
+        game.stack().back(),
+        Some(StackObject::Trigger { .. })
+    ));
+    resolve(&mut game);
+    let gibbons = creature(&game, "Hidden Gibbons").unwrap();
+    let c = &game.characteristics()[&gibbons];
+    assert_eq!(c.types, [CardType::Creature].into());
+    assert_eq!(
+        c.subtypes,
+        [chancellor_of_the_spires::model::Subtype::Creature(
+            "Ape".into()
+        )]
+        .into()
+    );
+    assert_eq!(c.pt, Some(pt(4, 4)));
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 17);
+    my_next_main(&mut game);
+    assert_eq!(game.characteristics()[&gibbons].pt, Some(pt(4, 4)), "still");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Player(ME)]),
+    );
+    assert_eq!(game.stack().len(), 1, "not an enchantment, no trigger");
+}
+
+/// CR 205.1a: card types set on an Equipment, whose subtype goes with its
+/// artifact type only if the engine could tell that it does, are refused
+/// as the trigger resolves.
+#[test]
+fn types_set_on_an_object_with_an_unknown_subtype_are_refused() {
+    let mut game = bolted_by_them("Hidden Gear");
+    assert!(matches!(
+        game.stack().back(),
+        Some(StackObject::Trigger { .. })
+    ));
+    game.step(Answer::Act(Action::Pass)).unwrap();
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Hidden Gear");
+            assert_eq!(
+                refusal.node,
+                "card types set on an object with a subtype of no set"
+            );
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// Opal Gargoyle's "When an opponent casts a creature spell, if this
+/// permanent is an enchantment, it becomes a 2/2 Gargoyle creature with
+/// flying." gives an ability beside the types it sets, and Opal
+/// Acrolith's "{0}: This permanent becomes an enchantment." sets a
+/// noncreature's, which would keep the power and toughness its other
+/// ability set (CR 208.3): both refused.
+#[test]
+fn types_set_with_abilities_or_to_a_noncreature_are_refused() {
+    let (refused, _) = Game::reads(&card("Opal Gargoyle"));
+    assert_eq!(refused.expect("refused").node, "Effect::Becomes");
+    let (refused, activated) = Game::reads(&card("Opal Acrolith"));
+    assert!(refused.is_none(), "{refused:?}");
+    assert!(
+        activated.iter().any(|r| r.contains("Effect::Becomes")),
+        "{activated:?}"
+    );
+}
+
+/// CR 603.4, 608.2h: "if it's a creature", as its trigger resolves, read
+/// of the creature as it last existed: Lightning Bolt kills the 1/1
+/// before its trigger resolves, and I gain 2.
+#[test]
+fn an_intervening_card_type_is_read_of_a_source_that_has_left() {
+    let mut game = deal_both(
+        &[("Forest", 30), ("Martyred Elf", 30)],
+        &[("Mountain", 30), ("Lightning Bolt", 30)],
+        &[("Forest", 1), ("Martyred Elf", 1)],
+        &[("Mountain", 1), ("Lightning Bolt", 1)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Martyred Elf", None);
+    resolve(&mut game);
+    let elf = creature(&game, "Martyred Elf").unwrap();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Object(elf)]),
+    );
+    resolve(&mut game);
+    assert!(creature(&game, "Martyred Elf").is_none(), "died");
+    assert!(matches!(
+        game.stack().back(),
+        Some(StackObject::Trigger { .. })
+    ));
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 22);
+}
+
+/// CR 205.1a: the same until end of turn, activated, is refused as it
+/// resolves.
+#[test]
+fn types_set_until_end_of_turn_on_an_object_with_an_unknown_subtype_are_refused() {
+    let mut game = deal(
+        &[("Forest", 30), ("Ape Gear", 30)],
+        &[("Island", 60)],
+        &[("Forest", 2), ("Ape Gear", 1)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Ape Gear", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    let gear = creature(&game, "Ape Gear").unwrap();
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("priority")
+    };
+    let becomes = actions
+        .iter()
+        .find_map(|a| match a {
+            Action::Activate(x) if x.source == gear => Some(*x),
+            _ => None,
+        })
+        .expect("its ability is offered");
+    let mut d = step(&mut game, Answer::Act(Action::Activate(becomes)));
+    while let Decision::Pay { actions, .. } = d {
+        let pay = *actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .expect("a way to pay");
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    game.step(Answer::Act(Action::Pass)).unwrap();
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { refusal, .. }) => assert_eq!(
+            refusal.node,
+            "card types set on an object with a subtype of no set"
+        ),
+        other => panic!("{other:?}"),
     }
 }

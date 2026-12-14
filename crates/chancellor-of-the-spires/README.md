@@ -1144,11 +1144,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-14 293 of the 500 replay to
-the end and 77.82% of their lines are followed** (24,638 of 31,659), 3
+Worked card by card from there, **on 2026-12-14 294 of the 500 replay to
+the end and 78.07% of their lines are followed** (24,716 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
-and 319 games have no card the engine refuses before any game (from 21). The
+and 320 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2089,7 +2089,14 @@ Leyline of Hope); a player's life total becoming a number, the
 difference gained or lost (CR 119.5: Providence); a permanent that
 doesn't untap during its controller's untap step, by its own static,
 said of another permanent or another player's step refused (CR 502.3:
-Goblin Sharpshooter).
+Goblin Sharpshooter); a permanent becoming a creature of some types for
+good, its card types and the subtypes of their sets replaced and a
+subtype of a card type it loses gone with it, its supertypes kept, on
+an object with a subtype of no set the engine knows (an Aura, an
+Equipment) refused as it resolves, types set to a noncreature or with
+abilities refused, and an intervening "if this permanent is an
+enchantment", read of the source as it last existed if it has left (CR
+205.1a, 205.4b, 208.3, 611.2a, 603.4, 608.2h: Hidden Gibbons).
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting

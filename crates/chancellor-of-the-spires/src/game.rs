@@ -10785,9 +10785,22 @@ impl Game {
                     };
                     // CR 611.2c: the set it affects fixed as it resolves.
                     let set = self.objects_on(&at, &on);
+                    if self.sets_unknown_subtypes(&at, &set, &ops) {
+                        continue;
+                    }
                     if !set.is_empty() {
                         let t = self.battlefield.resolve(set, ops);
                         self.until_end_of_turn.push(t);
+                    }
+                }
+                // CR 611.2a, 611.2c: until the game ends.
+                Effect::Indefinitely { on, ops } => {
+                    let set = self.objects_on(&at, &on);
+                    if self.sets_unknown_subtypes(&at, &set, &ops) {
+                        continue;
+                    }
+                    if !set.is_empty() {
+                        self.battlefield.resolve(set, ops);
                     }
                 }
                 Effect::GainControl { who: w, of } => {
@@ -13525,6 +13538,9 @@ impl Game {
             lower::Intervening::Tapped => {
                 return self.permanents.get(&source).is_some_and(|p| p.tapped)
             }
+            // CR 608.2h: of the source as it is now, or as it last
+            // existed if it has left.
+            lower::Intervening::IsType(t) => return source_chars.types.contains(t),
             lower::Intervening::Exiled | lower::Intervening::InGraveyard => {
                 unreachable!(
                     "an ability that functions in exile or a graveyard is read of its card there"
@@ -13611,6 +13627,37 @@ impl Game {
             })
             .map(|(id, _)| *id)
             .collect()
+    }
+
+    /// Whether `ops` set the card types of an object of `set` that has a
+    /// subtype of no set the engine knows (an Aura, an Equipment), which
+    /// may or may not go with the card types it loses (CR 205.1a): refused
+    /// by name.
+    fn sets_unknown_subtypes(&self, at: &Resuming, set: &[ObjectId], ops: &[model::Op]) -> bool {
+        if !ops.iter().any(|o| matches!(o, model::Op::SetTypes { .. })) {
+            return false;
+        }
+        let all = self.characteristics();
+        let unknown = set.iter().any(|o| {
+            all.get(o)
+                .is_some_and(|c| c.subtypes.iter().any(|s| matches!(s, Subtype::Other(_))))
+        });
+        if unknown {
+            self.unknowable
+                .borrow_mut()
+                .get_or_insert_with(|| Rejected::Refused {
+                    card: self
+                        .face_name(at.what.card())
+                        .unwrap_or("an instruction")
+                        .to_string(),
+                    refusal: Unrunnable::new(
+                        "card types set on an object with a subtype of no set",
+                        "sets the card types of an object whose subtypes it can't tell \
+                         are of the types it loses",
+                    ),
+                });
+        }
+        unknown
     }
 
     /// Whether a static the permanent still has keeps it from untapping

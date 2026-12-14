@@ -880,6 +880,48 @@ pub fn resolution(effect: &i::Effect) -> Result<Resolution, Refusal> {
                 counters: vec![],
             })
         }
+        // "It becomes a 4/4 Ape creature": its card types and subtypes set,
+        // its supertypes kept (CR 205.1a, 205.4b).
+        i::Effect::Becomes {
+            pt: p,
+            types: adjs,
+            gains,
+            keeps: i::Keeps::Supertypes,
+            ..
+        } => {
+            let mut types = BTreeSet::new();
+            for adj in adjs {
+                match adj {
+                    Adj::Type(t) => {
+                        types.insert(card_type(t).ok_or_else(refuse)?);
+                    }
+                    Adj::Subtype(_) => {}
+                    _ => return Err(refuse()),
+                }
+            }
+            // CR 208.3: a noncreature has no power and toughness, which
+            // another effect's may still set.
+            if !gains.is_empty() || !types.contains(&CardType::Creature) {
+                return Err(refuse());
+            }
+            let subtypes = adjs
+                .iter()
+                .filter_map(|a| match a {
+                    Adj::Subtype(t) => Some(subtype(t, &types)),
+                    _ => None,
+                })
+                .collect();
+            let mut ops = vec![Op::SetTypes { types, subtypes }];
+            if let Some(p) = p {
+                ops.push(Op::SetBasePt(PtValue::Fixed(
+                    fixed(p).filter(|_| !p.signed).ok_or_else(refuse)?,
+                )));
+            }
+            Ok(Resolution {
+                ops,
+                counters: vec![],
+            })
+        }
         _ => Err(refuse()),
     }
 }
@@ -2480,6 +2522,13 @@ pub enum Effect {
         /// The modification as many times as `Per` says.
         per: Option<Per>,
     },
+    /// "It becomes a 4/4 Ape creature", with no duration: a continuous
+    /// effect on the object as it resolves (CR 611.2c) that lasts until
+    /// the end of the game (CR 611.2a).
+    Indefinitely {
+        on: On,
+        ops: Vec<Op>,
+    },
     /// "Target opponent gains control of it": from now on, `who` controls
     /// the permanent (CR 613.1b), a control change that removes it from
     /// combat (CR 506.4).
@@ -3446,6 +3495,10 @@ pub enum Intervening {
     /// card is in its owner's graveyard, the zone the ability functions in
     /// (CR 113.6b), its controller that owner (CR 108.4a, 603.3a).
     InGraveyard,
+    /// "If this permanent is an enchantment": its source has the card type,
+    /// as it is now or as it last existed if it has left (CR 603.4,
+    /// 608.2h).
+    IsType(CardType),
     /// Undying's "if it had no +1/+1 counters on it": its source, which
     /// has died, had none of that counter as it last existed on the
     /// battlefield (CR 702.93a, 603.10a).
@@ -4231,6 +4284,20 @@ fn intervening(cond: &i::Condition, bind: &[Objects]) -> Result<Intervening, Str
         if what.quant == Quant::SelfRef && what.filter == i::Filter::default() && *filter == tapped
         {
             return Ok(Intervening::Tapped);
+        }
+        if let ([alt], None, [], None) = (
+            filter.alts.as_slice(),
+            &filter.kind,
+            filter.posts.as_slice(),
+            &filter.or,
+        ) {
+            if let [Adj::Type(t)] = alt.as_slice() {
+                if what.quant == Quant::SelfRef && what.filter == i::Filter::default() {
+                    if let Some(t) = card_type(t) {
+                        return Ok(Intervening::IsType(t));
+                    }
+                }
+            }
         }
     }
     let i::Condition::YouControl(o) = cond else {
@@ -6039,6 +6106,15 @@ impl<'a> Scope<'a> {
                     ops: r.ops,
                     per: None,
                 }
+            }
+            i::Effect::Becomes {
+                what,
+                dur: i::Duration::Permanent,
+                ..
+            } => {
+                let on = self.on(what)?;
+                let r = resolution(e).map_err(|_| node())?;
+                Effect::Indefinitely { on, ops: r.ops }
             }
             // "It gets +2/+0 until end of turn for each other attacking
             // Goblin": one modification, its size counted (CR 608.2h).

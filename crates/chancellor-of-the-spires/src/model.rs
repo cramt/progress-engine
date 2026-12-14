@@ -481,6 +481,16 @@ pub enum Op {
     AddTypes(BTreeSet<CardType>),
     /// Layer 4: "is a Swamp in addition to its other land types".
     AddSubtypes(BTreeSet<Subtype>),
+    /// Layer 4: "becomes a 4/4 Ape creature": these card types replace its
+    /// others, but an instant's or sorcery's, and these subtypes replace
+    /// those of their set; a subtype of a card type it no longer has goes
+    /// with it (CR 205.1a). Its supertypes stay (CR 205.4b). The engine
+    /// refuses it on an object with a subtype of no set it knows
+    /// (`Subtype::Other`).
+    SetTypes {
+        types: BTreeSet<CardType>,
+        subtypes: BTreeSet<Subtype>,
+    },
     /// Layer 4: "are Mountains". The land loses its other land types and
     /// the abilities its rules text gives it (CR 305.7).
     SetBasicLandType(BasicLandType),
@@ -578,7 +588,10 @@ impl Op {
     pub fn layer(&self) -> Layer {
         match self {
             Op::SetController(_) => Layer::Control,
-            Op::AddTypes(_) | Op::AddSubtypes(_) | Op::SetBasicLandType(_) => Layer::Type,
+            Op::AddTypes(_)
+            | Op::AddSubtypes(_)
+            | Op::SetTypes { .. }
+            | Op::SetBasicLandType(_) => Layer::Type,
             Op::SetColors(_) => Layer::Color,
             Op::Grant(_) | Op::GrantQuoted(_) | Op::Lose(_) | Op::LoseAll => Layer::Ability,
             Op::DefinePt { .. } => Layer::DefinePt,
@@ -595,6 +608,28 @@ impl Op {
             Op::SetController(p) => c.controller = *p,
             Op::AddTypes(t) => c.types.extend(t.iter().copied()),
             Op::AddSubtypes(t) => c.subtypes.extend(t.iter().cloned()),
+            Op::SetTypes { types, subtypes } => {
+                c.types
+                    .retain(|t| matches!(t, CardType::Instant | CardType::Sorcery));
+                c.types.extend(types.iter().copied());
+                let creature = |s: &Subtype| matches!(s, Subtype::Creature(_));
+                let sets_creature = subtypes.iter().any(creature);
+                let sets_land = subtypes.iter().any(Subtype::is_land_type);
+                let (is_creature, is_land) = (
+                    c.types.contains(&CardType::Creature),
+                    c.types.contains(&CardType::Land),
+                );
+                c.subtypes.retain(|s| {
+                    if creature(s) {
+                        is_creature && !sets_creature
+                    } else if s.is_land_type() {
+                        is_land && !sets_land
+                    } else {
+                        true
+                    }
+                });
+                c.subtypes.extend(subtypes.iter().cloned());
+            }
             Op::SetBasicLandType(t) => {
                 c.subtypes.retain(|s| !s.is_land_type());
                 c.subtypes.insert(Subtype::BasicLand(*t));
