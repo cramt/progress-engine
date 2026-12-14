@@ -7564,6 +7564,27 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_minus_zero_counter_keeps_its_sign() {
+        let s = trees_of(
+            "Creature — Wall",
+            "Put a -0/-1 counter on this creature: Add {G}.",
+        );
+        assert!(s.contains("kind: \"-0/-1\""), "{s}");
+        // Near misses: a zero beside a positive part is "+0", and a zero
+        // toughness takes the power's sign.
+        let s = trees_of(
+            "Creature — Wall",
+            "{T}: Put a +0/+1 counter on target creature.",
+        );
+        assert!(s.contains("kind: \"+0/+1\""), "{s}");
+        let s = trees_of(
+            "Creature — Wall",
+            "{T}: Put a +1/+0 counter on target creature.",
+        );
+        assert!(s.contains("kind: \"+1/+0\""), "{s}");
+    }
+
+    #[test]
     fn a_target_in_a_loop_body_is_chosen_once() {
         let s = trees_of(
             "Sorcery",

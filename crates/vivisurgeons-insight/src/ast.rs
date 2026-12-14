@@ -33,7 +33,14 @@ impl CounterKind {
                 .collect::<Vec<_>>()
                 .join(" or "),
             CounterKind::Pt(pt) => {
-                let part = |p: PtPart| match (p, pt.signed) {
+                // "-0/-1" (Essence Flare, Wall of Roots): the lexer reads a
+                // signed zero as 0, and Oracle gives a zero the other
+                // part's sign (no "+0/-N" or "+N/-0" is printed), so the
+                // kind's name says it that way ([minus-zero-counter]).
+                let negative =
+                    |p: PtPart| matches!(p, PtPart::N(n) if n < 0) || p == PtPart::MinusX;
+                let part = |p: PtPart, other: PtPart| match (p, pt.signed) {
+                    (PtPart::N(0), true) if negative(other) => "-0".into(),
                     (PtPart::N(n), true) if n < 0 => format!("-{}", -n),
                     (PtPart::N(n), true) => format!("+{n}"),
                     (PtPart::N(n), false) => n.to_string(),
@@ -42,7 +49,11 @@ impl CounterKind {
                     (PtPart::MinusX, _) => "-X".into(),
                     (PtPart::Star, _) => "*".into(),
                 };
-                format!("{}/{}", part(pt.power), part(pt.toughness))
+                format!(
+                    "{}/{}",
+                    part(pt.power, pt.toughness),
+                    part(pt.toughness, pt.power)
+                )
             }
         }
     }
