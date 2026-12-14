@@ -162,7 +162,100 @@ pub fn read_face_unresolved(face: &Face, card_name: &str) -> Vec<Line> {
     those_tokens(&mut read);
     whose_turn_player(&mut read);
     other_targets(&mut read);
+    another_than_attached(&mut read, face.type_line);
     read
+}
+
+/// "At the beginning of the upkeep of enchanted creature's controller, this
+/// Aura deals damage equal to that creature's power to that player unless
+/// they sacrifice another creature of their choice" (Unnatural Hunger): an
+/// Aura or Equipment is never a creature, so "another" can't mean other
+/// than the source; it is other than the creature the card is attached to,
+/// `One` with `Adj::OtherThan` as for any other object "another" excludes
+/// ([another-than-attached]). Only a kind the card's own type line lacks
+/// (an Equipment creature's "another creature" is other than itself), and
+/// never in a quoted ability, whose "another" is other than the creature
+/// that has it (Necrosynthesis).
+fn another_than_attached(lines: &mut [Line], type_line: &str) {
+    use ast::{Adj, Filter, Hint, Objects, Quant};
+    use walk::{Visitor, Walk};
+    let attached = if type_line.contains("Aura") {
+        Quant::Enchanted
+    } else if type_line.contains("Equipment") {
+        Quant::Equipped
+    } else {
+        return;
+    };
+    let own = type_line
+        .split('—')
+        .next()
+        .unwrap_or_default()
+        .to_lowercase();
+    fn kinds(f: &Filter) -> Option<Vec<&str>> {
+        f.alts
+            .iter()
+            .map(|alt| match &alt[..] {
+                [Adj::Type(t)] => Some(t.as_str()),
+                _ => None,
+            })
+            .collect()
+    }
+    // The attached object's words, said at the top of the ability.
+    struct Find(Quant, Option<Filter>, usize);
+    impl Visitor for Find {
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            self.2 += 1;
+            self.2 == 1
+        }
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            if o.quant == self.0 && self.1.is_none() {
+                self.1 = Some(o.filter.clone());
+            }
+            true
+        }
+    }
+    // Only once the attached permanent is said: "{2}, Sacrifice another
+    // creature: Equipped creature gets …" names nothing before the cost
+    // for "another" to be other than.
+    struct Fix<'a>(Filter, &'a str, usize, Quant, bool);
+    impl Visitor for Fix<'_> {
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            self.2 += 1;
+            self.2 == 1
+        }
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            if o.quant == self.3 {
+                self.4 = true;
+            }
+            if o.quant != Quant::Another || !self.4 {
+                return true;
+            }
+            let (Some(mine), Some(theirs)) = (kinds(&o.filter), kinds(&self.0)) else {
+                return true;
+            };
+            if !mine.is_empty()
+                && mine.iter().all(|t| !self.1.contains(t))
+                && mine.iter().any(|t| theirs.contains(t))
+            {
+                o.quant = Quant::One;
+                let it = Objects {
+                    quant: Quant::Unresolved(Hint::Antecedent),
+                    filter: Filter::default(),
+                };
+                for alt in &mut o.filter.alts {
+                    alt.insert(0, Adj::OtherThan(Box::new(it.clone())));
+                }
+            }
+            true
+        }
+    }
+    for l in lines.iter_mut() {
+        let Ok(a) = &mut l.parsed else { continue };
+        let mut find = Find(attached.clone(), None, 0);
+        a.walk(&mut find);
+        let Some(filter) = find.1 else { continue };
+        a.walk(&mut Fix(filter, &own, 0, attached.clone(), false));
+    }
 }
 
 /// "Cast this spell only during an opponent's turn. / Tap target creature
@@ -7426,6 +7519,50 @@ mod round_nine_d {
         );
         assert!(!s.contains("CantBlock"), "{s}");
     }
+    fn trees_of(type_line: &str, text: &str) -> String {
+        format!(
+            "{:?}",
+            read_face(
+                &Face {
+                    name: "Some Card",
+                    type_line,
+                    text
+                },
+                "Some Card"
+            )
+            .iter()
+            .map(|l| l.parsed.as_ref().ok())
+            .collect::<Vec<_>>()
+        )
+    }
+
+    #[test]
+    fn another_creature_on_an_aura_is_other_than_the_enchanted_one() {
+        let text = "Enchant creature\nAt the beginning of the upkeep of enchanted creature's controller, this Aura deals damage equal to that creature's power to that player unless they sacrifice another creature of their choice.";
+        let s = trees_of("Enchantment — Aura", text);
+        assert!(
+            s.contains("Sacrifice(Objects { quant: One, filter: Filter { alts: [[OtherThan(Objects { quant: Bound(0)"),
+            "{s}"
+        );
+        // Near misses: an Equipment that is a creature can be what "another
+        // creature" excludes, and a quoted ability's "another" is other
+        // than the creature that has it.
+        let upkeep = "Equip {2}\nAt the beginning of your upkeep, put a +1/+1 counter on equipped creature, then sacrifice another creature.";
+        let s = trees_of("Artifact Creature — Equipment Ox", upkeep);
+        assert!(
+            s.contains("quant: Another") && !s.contains("OtherThan("),
+            "{s}"
+        );
+        let s = trees_of("Artifact — Equipment", upkeep);
+        assert!(s.contains("[[OtherThan(Objects { quant: Bound(0)"), "{s}");
+        let quoted = "Enchant creature\nEnchanted creature has \"Whenever another creature dies, put a +1/+1 counter on this creature.\"";
+        let s = trees_of("Enchantment — Aura", quoted);
+        assert!(
+            s.contains("quant: Another") && !s.contains("OtherThan("),
+            "{s}"
+        );
+    }
+
     #[test]
     fn that_creature_after_a_spell_or_ability_is_the_creature() {
         let s = format!(
