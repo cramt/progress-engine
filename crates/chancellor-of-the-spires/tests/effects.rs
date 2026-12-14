@@ -20915,3 +20915,74 @@ fn leyline_of_hope_is_its_controllers_alone_and_its_anthem_ends_below_seven_more
     assert_eq!(game.player(ME).life(), 26);
     assert_eq!(game.characteristics()[&memnite].pt, Some(pt(1, 1)));
 }
+
+/// A game in `format` whose opening hand holds Providence and as many
+/// Leylines of Hope as `leylines`, each revealed or begun on the
+/// battlefield (CR 103.6a–b), at the first upkeep with Providence's
+/// delayed trigger on the stack.
+fn providence_revealed(format: Format, leylines: usize) -> Game {
+    for seed in 0..5000 {
+        let mut game = Game::start(Setup {
+            format,
+            decks: vec![
+                deck(&[("Providence", 10), ("Leyline of Hope", 10), ("Plains", 40)]),
+                deck(&[("Island", 60)]),
+            ],
+            mulligans: false,
+            seed,
+        })
+        .unwrap();
+        let hand = game.player(ME).hand().clone();
+        if named(&game, &hand, "Providence") != 1
+            || named(&game, &hand, "Leyline of Hope") != leylines
+        {
+            continue;
+        }
+        let Decision::OpeningHand { cards, .. } = game.decision() else {
+            panic!("{:?}", game.decision())
+        };
+        step(&mut game, Answer::Begin(cards));
+        assert_eq!((game.turn(), game.step_now()), (1, Step::Upkeep));
+        assert_eq!(game.stack().len(), 1, "the delayed trigger");
+        return game;
+    }
+    panic!("no seed deals Providence and {leylines} Leylines")
+}
+
+/// CR 103.6b, 119.5: Providence's "at the beginning of the first upkeep,
+/// your life total becomes 26": from 20, a gain of 6.
+#[test]
+fn providence_sets_twenty_to_twenty_six() {
+    let mut game = providence_revealed(Format::Constructed, 0);
+    assert_eq!(game.player(ME).life(), 20);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 26);
+}
+
+/// CR 119.5, 103.4c: from Commander's 40, a loss of 14.
+#[test]
+fn providence_sets_forty_to_twenty_six() {
+    let mut game = providence_revealed(Format::Commander, 0);
+    assert_eq!(game.player(ME).life(), 40);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 26);
+}
+
+/// CR 119.5, 614.1a: the 6 Providence gains is a gain, so Leyline of
+/// Hope's "you gain that much life plus 1 instead" makes it 27, which
+/// is 7 more than 20.
+#[test]
+fn providence_with_leyline_of_hope_gains_one_more() {
+    let mut game = providence_revealed(Format::Constructed, 1);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 27);
+}
+
+/// CR 119.5, 614.1a, 103.4c: in Commander, 40 becoming 26 is a loss, which
+/// Leyline of Hope leaves alone.
+#[test]
+fn providence_with_leyline_of_hope_loses_as_much_in_commander() {
+    let mut game = providence_revealed(Format::Commander, 1);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 26);
+}

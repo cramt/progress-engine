@@ -9958,6 +9958,19 @@ impl Game {
                         self.gain_life(q, n);
                     }
                 }
+                // CR 119.5: the difference gained or lost, so what
+                // replaces a gain applies (CR 614.1a).
+                Effect::LifeTotalBecomes { who: w, n } => {
+                    if let Some(q) = who(w) {
+                        let now = i64::from(self.player(q).life);
+                        let to = i64::from(n);
+                        if to > now {
+                            self.gain_life(q, (to - now) as u32);
+                        } else {
+                            self.lose_life(q, (now - to) as u32);
+                        }
+                    }
+                }
                 // CR 702.12b.
                 Effect::Destroy(on) => {
                     let os = self.objects_on(&at, &on);

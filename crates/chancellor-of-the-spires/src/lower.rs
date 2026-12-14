@@ -2245,6 +2245,13 @@ pub enum Effect {
         who: Who,
         n: Amount,
     },
+    /// Providence's "your life total becomes 26", Blessed Wind's "Target
+    /// player's life total becomes 20": the player gains or loses what
+    /// makes it that (CR 119.5).
+    LifeTotalBecomes {
+        who: Who,
+        n: u32,
+    },
     /// "Destroy target creature" (CR 701.8a): to its owner's graveyard.
     Destroy(On),
     /// "Exile target creature" (CR 701.13a).
@@ -5199,6 +5206,13 @@ impl<'a> Scope<'a> {
                     i::Amount::ToughnessOf(o) => Amount::ToughnessOf(self.obj(o)?),
                     k => Amount::N(n(k)?),
                 },
+            },
+            i::Effect::LifeTotalBecomes {
+                who,
+                n: i::Amount::N(k),
+            } => Effect::LifeTotalBecomes {
+                who: self.who(who)?,
+                n: *k,
             },
             i::Effect::GainLife { who, n: k } => Effect::GainLife {
                 who: self.who(who)?,

@@ -1145,10 +1145,10 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-14 291 of the 500 replay to
-the end and 77.65% of their lines are followed** (24,584 of 31,659), 3
+the end and 77.68% of their lines are followed** (24,592 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
-and 310 games have no card the engine refuses before any game (from 21). The
+and 311 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2085,7 +2085,8 @@ division by an ability refused (CR 601.2c–d, 608.2b: Pyrokinesis); a
 replacement adding to each life gain of its controller's, never to a
 gain of 0, and a static on as long as its controller has at least some
 life more than their starting life total (CR 614.1a, 119.10, 103.4:
-Leyline of Hope).
+Leyline of Hope); a player's life total becoming a number, the
+difference gained or lost (CR 119.5: Providence).
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting
