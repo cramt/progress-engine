@@ -10595,16 +10595,16 @@ impl Game {
                         .iter()
                         .zip(shares)
                         .filter_map(|(s, k)| match at.targets[*s] {
-                            Some(t @ Target::Object(_)) => Some((t, k)),
+                            Some(t @ (Target::Object(_) | Target::Player(_))) => Some((t, k)),
                             // zero: a target illegal now, or none chosen, is dealt none (CR 608.2b).
                             None | Some(Target::Nothing) => None,
-                            // Its slots are permanents' (`lower`), never these.
-                            Some(
-                                t @ (Target::Player(_)
-                                | Target::Spell(_)
-                                | Target::Ability(_)
-                                | Target::Card(_)),
-                            ) => unreachable!("damage divided among permanents, not {t:?}"),
+                            // Its slots are permanents' or any target's (`lower`, CR
+                            // 115.4), never these.
+                            Some(t @ (Target::Spell(_) | Target::Ability(_) | Target::Card(_))) => {
+                                unreachable!(
+                                    "damage divided among permanents and players, not {t:?}"
+                                )
+                            }
                         })
                         .collect();
                     let source = self.source_of(&at);

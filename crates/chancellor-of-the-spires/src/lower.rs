@@ -5990,16 +5990,13 @@ impl<'a> Scope<'a> {
                 }
             }
             // CR 601.2d: at most one target for each point of damage, as
-            // each gets at least one; the first must be chosen, damage
-            // divided among one or more targets.
+            // each gets at least one; as many must be chosen as the text
+            // asks, and at least one, damage divided among one or more
+            // targets.
             i::Effect::DamageDivided {
                 source: Some(source),
                 n: i::Amount::N(k),
-                among:
-                    among @ Objects {
-                        quant: Quant::AnyNumberOfTarget,
-                        ..
-                    },
+                among,
             } if source.quant == Quant::SelfRef && source.filter == i::Filter::default() => {
                 // The engine announces a division only as a spell is cast,
                 // for its one instruction dividing damage.
@@ -6016,15 +6013,33 @@ impl<'a> Scope<'a> {
                 if graveyard_card(among).is_some() {
                     return Err("damage divided among cards in a graveyard".into());
                 }
-                let filter = target_filter(among)?;
+                // Pyrokinesis's "any number of target creatures", or Fire's
+                // "one or two targets", each a creature, player,
+                // planeswalker or battle (CR 115.4): what each slot holds,
+                // and how many must be chosen and may be.
+                let (spec, least, most) = match &among.quant {
+                    Quant::AnyNumberOfTarget => {
+                        (TargetSpec::Permanent(target_filter(among)?), 1, *k)
+                    }
+                    Quant::AnyTarget {
+                        n: i::Amount::Between(least, most),
+                        up_to: false,
+                    } if among.filter == i::Filter::default()
+                        && *least >= 1
+                        && *least <= (*most).min(*k) =>
+                    {
+                        (TargetSpec::Any, *least, (*most).min(*k))
+                    }
+                    _ => return Err(format!("damage divided among {:?}", among.quant)),
+                };
                 let word = self.program.targets.len();
-                let slots = (0..*k)
+                let slots = (0..most)
                     .map(|j| {
                         let spec = TargetSpec::OfWord {
-                            spec: Box::new(TargetSpec::Permanent(filter.clone())),
+                            spec: Box::new(spec.clone()),
                             word,
                         };
-                        self.slot(if j == 0 {
+                        self.slot(if j < least {
                             spec
                         } else {
                             TargetSpec::UpToOne(Box::new(spec))

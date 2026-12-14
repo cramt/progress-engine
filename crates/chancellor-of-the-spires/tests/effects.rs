@@ -20720,6 +20720,101 @@ fn pyrokinesis_with_one_target_deals_it_all() {
     assert!(game.permanents().contains_key(&bears));
 }
 
+/// CR 601.2c–d, 115.4, 120.3: Forked Bolt's "deals 2 damage divided as
+/// you choose among one or two targets": each a creature, player,
+/// planeswalker or battle; one must be chosen, a second may be; no
+/// player is chosen twice; 1 to the Bears and 1 to their controller.
+#[test]
+fn forked_bolt_divides_its_damage_among_a_creature_and_a_player() {
+    let mut game = deal_both(
+        &[("Mountain", 30), ("Forked Bolt", 30)],
+        &[("Forest", 40), ("Grizzly Bears", 20)],
+        &[("Mountain", 1), ("Forked Bolt", 1)],
+        &[("Forest", 2), ("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Mountain");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    pass_until(&mut game, THEM, Step::Upkeep);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    my_next_main(&mut game);
+    let bolt = in_hand(&game, ME, "Forked Bolt").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cast(bolt)));
+    let Decision::Targets { slots, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(slots.len(), 2, "one or two targets");
+    assert!(!slots[0].contains(&Target::Nothing), "one or more targets");
+    assert!(slots[1].contains(&Target::Nothing));
+    assert!(slots[0].contains(&Target::Player(THEM)) && slots[0].contains(&Target::Object(bears)));
+    // CR 115.4: no land is any target.
+    let lands: Vec<_> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Forest"))
+        .map(|(o, _)| Target::Object(*o))
+        .collect();
+    assert_eq!(lands.len(), 2);
+    assert!(lands
+        .iter()
+        .all(|l| !slots[0].contains(l) && !slots[1].contains(l)));
+    assert!(game
+        .step(Answer::Targets(vec![
+            Target::Player(THEM),
+            Target::Player(THEM)
+        ]))
+        .is_err());
+    let d = step(
+        &mut game,
+        Answer::Targets(vec![Target::Object(bears), Target::Player(THEM)]),
+    );
+    let Decision::Divide { n, among, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(
+        (n, among),
+        (2, vec![Target::Object(bears), Target::Player(THEM)])
+    );
+    let d = step(&mut game, Answer::Divide(vec![1, 1]));
+    pay(&mut game, d);
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 19);
+    assert!(
+        game.permanents().contains_key(&bears),
+        "a 2/2 dealt 1 lives"
+    );
+}
+
+/// A division the engine doesn't read is refused by name, not taken as
+/// Forked Bolt's: Fiery Justice's "any number of targets" sets no most.
+#[test]
+fn a_division_among_any_number_of_any_targets_is_refused() {
+    let justice = CardText {
+        name: "Fiery Justice".into(),
+        type_line: "Sorcery".into(),
+        mana_cost: "{R}{G}{W}".into(),
+        oracle: Oracle::OneFace(
+            "Fiery Justice deals 5 damage divided as you choose among any number of targets. Target opponent gains 5 life.".into(),
+        ),
+        mana_value: 3,
+        colors: vec![Color::White, Color::Red, Color::Green],
+        pt: None,
+        defense: None,
+        identity: vec![Color::White, Color::Red, Color::Green],
+    };
+    let (refused, _) = Game::reads(&justice);
+    let refused = refused.expect("refused");
+    assert!(
+        refused.node.starts_with("damage divided among AnyTarget")
+            && refused.node.contains("AnyAmount"),
+        "{refused:?}"
+    );
+}
+
 /// CR 608.2b: Pyrokinesis's targets Grizzly Bears for 3 and a Llanowar
 /// Elves for 1, and a second Pyrokinesis cast above it kills that Elves
 /// first: the Bears still takes its 3 and dies, the Elves gone is dealt

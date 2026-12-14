@@ -2117,7 +2117,11 @@ own trigger if it is still there (CR 119.3, 603.4, 109.5, 722.3a:
 Scheming Silvertongue); an adventurer's or a prepare card's face the
 colours of its own mana cost, which Scryfall gives only for the card,
 a colour indicator it does give kept and a mana symbol the rules don't
-name refused (CR 202.2, 202.2d, 202.2e: Stomp red, not colourless).
+name refused (CR 202.2, 202.2d, 202.2e: Stomp red, not colourless);
+damage divided among "one or two targets", each a creature, player,
+planeswalker or battle and none chosen twice, as many slots as the text
+allows up to the damage, a division by any other count of any targets
+refused (CR 601.2c, 601.2d, 115.4: Forked Bolt, for Fire).
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting
