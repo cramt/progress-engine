@@ -123,7 +123,7 @@ const REFLEXIVE: [&str; 3] = ["WhenYouDo", "WhenYouDoIf", "WhenThisWay"];
 /// Whether an object's words say "that player" ("that player controls",
 /// "from that player's graveyard"): a pass's player, inside a loop over
 /// players.
-fn says_that_player(o: &Objects) -> bool {
+pub(crate) fn says_that_player(o: &Objects) -> bool {
     struct Says(bool);
     impl Visitor for Says {
         fn enter(&mut self, _: &mut Objects) -> bool {
@@ -3687,14 +3687,34 @@ impl Analysis {
             // A reflexive trigger's targets are chosen as it is put on the
             // stack (CR 603.12), not as the ability is: they are bound in
             // that trigger ([when-you-do-binds]).
+            // A delayed trigger's body is the same: "Whenever you attack this
+            // turn, target creature you control gets +1/+1" (Roads Go Ever,
+            // Ever On) targets as each trigger is put on the stack (CR
+            // 603.7a, 603.3d).
             cast_time: e.obj.as_ref().is_some_and(targeted)
-                && !e.frames.iter().any(|&f| {
-                    let c = &self.lines[line].c.frames[f];
-                    c.kind == Fk::Effect && REFLEXIVE.contains(&c.verb.as_str())
-                }),
+                && self.trigger_body(line, ev).is_none(),
             each_of_loop: e.each_of_loop,
             pass_target: self.pass_target(line, ev),
         }
+    }
+
+    /// The position in the event's frames of the innermost reflexive
+    /// trigger, or delayed trigger whose body (not its event) says it: a
+    /// trigger that is put on the stack, and chooses its own targets then,
+    /// after the ability that made it (CR 603.3d, 603.7a, 603.12). A
+    /// delayed trigger's event is said directly in its frame ("When
+    /// target creature dies this turn", Graceful Reprieve: chosen as the
+    /// spell is cast), its body in the effect frames under it.
+    fn trigger_body(&self, line: usize, ev: usize) -> Option<usize> {
+        let c = &self.lines[line].c;
+        let fs = &c.evs[ev].frames;
+        fs.iter().enumerate().rev().find_map(|(i, &f)| {
+            let fr = &c.frames[f];
+            let delayed_body = crate::binders::DELAYED[..3].contains(&fr.verb.as_str())
+                && fs[i + 1..].iter().any(|&g| c.frames[g].kind == Fk::Effect);
+            (fr.kind == Fk::Effect && (REFLEXIVE.contains(&fr.verb.as_str()) || delayed_body))
+                .then_some(i)
+        })
     }
 
     /// See `IntroInfo::pass_target`.
@@ -3731,18 +3751,23 @@ impl Analysis {
     /// stack (CR 601.2c), so `binders` fixes it in the `Let` whether or
     /// not anything refers back to it ([loop-target]). Not a pass's own
     /// target ([pass-target]), nor a leading "For each X, … target" that
-    /// says a target per X (Quarantine Field), nor a reflexive trigger's.
+    /// says a target per X (Quarantine Field). Under a reflexive or
+    /// delayed trigger the loop must be inside that trigger's body, and
+    /// the target is chosen once per trigger and bound in it (Roads Go
+    /// Ever, Ever On; Eastfarthing Farmer): a loop around the trigger
+    /// makes a trigger, and its target, per pass.
     pub fn loop_targets(&self, line: usize) -> Vec<usize> {
         let c = &self.lines[line].c;
         (0..c.evs.len())
             .filter(|&ev| {
                 let e = &c.evs[ev];
                 let info = self.intro_info(line, ev);
+                let after = self.trigger_body(line, ev).map_or(0, |i| i + 1);
                 e.role == Role::Intro
-                    && info.cast_time
+                    && e.obj.as_ref().is_some_and(targeted)
                     && !info.pass_target
                     && !e.each_of_loop
-                    && e.frames.iter().any(|&f| {
+                    && e.frames[after..].iter().any(|&f| {
                         let fr = &c.frames[f];
                         fr.kind == Fk::Effect
                             && (fr.verb == "Repeat"

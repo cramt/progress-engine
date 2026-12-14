@@ -7711,6 +7711,31 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_delayed_triggers_loop_target_is_chosen_once_per_trigger() {
+        // Roads Go Ever, Ever On: each attack's trigger targets once.
+        let s = trees_of(
+            "Sorcery",
+            "Whenever you attack this turn, target creature you control gets +1/+1 until end of turn for each Plains you control.",
+        );
+        assert!(
+            !s.contains("Let {")
+                && s.contains("DelayedWhenever { event: YouAttack, then: [With { bind: [Objects { quant: Target")
+                && s.contains("Modify { what: Objects { quant: Introduced(1)"),
+            "{s}"
+        );
+        // Near miss: a target in the delayed trigger's event is chosen as
+        // the spell is cast (Graceful Reprieve).
+        let s = trees_of(
+            "Instant",
+            "When target creature dies this turn, return that card to the battlefield under its owner's control.",
+        );
+        assert!(
+            s.starts_with("[Some(Let { bind: [Objects { quant: Target"),
+            "{s}"
+        );
+    }
+
+    #[test]
     fn that_creature_after_a_spell_or_ability_is_the_creature() {
         let s = format!(
             "{:?}",

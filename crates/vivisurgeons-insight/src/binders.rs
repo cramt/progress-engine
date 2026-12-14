@@ -419,9 +419,12 @@ fn drop_unused(a: &mut Ability, keep: &BTreeSet<usize>) -> Option<BTreeMap<usize
         let [d] = uses.get(&i).map(Vec::as_slice).unwrap_or(&[]) else {
             continue;
         };
+        // A trigger's target said in a loop in it stays bound once in the
+        // trigger ([loop-target]).
         if info.site != SiteKind::With
             || keep.contains(&i)
             || matches!(info.what.quant, Quant::Made)
+            || crate::backref::targeted(&info.what) && !crate::backref::says_that_player(&info.what)
             || !matches!(b.words[d].quant, Quant::Introduced(_))
         {
             continue;
@@ -1173,7 +1176,12 @@ fn into_loops(es: &mut Vec<Effect>, fresh: &mut usize) {
         unreachable!("matched above");
     };
     let ids = bind_ids(bind);
+    // A target is chosen as its trigger is put on the stack, once
+    // ([loop-target]), unless it names the pass's player ([pass-target]).
     let movable = ids.len() == bind.len()
+        && !bind
+            .iter()
+            .any(|o| crate::backref::targeted(o) && !crate::backref::says_that_player(o))
         && match leading_loop(then) {
             Some(Effect::ForEach {
                 each, then: body, ..
