@@ -749,7 +749,7 @@ face: Rolling Stones
 type: Enchantment
 cost: {1}{W}
 > Wall creatures can attack as though they didn't have defender.
-= BROKE at "didn't" after: wall creatures can attack as though they
+= Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("wall"), Type("creature")]], kind: None, posts: [], or: None } }, rule: AttacksDespiteDefender }])
 
 ## Rootwater Thief
 face: Rootwater Thief

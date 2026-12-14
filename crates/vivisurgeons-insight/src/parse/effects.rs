@@ -578,7 +578,8 @@ pub(super) fn all_able_block(p: &mut P) -> Option<(Objects, Restriction, bool)> 
 
 pub(super) fn restriction_bare(p: &mut P) -> Option<Restriction> {
     alt!(p;
-        |p| p.words("can attack as though it didn't have defender").map(|_| Restriction::AttacksDespiteDefender),
+        // "they" for a plural subject (High Alert, Rolling Stones).
+        |p| { p.words("can attack as though")?; p.one_of(&["it", "they"])?; p.words("didn't have defender").map(|_| Restriction::AttacksDespiteDefender) },
         |p| { p.words("can block only")?; filter(p).map(Restriction::CanBlockOnly) },
         |p| p.words("can't be blocked by more than one creature").map(|_| Restriction::CantBeBlockedByMoreThanOne),
         |p| { p.words("can't be blocked by")?; filter(p).map(Restriction::CantBeBlockedBy) },
@@ -2364,7 +2365,9 @@ fn effect_main(p: &mut P) -> Option<Effect> {
         // duration inside.
         |p| {
             let what = objects(p)?;
-            p.words("can attack this turn as though it didn't have defender")?;
+            p.words("can attack this turn as though")?;
+            p.one_of(&["it", "they"])?;
+            p.words("didn't have defender")?;
             Some(Effect::Restrict { what, rule: Restriction::AttacksDespiteDefender, dur: Duration::ThisTurn })
         },
         // "Target creature must be blocked this turn if able" (Irresistible

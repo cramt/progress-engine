@@ -7590,6 +7590,21 @@ mod round_nine_d {
     }
 
     #[test]
+    fn they_can_attack_as_though_they_didnt_have_defender() {
+        let s = trees_of(
+            "Enchantment",
+            "Creatures you control can attack as though they didn't have defender.",
+        );
+        assert!(s.contains("AttacksDespiteDefender"), "{s}");
+        // Near miss: another pronoun names someone else.
+        let s = trees_of(
+            "Enchantment",
+            "Creatures you control can attack as though we didn't have defender.",
+        );
+        assert!(!s.contains("AttacksDespiteDefender"), "{s}");
+    }
+
+    #[test]
     fn damage_to_itself_is_dealt_to_its_source() {
         let s = trees_of(
             "Instant",

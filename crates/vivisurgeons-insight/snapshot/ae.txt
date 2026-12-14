@@ -1179,7 +1179,7 @@ cost: {3}{W}
 > Defender, flying
 > {1}{W}: Creatures you control with defender can attack this turn as though they didn't have defender.
 = Keywords([Keyword { name: "defender", param: None }, Keyword { name: "flying", param: None }])
-= BROKE at "they" after: {1} {W} : creatures you control with defender can attack this turn as though
+= Activated { cost: [Mana(Mana(["1", "W"]))], effect: [Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), WithKeyword("defender")], or: None } }, rule: AttacksDespiteDefender, dur: ThisTurn }], limits: [] }
 
 ## Whitesun's Passage
 face: Whitesun's Passage

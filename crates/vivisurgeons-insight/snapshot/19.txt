@@ -478,7 +478,7 @@ cost: {2}{U}
 > Defender
 > Modified creatures you control can attack as though they didn't have defender. (Equipment, Auras you control, and counters are modifications.)
 = Keywords([Keyword { name: "defender", param: None }])
-= BROKE at "they" after: modified creatures you control can attack as though
+= Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[State(Modified), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, rule: AttacksDespiteDefender }])
 
 ## Haazda Exonerator
 face: Haazda Exonerator
