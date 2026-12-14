@@ -9822,6 +9822,32 @@ pub fn attacks_each_combat(parts: &[i::Static]) -> bool {
         if what.quant == Quant::SelfRef && what.filter == i::Filter::default())
 }
 
+/// A static keeping its own permanent from untapping in its controller's
+/// untap step (CR 502.3): Goblin Sharpshooter's "This creature doesn't
+/// untap during your untap step.", or `None` for any other static. Said
+/// of other permanents, or of another player's untap step, it is refused.
+pub fn doesnt_untap(parts: &[i::Static]) -> Option<Result<(), String>> {
+    let [i::Static::Restrict {
+        what,
+        rule: i::Restriction::DoesntUntap(whose),
+    }] = parts
+    else {
+        return None;
+    };
+    Some(
+        if !(what.quant == Quant::SelfRef && what.filter == i::Filter::default()) {
+            Err("an untap restriction on other than its own permanent".into())
+        } else if *whose != i::Player::You {
+            Err(format!(
+                "an untap restriction in {}'s untap step",
+                short(whose)
+            ))
+        } else {
+            Ok(())
+        },
+    )
+}
+
 /// Whether a static is its own spell's "This spell can't be countered"
 /// (CR 113.6g). Said of other spells it stays the general refusal of a
 /// restriction, but where a cost change says it (`cost_change`).

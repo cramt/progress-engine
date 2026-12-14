@@ -527,6 +527,9 @@ struct Runnable {
     evasions: BTreeMap<u16, lower::Evasion>,
     /// The indices of its "attacks each combat if able" (CR 508.1d).
     must_attack: BTreeSet<u16>,
+    /// The indices of its "doesn't untap during your untap step" (CR
+    /// 502.3).
+    doesnt_untap: BTreeSet<u16>,
     /// The indices of its "Activated abilities of sources with the chosen
     /// name can't be activated unless they're mana abilities" (CR 602.5).
     bans_named: BTreeSet<u16>,
@@ -13610,6 +13613,24 @@ impl Game {
             .collect()
     }
 
+    /// Whether a static the permanent still has keeps it from untapping
+    /// in its controller's untap step (CR 502.3).
+    fn stays_tapped(&self, id: ObjectId, chars: &Chars) -> bool {
+        let Some(runs) = self
+            .known(self.permanents[&id].card)
+            .and_then(|k| k.runs.as_ref().ok())
+        else {
+            // zero: a card the engine can't run is refused before it
+            // reaches the battlefield, and a hidden one (face down) has no
+            // abilities to keep it tapped (CR 708.2a).
+            return false;
+        };
+        chars
+            .abilities
+            .iter()
+            .any(|a| matches!(a, Ability::Unread(n) if runs.doesnt_untap.contains(n)))
+    }
+
     /// Whether a static of the permanent's own keeps it from attacking
     /// (or, `attack` false, blocking) now: one it still has, its "unless"
     /// not holding (CR 508.1c, 509.1b).
@@ -15061,7 +15082,7 @@ impl Game {
                     let active = self.active;
                     let chars = self.characteristics();
                     for (id, c) in chars {
-                        if c.controller == active {
+                        if c.controller == active && !self.stays_tapped(id, &c) {
                             if let Some(perm) = self.permanents.get_mut(&id) {
                                 perm.tapped = false;
                             }
@@ -16013,6 +16034,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         combat_rules: BTreeMap::new(),
         evasions: BTreeMap::new(),
         must_attack: BTreeSet::new(),
+        doesnt_untap: BTreeSet::new(),
         bans_named: BTreeSet::new(),
         alternatives: BTreeMap::new(),
         from_graveyard: BTreeMap::new(),
@@ -16391,6 +16413,17 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
             }
             i::Ability::Static(parts) if lower::attacks_each_combat(parts) => {
                 runs.must_attack.insert(n);
+            }
+            i::Ability::Static(parts) if lower::doesnt_untap(parts).is_some() => {
+                lower::doesnt_untap(parts)
+                    .expect("an untap restriction")
+                    .map_err(|node| {
+                        Unrunnable::new(
+                            node.clone(),
+                            format!("the game can't run its untap restriction: {node}"),
+                        )
+                    })?;
+                runs.doesnt_untap.insert(n);
             }
             i::Ability::Static(parts) if lower::cant_be_countered(parts) => {
                 runs.uncounterable = true;

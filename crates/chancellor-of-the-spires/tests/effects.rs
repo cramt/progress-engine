@@ -21002,3 +21002,109 @@ fn providence_with_leyline_of_hope_loses_as_much_in_commander() {
     resolve(&mut game);
     assert_eq!(game.player(ME).life(), 26);
 }
+
+fn tapped(game: &Game, id: chancellor_of_the_spires::model::ObjectId) -> bool {
+    game.permanents()[&id].tapped
+}
+
+/// CR 502.3, 603.2: Goblin Sharpshooter's "This creature doesn't untap
+/// during your untap step." keeps it tapped through my untap step while
+/// the Mountain that paid for a Lightning Bolt untaps, and "Whenever a creature dies, untap this
+/// creature." untaps it when Lightning Bolt kills Memnite.
+#[test]
+fn goblin_sharpshooter_stays_tapped_until_a_creature_dies() {
+    let mut game = deal(
+        &[
+            ("Mountain", 25),
+            ("Goblin Sharpshooter", 12),
+            ("Memnite", 12),
+            ("Lightning Bolt", 11),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Mountain", 3),
+            ("Goblin Sharpshooter", 1),
+            ("Memnite", 1),
+            ("Lightning Bolt", 2),
+        ],
+    );
+    for _ in 0..2 {
+        play(&mut game, "Mountain");
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Mountain");
+    cast(&mut game, "Goblin Sharpshooter", None);
+    resolve(&mut game);
+    let shooter = creature(&game, "Goblin Sharpshooter").unwrap();
+    my_next_main(&mut game);
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Player(THEM)]),
+    );
+    resolve(&mut game);
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("priority")
+    };
+    let ping = actions
+        .iter()
+        .find_map(|a| match a {
+            Action::Activate(x) if x.source == shooter => Some(*x),
+            _ => None,
+        })
+        .expect("its {T} ability is offered");
+    let d = step(&mut game, Answer::Act(Action::Activate(ping)));
+    assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+    step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 16);
+    assert!(tapped(&game, shooter));
+    let mountains: Vec<_> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Mountain"))
+        .map(|(id, _)| *id)
+        .collect();
+    assert_eq!(mountains.len(), 3);
+    assert!(mountains.iter().any(|m| tapped(&game, *m)), "Bolt's");
+    my_next_main(&mut game);
+    assert!(tapped(&game, shooter), "it doesn't untap in my untap step");
+    assert!(mountains.iter().all(|m| !tapped(&game, *m)), "the rest do");
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = creature(&game, "Memnite").unwrap();
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(memnite)]),
+    );
+    resolve(&mut game);
+    assert!(creature(&game, "Memnite").is_none());
+    assert!(tapped(&game, shooter), "its trigger waits on the stack");
+    resolve(&mut game);
+    assert!(!tapped(&game, shooter));
+}
+
+/// CR 502.3: "doesn't untap" said of another permanent, or of another
+/// player's untap step, is refused by name.
+#[test]
+fn an_untap_restriction_on_another_permanent_is_refused() {
+    for (text, node) in [
+        (
+            "Enchant creature\nEnchanted creature doesn't untap during its controller's untap step.",
+            "an untap restriction on other than its own permanent",
+        ),
+        (
+            "This creature doesn't untap during its controller's untap step.",
+            "an untap restriction in ControllerOf's untap step",
+        ),
+    ] {
+        let c = CardText {
+            oracle: Oracle::OneFace(text.into()),
+            ..card("Goblin Sharpshooter")
+        };
+        let (refused, _) = Game::reads(&c);
+        let refused = refused.unwrap_or_else(|| panic!("{text}: refused"));
+        assert!(refused.node.starts_with(node), "{text}: {}", refused.node);
+    }
+}
