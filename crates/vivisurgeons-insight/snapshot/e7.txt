@@ -548,7 +548,7 @@ face: Lurking Arynx
 type: Creature — Cat Beast
 cost: {4}{G}
 > Formidable — {2}{G}: Target creature blocks this creature this turn if able. Activate only if creatures you control have total power 8 or greater.
-= BROKE at "this" after: formidable — {2} {G} : target creature blocks
+= Labelled { label: "formidable", ability: Activated { cost: [Mana(Mana(["2", "G"]))], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), dur: Permanent }], limits: [OnlyIf(Total { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, cmp: Compare { stat: Power, op: Ge, value: N(8) } })] } }
 
 ## Mage Hunter
 face: Mage Hunter

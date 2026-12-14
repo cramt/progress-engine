@@ -446,7 +446,7 @@ face: Hunt Down
 type: Sorcery
 cost: {G}
 > Target creature blocks target creature this turn if able.
-= BROKE at "if" after: target creature blocks target creature this turn
+= Spell([Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(Some(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), dur: Permanent }])
 
 ## Incubation Sac
 face: Incubation Sac

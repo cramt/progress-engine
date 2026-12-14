@@ -4335,6 +4335,11 @@ pub enum Restriction {
     /// 508.1d), and on what it attacks.
     AttacksNextTurn(Objects),
     BlocksEachCombat,
+    /// "blocks this turn if able" (Culling Mark), "blocks this creature
+    /// this turn if able" (Torchling): a requirement on that turn's blocks
+    /// (CR 509.1c), and with an object, on which attacker it blocks
+    /// ([blocks-this-turn]).
+    BlocksThisTurn(Option<Objects>),
     CantBeTheTargetOf(Filter),
     CantBeRegenerated,
     CanBlockOnly(Filter),

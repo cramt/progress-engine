@@ -666,7 +666,7 @@ type: Legendary Creature — Human Elf Warlock
 cost: {2}{B}{G}
 > Bewitching Whispers — When Shessra enters, target creature blocks this turn if able.
 > Whispers of the Grave — At the beginning of your end step, if a creature died this turn, you may pay 2 life. If you do, draw a card.
-= BROKE at "this" after: bewitching whispers — when ~ enters , target creature blocks
+= Labelled { label: "bewitching whispers", ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(None), dur: Permanent }], limits: [] } }
 = Labelled { label: "whispers of the grave", ability: Triggered { trigger: InterveningIf(At(EndStep(Yours)), DidThisTurn(Dies(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }))), effect: [May { who: You, then: [Pay { who: You, cost: [PayLife(N(2))] }] }, IfYouDo([Draw { who: You, n: N(1) }])], limits: [] } }
 
 ## Slither Blade

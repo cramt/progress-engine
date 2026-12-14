@@ -1023,7 +1023,7 @@ cost: {3}{G}
 > Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)
 > {G}: Target creature blocks this creature this turn if able.
 = Keywords([Keyword { name: "infect", param: None }])
-= BROKE at "this" after: {G} : target creature blocks
+= Activated { cost: [Mana(Mana(["G"]))], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), dur: Permanent }], limits: [] }
 
 ## Tempered in Solitude
 face: Tempered in Solitude

@@ -936,7 +936,7 @@ cost: {4}{B}{B}{G}{G}
 > {G}: Target creature blocks Sisters of Stone Death this turn if able.
 > {B}{G}: Exile target creature blocking or blocked by Sisters of Stone Death.
 > {2}{B}: Put a creature card exiled with Sisters of Stone Death onto the battlefield under your control.
-= BROKE at "~" after: {G} : target creature blocks
+= Activated { cost: [Mana(Mana(["G"]))], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), dur: Permanent }], limits: [] }
 = Activated { cost: [Mana(Mana(["B", "G"]))], effect: [Exile(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockWith { other: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, how: Either }], or: None } })], limits: [] }
 = Activated { cost: [Mana(Mana(["2", "B"]))], effect: [Move { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: Some(You), order: None }], limits: [] }
 

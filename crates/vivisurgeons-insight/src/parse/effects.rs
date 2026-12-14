@@ -671,6 +671,14 @@ pub(super) fn restriction_bare(p: &mut P) -> Option<Restriction> {
             Some(Restriction::AttacksNextTurn(whom))
         },
         |p| p.one_of(&["blocks each combat if able", "block each combat if able"]).map(|_| Restriction::BlocksEachCombat),
+        // [blocks-this-turn]: "blocks this turn if able", "blocks this
+        // creature this turn if able".
+        |p| {
+            p.verb("block")?;
+            let whom = if p.next_words_are(&["this", "turn"]) { None } else { Some(objects(p)?) };
+            p.words("this turn if able")?;
+            Some(Restriction::BlocksThisTurn(whom))
+        },
         |p| p.one_of(&["doesn't untap during your untap step", "don't untap during your untap step"]).map(|_| Restriction::DoesntUntap(Player::You)),
         |p| p.words("doesn't untap during its controller 's untap step").map(|_| Restriction::DoesntUntap(Player::ControllerOf(Box::new(antecedent())))),
         // "Lands don't untap during their controllers' untap steps": each

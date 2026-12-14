@@ -666,7 +666,7 @@ face: Maraleaf Rider
 type: Creature — Elf Knight
 cost: {1}{G}
 > Sacrifice a Food: Target creature blocks this creature this turn if able.
-= BROKE at "this" after: sacrifice a food : target creature blocks
+= Activated { cost: [Sacrifice(Objects { quant: One, filter: Filter { alts: [[Subtype("food")]], kind: None, posts: [], or: None } })], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), dur: Permanent }], limits: [] }
 
 ## Mercadia's Downfall
 face: Mercadia's Downfall

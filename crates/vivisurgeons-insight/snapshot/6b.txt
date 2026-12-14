@@ -937,7 +937,7 @@ cost: {1}{G}{G}
 > Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
 > Landfall — Whenever a land you control enters, you may have target creature block this creature this turn if able.
 = Keywords([Keyword { name: "deathtouch", param: None }])
-= BROKE at "this" after: landfall — whenever a land you control enters , you may have target creature block
+= BROKE at "." after: landfall — whenever a land you control enters , you may have target creature block this creature this turn if able
 
 ## Twilight Prophet
 face: Twilight Prophet

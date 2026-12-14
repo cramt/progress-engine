@@ -7823,6 +7823,25 @@ mod round_nine_d {
     }
 
     #[test]
+    fn blocks_this_turn_names_the_attacker_not_the_blocker() {
+        let s = trees_of("Instant", "Target creature blocks this turn if able.");
+        assert!(s.contains("rule: BlocksThisTurn(None)"), "{s}");
+        // "it" is the creature you control, never the blocker itself.
+        let s = trees_of(
+            "Instant",
+            "Put a +1/+1 counter on target creature you control. Another target creature blocks it this turn if able.",
+        );
+        assert!(
+            s.contains("posts: [Controller(You)], or: None } }], ability:")
+                && s.contains("rule: BlocksThisTurn(Some(Objects { quant: Bound(0)"),
+            "{s}"
+        );
+        // Near miss: a requirement says "if able".
+        let s = trees_of("Instant", "Target creature blocks this turn.");
+        assert!(!s.contains("BlocksThisTurn"), "{s}");
+    }
+
+    #[test]
     fn keywords_set_off_by_semicolons_are_one_keyword_line() {
         let s = trees_of(
             "Creature — Pegasus",

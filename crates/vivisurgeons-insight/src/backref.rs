@@ -245,6 +245,12 @@ fn verb_of(e: &Effect) -> String {
         Effect::Move { to, .. } => format!("Move>{}", head(to)),
         Effect::UntilFound { verb, .. } => format!("UntilFound>{verb:?}"),
         Effect::Action { name, .. } => format!("Action>{name}"),
+        // The attacker a creature must block is never that creature
+        // ([blocks-this-turn]).
+        Effect::Restrict {
+            rule: Restriction::BlocksThisTurn(Some(_)),
+            ..
+        } => "Restrict>Blocks".into(),
         Effect::Sacrifice {
             who: Player::You, ..
         } => "Sacrifice>You".into(),
@@ -2657,6 +2663,33 @@ fn resolve_one(
             }
         }
     }
+    // "Another target creature blocks it this turn if able" (Feral
+    // Contest): a creature never blocks itself (CR 509.1a: it blocks an
+    // attacking creature, and it is the defending player's), so the
+    // attacker said in the rule is any candidate but the restricted
+    // subject ([blocks-this-turn]).
+    if cands.len() > 1 {
+        if let Some(&rf) = e
+            .frames
+            .iter()
+            .rev()
+            .find(|&&f| ld.c.frames[f].verb == "Restrict>Blocks")
+        {
+            let subject = cands
+                .iter()
+                .filter_map(|t| match t {
+                    Target::Intro(l, i) if *l == li && ld.c.evs[*i].frames.contains(&rf) => {
+                        Some(*i)
+                    }
+                    _ => None,
+                })
+                .min();
+            if let Some(i) = subject {
+                cands.retain(|t| *t != Target::Intro(li, i));
+                note = "the attacker it blocks, not the blocker".into();
+            }
+        }
+    }
     // "Choose any target. Reveal cards … until you reveal a nonland card.
     // ~ deals damage equal to that card's mana value to that permanent or
     // player" (Erratic Explosion): a reference that names a permanent or a
@@ -3231,7 +3264,7 @@ fn resolve_one(
                 let x = get((*l, *i));
                 matches!(
                     x.verb.as_str(),
-                    "Modify" | "Becomes" | "GainKeywords" | "Restrict"
+                    "Modify" | "Becomes" | "GainKeywords" | "Restrict" | "Restrict>Blocks"
                 ) && x
                     .obj
                     .as_ref()

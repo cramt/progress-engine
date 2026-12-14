@@ -1190,7 +1190,7 @@ cost: {U}
 > {U}: Put this creature and each creature blocking or blocked by it on top of their owners' libraries, then those players shuffle.
 > {3}{U}{U}: Target creature blocks this creature this turn if able.
 = BROKE at "creature" after: {U} : put this creature and each
-= BROKE at "this" after: {3} {U} {U} : target creature blocks
+= Activated { cost: [Mana(Mana(["3", "U", "U"]))], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), dur: Permanent }], limits: [] }
 
 ## War Room
 face: War Room

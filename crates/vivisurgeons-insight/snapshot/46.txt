@@ -11,7 +11,7 @@ type: Instant
 cost: {R}
 > Target creature blocks this turn if able. You may have it gain reach until end of turn.
 > Learn. (You may reveal a Lesson card you own from outside the game and put it into your hand, or discard a card to draw a card.)
-= BROKE at "." after: target creature blocks this turn if able
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Restrict { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(None), dur: Permanent }, May { who: You, then: [Modify { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "reach", param: None }], dur: UntilEndOfTurn }] }]) }
 = Spell([Action { by: None, name: "learn", n: None }])
 
 ## Alexios, Deimos of Kosmos

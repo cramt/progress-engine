@@ -427,7 +427,7 @@ cost: {R}{W}
 = Activated { cost: [Mana(Mana(["1", "R", "W"]))], effect: [ClassLevel(2)], limits: [] }
 = Static([ActivatedCostChange { kind: Equip, who: You, targeting: None, by: Mana(["2"]), less: true }])
 = Activated { cost: [Mana(Mana(["3", "R", "W"]))], effect: [ClassLevel(3)], limits: [] }
-= BROKE at "it" after: whenever a creature you control attacks , up to one target creature blocks
+= BROKE at "combat" after: whenever a creature you control attacks , up to one target creature blocks it this
 
 ## Flame Burst
 face: Flame Burst

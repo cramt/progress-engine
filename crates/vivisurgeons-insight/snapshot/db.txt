@@ -1060,7 +1060,7 @@ cost: {1}{R}
 > Choose one —
 > • Threaten the Merchant — Each creature blocks this turn if able.
 > • Bribe the Guards — You create a Treasure token for each opponent who was dealt damage this turn. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
-= BROKE at "this" after: choose one — • threaten the merchant — each creature blocks
+= Spell([Modal { choose: One, modes: [[Labelled { label: "threaten the merchant", then: [Restrict { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(None), dur: Permanent }] }], [Labelled { label: "bribe the guards", then: [Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [WasDealtDamageThisTurn { by: None, combat: false }], or: None } }), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }] }]] }])
 
 ## Zhuge Jin, Wu Strategist
 face: Zhuge Jin, Wu Strategist

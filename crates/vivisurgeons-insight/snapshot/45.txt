@@ -659,7 +659,7 @@ face: Mark for Death
 type: Sorcery
 cost: {3}{R}
 > Target creature an opponent controls blocks this turn if able. Untap that creature. Other creatures that player controls can't block this turn.
-= BROKE at "turn" after: target creature an opponent controls blocks this
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }], ability: Spell([Restrict { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(None), dur: Permanent }, Untap(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[OtherThan(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Type("creature")]], kind: None, posts: [Controller(That)], or: None } }, rule: CantBlock, dur: ThisTurn }]) }
 
 ## Merchant Raiders
 face: Merchant Raiders

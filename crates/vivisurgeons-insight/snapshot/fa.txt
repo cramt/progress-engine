@@ -434,7 +434,7 @@ cost: {4}
 > Whenever equipped creature attacks, you may have target creature block it this turn if able.
 > Equip {4}
 = Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "double strike", param: None }], per: None }])
-= BROKE at "it" after: whenever equipped creature attacks , you may have target creature block
+= BROKE at "." after: whenever equipped creature attacks , you may have target creature block it this turn if able
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["4"]))])) }])
 
 ## Grave Venerations

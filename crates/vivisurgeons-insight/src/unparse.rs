@@ -9953,6 +9953,13 @@ fn restriction(o: &mut Out, r: &Restriction, n: Num) {
             o.verb("block", n);
             o.w("each combat if able");
         }
+        Restriction::BlocksThisTurn(whom) => {
+            o.verb("block", n);
+            if let Some(whom) = whom {
+                objects(o, whom);
+            }
+            o.w("this turn if able");
+        }
         Restriction::CantBeTheTargetOf(f) => {
             o.w("can't be the target of");
             filter(o, f, Num::Pl);

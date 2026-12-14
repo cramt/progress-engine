@@ -191,7 +191,7 @@ face: Crashing Boars
 type: Creature — Boar
 cost: {3}{G}{G}
 > Whenever this creature attacks, defending player chooses an untapped creature they control. That creature blocks this creature this turn if able.
-= BROKE at "this" after: whenever this creature attacks , defending player chooses an untapped creature they control . that creature blocks
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[State(Untapped), Type("creature")]], kind: None, posts: [Controller(That)], or: None } }], then: [Performed { by: DefendingPlayer, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, Restrict { what: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), dur: Permanent }] }], limits: [] }
 
 ## Crypt Creeper
 face: Crypt Creeper

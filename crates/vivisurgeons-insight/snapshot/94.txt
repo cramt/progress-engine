@@ -222,7 +222,7 @@ face: Culling Mark
 type: Sorcery
 cost: {2}{G}
 > Target creature blocks this turn if able.
-= BROKE at "." after: target creature blocks this turn if able
+= Spell([Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(None), dur: Permanent }])
 
 ## Dauthi Voidwalker
 face: Dauthi Voidwalker

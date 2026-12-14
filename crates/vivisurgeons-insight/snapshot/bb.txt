@@ -692,7 +692,7 @@ type: Instant
 cost: {1}{G}
 > Untap target creature you don't control. That creature blocks this turn if able.
 > Draw a card.
-= BROKE at "this" after: untap target creature you don't control . that creature blocks
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [NotControlledBy(You)], or: None } }], ability: Spell([Untap(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Restrict { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(None), dur: Permanent }]) }
 = Spell([Draw { who: You, n: N(1) }])
 
 ## Quintorius, Field Historian

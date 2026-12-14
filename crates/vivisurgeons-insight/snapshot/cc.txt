@@ -30,7 +30,7 @@ face: Avalanche Tusker
 type: Creature — Elephant Warrior
 cost: {2}{G}{U}{R}
 > Whenever this creature attacks, target creature defending player controls blocks it this combat if able.
-= BROKE at "it" after: whenever this creature attacks , target creature defending player controls blocks
+= BROKE at "combat" after: whenever this creature attacks , target creature defending player controls blocks it this
 
 ## Aven Fogbringer
 face: Aven Fogbringer

@@ -903,7 +903,7 @@ cost: {U}
 > Target creature gets -1/-0 until end of turn. If this spell was kicked, that creature blocks this turn if able.
 > Draw a card.
 = Keywords([Keyword { name: "kicker", param: Some(Cost([Mana(Mana(["1", "R"]))])) }])
-= BROKE at "this" after: target creature gets <pt> until end of turn . if this spell was kicked , that creature blocks
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Modify { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(-1), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }, If { order: Leading, cond: WasKicked, then: [Restrict { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(None), dur: Permanent }] }]) }
 = Spell([Draw { who: You, n: N(1) }])
 
 ## Tribal Golem

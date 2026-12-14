@@ -104,7 +104,7 @@ cost: {2}{R}{G}
 > {2}{G}: Target creature blocks this creature this turn if able.
 = Keywords([Keyword { name: "bloodthirst", param: Some(N(N(1))) }])
 = Activated { cost: [Mana(Mana(["2", "R"]))], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBlockObject(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), dur: ThisTurn }], limits: [] }
-= BROKE at "this" after: {2} {G} : target creature blocks
+= Activated { cost: [Mana(Mana(["2", "G"]))], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), dur: Permanent }], limits: [] }
 
 ## Bygone Marvels
 face: Bygone Marvels

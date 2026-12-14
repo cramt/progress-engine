@@ -509,7 +509,7 @@ cost: {2}
 > Whenever a creature with a magnet counter on it attacks, all creatures with magnet counters on them block that creature this turn if able.
 > {1}, {T}: Put a magnet counter on target creature.
 = BROKE at "all" after: if a creature with a magnet counter on it attacks ,
-= BROKE at "that" after: whenever a creature with a magnet counter on it attacks , all creatures with magnet counters on them block
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithCounter(Some("magnet"))], or: None } }], ability: Triggered { trigger: When(Attacks(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Restrict { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithCounter(Some("magnet"))], or: None } }, rule: BlocksThisTurn(Some(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), dur: Permanent }], limits: [] } }
 = Activated { cost: [Mana(Mana(["1"])), Tap], effect: [PutCounters { n: N(1), kind: "magnet", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Matsu-Tribe Birdstalker

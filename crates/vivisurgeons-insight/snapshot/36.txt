@@ -954,7 +954,7 @@ face: Trumpeting Armodon
 type: Creature — Elephant
 cost: {3}{G}
 > {1}{G}: Target creature blocks this creature this turn if able.
-= BROKE at "this" after: {1} {G} : target creature blocks
+= Activated { cost: [Mana(Mana(["1", "G"]))], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), dur: Permanent }], limits: [] }
 
 ## Ulamog, the Defiler
 face: Ulamog, the Defiler

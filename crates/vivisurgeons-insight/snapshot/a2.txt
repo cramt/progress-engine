@@ -671,7 +671,7 @@ face: Predatory Rampage
 type: Sorcery
 cost: {3}{G}{G}
 > Creatures you control get +3/+3 until end of turn. Each creature your opponents control blocks this turn if able.
-= BROKE at "this" after: creatures you control get <pt> until end of turn . each creature your opponents control blocks
+= Spell([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(3), toughness: N(3), signed: true }), gains: [], dur: UntilEndOfTurn }, Restrict { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } }, rule: BlocksThisTurn(None), dur: Permanent }])
 
 ## Pyromatics
 face: Pyromatics

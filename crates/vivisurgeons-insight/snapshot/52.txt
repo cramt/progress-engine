@@ -533,7 +533,7 @@ cost: {5}{W}
 > {G}, {T}: Target creature blocks this turn if able.
 = Keywords([Keyword { name: "vigilance", param: None }])
 = Activated { cost: [Mana(Mana(["R"])), Tap], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBlock, dur: ThisTurn }], limits: [] }
-= BROKE at "this" after: {G} , {T} : target creature blocks
+= Activated { cost: [Mana(Mana(["G"])), Tap], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(None), dur: Permanent }], limits: [] }
 
 ## Obsessive Pursuit
 face: Obsessive Pursuit

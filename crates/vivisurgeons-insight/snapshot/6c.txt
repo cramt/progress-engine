@@ -830,7 +830,7 @@ cost: {4}{G}
 > {2}{S}: Target creature blocks target creature this turn if able. ({S} can be paid with one mana from a snow source.)
 = Keywords([Keyword { name: "trample", param: None }])
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[State(Other), State(Attacking), Subtype("aurochs")]], kind: None, posts: [], or: None } }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }] }], limits: [] }
-= BROKE at "target" after: {2} {S} : target creature blocks
+= Activated { cost: [Mana(Mana(["2", "S"]))], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(Some(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), dur: Permanent }], limits: [] }
 
 ## Rorix Bladewing
 face: Rorix Bladewing

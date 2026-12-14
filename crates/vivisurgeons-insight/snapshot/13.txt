@@ -117,7 +117,7 @@ cost: {2}{U}
 > {T}: Target creature attacks this turn if able.
 > {T}: Target creature blocks this turn if able.
 = Activated { cost: [Tap], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: AttacksThisTurn, dur: Permanent }], limits: [] }
-= BROKE at "this" after: {T} : target creature blocks
+= Activated { cost: [Tap], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(None), dur: Permanent }], limits: [] }
 
 ## Creakwood Ghoul
 face: Creakwood Ghoul

@@ -79,7 +79,7 @@ type: Artifact Creature — Juggernaut
 cost: {6}
 > {1}: Target artifact creature blocks this creature this turn if able.
 > {1}: Target artifact creature can't block this creature this turn.
-= BROKE at "this" after: {1} : target artifact creature blocks
+= Activated { cost: [Mana(Mana(["1"]))], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), dur: Permanent }], limits: [] }
 = Activated { cost: [Mana(Mana(["1"]))], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBlockObject(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), dur: ThisTurn }], limits: [] }
 
 ## Aven Trailblazer

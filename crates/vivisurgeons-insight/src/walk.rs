@@ -2819,6 +2819,11 @@ impl Walk for Restriction {
             Restriction::AttacksNextTurn(f0) => {
                 Walk::walk(f0, v);
             }
+            Restriction::BlocksThisTurn(f0) => {
+                if let Some(x0) = (f0).as_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
             Restriction::CantBeTheTargetOf(f0) => {
                 Walk::walk(f0, v);
             }

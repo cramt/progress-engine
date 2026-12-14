@@ -747,7 +747,7 @@ face: Rampant Elephant
 type: Creature — Elephant
 cost: {3}{W}
 > {G}: Target creature blocks this creature this turn if able.
-= BROKE at "this" after: {G} : target creature blocks
+= Activated { cost: [Mana(Mana(["G"]))], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), dur: Permanent }], limits: [] }
 
 ## Ranger-Captain of Eos
 face: Ranger-Captain of Eos

@@ -91,7 +91,7 @@ cost: {W}
 > Cast this spell only during combat before blockers are declared.
 > Target creature defending player controls can block any number of creatures this turn. It blocks each attacking creature this turn if able.
 = Static([CastOnly([OnlyIf(And([DuringCombat, BeforeThisCombat(BlockersDeclared)]))])])
-= BROKE at "attacking" after: target creature defending player controls can block any number of creatures this turn . it blocks each
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(DefendingPlayer)], or: None } }], ability: Spell([Restrict { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CanBlockAnyNumber, dur: ThisTurn }, Restrict { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(Some(Objects { quant: Each, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } })), dur: Permanent }]) }
 
 ## Blazing Shoal
 face: Blazing Shoal

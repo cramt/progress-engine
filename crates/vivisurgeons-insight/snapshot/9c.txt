@@ -98,7 +98,7 @@ cost: {3}{B}
 > Whenever a creature you control attacks, defending player loses 1 life and you gain 1 life.
 > {3}{R/W}{R/W}: Creatures your opponents control block this turn if able, and you choose how those creatures block.
 = Triggered { trigger: When(Attacks(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })), effect: [LoseLife { who: DefendingPlayer, n: N(1) }, GainLife { who: You, n: N(1) }], limits: [] }
-= BROKE at "this" after: {3} {R/W} {R/W} : creatures your opponents control block
+= BROKE at "those" after: {3} {R/W} {R/W} : creatures your opponents control block this turn if able , and you choose how
 
 ## Burning Sun's Fury
 face: Burning Sun's Fury

@@ -346,7 +346,7 @@ face: Feral Contest
 type: Sorcery
 cost: {3}{G}
 > Put a +1/+1 counter on target creature you control. Another target creature blocks it this turn if able.
-= BROKE at "it" after: put a <pt> counter on target creature you control . another target creature blocks
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Spell([PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Restrict { what: Objects { quant: OtherTarget { n: N(1), up_to: false, than: EarlierTargets }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(Some(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), dur: Permanent }]) }
 
 ## Flamescroll Celebrant // Revel in Silence
 face: Flamescroll Celebrant
