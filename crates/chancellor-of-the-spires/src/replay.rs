@@ -362,6 +362,7 @@ pub fn replay_searching(
         late: None,
         untapped: None,
         settle: None,
+        partial: None,
         counted: BTreeMap::new(),
         named: HashMap::new(),
         trace: Vec::new(),
@@ -622,6 +623,7 @@ struct Knew {
     late: Option<usize>,
     untapped: Option<usize>,
     settle: Option<(usize, usize)>,
+    partial: Option<(usize, usize)>,
     counted: BTreeMap<(ObjectId, Counter), u32>,
 }
 
@@ -645,6 +647,10 @@ enum Retry {
     /// on the stack above what it answers have resolved
     /// (`above_answered`).
     Settle(usize),
+    /// Follow the line, which answers nothing on the stack, again, casting
+    /// its spell in response to what is left once the stack is down to
+    /// this many objects, the rest above them resolved first.
+    Partial(usize),
     /// Follow the line again, casting its spell in its caster's beginning
     /// phase rather than their main phase.
     Early,
@@ -720,6 +726,10 @@ struct Driver<'a> {
     /// The line whose spell is cast once this many of what is above what
     /// it answers have resolved (`Retry::Settle`).
     settle: Option<(usize, usize)>,
+    /// The line, answering nothing, whose spell is cast once the stack is
+    /// down to this many objects (`Retry::Partial`): a length, not a count
+    /// resolved, so following the line again resolves no more.
+    partial: Option<(usize, usize)>,
     /// The counters the log has shown put on each permanent, by kind.
     counted: BTreeMap<(ObjectId, Counter), u32>,
     named: HashMap<String, Option<CardText>>,
@@ -813,6 +823,7 @@ impl Driver<'_> {
             late: self.late,
             untapped: self.untapped,
             settle: self.settle,
+            partial: self.partial,
             counted: self.counted.clone(),
         }
     }
@@ -842,6 +853,7 @@ impl Driver<'_> {
         self.late = knew.late;
         self.untapped = knew.untapped;
         self.settle = knew.settle;
+        self.partial = knew.partial;
         self.counted = knew.counted;
     }
 
@@ -1076,6 +1088,12 @@ impl Driver<'_> {
                                 }
                                 Retry::Settle(k) => {
                                     self.settle = Some((entry, k));
+                                    self.game = Some(game);
+                                    i = resume;
+                                    continue;
+                                }
+                                Retry::Partial(left) => {
+                                    self.partial = Some((entry, left));
                                     self.game = Some(game);
                                     i = resume;
                                     continue;
@@ -1808,7 +1826,7 @@ impl Driver<'_> {
                             || n.starts_with("Activated ability")
                             || self.ability_on_stack(n))
                 });
-                let answers = cast
+                let mut answers = cast
                     .targets
                     .iter()
                     .any(|a| self.targeted_on_stack(&a.target))
@@ -1816,18 +1834,44 @@ impl Driver<'_> {
                     || self.respond == Some(i);
                 // The log never says it was cast in response: it may have
                 // been, if what follows says so (a trigger the spell on
-                // the stack resolving first would have caused).
+                // the stack resolving first would have caused), and in
+                // response to only what lies under the top of the stack,
+                // the top resolved first: Cunning Nightbonder let resolve
+                // to make the Brineborn Cutthroat cast next cheaper, under
+                // it the Golos its caster's Mana Leak is cast at after.
                 if !answers && !self.game().stack().is_empty() {
-                    let game = self.game().clone();
-                    self.checkpoints.push(Checkpoint {
-                        game,
-                        entry: i,
-                        trace: self.trace.len(),
-                        resume: i,
-                        others: vec![Retry::Respond],
-                        knew: self.knew(),
-                        back: Back::Triggers,
-                    });
+                    match self.partial {
+                        Some((at, left)) if at == i && !on_stack => {
+                            while self.game().stack().len() > left {
+                                self.pass()?;
+                            }
+                            self.did(
+                                i,
+                                format!(
+                                    "the stack resolved down to {left}, cast in response to the rest (CR 608.1)"
+                                ),
+                            );
+                            answers = true;
+                        }
+                        _ => {
+                            // Of a spell that answers one on it, what is
+                            // above that resolves first by `Retry::Settle`.
+                            let len = self.game().stack().len();
+                            let partial = if on_stack { 0 } else { len - 1 };
+                            let game = self.game().clone();
+                            self.checkpoints.push(Checkpoint {
+                                game,
+                                entry: i,
+                                trace: self.trace.len(),
+                                resume: i,
+                                others: std::iter::once(Retry::Respond)
+                                    .chain((1..=partial).rev().map(Retry::Partial))
+                                    .collect(),
+                                knew: self.knew(),
+                                back: Back::Triggers,
+                            });
+                        }
+                    }
                 }
                 // What it answers may be under what was put on the stack
                 // after it, which the log never says resolved: Polluted

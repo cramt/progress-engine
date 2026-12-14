@@ -658,7 +658,12 @@ activated. A spell or ability on the stack resolves before the next line
 unless that line targets it, and what was put on the stack above the one
 it targets resolves first only if casting above it leaves a later line
 unfollowed, the top first (Polluted Delta's ability, activated in
-response to a spell, finding the Island for the Force Spike cast at it). Chat, spectators and the client's notices are
+response to a spell, finding the Island for the Force Spike cast at it).
+A spell that answers nothing on the stack is cast after all of it has
+resolved, or in response to all of it, or, going back, once only the top
+of it has resolved, one object more each time: Cunning Nightbonder let
+resolve to make the Brineborn Cutthroat cast next cost {1} less, the
+Golos under it left for the Mana Leak cast at it after. Chat, spectators and the client's notices are
 the only lines passed over.
 
 A fetchland's search is the log's to say and it doesn't: it prints the
@@ -2168,6 +2173,9 @@ stop by name before anything resolves, one it reads but never applied a
 divergence, and in a log that shows replacements an application no line
 shows a divergence at the next turn's line, a line for each (CR 614.1a,
 614.5: Leyline of Hope, recorded for life gains only);
+a spell that answers nothing cast once only the top of the stack has
+resolved, in response to the rest (CR 608.1: Cunning Nightbonder before
+a Mana Leak at the spell under it);
 a trigger to be ordered beside others that no line of the turn shows
 stopped as one the log doesn't have, as a lone one is, so a City of
 Brass tapped to pay beside another trigger is paid for otherwise;

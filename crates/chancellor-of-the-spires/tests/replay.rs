@@ -158,6 +158,8 @@ fn glasswright() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Cunning Nightbonder",
+    "Ambush Viper",
     "Pithing Needle",
     "Blood Moon",
     "Arch of Orazca",
@@ -9118,4 +9120,58 @@ fn a_replacement_of_a_refused_card_stops_at_its_refusal() {
             if card == "Golgari Grave-Troll" && node == "keyword dredge"),
         "{stop:?}"
     );
+}
+
+/// CR 608.1, 601.2f: a spell cast while others are on the stack may have
+/// been cast once only the top of it resolved. Bob's Cunning Nightbonder,
+/// cast in response to alice's Grizzly Bears, resolves to make the Ambush
+/// Viper cast next cost {G}, and the Bears stays on the stack for the
+/// Counterspell cast at it after: five lands pay for all three only so.
+#[test]
+fn a_spell_is_cast_once_only_the_top_of_the_stack_resolved() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Forest].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice plays [Forest].
+        Turn 3: bob
+        bob plays [Island].
+        Turn 4: alice
+        alice plays [Forest].
+        Turn 4: bob
+        bob plays [Island].
+        Turn 5: alice
+        alice plays [Forest].
+        Turn 5: bob
+        bob plays [Forest].
+        Turn 6: alice
+        alice casts [Grizzly Bears].
+        bob casts [Cunning Nightbonder].
+        bob casts [Ambush Viper].
+        bob casts [Counterspell] targeting [Grizzly Bears].
+        bob counters [Grizzly Bears] with [Counterspell].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Cunning Nightbonder"), 1);
+    // The Viper, under the Counterspell, never shown resolving.
+    assert!(game.stack().iter().any(|o| matches!(
+        o,
+        chancellor_of_the_spires::game::StackObject::Spell { card, .. }
+            if game.card(*card).is_some_and(|c| c.name == "Ambush Viper")
+    )));
+    assert_eq!(on_battlefield(&game, "Grizzly Bears"), 0);
 }
