@@ -920,7 +920,7 @@ type: Creature — Raccoon Bard
 cost: {R}{G}
 > Whenever you expend 4, put a +1/+1 counter on this creature. (You expend 4 as you spend your fourth total mana to cast spells during a turn.)
 > {T}: Add {R} or {G}.
-= BROKE at "4" after: whenever you expend
+= Triggered { trigger: When(Expends { who: You, n: 4 }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"]))]))], limits: [] }
 
 ## Wanted Griffin

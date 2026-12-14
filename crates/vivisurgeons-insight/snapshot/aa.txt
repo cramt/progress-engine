@@ -154,7 +154,7 @@ cost: {2}{R}
 > Menace
 > Whenever you expend 4, you may discard your hand. If you do, draw two cards. (You expend 4 as you spend your fourth total mana to cast spells during a turn.)
 = Keywords([Keyword { name: "menace", param: None }])
-= BROKE at "4" after: whenever you expend
+= Triggered { trigger: When(Expends { who: You, n: 4 }), effect: [May { who: You, then: [DiscardHand(You)] }, IfYouDo([Draw { who: You, n: N(2) }])], limits: [] }
 
 ## Canyon Minotaur
 face: Canyon Minotaur

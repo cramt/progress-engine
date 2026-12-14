@@ -14691,6 +14691,11 @@ fn event(o: &mut Out, e: &Event) {
             o.verb("commit", player_num(who));
             o.w("a crime");
         }
+        Event::Expends { who, n } => {
+            player(o, who);
+            o.verb("expend", player_num(who));
+            o.tok(Tok::Num(*n));
+        }
         Event::Crews { by, what, saddle } => {
             obj_subj(o, by, if *saddle { "saddle" } else { "crew" });
             objects(o, what);
@@ -15249,6 +15254,7 @@ fn event_subject(e: &Event) -> Option<Subject<'_>> {
         } => Subject::Player(who),
         Event::BecomesMonarch(p)
         | Event::CommitsCrime(p)
+        | Event::Expends { who: p, .. }
         | Event::GainsLife(p)
         | Event::RollsDice { who: p, .. }
         | Event::LosesLife(p)

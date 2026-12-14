@@ -708,6 +708,7 @@ fn event(e: &Event, out: &mut Vec<(*const Objects, To)>) {
         | Event::Exerts { .. }
         | Event::BecomesMonarch(_)
         | Event::CommitsCrime(_)
+        | Event::Expends { .. }
         | Event::Unlocks { .. }
         | Event::Performs { .. } => {}
     }

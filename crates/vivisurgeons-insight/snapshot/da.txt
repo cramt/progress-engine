@@ -832,7 +832,7 @@ cost: {3}{R}
 > Menace
 > Whenever you expend 4, this creature deals 2 damage to each opponent. (You expend 4 as you spend your fourth total mana to cast spells during a turn.)
 = Keywords([Keyword { name: "menace", param: None }])
-= BROKE at "4" after: whenever you expend
+= Triggered { trigger: When(Expends { who: You, n: 4 }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(EachOpponent)] }], limits: [] }
 
 ## The Fire Crystal
 face: The Fire Crystal

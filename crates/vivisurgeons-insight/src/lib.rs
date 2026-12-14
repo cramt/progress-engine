@@ -7685,6 +7685,21 @@ mod round_nine_d {
     }
 
     #[test]
+    fn whenever_you_expend_a_number() {
+        let s = trees_of(
+            "Creature — Raccoon",
+            "Whenever you expend 4, put a +1/+1 counter on this creature.",
+        );
+        assert!(s.contains("When(Expends { who: You, n: 4 })"), "{s}");
+        // Near miss: "expend" names a number of mana (CR 700.14).
+        let s = trees_of(
+            "Creature — Raccoon",
+            "Whenever you expend mana, put a +1/+1 counter on this creature.",
+        );
+        assert!(!s.contains("Expends"), "{s}");
+    }
+
+    #[test]
     fn a_cost_may_remove_any_number_of_counters() {
         let s = trees_of(
             "Land",

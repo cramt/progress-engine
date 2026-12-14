@@ -883,7 +883,7 @@ cost: {2}{R}
 > Trample
 > Whenever you expend 4, target creature you control gets +1/+1 and gains trample until end of turn. (You expend 4 as you spend your fourth total mana to cast spells during a turn.)
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "4" after: whenever you expend
+= Triggered { trigger: When(Expends { who: You, n: 4 }), effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [Keyword { name: "trample", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Rubinia Soulsinger
 face: Rubinia Soulsinger

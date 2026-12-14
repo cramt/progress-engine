@@ -4833,6 +4833,13 @@ pub enum Event {
     /// opponent, anything an opponent controls, or a card in an opponent's
     /// graveyard (CR 700.13).
     CommitsCrime(Player),
+    /// "Whenever you expend 4": `who` paid a cost to cast a spell that took
+    /// the mana they spent this turn to cast spells from under `n` to at
+    /// least `n` (CR 700.14).
+    Expends {
+        who: Player,
+        n: u32,
+    },
     /// "this creature transforms into ~".
     TransformsInto {
         what: Objects,

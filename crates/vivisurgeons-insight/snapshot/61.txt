@@ -620,8 +620,8 @@ cost: {1}{R}{G}
 > Whenever you expend 4, you gain 3 life. (You expend 4 as you spend your fourth total mana to cast spells during a turn.)
 > Whenever you expend 8, exile the top two cards of your library. Until the end of your next turn, you may play those cards.
 = Triggered { trigger: At(PrecombatMain(Yours)), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Subtype("raccoon")]], kind: None, posts: [Controller(You)], or: None } }, then: [AddMana(Or([Symbols(Mana(["R"])), Symbols(Mana(["G"]))]))] }], limits: [] }
-= BROKE at "4" after: whenever you expend
-= BROKE at "8" after: whenever you expend
+= Triggered { trigger: When(Expends { who: You, n: 4 }), effect: [GainLife { who: You, n: N(3) }], limits: [] }
+= Triggered { trigger: When(Expends { who: You, n: 8 }), effect: [With { bind: [/* exiled */ Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } }], then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: You, then: [Cast { verb: Play, what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, payment: ManaCost, dur: UntilEndOfYourNextTurn }] }] }], limits: [] }
 
 ## Mutual Destruction
 face: Mutual Destruction

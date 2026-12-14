@@ -137,7 +137,7 @@ face: Brambleguard Veteran
 type: Creature — Raccoon Warrior
 cost: {1}{G}{G}
 > Whenever you expend 4, Raccoons you control get +1/+1 and gain vigilance until end of turn. (You expend 4 as you spend your fourth total mana to cast spells during a turn.)
-= BROKE at "4" after: whenever you expend
+= Triggered { trigger: When(Expends { who: You, n: 4 }), effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("raccoon")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [Keyword { name: "vigilance", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Breakneck Rider // Neck Breaker
 face: Breakneck Rider
