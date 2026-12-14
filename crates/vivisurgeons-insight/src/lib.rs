@@ -7685,6 +7685,24 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_cost_may_remove_any_number_of_counters() {
+        let s = trees_of(
+            "Land",
+            "{T}, Remove any number of storage counters from this land: Add {U} for each storage counter removed this way.",
+        );
+        assert!(
+            s.contains("RemoveCounters { n: AnyAmount, kind: \"storage\""),
+            "{s}"
+        );
+        // Near miss: "any number of" what isn't counters is no such cost.
+        let s = trees_of(
+            "Land",
+            "{T}, Remove any number of storage cards from this land: Add {U}.",
+        );
+        assert!(!s.contains("AnyAmount"), "{s}");
+    }
+
+    #[test]
     fn an_ability_word_may_carry_a_number() {
         let s = trees_of(
             "Creature — Dinosaur",

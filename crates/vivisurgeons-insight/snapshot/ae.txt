@@ -535,7 +535,7 @@ cost: {10}{G}{G}
 > Frenzied Metabolism — As an additional cost to cast this spell, you may remove any number of +1/+1 counters from among creatures you control. This spell costs {2} less to cast for each counter removed this way.
 > Reach, vigilance, ward {2}
 > Titanic — This creature can't be blocked by creatures with power 2 or less.
-= BROKE at "any" after: frenzied metabolism — as an additional cost to cast this spell , you may remove
+= BROKE at "creatures" after: frenzied metabolism — as an additional cost to cast this spell , you may remove any number of <pt> counters from among
 = Keywords([Keyword { name: "reach", param: None }, Keyword { name: "vigilance", param: None }, Keyword { name: "ward", param: Some(Cost([Mana(Mana(["2"]))])) }])
 = Labelled { label: "titanic", ability: Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedBy(Filter { alts: [[Type("creature")]], kind: None, posts: [With(Compare { stat: Power, op: Le, value: N(2) })], or: None }) }]) }
 

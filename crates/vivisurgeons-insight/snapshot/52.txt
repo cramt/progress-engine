@@ -319,7 +319,7 @@ cost: {4}
 > {2}, {T}: Put a charge counter on this artifact.
 > {T}, Remove any number of charge counters from this artifact: Add {G}, then add an additional {G} for each charge counter removed this way.
 = Activated { cost: [Mana(Mana(["2"])), Tap], effect: [PutCounters { n: N(1), kind: "charge", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
-= BROKE at "any" after: {T} , remove
+= Activated { cost: [Tap, RemoveCounters { n: AnyAmount, kind: "charge", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [AddMana(Symbols(Mana(["G"]))), ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("charge"))), posts: [Marked(Removed)], or: None } }, then: [AddMana(Additional(Symbols(Mana(["G"]))))] }], limits: [] }
 
 ## Grim Poppet
 face: Grim Poppet

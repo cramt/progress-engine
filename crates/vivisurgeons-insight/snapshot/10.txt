@@ -913,7 +913,7 @@ type: Land
 > {T}, Remove any number of storage counters from this land: Add {U} for each storage counter removed this way.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 = Activated { cost: [Tap], effect: [PutCounters { n: N(1), kind: "storage", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
-= BROKE at "any" after: {T} , remove
+= Activated { cost: [Tap, RemoveCounters { n: AnyAmount, kind: "storage", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("storage"))), posts: [Marked(Removed)], or: None } }, then: [AddMana(Symbols(Mana(["U"])))] }], limits: [] }
 
 ## Scrapheap Scrounger
 face: Scrapheap Scrounger

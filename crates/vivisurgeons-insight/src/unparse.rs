@@ -4092,7 +4092,10 @@ fn cost_one(o: &mut Out, c: &Cost) {
         }
         Cost::RemoveCounters { n, kind, from } => {
             o.w("remove");
-            amount_a(o, n);
+            match n {
+                Amount::AnyAmount => o.w("any number of"),
+                n => amount_a(o, n),
+            }
             counter_noun(o, kind, amount_num(n));
             o.w("from");
             objects(o, from);
