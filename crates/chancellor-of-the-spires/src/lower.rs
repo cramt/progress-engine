@@ -8081,13 +8081,13 @@ pub struct ActivationCost {
     pub discard_hand: bool,
 }
 
-/// Cards an activated ability's cost moves out of a zone of its
-/// activator's: `count` of those `filter` matches, chosen as it is paid
-/// (CR 601.2h).
+/// Cards a cost moves out of a zone of its payer's: `count` of those
+/// `filter` matches, chosen as it is paid (CR 601.2h). An activated
+/// ability's count is a number; a spell's may be its X (`CardCount`).
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CardsPaid {
+pub struct CardsPaid<C = u32> {
     pub how: PaidWith,
-    pub count: u32,
+    pub count: C,
     pub filter: CardFilter,
     /// Blazing Shoal's "a red card with mana value X": the card's mana
     /// value is the spell's X, the X its controller announced and the
@@ -8095,10 +8095,31 @@ pub struct CardsPaid {
     x_is_mana_value: bool,
 }
 
-impl CardsPaid {
+impl<C> CardsPaid<C> {
     pub fn x_is_mana_value(&self) -> bool {
         self.x_is_mana_value
     }
+}
+
+impl CardsPaid<CardCount> {
+    /// These cards, `n` of them: the number, or the X announced.
+    pub fn counted(self, n: u32) -> CardsPaid {
+        CardsPaid {
+            how: self.how,
+            count: n,
+            filter: self.filter,
+            x_is_mana_value: self.x_is_mana_value,
+        }
+    }
+}
+
+/// How many cards a spell's cost moves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CardCount {
+    N(u32),
+    /// Skeletal Scrying's "exile X cards from your graveyard": the X its
+    /// caster announced (CR 107.3a, 601.2b).
+    X,
 }
 
 /// Where the cards a cost names come from, and where they go.
@@ -8308,13 +8329,13 @@ fn activation_cost(cost: &[i::Cost]) -> Result<ActivationCost, String> {
                 paid.mana = Some(crate::mana::ManaCost::from_symbols(&i::Mana(rest))?)
             }
             i::Cost::Discard(o) if paid.cards.is_none() && o.filter.posts.is_empty() => {
-                paid.cards = Some(cards_paid(PaidWith::Discard, o, &o.filter.posts)?)
+                paid.cards = Some(ability_cards_paid(PaidWith::Discard, o)?)
             }
             i::Cost::Exile(o)
                 if paid.cards.is_none()
                     && o.filter.posts == [Post::In(i::Zone::Graveyard(i::Player::You))] =>
             {
-                paid.cards = Some(cards_paid(PaidWith::ExileFromGraveyard, o, &[])?)
+                paid.cards = Some(ability_cards_paid(PaidWith::ExileFromGraveyard, o)?)
             }
             i::Cost::RemoveCounters {
                 n: i::Amount::N(n),
@@ -8355,13 +8376,25 @@ fn activation_cost(cost: &[i::Cost]) -> Result<ActivationCost, String> {
     Ok(paid)
 }
 
+/// An activated ability's cards, of a number it says: its X is
+/// announced with its mana (CR 602.2b, 107.3a), which a count of cards
+/// here doesn't read.
+fn ability_cards_paid(how: PaidWith, o: &Objects) -> Result<CardsPaid, String> {
+    let paid = cards_paid(how, o, &[])?;
+    match paid.count {
+        CardCount::N(n) => Ok(paid.counted(n)),
+        CardCount::X => Err("an activation cost of X cards".into()),
+    }
+}
+
 /// "A creature card", "two cards from your graveyard": how many, and
 /// which by their characteristics, less the zone `rest` leaves of its
 /// posts.
-fn cards_paid(how: PaidWith, o: &Objects, rest: &[Post]) -> Result<CardsPaid, String> {
+fn cards_paid(how: PaidWith, o: &Objects, rest: &[Post]) -> Result<CardsPaid<CardCount>, String> {
     let count = match &o.quant {
-        Quant::One => 1,
-        Quant::N(i::Amount::N(n)) => *n,
+        Quant::One => CardCount::N(1),
+        Quant::N(i::Amount::N(n)) => CardCount::N(*n),
+        Quant::N(i::Amount::X) => CardCount::X,
         q => return Err(format!("a cost of {} cards", short(q))),
     };
     // "Two cards": any card, as `card_filter` reads it, which also reads
@@ -8468,8 +8501,8 @@ pub struct OtherCosts {
     pub sacrifice: Option<(u32, Filter)>,
     /// What the cost returns to its owner's hand.
     pub returned: Option<Returned>,
-    /// The cards it exiles from the hand (CR 601.2h).
-    pub cards: Option<CardsPaid>,
+    /// The cards it exiles from the hand or the graveyard (CR 601.2h).
+    pub cards: Option<CardsPaid<CardCount>>,
 }
 
 /// Permanents a spell's cost returns to their owner's hand (CR 601.2h).
@@ -8545,6 +8578,22 @@ pub struct Alternative {
 /// A cost written as Insight reads it, of the kinds a spell's cost can be
 /// paid with here: mana, life and sacrificing permanents.
 fn spell_cost(cost: &[i::Cost]) -> Result<(crate::mana::ManaCost, OtherCosts), String> {
+    let (mana, other) = spell_cost_x(cost)?;
+    if other
+        .cards
+        .as_ref()
+        .is_some_and(|c| c.count == CardCount::X)
+    {
+        // An alternative cost's or buyback's X is announced (CR 107.3a),
+        // but the engine announces one only for the mana cost's {X}.
+        return Err("a cost of X cards beside the mana cost's".into());
+    }
+    Ok((mana, other))
+}
+
+/// `spell_cost`, its cards maybe X of them: an additional cost's, whose X
+/// is the mana cost's (CR 107.3a, 601.2b).
+fn spell_cost_x(cost: &[i::Cost]) -> Result<(crate::mana::ManaCost, OtherCosts), String> {
     let mut mana = None;
     let mut other = OtherCosts::default();
     for c in cost {
@@ -8581,6 +8630,13 @@ fn spell_cost(cost: &[i::Cost]) -> Result<(crate::mana::ManaCost, OtherCosts), S
                 let mut paid = cards_paid(PaidWith::ExileFromHand, o, rest)?;
                 paid.x_is_mana_value = x_is_mana_value;
                 other.cards = Some(paid);
+            }
+            // Skeletal Scrying's "exile X cards from your graveyard".
+            i::Cost::Exile(o)
+                if other.cards.is_none()
+                    && o.filter.posts == [Post::In(i::Zone::Graveyard(i::Player::You))] =>
+            {
+                other.cards = Some(cards_paid(PaidWith::ExileFromGraveyard, o, &[])?);
             }
             other => return Err(format!("a spell's cost of {}", short(other))),
         }
@@ -8933,7 +8989,14 @@ pub fn buyback(k: &i::Keyword) -> Option<Result<(crate::mana::ManaCost, OtherCos
         match discards.as_slice() {
             [] => {}
             [i::Cost::Discard(o)] if o.filter.posts.is_empty() && other.cards.is_none() => {
-                other.cards = Some(cards_paid(PaidWith::Discard, o, &[])?);
+                let paid = match cards_paid(PaidWith::Discard, o, &[])? {
+                    CardsPaid {
+                        count: CardCount::X,
+                        ..
+                    } => return Err("a buyback cost of X cards".into()),
+                    paid => paid,
+                };
+                other.cards = Some(paid);
             }
             _ => return Err("a buyback cost of discards the engine can't pay".into()),
         }
@@ -9074,7 +9137,7 @@ pub fn additional_cost(parts: &[i::Static]) -> Option<Result<OtherCosts, String>
     let [i::Static::AdditionalCost(cost)] = parts else {
         return None;
     };
-    Some(spell_cost(cost).and_then(|(mana, other)| {
+    Some(spell_cost_x(cost).and_then(|(mana, other)| {
         if mana != crate::mana::ManaCost::default() {
             return Err("an additional cost of mana".into());
         }

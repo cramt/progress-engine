@@ -305,6 +305,24 @@ impl Known {
             Ok((cost, x)) => (Ok(cost), x),
             Err(why) => (Err(Unrunnable::new(why.clone(), why)), 0),
         };
+        // CR 107.3a: an additional cost's X is announced with the rest,
+        // which the engine does only for an {X} in the mana cost
+        // (`x_or_targets`), so Harvest Pyre's isn't read.
+        let runs = runs.and_then(|r| {
+            let x_cards = r.additional.as_ref().is_some_and(|more| {
+                more.cards
+                    .as_ref()
+                    .is_some_and(|c| c.count == lower::CardCount::X)
+            });
+            if x_cards && x == 0 {
+                return Err(Unrunnable::new(
+                    "an additional cost of X cards with no X in the mana cost",
+                    "its additional cost moves X cards, and the game announces an X only for \
+                     one in the mana cost",
+                ));
+            }
+            Ok(r)
+        });
         // A text that isn't a card's Insight can read is judged by its
         // words, never taken to work nowhere.
         let in_graveyard = match text.as_card() {
@@ -4590,7 +4608,7 @@ impl Game {
     /// (CR 701.9a), and how many cards of it are hidden.
     /// The cards of `p`'s a cost may take, and the hidden cards of a hand
     /// or graveyard that might be among them.
-    fn payable_cards(&self, p: PlayerId, cards: &lower::CardsPaid) -> (Vec<CardId>, usize) {
+    fn payable_cards<C>(&self, p: PlayerId, cards: &lower::CardsPaid<C>) -> (Vec<CardId>, usize) {
         match cards.how {
             lower::PaidWith::Discard | lower::PaidWith::ExileFromHand => {
                 self.discardable(p, &cards.filter)
@@ -6949,7 +6967,28 @@ impl Game {
             .cards
             .as_ref()
             .filter(|c| c.how == lower::PaidWith::Discard)
-            .map(|c| c.count)
+            .map(|c| match c.count {
+                lower::CardCount::N(n) => n,
+                lower::CardCount::X => {
+                    unreachable!("buyback's discards are a number (`lower::buyback`)")
+                }
+            })
+    }
+
+    /// Whether a card's additional cost exiles cards (CR 601.2h), as
+    /// Skeletal Scrying's "exile X cards from your graveyard", before any
+    /// game, or why the engine can't run the card.
+    pub fn additional_exiles(text: &CardText) -> Result<bool, Unrunnable> {
+        let known = known(text.clone());
+        let runs = known.runs.as_ref().map_err(Clone::clone)?;
+        Ok(runs.additional.as_ref().is_some_and(|more| {
+            more.cards.as_ref().is_some_and(|c| {
+                matches!(
+                    c.how,
+                    lower::PaidWith::ExileFromGraveyard | lower::PaidWith::ExileFromHand
+                )
+            })
+        }))
     }
 
     /// Whether a card's own ability lets it be cast from its graveyard,
@@ -8515,17 +8554,63 @@ impl Game {
     /// The cards its cost exiles from the hand, once any permanents it
     /// sacrifices are gone (CR 601.2h), then those it returns.
     fn cards_or_return(&mut self, player: PlayerId, spell: CardId) {
-        match self.other_costs(spell).cards {
-            Some(cards) => {
-                self.waiting = Waiting::PayCards {
-                    player,
-                    source: spell,
-                    cards,
-                    then: AfterCards::SpellRest,
+        let Some(cards) = self.other_costs(spell).cards else {
+            return self.return_or_cast(player, spell);
+        };
+        let count = match cards.count {
+            lower::CardCount::N(n) => n,
+            lower::CardCount::X => match self.spell_x(spell) {
+                Some(x) => x,
+                // Cast for other than its mana cost, the engine sets no
+                // X (`x_or_targets`), so it can't say how many. CR 107.3b
+                // would make it 0 cast without paying its mana cost.
+                None => {
+                    self.unknowable
+                        .borrow_mut()
+                        .get_or_insert_with(|| Rejected::Refused {
+                            card: self.face_name(spell).unwrap_or("a spell").to_string(),
+                            refusal: Unrunnable::new(
+                                "a cost of X cards with no X announced",
+                                "a spell's cost moves X cards, and it was cast other than for its \
+                                 mana cost, which announces no X here",
+                            ),
+                        });
+                    return;
                 }
-            }
-            None => self.return_or_cast(player, spell),
+            },
+        };
+        // CR 601.2h: unpayable costs can't be paid, and the cast would be
+        // undone (CR 733.1), which the engine doesn't do here; the X was
+        // announced before mana abilities could change the graveyard
+        // (CR 601.2b, 601.2g), so it couldn't be refused then.
+        let (legal, unsure) = self.payable_cards(player, &cards);
+        if legal.len() + unsure < count as usize {
+            self.unknowable
+                .borrow_mut()
+                .get_or_insert_with(|| Rejected::Refused {
+                    card: self.face_name(spell).unwrap_or("a spell").to_string(),
+                    refusal: Unrunnable::new(
+                        "a cost of more cards than there are",
+                        "a spell's cost moves more cards than its caster has where it takes \
+                         them from, and the game doesn't undo a cast",
+                    ),
+                });
+            return;
         }
+        self.waiting = Waiting::PayCards {
+            player,
+            source: spell,
+            cards: cards.counted(count),
+            then: AfterCards::SpellRest,
+        }
+    }
+
+    /// The X announced for the spell `spell` on the stack (CR 601.2b).
+    fn spell_x(&self, spell: CardId) -> Option<u32> {
+        self.stack.iter().find_map(|o| match o {
+            StackObject::Spell { card, x, .. } if *card == spell => *x,
+            _ => None,
+        })
     }
 
     /// The permanents its cost returns to hand, once any it sacrifices are
@@ -8632,7 +8717,13 @@ impl Game {
             && other.cards.as_ref().is_none_or(|k| {
                 let (legal, unsure) = self.payable_cards(p, k);
                 let legal = legal.iter().filter(|x| **x != c).count();
-                legal + unsure >= k.count as usize
+                // An X of 0 moves none (CR 107.3a); a greater one is
+                // checked as it is announced (`Waiting::SpellX`).
+                let least = match k.count {
+                    lower::CardCount::N(n) => n,
+                    lower::CardCount::X => 0,
+                };
+                legal + unsure >= least as usize
             })
     }
 

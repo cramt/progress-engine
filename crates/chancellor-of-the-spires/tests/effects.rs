@@ -19039,7 +19039,10 @@ fn forbid_my_bears(me: &[(&str, usize)], wants: &[(&str, usize)], buy: bool) -> 
     };
     // "Buyback—Discard two cards.": no mana, two cards.
     assert_eq!(cost.to_string(), "{0}");
-    assert_eq!(other.cards.as_ref().map(|c| c.count), Some(2));
+    assert_eq!(
+        other.cards.as_ref().map(|c| c.count),
+        Some(chancellor_of_the_spires::lower::CardCount::N(2))
+    );
     let d = step(&mut game, Answer::Buyback(buy));
     assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
     let mut d = step(&mut game, Answer::Targets(vec![Target::Spell(bears)]));
@@ -20243,4 +20246,250 @@ fn as_long_as_an_opponent_controls_by_power_is_refused() {
         refused.map(|r| r.node),
         Some("a static's condition over power".to_string())
     );
+}
+
+/// Two Dark Rituals in my graveyard and three Swamps on the battlefield,
+/// Skeletal Scrying in hand.
+fn scrying_over_two_rituals() -> Game {
+    let mut game = deal(
+        &[("Swamp", 40), ("Dark Ritual", 10), ("Skeletal Scrying", 10)],
+        &[("Island", 60)],
+        &[("Swamp", 3), ("Dark Ritual", 2), ("Skeletal Scrying", 1)],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Dark Ritual", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Dark Ritual", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    assert_eq!(named(&game, game.player(ME).graveyard(), "Dark Ritual"), 2);
+    game
+}
+
+/// CR 601.2b, 601.2h, 107.3a: Skeletal Scrying's "As an additional cost
+/// to cast this spell, exile X cards from your graveyard." exiles as many
+/// cards as the X announced, two for {2}{B}, and "You draw X cards and you
+/// lose X life." draws two and loses two.
+#[test]
+fn skeletal_scrying_exiles_x_cards_from_the_graveyard_and_draws_x() {
+    let mut game = scrying_over_two_rituals();
+    let scrying = in_hand(&game, ME, "Skeletal Scrying").unwrap();
+    let rituals: Vec<CardId> = game.player(ME).graveyard().iter().copied().collect();
+    let life = game.player(ME).life();
+    let d = step(&mut game, Answer::Act(Action::Cast(scrying)));
+    assert!(matches!(d, Decision::AnnounceX { .. }), "{d:?}");
+    let d = step(&mut game, Answer::X(2));
+    let d = pay_all(&mut game, d);
+    let Decision::PayCards {
+        count, legal, how, ..
+    } = d
+    else {
+        panic!("{d:?}")
+    };
+    assert_eq!(
+        how,
+        chancellor_of_the_spires::lower::PaidWith::ExileFromGraveyard
+    );
+    assert_eq!(count, 2);
+    assert_eq!(legal.len(), 2);
+    assert!(
+        game.step(Answer::Choose(vec![rituals[0]])).is_err(),
+        "X is 2"
+    );
+    step(&mut game, Answer::Choose(rituals.clone()));
+    assert!(rituals.iter().all(|r| game.exile().contains(r)));
+    let hand = game.player(ME).hand().len();
+    resolve(&mut game);
+    assert_eq!(game.player(ME).hand().len(), hand + 2);
+    assert_eq!(game.player(ME).life(), life - 2);
+}
+
+/// CR 601.2h, 733.1: an X more than the graveyard's cards can't be paid,
+/// a cast the engine doesn't undo, so it refuses by name as the cards are
+/// to be paid, after the mana (CR 601.2g); an X it can pay is asked for.
+#[test]
+fn skeletal_scrying_refuses_more_x_than_its_graveyard_pays() {
+    let mut game = deal(
+        &[("Swamp", 40), ("Dark Ritual", 10), ("Skeletal Scrying", 10)],
+        &[("Island", 60)],
+        &[("Swamp", 3), ("Dark Ritual", 1), ("Skeletal Scrying", 1)],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Dark Ritual", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    let scrying = in_hand(&game, ME, "Skeletal Scrying").unwrap();
+    let before = game.clone();
+    step(&mut game, Answer::Act(Action::Cast(scrying)));
+    let mut d = step(&mut game, Answer::X(2));
+    let refused = loop {
+        let Decision::Pay { actions, .. } = &d else {
+            panic!("{d:?}")
+        };
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a way to pay");
+        match game.step(Answer::Pay(pay)) {
+            Ok(next) => d = next,
+            Err(e) => break e,
+        }
+    };
+    match refused {
+        Rejected::Refused { card, refusal } => {
+            assert_eq!(card, "Skeletal Scrying");
+            assert_eq!(refusal.node, "a cost of more cards than there are");
+        }
+        r => panic!("{r:?}"),
+    }
+    let mut game = before;
+    step(&mut game, Answer::Act(Action::Cast(scrying)));
+    let d = step(&mut game, Answer::X(1));
+    let d = pay_all(&mut game, d);
+    let Decision::PayCards { count, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(count, 1);
+}
+
+/// CR 107.3a: Harvest Pyre's "exile X cards from your graveyard" has no
+/// {X} in its mana cost to announce it with, which the engine does only
+/// for one, so it is refused; Flash of Insight's flashback "Exile X blue
+/// cards from your graveyard" is left dormant, an X the engine announces
+/// only for the mana cost.
+#[test]
+fn an_x_of_cards_without_an_x_in_the_mana_cost_is_refused() {
+    let game = deal(
+        &[
+            ("Mountain", 30),
+            ("Harvest Pyre", 15),
+            ("Flash of Insight", 15),
+        ],
+        &[("Island", 60)],
+        &[("Harvest Pyre", 1), ("Flash of Insight", 1)],
+    );
+    let pyre = in_hand(&game, ME, "Harvest Pyre").unwrap();
+    assert_eq!(
+        game.refusal(pyre).expect("refused").node,
+        "an additional cost of X cards with no X in the mana cost"
+    );
+    let flash = in_hand(&game, ME, "Flash of Insight").unwrap();
+    assert!(game.refusal(flash).is_none());
+    assert!(
+        Game::dormant_of(game.card(flash).unwrap())
+            .iter()
+            .any(|d| d.contains("a cost of X cards beside the mana cost's")),
+        "{:?}",
+        Game::dormant_of(game.card(flash).unwrap())
+    );
+}
+
+/// CR 601.2h: Stitched Drake's "As an additional cost to cast this spell,
+/// exile a creature card from your graveyard." Over a Lightning Bolt alone
+/// it isn't offered; once Raging Goblin has died it is, and the cost
+/// takes the Goblin, never the Bolt.
+#[test]
+fn stitched_drake_exiles_a_creature_card_from_the_graveyard() {
+    let mut game = deal(
+        &[
+            ("Island", 20),
+            ("Mountain", 20),
+            ("Raging Goblin", 5),
+            ("Lightning Bolt", 5),
+            ("Stitched Drake", 10),
+        ],
+        &[("Swamp", 60)],
+        &[
+            ("Mountain", 1),
+            ("Island", 2),
+            ("Raging Goblin", 1),
+            ("Lightning Bolt", 2),
+            ("Stitched Drake", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Raging Goblin", None);
+    resolve(&mut game);
+    let goblin = creature(&game, "Raging Goblin").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Player(THEM)]),
+    );
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    let drake = in_hand(&game, ME, "Stitched Drake").unwrap();
+    assert_eq!(
+        named(&game, game.player(ME).graveyard(), "Lightning Bolt"),
+        1
+    );
+    assert!(
+        !offered_cast(&game, drake),
+        "no creature card in the graveyard"
+    );
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(goblin)]),
+    );
+    resolve(&mut game);
+    let dead = game
+        .player(ME)
+        .graveyard()
+        .iter()
+        .copied()
+        .find(|c| game.card(*c).unwrap().name == "Raging Goblin")
+        .expect("died");
+    my_next_main(&mut game);
+    if let Some(land) = ["Island", "Mountain"]
+        .into_iter()
+        .find(|l| in_hand(&game, ME, l).is_some())
+    {
+        play(&mut game, land);
+    }
+    assert!(offered_cast(&game, drake));
+    let d = step(&mut game, Answer::Act(Action::Cast(drake)));
+    let d = pay_all(&mut game, d);
+    let Decision::PayCards { count, legal, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!((count, legal), (1, vec![dead]));
+    step(&mut game, Answer::Choose(vec![dead]));
+    assert!(game.exile().contains(&dead));
+    resolve(&mut game);
+    assert!(creature(&game, "Stitched Drake").is_some());
+}
+
+/// CR 107.3a: with an empty graveyard, X is 0 and the cost exiles none,
+/// so Skeletal Scrying is still offered.
+#[test]
+fn skeletal_scrying_is_offered_over_an_empty_graveyard() {
+    let mut game = deal(
+        &[("Swamp", 40), ("Skeletal Scrying", 20)],
+        &[("Island", 60)],
+        &[("Swamp", 1), ("Skeletal Scrying", 1)],
+    );
+    play(&mut game, "Swamp");
+    assert!(game.player(ME).graveyard().is_empty());
+    let scrying = in_hand(&game, ME, "Skeletal Scrying").unwrap();
+    assert!(offered_cast(&game, scrying));
+    step(&mut game, Answer::Act(Action::Cast(scrying)));
+    let d = step(&mut game, Answer::X(0));
+    let d = pay_all(&mut game, d);
+    let Decision::PayCards { count, legal, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!((count, legal.len()), (0, 0));
+    step(&mut game, Answer::Choose(vec![]));
 }

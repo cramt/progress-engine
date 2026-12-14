@@ -1665,6 +1665,24 @@ impl Driver<'_> {
                     {
                         vec![Route::Alternative(CastFrom::Hand)]
                     }
+                    // "exiles [Duress] with with [Skeletal Scrying]'s
+                    // ability." before the cast: its additional cost's
+                    // cards, "exile X cards from your graveyard", paid with
+                    // its mana cost (CR 601.2h); with a hand alternative as
+                    // well, either.
+                    None if self.exiled_for(i, card.name())
+                        && Game::additional_exiles(&text).map_err(|r| Stop::Refused {
+                            card: card.name().to_string(),
+                            node: r.node,
+                            why: r.why,
+                        })? =>
+                    {
+                        let mut routes = vec![Route::ManaCost];
+                        if zones.iter().any(|(z, _, _)| *z == CastFrom::Hand) {
+                            routes.push(Route::Alternative(CastFrom::Hand));
+                        }
+                        routes
+                    }
                     // "P1 exiles [Ball Lightning] with with [Pyrokinesis]'s
                     // ability." just before a cast line that says nothing of
                     // how: the card the alternative cost exiled (CR 118.9),
@@ -5520,6 +5538,13 @@ impl Driver<'_> {
         else {
             unreachable!("paying cards")
         };
+        // A spell's cost, not an ability's: the cards it exiles may be
+        // read later, so only the log's naming will do.
+        let for_spell = self
+            .game()
+            .stack()
+            .iter()
+            .any(|o| matches!(o, StackObject::Spell { card, .. } if *card == source));
         let source = self.name_of(source);
         let q = self.player_of(player);
         let before = (0..i).rev().find(|j| {
@@ -5636,9 +5661,14 @@ impl Driver<'_> {
                 }
                 chosen
             }
-            // A card a spell's cost exiles from the hand sets its X, so
-            // only the log's naming will do.
-            None if legal.len() >= count as usize && how != PaidWith::ExileFromHand => {
+            // A card a spell's cost exiles from the hand sets its X, and
+            // one exiled from a graveyard is one no longer there, so only
+            // the log's naming will do; none is always so.
+            None if count == 0 => Vec::new(),
+            None if legal.len() >= count as usize
+                && how != PaidWith::ExileFromHand
+                && !(for_spell && how == PaidWith::ExileFromGraveyard) =>
+            {
                 legal[..count as usize].to_vec()
             }
             None => {

@@ -301,6 +301,7 @@ const INDEXED: &[&str] = &[
     "Mogg Fanatic",
     "Force of Virtue",
     "Pyrokinesis",
+    "Skeletal Scrying",
 ];
 
 fn index() -> &'static IndexFile {
@@ -8657,4 +8658,110 @@ fn a_search_refusing_a_permanent_later_lines_show_unexplained_diverges() {
         "{:?}",
         r.end
     );
+}
+
+/// CR 601.2h, 107.3a: "exiles [Dark Ritual] and [Dark Ritual] with with
+/// [Skeletal Scrying]'s ability." before "casts [Skeletal Scrying]. (X is
+/// 2)." is its additional cost, "As an additional cost to cast this spell,
+/// exile X cards from your graveyard.", paid beside its mana cost: both
+/// Rituals are exiled and the cast follows.
+#[test]
+fn a_card_exiled_with_a_spell_before_its_cast_pays_its_additional_cost() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        alice casts [Dark Ritual].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Swamp].
+        alice casts [Dark Ritual].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Swamp].
+        alice exiles [Dark Ritual] and [Dark Ritual] with with [Skeletal Scrying]'s ability.
+        alice casts [Skeletal Scrying]. (X is 2).
+        alice draws two cards with [Skeletal Scrying].
+        Turn 3: bob
+        bob draws a card.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(
+        game.exile()
+            .iter()
+            .filter(|c| game.card(**c).is_some_and(|t| t.name == "Dark Ritual"))
+            .count(),
+        2
+    );
+}
+
+/// "casts [Skeletal Scrying]. (X is 1)." with no line naming the card its
+/// cost exiled: which card left the graveyard is one later lines may read,
+/// so the replay stops by name rather than take the first.
+#[test]
+fn a_spells_graveyard_card_the_log_never_names_stops_by_name() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        alice casts [Dark Ritual].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Swamp].
+        alice casts [Skeletal Scrying]. (X is 1).
+        alice draws a card with [Skeletal Scrying].
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped { stop: Stop::Unfollowed { event, card: Some(card) }, .. }
+                if event == "a cost's cards the log never names"
+                    && card == "Skeletal Scrying"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// "casts [Skeletal Scrying]. (X is 0)." with no exile line: its cost
+/// exiles no card, which needs no naming (CR 107.3a).
+#[test]
+fn a_spells_cost_of_no_cards_needs_no_line() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        alice casts [Skeletal Scrying]. (X is 0).
+        Turn 1: bob
+        bob draws a card.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
 }
