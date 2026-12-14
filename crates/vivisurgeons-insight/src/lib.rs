@@ -175,9 +175,14 @@ pub fn read_face_unresolved(face: &Face, card_name: &str) -> Vec<Line> {
 /// ([another-than-attached]). Only a kind the card's own type line lacks
 /// (an Equipment creature's "another creature" is other than itself), and
 /// never in a quoted ability, whose "another" is other than the creature
-/// that has it (Necrosynthesis).
+/// that has it (Necrosynthesis). "Other" (`State(Other)`) is the same:
+/// "Other creatures you control get -1/-1" (Vampirism) is other than the
+/// enchanted creature, named as such where the line says no attached
+/// permanent for a reference to bind, and "each other creature defending
+/// player controls" after the equipped creature dealt damage to a
+/// blocker (Kusari-Gama) is other than the object the trigger said.
 fn another_than_attached(lines: &mut [Line], type_line: &str) {
-    use ast::{Adj, Filter, Hint, Objects, Quant};
+    use ast::{Adj, Filter, Hint, Objects, Quant, State};
     use walk::{Visitor, Walk};
     let attached = if type_line.contains("Aura") {
         Quant::Enchanted
@@ -217,7 +222,7 @@ fn another_than_attached(lines: &mut [Line], type_line: &str) {
     // Only once the attached permanent is said: "{2}, Sacrifice another
     // creature: Equipped creature gets …" names nothing before the cost
     // for "another" to be other than.
-    struct Fix<'a>(Filter, &'a str, usize, Quant, bool);
+    struct Fix<'a>(Filter, &'a str, usize, Quant, bool, bool);
     impl Visitor for Fix<'_> {
         fn ability(&mut self, _: &mut Ability) -> bool {
             self.2 += 1;
@@ -226,6 +231,47 @@ fn another_than_attached(lines: &mut [Line], type_line: &str) {
         fn enter(&mut self, o: &mut Objects) -> bool {
             if o.quant == self.3 {
                 self.4 = true;
+            }
+            // "other creatures": the alt's other words are card types.
+            let theirs = kinds(&self.0).unwrap_or_default();
+            for alt in &mut o.filter.alts {
+                let Some(at) = alt.iter().position(|a| *a == Adj::State(State::Other)) else {
+                    continue;
+                };
+                let mine: Option<Vec<&str>> = alt
+                    .iter()
+                    .filter(|a| **a != Adj::State(State::Other))
+                    .map(|a| match a {
+                        Adj::Type(t) => Some(t.as_str()),
+                        _ => None,
+                    })
+                    .collect();
+                let Some(mine) = mine else { continue };
+                if mine.is_empty()
+                    || mine.iter().any(|t| self.1.contains(t))
+                    || !mine.iter().any(|t| theirs.contains(t))
+                {
+                    continue;
+                }
+                // In a trigger that said the attached permanent, the other
+                // object its event names (Kusari-Gama's blocker).
+                let than = if self.4 {
+                    Objects {
+                        quant: Quant::Unresolved(if self.5 {
+                            Hint::Triggering
+                        } else {
+                            Hint::Antecedent
+                        }),
+                        filter: Filter::default(),
+                    }
+                } else {
+                    Objects {
+                        quant: self.3.clone(),
+                        filter: self.0.clone(),
+                    }
+                };
+                alt.remove(at);
+                alt.insert(0, Adj::OtherThan(Box::new(than)));
             }
             if o.quant != Quant::Another || !self.4 {
                 return true;
@@ -249,12 +295,26 @@ fn another_than_attached(lines: &mut [Line], type_line: &str) {
             true
         }
     }
+    // The attached permanent's words, from any line of the face.
+    let mut find = Find(attached.clone(), None, 0);
+    for l in lines.iter_mut() {
+        if let Ok(a) = &mut l.parsed {
+            find.2 = 0;
+            a.walk(&mut find);
+        }
+    }
+    let Some(filter) = find.1 else { return };
     for l in lines.iter_mut() {
         let Ok(a) = &mut l.parsed else { continue };
-        let mut find = Find(attached.clone(), None, 0);
-        a.walk(&mut find);
-        let Some(filter) = find.1 else { continue };
-        a.walk(&mut Fix(filter, &own, 0, attached.clone(), false));
+        let trigger = matches!(a, Ability::Triggered { .. });
+        a.walk(&mut Fix(
+            filter.clone(),
+            &own,
+            0,
+            attached.clone(),
+            false,
+            trigger,
+        ));
     }
 }
 
@@ -7585,6 +7645,41 @@ mod round_nine_d {
         let s = trees_of("Enchantment — Aura", quoted);
         assert!(
             s.contains("quant: Another") && !s.contains("OtherThan("),
+            "{s}"
+        );
+    }
+
+    #[test]
+    fn other_creatures_on_an_aura_are_other_than_the_enchanted_one() {
+        // Vampirism: the line names no enchanted creature to refer to.
+        let s = trees_of(
+            "Enchantment — Aura",
+            "Enchant creature\nEnchanted creature gets +1/+1.\nOther creatures you control get -1/-1.",
+        );
+        assert!(
+            s.contains("alts: [[OtherThan(Objects { quant: Enchanted, filter: Filter { alts: [[Type(\"creature\")]]")
+                && !s.contains("State(Other)"),
+            "{s}"
+        );
+        // Kusari-Gama: other than the blocker its trigger names.
+        let s = trees_of(
+            "Artifact — Equipment",
+            "Equip {3}\nWhenever equipped creature deals damage to a blocking creature, this Equipment deals that much damage to each other creature defending player controls.",
+        );
+        assert!(
+            s.contains(
+                "Let { bind: [Objects { quant: One, filter: Filter { alts: [[State(Blocking)"
+            ) && s.contains("[[OtherThan(Objects { quant: Bound(0)"),
+            "{s}"
+        );
+        // Near miss: an Aura's "other enchantments" can be other than the
+        // Aura itself, which is one.
+        let s = trees_of(
+            "Enchantment — Aura",
+            "Enchant creature\nEnchanted creature gets +1/+1.\nOther enchantments you control get -1/-1.",
+        );
+        assert!(
+            s.contains("State(Other)") && !s.contains("OtherThan("),
             "{s}"
         );
     }
