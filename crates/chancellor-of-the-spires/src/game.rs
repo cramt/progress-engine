@@ -851,6 +851,9 @@ pub struct Player {
     last_turn: Option<u32>,
     /// Whether they have lost life this turn (CR 119.3).
     lost_life: bool,
+    /// The life they have gained this turn, each gain as much as it was
+    /// after what replaced it (CR 119.3, 614.1a).
+    gained_life: u32,
     /// The city's blessing (CR 702.131c), kept for the rest of the game.
     citys_blessing: bool,
     /// The cards they drew this turn (CR 121.1), wherever they are now.
@@ -3038,6 +3041,7 @@ impl Game {
                 turn_began: None,
                 last_turn: None,
                 lost_life: false,
+                gained_life: 0,
                 citys_blessing: false,
                 drawn: Vector::new(),
                 identity,
@@ -3234,7 +3238,9 @@ impl Game {
             }
         }
         self.replaced.extend(applied);
-        self.players[q.0 as usize].life += (n + more) as i32;
+        let player = &mut self.players[q.0 as usize];
+        player.life += (n + more) as i32;
+        player.gained_life += n + more;
     }
 
     /// Whether `card`'s text has a replacement effect the engine records
@@ -9355,6 +9361,10 @@ impl Game {
                     self.players[self.owner(card).0 as usize]
                         .graveyard
                         .contains(&card)
+                } else if let lower::Intervening::LifeGained(cmp, n) = c {
+                    // CR 109.5: "you" is the ability's controller, whoever
+                    // controls its source now.
+                    cmp.holds(self.player(controller).gained_life, n)
                 } else {
                     source.as_ref().is_some_and(|sc| {
                         self.intervening(
@@ -10127,6 +10137,27 @@ impl Game {
                             player.hand.push_back(c);
                             self.returned += 1;
                         }
+                    }
+                }
+                // CR 400.7: a source that has left the battlefield is
+                // no longer the permanent that would have become prepared.
+                Effect::BecomesPrepared => {
+                    let Some(o) = at.object else {
+                        self.halted = Some(Rejected::Refused {
+                            card: self
+                                .face_name(at.what.card())
+                                .unwrap_or("a card")
+                                .to_string(),
+                            refusal: Unrunnable::new(
+                                "BecomesPrepared of no permanent",
+                                "says its source becomes prepared where it has no permanent \
+                                 as its source",
+                            ),
+                        });
+                        return;
+                    };
+                    if self.permanents.contains_key(&o) {
+                        self.prepare(o);
                     }
                 }
                 Effect::SelfFromGraveyardToHand => {
@@ -13602,6 +13633,9 @@ impl Game {
                 };
                 return l.counters.get(counter).is_none_or(|n| *n == 0);
             }
+            lower::Intervening::LifeGained(cmp, n) => {
+                return cmp.holds(self.player(source_chars.controller).gained_life, *n)
+            }
             lower::Intervening::ArrivedSinceLastUpkeep => {
                 let last = self.player(source_chars.controller).last_turn;
                 return self
@@ -15146,6 +15180,7 @@ impl Game {
         for player in &mut self.players {
             player.lands_played = 0;
             player.lost_life = false;
+            player.gained_life = 0;
             player.drawn = Vector::new();
         }
         self.run_from(Step::Untap);

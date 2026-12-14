@@ -1149,11 +1149,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-14 295 of the 500 replay to
-the end and 78.32% of their lines are followed** (24,794 of 31,659), 3
+Worked card by card from there, **on 2026-12-14 296 of the 500 replay to
+the end and 78.52% of their lines are followed** (24,858 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
-and 322 games have no card the engine refuses before any game (from 21). The
+and 323 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2109,7 +2109,12 @@ waiting for a creature to enter sees it, a card with a subtype of no set
 the engine knows refused, and an intervening "if it was a creature" of
 its own dying read of it as it last existed, so as an enchantment it
 dies for good (CR 603.4, 603.10a, 400.7e, 611.2e, 205.1a: Enduring
-Curiosity).
+Curiosity); the life each player has gained this turn, counted after
+what replaced each gain, and an intervening "if you gained 2 or more
+life this turn" read of the ability's controller, refused on a trigger
+that works from a graveyard, and a permanent becoming prepared by its
+own trigger if it is still there (CR 119.3, 603.4, 109.5, 722.3a:
+Scheming Silvertongue).
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting

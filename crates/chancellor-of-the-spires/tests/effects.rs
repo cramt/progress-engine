@@ -140,6 +140,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             None,
         ),
+        // A creature's control given at instant speed, for a red mana.
+        "Instant Threat" => (
+            "Instant",
+            "{R}",
+            "Target player gains control of target creature.",
+            vec![Color::Red],
+            None,
+        ),
         // Kunoros, Hound of Athreos's two locks for no mana.
         "Graveyard Warden" => (
             "Creature — Dog",
@@ -1048,6 +1056,27 @@ fn two_faced(name: &str) -> Option<CardText> {
                 "Create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
                 1,
                 Some(Color::Red),
+                None,
+            ),
+        ),
+        "Scheming Silvertongue // Sign in Blood" => (
+            TwoFaced::Prepare,
+            face(
+                "Scheming Silvertongue",
+                "Creature — Vampire Warlock",
+                "{1}{B}",
+                "Flying, lifelink\nAt the beginning of your second main phase, if you gained 2 or more life this turn, this creature becomes prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)",
+                2,
+                Some(Color::Black),
+                Some(pt(1, 3)),
+            ),
+            face(
+                "Sign in Blood",
+                "Sorcery",
+                "{B}{B}",
+                "Target player draws two cards and loses 2 life.",
+                2,
+                Some(Color::Black),
                 None,
             ),
         ),
@@ -21524,4 +21553,147 @@ fn a_past_intervening_if_and_what_a_return_is_now_are_refused_beyond_a_card_type
         "When this creature dies, return it to the battlefield under its owner's control.",
     ));
     assert!(refused.is_none(), "{refused:?}");
+}
+
+const SILVERTONGUE: &str = "Scheming Silvertongue // Sign in Blood";
+
+/// Scheming Silvertongue cast on my second turn; on my third, `gain` cast
+/// in my first main phase if any, then on to my second main phase.
+fn silvertongue_in_second_main(gain: Option<&str>) -> Game {
+    let mut game = deal_both(
+        &[("Swamp", 30), (SILVERTONGUE, 15), ("Vampire Spawn", 15)],
+        &[
+            ("Mountain", 30),
+            ("Lightning Bolt", 15),
+            ("Instant Threat", 15),
+        ],
+        &[("Swamp", 3), (SILVERTONGUE, 1), ("Vampire Spawn", 1)],
+        &[
+            ("Mountain", 2),
+            ("Lightning Bolt", 1),
+            ("Instant Threat", 1),
+        ],
+    );
+    play(&mut game, "Swamp");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Swamp");
+    cast(&mut game, SILVERTONGUE, None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Swamp");
+    if let Some(name) = gain {
+        cast(&mut game, name, None);
+        resolve(&mut game);
+        // Its enters trigger.
+        resolve(&mut game);
+    }
+    pass_until(&mut game, ME, Step::PostcombatMain);
+    game
+}
+
+/// CR 603.4, 119.9, 722.3a: Scheming Silvertongue's "At the beginning of
+/// your second main phase, if you gained 2 or more life this turn, this
+/// creature becomes prepared." Vampire Spawn's 2 life is enough: it
+/// triggers, and once it resolves the Silvertongue is prepared, a copy of
+/// Sign in Blood made in exile.
+#[test]
+fn scheming_silvertongue_becomes_prepared_once_i_gained_two_life() {
+    let mut game = silvertongue_in_second_main(Some("Vampire Spawn"));
+    assert_eq!(game.player(ME).life(), 22);
+    assert!(
+        matches!(game.stack().back(), Some(StackObject::Trigger { .. })),
+        "{:?}",
+        game.stack()
+    );
+    assert_eq!(game.prepare_copies_made("Sign in Blood"), 0);
+    resolve(&mut game);
+    assert_eq!(game.prepare_copies_made("Sign in Blood"), 1);
+}
+
+/// With no life gained this turn, it doesn't trigger (CR 603.4).
+#[test]
+fn scheming_silvertongue_doesnt_trigger_without_life_gained() {
+    let game = silvertongue_in_second_main(None);
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    assert_eq!(game.prepare_copies_made("Sign in Blood"), 0);
+}
+
+/// CR 400.7: Lightning Bolt kills the Silvertongue with its trigger on
+/// the stack; the trigger resolves, and nothing is prepared.
+#[test]
+fn scheming_silvertongue_bolted_in_response_isnt_prepared() {
+    let mut game = silvertongue_in_second_main(Some("Vampire Spawn"));
+    let silvertongue = creature(&game, SILVERTONGUE).expect("on the battlefield");
+    step(&mut game, Answer::Act(Action::Pass));
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Object(silvertongue)]),
+    );
+    resolve(&mut game);
+    assert!(creature(&game, SILVERTONGUE).is_none());
+    resolve(&mut game);
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    assert_eq!(game.prepare_copies_made("Sign in Blood"), 0);
+}
+
+/// Life gained in my second main phase, after its trigger looked, counts
+/// for that turn only: on my next turn, having gained none, it doesn't
+/// trigger (CR 603.4).
+#[test]
+fn life_gained_last_turn_doesnt_count_this_turn() {
+    let mut game = silvertongue_in_second_main(None);
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    cast(&mut game, "Vampire Spawn", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 22);
+    pass_until(&mut game, THEM, Step::Upkeep);
+    pass_until(&mut game, ME, Step::PostcombatMain);
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    assert_eq!(game.prepare_copies_made("Sign in Blood"), 0);
+}
+
+/// CR 603.4: a trigger that works from a graveyard with an intervening
+/// "if" the graveyard's scan doesn't read is refused, not left to never
+/// trigger.
+#[test]
+fn a_graveyard_trigger_with_life_gained_is_refused() {
+    let with = |text: &str| CardText {
+        oracle: Oracle::OneFace(text.into()),
+        ..card("Vampire Spawn")
+    };
+    let (refused, _) = Game::reads(&with(
+        "At the beginning of your end step, if you gained 3 or more life this turn, return this card from your graveyard to your hand.",
+    ));
+    assert_eq!(
+        refused.expect("refused").node,
+        "an intervening if of a trigger in a graveyard"
+    );
+}
+
+/// CR 109.5, 603.4: "you" in its "if" is the trigger's controller as it
+/// resolves: they take the Silvertongue with its trigger on the stack, and
+/// it resolves for me, who gained the life, preparing it under them.
+#[test]
+fn scheming_silvertongue_s_trigger_reads_its_controller_s_life_gained() {
+    let mut game = silvertongue_in_second_main(Some("Vampire Spawn"));
+    let silvertongue = creature(&game, SILVERTONGUE).expect("on the battlefield");
+    step(&mut game, Answer::Act(Action::Pass));
+    cast_as(
+        &mut game,
+        THEM,
+        "Instant Threat",
+        Some(vec![Target::Player(THEM), Target::Object(silvertongue)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.characteristics()[&silvertongue].controller, THEM);
+    resolve(&mut game);
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    assert_eq!(game.prepare_copies_made("Sign in Blood"), 1);
 }

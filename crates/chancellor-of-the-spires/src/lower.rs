@@ -2345,6 +2345,10 @@ pub enum Effect {
     /// ability's source, if it is still in its owner's graveyard. Such an
     /// ability functions only there (CR 113.6m, `Triggered::from_graveyard`).
     SelfFromGraveyardToHand,
+    /// "This creature becomes prepared": the ability's source, if it is
+    /// still the permanent it was, gets the designation, as long as it has
+    /// a prepare spell and hasn't it already (CR 722.3a).
+    BecomesPrepared,
     /// "Put this card onto the battlefield attacking", of an ability that
     /// functions only in exile (`Triggered::from_exile`): the card, if it
     /// is still in exile, enters under its owner's control (CR 108.4a)
@@ -3506,6 +3510,11 @@ pub enum Intervening {
     /// as it is now or as it last existed if it has left (CR 603.4,
     /// 608.2h).
     IsType(CardType),
+    /// "If you gained 2 or more life this turn" (CR 603.4): the life the
+    /// ability's controller has gained this turn (CR 109.5, 119.3),
+    /// compared with the number. Not of a trigger that works from a
+    /// graveyard, which `Game::begin_step` never looks for with it.
+    LifeGained(Cmp, u32),
     /// Undying's "if it had no +1/+1 counters on it": its source, which
     /// has died, had none of that counter as it last existed on the
     /// battlefield (CR 702.93a, 603.10a).
@@ -3899,6 +3908,12 @@ pub fn triggered(
             "a trigger in a graveyard on {}",
             trigger_node(trigger)
         ));
+    }
+    // The graveyard's scan reads no other intervening "if" there.
+    if triggered.from_graveyard()
+        && !matches!(triggered.condition, None | Some(Intervening::InGraveyard))
+    {
+        return Err("an intervening if of a trigger in a graveyard".into());
     }
     Ok(triggered)
 }
@@ -4328,6 +4343,14 @@ fn intervening(cond: &i::Condition, bind: &[Objects]) -> Result<Intervening, Str
                 }
             }
         }
+    }
+    if let i::Condition::AmountIs {
+        n: i::Amount::LifeGainedThisTurn(i::Player::You),
+        op,
+        value: i::Amount::N(v),
+    } = cond
+    {
+        return Ok(Intervening::LifeGained(cmp(*op), *v));
     }
     let i::Condition::YouControl(o) = cond else {
         return Err(format!("an intervening if of {}", short(cond)));
@@ -5590,6 +5613,7 @@ impl<'a> Scope<'a> {
                 self.exiles += 1;
                 Effect::Exile(self.on(what)?)
             }
+            i::Effect::BecomesPrepared(what) if itself(what) => Effect::BecomesPrepared,
             i::Effect::DamageCantBePrevented(i::Duration::ThisTurn) => {
                 Effect::DamageCantBePreventedThisTurn
             }
