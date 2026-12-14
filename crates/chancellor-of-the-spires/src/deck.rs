@@ -343,7 +343,26 @@ pub fn text(card: &Card) -> CardText {
             joined: card.oracle.clone(),
         });
     };
-    let face = |f: &chip_scryfall::index::Face, text: &String| CardText {
+    // Scryfall gives colours face by face where each face is an object of
+    // its own (a double-faced card's), a colour indicator folded in (CR
+    // 202.2e). An adventurer's and a prepare card's faces share one, and
+    // theirs it gives on the card alone, its main face's; a face's own are
+    // then its mana cost's (CR 202.2), or Stomp is red because Bonecrusher
+    // Giant is.
+    let face_colors = |f: &chip_scryfall::index::Face| match layout {
+        TwoFaced::Modal | TwoFaced::Transforming => Some(colors(&f.colors)),
+        TwoFaced::Adventure | TwoFaced::Prepare if f.colors.is_empty() => cost_colors(&f.mana_cost),
+        TwoFaced::Adventure | TwoFaced::Prepare => Some(colors(&f.colors)),
+    };
+    let (Some(front_colors), Some(back_colors)) = (face_colors(front), face_colors(back)) else {
+        // A mana symbol whose colour the engine can't read ({L}, an
+        // Un-card's half mana) isn't taken for none.
+        return one(Oracle::Faces {
+            layout: card.layout.clone(),
+            joined: card.oracle.clone(),
+        });
+    };
+    let face = |f: &chip_scryfall::index::Face, text: &String, colors: Vec<Color>| CardText {
         name: f.name.clone(),
         type_line: f.type_line.clone(),
         mana_cost: f.mana_cost.clone(),
@@ -351,7 +370,7 @@ pub fn text(card: &Card) -> CardText {
         // Each face of a modal card, an Adventure and a prepare spell has
         // its own mana cost (CR 712.8f, 715.3b, 722.3c).
         mana_value: mana_value(&f.mana_cost),
-        colors: colors(&f.colors),
+        colors,
         pt: pt_of(f),
         defense: defense_of(f),
         identity: identity.clone(),
@@ -360,12 +379,17 @@ pub fn text(card: &Card) -> CardText {
         // Its back face's mana value is its front's (CR 712.8e, 202.3b).
         TwoFaced::Transforming => CardText {
             mana_value: mana_value(&front.mana_cost),
-            ..face(back, back_text)
+            ..face(back, back_text, back_colors)
         },
-        _ => face(back, back_text),
+        _ => face(back, back_text, back_colors),
     };
-    CardText::two_faced(card.name.clone(), layout, face(front, front_text), back)
-        .expect("faces of one face each")
+    CardText::two_faced(
+        card.name.clone(),
+        layout,
+        face(front, front_text, front_colors),
+        back,
+    )
+    .expect("faces of one face each")
 }
 
 /// The mana value of a printed mana cost (CR 202.3): each symbol 1, a
@@ -383,6 +407,39 @@ fn mana_value(cost: &str) -> u32 {
         .sum()
 }
 
+/// The colours of the mana symbols in a printed mana cost (CR 202.2), a
+/// hybrid or Phyrexian symbol's each (CR 202.2d, 107.4e, 107.4f), in
+/// WUBRG order; `None` if a symbol is none the rules name (CR 107.4).
+fn cost_colors(cost: &str) -> Option<Vec<Color>> {
+    let mut out: Vec<Color> = Vec::new();
+    for symbol in cost.split('}').filter_map(|s| s.trim().strip_prefix('{')) {
+        for part in symbol.split('/') {
+            match part {
+                "X" | "Y" | "Z" | "C" | "S" | "P" => {}
+                n if n.parse::<u32>().is_ok() => {}
+                l => {
+                    let c = color(l)?;
+                    if !out.contains(&c) {
+                        out.push(c);
+                    }
+                }
+            }
+        }
+    }
+    out.sort_by_key(|c| {
+        [
+            Color::White,
+            Color::Blue,
+            Color::Black,
+            Color::Red,
+            Color::Green,
+        ]
+        .iter()
+        .position(|w| w == c)
+    });
+    Some(out)
+}
+
 fn color(letter: &str) -> Option<Color> {
     Some(match letter {
         "W" => Color::White,
@@ -392,4 +449,91 @@ fn color(letter: &str) -> Option<Color> {
         "G" => Color::Green,
         _ => return None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A card as the index stores it, from its JSON.
+    fn indexed(json: &str) -> Card {
+        facet_json::from_str(json).expect("an index card")
+    }
+
+    /// Scryfall gives an adventurer card's colours whole and none on its
+    /// faces; each face is its own mana cost's colour (CR 202.2).
+    #[test]
+    fn an_adventurer_cards_faces_are_their_mana_costs_colours() {
+        let card = text(&indexed(
+            r#"{"name":"Bonecrusher Giant // Stomp","layout":"adventure","colors":["R"],
+            "type_line":"Creature — Giant // Instant — Adventure","mana_cost":"{2}{R} // {1}{R}",
+            "cmc":3.0,"faces":[
+              {"name":"Bonecrusher Giant","type_line":"Creature — Giant","mana_cost":"{2}{R}",
+               "power":"4","toughness":"3",
+               "oracle":"Whenever this creature becomes the target of a spell, this creature deals 2 damage to that spell's controller."},
+              {"name":"Stomp","type_line":"Instant — Adventure","mana_cost":"{1}{R}",
+               "oracle":"Damage can't be prevented this turn. Stomp deals 2 damage to any target."}]}"#,
+        ));
+        assert_eq!(card.colors, vec![Color::Red]);
+        assert_eq!(card.face(Side::Front).unwrap().colors, vec![Color::Red]);
+        assert_eq!(card.face(Side::Back).unwrap().colors, vec![Color::Red]);
+    }
+
+    #[test]
+    fn a_hybrid_or_phyrexian_symbol_is_each_of_its_colours() {
+        assert_eq!(
+            cost_colors("{2/W}{R/G}{U/P}{1}{X}{C}{S}"),
+            Some(vec![Color::White, Color::Blue, Color::Red, Color::Green])
+        );
+        assert_eq!(
+            cost_colors("{G/U/P}"),
+            Some(vec![Color::Blue, Color::Green])
+        );
+        assert_eq!(cost_colors("{3}"), Some(Vec::new()));
+        assert_eq!(cost_colors(""), Some(Vec::new()));
+        // Keeper of the Crown's {L} is no mana symbol of the rules'.
+        assert_eq!(cost_colors("{2}{L}"), None);
+    }
+
+    /// A face whose colour Scryfall gives, a colour indicator folded in
+    /// (CR 202.2e), keeps it: Keeper of the Crown's {2}{L} says nothing.
+    #[test]
+    fn a_face_s_colour_indicator_is_its_colour() {
+        let card = text(&indexed(
+            r#"{"name":"Keeper of the Crown // Coronation of the Wilds","layout":"adventure",
+            "colors":["G"],"type_line":"Creature — Human Noble // Sorcery — Adventure",
+            "mana_cost":"{2}{L} // {2}{G}","cmc":3.0,"faces":[
+              {"name":"Keeper of the Crown","type_line":"Creature — Human Noble",
+               "mana_cost":"{2}{L}","colors":["G"],"power":"3","toughness":"4",
+               "oracle":"Other legendary creatures you control get +1/+1 and have indestructible."},
+              {"name":"Coronation of the Wilds","type_line":"Sorcery — Adventure",
+               "mana_cost":"{2}{G}",
+               "oracle":"Target creature you control becomes a legendary Noble in addition to its other types and gains \"{T}: Add one mana of any color.\"\nDraw a card."}]}"#,
+        ));
+        assert_eq!(card.face(Side::Front).unwrap().colors, vec![Color::Green]);
+        assert_eq!(card.face(Side::Back).unwrap().colors, vec![Color::Green]);
+    }
+
+    /// The same card as an index that lost the indicator would have it:
+    /// a symbol the rules don't name, and no colour given, is no card the
+    /// engine reads, not a colourless one.
+    #[test]
+    fn a_face_of_an_unknown_mana_symbol_is_refused() {
+        let card = text(&indexed(
+            r#"{"name":"Keeper of the Crown // Coronation of the Wilds","layout":"adventure",
+            "colors":["G"],"type_line":"Creature — Human Noble // Sorcery — Adventure",
+            "mana_cost":"{2}{L} // {2}{G}","cmc":3.0,"faces":[
+              {"name":"Keeper of the Crown","type_line":"Creature — Human Noble",
+               "mana_cost":"{2}{L}","power":"3","toughness":"4",
+               "oracle":"Other legendary creatures you control get +1/+1 and have indestructible."},
+              {"name":"Coronation of the Wilds","type_line":"Sorcery — Adventure",
+               "mana_cost":"{2}{G}",
+               "oracle":"Target creature you control becomes a legendary Noble in addition to its other types and gains \"{T}: Add one mana of any color.\"\nDraw a card."}]}"#,
+        ));
+        assert!(
+            matches!(card.oracle, Oracle::Faces { .. }),
+            "{:?}",
+            card.oracle
+        );
+    }
 }

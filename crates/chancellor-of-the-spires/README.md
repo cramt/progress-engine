@@ -2114,7 +2114,10 @@ what replaced each gain, and an intervening "if you gained 2 or more
 life this turn" read of the ability's controller, refused on a trigger
 that works from a graveyard, and a permanent becoming prepared by its
 own trigger if it is still there (CR 119.3, 603.4, 109.5, 722.3a:
-Scheming Silvertongue).
+Scheming Silvertongue); an adventurer's or a prepare card's face the
+colours of its own mana cost, which Scryfall gives only for the card,
+a colour indicator it does give kept and a mana symbol the rules don't
+name refused (CR 202.2, 202.2d, 202.2e: Stomp red, not colourless).
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting
