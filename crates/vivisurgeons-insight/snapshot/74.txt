@@ -411,7 +411,7 @@ type: Artifact Creature — Robot Scientist
 cost: {U}
 > This creature can't be blocked if an artifact entered the battlefield under your control this turn.
 > {U}, Sacrifice this creature: Counter target spell that targets an artifact or creature you control.
-= BROKE at "artifact" after: this creature can't be blocked if an
+= Static([If { order: Trailing, cond: DidThisTurn(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }, under: Some(You), state: None }), then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }] }])
 = Activated { cost: [Mana(Mana(["U"])), Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Counter { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Spell), posts: [Targets(Objects { quant: One, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [Controller(You)], or: None } })], or: None } }, unless: None }], limits: [] }
 
 ## Gilt-Leaf Ambush

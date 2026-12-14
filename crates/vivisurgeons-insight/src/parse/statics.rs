@@ -403,12 +403,14 @@ pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
             Some(vec![Static::AsLongAs { order: ClauseOrder::Trailing, cond, then }])
         },
         // "This land doesn't untap during your untap step if it has a
-        // depletion counter on it" (Land Cap): a restriction while the
-        // condition holds, as the leading "If …," says it
-        // ([static-trailing-if]).
+        // depletion counter on it" (Land Cap), "This creature can't block if
+        // you control an untapped land" (Branded Brawlers): a restriction
+        // while the condition holds, as the leading "If …," says it
+        // ([static-trailing-if]). Only restrictions: a trailing "if" after
+        // another static is left to the rules that read it.
         |p| {
             let then = static_joined(p)?;
-            if !then.iter().all(|s| matches!(s, Static::Restrict { rule: Restriction::DoesntUntap(_), .. })) {
+            if !then.iter().all(|s| matches!(s, Static::Restrict { .. })) {
                 return None;
             }
             p.word("if")?;

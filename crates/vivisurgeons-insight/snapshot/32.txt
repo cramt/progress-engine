@@ -327,7 +327,7 @@ type: Creature — Jellyfish Rogue
 cost: {2}{U}
 > This creature can't be blocked if you've cast two or more spells this turn.
 > Whenever this creature deals combat damage to a player, draw a card.
-= BROKE at "cast" after: this creature can't be blocked if you've
+= Static([If { order: Trailing, cond: DidThisTurn(Casts { who: You, what: Objects { quant: AtLeast(N(2)), filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }), then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }] }])
 = Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Ink-Eyes, Servant of Oni

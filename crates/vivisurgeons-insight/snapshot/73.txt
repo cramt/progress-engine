@@ -575,7 +575,7 @@ type: Creature — Human Rogue
 cost: {1}{U}
 > This creature can't be blocked if you had another Cleric, Rogue, Warrior, or Wizard enter the battlefield under your control this turn.
 > At the beginning of combat on your turn, if you have a full party, creatures you control gain "Whenever this creature deals combat damage to a player, draw a card" until end of turn.
-= BROKE at "had" after: this creature can't be blocked if you
+= Static([If { order: Trailing, cond: DidThisTurn(Enters { what: Objects { quant: Another, filter: Filter { alts: [[Subtype("cleric")], [Subtype("rogue")], [Subtype("warrior")], [Subtype("wizard")]], kind: None, posts: [], or: None } }, under: Some(You), state: None }), then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }] }])
 = BROKE at "a" after: at the beginning of combat on your turn , if you have
 
 ## Ondu Spiritdancer

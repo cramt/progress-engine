@@ -405,7 +405,7 @@ cost: {2}{R}{R}
 > This creature can't attack if defending player controls an untapped creature with power 3 or greater.
 > This creature can't block creatures with power 3 or greater.
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "controls" after: this creature can't attack if defending player
+= Static([If { order: Trailing, cond: PlayerControls(DefendingPlayer, Objects { quant: One, filter: Filter { alts: [[State(Untapped), Type("creature")]], kind: None, posts: [With(Compare { stat: Power, op: Ge, value: N(3) })], or: None } }), then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantAttack }] }])
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBlockAny(Filter { alts: [[Type("creature")]], kind: None, posts: [With(Compare { stat: Power, op: Ge, value: N(3) })], or: None }) }])
 
 ## Grindclock

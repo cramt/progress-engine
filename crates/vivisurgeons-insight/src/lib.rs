@@ -7804,10 +7804,20 @@ mod round_nine_d {
             ) && s.contains("rule: DoesntUntap(You)"),
             "{s}"
         );
-        // Near miss: another static's trailing "if" is not read here.
+        // Every restriction reads its trailing "if" the same way.
         let s = trees_of(
             "Creature — Bear",
             "This creature can't block if you control a Swamp.",
+        );
+        assert!(
+            s.contains("Static([If { order: Trailing, cond: YouControl(")
+                && s.contains("rule: CantBlock"),
+            "{s}"
+        );
+        // Near miss: a static that isn't a restriction is not read here.
+        let s = trees_of(
+            "Creature — Bear",
+            "This creature gets +1/+1 if you control a Swamp.",
         );
         assert!(!s.contains("If { order: Trailing"), "{s}");
     }

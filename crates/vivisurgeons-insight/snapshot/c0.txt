@@ -808,7 +808,7 @@ cost: {5}{B}{B}
 > At the beginning of your upkeep, you lose 3 life.
 > {T}: Exile target creature and put a +1/+1 counter on Shauku.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "on" after: ~ can't attack if there's another creature
+= Static([If { order: Trailing, cond: ThereAre([Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [In(Battlefield)], or: None } }]), then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantAttack }] }])
 = Triggered { trigger: At(Upkeep(Yours)), effect: [LoseLife { who: You, n: N(3) }], limits: [] }
 = Activated { cost: [Tap], effect: [Exile(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 

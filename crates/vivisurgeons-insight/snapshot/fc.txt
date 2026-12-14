@@ -1061,7 +1061,7 @@ face: Wirecat
 type: Artifact Creature — Cat
 cost: {4}
 > This creature can't attack or block if an enchantment is on the battlefield.
-= BROKE at "an" after: this creature can't attack or block if
+= Static([If { order: Trailing, cond: In { what: Objects { quant: One, filter: Filter { alts: [[Type("enchantment")]], kind: None, posts: [], or: None } }, zone: Battlefield }, then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantAttackOrBlock }] }])
 
 ## Word of Undoing
 face: Word of Undoing

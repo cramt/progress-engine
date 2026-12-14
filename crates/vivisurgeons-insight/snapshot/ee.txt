@@ -722,7 +722,7 @@ face: Relic Runner
 type: Creature — Human Rogue
 cost: {1}{U}
 > This creature can't be blocked if you've cast a historic spell this turn. (Artifacts, legendaries, and Sagas are historic.)
-= BROKE at "cast" after: this creature can't be blocked if you've
+= Static([If { order: Trailing, cond: DidThisTurn(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[State(Historic)]], kind: Some(Spell), posts: [], or: None } } }), then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }] }])
 
 ## Relic Ward
 face: Relic Ward
