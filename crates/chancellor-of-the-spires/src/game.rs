@@ -2679,6 +2679,15 @@ impl Rng {
     }
 }
 
+/// A replacement effect applied once to one event (CR 614.1a, 614.5): the
+/// card whose ability it is, and the player the event affected, who
+/// chooses among several (CR 616.1). Only `gain_life`'s are recorded.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Replaced {
+    pub source: CardId,
+    pub player: PlayerId,
+}
+
 /// The whole state of a game (ADR-0043). Cloning is cheap: the zones and
 /// the battlefield are persistent, and the cards' text is shared.
 #[derive(Clone)]
@@ -2847,6 +2856,10 @@ pub struct Game {
     /// The division of damage announced for each spell on the stack that
     /// divides it (CR 601.2d), by target slot, 0 for a slot left empty.
     divided: OrdMap<CardId, Vector<u32>>,
+    /// Each replacement of a life gain applied this game, in order (CR
+    /// 614.1a): not the other replacements the engine applies (a skipped
+    /// draw step, prevented damage), which the replay never matches.
+    replaced: Vector<Replaced>,
     /// Cards madness exiled as they were discarded (CR 702.35a), read only
     /// while the trigger it gave each is waiting, on the stack or
     /// resolving.
@@ -3086,6 +3099,7 @@ impl Game {
             evoked: OrdSet::new(),
             bought_back: OrdSet::new(),
             divided: OrdMap::new(),
+            replaced: Vector::new(),
             kicked: OrdSet::new(),
             madness: OrdSet::new(),
             cast_resolving: None,
@@ -3193,6 +3207,7 @@ impl Game {
             return;
         }
         let mut more = 0;
+        let mut applied = Vec::new();
         for (id, c) in self.characteristics().iter() {
             if c.controller != q {
                 continue;
@@ -3207,11 +3222,34 @@ impl Game {
                 if let ForYou::GainLifePlus(plus) = w {
                     if c.abilities.contains(&Ability::Unread(*k)) {
                         more += plus;
+                        applied.push(Replaced {
+                            source: self.permanents[id].card,
+                            player: q,
+                        });
                     }
                 }
             }
         }
+        self.replaced.extend(applied);
         self.players[q.0 as usize].life += (n + more) as i32;
+    }
+
+    /// Whether `card`'s text has a replacement effect the engine records
+    /// in `replaced` as it applies it: a life gain's.
+    pub fn reads_replacement(&self, card: CardId) -> bool {
+        self.known(card)
+            .and_then(|k| k.runs.as_ref().ok())
+            .is_some_and(|runs| {
+                runs.for_you
+                    .iter()
+                    .any(|(_, w)| matches!(w, ForYou::GainLifePlus(_)))
+            })
+    }
+
+    /// Each replacement of a life gain applied this game, in the order
+    /// they applied.
+    pub fn replaced(&self) -> &Vector<Replaced> {
+        &self.replaced
     }
 
     /// Whether `p`'s next draw step is skipped (CR 614.10), as a

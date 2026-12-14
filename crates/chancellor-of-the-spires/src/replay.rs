@@ -218,6 +218,12 @@ pub enum Divergence {
     UnloggedTrigger { card: String },
     /// The log shows a triggered ability the engine never triggered.
     Untriggered { card: String },
+    /// The log shows a replacement effect applied that the engine reads
+    /// and never applied.
+    Unreplaced { card: String },
+    /// The engine applied a replacement effect that a log showing them
+    /// never shows.
+    UnloggedReplacement { card: String },
     /// A revealed hand has a different number of cards than the engine's.
     HandSize { log: usize, engine: usize },
     /// A hand listed after an instruction exiled a card of it leaves out
@@ -284,6 +290,8 @@ impl Divergence {
             | Divergence::Targets { card }
             | Divergence::UnloggedTrigger { card }
             | Divergence::Untriggered { card }
+            | Divergence::Unreplaced { card }
+            | Divergence::UnloggedReplacement { card }
             | Divergence::Countered { card }
             | Divergence::Sacrificed { card }
             | Divergence::Protector { card } => Some(card),
@@ -366,6 +374,7 @@ pub fn replay_searching(
         demand: Vec::new(),
         matched: BTreeSet::new(),
         consumed: BTreeSet::new(),
+        replaced: BTreeSet::new(),
         bottomed: (0, 0),
         created: (0, 0),
         shuffled: (0, 0),
@@ -522,6 +531,8 @@ impl Reasons {
             Stop::Diverged(
                 Divergence::UnloggedTrigger { .. }
                     | Divergence::Untriggered { .. }
+                    | Divergence::Unreplaced { .. }
+                    | Divergence::UnloggedReplacement { .. }
                     | Divergence::Unlogged { .. }
                     | Divergence::UnloggedDiscard { .. }
             )
@@ -592,6 +603,7 @@ struct Knew {
     drawn: u32,
     matched: BTreeSet<u32>,
     consumed: BTreeSet<usize>,
+    replaced: BTreeSet<usize>,
     bottomed: (u32, u32),
     created: (u32, u32),
     shuffled: (u32, u32),
@@ -732,6 +744,9 @@ struct Driver<'a> {
     /// The lines a choice was answered from before the replay reached
     /// them: "chooses to use", "declines to use", a card revealed.
     consumed: BTreeSet<usize>,
+    /// The engine's replacement effects applied (`Game::replaced`) that a
+    /// line has shown, by index.
+    replaced: BTreeSet<usize>,
     /// The turn, and how many cards the log has shown going to the bottom
     /// of a library by an instruction in it.
     bottomed: (u32, u32),
@@ -779,6 +794,7 @@ impl Driver<'_> {
             drawn: self.drawn,
             matched: self.matched.clone(),
             consumed: self.consumed.clone(),
+            replaced: self.replaced.clone(),
             bottomed: self.bottomed,
             created: self.created,
             shuffled: self.shuffled,
@@ -807,6 +823,7 @@ impl Driver<'_> {
         self.drawn = knew.drawn;
         self.matched = knew.matched;
         self.consumed = knew.consumed;
+        self.replaced = knew.replaced;
         self.bottomed = knew.bottomed;
         self.shuffled = knew.shuffled;
         self.created = knew.created;
@@ -1493,6 +1510,9 @@ impl Driver<'_> {
                 let seat = self.seat(t.active);
                 let expected = 2 * t.number - u32::from(seat == PlayerId(0));
                 self.pass_to_turn(expected)?;
+                if let Some(card) = self.unshown_replacement() {
+                    return Err(Stop::Diverged(Divergence::UnloggedReplacement { card }));
+                }
                 let game = self.game();
                 if game.active() != seat {
                     return Err(Stop::Diverged(Divergence::Turn {
@@ -3362,6 +3382,20 @@ impl Driver<'_> {
                 self.did(
                     i,
                     format!("put {}'s triggered ability on the stack", c.name()),
+                );
+            }
+            AppliesReplacement {
+                player,
+                source: Object::Card(c),
+            } => {
+                let p = self.seat(*player);
+                self.replacement(p, c.name())?;
+                self.did(
+                    i,
+                    format!(
+                        "applied {}'s replacement effect (CR 614.1a, 616.1)",
+                        c.name()
+                    ),
                 );
             }
             Draws {
@@ -6957,6 +6991,105 @@ impl Driver<'_> {
             }
         }
         Ok(())
+    }
+
+    /// The log's line that `p` applied a replacement effect of a card
+    /// called `name` (CR 614.1a), which comes as the event it modifies
+    /// happens and nothing else logs that event: an application of the
+    /// engine's that no line has shown, the earliest, or the first the
+    /// engine makes as what is on the stack resolves or the turn goes on to
+    /// combat damage, never past a declaration of attackers. A card none of whose text the engine reads as a
+    /// replacement it records is a stop by name before anything resolves.
+    fn replacement(&mut self, p: PlayerId, name: &str) -> Followed {
+        let game = self.game.as_ref().expect("set up");
+        let called: Vec<CardId> = (0..game.card_count())
+            .map(|c| CardId(c as u32))
+            .filter(|c| game.card(*c).is_some_and(|t| t.is_called(name)))
+            .collect();
+        if !called.iter().any(|c| game.reads_replacement(*c)) {
+            return Err(match called.iter().find_map(|c| game.refusal(*c)) {
+                Some(r) => Stop::Refused {
+                    card: name.to_string(),
+                    node: r.node,
+                    why: r.why,
+                },
+                None => Stop::Unfollowed {
+                    event: "AppliesReplacement".into(),
+                    card: Some(name.to_string()),
+                },
+            });
+        }
+        let turn = self.game().turn();
+        loop {
+            let game = self.game.as_ref().expect("set up");
+            let found = game.replaced().iter().enumerate().find(|(k, r)| {
+                !self.replaced.contains(k)
+                    && r.player == p
+                    && game.card(r.source).is_some_and(|t| t.is_called(name))
+            });
+            if let Some((k, _)) = found {
+                self.replaced.insert(k);
+                return Ok(());
+            }
+            let passing = game.turn() == turn
+                && matches!(
+                    game.decision(),
+                    Decision::Priority { .. }
+                        | Decision::Targets { .. }
+                        | Decision::Order { .. }
+                        | Decision::Blockers { .. }
+                        | Decision::Assign { .. }
+                        | Decision::May { .. }
+                        | Decision::ChooseName { .. }
+                        | Decision::ChooseMana { .. }
+                        | Decision::ChooseColor { .. }
+                        | Decision::PayUnless { .. }
+                        | Decision::MayPayX { .. }
+                        | Decision::DiscardUnless { .. }
+                        | Decision::SacrificeUnless { .. }
+                        | Decision::ReturnUnless { .. }
+                        | Decision::PayLifeOr { .. }
+                        | Decision::PutFromHand { .. }
+                        | Decision::Search { .. }
+                        | Decision::Reveal { .. }
+                        | Decision::ChooseAmong { .. }
+                        | Decision::ChooseMatching { .. }
+                        | Decision::SeparatePiles { .. }
+                        | Decision::ChoosePile { .. }
+                        | Decision::ExileFromHand { .. }
+                        | Decision::UntapUpTo { .. }
+                        | Decision::Arrange { .. }
+                        | Decision::PayOrEnterTapped { .. }
+                        | Decision::RevealOrEnterTapped { .. }
+                        | Decision::EnterAsCopy { .. }
+                        | Decision::LegendRule { .. }
+                );
+            if !passing {
+                return Err(Stop::Diverged(Divergence::Unreplaced {
+                    card: name.to_string(),
+                }));
+            }
+            self.pass()?;
+        }
+    }
+
+    /// Whether the engine has applied a replacement effect no line of a
+    /// log that shows them has shown: as many lines as applications, each
+    /// its own (CR 614.5).
+    fn unshown_replacement(&self) -> Option<String> {
+        if !self
+            .entries
+            .iter()
+            .any(|e| matches!(e.event, Event::AppliesReplacement { .. }))
+        {
+            return None;
+        }
+        let game = self.game.as_ref().expect("set up");
+        game.replaced()
+            .iter()
+            .enumerate()
+            .find(|(k, _)| !self.replaced.contains(k))
+            .map(|(_, r)| self.name_of(r.source))
     }
 
     /// The log shows a triggered ability going on the stack: the engine's

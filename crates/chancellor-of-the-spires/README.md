@@ -1144,8 +1144,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-14 291 of the 500 replay to
-the end and 77.68% of their lines are followed** (24,592 of 31,659), 3
+Worked card by card from there, **on 2026-12-14 292 of the 500 replay to
+the end and 77.73% of their lines are followed** (24,610 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
 and 311 games have no card the engine refuses before any game (from 21). The
@@ -2149,6 +2149,15 @@ the card, and none with no such line;
 a card madness exiled cast only by the line its trigger resolved before,
 and otherwise put into the graveyard, a cast from the hand of another
 card of its name the way back;
+a line saying a player applied a replacement effect, which comes as the
+event it modifies happens and nothing else logs that event, followed
+once the engine has applied that card's replacement to an event of that
+player's, as what is on the stack resolves or the turn goes on to combat
+damage, a card whose text the engine records no such replacement of a
+stop by name before anything resolves, one it reads but never applied a
+divergence, and in a log that shows replacements an application no line
+shows a divergence at the next turn's line, a line for each (CR 614.1a,
+614.5: Leyline of Hope, recorded for life gains only);
 a trigger to be ordered beside others that no line of the turn shows
 stopped as one the log doesn't have, as a lone one is, so a City of
 Brass tapped to pay beside another trigger is paid for otherwise;

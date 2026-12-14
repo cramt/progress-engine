@@ -303,6 +303,10 @@ const INDEXED: &[&str] = &[
     "Pyrokinesis",
     "Skeletal Scrying",
     "Misdirection",
+    "Leyline of Hope",
+    "Chaplain's Blessing",
+    "Golgari Grave-Troll",
+    "Memnite",
 ];
 
 fn index() -> &'static IndexFile {
@@ -8867,4 +8871,251 @@ fn pyrokinesis_at_one_target_deals_it_all() {
     ");
     assert_eq!(r.end, End::Finished, "{:?}", r.trace);
     assert_eq!(on_battlefield(&r.game.expect("set up"), "Grizzly Bears"), 0);
+}
+
+/// Alice's Leyline of Hope, begun on the battlefield, then `lines` from
+/// her first turn on.
+fn with_leyline_of_hope(lines: &str) -> (log::Game, Replay) {
+    run(&format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        alice puts [Leyline of Hope] onto the battlefield.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        {lines}
+        "
+    ))
+}
+
+/// CR 614.1a, 616.1: the line that says alice applied Leyline of Hope's
+/// "If you would gain life, you gain that much life plus 1 instead." comes
+/// as Chaplain's Blessing resolves, which nothing else logs: it is
+/// followed once the engine has applied it, 5 life and 1 more.
+#[test]
+fn a_replacement_the_log_shows_applied_is_the_engines() {
+    let (_, r) = with_leyline_of_hope(
+        "
+        alice casts [Chaplain's Blessing].
+        alice applies replacement effect from [Leyline of Hope].
+        Turn 1: bob
+        bob draws a card.
+        alice has conceded from the game.
+        ",
+    );
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.unwrap();
+    assert_eq!(game.player(ALICE).life(), 26);
+    assert_eq!(game.replaced().len(), 1);
+}
+
+/// The engine reads Leyline of Hope's replacement, so the log showing it
+/// applied where the engine never applied it is a divergence: with no
+/// life gained; by bob, who isn't the player gaining (CR 616.1); and a
+/// second time for one gain (CR 614.5).
+#[test]
+fn a_replacement_the_engine_never_applied_diverges() {
+    for lines in [
+        "alice applies replacement effect from [Leyline of Hope].
+         Turn 1: bob",
+        "alice casts [Chaplain's Blessing].
+         bob applies replacement effect from [Leyline of Hope].
+         Turn 1: bob",
+        "alice casts [Chaplain's Blessing].
+         alice applies replacement effect from [Leyline of Hope].
+         alice applies replacement effect from [Leyline of Hope].
+         Turn 1: bob",
+    ] {
+        let (g, r) = with_leyline_of_hope(lines);
+        let End::Stopped { entry, stop } = &r.end else {
+            panic!("{lines}: {:?}", r.trace)
+        };
+        assert!(
+            g.entries[*entry]
+                .text
+                .contains("applies replacement effect"),
+            "{lines}: {:?}",
+            g.entries[*entry]
+        );
+        assert_eq!(
+            *stop,
+            Stop::Diverged(Divergence::Unreplaced {
+                card: "Leyline of Hope".into()
+            }),
+            "{lines}"
+        );
+    }
+}
+
+/// A replacement effect of a card whose text the engine has no
+/// replacement in is a line it doesn't follow, named: a Plains, and
+/// Leyline of Sanctity, whose "You have hexproof." the engine reads of
+/// its controller but which replaces nothing.
+#[test]
+fn a_replacement_the_engine_doesnt_read_is_unfollowed() {
+    let (g, r) = with_leyline_of_hope(
+        "
+        alice applies replacement effect from [Plains].
+        Turn 1: bob
+        ",
+    );
+    let End::Stopped { entry, .. } = &r.end else {
+        panic!("{:?}", r.trace)
+    };
+    assert_eq!(
+        g.entries[*entry].text,
+        "alice applies replacement effect from [Plains]."
+    );
+    assert_eq!(r.game.as_ref().unwrap().turn(), 1, "stopped before passing");
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Unfollowed {
+            event: "AppliesReplacement".into(),
+            card: Some("Plains".into())
+        }),
+        "{:?}",
+        r.trace
+    );
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        bob puts [Leyline of Sanctity] onto the battlefield.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        bob applies replacement effect from [Leyline of Sanctity].
+        Turn 1: bob
+    ");
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Unfollowed {
+            event: "AppliesReplacement".into(),
+            card: Some("Leyline of Sanctity".into())
+        }),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// Two Leylines of Hope each apply to Chaplain's Blessing's gain (CR
+/// 614.1a), and a log that shows replacements showing only one has an
+/// application it never shows: the next turn's line stops there.
+#[test]
+fn a_replacement_the_log_never_shows_diverges() {
+    let (g, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        alice puts [Leyline of Hope] onto the battlefield.
+        alice puts [Leyline of Hope] onto the battlefield.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        alice casts [Chaplain's Blessing].
+        alice applies replacement effect from [Leyline of Hope].
+        Turn 1: bob
+    ");
+    let End::Stopped { entry, stop } = &r.end else {
+        panic!("{:?}", r.trace)
+    };
+    assert_eq!(g.entries[*entry].text, "Turn 1: bob");
+    assert_eq!(
+        *stop,
+        Stop::Diverged(Divergence::UnloggedReplacement {
+            card: "Leyline of Hope".into()
+        })
+    );
+}
+
+/// A creature with lifelink, made up.
+fn lifelinker() -> CardText {
+    CardText {
+        pt: Some(pt(2, 2)),
+        ..face(
+            "Lifelink Bear",
+            "Creature — Bear",
+            "{W}",
+            "Lifelink",
+            &[Color::White],
+        )
+    }
+}
+
+/// CR 702.15b, 510.2, 614.1a: the line after an attack that says Leyline
+/// of Hope applied is its combat damage's life gain, which no line logs:
+/// the replay passes bob's declaration of no blockers to combat damage
+/// for it, 2 and 1 more.
+#[test]
+fn a_replacement_of_combat_damage_passes_to_it() {
+    let lines = "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        alice puts [Leyline of Hope] onto the battlefield.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        alice casts [Lifelink Bear].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Island].
+        bob casts [Memnite].
+        Turn 2: alice
+        alice draws a card.
+        bob is being attacked by [Lifelink Bear]
+        alice applies replacement effect from [Leyline of Hope].
+        Turn 2: bob
+        bob draws a card.
+        alice has conceded from the game.
+    ";
+    let (_, r) = run_with(
+        lines,
+        &mut |n| match n {
+            "Lifelink Bear" => Some(lifelinker()),
+            n => cards(n),
+        },
+        &[],
+    );
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.unwrap();
+    assert_eq!(game.player(ALICE).life(), 23);
+    assert_eq!(game.player(BOB).life(), 18);
+}
+
+/// A replacement of a card the engine refuses stops at that refusal, by
+/// name: Golgari Grave-Troll, discarded to hand size, whose dredge is
+/// applied as its owner would draw.
+#[test]
+fn a_replacement_of_a_refused_card_stops_at_its_refusal() {
+    let (g, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        Turn 1: bob
+        bob draws a card.
+        bob discards [Golgari Grave-Troll].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 2: bob
+        bob applies replacement effect from [Golgari Grave-Troll].
+    ");
+    let End::Stopped { entry, stop } = &r.end else {
+        panic!("{:?}", r.trace)
+    };
+    assert_eq!(
+        g.entries[*entry].text,
+        "bob applies replacement effect from [Golgari Grave-Troll]."
+    );
+    assert!(
+        matches!(stop, Stop::Refused { card, node, .. }
+            if card == "Golgari Grave-Troll" && node == "keyword dredge"),
+        "{stop:?}"
+    );
 }

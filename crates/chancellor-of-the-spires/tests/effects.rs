@@ -20794,9 +20794,9 @@ fn leyline_of_hope_adds_one_to_each_gain_and_grows_creatures_at_seven_more() {
     );
 }
 
-/// CR 614.1a, 616.1: two Leylines of Hope each add 1, Chaplain's
+/// CR 614.1a, 616.1, 614.5: two Leylines of Hope each add 1, Chaplain's
 /// Blessing's 5 a 7, which reaches 7 more than 20 at once, each Leyline's
-/// +2/+2 on.
+/// +2/+2 on. Each applied once, by me, the gaining player.
 #[test]
 fn two_leylines_of_hope_each_add_one() {
     let mut game = begun_with_leylines(
@@ -20811,6 +20811,12 @@ fn two_leylines_of_hope_each_add_one() {
     assert_eq!(game.player(ME).life(), 27);
     let memnite = creature(&game, "Memnite").unwrap();
     assert_eq!(game.characteristics()[&memnite].pt, Some(pt(5, 5)));
+    let replaced = game.replaced();
+    assert_eq!(replaced.len(), 2);
+    assert_ne!(replaced[0].source, replaced[1].source);
+    assert!(replaced.iter().all(|r| r.player == ME
+        && game.card(r.source).unwrap().name == "Leyline of Hope"
+        && game.reads_replacement(r.source)));
 }
 
 /// CR 119.10: Congregate with no creature on the battlefield gains 0 life,
@@ -20830,6 +20836,7 @@ fn leyline_of_hope_adds_nothing_to_a_gain_of_zero() {
     cast(&mut game, "Congregate", Some(vec![Target::Player(ME)]));
     resolve(&mut game);
     assert_eq!(game.player(ME).life(), 20);
+    assert!(game.replaced().is_empty(), "no event to replace");
 }
 
 /// CR 614.1a, 119.1: my Leyline of Hope and theirs, each begun on the
@@ -20888,6 +20895,15 @@ fn leyline_of_hope_is_its_controllers_alone_and_its_anthem_ends_below_seven_more
     cast(&mut game, "Chaplain's Blessing", None);
     resolve(&mut game);
     assert_eq!(game.player(ME).life(), 26, "5, and 1 for my Leyline only");
+    let replaced = game.replaced();
+    assert_eq!(replaced.len(), 1);
+    assert_eq!(replaced[0].player, ME);
+    let chars = game.characteristics();
+    let mine = game
+        .permanents()
+        .iter()
+        .find(|(id, x)| x.card == replaced[0].source && chars[id].controller == ME);
+    assert!(mine.is_some(), "my Leyline's, not theirs");
     pass_until(&mut game, THEM, Step::PrecombatMain);
     play_as(&mut game, THEM, "Mountain");
     my_next_main(&mut game);
