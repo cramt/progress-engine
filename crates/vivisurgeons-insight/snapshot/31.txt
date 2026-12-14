@@ -866,7 +866,7 @@ face: Trial
 type: Instant
 cost: {W}{U}
 > Return all creatures blocking or blocked by target creature to their owner's hand.
-= BROKE at "target" after: return all creatures blocking or blocked by
+= Spell([Move { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockWith { other: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, how: Either }], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }])
 
 ## Trial // Error
 face: Error

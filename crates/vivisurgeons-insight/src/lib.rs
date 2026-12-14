@@ -4982,6 +4982,32 @@ mod round_nine_d {
         );
     }
 
+    /// Kjeldoran Frostbeast, Wall of Nets: the other sides of a block
+    /// ([blocking-object]).
+    #[test]
+    fn creatures_blocking_or_blocked_by_it() {
+        let s = bound_tree(
+            "Creature",
+            "At end of combat, destroy all creatures blocking or blocked by this creature.",
+        );
+        assert!(
+            s.contains("how: Either") && s.contains("BlockWith { other: Objects { quant: SelfRef"),
+            "{s}"
+        );
+        let s = bound_tree(
+            "Creature",
+            "At end of combat, exile all creatures blocked by this creature.",
+        );
+        assert!(s.contains("how: BlockedBy"), "{s}");
+        // Near miss: "blocked by" a described creature names no one
+        // attacker or blocker.
+        let s = bound_tree(
+            "Creature",
+            "At end of combat, destroy all creatures blocked by a Wall.",
+        );
+        assert!(!s.contains("BlockWith"), "{s}");
+    }
+
     /// One Thousand Lashes, Unstable Mutation: "the upkeep of enchanted
     /// creature's controller" is that player's upkeep ([upkeep-of-controller]).
     #[test]

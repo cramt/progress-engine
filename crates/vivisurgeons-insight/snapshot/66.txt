@@ -507,7 +507,7 @@ face: Greater Werewolf
 type: Creature — Werewolf
 cost: {4}{B}
 > At end of combat, put a -0/-2 counter on each creature blocking or blocked by this creature.
-= BROKE at "this" after: at end of combat , put a <pt> counter on each creature blocking or blocked by
+= Triggered { trigger: At(EndOfCombat(Each)), effect: [PutCounters { n: N(1), kind: "-0/-2", on: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockWith { other: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, how: Either }], or: None } } }], limits: [] }
 
 ## Grisly Salvage
 face: Grisly Salvage

@@ -10,7 +10,7 @@ face: Abu Ja'far
 type: Creature — Human
 cost: {W}
 > When this creature dies, destroy all creatures blocking or blocked by it. They can't be regenerated.
-= BROKE at "it" after: when this creature dies , destroy all creatures blocking or blocked by
+= Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Destroy { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockWith { other: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, how: Either }], or: None } }, no_regen: true }], limits: [] }
 
 ## Aegis of the Legion
 face: Aegis of the Legion

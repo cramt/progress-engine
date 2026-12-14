@@ -26,7 +26,7 @@ face: Alms Beast
 type: Creature — Beast
 cost: {2}{W}{B}
 > Creatures blocking or blocked by this creature have lifelink.
-= BROKE at "have" after: creatures blocking or blocked by this creature
+= Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockWith { other: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, how: Either }], or: None } }, pt: None, has: [Keyword { name: "lifelink", param: None }], per: None }])
 
 ## An Unexpected Party // At the Door
 face: An Unexpected Party

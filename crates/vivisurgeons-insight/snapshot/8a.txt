@@ -436,7 +436,7 @@ face: Kjeldoran Frostbeast
 type: Creature — Elemental Beast
 cost: {3}{G}{W}
 > At end of combat, destroy all creatures blocking or blocked by this creature.
-= BROKE at "this" after: at end of combat , destroy all creatures blocking or blocked by
+= Triggered { trigger: At(EndOfCombat(Each)), effect: [Destroy { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockWith { other: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, how: Either }], or: None } }, no_regen: false }], limits: [] }
 
 ## Liquify
 face: Liquify

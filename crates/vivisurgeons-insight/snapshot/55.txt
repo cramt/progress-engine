@@ -109,7 +109,7 @@ cost: {W}{U}{B}{R}{G}
 > {B}{G}: Regenerate Cromat.
 > {R}{W}: Cromat gets +1/+1 until end of turn.
 > {G}{U}: Put Cromat on top of its owner's library.
-= BROKE at "~" after: {W} {B} : destroy target creature blocking or blocked by
+= Activated { cost: [Mana(Mana(["W", "B"]))], effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockWith { other: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, how: Either }], or: None } }, no_regen: false }], limits: [] }
 = Activated { cost: [Mana(Mana(["U", "R"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "flying", param: None }], dur: UntilEndOfTurn }], limits: [] }
 = Activated { cost: [Mana(Mana(["B", "G"]))], effect: [Regenerate(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 = Activated { cost: [Mana(Mana(["R", "W"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }

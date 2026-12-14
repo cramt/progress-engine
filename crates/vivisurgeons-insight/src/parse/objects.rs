@@ -258,10 +258,31 @@ fn attacking_a_player_after_type(p: &P) -> bool {
 fn blocking_an_object_after_type(p: &P) -> bool {
     p.i > 0
         && matches!(&p.t[p.i - 1], Tok::Word(t) if type_word(t).is_some())
-        && (["it", "this", "target"]
+        && block_side(p).is_some()
+}
+
+/// "blocking it", "blocked by this creature", "blocking or blocked by
+/// target creature": the side of the block and how many words say it, when
+/// an object follows that names one creature ("it", "this", "target",
+/// the card's name), never "blocked by a Wall" ([blocking-object]).
+fn block_side(p: &P) -> Option<(BlockHow, usize)> {
+    const SIDES: [(&[&str], BlockHow); 3] = [
+        (&["blocking", "or", "blocked", "by"], BlockHow::Either),
+        (&["blocked", "by"], BlockHow::BlockedBy),
+        (&["blocking"], BlockHow::Blocks),
+    ];
+    SIDES.iter().find_map(|(ws, how)| {
+        let said = ws
             .iter()
-            .any(|w| p.next_words_are(&["blocking", w]))
-            || matches!((p.t.get(p.i), p.t.get(p.i + 1)), (Some(Tok::Word(b)), Some(Tok::SelfRef)) if b == "blocking"))
+            .enumerate()
+            .all(|(k, w)| matches!(p.t.get(p.i + k), Some(Tok::Word(x)) if x == w));
+        let one = match p.t.get(p.i + ws.len()) {
+            Some(Tok::SelfRef) => true,
+            Some(Tok::Word(x)) => ["it", "this", "target"].contains(&x.as_str()),
+            _ => false,
+        };
+        (said && one).then_some((*how, ws.len()))
+    })
 }
 
 pub(super) fn descriptor(p: &mut P) -> Option<Adj> {
@@ -1271,8 +1292,11 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             if !blocking_an_object_after_type(p) {
                 return None;
             }
-            p.word("blocking")?;
-            objects(p).map(|o| Post::BlockWith { other: Box::new(o), how: BlockHow::Blocks })
+            let (how, n) = block_side(p)?;
+            for _ in 0..n {
+                p.bump();
+            }
+            objects(p).map(|o| Post::BlockWith { other: Box::new(o), how })
         },
         |p| {
             p.one_of(&["that's blocking", "that are blocking"])?;

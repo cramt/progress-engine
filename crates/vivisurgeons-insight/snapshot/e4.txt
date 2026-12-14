@@ -988,7 +988,7 @@ cost: {3}{W}
 > Vigilance
 > {1}{W}, {T}: This creature deals damage equal to its toughness to target creature blocking or blocked by it.
 = Keywords([Keyword { name: "vigilance", param: None }])
-= BROKE at "it" after: {1} {W} , {T} : this creature deals damage equal to its toughness to target creature blocking or blocked by
+= Activated { cost: [Mana(Mana(["1", "W"])), Tap], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: ToughnessOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockWith { other: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, how: Either }], or: None } })] }], limits: [] }
 
 ## Stella Lee, Wild Card
 face: Stella Lee, Wild Card
