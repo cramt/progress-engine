@@ -310,6 +310,37 @@ pub enum KeywordParam {
     /// "Companion — Each creature card in your starting deck is …": the
     /// deckbuilding condition (CR 702.139).
     Condition(Box<Condition>),
+    /// "Prototype {1}{U}{U} — 2/1": the mana cost, power and toughness the
+    /// card has when cast prototyped (CR 702.160a, 719) ([prototype]).
+    Prototype {
+        cost: Mana,
+        pt: Pt,
+    },
+    /// "Partner—Survivors": which "partner—[text]" ability, one of the four
+    /// CR 702.124i names ([partner-text]).
+    PartnerText(PartnerText),
+}
+
+/// The "partner—[text]" abilities (CR 702.124i): two commanders may each
+/// have the same one.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum PartnerText {
+    CharacterSelect,
+    FatherAndSon,
+    FriendsForever,
+    Survivors,
+}
+
+impl PartnerText {
+    /// As printed after "Partner—".
+    pub fn text(self) -> &'static str {
+        match self {
+            PartnerText::CharacterSelect => "character select",
+            PartnerText::FatherAndSon => "father & son",
+            PartnerText::FriendsForever => "friends forever",
+            PartnerText::Survivors => "survivors",
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]

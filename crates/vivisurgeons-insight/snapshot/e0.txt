@@ -808,7 +808,7 @@ cost: {9}
 > Prototype {3}{R}{R} — 2/2 (You may cast this spell with different mana cost, color, and size. It keeps its abilities and types.)
 > Trample, haste
 > When this creature enters, if you cast it, create two tokens that are copies of it.
-= BROKE at "—" after: prototype {3} {R} {R}
+= Keywords([Keyword { name: "prototype", param: Some(Prototype { cost: Mana(["3", "R", "R"]), pt: Pt { power: N(2), toughness: N(2), signed: false } }) }])
 = Keywords([Keyword { name: "trample", param: None }, Keyword { name: "haste", param: None }])
 = Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), YouCastIt(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [CreateCopy { n: N(2), tapped: false, attacking: None, of: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, except: [] }], limits: [] }
 

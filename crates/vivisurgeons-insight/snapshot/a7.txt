@@ -36,7 +36,7 @@ cost: {2}{U}
 > For Mirrodin! (When this Equipment enters, create a 2/2 red Rebel creature token, then attach this to it.)
 > Whenever this Equipment becomes attached to a creature, for as long as this Equipment remains attached to it, you may have that creature become a copy of another target creature you control.
 > Equip {2}
-= BROKE at "<end>" after: for mirrodin !
+= Keywords([Keyword { name: "for mirrodin!", param: None }])
 = BROKE at "creature" after: whenever this equipment becomes attached to a
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["2"]))])) }])
 

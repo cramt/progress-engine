@@ -313,7 +313,7 @@ cost: {1}{W}
 > For Mirrodin! (When this Equipment enters, create a 2/2 red Rebel creature token, then attach this to it.)
 > Whenever equipped creature and at least one other creature attack, draw a card.
 > Equip {1}{W}
-= BROKE at "<end>" after: for mirrodin !
+= Keywords([Keyword { name: "for mirrodin!", param: None }])
 = Triggered { trigger: When(Attacks(Objects { quant: SelfAndAtLeast { me: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, n: N(1) }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [Draw { who: You, n: N(1) }], limits: [] }
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["1", "W"]))])) }])
 
@@ -444,7 +444,7 @@ type: Artifact Creature — Shapeshifter
 cost: {9}
 > Prototype {2}{U}{U} — 3/3 (You may cast this spell with different mana cost, color, and size. It keeps its abilities and types.)
 > You may have this creature enter as a copy of an artifact or creature you control, except it's an artifact creature in addition to its other types, and its power and toughness are equal to this creature's power and toughness.
-= BROKE at "—" after: prototype {2} {U} {U}
+= Keywords([Keyword { name: "prototype", param: Some(Prototype { cost: Mana(["2", "U", "U"]), pt: Pt { power: N(3), toughness: N(3), signed: false } }) }])
 = BROKE at "and" after: you may have this creature enter as a copy of an artifact or creature you control , except it's an artifact creature in addition to its other types , and its power
 
 ## Invasion of Mercadia // Kyren Flamewright

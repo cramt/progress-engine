@@ -50,7 +50,7 @@ type: Artifact Creature — Construct
 cost: {7}
 > Prototype {2}{R} — 3/2 (You may cast this spell with different mana cost, color, and size. It keeps its abilities and types.)
 > Haste
-= BROKE at "—" after: prototype {2} {R}
+= Keywords([Keyword { name: "prototype", param: Some(Prototype { cost: Mana(["2", "R"]), pt: Pt { power: N(3), toughness: N(2), signed: false } }) }])
 = Keywords([Keyword { name: "haste", param: None }])
 
 ## Bloodline Pretender

@@ -195,7 +195,7 @@ type: Artifact Creature — Golem
 cost: {6}
 > Prototype {2}{G} — 1/3 (You may cast this spell with different mana cost, color, and size. It keeps its abilities and types.)
 > {T}: Add an amount of {G} equal to this creature's power.
-= BROKE at "—" after: prototype {2} {G}
+= Keywords([Keyword { name: "prototype", param: Some(Prototype { cost: Mana(["2", "G"]), pt: Pt { power: N(1), toughness: N(3), signed: false } }) }])
 = Activated { cost: [Tap], effect: [AddMana(AmountOf { mana: Mana(["G"]), n: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) })], limits: [] }
 
 ## Cunning Coyote

@@ -569,7 +569,7 @@ cost: {1}{G}
 > Partner—Character select (You can have two commanders if both have this ability.)
 = Keywords([Keyword { name: "trample", param: None }])
 = Labelled { label: "raid", ability: Triggered { trigger: InterveningIf(At(SecondMain(Yours)), YouAttackedThisTurn), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }, Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["food"], keywords: [], abilities: [], named: Some("food"), attacking: None } }], limits: [] } }
-= BROKE at "<end>" after: partner — character select
+= Keywords([Keyword { name: "partner", param: Some(PartnerText(CharacterSelect)) }])
 
 ## Miracle Worker
 face: Miracle Worker

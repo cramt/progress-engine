@@ -420,7 +420,7 @@ cost: {3}{W}
 > For Mirrodin! (When this Equipment enters, create a 2/2 red Rebel creature token, then attach this to it.)
 > Equipped creature gets +1/+1 for each creature you control.
 > Equip {2}{W}
-= BROKE at "<end>" after: for mirrodin !
+= Keywords([Keyword { name: "for mirrodin!", param: None }])
 = Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: Some(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })) }])
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["2", "W"]))])) }])
 

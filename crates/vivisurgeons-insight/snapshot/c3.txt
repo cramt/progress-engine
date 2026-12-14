@@ -320,7 +320,7 @@ type: Artifact Creature — Frog Myr
 cost: {7}
 > Prototype {3}{R} — 2/2 (You may cast this spell with different mana cost, color, and size. It keeps its abilities and types.)
 > Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)
-= BROKE at "—" after: prototype {3} {R}
+= Keywords([Keyword { name: "prototype", param: Some(Prototype { cost: Mana(["3", "R"]), pt: Pt { power: N(2), toughness: N(2), signed: false } }) }])
 = Keywords([Keyword { name: "affinity", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } })) }])
 
 ## Fyndhorn Pollen

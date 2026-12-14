@@ -588,7 +588,7 @@ type: Artifact Creature — Wurm
 cost: {7}
 > Prototype {2}{G}{G} — 2/5 (You may cast this spell with different mana cost, color, and size. It keeps its abilities and types.)
 > Whenever this creature attacks, target attacking creature gets +X/+0 until end of turn, where X is this creature's power.
-= BROKE at "—" after: prototype {2} {G} {G}
+= Keywords([Keyword { name: "prototype", param: Some(Prototype { cost: Mana(["2", "G", "G"]), pt: Pt { power: N(2), toughness: N(5), signed: false } }) }])
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Where { then: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: X, toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], x: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }], limits: [] }
 
 ## Ithilien Kingfisher

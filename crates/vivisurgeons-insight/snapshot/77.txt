@@ -131,7 +131,7 @@ cost: {1}{R}{W}
 > Equip abilities you activate of other Equipment cost {1} less to activate.
 > Equipped creature has double strike.
 > Equip {3}{R}{W}
-= BROKE at "<end>" after: for mirrodin !
+= Keywords([Keyword { name: "for mirrodin!", param: None }])
 = BROKE at "cost" after: equip abilities you activate of other equipment
 = Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "double strike", param: None }], per: None }])
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["3", "R", "W"]))])) }])

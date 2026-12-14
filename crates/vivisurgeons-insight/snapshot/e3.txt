@@ -77,7 +77,7 @@ cost: {5}
 > Prototype {1}{W} — 2/2 (You may cast this spell with different mana cost, color, and size. It keeps its abilities and types.)
 > Vigilance
 > {1}, {T}: Put a +1/+1 counter on target Assembly-Worker you control.
-= BROKE at "—" after: prototype {1} {W}
+= Keywords([Keyword { name: "prototype", param: Some(Prototype { cost: Mana(["1", "W"]), pt: Pt { power: N(2), toughness: N(2), signed: false } }) }])
 = Keywords([Keyword { name: "vigilance", param: None }])
 = Activated { cost: [Mana(Mana(["1"])), Tap], effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("assembly-worker")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
 

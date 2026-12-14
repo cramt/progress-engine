@@ -125,7 +125,7 @@ cost: {7}
 > Prototype {2}{W} — 1/1 (You may cast this spell with different mana cost, color, and size. It keeps its abilities and types.)
 > Double strike
 > When this creature enters, draw a card.
-= BROKE at "—" after: prototype {2} {W}
+= Keywords([Keyword { name: "prototype", param: Some(Prototype { cost: Mana(["2", "W"]), pt: Pt { power: N(1), toughness: N(1), signed: false } }) }])
 = Keywords([Keyword { name: "double strike", param: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Draw { who: You, n: N(1) }], limits: [] }
 

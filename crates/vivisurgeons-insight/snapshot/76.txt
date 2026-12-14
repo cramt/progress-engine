@@ -62,7 +62,7 @@ type: Artifact Creature — Golem
 cost: {7}
 > Prototype {3}{G} — 3/3 (You may cast this spell with different mana cost, color, and size. It keeps its abilities and types.)
 > When this creature enters, you gain life equal to its power.
-= BROKE at "—" after: prototype {3} {G}
+= Keywords([Keyword { name: "prototype", param: Some(Prototype { cost: Mana(["3", "G"]), pt: Pt { power: N(3), toughness: N(3), signed: false } }) }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainLife { who: You, n: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }], limits: [] }
 
 ## Brand

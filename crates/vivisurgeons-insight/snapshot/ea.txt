@@ -7,7 +7,7 @@ cost: {1}{R}{G}
 > Partner—Survivors (You can have two commanders if both have this ability.)
 = BROKE at "." after: when you cast this spell , create a number of <pt> black fungus zombie creature tokens named cordyceps infected equal to the amount of mana spent to cast it
 = BROKE at "opponent" after: ~ enters under the control of an
-= BROKE at "<end>" after: partner — survivors
+= Keywords([Keyword { name: "partner", param: Some(PartnerText(Survivors)) }])
 
 ## Afflicted Deserter // Werewolf Ransacker
 face: Afflicted Deserter

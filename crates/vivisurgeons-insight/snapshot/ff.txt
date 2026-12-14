@@ -231,7 +231,7 @@ cost: {2}{U}
 > If one or more tokens would be created under your control, those tokens plus a Mutagen token are created instead.
 > Partner—Character select (You can have two commanders if both have this ability.)
 = BROKE at "are" after: if one or more tokens would be created under your control , those tokens plus a mutagen token
-= BROKE at "<end>" after: partner — character select
+= Keywords([Keyword { name: "partner", param: Some(PartnerText(CharacterSelect)) }])
 
 ## Double Trouble
 face: Double Trouble

@@ -462,7 +462,7 @@ cost: {2}{W}{U}
 > {T}: Add {C}{C}. Spend this mana only to cast artifact spells or activate abilities of artifacts.
 > Partner—Friends forever (You can have two commanders if both have this ability.)
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } }), ActivateAbilityOf(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } })], then: None }] }
-= Labelled { label: "partner", ability: Keywords([Keyword { name: "friends forever", param: None }]) }
+= Keywords([Keyword { name: "partner", param: Some(PartnerText(FriendsForever)) }])
 
 ## Hero of the Nyxborn
 face: Hero of the Nyxborn

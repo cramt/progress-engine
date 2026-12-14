@@ -253,7 +253,7 @@ cost: {9}
 > Prototype {4}{U}{U} — 6/6 (You may cast this spell with different mana cost, color, and size. It keeps its abilities and types.)
 > This creature doesn't untap during your untap step.
 > {3}: Untap this creature.
-= BROKE at "—" after: prototype {4} {U} {U}
+= Keywords([Keyword { name: "prototype", param: Some(Prototype { cost: Mana(["4", "U", "U"]), pt: Pt { power: N(6), toughness: N(6), signed: false } }) }])
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntap(You) }])
 = Activated { cost: [Mana(Mana(["3"]))], effect: [Untap(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 

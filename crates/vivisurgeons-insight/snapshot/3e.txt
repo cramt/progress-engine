@@ -456,7 +456,7 @@ cost: {1}{R}
 > For Mirrodin! (When this Equipment enters, create a 2/2 red Rebel creature token, then attach this to it.)
 > During your turn, equipped creature has first strike and trample.
 > Equip {2}{R}
-= BROKE at "<end>" after: for mirrodin !
+= Keywords([Keyword { name: "for mirrodin!", param: None }])
 = Static([AsLongAs { order: Leading, cond: ItsYourTurn, then: [Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "first strike", param: None }, Keyword { name: "trample", param: None }], per: None }] }])
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["2", "R"]))])) }])
 

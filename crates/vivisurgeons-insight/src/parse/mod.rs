@@ -1096,6 +1096,10 @@ pub(super) fn flavour_label(p: &mut P) -> Option<String> {
         }
     }
     p.tok(&Tok::Dash)?;
+    // "Partner—Friends forever" is one keyword ability ([partner-text]).
+    if label == ["partner"] {
+        return None;
+    }
     let words = label.iter().any(|w| w.starts_with(char::is_alphabetic));
     words.then(|| label.join(" "))
 }

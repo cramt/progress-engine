@@ -17,6 +17,25 @@ pub(super) fn keyword(p: &mut P) -> Option<Keyword> {
             p.tok(&Tok::Other('!'))?;
             Some(Keyword { name: "start your engines!".into(), param: None })
         },
+        // "For Mirrodin!" (CR 702.163a), its "!" part of it as above.
+        |p| {
+            p.words("for mirrodin")?;
+            p.tok(&Tok::Other('!'))?;
+            Some(Keyword { name: "for mirrodin!".into(), param: None })
+        },
+        // "Partner—Survivors": one keyword ability, not an ability word and
+        // an ability (CR 702.124i) ([partner-text]).
+        |p| {
+            p.word("partner")?;
+            p.tok(&Tok::Dash)?;
+            let text = alt!(p;
+                |p| p.words("character select").map(|_| PartnerText::CharacterSelect),
+                |p| { p.word("father")?; p.tok(&Tok::Other('&'))?; p.word("son").map(|_| PartnerText::FatherAndSon) },
+                |p| p.words("friends forever").map(|_| PartnerText::FriendsForever),
+                |p| p.word("survivors").map(|_| PartnerText::Survivors),
+            )?;
+            Some(Keyword { name: "partner".into(), param: Some(KeywordParam::PartnerText(text)) })
+        },
         // "Partner with Pir, Imaginative Rascal": the name to the line's end.
         |p| {
             p.words("partner with")?;
@@ -128,6 +147,16 @@ pub(super) fn keyword(p: &mut P) -> Option<Keyword> {
                     condition(p).map(|c| KeywordParam::Condition(Box::new(c)))
                 },
                 |p| { p.tok(&Tok::Dash)?; let c = keyword_costs(p)?; p.attempt(|p| p.tok(&Tok::Period)); Some(KeywordParam::Cost(c)) },
+                // "Prototype {1}{U}{U} — 2/1" ([prototype]).
+                |p| {
+                    if name != "prototype" { return None; }
+                    let cost = mana(p)?;
+                    p.tok(&Tok::Dash)?;
+                    let Some(Tok::Pt(pt)) = p.peek().cloned() else { return None };
+                    if pt.signed { return None; }
+                    p.bump();
+                    Some(KeywordParam::Prototype { cost, pt })
+                },
                 // "Kicker {G} and/or {1}{U}".
                 |p| { let a = mana(p)?; p.word("and/or")?; let b = mana(p)?; Some(KeywordParam::EitherOrBoth(vec![a, b])) },
                 |p| mana(p).map(|m| KeywordParam::Cost(vec![Cost::Mana(m)])),

@@ -931,7 +931,7 @@ cost: {2}{R}{W}
 > Partner—Friends forever (You can have two commanders if both have this ability.)
 = Keywords([Keyword { name: "menace", param: None }])
 = BROKE at "once" after: whenever ~ attacks , investigate
-= Labelled { label: "partner", ability: Keywords([Keyword { name: "friends forever", param: None }]) }
+= Keywords([Keyword { name: "partner", param: Some(PartnerText(FriendsForever)) }])
 
 ## Sorin's Thirst
 face: Sorin's Thirst

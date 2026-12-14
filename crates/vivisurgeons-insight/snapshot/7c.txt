@@ -259,7 +259,7 @@ cost: {1}{R}{G}
 > Partner—Friends forever (You can have two commanders if both have this ability.)
 = Keywords([Keyword { name: "haste", param: None }])
 = Triggered { trigger: When(Casts { who: You, what: Objects { quant: NthEachTurn { n: 2, of: You }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }), effect: [Untap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), Action { by: None, name: "investigate", n: None }], limits: [] }
-= Labelled { label: "partner", ability: Keywords([Keyword { name: "friends forever", param: None }]) }
+= Keywords([Keyword { name: "partner", param: Some(PartnerText(FriendsForever)) }])
 
 ## Ember-Eye Wolf
 face: Ember-Eye Wolf

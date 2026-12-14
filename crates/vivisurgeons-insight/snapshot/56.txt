@@ -934,7 +934,7 @@ cost: {8}
 > Prototype {3}{U} — 2/3 (You may cast this spell with different mana cost, color, and size. It keeps its abilities and types.)
 > Flying
 > When this creature enters, scry X, where X is its power.
-= BROKE at "—" after: prototype {3} {U}
+= Keywords([Keyword { name: "prototype", param: Some(Prototype { cost: Mana(["3", "U"]), pt: Pt { power: N(2), toughness: N(3), signed: false } }) }])
 = Keywords([Keyword { name: "flying", param: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Where { then: [Scry(X)], x: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }], limits: [] }
 

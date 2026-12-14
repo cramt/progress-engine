@@ -160,7 +160,7 @@ cost: {1}{U}{B}{R}
 > Partner—Friends forever (You can have two commanders if both have this ability.)
 = Static([MaxHandSizeIs { who: You, n: 11 }])
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }, If { order: Leading, cond: PlayerHas { who: You, at_least: 11, what: CardsInHand }, then: [May { who: You, then: [Cast { verb: Cast, what: Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [CastFrom(Hand(You))], or: None } }, payment: Free, dur: Permanent }] }] }], limits: [] }
-= Labelled { label: "partner", ability: Keywords([Keyword { name: "friends forever", param: None }]) }
+= Keywords([Keyword { name: "partner", param: Some(PartnerText(FriendsForever)) }])
 
 ## Cheeky House-Mouse // Squeak By
 face: Cheeky House-Mouse

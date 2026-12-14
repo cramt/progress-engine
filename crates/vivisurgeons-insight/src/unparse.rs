@@ -3713,6 +3713,17 @@ fn keyword(o: &mut Out, k: &Keyword) {
             o.w("partner with");
             o.w(name);
         }
+        Some(KeywordParam::PartnerText(t)) => {
+            o.w("partner");
+            o.tok(Tok::Dash);
+            o.w(t.text());
+        }
+        Some(KeywordParam::Prototype { cost, pt }) => {
+            o.w(&k.name);
+            mana(o, cost);
+            o.tok(Tok::Dash);
+            o.tok(Tok::Pt(*pt));
+        }
         Some(KeywordParam::ColorsNotIn(_)) => {
             o.w("protection from each color that's not in your commander's color identity")
         }

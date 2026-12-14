@@ -1031,7 +1031,7 @@ cost: {W}{B}
 > When Wernog, Rider's Chaplain enters or leaves the battlefield, each opponent may investigate. Each opponent who doesn't loses 1 life. You investigate X times, where X is one plus the number of opponents who investigated this way.
 > Partner—Friends forever (You can have two commanders if both have this ability.)
 = BROKE at "1" after: when ~ enters or leaves the battlefield , each opponent may investigate . each opponent who doesn't loses
-= Labelled { label: "partner", ability: Keywords([Keyword { name: "friends forever", param: None }]) }
+= Keywords([Keyword { name: "partner", param: Some(PartnerText(FriendsForever)) }])
 
 ## With Great Power . . .
 face: With Great Power . . .

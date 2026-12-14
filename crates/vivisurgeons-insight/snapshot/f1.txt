@@ -64,7 +64,7 @@ cost: {1}{U}{R}
 > Partner—Father & son (You can have two commanders if both have this ability.)
 = Keywords([Keyword { name: "reach", param: None }])
 = BROKE at "have" after: {3} , {T} : draw a card for each experience counter you
-= BROKE at "&" after: partner — father
+= Keywords([Keyword { name: "partner", param: Some(PartnerText(FatherAndSon)) }])
 
 ## Avengers Hangar
 face: Avengers Hangar

@@ -7590,6 +7590,28 @@ mod round_nine_d {
     }
 
     #[test]
+    fn prototype_partner_and_for_mirrodin() {
+        let s = trees_of("Artifact Creature — Golem", "Prototype {1}{U}{U} — 2/1");
+        assert!(
+            s.contains("Prototype { cost: Mana([\"1\", \"U\", \"U\"])"),
+            "{s}"
+        );
+        let s = trees_of("Legendary Creature — Human", "Partner—Friends forever");
+        assert!(
+            s.contains("PartnerText(FriendsForever)") && !s.contains("Labelled"),
+            "{s}"
+        );
+        let s = trees_of("Artifact — Equipment", "For Mirrodin!");
+        assert!(s.contains("\"for mirrodin!\""), "{s}");
+        // Near misses: a text CR 702.124i doesn't name, and a size after
+        // another keyword's cost.
+        let s = trees_of("Legendary Creature — Human", "Partner—Best friends");
+        assert!(!s.contains("PartnerText"), "{s}");
+        let s = trees_of("Creature — Golem", "Kicker {1}{U} — 2/1");
+        assert!(!s.contains("Prototype"), "{s}");
+    }
+
+    #[test]
     fn they_can_attack_as_though_they_didnt_have_defender() {
         let s = trees_of(
             "Enchantment",

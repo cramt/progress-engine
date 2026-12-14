@@ -815,7 +815,7 @@ type: Artifact Creature — Construct
 cost: {10}
 > Prototype {3}{G}{G} — 3/5 (You may cast this spell with different mana cost, color, and size. It keeps its abilities and types.)
 > Reach, trample
-= BROKE at "—" after: prototype {3} {G} {G}
+= Keywords([Keyword { name: "prototype", param: Some(Prototype { cost: Mana(["3", "G", "G"]), pt: Pt { power: N(3), toughness: N(5), signed: false } }) }])
 = Keywords([Keyword { name: "reach", param: None }, Keyword { name: "trample", param: None }])
 
 ## Sand Golem

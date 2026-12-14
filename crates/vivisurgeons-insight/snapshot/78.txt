@@ -300,7 +300,7 @@ cost: {1}{B}{R}
 > Pay 2 life, Sacrifice another creature: Ellie deals 2 damage to target player and gains indestructible until end of turn.
 > Partner—Survivors (You can have two commanders if both have this ability.)
 = BROKE at "indestructible" after: pay 2 life , sacrifice another creature : ~ deals 2 damage to target player and gains
-= BROKE at "<end>" after: partner — survivors
+= Keywords([Keyword { name: "partner", param: Some(PartnerText(Survivors)) }])
 
 ## Elvish Hunter
 face: Elvish Hunter
@@ -890,7 +890,7 @@ cost: {1}{B}
 > Partner—Character select (You can have two commanders if both have this ability.)
 = Keywords([Keyword { name: "menace", param: None }])
 = Triggered { trigger: When(Leaves { what: Objects { quant: SelfOrAnother(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), filter: Filter { alts: [[State(Nontoken), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, from: Battlefield }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["mutagen"], keywords: [], abilities: [], named: Some("mutagen"), attacking: None } }], limits: [] }
-= BROKE at "<end>" after: partner — character select
+= Keywords([Keyword { name: "partner", param: Some(PartnerText(CharacterSelect)) }])
 
 ## Statecraft
 face: Statecraft

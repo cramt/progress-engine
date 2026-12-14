@@ -57,7 +57,7 @@ cost: {1}{U}
 > Whenever a Mutant, Ninja, or Turtle you control enters, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
 > Partner—Character select
 = Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Subtype("mutant")], [Subtype("ninja")], [Subtype("turtle")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Action { by: None, name: "investigate", n: None }], limits: [] }
-= BROKE at "<end>" after: partner — character select
+= Keywords([Keyword { name: "partner", param: Some(PartnerText(CharacterSelect)) }])
 
 ## Arcane Signet
 face: Arcane Signet

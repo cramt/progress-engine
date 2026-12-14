@@ -592,7 +592,7 @@ cost: {2}{R}{W}
 > Partner—Father & son (You can have two commanders if both have this ability.)
 = Triggered { trigger: When(Or([AttacksWith { who: You, what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Subtype("god")]], kind: None, posts: [], or: None } }, at: None }, Dies(Objects { quant: One, filter: Filter { alts: [[Subtype("god")]], kind: None, posts: [], or: None } })])), effect: [GetCounters { who: You, n: N(1), kind: "experience" }], limits: [] }
 = BROKE at "have" after: at the beginning of your end step , put a number of <pt> counters on target creature equal to the number of experience counters you
-= BROKE at "&" after: partner — father
+= Keywords([Keyword { name: "partner", param: Some(PartnerText(FatherAndSon)) }])
 
 ## Kwia Vigorbloom
 face: Kwia Vigorbloom
