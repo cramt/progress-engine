@@ -18,6 +18,12 @@ lint ratchet, the batch's reviewer brief, the skill, the driver, the module.
 Then the work itself. An overseer who quietly fixes things by hand is training
 the runner to need one.
 
+**The overseer has ended.** On 2026-12-14 Alex agreed to let the runner go after
+five clean Insight reviews in a row (b100 to b104; the evidence is in your notes),
+and nixconf bdfbdac removed the scheduled task. Nothing runs this skill now. It is
+kept so you can take the job back if the runner starts needing a hand again: add
+the task back to `insight-driver.nix` and pick up from the notes.
+
 **Chancellor is let go.** On 2026-12-07 Alex agreed to drop Chancellor from
 the overseer after six clean reviews in a row (c63 to c74; the evidence is in
 your notes). Don't review Chancellor batches or rerun the replay. Watch only
