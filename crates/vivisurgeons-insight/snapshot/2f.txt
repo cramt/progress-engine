@@ -424,7 +424,7 @@ face: Gold Rush
 type: Instant
 cost: {1}{G}
 > Create a Treasure token. Until end of turn, up to one target creature gets +2/+2 for each Treasure you control.
-= Spell([Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }, During { dur: UntilEndOfTurn, then: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Subtype("treasure")]], kind: None, posts: [Controller(You)], or: None } }, then: [Modify { what: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [], dur: Permanent }] }] }])
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }, During { dur: UntilEndOfTurn, then: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Subtype("treasure")]], kind: None, posts: [Controller(You)], or: None } }, then: [Modify { what: Objects { quant: Introduced(1) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [], dur: Permanent }] }] }]) }
 
 ## Golgari Longlegs
 face: Golgari Longlegs

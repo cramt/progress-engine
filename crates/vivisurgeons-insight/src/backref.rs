@@ -3723,6 +3723,35 @@ impl Analysis {
         })
     }
 
+    /// The targets of `line` said in the body of a trailing "for each" or
+    /// a `Repeat`: "Target creature gets +1/+1 until end of turn for each
+    /// creature you control" (Might of the Masses), "Copy target instant or
+    /// sorcery spell twice" (Echo Mage). The loop says its body once per
+    /// pass, but the target is chosen once, as the ability is put on the
+    /// stack (CR 601.2c), so `binders` fixes it in the `Let` whether or
+    /// not anything refers back to it ([loop-target]). Not a pass's own
+    /// target ([pass-target]), nor a leading "For each X, … target" that
+    /// says a target per X (Quarantine Field), nor a reflexive trigger's.
+    pub fn loop_targets(&self, line: usize) -> Vec<usize> {
+        let c = &self.lines[line].c;
+        (0..c.evs.len())
+            .filter(|&ev| {
+                let e = &c.evs[ev];
+                let info = self.intro_info(line, ev);
+                e.role == Role::Intro
+                    && info.cast_time
+                    && !info.pass_target
+                    && !e.each_of_loop
+                    && e.frames.iter().any(|&f| {
+                        let fr = &c.frames[f];
+                        fr.kind == Fk::Effect
+                            && (fr.verb == "Repeat"
+                                || (fr.verb == "ForEach" && matches!(fr.trail, Trail::EachLast)))
+                    })
+            })
+            .collect()
+    }
+
     /// Whether the event `ev` of `line` is said inside the loop whose
     /// object is `each` (an event of the same line).
     pub fn inside_loop(&self, line: usize, ev: usize, each: usize) -> bool {

@@ -745,6 +745,12 @@ fn run(lines: &mut [crate::Line], type_line: &str, said: bool) {
             };
             refs[r.line].insert(decl, to);
         }
+        // A target in a loop's body is chosen once ([loop-target]).
+        for l in 0..n {
+            for ev in an.loop_targets(l) {
+                id_of(l, ev, &mut binders);
+            }
+        }
         // A loop's object stays the loop's binder only if every reference
         // to it is in the loop and none is in an object lifted out of it;
         // otherwise it is bound where the loop stands, like any object.

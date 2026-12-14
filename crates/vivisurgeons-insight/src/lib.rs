@@ -7564,6 +7564,29 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_target_in_a_loop_body_is_chosen_once() {
+        let s = trees_of(
+            "Sorcery",
+            "Target creature gets +1/+1 until end of turn for each creature you control.",
+        );
+        assert!(
+            s.starts_with("[Some(Let { bind: [Objects { quant: Target")
+                && s.contains("Modify { what: Objects { quant: Introduced(1)"),
+            "{s}"
+        );
+        // Near miss: a leading "for each" says a target per pass
+        // (Quarantine Field's ruling).
+        let s = trees_of(
+            "Enchantment",
+            "When this enchantment enters, for each creature you control, exile up to one target nonland permanent an opponent controls.",
+        );
+        assert!(
+            !s.contains("Let {") && s.contains("ForEach { order: Leading"),
+            "{s}"
+        );
+    }
+
+    #[test]
     fn that_creature_after_a_spell_or_ability_is_the_creature() {
         let s = format!(
             "{:?}",
