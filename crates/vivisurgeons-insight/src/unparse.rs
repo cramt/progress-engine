@@ -15719,6 +15719,27 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 _ => unreachable!("matched a keyword post"),
             }
         }
+        // "it shares a creature type with this creature" ([shares-type-if]).
+        Condition::Is { what, filter: f }
+            if f.alts.is_empty()
+                && f.kind.is_none()
+                && f.or.is_none()
+                && matches!(f.posts.as_slice(), [Post::SharesType { with: Some(_), .. }]) =>
+        {
+            let [Post::SharesType {
+                card_type,
+                with: Some(x),
+            }] = f.posts.as_slice()
+            else {
+                unreachable!("matched a shares post")
+            };
+            pronoun_or(o, what, |o| o.w("it"), |o| objects(o, what));
+            o.verb("share", obj_num(what));
+            syn::shares_a(o);
+            o.w(card_type);
+            o.w("type with");
+            objects(o, x);
+        }
         Condition::Is { what, filter: f } => {
             pronoun_or(
                 o,

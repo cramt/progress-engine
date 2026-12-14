@@ -769,6 +769,18 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                     let c = Condition::ThisWay(Box::new(Event::WasCast(what.clone())));
                     Some(if not { Condition::Not(Box::new(c)) } else { c })
                 },
+                // "If it shares a creature type with this creature" (Kinship),
+                // "if it shares a card type with the exiled card": the
+                // `SharesType` post as a test of the object ([shares-type-if]).
+                |p| {
+                    p.one_of(&["shares a", "share a", "shares at least one", "share at least one"])?;
+                    let card_type = p.peek_word().filter(|w| *w == "card" || vocab().card_types.contains(*w))?.to_string();
+                    p.bump();
+                    p.word("type")?;
+                    p.word("with")?;
+                    let with = Some(Box::new(objects(p)?));
+                    Some(Condition::Is { what: what.clone(), filter: Filter { posts: vec![Post::SharesType { card_type, with }], ..Filter::default() } })
+                },
                 // "it wasn't put onto the battlefield with this ability".
                 |p| {
                     let past = matches!(p.one_of(&["wasn't", "isn't", "weren't", "aren't"])?, "wasn't" | "weren't");

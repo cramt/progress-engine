@@ -977,7 +977,7 @@ face: Tsabo's Assassin
 type: Creature — Phyrexian Zombie Assassin
 cost: {2}{B}{B}
 > {T}: Destroy target creature if it shares a color with the most common color among all permanents or a color tied for most common. A creature destroyed this way can't be regenerated.
-= BROKE at "shares" after: {T} : destroy target creature if it
+= BROKE at "color" after: {T} : destroy target creature if it shares a
 
 ## Tunnel
 face: Tunnel

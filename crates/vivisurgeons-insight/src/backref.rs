@@ -1613,6 +1613,17 @@ fn resolve_pass(lds: &[LineData], type_line: &str) -> Vec<Resolved> {
                                         "PowerOf" | "ToughnessOf" | "ManaValueOf"
                                     )
                             }) => {}
+                    // "If it shares a creature type with this creature, you
+                    // may reveal it" (Kinship): the card said only as what
+                    // the condition's object is compared with, after that
+                    // object, is no candidate either ([shares-type-if]).
+                    Role::SelfMention
+                        if e.frames.iter().any(|&f| {
+                            let fr = &ld.c.frames[f];
+                            fr.kind == Fk::Cond
+                                && fr.verb == "Is"
+                                && matches!(fr.items.first(), Some(Item::Ev(s)) if *s != ei)
+                        }) => {}
                     Role::SelfMention => {
                         self_at = Some(at);
                         mentions.push(((li, ei), Target::SelfCard));

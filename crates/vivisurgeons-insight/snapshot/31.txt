@@ -84,7 +84,7 @@ face: Barrin's Unmaking
 type: Instant
 cost: {1}{U}
 > Return target permanent to its owner's hand if that permanent shares a color with the most common color among all permanents or a color tied for most common.
-= BROKE at "shares" after: return target permanent to its owner 's hand if that permanent
+= BROKE at "color" after: return target permanent to its owner 's hand if that permanent shares a
 
 ## Battalion Foot Soldier
 face: Battalion Foot Soldier

@@ -527,7 +527,7 @@ face: Leaf-Crowned Elder
 type: Creature — Treefolk Shaman
 cost: {2}{G}{G}
 > Kinship — At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it. If you do, you may play that card without paying its mana cost.
-= BROKE at "shares" after: kinship — at the beginning of your upkeep , you may look at the top card of your library . if it
+= Labelled { label: "kinship", ability: Triggered { trigger: At(Upkeep(Yours)), effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [May { who: You, then: [LookAtTop { who: You, whose: You, n: N(1) }] }, If { order: Leading, cond: Is { what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [], kind: None, posts: [SharesType { card_type: "creature", with: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }], or: None } }, then: [May { who: You, then: [Reveal { who: You, what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }] }, IfYouDo([May { who: You, then: [Cast { verb: Play, what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, payment: Free, dur: Permanent }] }])] }], limits: [] } }
 
 ## Lich's Mirror
 face: Lich's Mirror

@@ -957,7 +957,7 @@ cost: {2}{B/G}{B/G}
 > Companion — Each nonland card in your starting deck shares a card type. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)
 > As Umori enters, choose a card type.
 > Spells you cast of the chosen type cost {1} less to cast.
-= BROKE at "shares" after: companion — each nonland card in your starting deck
+= BROKE at "." after: companion — each nonland card in your starting deck shares a card type
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(CardType)] }])
 = Static([CostChange { what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [Cast(You), OfChosenType], or: None } }, by: Mana(["1"]), less: true, per: None }])
 

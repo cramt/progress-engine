@@ -7896,6 +7896,33 @@ mod round_nine_d {
     }
 
     #[test]
+    fn kinship_reveals_the_card_it_compares_not_itself() {
+        let s = trees_of(
+            "Creature — Elf Shaman",
+            "At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with this creature, you may reveal it.",
+        );
+        assert!(
+            s.contains(
+                "posts: [SharesType { card_type: \"creature\", with: Some(Objects { quant: SelfRef"
+            ) && s.contains("Reveal { who: You, what: Objects { quant: Bound(0)"),
+            "{s}"
+        );
+        // Near miss: a type shared with nothing named is not this test.
+        let s = trees_of(
+            "Creature — Elf Shaman",
+            "At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type, you may reveal it.",
+        );
+        assert!(!s.contains("SharesType"), "{s}");
+        // Near miss: the card as the condition's own object stays the "it"
+        // after it.
+        let s = trees_of(
+            "Creature — Elf Shaman",
+            "At the beginning of your upkeep, look at the top card of your library. If this creature is tapped, untap it.",
+        );
+        assert!(s.contains("Untap(Objects { quant: SelfRef"), "{s}");
+    }
+
+    #[test]
     fn keywords_set_off_by_semicolons_are_one_keyword_line() {
         let s = trees_of(
             "Creature — Pegasus",

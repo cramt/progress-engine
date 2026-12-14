@@ -391,7 +391,7 @@ face: Holistic Wisdom
 type: Enchantment
 cost: {1}{G}{G}
 > {2}, Exile a card from your hand: Return target card from your graveyard to your hand if it shares a card type with the card exiled this way. (Artifact, battle, creature, enchantment, kindred, instant, land, planeswalker, and sorcery are card types.)
-= BROKE at "shares" after: {2} , exile a card from your hand : return target card from your graveyard to your hand if it
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, /* exiled */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } }], ability: Activated { cost: [Mana(Mana(["2"])), Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [If { order: Trailing, cond: Is { what: Objects { quant: Bound(1) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [], kind: None, posts: [SharesType { card_type: "card", with: Some(Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Exiled)], or: None } }) }], or: None } }, then: [Move { what: Objects { quant: Introduced(1) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }], limits: [] } }
 
 ## Hour of Defeat
 face: Hour of Defeat
