@@ -235,7 +235,7 @@ type: Instant
 cost: {4}{B}
 > This spell costs {1} less to cast for each creature in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
 > Destroy target creature or planeswalker.
-= BROKE at "." after: this spell costs {1} less to cast for each creature in your party
+= Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1"]), less: true, per: PartySize(You) }])
 = Spell([Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [], or: None } }, no_regen: false }])
 
 ## Decorated Griffin

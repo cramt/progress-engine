@@ -7590,6 +7590,26 @@ mod round_nine_d {
     }
 
     #[test]
+    fn for_each_creature_in_your_party() {
+        let s = trees_of(
+            "Sorcery",
+            "This spell costs {1} less to cast for each creature in your party.",
+        );
+        assert!(s.contains("per: PartySize(You)"), "{s}");
+        let s = trees_of(
+            "Creature — Kor Warrior",
+            "When this creature enters, put a +1/+1 counter on it for each creature in your party.",
+        );
+        assert!(s.contains("n: PartySize(You)"), "{s}");
+        // Near miss: another player's party is not read.
+        let s = trees_of(
+            "Sorcery",
+            "This spell costs {1} less to cast for each creature in their party.",
+        );
+        assert!(!s.contains("PartySize"), "{s}");
+    }
+
+    #[test]
     fn prototype_partner_and_for_mirrodin() {
         let s = trees_of("Artifact Creature — Golem", "Prototype {1}{U}{U} — 2/1");
         assert!(

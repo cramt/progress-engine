@@ -840,7 +840,7 @@ cost: {4}{W}
 > Flying
 > When this creature enters, you gain 2 life for each creature in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "." after: when this creature enters , you gain 2 life for each creature in your party
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainLife { who: You, n: Twice(PartySize(You)) }], limits: [] }
 
 ## Shipbreaker Kraken
 face: Shipbreaker Kraken

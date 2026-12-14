@@ -184,7 +184,7 @@ face: Cascade Seer
 type: Creature — Merfolk Wizard
 cost: {3}{U}
 > When this creature enters, scry X, where X is the number of creatures in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
-= BROKE at "." after: when this creature enters , scry x , where x is the number of creatures in your party
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Where { then: [Scry(X)], x: PartySize(You) }], limits: [] }
 
 ## Choking Miasma
 face: Choking Miasma

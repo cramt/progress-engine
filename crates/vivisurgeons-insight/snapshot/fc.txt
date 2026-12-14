@@ -889,7 +889,7 @@ type: Instant
 cost: {4}{W}{U}
 > This spell costs {1} less to cast for each creature in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
 > You gain 3 life and draw three cards.
-= BROKE at "." after: this spell costs {1} less to cast for each creature in your party
+= Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1"]), less: true, per: PartySize(You) }])
 = Spell([GainLife { who: You, n: N(3) }, Draw { who: You, n: N(3) }])
 
 ## Steelshaper Apprentice

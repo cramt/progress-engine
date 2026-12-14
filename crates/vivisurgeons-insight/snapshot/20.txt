@@ -741,7 +741,7 @@ face: Sea Gate Colossus
 type: Artifact Creature — Golem Warrior
 cost: {7}
 > This spell costs {1} less to cast for each creature in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
-= BROKE at "." after: this spell costs {1} less to cast for each creature in your party
+= Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1"]), less: true, per: PartySize(You) }])
 
 ## Season of Gathering
 face: Season of Gathering

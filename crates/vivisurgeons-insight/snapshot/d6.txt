@@ -679,7 +679,7 @@ face: Malakir Blood-Priest
 type: Creature — Vampire Cleric
 cost: {1}{B}
 > When this creature enters, each opponent loses X life and you gain X life, where X is the number of creatures in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
-= BROKE at "." after: when this creature enters , each opponent loses x life and you gain x life , where x is the number of creatures in your party
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Where { then: [LoseLife { who: EachOpponent, n: X }, GainLife { who: You, n: X }], x: PartySize(You) }], limits: [] }
 
 ## Mask of Avacyn
 face: Mask of Avacyn

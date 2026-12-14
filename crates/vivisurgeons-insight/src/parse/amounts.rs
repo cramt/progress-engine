@@ -244,6 +244,8 @@ fn measure_bare(p: &mut P) -> Option<Amount> {
             Some(Amount::TimesCastFrom { what: Box::new(what), zone })
         },
         |p| { p.words("the number of basic land types among")?; objects(p).map(|o| Amount::NumberOfBasicLandTypes(Box::new(o))) },
+        // [party]
+        |p| p.words("the number of creatures in your party").map(|_| Amount::PartySize(Player::You)),
         |p| { p.words("the number of card types among")?; objects(p).map(|o| Amount::NumberOfCardTypes(Box::new(o))) },
         // [different-values-among]
         |p| {

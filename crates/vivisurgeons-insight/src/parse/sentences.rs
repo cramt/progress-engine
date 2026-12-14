@@ -192,6 +192,13 @@ pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
                 times: per,
                 then: vec![*e],
             });
+        } else if p.attempt(|p| p.words("for each creature in your party")).is_some() {
+            // A count as domain's is, the verb's amount or a repeat ([party]).
+            let per = Amount::PartySize(Player::You);
+            e = per_count(e, per.clone()).unwrap_or_else(|e| Effect::Repeat {
+                times: per,
+                then: vec![*e],
+            });
         } else if let Some(among) = p.attempt(|p| {
             p.words("for each color among")?;
             objects(p)

@@ -924,7 +924,7 @@ face: Thundering Sparkmage
 type: Creature — Human Wizard
 cost: {3}{R}
 > When this creature enters, it deals X damage to target creature or planeswalker, where X is the number of creatures in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
-= BROKE at "." after: when this creature enters , it deals x damage to target creature or planeswalker , where x is the number of creatures in your party
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Where { then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [], or: None } })] }], x: PartySize(You) }], limits: [] }
 
 ## Tilling Treefolk
 face: Tilling Treefolk

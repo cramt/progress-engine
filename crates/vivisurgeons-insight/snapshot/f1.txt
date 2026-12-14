@@ -44,7 +44,7 @@ face: Ardent Electromancer
 type: Creature — Human Wizard
 cost: {2}{R}
 > When this creature enters, add {R} for each creature in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
-= BROKE at "." after: when this creature enters , add {R} for each creature in your party
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Repeat { times: PartySize(You), then: [AddMana(Symbols(Mana(["R"])))] }], limits: [] }
 
 ## Ashen Ghoul
 face: Ashen Ghoul

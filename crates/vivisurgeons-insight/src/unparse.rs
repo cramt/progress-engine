@@ -4482,6 +4482,11 @@ fn measure_said(o: &mut Out, a: &Amount) {
             o.w("starting life total");
         }
         Amount::MinimumDeckSize => o.w("the minimum deck size"),
+        Amount::PartySize(p) => {
+            o.w("the number of creatures in");
+            whose(o, p);
+            o.w("party");
+        }
         Amount::NumberOfBasicLandTypes(x) => {
             o.w("the number of basic land types among");
             objects(o, x);
@@ -10253,6 +10258,13 @@ fn effect(o: &mut Out, e: &Effect, cx: &Cx) {
                 objects(o, among);
             })
         }),
+        Amount::PartySize(p) => out(|o| {
+            trailing(o, &|o| {
+                o.w("creature in");
+                whose(o, p);
+                o.w("party");
+            })
+        }),
         // "For each land you control, create a Treasure token" said with
         // the count first, as a loop is ([for-each-is-the-amount]).
         Amount::CountOf(each) => {
@@ -10355,6 +10367,7 @@ fn per_count(e: &Effect) -> Option<(Effect, &Amount)> {
             matches!(
                 a,
                 Amount::NumberOfBasicLandTypes(_)
+                    | Amount::PartySize(_)
                     | Amount::CountOf(_)
                     | Amount::TimesCast { .. }
                     | Amount::TimesCastFrom { .. }
@@ -12458,6 +12471,12 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 clauses(o, then, cx);
                 o.w("for each basic land type among");
                 objects(o, x);
+            }
+            Amount::PartySize(p) if then.len() == 1 => {
+                clauses(o, then, cx);
+                o.w("for each creature in");
+                whose(o, p);
+                o.w("party");
             }
             t => {
                 let process = out(|o| {
@@ -17726,6 +17745,11 @@ fn static_predicate(o: &mut Out, s: &Static) {
                 Amount::NumberOfBasicLandTypes(x) => {
                     o.w("basic land type among");
                     objects(o, x);
+                }
+                Amount::PartySize(p) => {
+                    o.w("creature in");
+                    whose(o, p);
+                    o.w("party");
                 }
                 // [targets-beyond-the-first]
                 Amount::Minus(a, b)

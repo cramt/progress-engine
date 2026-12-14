@@ -711,6 +711,10 @@ pub enum Amount {
     LifeTotal(Player),
     /// "the number of basic land types among lands you control": domain.
     NumberOfBasicLandTypes(Box<Objects>),
+    /// "for each creature in your party": the number of creatures in that
+    /// player's party, up to one each Cleric, Rogue, Warrior and Wizard
+    /// they control, 0 to 4 (CR 700.8, 700.8a) ([party]).
+    PartySize(Player),
     /// "the number of colors of mana spent to cast this spell": converge.
     ColorsOfManaSpentToCast(Box<Objects>),
     /// "half X, rounded down", "the top half of their library, rounded up".
