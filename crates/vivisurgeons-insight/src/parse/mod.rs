@@ -1342,6 +1342,8 @@ fn trigger_object(e: &Event) -> Option<Objects> {
         // the card is said again as "this creature", so the one object is
         // the Vehicle.
         Event::Crews { by, what, .. } if by.quant == Quant::SelfRef => what,
+        // "When this creature exploits a creature, …": the sacrificed one.
+        Event::Exploits { by, what } if by.quant == Quant::SelfRef => what,
         Event::While { event, .. }
         | Event::AndIf { event, .. }
         | Event::InterveningIf { event, .. }

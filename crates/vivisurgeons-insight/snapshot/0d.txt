@@ -396,7 +396,7 @@ cost: {3}{U}
 > Exploit (When this creature enters, you may sacrifice a creature.)
 > When this creature exploits a creature, look at the top four cards of your library. Put one of them into your hand and the rest into your graveyard.
 = Keywords([Keyword { name: "exploit", param: None }])
-= BROKE at "," after: when this creature exploits a creature
+= Triggered { trigger: When(Exploits { by: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }), effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [LookAtTop { who: You, whose: You, n: N(4) }, With { bind: [/* moved */ Objects { quant: N(N(1)), filter: Filter { alts: [], kind: None, posts: [FromAmong(Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }], then: [Move { what: Objects { quant: Introduced(0) /* moved */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: Rest { of: 0 } /* moved */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Graveyard(You), tapped: false, transformed: false, under: None, order: None }] }] }], limits: [] }
 
 ## Gustha's Scepter
 face: Gustha's Scepter
@@ -878,7 +878,7 @@ cost: {2}{U}
 > Exploit (When this creature enters, you may sacrifice a creature.)
 > When this creature exploits a creature, scry 1, then draw a card. (To scry 1, look at the top card of your library, then you may put that card on the bottom.)
 = Keywords([Keyword { name: "exploit", param: None }])
-= BROKE at "," after: when this creature exploits a creature
+= Triggered { trigger: When(Exploits { by: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }), effect: [Scry(N(1)), Draw { who: You, n: N(1) }], limits: [] }
 
 ## Stonybrook Schoolmaster
 face: Stonybrook Schoolmaster

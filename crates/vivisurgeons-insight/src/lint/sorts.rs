@@ -671,6 +671,7 @@ fn event(e: &Event, out: &mut Vec<(*const Objects, To)>) {
         | Event::BecomesUntapped(_)
         | Event::BecomesCrewed(_)
         | Event::Crews { .. }
+        | Event::Exploits { .. }
         | Event::BecomesTarget { .. }
         | Event::Cycles { what: None, .. }
         | Event::CounterPutOn(_)

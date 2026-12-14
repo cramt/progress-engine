@@ -865,7 +865,7 @@ cost: {3}{U}
 > Exploit (When this creature enters, you may sacrifice a creature.)
 > When this creature exploits a creature, return to their owners' hands all creatures your opponents control with toughness less than the exploited creature's toughness.
 = Keywords([Keyword { name: "exploit", param: None }])
-= BROKE at "," after: when this creature exploits a creature
+= BROKE at "creature" after: when this creature exploits a creature , return to their owners 's hands all creatures your opponents control with toughness less than the exploited
 
 ## Professional Face-Breaker
 face: Professional Face-Breaker

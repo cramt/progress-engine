@@ -500,7 +500,7 @@ cost: {3}{R}
 > Exploit (When this creature enters, you may sacrifice a creature.)
 > When this creature exploits a creature, gain control of target artifact or creature until end of turn. Untap that permanent. It gains haste until end of turn.
 = Keywords([Keyword { name: "exploit", param: None }])
-= BROKE at "," after: when this creature exploits a creature
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: When(Exploits { by: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }), effect: [GainControl { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, dur: UntilEndOfTurn }, Untap(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }), Modify { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "haste", param: None }], dur: UntilEndOfTurn }], limits: [] } }
 
 ## Integrity // Intervention
 face: Integrity

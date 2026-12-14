@@ -1006,7 +1006,7 @@ cost: {U}
 > Exploit (When this creature enters, you may sacrifice a creature.)
 > When this creature exploits a creature, return target creature to its owner's hand.
 = Keywords([Keyword { name: "exploit", param: None }])
-= BROKE at "," after: when this creature exploits a creature
+= Triggered { trigger: When(Exploits { by: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }), effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
 ## Sire of the Storm
 face: Sire of the Storm

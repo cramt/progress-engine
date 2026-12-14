@@ -264,7 +264,7 @@ cost: {2}{B}
 > When this creature exploits a creature, target player draws two cards and loses 2 life.
 = Keywords([Keyword { name: "deathtouch", param: None }])
 = Keywords([Keyword { name: "exploit", param: None }])
-= BROKE at "," after: when this creature exploits a creature
+= Triggered { trigger: When(Exploits { by: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }), effect: [Draw { who: Target, n: N(2) }, LoseLife { who: That, n: N(2) }], limits: [] }
 
 ## Foe-liage
 face: Foe-liage

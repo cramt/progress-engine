@@ -675,7 +675,7 @@ cost: {2}{B}
 > Exploit (When this creature enters, you may sacrifice a creature.)
 > When this creature exploits a creature, creatures your opponents control get -1/-1 until end of turn.
 = Keywords([Keyword { name: "exploit", param: None }])
-= BROKE at "," after: when this creature exploits a creature
+= Triggered { trigger: When(Exploits { by: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }), effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } }, pt: Some(Pt { power: N(-1), toughness: N(-1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 
 ## Mistveil Plains
 face: Mistveil Plains

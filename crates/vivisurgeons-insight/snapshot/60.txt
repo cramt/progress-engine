@@ -1003,7 +1003,7 @@ cost: {3}{B}
 > When this creature exploits a creature, you draw two cards and you lose 2 life.
 = Keywords([Keyword { name: "flying", param: None }])
 = Keywords([Keyword { name: "exploit", param: None }])
-= BROKE at "," after: when this creature exploits a creature
+= Triggered { trigger: When(Exploits { by: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }), effect: [Draw { who: You, n: N(2) }, LoseLife { who: You, n: N(2) }], limits: [] }
 
 ## Way of the Mind Sculptor
 face: Way of the Mind Sculptor

@@ -471,7 +471,7 @@ cost: {B}{G}{U}
 > Henry Wu and other Human creatures you control have exploit. (When a creature with exploit enters, you may sacrifice a creature.)
 > Whenever a creature you control exploits a non-Human creature, draw a card. If the exploited creature had power 3 or greater, create a Treasure token.
 = Static([Modify { what: Objects { quant: WithOthers(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), filter: Filter { alts: [[Subtype("human"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "exploit", param: None }], per: None }])
-= BROKE at "non-human" after: whenever a creature you control exploits a
+= BROKE at "creature" after: whenever a creature you control exploits a non-human creature , draw a card . if the exploited
 
 ## Hibernation's End
 face: Hibernation's End

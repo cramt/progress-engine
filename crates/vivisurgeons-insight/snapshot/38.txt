@@ -903,7 +903,7 @@ cost: {U}{B}
 > Exploit (When this creature enters, you may sacrifice a creature.)
 > Whenever a creature you control exploits a nontoken creature, create a 2/2 black Zombie creature token.
 = Keywords([Keyword { name: "exploit", param: None }])
-= BROKE at "nontoken" after: whenever a creature you control exploits a
+= Triggered { trigger: When(Exploits { by: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, what: Objects { quant: One, filter: Filter { alts: [[State(Nontoken), Type("creature")]], kind: None, posts: [], or: None } } }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Black], types: ["zombie", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Song of Serenity
 face: Song of Serenity

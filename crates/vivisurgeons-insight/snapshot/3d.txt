@@ -762,7 +762,7 @@ cost: {1}{B}
 > Exploit (When this creature enters, you may sacrifice a creature.)
 > When this creature exploits a creature, target opponent loses 2 life and you gain 2 life.
 = Keywords([Keyword { name: "exploit", param: None }])
-= BROKE at "," after: when this creature exploits a creature
+= Triggered { trigger: When(Exploits { by: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }), effect: [LoseLife { who: TargetOpponent, n: N(2) }, GainLife { who: You, n: N(2) }], limits: [] }
 
 ## Quaketusk Boar
 face: Quaketusk Boar

@@ -7685,6 +7685,24 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_creature_exploits_a_creature() {
+        let s = trees_of(
+            "Creature — Zombie",
+            "When this creature exploits a creature, draw a card.",
+        );
+        assert!(
+            s.contains("trigger: When(Exploits { by: Objects { quant: SelfRef"),
+            "{s}"
+        );
+        // Near miss: "exploits" names what was sacrificed.
+        let s = trees_of(
+            "Creature — Zombie",
+            "When this creature exploits, draw a card.",
+        );
+        assert!(!s.contains("Exploits"), "{s}");
+    }
+
+    #[test]
     fn doesnt_untap_if_is_a_restriction_while_the_condition_holds() {
         let s = trees_of(
             "Land",

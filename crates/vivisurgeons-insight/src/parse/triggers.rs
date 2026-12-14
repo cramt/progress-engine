@@ -535,6 +535,9 @@ pub(super) fn predicate(p: &mut P, what: &Objects) -> Option<Event> {
         // "Whenever this creature crews a Vehicle": tapped to pay its crew
         // cost (CR 702.122a).
         |p| { p.verb("crew")?; let v = objects(p)?; Some(Event::Crews { by: what.clone(), what: v, saddle: false }) },
+        // "When this creature exploits a creature": its controller
+        // sacrificed one as its exploit ability resolved (CR 702.110b).
+        |p| { p.verb("exploit")?; let v = objects(p)?; Some(Event::Exploits { by: what.clone(), what: v }) },
         |p| p.one_of(&["becomes tapped", "become tapped"]).map(|_| Event::BecomesTapped(what.clone())),
         |p| p.one_of(&["becomes untapped", "become untapped"]).map(|_| Event::BecomesUntapped(what.clone())),
         |p| p.one_of(&["is turned face up", "are turned face up"]).map(|_| Event::TurnedFaceUp(what.clone())),

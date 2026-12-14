@@ -14690,6 +14690,10 @@ fn event(o: &mut Out, e: &Event) {
             obj_subj(o, by, if *saddle { "saddle" } else { "crew" });
             objects(o, what);
         }
+        Event::Exploits { by, what } => {
+            obj_subj(o, by, "exploit");
+            objects(o, what);
+        }
         Event::Exerts { who, what } => {
             player(o, who);
             o.verb("exert", player_num(who));
@@ -15205,6 +15209,7 @@ fn event_subject(e: &Event) -> Option<Subject<'_>> {
         | Event::TurnedFaceUp(x)
         | Event::TappedForMana(x)
         | Event::Crews { by: x, .. }
+        | Event::Exploits { by: x, .. }
         | Event::Counters { by: x, .. }
         | Event::Countered(x) => Subject::Obj(x),
         Event::Casts { who, .. }

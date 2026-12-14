@@ -197,7 +197,7 @@ cost: {1}{W}{B}
 = Keywords([Keyword { name: "lifelink", param: None }])
 = Keywords([Keyword { name: "exploit", param: None }])
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Supertype("legendary"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "exploit", param: None }], per: None }])
-= BROKE at "creature" after: whenever a creature you control exploits a
+= Triggered { trigger: When(Exploits { by: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
 
 ## Consul's Shieldguard
 face: Consul's Shieldguard

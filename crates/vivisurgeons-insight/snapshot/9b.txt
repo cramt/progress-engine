@@ -619,7 +619,7 @@ cost: {1}{B}
 > Exploit (When this creature enters, you may sacrifice a creature.)
 > When this creature exploits a creature, each opponent exiles a card from their hand.
 = Keywords([Keyword { name: "exploit", param: None }])
-= BROKE at "," after: when this creature exploits a creature
+= Triggered { trigger: When(Exploits { by: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }), effect: [Performed { by: EachOpponent, effect: Exile(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None } }) }], limits: [] }
 
 ## Mjölnir, Storm Hammer
 face: Mjölnir, Storm Hammer

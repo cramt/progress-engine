@@ -509,7 +509,7 @@ cost: {4}{B}
 > When this creature exploits a creature, destroy target creature you don't control with mana value 3 or less.
 = Keywords([Keyword { name: "exploit", param: None }])
 = Keywords([Keyword { name: "menace", param: None }])
-= BROKE at "," after: when this creature exploits a creature
+= Triggered { trigger: When(Exploits { by: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }), effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [NotControlledBy(You), With(Compare { stat: ManaValue, op: Le, value: N(3) })], or: None } }, no_regen: false }], limits: [] }
 
 ## Lord Skitter's Butcher
 face: Lord Skitter's Butcher

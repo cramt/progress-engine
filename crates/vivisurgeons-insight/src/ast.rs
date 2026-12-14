@@ -4513,6 +4513,13 @@ pub enum Event {
         what: Objects,
         saddle: bool,
     },
+    /// "When this creature exploits a creature": `by`'s exploit ability
+    /// resolved and its controller sacrificed `what` as it did (CR
+    /// 702.110b).
+    Exploits {
+        by: Objects,
+        what: Objects,
+    },
     /// "When this creature is turned face up", "Whenever a permanent is
     /// turned face up": by any means (CR 708.8: abilities relating to it
     /// entering don't trigger, since it already entered).
