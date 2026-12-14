@@ -2354,8 +2354,15 @@ pub enum Effect {
     /// owner's control with a +1/+1 counter on it" (CR 702.93a, 702.79a):
     /// the card the ability's source became in its owner's graveyard as it
     /// died, if it is still that object there (CR 400.7e), entering with
-    /// the counter (CR 122.6) under its owner's control.
-    ReturnDiedWithCounter(Counter),
+    /// the counter (CR 122.6) under its owner's control. Enduring
+    /// Curiosity's "return it to the battlefield under its owner's control.
+    /// It's an enchantment.", and any own dies trigger's bare "return it",
+    /// is the same return with no counter, `ops` applying to the permanent
+    /// as it enters (CR 611.2e) until the game ends (CR 611.2a).
+    ReturnDied {
+        counter: Option<Counter>,
+        ops: Vec<Op>,
+    },
     /// "Tap target land", "untap it" (CR 701.26a).
     Tap(On),
     Untap(On),
@@ -3652,6 +3659,8 @@ pub fn triggered(
     if let Some(l) = limits.first() {
         return Err(format!("a triggered ability limited by {}", short(l)));
     }
+    let past =
+        matches!(trigger, i::Trigger::InterveningIf(_, c) if matches!(**c, i::Condition::Past(_)));
     let (trigger, condition) = match trigger {
         i::Trigger::InterveningIf(t, cond) => (&**t, Some(intervening(cond, bind)?)),
         t => (t, None),
@@ -3771,6 +3780,10 @@ pub fn triggered(
     {
         return Err("an intervening if of WasKicked of other than its own entering".into());
     }
+    let own_death = event == TriggerEvent::Dies(Filter(vec![Pred::Itself]));
+    if past && !own_death {
+        return Err("an intervening if of Past of other than its own dying".into());
+    }
     let mut scope = Scope::new(bind);
     scope.cycled_x = event
         .parts()
@@ -3853,7 +3866,13 @@ pub fn triggered(
             return Err(format!("a trigger in exile on a creature {p:?}"));
         }
     }
-    let lowered = scope.effects(effect)?;
+    let lowered = match returns_itself(effect) {
+        Some(ops) if own_death => vec![Effect::ReturnDied {
+            counter: None,
+            ops: ops?,
+        }],
+        _ => scope.effects(effect)?,
+    };
     // What else it does would be read of a permanent it isn't yet.
     if scope.in_exile && lowered != [Effect::SelfFromExileAttacking] {
         return Err("a trigger in exile doing other than entering attacking".into());
@@ -4276,6 +4295,16 @@ fn intervening(cond: &i::Condition, bind: &[Objects]) -> Result<Intervening, Str
             return Ok(Intervening::InGraveyard);
         }
     }
+    // Enduring Curiosity's "if it was a creature": its card type as it last
+    // existed, which `triggered` allows only of a source that has left as
+    // its own dies trigger's event (CR 603.10a), so as it is now can't be
+    // read in its place.
+    if let i::Condition::Past(was) = cond {
+        return match intervening(was, bind) {
+            Ok(t @ Intervening::IsType(_)) => Ok(t),
+            _ => Err(format!("an intervening if of Past({})", short(&**was))),
+        };
+    }
     if let i::Condition::Is { what, filter } = cond {
         let tapped = i::Filter {
             alts: vec![vec![Adj::State(i::State::Tapped)]],
@@ -4321,6 +4350,84 @@ fn intervening(cond: &i::Condition, bind: &[Objects]) -> Result<Intervening, Str
         control: you_control(&o)?,
         excluding,
     })
+}
+
+/// A dies trigger's "return it to the battlefield under its owner's
+/// control", the card its source became (CR 400.7e), and Enduring
+/// Curiosity's "It's an enchantment." after it: the card types it enters
+/// with, its supertypes kept and every subtype of a type it loses gone (CR
+/// 205.1a, 205.4b, 611.2e). `None` for any other instructions.
+fn returns_itself(effect: &[i::Effect]) -> Option<Result<Vec<Op>, String>> {
+    let (moved, is_now) = match effect {
+        [m] => (m, None),
+        [m, n] => (m, Some(n)),
+        _ => return None,
+    };
+    let i::Effect::Move {
+        what,
+        from: None,
+        to: i::Zone::Battlefield,
+        tapped: false,
+        transformed: false,
+        under: Some(i::Player::OwnerOf(owner)),
+        order: None,
+    } = moved
+    else {
+        return None;
+    };
+    if !itself(what) || !itself(owner) {
+        return None;
+    }
+    let Some(is_now) = is_now else {
+        return Some(Ok(Vec::new()));
+    };
+    let i::Effect::IsNow {
+        what,
+        types: adjs,
+        keeps,
+        pt,
+        gains,
+        abilities,
+    } = is_now
+    else {
+        return None;
+    };
+    if !itself(what) {
+        return None;
+    }
+    let refuse = || "Effect::IsNow".to_string();
+    Some((|| {
+        if *keeps != i::Keeps::Supertypes
+            || pt.is_some()
+            || !gains.is_empty()
+            || !abilities.is_empty()
+        {
+            return Err(refuse());
+        }
+        let mut types = BTreeSet::new();
+        for adj in adjs {
+            match adj {
+                Adj::Type(t) => {
+                    types.insert(card_type(t).ok_or_else(refuse)?);
+                }
+                _ => return Err(refuse()),
+            }
+        }
+        // A creature it enters as would need the size it has, and a battle
+        // or planeswalker what it enters with (CR 310.4b, 306.5b), which
+        // nothing here gives.
+        if types.is_empty()
+            || !types
+                .iter()
+                .all(|t| matches!(t, CardType::Enchantment | CardType::Artifact))
+        {
+            return Err(refuse());
+        }
+        Ok(vec![Op::SetTypes {
+            types,
+            subtypes: BTreeSet::new(),
+        }])
+    })())
 }
 
 /// The keywords that are triggered abilities and that the engine runs,
@@ -4419,7 +4526,10 @@ pub fn keyword_trigger(k: &i::Keyword) -> Option<Triggered> {
         event: TriggerEvent::Dies(Filter(vec![Pred::Itself])),
         program: Program {
             targets: Vec::new(),
-            effects: vec![Effect::ReturnDiedWithCounter(counter.clone())],
+            effects: vec![Effect::ReturnDied {
+                counter: Some(counter.clone()),
+                ops: Vec::new(),
+            }],
         },
         condition: Some(Intervening::HadNo(counter)),
         during: None,

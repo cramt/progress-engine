@@ -131,6 +131,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             Some(pt(1, 1)),
         ),
+        // Enduring Curiosity's return, as an artifact, of an enchantment
+        // with an enchantment type the engine knows no set of.
+        "Shrine Revenant" => (
+            "Enchantment — Shrine",
+            "{G}",
+            "When this enchantment dies, return it to the battlefield under its owner's control. It's an artifact.",
+            vec![Color::Green],
+            None,
+        ),
         // Kunoros, Hound of Athreos's two locks for no mana.
         "Graveyard Warden" => (
             "Creature — Dog",
@@ -13887,7 +13896,8 @@ fn undying_refuses_a_card_with_a_choice_as_it_enters() {
         }
     };
     assert!(
-        e.to_string().contains("can't carry the counter through"),
+        e.to_string()
+            .contains("can't carry what it returns with through"),
         "{e}"
     );
 }
@@ -21312,4 +21322,206 @@ fn types_set_until_end_of_turn_on_an_object_with_an_unknown_subtype_are_refused(
         ),
         other => panic!("{other:?}"),
     }
+}
+
+/// Enduring Curiosity on my side, after my fourth Island; their Plains,
+/// Mountain and two Forests played, Soul Warden cast on their first turn,
+/// Lightning Bolt and Naturalize in their hand.
+fn enduring_curiosity_against_soul_warden() -> (Game, chancellor_of_the_spires::model::ObjectId) {
+    let mut game = deal_both(
+        &[("Island", 30), ("Enduring Curiosity", 30)],
+        &[
+            ("Plains", 10),
+            ("Mountain", 10),
+            ("Forest", 10),
+            ("Soul Warden", 10),
+            ("Lightning Bolt", 10),
+            ("Naturalize", 10),
+        ],
+        &[("Island", 4), ("Enduring Curiosity", 1)],
+        &[
+            ("Plains", 1),
+            ("Mountain", 1),
+            ("Forest", 2),
+            ("Soul Warden", 1),
+            ("Lightning Bolt", 1),
+            ("Naturalize", 1),
+        ],
+    );
+    play(&mut game, "Island");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    cast_as(&mut game, THEM, "Soul Warden", None);
+    resolve(&mut game);
+    for land in ["Mountain", "Forest"] {
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        play(&mut game, "Island");
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, land);
+    }
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Island");
+    cast(&mut game, "Enduring Curiosity", None);
+    resolve(&mut game);
+    // Soul Warden's trigger on a creature entering.
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 21);
+    let curiosity = creature(&game, "Enduring Curiosity").expect("entered");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    (game, curiosity)
+}
+
+/// CR 603.4, 603.10a, 400.7e, 611.2e, 205.1a: Enduring Curiosity's "When
+/// Enduring Curiosity dies, if it was a creature, return it to the
+/// battlefield under its owner's control. It's an enchantment. (It's not a
+/// creature.)" Lightning Bolt kills it, and it returns an enchantment with
+/// no creature types or power, which is so as it enters: their Soul
+/// Warden, waiting for a creature to enter, doesn't see it. Naturalize then
+/// destroys it, and as it was no creature as it died, it stays in my
+/// graveyard.
+#[test]
+fn enduring_curiosity_returns_an_enchantment_once() {
+    let (mut game, curiosity) = enduring_curiosity_against_soul_warden();
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Object(curiosity)]),
+    );
+    resolve(&mut game);
+    assert!(
+        matches!(game.stack().back(), Some(StackObject::Trigger { .. })),
+        "its dies trigger: {:?}",
+        game.stack()
+    );
+    resolve(&mut game);
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    assert_eq!(game.player(THEM).life(), 21, "Soul Warden saw no creature");
+    let back = creature(&game, "Enduring Curiosity").expect("returned");
+    let chars = &game.characteristics()[&back];
+    assert_eq!(
+        chars.types.iter().copied().collect::<Vec<_>>(),
+        vec![CardType::Enchantment]
+    );
+    assert!(chars.subtypes.is_empty(), "{:?}", chars.subtypes);
+    assert_eq!(chars.pt, None);
+    cast_as(
+        &mut game,
+        THEM,
+        "Naturalize",
+        Some(vec![Target::Object(back)]),
+    );
+    resolve(&mut game);
+    assert!(creature(&game, "Enduring Curiosity").is_none());
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    assert_eq!(
+        named(&game, game.player(ME).graveyard(), "Enduring Curiosity"),
+        1
+    );
+}
+
+/// CR 205.1a: Shrine Revenant returns an artifact, which loses Shrine only
+/// if Shrine is an enchantment type, a set the engine doesn't know: the
+/// return is refused by name as Naturalize's destruction triggers it.
+/// A bare return of such a card is refused alike: it may be an Aura's,
+/// which would choose what it enchants (CR 303.4f).
+#[test]
+fn a_return_setting_types_of_a_card_with_a_subtype_of_no_set_is_refused() {
+    let mut game = deal_both(
+        &[("Forest", 30), ("Shrine Revenant", 30)],
+        &[("Forest", 30), ("Naturalize", 30)],
+        &[("Forest", 1), ("Shrine Revenant", 1)],
+        &[("Forest", 2), ("Naturalize", 1)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Shrine Revenant", None);
+    resolve(&mut game);
+    let shrine = creature(&game, "Shrine Revenant").expect("entered");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(
+        &mut game,
+        THEM,
+        "Naturalize",
+        Some(vec![Target::Object(shrine)]),
+    );
+    resolve(&mut game);
+    game.step(Answer::Act(Action::Pass)).unwrap();
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { refusal, .. }) => {
+            assert_eq!(
+                refusal.node,
+                "ReturnDied of a card with a subtype of no set"
+            )
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// "If it was" is read only of a permanent's own dying, where it is as it
+/// last existed (CR 603.10a), and only of a card type; and what it is as
+/// it returns, only card types it has no size for.
+#[test]
+fn a_past_intervening_if_and_what_a_return_is_now_are_refused_beyond_a_card_type() {
+    let with = |text: &str| CardText {
+        oracle: Oracle::OneFace(text.into()),
+        ..card("Enduring Curiosity")
+    };
+    for (text, node) in [
+        (
+            "Whenever this creature attacks, if it was a creature, draw a card.",
+            "an intervening if of Past of other than its own dying",
+        ),
+        (
+            "When this creature dies, if it was tapped, draw a card.",
+            "an intervening if of Past(Is)",
+        ),
+        (
+            "When this creature dies, return it to the battlefield under its owner's control. It's a 1/1 Spirit creature.",
+            "Effect::IsNow",
+        ),
+        (
+            "When this creature dies, return it to the battlefield under its owner's control. It's an artifact in addition to its other types.",
+            "Effect::IsNow",
+        ),
+        (
+            "When this creature dies, return it to the battlefield under its owner's control. It's a red enchantment.",
+            "Effect::IsNow",
+        ),
+        (
+            "When this creature dies, return it to the battlefield under its owner's control. It's an artifact creature.",
+            "Effect::IsNow",
+        ),
+        (
+            "When this creature dies, return it to the battlefield under its owner's control. It's a land.",
+            "Effect::IsNow",
+        ),
+        (
+            "When this creature dies, return it to the battlefield under its owner's control. It's a creature.",
+            "Effect::IsNow",
+        ),
+        (
+            "When this creature dies, return it to the battlefield under its owner's control. It's a Spirit creature.",
+            "Effect::IsNow",
+        ),
+        (
+            "At the beginning of your upkeep, return it to the battlefield under its owner's control.",
+            "Effect::Move",
+        ),
+        (
+            "Whenever this creature attacks, return this creature to the battlefield under its owner's control.",
+            "Effect::Move",
+        ),
+    ] {
+        let (refused, _) = Game::reads(&with(text));
+        assert_eq!(refused.expect(text).node, node, "{text}");
+    }
+    let (refused, _) = Game::reads(&with(
+        "When this creature dies, return it to the battlefield under its owner's control.",
+    ));
+    assert!(refused.is_none(), "{refused:?}");
 }

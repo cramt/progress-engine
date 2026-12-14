@@ -10192,8 +10192,10 @@ impl Game {
                 // CR 400.7e: the trigger finds the card its source became
                 // in the graveyard, and none it became later. It enters
                 // under its owner's control (CR 702.93a) with the counter
-                // on it as it enters (CR 122.6).
-                Effect::ReturnDiedWithCounter(counter) => {
+                // on it as it enters (CR 122.6), and what it is now applying
+                // as it enters too, before anything looks at it entering
+                // (CR 611.2e).
+                Effect::ReturnDied { counter, ops } => {
                     let card = at.what.card();
                     let owner = self.owner(card);
                     let became = at.object.and_then(|o| self.died_as.get(&o));
@@ -10215,21 +10217,53 @@ impl Game {
                         let copies = self
                             .as_copy(card, owner)
                             .is_some_and(|(_, of)| !of.is_empty());
+                        let refuse = |node: &str, why: &str| Rejected::Refused {
+                            card: self
+                                .card(card)
+                                .expect("a card in a graveyard is known")
+                                .name
+                                .clone(),
+                            refusal: Unrunnable::new(node.to_string(), why.to_string()),
+                        };
                         if copies || how.chooses() || self.chooses_as_enters(card, owner) {
-                            self.halted = Some(Rejected::Refused {
-                                card: self.card(card).expect("a card in a graveyard is known").name.clone(),
-                                refusal: Unrunnable::new(
-                                    "ReturnDiedWithCounter of a card with a choice as it enters",
-                                    "returns a card with a counter that has a choice to make \
-                                     as it enters, which the game can't carry the counter through yet",
-                                ),
-                            });
+                            self.halted = Some(refuse(
+                                "ReturnDied of a card with a choice as it enters",
+                                "returns a card that has a choice to make as it enters, which \
+                                 the game can't carry what it returns with through yet",
+                            ));
+                            return;
+                        }
+                        // CR 205.1a: a subtype of no set the engine knows may
+                        // be of a card type the return sets it to lose, and an
+                        // Aura's is a choice of what it enchants (CR 303.4f).
+                        if self
+                            .runs_of(card)
+                            .lowered
+                            .chars
+                            .subtypes
+                            .iter()
+                            .any(|s| matches!(s, Subtype::Other(_)))
+                        {
+                            self.halted = Some(refuse(
+                                "ReturnDied of a card with a subtype of no set",
+                                "returns a card with a subtype the game knows no set of, which \
+                                 may be an Aura's or go with a card type it loses",
+                            ));
                             return;
                         }
                         self.players[owner.0 as usize]
                             .graveyard
                             .keep(|c| *c != card);
-                        self.arrive_with(card, owner, tapped, None, None, Some((counter, 1)));
+                        let outer = self.entering.is_some();
+                        let before = self.entering.get_or_insert_with(Vec::new).len();
+                        self.arrive_with(card, owner, tapped, None, None, counter.map(|c| (c, 1)));
+                        let arrived = self.entering.as_ref().and_then(|b| b.get(before)).copied();
+                        if let (Some(id), false) = (arrived, ops.is_empty()) {
+                            self.battlefield.resolve([id], ops);
+                        }
+                        if !outer {
+                            self.entered();
+                        }
                     }
                 }
                 // A commander may go to the command zone instead (CR
@@ -15801,10 +15835,15 @@ impl Game {
             // 700.4); the engine's return of the card is tested only on a
             // creature, so a noncreature's still refuses.
             let returns = |t: &lower::Triggered| {
-                t.program
-                    .effects
-                    .iter()
-                    .any(|e| matches!(e, Effect::ReturnDiedWithCounter(_)))
+                t.program.effects.iter().any(|e| {
+                    matches!(
+                        e,
+                        Effect::ReturnDied {
+                            counter: Some(_),
+                            ..
+                        }
+                    )
+                })
             };
             // Its text read only for a noncreature: a face-down permanent,
             // whose card may be one no one has seen, is a creature (CR

@@ -1149,11 +1149,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-14 294 of the 500 replay to
-the end and 78.07% of their lines are followed** (24,716 of 31,659), 3
+Worked card by card from there, **on 2026-12-14 295 of the 500 replay to
+the end and 78.32% of their lines are followed** (24,794 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
-and 320 games have no card the engine refuses before any game (from 21). The
+and 322 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2101,7 +2101,15 @@ an object with a subtype of no set the engine knows (an Aura, an
 Equipment) refused as it resolves, types set to a noncreature or with
 abilities refused, and an intervening "if this permanent is an
 enchantment", read of the source as it last existed if it has left (CR
-205.1a, 205.4b, 208.3, 611.2a, 603.4, 608.2h: Hidden Gibbons).
+205.1a, 205.4b, 208.3, 611.2a, 603.4, 608.2h: Hidden Gibbons); a dies
+trigger's "return it to the battlefield under its owner's control" of
+its own card, and what it is as it returns, an enchantment or an
+artifact, its creature types gone, applying as it enters so nothing
+waiting for a creature to enter sees it, a card with a subtype of no set
+the engine knows refused, and an intervening "if it was a creature" of
+its own dying read of it as it last existed, so as an enchantment it
+dies for good (CR 603.4, 603.10a, 400.7e, 611.2e, 205.1a: Enduring
+Curiosity).
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting
