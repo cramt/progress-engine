@@ -2577,8 +2577,8 @@ impl Walk for Post {
             Post::AttackingPlayer(f0) => {
                 Walk::walk(f0, v);
             }
-            Post::BlockingObject(f0) => {
-                Walk::walk(&mut **f0, v);
+            Post::BlockWith { other, .. } => {
+                Walk::walk(&mut **other, v);
             }
             Post::On(f0) => {
                 Walk::walk(&mut **f0, v);

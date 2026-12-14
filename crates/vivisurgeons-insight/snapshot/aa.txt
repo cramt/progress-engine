@@ -901,7 +901,7 @@ face: The Wretched
 type: Creature — Demon
 cost: {3}{B}{B}
 > At end of combat, gain control of all creatures blocking this creature for as long as you control this creature.
-= Triggered { trigger: At(EndOfCombat(Each)), effect: [GainControl { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockingObject(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, dur: ForAsLongAs(YouControl(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }], limits: [] }
+= Triggered { trigger: At(EndOfCombat(Each)), effect: [GainControl { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockWith { other: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, how: Blocks }], or: None } }, dur: ForAsLongAs(YouControl(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }], limits: [] }
 
 ## Triarch Stalker
 face: Triarch Stalker

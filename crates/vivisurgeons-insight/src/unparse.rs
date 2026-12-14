@@ -7451,13 +7451,18 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             player(&mut short, p);
             syn::that_is_attacking(o, long, short);
         }
-        Post::BlockingObject(x) => {
+        Post::BlockWith { other: x, how } => {
+            let side = |o: &mut Out| match how {
+                BlockHow::Blocks => o.w("blocking"),
+                BlockHow::BlockedBy => o.w("blocked by"),
+                BlockHow::Either => o.w("blocking or blocked by"),
+            };
             let mut long = Out::default();
             that_is(&mut long, n);
-            long.w("blocking");
+            side(&mut long);
             objects(&mut long, x);
             let mut short = Out::default();
-            short.w("blocking");
+            side(&mut short);
             objects(&mut short, x);
             syn::that_is_blocking(o, long, short);
         }

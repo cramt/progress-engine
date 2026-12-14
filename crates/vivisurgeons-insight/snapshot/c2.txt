@@ -547,7 +547,7 @@ face: Knight of Dusk
 type: Creature — Human Knight
 cost: {1}{B}{B}
 > {B}{B}: Destroy target creature blocking this creature.
-= Activated { cost: [Mana(Mana(["B", "B"]))], effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockingObject(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, no_regen: false }], limits: [] }
+= Activated { cost: [Mana(Mana(["B", "B"]))], effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockWith { other: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, how: Blocks }], or: None } }, no_regen: false }], limits: [] }
 
 ## Koma's Faithful
 face: Koma's Faithful

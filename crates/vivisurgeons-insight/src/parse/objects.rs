@@ -1272,14 +1272,14 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
                 return None;
             }
             p.word("blocking")?;
-            objects(p).map(|o| Post::BlockingObject(Box::new(o)))
+            objects(p).map(|o| Post::BlockWith { other: Box::new(o), how: BlockHow::Blocks })
         },
         |p| {
             p.one_of(&["that's blocking", "that are blocking"])?;
             if !["it", "this", "target"].iter().any(|w| p.next_words_are(&[w])) && p.peek() != Some(&Tok::SelfRef) {
                 return None;
             }
-            objects(p).map(|o| Post::BlockingObject(Box::new(o)))
+            objects(p).map(|o| Post::BlockWith { other: Box::new(o), how: BlockHow::Blocks })
         },
         |p| p.words("on the battlefield").map(|_| Post::In(Zone::Battlefield)),
         |p| { p.word("on")?; let o = pronoun(p)?; Some(Post::On(Box::new(o))) },

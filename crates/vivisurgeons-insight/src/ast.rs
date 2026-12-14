@@ -1545,9 +1545,16 @@ pub enum Post {
     RepeatedManaSymbol,
     AttackingPlayer(Player),
     /// "each creature blocking it", "target creature blocking this
-    /// creature", "a creature … that's blocking it": a creature blocking
-    /// that attacker (CR 509.1a) ([blocking-object]).
-    BlockingObject(Box<Objects>),
+    /// creature", "a creature … that's blocking it" (`how: Blocks`): a
+    /// creature blocking that attacker; "creatures blocked by this
+    /// creature" (`BlockedBy`); "each creature blocking or blocked by it"
+    /// (`Either`): in a block with `other`, on the side `how` says, as
+    /// `Event::BlockedWith` reads a block (CR 509.1a, 506.3a)
+    /// ([blocking-object]).
+    BlockWith {
+        other: Box<Objects>,
+        how: BlockHow,
+    },
     /// "counter on ~".
     On(Box<Objects>),
     /// "the exiled card": an object an earlier verb picked out.

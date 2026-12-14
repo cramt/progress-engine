@@ -4954,20 +4954,20 @@ mod round_nine_d {
             "{B}{B}: Destroy target creature blocking this creature.",
         );
         assert!(
-            s.contains("posts: [BlockingObject(Objects { quant: SelfRef"),
+            s.contains("posts: [BlockWith { other: Objects { quant: SelfRef"),
             "{s}"
         );
         let s = bound_tree(
             "Creature",
             "Whenever this creature becomes blocked, each creature blocking it gets -1/-1 until end of turn.",
         );
-        assert!(s.contains("quant: Each, filter: Filter { alts: [[Type(\"creature\")]], kind: None, posts: [BlockingObject(Objects { quant: SelfRef"), "{s}");
+        assert!(s.contains("quant: Each, filter: Filter { alts: [[Type(\"creature\")]], kind: None, posts: [BlockWith { other: Objects { quant: SelfRef"), "{s}");
         let s = bound_tree(
             "Creature",
             "{1}: This creature deals 1 damage to target creature that's blocking it.",
         );
         assert!(
-            s.contains("posts: [BlockingObject(Objects { quant: SelfRef"),
+            s.contains("posts: [BlockWith { other: Objects { quant: SelfRef"),
             "{s}"
         );
         // Near misses: "that's blocking" with no attacker after it, and
@@ -4977,7 +4977,7 @@ mod round_nine_d {
         assert!(s.contains("posts: [Blocking]"), "{s}");
         let s = bound_tree("Creature", "{1}: Destroy target creature blocking.");
         assert!(
-            s.contains("State(Blocking)") && !s.contains("BlockingObject"),
+            s.contains("State(Blocking)") && !s.contains("BlockWith"),
             "{s}"
         );
     }
