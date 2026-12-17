@@ -463,7 +463,7 @@ cost: {1}{W}
 > Flying
 > Corrupted — Whenever this creature attacks, if an opponent has three or more poison counters, creatures you control get +1/+1 until end of turn.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "," after: corrupted — whenever this creature attacks , if an opponent has three or more poison counters
+= Labelled { label: "corrupted", ability: Triggered { trigger: InterveningIf(When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), PlayerHas { who: AnOpponent, at_least: 3, what: Counters("poison") }), effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] } }
 
 ## Infected Defector
 face: Infected Defector

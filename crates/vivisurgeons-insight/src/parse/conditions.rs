@@ -8,6 +8,7 @@ pub(super) fn holding(p: &mut P) -> Option<Holding> {
         |p| p.one_of(&["cards in hand", "cards in their hand", "cards in your hand"]).map(|_| Holding::CardsInHand),
         |p| p.one_of(&["cards in your graveyard", "cards in their graveyard"]).map(|_| Holding::CardsInGraveyard),
         |p| p.word("opponents").map(|_| Holding::Opponents),
+        |p| { let k = counter_kind(p)?; p.word("counters")?; Some(Holding::Counters(k)) },
     )
 }
 

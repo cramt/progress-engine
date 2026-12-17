@@ -139,7 +139,7 @@ cost: {1}{U}
 > Counter target spell unless its controller pays {2}.
 > Corrupted — Counter that spell instead if its controller has three or more poison counters.
 = Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }], ability: Spell([Counter { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: Some((ControllerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), [Mana(Mana(["2"]))])) }]) }
-= BROKE at "poison" after: corrupted — counter that spell instead if its controller has three or more
+= Labelled { label: "corrupted", ability: Spell([Instead { cond: PlayerHas { who: ControllerOf(Objects { quant: LinkedBound { line: 0, binder: 0 }, filter: Filter { alts: [], kind: None, posts: [], or: None } }), at_least: 3, what: Counters("poison") }, then: [Counter { what: Objects { quant: LinkedBound { line: 0, binder: 0 }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, unless: None }] }]) }
 
 ## Brood Weaver
 face: Brood Weaver

@@ -5411,10 +5411,12 @@ mod round_nine_d {
             s.contains("posts: [HasMoreThan { what: CardsInHand, than: You }]"),
             "{s}"
         );
-        // Near miss: "more poison counters" is no holding this post reads.
+        // Near miss: "more artifacts" is no holding this post reads (a
+        // player controls them). Poison counters are one since b107
+        // ([player-has-counters]).
         let s = bound_tree(
             "Sorcery",
-            "Draw a card for each opponent who has more poison counters than you.",
+            "Draw a card for each opponent who has more artifacts than you.",
         );
         assert!(!s.contains("HasMoreThan"), "{s}");
     }
@@ -8902,6 +8904,26 @@ mod round_nine_d {
             m.contains("RollDie { sides: 20, add: None }, AddMana("),
             "{m}"
         );
+    }
+
+    #[test]
+    fn a_player_holds_counters_of_a_kind() {
+        // Corrupted ([player-has-counters]).
+        let a = trees_of(
+            "Artifact Creature — Phyrexian Bird",
+            "As long as an opponent has three or more poison counters, this creature has double strike.",
+        );
+        assert!(
+            a.contains("PlayerHas { who: AnOpponent, at_least: 3, what: Counters(\"poison\") }"),
+            "{a}"
+        );
+        // Near miss: counters of no kind are nothing a player is said to
+        // hold.
+        let b = trees_of(
+            "Artifact Creature — Phyrexian Bird",
+            "As long as an opponent has three or more counters, this creature has double strike.",
+        );
+        assert!(!b.contains("Counters("), "{b}");
     }
 
     #[test]

@@ -506,7 +506,8 @@ impl Collect {
             .filter(|&&f| self.frames[f].kind == Fk::Amount)
             .count();
         Place {
-            in_amount: amounts > 0 && !(amounts == 1 && self.stack.windows(2).any(roll_counts)),
+            in_amount: self.in_kind(Fk::Amount)
+                && !(amounts == 1 && self.stack.windows(2).any(roll_counts)),
             in_existence: self.stack.iter().any(|&f| {
                 self.frames[f].kind == Fk::Cond
                     && EXISTENTIAL.contains(&self.frames[f].verb.as_str())

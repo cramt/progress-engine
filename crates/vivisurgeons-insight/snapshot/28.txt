@@ -721,7 +721,7 @@ face: Pit Keeper
 type: Creature — Human Wizard
 cost: {1}{B}
 > When this creature enters, if you have four or more creature cards in your graveyard, you may return target creature card from your graveyard to your hand.
-= BROKE at "creature" after: when this creature enters , if you have four or more
+= BROKE at "cards" after: when this creature enters , if you have four or more creature
 
 ## Port Razer
 face: Port Razer

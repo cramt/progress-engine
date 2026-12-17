@@ -434,7 +434,7 @@ cost: {3}
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Action { by: None, name: "proliferate", n: None }], limits: [] }
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
-= BROKE at "." after: corrupted — {T} : add three mana of any one color . activate only if an opponent has three or more poison counters
+= Labelled { label: "corrupted", ability: Activated { cost: [Tap], effect: [AddMana(Of { n: N(3), pick: AnyOneColor, within: None })], limits: [OnlyIf(PlayerHas { who: AnOpponent, at_least: 3, what: Counters("poison") })] } }
 
 ## Gorion, Wise Mentor
 face: Gorion, Wise Mentor

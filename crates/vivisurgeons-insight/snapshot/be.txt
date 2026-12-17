@@ -598,7 +598,7 @@ type: Legendary Instant
 cost: {2}{B}{B}
 > (You may cast a legendary instant only if you control a legendary creature or planeswalker.)
 > Destroy target creature. If its controller has more than four cards in hand, they exile cards from their hand equal to the difference.
-= BROKE at "than" after: destroy target creature . if its controller has more
+= BROKE at "four" after: destroy target creature . if its controller has more than
 
 ## Jiang Yanggu, Wildcrafter
 face: Jiang Yanggu, Wildcrafter

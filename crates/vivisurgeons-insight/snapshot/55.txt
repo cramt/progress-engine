@@ -289,7 +289,7 @@ cost: {4}{G}{G}
 > When this enchantment enters, create two 3/3 green Phyrexian Beast creature tokens with toxic 1. (Players dealt combat damage by them also get a poison counter.)
 > Corrupted — At the beginning of your upkeep, if an opponent has three or more poison counters, choose a creature you control, then draw cards equal to its total toxic value.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), colors: [Green], types: ["phyrexian", "beast", "creature"], keywords: [Keyword { name: "toxic", param: Some(N(N(1))) }], abilities: [], named: None, attacking: None } }], limits: [] }
-= BROKE at "," after: corrupted — at the beginning of your upkeep , if an opponent has three or more poison counters
+= BROKE at "total" after: corrupted — at the beginning of your upkeep , if an opponent has three or more poison counters , choose a creature you control , then draw cards equal to its
 
 ## Greenhouse Propagator
 face: Greenhouse Propagator

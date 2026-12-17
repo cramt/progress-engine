@@ -332,7 +332,7 @@ face: Fleshless Gladiator
 type: Creature — Phyrexian Skeleton
 cost: {1}{B}
 > Corrupted — {2}{B}: Return this card from your graveyard to the battlefield tapped. You lose 1 life. Activate only if an opponent has three or more poison counters.
-= BROKE at "." after: corrupted — {2} {B} : return this card from your graveyard to the battlefield tapped . you lose 1 life . activate only if an opponent has three or more poison counters
+= Labelled { label: "corrupted", ability: Activated { cost: [Mana(Mana(["2", "B"]))], effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }, LoseLife { who: You, n: N(1) }], limits: [OnlyIf(PlayerHas { who: AnOpponent, at_least: 3, what: Counters("poison") })] } }
 
 ## Genemorph Imago
 face: Genemorph Imago

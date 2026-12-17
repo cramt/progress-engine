@@ -588,7 +588,7 @@ cost: {2}{B}{B}{R}{R}
 > Ozai has flying and indestructible as long as you have six or more unspent mana.
 = Keywords([Keyword { name: "trample", param: None }, Keyword { name: "firebending", param: Some(N(N(4))) }, Keyword { name: "haste", param: None }])
 = BROKE at "," after: if you would lose unspent mana
-= BROKE at "unspent" after: ~ has flying and indestructible as long as you have six or more
+= BROKE at "mana" after: ~ has flying and indestructible as long as you have six or more unspent
 
 ## Parhelion Patrol
 face: Parhelion Patrol

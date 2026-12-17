@@ -4300,6 +4300,12 @@ fn counter_noun(o: &mut Out, kind: &CounterKind, n: Num) {
     o.noun("counter", n);
 }
 
+/// "poison counters", what a player holds ([player-has-counters]).
+fn counters_held(o: &mut Out, kind: &CounterKind) {
+    counter_kind(o, kind);
+    o.w("counters");
+}
+
 fn counter_kind(o: &mut Out, kind: &CounterKind) {
     match kind {
         CounterKind::Pt(pt) => o.tok(Tok::Pt(*pt)),
@@ -7348,6 +7354,7 @@ fn post(o: &mut Out, q: &Post, n: Num) {
                 }
                 Holding::CardsInGraveyard => o.w("cards in their graveyard"),
                 Holding::Opponents => o.w("opponents"),
+                Holding::Counters(k) => counters_held(o, k),
             }
             o.w("than");
             match than {
@@ -7368,12 +7375,13 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             o.w("with");
             syn::number(o, *k);
             o.w("or more");
-            o.w(match what {
-                Holding::Life => "life",
-                Holding::CardsInHand => "cards in their hand",
-                Holding::CardsInGraveyard => "cards in their graveyard",
-                Holding::Opponents => "opponents",
-            });
+            match what {
+                Holding::Life => o.w("life"),
+                Holding::CardsInHand => o.w("cards in their hand"),
+                Holding::CardsInGraveyard => o.w("cards in their graveyard"),
+                Holding::Opponents => o.w("opponents"),
+                Holding::Counters(k) => counters_held(o, k),
+            }
         }
         Post::Attacked { this_combat } => {
             o.w("that attacked");
@@ -15886,6 +15894,7 @@ fn condition_said(o: &mut Out, c: &Condition) {
                     o.w("graveyard");
                 }
                 Holding::Opponents => o.w("opponents"),
+                Holding::Counters(k) => counters_held(o, k),
             }
         }
         Condition::YouCastIt(what) => {
@@ -16490,6 +16499,10 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 }
                 Holding::CardsInGraveyard => o.w("or fewer cards in their graveyard"),
                 Holding::Opponents => o.w("or fewer opponents"),
+                Holding::Counters(k) => {
+                    o.w("or fewer");
+                    counters_held(o, k);
+                }
             }
         }
         Condition::PlayerHasFewerThan { who, n, what } => {
@@ -16506,6 +16519,7 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 }
                 Holding::CardsInGraveyard => o.w("cards in their graveyard"),
                 Holding::Opponents => o.w("opponents"),
+                Holding::Counters(k) => counters_held(o, k),
             }
         }
         // "the two spells have the same mana value" (Powerbalance).
@@ -16736,6 +16750,7 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 Holding::CardsInHand => o.w("cards in hand"),
                 Holding::CardsInGraveyard => o.w("cards in their graveyard"),
                 Holding::Opponents => o.w("opponents"),
+                Holding::Counters(k) => counters_held(o, k),
             }
             o.w("than");
             player(o, than);

@@ -230,7 +230,7 @@ type: Sorcery
 cost: {2}{U}
 > Corrupted — This spell costs {2} less to cast if an opponent has three or more poison counters.
 > Draw two cards.
-= BROKE at "." after: corrupted — this spell costs {2} less to cast if an opponent has three or more poison counters
+= Labelled { label: "corrupted", ability: Static([If { order: Trailing, cond: PlayerHas { who: AnOpponent, at_least: 3, what: Counters("poison") }, then: [CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["2"]), less: true, per: None }] }]) }
 = Spell([Draw { who: You, n: N(2) }])
 
 ## Dormant Gomazoa

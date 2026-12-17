@@ -19,7 +19,7 @@ cost: {4}{W}{W}
 > Flying
 > Corrupted — As long as an opponent has three or more poison counters, this creature has double strike.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "," after: corrupted — as long as an opponent has three or more poison counters
+= Labelled { label: "corrupted", ability: Static([AsLongAs { order: Leading, cond: PlayerHas { who: AnOpponent, at_least: 3, what: Counters("poison") }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "double strike", param: None }], per: None }] }]) }
 
 ## Archon of Sun's Grace
 face: Archon of Sun's Grace

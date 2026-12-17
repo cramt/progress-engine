@@ -6032,6 +6032,9 @@ pub enum Holding {
     CardsInHand,
     CardsInGraveyard,
     Opponents,
+    /// "an opponent has three or more poison counters" (corrupted): the
+    /// counters of a kind on the player (CR 122.1, [player-has-counters]).
+    Counters(CounterKind),
 }
 
 /// The basic land types (CR 205.3i), as a token's subtypes say them.

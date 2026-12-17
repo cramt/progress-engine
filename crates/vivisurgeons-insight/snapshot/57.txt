@@ -615,7 +615,7 @@ face: Ravenous Necrotitan
 type: Creature — Phyrexian Horror
 cost: {2}{B}{B}
 > Corrupted — When this creature enters, sacrifice a creature unless an opponent has three or more poison counters.
-= BROKE at "." after: corrupted — when this creature enters , sacrifice a creature unless an opponent has three or more poison counters
+= Labelled { label: "corrupted", ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [If { order: Trailing, cond: Not(PlayerHas { who: AnOpponent, at_least: 3, what: Counters("poison") }), then: [Sacrifice { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }] }], limits: [] } }
 
 ## Roar of the Kha
 face: Roar of the Kha

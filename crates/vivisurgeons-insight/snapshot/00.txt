@@ -833,7 +833,7 @@ cost: {W}
 > {3}{W}, {T}: Tap target creature.
 > Corrupted — {W}, {T}: Tap target creature. Activate only if an opponent has three or more poison counters.
 = Activated { cost: [Mana(Mana(["3", "W"])), Tap], effect: [Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [] }
-= BROKE at "." after: corrupted — {W} , {T} : tap target creature . activate only if an opponent has three or more poison counters
+= Labelled { label: "corrupted", ability: Activated { cost: [Mana(Mana(["W"])), Tap], effect: [Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [OnlyIf(PlayerHas { who: AnOpponent, at_least: 3, what: Counters("poison") })] } }
 
 ## Singer of Swift Rivers
 face: Singer of Swift Rivers

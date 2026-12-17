@@ -643,7 +643,7 @@ cost: {8}{U}{U}
 > This spell costs {8} less to cast if you have eight or more instant and/or sorcery cards in your graveyard.
 > Ward {8}
 > Magecraft — Whenever you cast or copy an instant or sorcery spell, target creature has base power and toughness 8/8 until end of turn.
-= BROKE at "instant" after: this spell costs {8} less to cast if you have eight or more
+= BROKE at "and/or" after: this spell costs {8} less to cast if you have eight or more instant
 = Keywords([Keyword { name: "ward", param: Some(Cost([Mana(Mana(["8"]))])) }])
 = Labelled { label: "magecraft", ability: Triggered { trigger: When(Or([Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } } }, Copies { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } } }])), effect: [Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(8), toughness: N(8), signed: false }), types: [], gains: [], keeps: OtherTypes, dur: UntilEndOfTurn }], limits: [] } }
 
