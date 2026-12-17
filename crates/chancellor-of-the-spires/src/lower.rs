@@ -2215,11 +2215,14 @@ pub enum Effect {
         from: Vec<Slot>,
         into: Slot,
     },
-    /// "Put it onto the battlefield (tapped)", under `who`'s control.
+    /// "Put it onto the battlefield (tapped)", under `who`'s control,
+    /// "with a stun counter on it" entering with those counters (CR
+    /// 122.6).
     ToBattlefield {
         cards: Cards,
         tapped: bool,
         who: Who,
+        counters: Option<(Counter, u32)>,
     },
     /// Reanimate's "Put target creature card from a graveyard onto the
     /// battlefield under your control": the card targeted in that slot,
@@ -5651,6 +5654,41 @@ impl<'a> Scope<'a> {
             {
                 Effect::SelfFromExileAttacking
             }
+            // Magmatic Hellkite's "puts it onto the battlefield tapped with
+            // a stun counter on it": the card found enters with them (CR
+            // 122.6). A counter of a name no rule gives a meaning may be
+            // one with rules the engine doesn't know (CR 122.1c, 122.1h).
+            i::Effect::EntersWith {
+                effect,
+                n: i::Amount::N(k),
+                kind,
+            } => {
+                let counter = match counter(kind) {
+                    Some(Counter::Named(name)) => {
+                        return Err(format!("entering with a {name} counter"))
+                    }
+                    Some(c) => c,
+                    None => return Err(format!("entering with a {} counter", short(kind))),
+                };
+                match self.effect(effect)?.as_slice() {
+                    [Effect::ToBattlefield {
+                        cards,
+                        tapped,
+                        who,
+                        counters: None,
+                    }] => Effect::ToBattlefield {
+                        cards: cards.clone(),
+                        tapped: *tapped,
+                        who: *who,
+                        counters: Some((counter, *k)),
+                    },
+                    _ => {
+                        return Err(
+                            "EntersWith of other than a card put onto the battlefield".into()
+                        )
+                    }
+                }
+            }
             i::Effect::ExileUntilLeaves { what, until } if itself(until) => {
                 Effect::ExileUntilLeaves(self.on(what)?)
             }
@@ -6999,6 +7037,7 @@ impl<'a> Scope<'a> {
                         },
                         cards,
                         tapped: *tapped,
+                        counters: None,
                     },
                     // "The other on the bottom of your library": with no
                     // order said, its owner arranges them, as for "in any

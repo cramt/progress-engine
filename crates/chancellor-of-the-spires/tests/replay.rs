@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 use chancellor_of_the_spires::deck::{self, CardText, Oracle, TwoFaced};
 use chancellor_of_the_spires::game::{CardId, StackObject};
 use chancellor_of_the_spires::log;
-use chancellor_of_the_spires::model::{pt, Color, PlayerId};
+use chancellor_of_the_spires::model::{pt, Color, Counter, PlayerId};
 use chancellor_of_the_spires::replay::{
     replay, Divergence, End, Replay, SetupStop, Stop, UnseenLand,
 };
@@ -173,6 +173,8 @@ fn glasswright() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Tranquilize",
+    "Burst of Energy",
     "Cunning Nightbonder",
     "Ambush Viper",
     "Pithing Needle",
@@ -305,7 +307,7 @@ const INDEXED: &[&str] = &[
     "Outcaster Trailblazer",
     "Genesis",
     "Bloodrock Cyclops",
-    "Magmatic Hellkite",
+    "Anticausal Vestige",
     "Gaea's Blessing",
     "Vampiric Tutor",
     "Worldly Tutor",
@@ -1897,12 +1899,12 @@ fn tempting_wurm_s_cards_are_read_from_the_lines_after_it() {
 /// that way would leave the attack unexplained and report it a divergence.
 #[test]
 fn tempting_wurm_s_refused_card_stops_at_the_trigger() {
-    let (_, r) = run(&tempting_wurm("Magmatic Hellkite", false));
+    let (_, r) = run(&tempting_wurm("Anticausal Vestige", false));
     let End::Stopped { stop, .. } = &r.end else {
         panic!("{:?}", r.end)
     };
     assert!(
-        matches!(stop, Stop::Refused { card, .. } if card == "Magmatic Hellkite"),
+        matches!(stop, Stop::Refused { card, .. } if card == "Anticausal Vestige"),
         "{stop:?}"
     );
 }
@@ -9293,4 +9295,128 @@ fn a_spell_is_cast_once_only_the_top_of_the_stack_resolved() {
             if game.card(*card).is_some_and(|c| c.name == "Ambush Viper")
     )));
     assert_eq!(on_battlefield(&game, "Grizzly Bears"), 0);
+}
+
+/// Tranquilize's three stun counters on bob's Grizzly Bears, and `then`
+/// in bob's next turn, after its first line.
+fn stunned_bears(then: &str) -> (log::Game, Replay) {
+    run(&format!(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Island].
+        Turn 1: bob
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Island].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Plains].
+        bob casts [Grizzly Bears].
+        Turn 3: alice
+        alice draws a card.
+        alice casts [Tranquilize] targeting [Grizzly Bears].
+        Turn 3: bob
+        {then}
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    "
+    ))
+}
+
+/// CR 122.1d: in bob's untap step a stun counter comes off his tapped
+/// Grizzly Bears instead of it untapping, the line the log prints for it.
+#[test]
+fn a_stun_counter_removed_in_the_untap_step_is_followed() {
+    let (_, r) = stunned_bears(
+        "bob applies replacement effect from [Grizzly Bears].
+        bob removes a stun counter from [Grizzly Bears].
+        bob draws a card.",
+    );
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    let (id, bears) = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| game.card(p.card).is_some_and(|c| c.name == "Grizzly Bears"))
+        .unwrap();
+    assert!(bears.tapped);
+    assert_eq!(game.counters_on(*id, &Counter::Stun), 2);
+}
+
+/// CR 122.1d: one stun counter comes off in an untap step, so a log
+/// removing a second in the same turn is one the engine can't follow.
+#[test]
+fn a_stun_counter_the_engine_didnt_remove_is_unfollowed() {
+    let (g, r) = stunned_bears(
+        "bob removes a stun counter from [Grizzly Bears].
+        bob removes a stun counter from [Grizzly Bears].
+        bob draws a card.",
+    );
+    let End::Stopped { entry, stop } = &r.end else {
+        panic!("{:?}", r.trace)
+    };
+    assert_eq!(
+        g.entries[*entry].text,
+        "bob removes a stun counter from [Grizzly Bears]."
+    );
+    assert!(
+        matches!(stop, Stop::Unfollowed { card: Some(card), .. } if card == "Grizzly Bears"),
+        "{stop:?}"
+    );
+    assert_eq!(
+        g.entries[..*entry]
+            .iter()
+            .filter(|e| e.text.contains("stun"))
+            .count(),
+        1,
+        "the second one"
+    );
+}
+
+/// CR 122.1d: Burst of Energy's "Untap target permanent." on the stunned
+/// Bears takes a second counter off once it resolves, which the log shows
+/// before alice's pass that resolves it.
+#[test]
+fn a_stun_counter_an_untap_spell_removes_is_followed_once_it_resolves() {
+    let (_, r) = stunned_bears(
+        "bob applies replacement effect from [Grizzly Bears].
+        bob removes a stun counter from [Grizzly Bears].
+        bob draws a card.
+        bob casts [Burst of Energy] targeting [Grizzly Bears].
+        bob applies replacement effect from [Grizzly Bears].
+        bob removes a stun counter from [Grizzly Bears].",
+    );
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    let (id, bears) = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| game.card(p.card).is_some_and(|c| c.name == "Grizzly Bears"))
+        .unwrap();
+    assert!(bears.tapped);
+    assert_eq!(game.counters_on(*id, &Counter::Stun), 1);
+}
+
+/// CR 122.1d: the engine takes a stun counter off the Bears in bob's
+/// untap step, and a log that never shows it diverges at the next turn.
+#[test]
+fn a_stun_counter_the_log_never_shows_removed_diverges() {
+    let (g, r) = stunned_bears(
+        "bob draws a card.
+        Turn 4: alice
+        alice draws a card.",
+    );
+    let End::Stopped { entry, stop } = &r.end else {
+        panic!("{:?}", r.trace)
+    };
+    assert_eq!(g.entries[*entry].text, "Turn 4: alice");
+    assert_eq!(
+        *stop,
+        Stop::Diverged(Divergence::UnloggedReplacement {
+            card: "Grizzly Bears".into()
+        })
+    );
 }

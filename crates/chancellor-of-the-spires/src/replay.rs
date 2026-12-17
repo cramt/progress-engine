@@ -1527,6 +1527,11 @@ impl Driver<'_> {
                 }
                 let seat = self.seat(t.active);
                 let expected = 2 * t.number - u32::from(seat == PlayerId(0));
+                // Every stun counter the engine took off this turn the log
+                // shows, before the next turn clears them.
+                if let Some(card) = self.unlogged_stun(i) {
+                    return Err(Stop::Diverged(Divergence::UnloggedReplacement { card }));
+                }
                 self.pass_to_turn(expected)?;
                 if let Some(card) = self.unshown_replacement() {
                     return Err(Stop::Diverged(Divergence::UnloggedReplacement { card }));
@@ -2550,6 +2555,31 @@ impl Driver<'_> {
                 }
                 self.did(i, format!("named {name} (CR 201.4)"));
             }
+            // A stun counter taken off instead of a permanent untapping,
+            // which the engine did as it would untap (CR 122.1d): each such
+            // line this turn for the card is one the engine took off.
+            RemovesCounters { player, counters } if stun_counter(counters).is_some() => {
+                let name = stun_counter(counters).expect("matched in the guard");
+                let p = self.seat(*player);
+                let lines = self.stun_lines(i + 1, p, name);
+                // An untap ability on the stack ("Untap this creature.")
+                // resolves first, as the line comes once it has.
+                let turn = self.game().turn();
+                while lines > self.unstunned(p, name) {
+                    let game = self.game();
+                    if game.turn() != turn
+                        || game.stack().is_empty()
+                        || !matches!(game.decision(), Decision::Priority { .. })
+                    {
+                        return Err(unfollowed(Some(name)));
+                    }
+                    self.pass()?;
+                }
+                self.did(
+                    i,
+                    format!("a stun counter came off {name} instead of untapping (CR 122.1d)"),
+                );
+            }
             // Suspend's upkeep trigger resolving: the time counter comes off (CR
             // 702.62a).
             RemovesCounters { player, counters } if self.time_counters(*player, counters) => {
@@ -3426,6 +3456,21 @@ impl Driver<'_> {
                 self.did(
                     i,
                     format!("put {}'s triggered ability on the stack", c.name()),
+                );
+            }
+            // A stun counter's replacement (CR 122.1d), which the log
+            // names by the permanent it is on and follows with the counter
+            // removed: that line is the one checked against the engine.
+            AppliesReplacement {
+                player,
+                source: Object::Card(c),
+            } if self.stun_removed_next(i, *player, c.name()) => {
+                self.did(
+                    i,
+                    format!(
+                        "applied the stun counter's replacement on {} (CR 122.1d)",
+                        c.name()
+                    ),
                 );
             }
             AppliesReplacement {
@@ -4699,26 +4744,34 @@ impl Driver<'_> {
     /// untaps as many as it lets them of their own, the first of them
     /// first, and the replay goes back to each other set of that many if
     /// a later line can't be followed without it (a land that makes the
-    /// colour a later spell needs). Sets alike by name are one, as
-    /// `exile_from_hand`'s cards are: three of eight tapped Islands is one
-    /// try, not 56. Untapping fewer, or an opponent's, leaves the player
-    /// less mana and nothing more, so it is never tried.
+    /// colour a later spell needs). Sets alike by name and stun counters
+    /// are one, as `exile_from_hand`'s cards are: three of eight tapped
+    /// Islands is one try, not 56, but a stunned Island stays tapped (CR
+    /// 122.1d), so it is no other Island and comes last. Untapping fewer,
+    /// or an opponent's, leaves the player less mana and nothing more, so
+    /// it is never tried.
     fn untap_up_to(&mut self, p: PlayerId, n: u32, legal: Vec<ObjectId>) -> Followed {
         let chars = self.game().characteristics();
-        let mine: Vec<ObjectId> = legal
+        let mut mine: Vec<ObjectId> = legal
             .into_iter()
             .filter(|o| chars.get(o).is_some_and(|c| c.controller == p))
             .collect();
-        let k = mine.len().min(n as usize);
         let game = self.game();
-        let name = |o: &ObjectId| game.card(game.permanents()[o].card).map(|t| t.name.clone());
+        mine.sort_by_key(|o| game.counters_on(*o, &Counter::Stun) > 0);
+        let k = mine.len().min(n as usize);
+        let name = |o: &ObjectId| {
+            (
+                game.card(game.permanents()[o].card).map(|t| t.name.clone()),
+                game.counters_on(*o, &Counter::Stun),
+            )
+        };
         let mut sets: Vec<Vec<ObjectId>> = Vec::new();
-        let mut seen: BTreeSet<Vec<Option<String>>> = BTreeSet::new();
+        let mut seen: BTreeSet<Vec<(Option<String>, u32)>> = BTreeSet::new();
         let mut pick: Vec<usize> = (0..k).collect();
         // Every set of `k` of `mine`, in order, one of each by its names.
         loop {
             let set: Vec<ObjectId> = pick.iter().map(|i| mine[*i]).collect();
-            let mut names: Vec<Option<String>> = set.iter().map(name).collect();
+            let mut names: Vec<(Option<String>, u32)> = set.iter().map(name).collect();
             names.sort();
             if seen.insert(names) {
                 sets.push(set);
@@ -5273,6 +5326,54 @@ impl Driver<'_> {
             );
         }
         Ok(())
+    }
+
+    /// The lines this turn before line `end` in which `p` removes a stun
+    /// counter from `name`.
+    fn stun_lines(&self, end: usize, p: PlayerId, name: &str) -> usize {
+        self.entries[..end]
+            .iter()
+            .rev()
+            .take_while(|e| !matches!(e.event, Event::TurnBegins(_)))
+            .filter(|e| match &e.event {
+                Event::RemovesCounters { player, counters } => {
+                    self.seat(*player) == p && stun_counter(counters) == Some(name)
+                }
+                _ => false,
+            })
+            .count()
+    }
+
+    /// The stun counters the engine took off `p`'s permanents called
+    /// `name` this turn instead of untapping them (CR 122.1d).
+    fn unstunned(&self, p: PlayerId, name: &str) -> usize {
+        let game = self.game.as_ref().expect("set up");
+        game.unstunned()
+            .iter()
+            .filter(|(q, c)| *q == p && game.card(*c).is_some_and(|t| t.is_called(name)))
+            .count()
+    }
+
+    /// A card a stun counter came off this turn, in the engine, more
+    /// often than the log's lines before line `end` show.
+    fn unlogged_stun(&self, end: usize) -> Option<String> {
+        let game = self.game.as_ref()?;
+        game.unstunned().iter().find_map(|(p, c)| {
+            let name = game.card(*c)?.name.clone();
+            (self.unstunned(*p, &name) > self.stun_lines(end, *p, &name)).then_some(name)
+        })
+    }
+
+    /// Whether the next line (chat aside) is `player` removing a stun
+    /// counter from `name`.
+    fn stun_removed_next(&self, i: usize, player: log::Player, name: &str) -> bool {
+        self.entries[i + 1..]
+            .iter()
+            .find(|e| !matches!(e.event, Event::Chat { .. } | Event::Watching { .. }))
+            .is_some_and(|e| {
+                matches!(&e.event, Event::RemovesCounters { player: q, counters }
+                    if *q == player && stun_counter(counters) == Some(name))
+            })
     }
 
     /// Whether the line after `i`, chat aside, activates an ability of
@@ -11343,6 +11444,18 @@ fn companion_put(a: &log::Activation) -> Option<&str> {
     let name = card.name();
     (a.targets.is_empty() && a.ability.trim() == format!("Put {name} into your hand."))
         .then_some(name)
+}
+
+/// The card one stun counter comes off, as a log line names it.
+fn stun_counter(counters: &[log::Counted]) -> Option<&str> {
+    match counters {
+        [log::Counted {
+            count: 1,
+            kind,
+            on: log::Target::Object(Object::Card(card)),
+        }] if kind == "stun" => Some(card.name()),
+        _ => None,
+    }
 }
 
 #[cfg(test)]

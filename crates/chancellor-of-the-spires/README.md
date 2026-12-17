@@ -1149,11 +1149,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-17 299 of the 500 replay to
-the end and 78.60% of their lines are followed** (24,885 of 31,659), 3
+Worked card by card from there, **on 2026-12-17 300 of the 500 replay to
+the end and 78.72% of their lines are followed** (24,922 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
-and 325 games have no card the engine refuses before any game (from 21). The
+and 326 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2130,7 +2130,12 @@ permanent's "[objects] enter tapped" for whatever else enters, judged as
 it would exist on the battlefield, a face-down one as the 2/2 creature
 it is, and only by a permanent already there with the ability, never one
 entering with it (CR 614.1d, 614.12, 708.2a, 708.3: Authority of the
-Consuls).
+Consuls); stun counters, one coming off instead of each untapping of a
+tapped permanent, in the untap step or by an effect, and a card found
+put onto the battlefield with counters, one choosing as it enters, or
+with a counter of a name no rule the engine runs gives meaning, refused
+(CR 122.1d, 122.6, 701.26b: Magmatic Hellkite, and Freeze in Place's
+and Tranquilize's counters, inert until now).
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting

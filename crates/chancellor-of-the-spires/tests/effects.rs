@@ -140,6 +140,31 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             None,
         ),
+        // A land found entering with a counter whose rules (CR 122.1c)
+        // the engine doesn't run.
+        "Shielded Search" => (
+            "Sorcery",
+            "{G}",
+            "Search your library for a basic land card, put it onto the battlefield with a shield counter on it, then shuffle.",
+            vec![Color::Green],
+            None,
+        ),
+        // A land found entering with a counter, whichever land it is.
+        "Countered Search" => (
+            "Sorcery",
+            "{G}",
+            "Search your library for a land card, put it onto the battlefield with a +1/+1 counter on it, then shuffle.",
+            vec![Color::Green],
+            None,
+        ),
+        // A stun counter for one mana, on anything.
+        "Stun Dart" => (
+            "Instant",
+            "{W}",
+            "Put a stun counter on target permanent.",
+            vec![Color::White],
+            None,
+        ),
         // A creature's control given at instant speed, for a red mana.
         "Instant Threat" => (
             "Instant",
@@ -22195,4 +22220,231 @@ fn authority_of_the_consuls_taps_a_humility_that_will_take_its_abilities() {
     assert!(game.permanents()[&humility].tapped, "it enters tapped");
     let authority = creature(&game, "Authority of the Consuls").unwrap();
     assert!(game.characteristics()[&authority].abilities.is_empty());
+}
+
+/// Magmatic Hellkite on my fourth turn, its enters trigger destroying
+/// their Ancient Tomb, and the basic land they find, a Plains, entering
+/// tapped with a stun counter on it. They hold Burst of Energy and two
+/// untapped Plains; I have priority after the trigger.
+fn hellkite_stuns_their_plains() -> (Game, ObjectId) {
+    let mut game = deal_both(
+        &[("Mountain", 40), ("Magmatic Hellkite", 20)],
+        &[
+            ("Plains", 30),
+            ("Ancient Tomb", 10),
+            ("Burst of Energy", 20),
+        ],
+        &[("Mountain", 4), ("Magmatic Hellkite", 1)],
+        &[("Plains", 2), ("Ancient Tomb", 1), ("Burst of Energy", 2)],
+    );
+    play(&mut game, "Mountain");
+    for land in ["Plains", "Plains", "Ancient Tomb"] {
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, land);
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        play(&mut game, "Mountain");
+    }
+    let tomb = creature(&game, "Ancient Tomb").unwrap();
+    cast(&mut game, "Magmatic Hellkite", None);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+    step(&mut game, Answer::Targets(vec![Target::Object(tomb)]));
+    let Decision::Search { player, known, .. } = resolve(&mut game) else {
+        panic!("their search: {:?}", game.decision())
+    };
+    assert_eq!(player, THEM);
+    assert!(creature(&game, "Ancient Tomb").is_none(), "destroyed");
+    let plains = known
+        .iter()
+        .copied()
+        .find(|c| game.card(*c).is_some_and(|t| t.name == "Plains"))
+        .unwrap();
+    step(&mut game, Answer::Find(Found::Card(plains)));
+    let id = face_down_of(&game, plains);
+    assert!(game.permanents()[&id].tapped);
+    assert_eq!(game.counters_on(id, &Counter::Stun), 1);
+    (game, id)
+}
+
+/// CR 122.1d, 122.6, 502.3: the Plains Magmatic Hellkite's controller
+/// found enters with a stun counter, so in their next untap step the
+/// counter comes off instead of the Plains untapping, and it untaps in the
+/// one after.
+#[test]
+fn magmatic_hellkite_s_stunned_land_skips_one_untap_step() {
+    let (mut game, plains) = hellkite_stuns_their_plains();
+    pass_until(&mut game, THEM, Step::Upkeep);
+    assert!(game.permanents()[&plains].tapped, "stunned");
+    assert_eq!(game.counters_on(plains, &Counter::Stun), 0);
+    pass_until(&mut game, ME, Step::Upkeep);
+    pass_until(&mut game, THEM, Step::Upkeep);
+    assert!(!game.permanents()[&plains].tapped);
+}
+
+/// CR 122.1d: Burst of Energy's "Untap target permanent." on a stunned
+/// Plains removes the stun counter instead; a second Burst untaps it.
+#[test]
+fn untapping_a_stunned_permanent_removes_a_stun_counter_instead() {
+    let (mut game, plains) = hellkite_stuns_their_plains();
+    let d = step(&mut game, Answer::Act(Action::Pass));
+    assert!(
+        matches!(d, Decision::Priority { player: THEM, .. }),
+        "{d:?}"
+    );
+    cast_as(
+        &mut game,
+        THEM,
+        "Burst of Energy",
+        Some(vec![Target::Object(plains)]),
+    );
+    resolve(&mut game);
+    assert!(game.permanents()[&plains].tapped, "the counter instead");
+    assert_eq!(game.counters_on(plains, &Counter::Stun), 0);
+    step(&mut game, Answer::Act(Action::Pass));
+    cast_as(
+        &mut game,
+        THEM,
+        "Burst of Energy",
+        Some(vec![Target::Object(plains)]),
+    );
+    resolve(&mut game);
+    assert!(!game.permanents()[&plains].tapped);
+}
+
+/// CR 122.1c: a shield counter has rules of its own, so a card putting a
+/// permanent onto the battlefield with one is refused rather than given
+/// a counter that does nothing.
+#[test]
+fn entering_with_a_counter_of_unknown_rules_is_refused() {
+    let refused = Game::runs(&card("Shielded Search")).unwrap_err();
+    assert_eq!(refused.node, "entering with a shield counter");
+    Game::runs(&card("Magmatic Hellkite")).expect("a stun counter runs");
+}
+
+/// CR 122.1d, 701.26b: in response to nothing, after their Magmatic
+/// Hellkite stunned the Island I found, Frantic Search's "Untap up to
+/// three lands" chosen on it removes the stun counter instead, while the
+/// other two Islands chosen untap.
+#[test]
+fn frantic_search_on_a_stunned_land_removes_the_counter_instead() {
+    let mut game = deal_both(
+        &[("Island", 30), ("Ancient Tomb", 10), ("Frantic Search", 20)],
+        &[("Mountain", 40), ("Magmatic Hellkite", 20)],
+        &[("Island", 3), ("Ancient Tomb", 1), ("Frantic Search", 1)],
+        &[("Mountain", 4), ("Magmatic Hellkite", 1)],
+    );
+    for land in ["Island", "Island", "Island", "Ancient Tomb"] {
+        play(&mut game, land);
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Mountain");
+        pass_until(&mut game, ME, Step::PrecombatMain);
+    }
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    let tomb = creature(&game, "Ancient Tomb").unwrap();
+    cast_as(&mut game, THEM, "Magmatic Hellkite", None);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+    step(&mut game, Answer::Targets(vec![Target::Object(tomb)]));
+    let Decision::Search {
+        player: ME, known, ..
+    } = resolve(&mut game)
+    else {
+        panic!("my search: {:?}", game.decision())
+    };
+    let island = known
+        .iter()
+        .copied()
+        .find(|c| game.card(*c).is_some_and(|t| t.name == "Island"))
+        .unwrap();
+    step(&mut game, Answer::Find(Found::Card(island)));
+    let stunned = face_down_of(&game, island);
+    assert_eq!(game.counters_on(stunned, &Counter::Stun), 1);
+    step(&mut game, Answer::Act(Action::Pass));
+    cast(&mut game, "Frantic Search", None);
+    let Decision::Discard { hand, count, .. } = resolve(&mut game) else {
+        panic!("the discard first")
+    };
+    let d = step(&mut game, Answer::Discard(hand[..count].to_vec()));
+    let Decision::UntapUpTo { legal, .. } = d else {
+        panic!("{d:?}")
+    };
+    let chars = game.characteristics();
+    let others: Vec<ObjectId> = legal
+        .iter()
+        .copied()
+        .filter(|o| *o != stunned && chars[o].controller == ME)
+        .collect();
+    assert_eq!(others.len(), 3, "the three Islands it was cast with");
+    step(
+        &mut game,
+        Answer::Untap(vec![stunned, others[0], others[1]]),
+    );
+    assert!(game.permanents()[&stunned].tapped, "the counter instead");
+    assert_eq!(game.counters_on(stunned, &Counter::Stun), 0);
+    assert!(!game.permanents()[&others[0]].tapped);
+    assert!(!game.permanents()[&others[1]].tapped);
+}
+
+/// CR 122.1d: only a permanent that would become untapped has the stun
+/// counter removed instead. Burst of Energy's "Untap target permanent." on
+/// their untapped, stunned Forest leaves the counter on it.
+#[test]
+fn untapping_an_untapped_stunned_permanent_keeps_its_counter() {
+    let mut game = deal_both(
+        &[("Plains", 30), ("Stun Dart", 15), ("Burst of Energy", 15)],
+        &[("Forest", 60)],
+        &[("Plains", 2), ("Stun Dart", 1), ("Burst of Energy", 1)],
+        &[("Forest", 1)],
+    );
+    play(&mut game, "Plains");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Plains");
+    let forest = creature(&game, "Forest").unwrap();
+    cast(&mut game, "Stun Dart", Some(vec![Target::Object(forest)]));
+    resolve(&mut game);
+    assert_eq!(game.counters_on(forest, &Counter::Stun), 1);
+    cast(
+        &mut game,
+        "Burst of Energy",
+        Some(vec![Target::Object(forest)]),
+    );
+    resolve(&mut game);
+    assert!(!game.permanents()[&forest].tapped);
+    assert_eq!(game.counters_on(forest, &Counter::Stun), 1, "kept");
+}
+
+/// CR 614.12a, 122.6: Temple Garden's "As this land enters, you may pay 2
+/// life" is a choice made before it enters, which the engine doesn't ask
+/// for a permanent entering with counters: refused by name, not entered
+/// without the choice.
+#[test]
+fn a_land_choosing_as_it_enters_with_counters_is_refused() {
+    let mut game = deal(
+        &[
+            ("Forest", 20),
+            ("Temple Garden", 20),
+            ("Countered Search", 20),
+        ],
+        &[("Forest", 60)],
+        &[("Forest", 1), ("Countered Search", 1)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Countered Search", None);
+    let Decision::Search { known, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    let garden = known
+        .iter()
+        .copied()
+        .find(|c| game.card(*c).is_some_and(|t| t.name == "Temple Garden"))
+        .unwrap();
+    match game.step(Answer::Find(Found::Card(garden))) {
+        Err(Rejected::Refused { refusal, .. }) => assert_eq!(
+            refusal.node,
+            "ToBattlefield with counters of a card choosing as it enters"
+        ),
+        other => panic!("{other:?}"),
+    }
 }

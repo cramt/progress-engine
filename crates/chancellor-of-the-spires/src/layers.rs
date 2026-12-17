@@ -606,7 +606,7 @@ impl Run<'_> {
                     Counter::PlusOne => (1, 1),
                     Counter::MinusOne => (-1, -1),
                     Counter::Pt(p, t) => (*p, *t),
-                    Counter::Keyword(_) | Counter::Named(_) => (0, 0),
+                    Counter::Keyword(_) | Counter::Stun | Counter::Named(_) => (0, 0),
                 };
                 power += dp * *n as i32;
                 toughness += dt * *n as i32;

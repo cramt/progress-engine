@@ -758,6 +758,9 @@ pub enum Counter {
     /// A keyword counter, "a double strike counter": the object has that
     /// keyword (CR 122.1b).
     Keyword(Keyword),
+    /// A stun counter: the permanent stays tapped once for each, as it
+    /// would untap (CR 122.1d).
+    Stun,
     Named(String),
 }
 
@@ -790,6 +793,7 @@ impl Counter {
             "shadow" => Keyword::Shadow,
             "trample" => Keyword::Trample,
             "vigilance" => Keyword::Vigilance,
+            "stun" => return Counter::Stun,
             _ => return Counter::Named(kind.to_string()),
         };
         Counter::Keyword(keyword)

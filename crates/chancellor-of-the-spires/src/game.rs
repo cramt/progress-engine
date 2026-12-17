@@ -2750,6 +2750,10 @@ pub struct Game {
     /// replay checks a log's "removed from the stack because it has no
     /// legal targets" against.
     fizzled: Vector<CardId>,
+    /// The cards of the permanents a stun counter came off this turn
+    /// instead of untapping (CR 122.1d), with their controllers, in order,
+    /// which the replay checks a log's "removes a stun counter" against.
+    unstunned: Vector<(PlayerId, CardId)>,
     /// The permanents one instruction has put onto the battlefield so far,
     /// while it puts more: each enters before any looks (CR 603.6a).
     entering: Option<Vec<ObjectId>>,
@@ -3084,6 +3088,7 @@ impl Game {
             abilities: 0,
             last_resolved: None,
             fizzled: Vector::new(),
+            unstunned: Vector::new(),
             entering: None,
             combat: None,
             until_end_of_turn: Vec::new(),
@@ -5274,7 +5279,7 @@ impl Game {
                     return Err(Rejected::Illegal(answer));
                 }
                 for o in chosen {
-                    self.permanents.get_mut(o).expect("legal").tapped = false;
+                    self.untap(*o);
                 }
                 self.follow(resume);
             }
@@ -9786,6 +9791,7 @@ impl Game {
                     cards,
                     tapped,
                     who: w,
+                    counters,
                 } => {
                     let Some(q) = who(w) else { continue };
                     if let Some(c) = self.still_in_library(&at, cards).first().copied() {
@@ -9810,6 +9816,41 @@ impl Game {
                             return;
                         }
                         let owner = self.owner(c);
+                        // CR 122.6: entering with counters, put on as it
+                        // arrives. A choice as it enters would be asked
+                        // without them, so one is refused.
+                        if let Some(extra) = counters {
+                            let how = self.entering(c, q);
+                            let copies = self.as_copy(c, q).is_some_and(|(_, of)| !of.is_empty());
+                            // CR 119.4: life it can't pay is no choice.
+                            let pays = how
+                                .pays
+                                .is_some_and(|life| self.player(q).life >= life as i32);
+                            if copies
+                                || self.chooses_as_enters(c, q)
+                                || pays
+                                || how.discard.is_some()
+                                || how.reveals.is_some()
+                            {
+                                self.halted = Some(Rejected::Refused {
+                                    card: self.card(c).expect("a card found is known").name.clone(),
+                                    refusal: Unrunnable::new(
+                                        "ToBattlefield with counters of a card choosing as it enters",
+                                        "puts a card onto the battlefield with counters that asks \
+                                         a choice as it enters, which the game can't ask with them yet",
+                                    ),
+                                });
+                                return;
+                            }
+                            self.players[owner.0 as usize].library.keep(|x| *x != c);
+                            self.entering.get_or_insert_with(Vec::new);
+                            // An unaffordable life payment enters it tapped
+                            // (CR 119.4), as `enter_as_itself` does.
+                            let tapped = tapped || how.tapped || how.pays.is_some();
+                            self.arrive_with(c, q, tapped, None, None, Some(extra));
+                            self.proceed(Then::Resume(here));
+                            return;
+                        }
                         self.players[owner.0 as usize].library.keep(|x| *x != c);
                         self.entering.get_or_insert_with(Vec::new);
                         self.enter(c, q, tapped, Then::Resume(here));
@@ -10175,8 +10216,8 @@ impl Game {
                     for o in self.objects_on(&at, on) {
                         if tapped {
                             self.tap(o);
-                        } else if let Some(perm) = self.permanents.get_mut(&o) {
-                            perm.tapped = false;
+                        } else {
+                            self.untap(o);
                         }
                     }
                 }
@@ -13012,6 +13053,12 @@ impl Game {
         &self.fizzled
     }
 
+    /// The permanents' cards a stun counter came off this turn instead of
+    /// untapping (CR 122.1d), and their controllers, in order.
+    pub fn unstunned(&self) -> &Vector<(PlayerId, CardId)> {
+        &self.unstunned
+    }
+
     /// The triggered abilities waiting to be put on the stack.
     pub fn pending(&self) -> &Vector<Pending> {
         &self.pending
@@ -14764,6 +14811,32 @@ impl Game {
         }
     }
 
+    /// The permanent becomes untapped, unless it has a stun counter, one
+    /// of which is removed instead (CR 122.1d). Only a tapped permanent
+    /// can be untapped (CR 701.26b), so an untapped one keeps its
+    /// counters.
+    fn untap(&mut self, o: ObjectId) {
+        let Some(perm) = self.permanents.get_mut(&o) else {
+            return;
+        };
+        if !perm.tapped {
+            return;
+        }
+        let stunned = self
+            .battlefield
+            .objects
+            .get(&o)
+            .is_some_and(|ob| ob.counters.contains_key(&Counter::Stun));
+        if stunned {
+            let card = perm.card;
+            self.battlefield.remove_counters(o, &Counter::Stun, 1);
+            let controller = self.characteristics()[&o].controller;
+            self.unstunned.push_back((controller, card));
+        } else {
+            perm.tapped = false;
+        }
+    }
+
     /// The card is put onto the battlefield, a new object (CR 400.7).
     fn place(&mut self, card: CardId, controller: PlayerId, tapped: bool, then: Then) {
         // CR 614.12a: the name is chosen before it enters.
@@ -15281,6 +15354,7 @@ impl Game {
         self.bottomed = 0;
         self.left_this_turn.clear();
         self.cast_this_turn.clear();
+        self.unstunned.clear();
         self.returned = 0;
         self.transformed = 0;
         self.milled.clear();
@@ -15314,9 +15388,7 @@ impl Game {
                     let chars = self.characteristics();
                     for (id, c) in chars {
                         if c.controller == active && !self.stays_tapped(id, &c) {
-                            if let Some(perm) = self.permanents.get_mut(&id) {
-                                perm.tapped = false;
-                            }
+                            self.untap(id);
                         }
                     }
                 }
