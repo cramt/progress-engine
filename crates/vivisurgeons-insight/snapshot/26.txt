@@ -220,7 +220,7 @@ type: Creature — Treefolk Warrior
 cost: {3}{G}
 > Dauntless Dourbark's power and toughness are each equal to the number of Forests you control plus the number of Treefolk you control.
 > This creature has trample as long as you control another Treefolk.
-= BROKE at "the" after: ~ 's power and toughness are each equal to the number of forests you control plus
+= Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: Sum(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("forest")]], kind: None, posts: [Controller(You)], or: None } }), CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("treefolk")]], kind: None, posts: [Controller(You)], or: None } })) }])
 = Static([AsLongAs { order: Trailing, cond: YouControl(Objects { quant: Another, filter: Filter { alts: [[Subtype("treefolk")]], kind: None, posts: [], or: None } }), then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "trample", param: None }], per: None }] }])
 
 ## Divine Smite

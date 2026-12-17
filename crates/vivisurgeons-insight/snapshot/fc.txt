@@ -659,7 +659,7 @@ face: Predator's Rapport
 type: Instant
 cost: {2}{G}
 > Choose target creature you control. You gain life equal to that creature's power plus its toughness.
-= BROKE at "its" after: choose target creature you control . you gain life equal to that creature 's power plus
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Spell([Choose(Objects(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), GainLife { who: You, n: Sum(PowerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), ToughnessOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }]) }
 
 ## Presence of the Master
 face: Presence of the Master

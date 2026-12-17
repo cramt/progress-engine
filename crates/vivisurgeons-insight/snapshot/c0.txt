@@ -661,7 +661,7 @@ face: Reckless Crew
 type: Sorcery
 cost: {3}{R}
 > Create X 2/1 red Dwarf Berserker creature tokens, where X is the number of Vehicles you control plus the number of Equipment you control. For each of those tokens, you may attach an Equipment you control to it.
-= BROKE at "the" after: create x <pt> red dwarf berserker creature tokens , where x is the number of vehicles you control plus
+= Spell([With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [Where { then: [Create { who: You, n: X, token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(1), signed: false }), colors: [Red], types: ["dwarf", "berserker", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], x: Sum(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("vehicle")]], kind: None, posts: [Controller(You)], or: None } }), CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("equipment")]], kind: None, posts: [Controller(You)], or: None } })) }, ForEach { order: Leading, each: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: Some(Token), posts: [], or: None } }, then: [May { who: You, then: [Attach { what: Objects { quant: One, filter: Filter { alts: [[Subtype("equipment")]], kind: None, posts: [Controller(You)], or: None } }, to: Objects { quant: Bound(0) /* each */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }] }] }])
 
 ## Reset
 face: Reset

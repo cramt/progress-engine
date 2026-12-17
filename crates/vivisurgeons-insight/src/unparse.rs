@@ -4762,6 +4762,11 @@ fn measure_said(o: &mut Out, a: &Amount) {
             o.w("minus");
             measure(o, b);
         }
+        Amount::Sum(a, b) => {
+            measure(o, a);
+            o.w("plus");
+            measure(o, b);
+        }
         Amount::NumberOfTargets(x) => {
             o.w("the number of targets");
             objects(o, x);

@@ -739,7 +739,7 @@ type: Sorcery
 cost: {3}{B}{B}{B}{B}
 > Destroy target creature. Its controller loses life equal to its power plus its toughness.
 > Suspend 5—{1}{B} (Rather than cast this card from your hand, you may pay {1}{B} and exile it with five time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)
-= BROKE at "its" after: destroy target creature . its controller loses life equal to its power plus
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Destroy { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, no_regen: false }, LoseLife { who: ControllerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: Sum(PowerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), ToughnessOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }]) }
 = Keywords([Keyword { name: "suspend", param: Some(NCost { n: N(5), cost: [Mana(Mana(["1", "B"]))] }) }])
 
 ## Plague Drone

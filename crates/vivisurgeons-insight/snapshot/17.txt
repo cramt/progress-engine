@@ -866,7 +866,7 @@ face: Slash of Light
 type: Instant
 cost: {1}{W}
 > Slash of Light deals damage equal to the number of creatures you control plus the number of Equipment you control to target creature.
-= BROKE at "the" after: ~ deals damage equal to the number of creatures you control plus
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: Sum(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }), CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("equipment")]], kind: None, posts: [Controller(You)], or: None } })), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }])
 
 ## Slithering Shade
 face: Slithering Shade

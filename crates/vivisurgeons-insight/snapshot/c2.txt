@@ -117,7 +117,7 @@ type: Land — Cave
 > {T}: Add {C}.
 > {2}: This land becomes a 3/3 Elemental creature until end of turn. It's still a Cave land. Activate only if the number of other Caves you control plus the number of Cave cards in your graveyard is three or greater.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= BROKE at "the" after: {2} : this land becomes a <pt> elemental creature until end of turn . it's still a cave land . activate only if the number of other caves you control plus
+= Activated { cost: [Mana(Mana(["2"]))], effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), types: [Subtype("elemental"), Type("creature")], gains: [], keeps: Listed([Subtype("cave"), Type("land")]), dur: UntilEndOfTurn }], limits: [OnlyIf(AmountIs { n: Sum(CountOf(Objects { quant: Plural, filter: Filter { alts: [[State(Other), Subtype("cave")]], kind: None, posts: [Controller(You)], or: None } }), CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("cave")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } })), op: Ge, value: N(3) })] }
 
 ## Cloud, Midgar Mercenary
 face: Cloud, Midgar Mercenary

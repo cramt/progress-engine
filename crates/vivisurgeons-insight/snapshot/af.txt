@@ -860,7 +860,7 @@ face: Soulless One
 type: Creature — Zombie Avatar
 cost: {3}{B}
 > Soulless One's power and toughness are each equal to the number of Zombies on the battlefield plus the number of Zombie cards in all graveyards.
-= BROKE at "the" after: ~ 's power and toughness are each equal to the number of zombies on the battlefield plus
+= Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: Sum(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("zombie")]], kind: None, posts: [In(Battlefield)], or: None } }), CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("zombie")]], kind: Some(Card), posts: [In(Graveyard(Each))], or: None } })) }])
 
 ## Spawnsire of Ulamog
 face: Spawnsire of Ulamog

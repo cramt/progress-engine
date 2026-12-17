@@ -5,7 +5,7 @@ cost: {1}{B}{G}
 > Vigilance; menace (This creature can't be blocked except by two or more creatures.)
 > Abomination of Llanowar's power and toughness are each equal to the number of Elves you control plus the number of Elf cards in your graveyard.
 = Keywords([Keyword { name: "vigilance", param: None }, Keyword { name: "menace", param: None }])
-= BROKE at "the" after: ~ 's power and toughness are each equal to the number of elves you control plus
+= Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: Sum(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("elf")]], kind: None, posts: [Controller(You)], or: None } }), CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("elf")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } })) }])
 
 ## Alien Invasion
 face: Alien Invasion

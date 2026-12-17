@@ -37,7 +37,7 @@ cost: {2}{W}{W}
 > +1: You gain life equal to the number of creatures you control plus the number of planeswalkers you control.
 > −2: Create a 2/2 white Cat Soldier creature token named Ajani's Pridemate with "Whenever you gain life, put a +1/+1 counter on this token."
 > 0: If you have at least 15 life more than your starting life total, exile Ajani and each artifact and creature your opponents control.
-= BROKE at "the" after: N(1) : you gain life equal to the number of creatures you control plus
+= Loyalty { change: N(1), effect: [GainLife { who: You, n: Sum(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }), CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [Controller(You)], or: None } })) }] }
 = BROKE at "~" after: N(-2) : create a <pt> white cat soldier creature token named
 = Loyalty { change: N(0), effect: [If { order: Leading, cond: AmountIs { n: LifeTotal(You), op: Ge, value: Plus(StartingLifeTotal(You), 15) }, then: [Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Exile(Objects { quant: Each, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } })] }] }
 

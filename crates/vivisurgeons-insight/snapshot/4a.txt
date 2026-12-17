@@ -464,7 +464,7 @@ face: Hobbit's Sting
 type: Instant
 cost: {1}{W}
 > Hobbit's Sting deals X damage to target creature, where X is the number of creatures you control plus the number of Foods you control.
-= BROKE at "the" after: ~ deals x damage to target creature , where x is the number of creatures you control plus
+= Spell([Where { then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }], x: Sum(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }), CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("food")]], kind: None, posts: [Controller(You)], or: None } })) }])
 
 ## Ian the Reckless
 face: Ian the Reckless

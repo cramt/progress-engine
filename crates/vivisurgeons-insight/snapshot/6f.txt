@@ -882,7 +882,7 @@ type: Sorcery
 cost: {4}{R}
 > Create a red Elemental creature token with trample and "This token's power and toughness are each equal to the number of instant and sorcery cards in your graveyard plus the number of cards with flashback you own in exile."
 > Flashback {6}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
-= BROKE at "the" after: create a red elemental creature token with trample and " this token 's power and toughness are each equal to the number of instant and sorcery cards in your graveyard plus
+= Spell([Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [Red], types: ["elemental", "creature"], keywords: [Keyword { name: "trample", param: None }], abilities: [Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: Sum(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }), CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [WithKeyword("flashback"), Owner(You), In(Exile)], or: None } })) }])], named: None, attacking: None } }])
 = Keywords([Keyword { name: "flashback", param: Some(Cost([Mana(Mana(["6", "R"]))])) }])
 
 ## Serra Redeemer

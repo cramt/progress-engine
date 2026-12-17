@@ -227,7 +227,7 @@ face: Calamitous Cave-In
 type: Sorcery
 cost: {3}{R}
 > Calamitous Cave-In deals X damage to each creature and each planeswalker, where X is the number of Caves you control plus the number of Cave cards in your graveyard.
-= BROKE at "the" after: ~ deals x damage to each creature and each planeswalker , where x is the number of caves you control plus
+= Spell([Where { then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), Objects(Objects { quant: Each, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } })] }], x: Sum(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("cave")]], kind: None, posts: [Controller(You)], or: None } }), CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("cave")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } })) }])
 
 ## Call to the Feast
 face: Call to the Feast

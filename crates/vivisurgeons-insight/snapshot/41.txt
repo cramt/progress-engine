@@ -1095,7 +1095,7 @@ face: War Report
 type: Instant
 cost: {3}{W}
 > You gain life equal to the number of creatures on the battlefield plus the number of artifacts on the battlefield.
-= BROKE at "the" after: you gain life equal to the number of creatures on the battlefield plus
+= Spell([GainLife { who: You, n: Sum(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [In(Battlefield)], or: None } }), CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [In(Battlefield)], or: None } })) }])
 
 ## Will of the Abzan
 face: Will of the Abzan

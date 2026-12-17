@@ -1,0 +1,7 @@
+# [measure-plus]
+
+**Text:** "You gain life equal to the number of creatures you control plus the number of planeswalkers you control." (Ajani, Strength of the Pride), "where X is the number of Caves you control plus the number of Cave cards in your graveyard" (Calamitous Cave-In, Sinuous Benthisaur, Cavernous Maw), "~'s power and toughness are each equal to the number of Elves you control plus the number of Elf cards in your graveyard" (Abomination of Llanowar, Dauntless Dourbark, Soulless One), "loses life equal to its power plus its toughness" (Phthisis, Predator's Rapport), Armix, Gloom Ripper, Hobbit's Sting, Reckless Crew, Seize the Storm, Slash of Light, War Report
+
+**Tree:** `Amount::Sum(a, b)`, two measures added, the mirror of [measure-minus]'s `Minus(a, b)`. A number after "plus" stays `Plus(a, k)` ("the number of cards in your hand plus one"), and a number before it `Plus(b, k)`.
+
+**Status:** settled (b106): each side is counted as the measure it says, and the amount is their sum, a number fixed when the effect needs it (CR 107.1, 608.2h). No side is X or a bare number (those are `Plus`, or X's own definition, [where-x-binds]), so `Sum` never holds one (near miss in unit test `two_counts_added_are_a_sum`: "the number of creatures you control plus two" stays `Plus`). Unparsed "N plus the …" lines (21 in the b106 sweep: An-Havva Constable, Aether Burst, Nighthawk Scavenger, …) already read their "N plus" and break elsewhere.

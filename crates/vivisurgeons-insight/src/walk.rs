@@ -345,6 +345,10 @@ impl Walk for Amount {
                 Walk::walk(&mut **f0, v);
                 Walk::walk(&mut **f1, v);
             }
+            Amount::Sum(f0, f1) => {
+                Walk::walk(&mut **f0, v);
+                Walk::walk(&mut **f1, v);
+            }
             Amount::NumberOfTargets(f0) => {
                 Walk::walk(&mut **f0, v);
             }

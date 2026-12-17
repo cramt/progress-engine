@@ -154,6 +154,15 @@ pub(super) fn measure(p: &mut P) -> Option<Amount> {
     }) {
         return Some(Amount::Minus(Box::new(m), Box::new(b)));
     }
+    // "the number of creatures you control plus the number of
+    // planeswalkers you control" (Ajani, Strength of the Pride): two counts
+    // added ([measure-plus]). A number after "plus" is `Plus`, below.
+    if let Some(b) = p.attempt(|p| {
+        p.word("plus")?;
+        measure_bare(p).filter(|b| !matches!(b, Amount::N(_) | Amount::X))
+    }) {
+        return Some(Amount::Sum(Box::new(m), Box::new(b)));
+    }
     Some(
         match p.attempt(|p| {
             p.word("plus")?;

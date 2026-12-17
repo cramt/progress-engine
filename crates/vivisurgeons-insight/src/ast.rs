@@ -743,6 +743,9 @@ pub enum Amount {
     TheDifference,
     /// "three minus X", "that many minus one".
     Minus(Box<Amount>, Box<Amount>),
+    /// "the number of creatures you control plus the number of
+    /// planeswalkers you control": the two counts added ([measure-plus]).
+    Sum(Box<Amount>, Box<Amount>),
     /// How many different players and objects the spell targets, as chosen
     /// when it is cast (CR 601.2c; Hinata's ruling: one creature targeted
     /// twice counts once); Strive's "for each target beyond the first" is

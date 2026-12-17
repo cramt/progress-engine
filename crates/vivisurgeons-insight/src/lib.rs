@@ -7623,6 +7623,21 @@ mod round_nine_d {
     }
 
     #[test]
+    fn two_counts_added_are_a_sum() {
+        let s = trees_of(
+            "Legendary Planeswalker — Ajani",
+            "+1: You gain life equal to the number of creatures you control plus the number of planeswalkers you control.",
+        );
+        assert!(s.contains("n: Sum(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type(\"creature\")]]"), "{s}");
+        // Near miss: a number after "plus" is not a second count.
+        let s = trees_of(
+            "Sorcery",
+            "You gain life equal to the number of creatures you control plus two.",
+        );
+        assert!(!s.contains("Sum(") && s.contains("Plus(CountOf("), "{s}");
+    }
+
+    #[test]
     fn full_party_is_four_and_the_thief_does_not_discard() {
         let s = trees_of(
             "Legendary Creature — Human Rogue",
