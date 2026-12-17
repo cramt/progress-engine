@@ -7953,6 +7953,31 @@ mod round_nine_d {
     }
 
     #[test]
+    fn descendants_path_casts_the_revealed_card_not_the_one_it_compares() {
+        let s = trees_of(
+            "Enchantment",
+            "At the beginning of your upkeep, reveal the top card of your library. If it's a creature card that shares a creature type with a creature you control, you may cast it without paying its mana cost. If you don't cast it, put it on the bottom of your library.",
+        );
+        // Only the revealed card is bound; every "it" is it.
+        assert!(
+            s.contains("with: Some(Objects { quant: One")
+                && s.contains("Cast { verb: Cast, what: Objects { quant: Bound(0)")
+                && !s.contains("Bound(1)"),
+            "{s}"
+        );
+        // Near miss: an object chosen outside the condition, then compared
+        // as its subject, stays the "it" after it.
+        let s = trees_of(
+            "Creature — Elf Shaman",
+            "When this creature enters, choose a creature you control. If it shares a creature type with this creature, put a +1/+1 counter on it.",
+        );
+        assert!(
+            s.contains("kind: \"+1/+1\", on: Objects { quant: Bound(0)"),
+            "{s}"
+        );
+    }
+
+    #[test]
     fn keywords_set_off_by_semicolons_are_one_keyword_line() {
         let s = trees_of(
             "Creature — Pegasus",

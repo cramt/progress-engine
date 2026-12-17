@@ -1974,12 +1974,26 @@ fn resolve_one(
                 .iter()
                 .any(|(f, m)| e.modes.iter().any(|(g, n)| f == g && m != n))
     };
+    // "If it's a creature card that shares a creature type with a creature
+    // you control, you may cast it" (Descendants' Path): an object said
+    // only as what an `Is` condition's subject is compared with is no
+    // candidate, whether it is this card (Kinship) or a new object
+    // ([shares-type-if]).
+    let compared_only = |(l, i): (usize, usize)| {
+        get((l, i)).frames.iter().any(|&f| {
+            let fr = &lds[l].c.frames[f];
+            fr.kind == Fk::Cond
+                && fr.verb == "Is"
+                && matches!(fr.items.first(), Some(Item::Ev(s)) if *s != i)
+        })
+    };
     let push_pool = |cands: &mut Vec<Target>, pred: &dyn Fn(&Ev) -> bool| {
         for &(l, i) in intros.iter().rev() {
             if pred(get((l, i)))
                 && compat(r, get((l, i)))
                 && !made_by_where((l, i))
                 && !other_mode((l, i))
+                && !compared_only((l, i))
             {
                 cands.push(Target::Intro(l, i));
             }
