@@ -1181,7 +1181,7 @@ cost: {3}{U}
 > Flying, vigilance
 > Whenever you cast a spell with one or more targets, draw that many cards.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }])
-= BROKE at "," after: whenever you cast a spell with one or more targets
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [WithOneOrMoreTargets], or: None } } }), effect: [Draw { who: You, n: ThatMany }], limits: [] }
 
 ## Warrant // Warden
 face: Warrant

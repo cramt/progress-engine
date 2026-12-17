@@ -1208,6 +1208,7 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
         },
         |p| p.words("with a basic land type").map(|_| Post::WithBasicLandType),
         |p| p.words("with a single target").map(|_| Post::WithSingleTarget),
+        |p| p.words("with one or more targets").map(|_| Post::WithOneOrMoreTargets),
         |p| p.words("of their choice").map(|_| Post::ChosenBy(Player::That)),
         |p| p.words("of your choice").map(|_| Post::ChosenBy(Player::You)),
         // "of an opponent's choice".

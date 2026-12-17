@@ -1404,6 +1404,9 @@ struct LineData {
     scopes: Vec<Vec<usize>>,
     continues: bool,
     die_row: bool,
+    /// The line parsed. An unparsed line between a roll and its rows can
+    /// only be another row, so it leaves the roll's objects in place.
+    parsed: bool,
 }
 
 /// A face's lines read for references.
@@ -1453,6 +1456,7 @@ pub fn analyse(lines: &[(Option<&Ability>, bool)], type_line: &str) -> Analysis 
                 scopes,
                 continues: *continues,
                 die_row: matches!(a, Some(Ability::DieRow { .. })),
+                parsed: a.is_some(),
             }
         })
         .collect();
@@ -1728,7 +1732,7 @@ fn resolve_pass(lds: &[LineData], type_line: &str) -> Vec<Resolved> {
                 prior = intros.clone();
                 prior_mentions = mentions.clone();
                 prior_self |= self_at.is_some();
-                if !ld.die_row {
+                if !ld.die_row && ld.parsed {
                     roll = (prior.clone(), prior_self);
                 }
             }

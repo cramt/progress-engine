@@ -7193,6 +7193,7 @@ fn post(o: &mut Out, q: &Post, n: Num) {
         }
         Post::WithBasicLandType => o.w("with a basic land type"),
         Post::WithSingleTarget => o.w("with a single target"),
+        Post::WithOneOrMoreTargets => o.w("with one or more targets"),
         Post::ChosenBy(Player::You) => o.w("of your choice"),
         // "that attacking player may tap or untap target permanent of their
         // choice" (Curse of Inertia): only ever said after that player.

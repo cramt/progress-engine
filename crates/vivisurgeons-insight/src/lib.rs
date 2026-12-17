@@ -8905,6 +8905,31 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_die_row_after_an_unparsed_row_still_reads_the_roll() {
+        // Druid of the Emerald Grove: "9 or less" doesn't parse, and it is a
+        // row, so the 20+ row's "those cards" are still the roll line's
+        // found lands (CR 706.3a).
+        let a = read_bound(
+            "Creature — Dwarf Druid",
+            "When this creature enters, search your library for up to two basic land cards and reveal them, then roll a d20.\n9 or less | Put those cards into your hand, then shuffle.\n20+ | Put those cards onto the battlefield tapped, then shuffle.",
+        );
+        assert!(
+            a.contains("LinkedBound { line: 0, binder: 0 }") && !a.contains("Unresolved"),
+            "{a}"
+        );
+        // Near miss: a line that parses and is no row ends the roll, so a
+        // row after it has nothing to read.
+        let b = read_bound(
+            "Creature — Dwarf Druid",
+            "When this creature enters, search your library for up to two basic land cards and reveal them, then roll a d20.\n{T}: You gain 1 life.\n20+ | Put those cards onto the battlefield tapped, then shuffle.",
+        );
+        assert!(
+            !b.contains("LinkedBound") && b.contains("Unresolved"),
+            "{b}"
+        );
+    }
+
+    #[test]
     fn what_a_static_replacement_finds_is_bound_inside_its_instead() {
         // Abundance: each replaced draw finds its own card, after its own
         // land/nonland choice ([replacement-instead-binds]).

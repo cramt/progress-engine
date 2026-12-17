@@ -1566,6 +1566,9 @@ pub enum Post {
     WithBasicLandType,
     /// "with a single target".
     WithSingleTarget,
+    /// "with one or more targets" (Wyll's Reversal): a spell or ability
+    /// that targets at all, however many.
+    WithOneOrMoreTargets,
     /// "of their choice": who picks among the objects named.
     ChosenBy(Player),
     /// "a card at random": no player picks among the objects named; chance
