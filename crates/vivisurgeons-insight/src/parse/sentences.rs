@@ -139,7 +139,10 @@ pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
     loop {
         if let Some((who, cost)) = p.attempt(|p| {
             p.word("unless")?;
-            let who = player(p)?;
+            // "unless any player pays {1}" (Rhystic Cave): each player in
+            // turn order may pay, and one payment is enough
+            // ([unless-any-player]).
+            let who = alt!(p; |p| p.words("any player").map(|_| Player::APlayer), player)?;
             let cost = unless_costs(p)?;
             // "unless you sacrifice three creatures, pay 3 life, and have …":
             // a list of what stops it that this rule reads only the first of.

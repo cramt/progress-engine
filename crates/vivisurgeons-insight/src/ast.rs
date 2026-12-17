@@ -820,6 +820,9 @@ pub enum Player {
     EachOpponent,
     EachOtherPlayer,
     AnOpponent,
+    /// "a player"; the payer of "unless any player pays {1}" (Rhystic
+    /// Cave), where each player in turn order may pay and one payment is
+    /// enough ([unless-any-player]).
     APlayer,
     /// "another player" (Firemane Commando): any player but you.
     Another,

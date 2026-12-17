@@ -551,7 +551,7 @@ face: Nakaya Shade
 type: Creature — Shade
 cost: {1}{B}
 > {B}: This creature gets +1/+1 until end of turn unless any player pays {2}.
-= BROKE at "pays" after: {B} : this creature gets <pt> until end of turn unless any player
+= Activated { cost: [Mana(Mana(["B"]))], effect: [Unless { effect: Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }, who: APlayer, cost: [Mana(Mana(["2"]))] }], limits: [] }
 
 ## Naru Meha, Master Wizard
 face: Naru Meha, Master Wizard

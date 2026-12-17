@@ -989,7 +989,7 @@ face: Wild Might
 type: Instant
 cost: {1}{G}
 > Target creature gets +1/+1 until end of turn. That creature gets an additional +4/+4 until end of turn unless any player pays {2}.
-= BROKE at "pays" after: target creature gets <pt> until end of turn . that creature gets an additional <pt> until end of turn unless any player
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Modify { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }, Unless { effect: Modify { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(4), toughness: N(4), signed: true }), gains: [], dur: UntilEndOfTurn }, who: APlayer, cost: [Mana(Mana(["2"]))] }]) }
 
 ## Winged Sliver
 face: Winged Sliver

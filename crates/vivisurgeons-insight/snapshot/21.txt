@@ -147,7 +147,7 @@ face: Cleansing
 type: Sorcery
 cost: {W}{W}{W}
 > For each land, destroy that land unless any player pays 1 life.
-= BROKE at "pays" after: for each land , destroy that land unless any player
+= BROKE at "1" after: for each land , destroy that land unless any player pays
 
 ## Coordinated Barrage
 face: Coordinated Barrage

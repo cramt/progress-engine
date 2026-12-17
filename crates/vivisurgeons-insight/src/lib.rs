@@ -8907,6 +8907,25 @@ mod round_nine_d {
     }
 
     #[test]
+    fn any_player_may_pay_to_stop_it() {
+        // Icy Prison ([unless-any-player]).
+        let a = trees_of(
+            "Enchantment",
+            "At the beginning of your upkeep, sacrifice this enchantment unless any player pays {3}.",
+        );
+        assert!(
+            a.contains("who: APlayer, cost: [Mana(Mana([\"3\"]))]"),
+            "{a}"
+        );
+        // Near miss: "any opponent" is no payer this reads.
+        let b = trees_of(
+            "Enchantment",
+            "At the beginning of your upkeep, sacrifice this enchantment unless any opponent pays {3}.",
+        );
+        assert!(!b.contains("Unless {"), "{b}");
+    }
+
+    #[test]
     fn your_hand_or_graveyard_is_either_zone() {
         // Nahiri, the Lithomancer ([hand-or-graveyard]).
         let a = trees_of(

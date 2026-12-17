@@ -11834,7 +11834,10 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
         } => {
             effect(o, inner, cx);
             o.w("unless");
-            player(o, who);
+            match who {
+                Player::APlayer => o.w("any player"),
+                w => player(o, w),
+            }
             unless_costs(o, c, player_num(who));
         }
         // "when each opponent casts their first spell of the game, …": one

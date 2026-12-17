@@ -28,7 +28,7 @@ face: Aether Rift
 type: Enchantment
 cost: {1}{R}{G}
 > At the beginning of your upkeep, discard a card at random. If you discard a creature card this way, return it from your graveyard to the battlefield unless any player pays 5 life.
-= BROKE at "pays" after: at the beginning of your upkeep , discard a card at random . if you discard a creature card this way , return it from your graveyard to the battlefield unless any player
+= BROKE at "5" after: at the beginning of your upkeep , discard a card at random . if you discard a creature card this way , return it from your graveyard to the battlefield unless any player pays
 
 ## Ajani, Strength of the Pride
 face: Ajani, Strength of the Pride
