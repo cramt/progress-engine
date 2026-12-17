@@ -765,7 +765,7 @@ cost: {3}{B}
 > As this creature enters, choose a player.
 > Sewer Nemesis's power and toughness are each equal to the number of cards in the chosen player's graveyard.
 > Whenever the chosen player casts a spell, that player mills a card.
-= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Player)] }])
+= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Player(Chosen))] }])
 = Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(Chosen))], or: None } }) }])
 = Triggered { trigger: When(Casts { who: Chosen, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }), effect: [Mill { who: That, n: N(1) }], limits: [] }
 

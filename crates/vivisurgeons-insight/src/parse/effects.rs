@@ -1652,9 +1652,11 @@ fn effect_main(p: &mut P) -> Option<Effect> {
                     (v.len() > 1 && ends).then_some(Choice::CardTypeAmong(v))
                 },
                 // "choose target opponent" targets; "choose an opponent" does not.
-                |p| p.words("an opponent").map(|_| Choice::Opponent),
+                // "choose an opponent at random" (Vial Smasher): chance
+                // picks ([at-random]).
+                |p| { p.words("an opponent")?; Some(Choice::Opponent(at_random(p))) },
                 |p| p.words("target opponent").map(|_| Choice::TargetOpponent),
-                |p| p.words("a player").map(|_| Choice::Player),
+                |p| { p.words("a player")?; Some(Choice::Player(at_random(p))) },
                 |p| p.words("target player").map(|_| Choice::TargetPlayer),
                 // "choose target artifact a player controls and target
                 // artifact card in that player's graveyard" ([choose-targets]).
@@ -3372,4 +3374,12 @@ fn searched_zone(p: &mut P, whose: &Player) -> Option<Zone> {
         |p| p.word("hand").map(|_| Zone::Hand(whose.clone())),
         |p| p.words("outside the game").map(|_| Zone::OutsideTheGame),
     )
+}
+
+/// "at random" after a player chosen: chance picks, not the chooser.
+fn at_random(p: &mut P) -> PlayerPick {
+    match p.attempt(|p| p.words("at random")) {
+        Some(_) => PlayerPick::AtRandom,
+        None => PlayerPick::Chosen,
+    }
 }

@@ -485,7 +485,7 @@ cost: {1}{U}{B}
 > As this creature enters, choose an opponent.
 > Haunting Apparition's power is equal to 1 plus the number of green creature cards in the chosen player's graveyard.
 = Keywords([Keyword { name: "flying", param: None }])
-= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Opponent)] }])
+= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Opponent(Chosen))] }])
 = Static([SetPower { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, equal_to: Plus(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Color(Green), Type("creature")]], kind: Some(Card), posts: [In(Graveyard(Chosen))], or: None } }), 1) }])
 
 ## Hired Hexblade

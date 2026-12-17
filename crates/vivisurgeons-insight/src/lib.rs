@@ -8907,6 +8907,27 @@ mod round_nine_d {
     }
 
     #[test]
+    fn an_opponent_at_random_is_chance_s_pick() {
+        // The Ruinous Powers ([at-random]).
+        let a = trees_of(
+            "Enchantment",
+            "At the beginning of your upkeep, choose an opponent at random. You draw a card.",
+        );
+        assert!(a.contains("Choose(Opponent(AtRandom))"), "{a}");
+        let b = trees_of(
+            "Enchantment",
+            "At the beginning of your upkeep, choose an opponent. You draw a card.",
+        );
+        assert!(b.contains("Choose(Opponent(Chosen))"), "{b}");
+        // Near miss: "at random" said of no player is not the choice's.
+        let c = trees_of(
+            "Enchantment",
+            "At the beginning of your upkeep, choose an opponent at will. You draw a card.",
+        );
+        assert!(!c.contains("Choose(Opponent("), "{c}");
+    }
+
+    #[test]
     fn the_chosen_creature_is_the_one_bolster_chose() {
         // Optimus Prime, Hero ([bolster-chooses]).
         let a = read_bound(

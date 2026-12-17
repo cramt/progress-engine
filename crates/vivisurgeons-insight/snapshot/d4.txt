@@ -1200,6 +1200,6 @@ type: Legendary Creature — Dragon
 > As this creature transforms into Shinryu, choose an opponent.
 > Burning Chains — When the chosen player loses the game, you win the game.
 = Keywords([Keyword { name: "flying", param: None }])
-= Static([AsTransforms { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, into: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Opponent)] }])
+= Static([AsTransforms { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, into: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Opponent(Chosen))] }])
 = BROKE at "," after: burning chains — when the chosen player loses the game
 

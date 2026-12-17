@@ -801,7 +801,7 @@ cost: {7}
 > Flying
 > When this creature enters, choose an opponent. If that player has more cards in hand than you, draw cards equal to the difference.
 = Keywords([Keyword { name: "flying", param: None }])
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Choose(Opponent), If { order: Leading, cond: HasMore { who: That, what: CardsInHand, than: You }, then: [Draw { who: You, n: TheDifference }] }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Choose(Opponent(Chosen)), If { order: Leading, cond: HasMore { who: That, what: CardsInHand, than: You }, then: [Draw { who: You, n: TheDifference }] }], limits: [] }
 
 ## Saw
 face: Saw

@@ -106,8 +106,8 @@ type: Instant
 cost: {3}{W}
 > Choose an opponent. You and that player each create three 1/1 white Spirit creature tokens with flying.
 > Choose an opponent. You gain 2 life for each creature you control and that player gains 2 life for each creature they control.
-= Spell([Choose(Opponent), Create { who: EachOf([You, That]), n: N(3), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["spirit", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [], named: None, attacking: None } }])
-= Spell([Choose(Opponent), GainLife { who: You, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })) }, GainLife { who: That, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } })) }])
+= Spell([Choose(Opponent(Chosen)), Create { who: EachOf([You, That]), n: N(3), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["spirit", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [], named: None, attacking: None } }])
+= Spell([Choose(Opponent(Chosen)), GainLife { who: You, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })) }, GainLife { who: That, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } })) }])
 
 ## Bitterbloom Bearer
 face: Bitterbloom Bearer
@@ -505,7 +505,7 @@ cost: {1}{B/G}{R}
 > Enrage — Whenever Indoraptor is dealt damage, choose an opponent at random. Indoraptor deals damage equal to its power to that player unless they sacrifice a nontoken creature of their choice.
 = Keywords([Keyword { name: "bloodthirst", param: Some(N(X)) }])
 = Keywords([Keyword { name: "menace", param: None }])
-= BROKE at "." after: enrage — whenever ~ is dealt damage , choose an opponent at random
+= Labelled { label: "enrage", ability: Triggered { trigger: When(IsDealtDamage(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Choose(Opponent(AtRandom)), Unless { effect: Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), to: [Player(That)] }, who: That, cost: [Sacrifice(Objects { quant: One, filter: Filter { alts: [[State(Nontoken), Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } })] }], limits: [] } }
 
 ## Iron League Steed
 face: Iron League Steed

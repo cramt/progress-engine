@@ -550,8 +550,8 @@ type: Instant
 cost: {4}{U}
 > Choose an opponent. You and that player each draw three cards.
 > Choose an opponent. Untap all nonland permanents you control and all nonland permanents that player controls.
-= Spell([Choose(Opponent), Draw { who: EachOf([You, That]), n: N(3) }])
-= Spell([Choose(Opponent), Untap(Objects { quant: All, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [Controller(You)], or: None } }), Untap(Objects { quant: All, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [Controller(That)], or: None } })])
+= Spell([Choose(Opponent(Chosen)), Draw { who: EachOf([You, That]), n: N(3) }])
+= Spell([Choose(Opponent(Chosen)), Untap(Objects { quant: All, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [Controller(You)], or: None } }), Untap(Objects { quant: All, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [Controller(That)], or: None } })])
 
 ## Izzet Chronarch
 face: Izzet Chronarch

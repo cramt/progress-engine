@@ -909,7 +909,7 @@ type: Artifact Creature — Necron
 cost: {3}{B}{B}
 > Targeting Relay — At the beginning of combat on your turn, choose an opponent.
 > Creatures attacking the last chosen player have menace.
-= Labelled { label: "targeting relay", ability: Triggered { trigger: At(Combat(Yours)), effect: [Choose(Opponent)], limits: [] } }
+= Labelled { label: "targeting relay", ability: Triggered { trigger: At(Combat(Yours)), effect: [Choose(Opponent(Chosen))], limits: [] } }
 = BROKE at "menace" after: creatures attacking the last chosen player have
 
 ## Vampiric Tutor

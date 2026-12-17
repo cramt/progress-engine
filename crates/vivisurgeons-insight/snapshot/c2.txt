@@ -931,8 +931,8 @@ type: Sorcery
 cost: {X}{G}
 > Choose an opponent. You and that player each create an X/X green Treefolk creature token.
 > Choose an opponent. You and that player each create X 1/1 green Elf Warrior creature tokens.
-= Spell([Choose(Opponent), Create { who: EachOf([You, That]), n: N(1), token: Token { tapped: false, pt: Some(Pt { power: X, toughness: X, signed: false }), colors: [Green], types: ["treefolk", "creature"], keywords: [], abilities: [], named: None, attacking: None } }])
-= Spell([Choose(Opponent), Create { who: EachOf([You, That]), n: X, token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["elf", "warrior", "creature"], keywords: [], abilities: [], named: None, attacking: None } }])
+= Spell([Choose(Opponent(Chosen)), Create { who: EachOf([You, That]), n: N(1), token: Token { tapped: false, pt: Some(Pt { power: X, toughness: X, signed: false }), colors: [Green], types: ["treefolk", "creature"], keywords: [], abilities: [], named: None, attacking: None } }])
+= Spell([Choose(Opponent(Chosen)), Create { who: EachOf([You, That]), n: X, token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["elf", "warrior", "creature"], keywords: [], abilities: [], named: None, attacking: None } }])
 
 ## Tempt with Glory
 face: Tempt with Glory

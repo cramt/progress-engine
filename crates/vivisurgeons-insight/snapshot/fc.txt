@@ -76,7 +76,7 @@ cost: {2}{W}
 > Lure the Unwary — At the beginning of combat on your turn, choose an opponent.
 > Creatures attacking the last chosen player get +1/+0.
 = Keywords([Keyword { name: "flying", param: None }])
-= Labelled { label: "lure the unwary", ability: Triggered { trigger: At(Combat(Yours)), effect: [Choose(Opponent)], limits: [] } }
+= Labelled { label: "lure the unwary", ability: Triggered { trigger: At(Combat(Yours)), effect: [Choose(Opponent(Chosen))], limits: [] } }
 = BROKE at "<pt>" after: creatures attacking the last chosen player get
 
 ## Blood Knight

@@ -650,7 +650,7 @@ type: Creature — Elemental
 cost: {1}{B}{B}
 > As this creature enters, choose an opponent.
 > This creature gets -1/-1 for each card in the chosen player's hand.
-= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Opponent)] }])
+= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Opponent(Chosen))] }])
 = Static([Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(-1), toughness: N(-1), signed: true }), has: [], per: Some(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(Chosen))], or: None } })) }])
 
 ## Offalsnout

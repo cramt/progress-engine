@@ -2642,7 +2642,7 @@ pub fn effects(p: &mut P) -> Option<Vec<Effect>> {
             // player exists only in the branch that chose one.
             let chose_player = branch
                 .iter()
-                .any(|e| matches!(e, Effect::Choose(Choice::Player | Choice::Opponent)))
+                .any(|e| matches!(e, Effect::Choose(Choice::Player(_) | Choice::Opponent(_))))
                 && matches!(
                     s.first(),
                     Some(Effect::Performed {
@@ -3048,7 +3048,7 @@ fn brings_in(e: &Effect) -> bool {
         // "If X is 2, you may choose a player. They return a creature they
         // control to its owner's hand." (Multiple Choice): the player is
         // chosen only in the branch.
-        Effect::Choose(Choice::Player | Choice::Opponent) => true,
+        Effect::Choose(Choice::Player(_) | Choice::Opponent(_)) => true,
         Effect::Choose(Choice::Targets(v)) => v.iter().any(new),
         Effect::Create { .. }
         | Effect::CreateCopy { .. }

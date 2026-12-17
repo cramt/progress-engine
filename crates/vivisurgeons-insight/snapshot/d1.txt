@@ -563,7 +563,7 @@ type: Creature — Human Knight
 cost: {2}{W}{W}
 > As this creature enters, choose an opponent.
 > Lost Order of Jarkeld's power and toughness are each equal to 1 plus the number of creatures the chosen player controls.
-= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Opponent)] }])
+= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Opponent(Chosen))] }])
 = Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: Plus(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(Chosen)], or: None } }), 1) }])
 
 ## Maelstrom Wanderer

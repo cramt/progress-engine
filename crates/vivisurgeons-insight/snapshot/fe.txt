@@ -851,7 +851,7 @@ cost: {B}{R}{G}{W}
 > As Saskia enters, choose a player.
 > Whenever a creature you control deals combat damage to a player, it deals that much damage to the chosen player.
 = Keywords([Keyword { name: "vigilance", param: None }, Keyword { name: "haste", param: None }])
-= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Player)] }])
+= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Player(Chosen))] }])
 = Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Damage { source: Some(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: ThatMany, to: [Player(Chosen)] }], limits: [] } }
 
 ## Selfless Safewright

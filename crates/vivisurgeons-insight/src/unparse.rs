@@ -14443,8 +14443,18 @@ fn choice(o: &mut Out, c: &Choice) {
             o.w("name");
         }
         Choice::Number => o.w("a number"),
-        Choice::Player => o.w("a player"),
-        Choice::Opponent => o.w("an opponent"),
+        Choice::Player(pick) => {
+            o.w("a player");
+            if *pick == PlayerPick::AtRandom {
+                o.w("at random");
+            }
+        }
+        Choice::Opponent(pick) => {
+            o.w("an opponent");
+            if *pick == PlayerPick::AtRandom {
+                o.w("at random");
+            }
+        }
         // "choose Island or Swamp", "choose creature or land": a choice
         // between kinds, said by their names alone.
         Choice::Objects(x)

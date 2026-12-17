@@ -1034,7 +1034,7 @@ type: Legendary Creature — Goblin Berserker
 cost: {1}{B}{R}
 > Whenever you cast your first spell each turn, choose an opponent at random. Vial Smasher deals damage equal to that spell's mana value to that player or a planeswalker that player controls.
 > Partner (You can have two commanders if both have partner.)
-= BROKE at "." after: whenever you cast your first spell each turn , choose an opponent at random
+= BROKE at "smasher" after: whenever you cast your first spell each turn , choose an opponent at random . vial
 = Keywords([Keyword { name: "partner", param: None }])
 
 ## Vintara Elephant

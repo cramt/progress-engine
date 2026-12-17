@@ -913,7 +913,7 @@ cost: {1}{G}
 > As this creature enters, choose an opponent.
 > Skyshroud War Beast's power and toughness are each equal to the number of nonbasic lands the chosen player controls.
 = Keywords([Keyword { name: "trample", param: None }])
-= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Opponent)] }])
+= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Opponent(Chosen))] }])
 = Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Non("basic"), Type("land")]], kind: None, posts: [Controller(Chosen)], or: None } }) }])
 
 ## Sorceress Queen

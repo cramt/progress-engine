@@ -310,7 +310,7 @@ type: Artifact
 cost: {4}
 > As this artifact enters, choose an opponent.
 > The chosen player's maximum hand size is four.
-= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Opponent)] }])
+= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Opponent(Chosen))] }])
 = Static([MaxHandSizeIs { who: Chosen, n: 4 }])
 
 ## Dai Li Censor

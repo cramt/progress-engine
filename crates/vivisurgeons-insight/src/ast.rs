@@ -3427,6 +3427,13 @@ pub enum Since {
     Ever,
 }
 
+/// Who settles a choice of a player: the chooser, or chance.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlayerPick {
+    Chosen,
+    AtRandom,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum ManaAdd {
     Symbols(Mana),
@@ -6022,8 +6029,11 @@ pub enum Choice {
     /// card the filter describes (CR 201.4a), its kind always `Card`.
     CardName(Filter),
     Number,
-    Player,
-    Opponent,
+    /// "choose a player", "choose a player at random" (Scrambleverse): who
+    /// picks, the chooser or chance ([at-random]).
+    Player(PlayerPick),
+    /// "choose an opponent", "choose an opponent at random" (Vial Smasher).
+    Opponent(PlayerPick),
     /// "choose target artifact card in your graveyard".
     Objects(Objects),
     /// "choose a counter on target permanent or suspended card"

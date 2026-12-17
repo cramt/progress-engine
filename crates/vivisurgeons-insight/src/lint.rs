@@ -480,7 +480,10 @@ impl Visitor for Lint {
             | Effect::Scry(_)
             | Effect::Surveil(_) => self.objects += 1,
             Effect::Choose(
-                Choice::Player | Choice::Opponent | Choice::TargetOpponent | Choice::TargetPlayer,
+                Choice::Player(_)
+                | Choice::Opponent(_)
+                | Choice::TargetOpponent
+                | Choice::TargetPlayer,
             ) => self.players += 1,
             Effect::Where { .. } => self.wheres += 1,
             // "You may pay {X}. If you do", "you may sacrifice X Foods":

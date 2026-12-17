@@ -934,7 +934,7 @@ cost: {5}{R/G}
 > {T}, Sacrifice a Mountain: This creature deals 3 damage to target creature.
 > {T}, Sacrifice a Forest: Choose a player. That player adds {G}{G}{G}.
 = Activated { cost: [Tap, Sacrifice(Objects { quant: One, filter: Filter { alts: [[Subtype("mountain")]], kind: None, posts: [], or: None } })], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }], limits: [] }
-= Activated { cost: [Tap, Sacrifice(Objects { quant: One, filter: Filter { alts: [[Subtype("forest")]], kind: None, posts: [], or: None } })], effect: [Choose(Player), Performed { by: That, effect: AddMana(Symbols(Mana(["G", "G", "G"]))) }], limits: [] }
+= Activated { cost: [Tap, Sacrifice(Objects { quant: One, filter: Filter { alts: [[Subtype("forest")]], kind: None, posts: [], or: None } })], effect: [Choose(Player(Chosen)), Performed { by: That, effect: AddMana(Symbols(Mana(["G", "G", "G"]))) }], limits: [] }
 
 ## Vexing Shusher
 face: Vexing Shusher
