@@ -8905,6 +8905,31 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_rows_those_cards_are_what_the_rolls_modifier_counted() {
+        // Revivify ([die-roll-add]).
+        let a = read_bound(
+            "Instant",
+            "Roll a d20 and add the number of creature cards in your graveyard that were put there from the battlefield this turn.\n15+ | Return those cards from your graveyard to the battlefield.",
+        );
+        assert!(
+            a.contains("add: Some(CountOf(Objects { quant: Introduced(0)")
+                && a.contains("LinkedBound { line: 0, binder: 0 }")
+                && !a.contains("Unresolved"),
+            "{a}"
+        );
+        // Near miss: a count in any other amount is a measure, which no
+        // later "those cards" names.
+        let b = read_bound(
+            "Instant",
+            "You gain life equal to the number of creature cards in your graveyard. Return those cards to your hand.",
+        );
+        assert!(
+            !b.contains("CountOf(Objects { quant: Introduced") && b.contains("Unresolved"),
+            "{b}"
+        );
+    }
+
+    #[test]
     fn a_die_row_after_an_unparsed_row_still_reads_the_roll() {
         // Druid of the Emerald Grove: "9 or less" doesn't parse, and it is a
         // row, so the 20+ row's "those cards" are still the roll line's

@@ -491,8 +491,22 @@ impl Collect {
     }
 
     fn place(&self) -> Place {
+        // "Roll a d20 and add the number of creature cards in your
+        // graveyard …" (Revivify): the cards the roll counts are said, and
+        // a row's "those cards" is them ([die-roll-add]).
+        let roll_counts = |w: &[usize]| {
+            self.frames[w[0]].kind == Fk::Effect
+                && self.frames[w[0]].verb == "RollDie"
+                && self.frames[w[1]].kind == Fk::Amount
+                && self.frames[w[1]].verb == "CountOf"
+        };
+        let amounts = self
+            .stack
+            .iter()
+            .filter(|&&f| self.frames[f].kind == Fk::Amount)
+            .count();
         Place {
-            in_amount: self.in_kind(Fk::Amount),
+            in_amount: amounts > 0 && !(amounts == 1 && self.stack.windows(2).any(roll_counts)),
             in_existence: self.stack.iter().any(|&f| {
                 self.frames[f].kind == Fk::Cond
                     && EXISTENTIAL.contains(&self.frames[f].verb.as_str())
