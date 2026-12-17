@@ -868,7 +868,7 @@ face: Sundering Stroke
 type: Sorcery
 cost: {6}{R}
 > Sundering Stroke deals 7 damage divided as you choose among one, two, or three targets. If at least seven red mana was spent to cast this spell, instead Sundering Stroke deals 7 damage to each of those permanents and/or players.
-= BROKE at "was" after: ~ deals 7 damage divided as you choose among one , two , or three targets . if at least seven red mana
+= BROKE at "and/or" after: ~ deals 7 damage divided as you choose among one , two , or three targets . if at least seven red mana was spent to cast this spell , instead ~ deals 7 damage to each of those permanents
 
 ## Swordsman, Sharp Scoundrel
 face: Swordsman, Sharp Scoundrel

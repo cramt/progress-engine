@@ -331,7 +331,7 @@ type: Creature — Giant Knight
 cost: {4}{G}
 > Adamant — If at least three green mana was spent to cast this spell, this creature enters with a +1/+1 counter on it.
 > This creature can't be blocked by creatures with power 2 or less.
-= BROKE at "spent" after: adamant — if at least three green mana was
+= Labelled { label: "adamant", ability: Static([If { order: Leading, cond: ManaSpent { mana: Mana(["G", "G", "G"]), what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, then: [EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(1), kind: "+1/+1" }] }]) }
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedBy(Filter { alts: [[Type("creature")]], kind: None, posts: [With(Compare { stat: Power, op: Le, value: N(2) })], or: None }) }])
 
 ## Giant Growth

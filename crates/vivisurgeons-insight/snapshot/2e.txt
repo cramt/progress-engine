@@ -371,7 +371,7 @@ cost: {2}{B}
 > Target player draws two cards and loses 2 life.
 > Adamant — If at least three black mana was spent to cast this spell, create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
 = Spell([Draw { who: Target, n: N(2) }, LoseLife { who: That, n: N(2) }])
-= BROKE at "spent" after: adamant — if at least three black mana was
+= Labelled { label: "adamant", ability: Spell([If { order: Leading, cond: ManaSpent { mana: Mana(["B", "B", "B"]), what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["food"], keywords: [], abilities: [], named: Some("food"), attacking: None } }] }]) }
 
 ## Forest Bear
 face: Forest Bear

@@ -460,6 +460,18 @@ mod syn {
         alt(o, vec![each, once]);
     }
 
+    /// "{W}{W}{W} was spent" or "at least three white mana was spent"
+    /// (adamant): the same mana, three of one color ([adamant]).
+    pub fn mana_of_one_color(o: &mut Out, symbols: Out, color: &str, n: u32) {
+        let words = out(|o| {
+            o.w("at least");
+            number(o, n);
+            o.w(color);
+            o.w("mana");
+        });
+        alt(o, vec![symbols, words]);
+    }
+
     /// "who controls more lands than you" or "… than you do" (Ward of
     /// Bones, Keeper of the Beasts): the same comparison.
     pub fn you_do(o: &mut Out) {
@@ -16541,7 +16553,22 @@ fn condition_said(o: &mut Out, c: &Condition) {
             compare_words(o, cmp);
         }
         Condition::ManaSpent { mana: m, what } => {
-            mana(o, m);
+            let color = match m.0.first().map(String::as_str) {
+                Some("W") => Some("white"),
+                Some("U") => Some("blue"),
+                Some("B") => Some("black"),
+                Some("R") => Some("red"),
+                Some("G") => Some("green"),
+                Some("C") => Some("colorless"),
+                _ => None,
+            };
+            match color {
+                Some(c) if m.0.len() >= 2 && m.0.iter().all(|s| *s == m.0[0]) => {
+                    let n = m.0.len() as u32;
+                    syn::mana_of_one_color(o, out(|o| mana(o, m)), c, n);
+                }
+                _ => mana(o, m),
+            }
             o.w("was spent to cast");
             objects(o, what);
         }

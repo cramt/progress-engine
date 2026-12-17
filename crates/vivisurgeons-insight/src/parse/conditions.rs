@@ -160,6 +160,26 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             let what = objects(p)?;
             Some(Condition::ManaSpent { mana, what })
         },
+        // Adamant: "at least three white mana was spent to cast this
+        // spell" is {W}{W}{W} spent ([adamant]).
+        |p| {
+            p.words("at least")?;
+            let n = number(p)?;
+            let sym = match p.peek_word()? {
+                "white" => "W",
+                "blue" => "U",
+                "black" => "B",
+                "red" => "R",
+                "green" => "G",
+                "colorless" => "C",
+                _ => return None,
+            };
+            p.bump();
+            p.words("mana was spent to cast")?;
+            let what = objects(p)?;
+            (n >= 2).then_some(())?;
+            Some(Condition::ManaSpent { mana: Mana(vec![sym.to_string(); n as usize]), what })
+        },
         |p| p.words("you have the city 's blessing").map(|_| Condition::CitysBlessing(Player::You)),
         |p| p.words("you're the monarch").map(|_| Condition::IsMonarch(Player::You)),
         |p| p.words("there is no monarch").map(|_| Condition::NoMonarch),

@@ -1199,7 +1199,7 @@ cost: {3}{U}
 > Return target nonland permanent to its owner's hand. Draw a card.
 > Adamant — If at least three blue mana was spent to cast this spell, create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
 = Spell([Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, Draw { who: You, n: N(1) }])
-= BROKE at "spent" after: adamant — if at least three blue mana was
+= Labelled { label: "adamant", ability: Spell([If { order: Leading, cond: ManaSpent { mana: Mana(["U", "U", "U"]), what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["food"], keywords: [], abilities: [], named: Some("food"), attacking: None } }] }]) }
 
 ## Undead Sprinter
 face: Undead Sprinter

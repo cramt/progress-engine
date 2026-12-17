@@ -147,7 +147,7 @@ type: Sorcery
 cost: {4}{B}
 > Adamant — If at least three black mana was spent to cast this spell, mill four cards.
 > You may choose a creature card in your graveyard. If you do, return it to the battlefield with an additional +1/+1 counter on it.
-= BROKE at "spent" after: adamant — if at least three black mana was
+= Labelled { label: "adamant", ability: Spell([If { order: Leading, cond: ManaSpent { mana: Mana(["B", "B", "B"]), what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, then: [Mill { who: You, n: N(4) }] }]) }
 = Spell([With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }], then: [May { who: You, then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } }))] }, IfYouDo([EntersWith { effect: Move { what: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }, n: Additional(N(1)), kind: "+1/+1" }])] }])
 
 ## Celebr-8000

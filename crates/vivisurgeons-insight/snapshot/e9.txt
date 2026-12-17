@@ -259,7 +259,7 @@ cost: {7}
 > For each opponent, exile up to one target permanent that player controls with an even mana value. (Zero is even.)
 > Adamant — If at least three colorless mana was spent to cast this spell, return a permanent card with an odd mana value from your graveyard to the battlefield.
 = Spell([ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [], or: None } }, then: [Exile(Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(That), Parity { stat: ManaValue, parity: Even }], or: None } })] }])
-= BROKE at "spent" after: adamant — if at least three colorless mana was
+= Labelled { label: "adamant", ability: Spell([If { order: Leading, cond: ManaSpent { mana: Mana(["C", "C", "C"]), what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, then: [Move { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [Parity { stat: ManaValue, parity: Odd }, In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }]) }
 
 ## Die Young
 face: Die Young

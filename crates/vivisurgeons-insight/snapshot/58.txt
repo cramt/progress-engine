@@ -1046,7 +1046,7 @@ cost: {4}{U}
 > Draw three cards.
 > Adamant — If at least three blue mana was spent to cast this spell, scry 3.
 = Spell([Draw { who: You, n: N(3) }])
-= BROKE at "spent" after: adamant — if at least three blue mana was
+= Labelled { label: "adamant", ability: Spell([If { order: Leading, cond: ManaSpent { mana: Mana(["U", "U", "U"]), what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, then: [Scry(N(3))] }]) }
 
 ## Vanish into Eternity
 face: Vanish into Eternity

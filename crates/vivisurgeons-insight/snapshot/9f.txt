@@ -739,7 +739,7 @@ cost: {2}{W}
 > Create two 1/1 white Human creature tokens.
 > Adamant — If at least three white mana was spent to cast this spell, you gain 1 life for each creature you control.
 = Spell([Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["human", "creature"], keywords: [], abilities: [], named: None, attacking: None } }])
-= BROKE at "spent" after: adamant — if at least three white mana was
+= Labelled { label: "adamant", ability: Spell([If { order: Leading, cond: ManaSpent { mana: Mana(["W", "W", "W"]), what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, then: [GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }) }] }]) }
 
 ## Renegade Firebrand
 face: Renegade Firebrand

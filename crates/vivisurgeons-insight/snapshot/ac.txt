@@ -19,7 +19,7 @@ face: Ardenvale Paladin
 type: Creature — Human Knight
 cost: {3}{W}
 > Adamant — If at least three white mana was spent to cast this spell, this creature enters with a +1/+1 counter on it.
-= BROKE at "spent" after: adamant — if at least three white mana was
+= Labelled { label: "adamant", ability: Static([If { order: Leading, cond: ManaSpent { mana: Mana(["W", "W", "W"]), what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, then: [EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(1), kind: "+1/+1" }] }]) }
 
 ## Auratog
 face: Auratog

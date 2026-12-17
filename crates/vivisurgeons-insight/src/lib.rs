@@ -8907,6 +8907,25 @@ mod round_nine_d {
     }
 
     #[test]
+    fn adamant_is_three_mana_of_one_color_spent() {
+        // Cauldron's Gift ([adamant]).
+        let a = trees_of(
+            "Sorcery",
+            "Adamant — If at least three black mana was spent to cast this spell, mill four cards.",
+        );
+        assert!(
+            a.contains("cond: ManaSpent { mana: Mana([\"B\", \"B\", \"B\"])"),
+            "{a}"
+        );
+        // Near miss: snow is no color, and is not read as one.
+        let b = trees_of(
+            "Sorcery",
+            "Adamant — If at least three snow mana was spent to cast this spell, mill four cards.",
+        );
+        assert!(!b.contains("ManaSpent"), "{b}");
+    }
+
+    #[test]
     fn the_creature_you_control_is_never_the_one_you_dont() {
         // Joust ([controller-contradicts]).
         let a = read_bound(
