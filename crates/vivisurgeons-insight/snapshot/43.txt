@@ -796,7 +796,7 @@ cost: {4}{G}
 > Tribute 3 (As this creature enters, an opponent of your choice may put three +1/+1 counters on it.)
 > When this creature enters, if tribute wasn't paid, you gain 4 life.
 = Keywords([Keyword { name: "tribute", param: Some(N(N(3))) }])
-= BROKE at "wasn't" after: when this creature enters , if tribute
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), TributeNotPaid), effect: [GainLife { who: You, n: N(4) }], limits: [] }
 
 ## Somberwald Alpha
 face: Somberwald Alpha

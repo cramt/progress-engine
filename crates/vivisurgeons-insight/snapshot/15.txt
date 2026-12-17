@@ -790,7 +790,7 @@ cost: {4}{R}{R}
 > When this creature enters, if tribute wasn't paid, it gains haste until end of turn.
 = Keywords([Keyword { name: "trample", param: None }])
 = Keywords([Keyword { name: "tribute", param: Some(N(N(3))) }])
-= BROKE at "wasn't" after: when this creature enters , if tribute
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), TributeNotPaid), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "haste", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Tidal Warrior
 face: Tidal Warrior

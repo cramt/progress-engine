@@ -614,7 +614,7 @@ cost: {3}{G}{G}
 > Tribute 3 (As this creature enters, an opponent of your choice may put three +1/+1 counters on it.)
 > When this creature enters, if tribute wasn't paid, destroy target noncreature permanent.
 = Keywords([Keyword { name: "tribute", param: Some(N(N(3))) }])
-= BROKE at "wasn't" after: when this creature enters , if tribute
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), TributeNotPaid), effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("creature")]], kind: Some(Permanent), posts: [], or: None } }, no_regen: false }], limits: [] }
 
 ## Nissa, Worldsoul Speaker
 face: Nissa, Worldsoul Speaker

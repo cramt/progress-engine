@@ -813,7 +813,7 @@ cost: {4}{R}
 > Tribute 2 (As this creature enters, an opponent of your choice may put two +1/+1 counters on it.)
 > When this creature enters, if tribute wasn't paid, this creature deals 5 damage to each opponent.
 = Keywords([Keyword { name: "tribute", param: Some(N(N(2))) }])
-= BROKE at "wasn't" after: when this creature enters , if tribute
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), TributeNotPaid), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(5), to: [Player(EachOpponent)] }], limits: [] }
 
 ## Primary Research
 face: Primary Research

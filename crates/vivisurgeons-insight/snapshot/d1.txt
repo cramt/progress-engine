@@ -671,7 +671,7 @@ cost: {4}{G}{G}
 > Tribute 6 (As this creature enters, an opponent of your choice may put six +1/+1 counters on it.)
 > When this creature enters, if tribute wasn't paid, you may have this creature fight another target creature. (Each deals damage equal to its power to the other.)
 = Keywords([Keyword { name: "tribute", param: Some(N(N(6))) }])
-= BROKE at "wasn't" after: when this creature enters , if tribute
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), TributeNotPaid), effect: [May { who: You, then: [Fight { a: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, b: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }] }], limits: [] }
 
 ## Niv-Mizzet, Guildpact
 face: Niv-Mizzet, Guildpact

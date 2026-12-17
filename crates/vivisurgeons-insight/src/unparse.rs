@@ -16510,6 +16510,7 @@ fn condition_said(o: &mut Out, c: &Condition) {
         }
         Condition::NoMonarch => o.w("there is no monarch"),
         Condition::TimeOfDay(None) => o.w("it's neither day nor night"),
+        Condition::TributeNotPaid => o.w("tribute wasn't paid"),
         Condition::TimeOfDay(Some(DayNight::Day)) => o.w("it's day"),
         Condition::TimeOfDay(Some(DayNight::Night)) => o.w("it's night"),
         Condition::CitysBlessing(p) => {

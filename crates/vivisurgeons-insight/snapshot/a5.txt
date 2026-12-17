@@ -779,7 +779,7 @@ cost: {3}{U}{U}
 > When this creature enters, if tribute wasn't paid, gain control of target creature.
 = Keywords([Keyword { name: "flying", param: None }])
 = Keywords([Keyword { name: "tribute", param: Some(N(N(3))) }])
-= BROKE at "wasn't" after: when this creature enters , if tribute
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), TributeNotPaid), effect: [GainControl { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, dur: Permanent }], limits: [] }
 
 ## Sleeper's Robe
 face: Sleeper's Robe

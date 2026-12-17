@@ -723,7 +723,7 @@ cost: {3}{W}{W}
 > When this creature enters, if tribute wasn't paid, create two 1/1 white Bird creature tokens with flying.
 = Keywords([Keyword { name: "flying", param: None }])
 = Keywords([Keyword { name: "tribute", param: Some(N(N(2))) }])
-= BROKE at "wasn't" after: when this creature enters , if tribute
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), TributeNotPaid), effect: [Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["bird", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Pennon Blade
 face: Pennon Blade

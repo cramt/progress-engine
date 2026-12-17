@@ -164,6 +164,8 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
         |p| p.words("there is no monarch").map(|_| Condition::NoMonarch),
         // [day-night]
         |p| p.words("it's neither day nor night").map(|_| Condition::TimeOfDay(None)),
+        // [tribute-not-paid]
+        |p| p.words("tribute wasn't paid").map(|_| Condition::TributeNotPaid),
         |p| p.words("it's day").map(|_| Condition::TimeOfDay(Some(DayNight::Day))),
         |p| p.words("it's night").map(|_| Condition::TimeOfDay(Some(DayNight::Night))),
         |p| { let who = player(p)?; p.words("is the monarch")?; Some(Condition::IsMonarch(who)) },

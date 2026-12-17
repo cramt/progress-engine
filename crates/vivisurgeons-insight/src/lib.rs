@@ -7623,6 +7623,21 @@ mod round_nine_d {
     }
 
     #[test]
+    fn tribute_not_paid_is_its_own_condition() {
+        let s = trees_of(
+            "Creature — Snake",
+            "When this creature enters, if tribute wasn't paid, you gain 4 life.",
+        );
+        assert!(s.contains("TributeNotPaid), effect: [GainLife"), "{s}");
+        // Near miss: "was paid" is not the rule's condition.
+        let s = trees_of(
+            "Creature — Snake",
+            "When this creature enters, if tribute was paid, you gain 4 life.",
+        );
+        assert!(!s.contains("Tribute"), "{s}");
+    }
+
+    #[test]
     fn day_and_night_are_the_games() {
         let s = trees_of(
             "Creature — Human Wizard",

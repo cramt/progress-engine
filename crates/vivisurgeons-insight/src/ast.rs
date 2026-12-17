@@ -5795,6 +5795,10 @@ pub enum Condition {
     /// "it's night", "it's day", and with `None` "it's neither day nor
     /// night": the game's designation (CR 732.1) ([day-night]).
     TimeOfDay(Option<DayNight>),
+    /// "if tribute wasn't paid": the opponent chosen for this card's
+    /// tribute didn't have it enter with the counters (CR 702.104b)
+    /// ([tribute-not-paid]).
+    TributeNotPaid,
     /// "a graveyard has twenty or more cards in it": some one zone of that
     /// kind, not all of them together.
     ZoneHasCards {
