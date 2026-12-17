@@ -1922,6 +1922,10 @@ pub enum Duration {
     /// "until the end of your next turn": through your next turn, where
     /// "until your next turn" ends as it begins.
     UntilEndOfYourNextTurn,
+    /// "until your next end step": until the end step of your turn after
+    /// this one begins, or of this turn while it is yet to come
+    /// ([until-your-next-end-step]).
+    UntilYourNextEndStep,
     /// "until this card is cast from exile".
     UntilEvent(Box<Event>),
 }

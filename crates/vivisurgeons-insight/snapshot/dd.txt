@@ -766,7 +766,7 @@ face: Seek the Beast
 type: Instant — Adventure
 cost: {1}{R}
 > Exile the top two cards of your library. Until your next end step, you may play those cards.
-= BROKE at "end" after: exile the top two cards of your library . until your next
+= Spell([With { bind: [/* exiled */ Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } }], then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: You, then: [Cast { verb: Play, what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, payment: ManaCost, dur: UntilYourNextEndStep }] }] }])
 
 ## Raffine's Tower
 face: Raffine's Tower

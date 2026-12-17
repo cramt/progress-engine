@@ -290,7 +290,7 @@ cost: {3}{R}{R}
 > Flying
 > Whenever Dragonhawk enters or attacks, exile the top X cards of your library, where X is the number of creatures you control with power 4 or greater. You may play those cards until your next end step. At the beginning of your next end step, Dragonhawk deals 2 damage to each opponent for each of those cards that are still exiled.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "end" after: whenever ~ enters or attacks , exile the top x cards of your library , where x is the number of creatures you control with power 4 or greater . you may play those cards until your next
+= BROKE at "exiled" after: whenever ~ enters or attacks , exile the top x cards of your library , where x is the number of creatures you control with power 4 or greater . you may play those cards until your next end step . at the beginning of your next end step , ~ deals 2 damage to each opponent for each of those cards that are still
 
 ## Drifting Meadow
 face: Drifting Meadow

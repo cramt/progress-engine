@@ -717,7 +717,7 @@ cost: {B}{R}{G}
 > • Target opponent sacrifices a creature or planeswalker they control with the greatest mana value among creatures and planeswalkers they control.
 > • Exile the top three cards of your library. Until your next end step, you may play those cards.
 > • Exile target player's graveyard.
-= BROKE at "end" after: choose one — • target opponent sacrifices a creature or planeswalker they control with the greatest mana value among creatures and planeswalkers they control . • exile the top three cards of your library . until your next
+= Spell([Modal { choose: One, modes: [[Sacrifice { who: TargetOpponent, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [Controller(That), GreatestAmong { stat: ManaValue, among: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [Controller(That)], or: None } } }], or: None } } }], [With { bind: [/* exiled */ Objects { quant: N(N(3)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } }], then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: You, then: [Cast { verb: Play, what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, payment: ManaCost, dur: UntilYourNextEndStep }] }] }], [ExileZone(Graveyard(Target))]] }])
 
 ## Room of Refuge
 face: Room of Refuge

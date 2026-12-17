@@ -376,7 +376,7 @@ face: Haste Magic
 type: Instant
 cost: {1}{R}
 > Target creature gets +3/+1 and gains haste until end of turn. Exile the top card of your library. You may play it until your next end step.
-= BROKE at "end" after: target creature gets <pt> and gains haste until end of turn . exile the top card of your library . you may play it until your next
+= Spell([Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(3), toughness: N(1), signed: true }), gains: [Keyword { name: "haste", param: None }], dur: UntilEndOfTurn }, With { bind: [/* exiled */ Objects { quant: N(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } }], then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: You, then: [Cast { verb: Play, what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, payment: ManaCost, dur: UntilYourNextEndStep }] }] }])
 
 ## Healer's Hawk
 face: Healer's Hawk

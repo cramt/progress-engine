@@ -7623,6 +7623,21 @@ mod round_nine_d {
     }
 
     #[test]
+    fn until_your_next_end_step_is_a_duration() {
+        let s = trees_of(
+            "Artifact",
+            "{T}: Exile the top card of your library. Until your next end step, you may play it.",
+        );
+        assert!(s.contains("dur: UntilYourNextEndStep"), "{s}");
+        // Near miss: the next end step, anyone's, is not this.
+        let s = trees_of(
+            "Artifact",
+            "{T}: Exile the top card of your library. Until the next end step, you may play it.",
+        );
+        assert!(!s.contains("UntilYourNextEndStep"), "{s}");
+    }
+
+    #[test]
     fn two_counts_added_are_a_sum() {
         let s = trees_of(
             "Legendary Planeswalker — Ajani",
