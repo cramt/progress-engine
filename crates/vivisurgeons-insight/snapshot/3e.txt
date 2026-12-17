@@ -604,7 +604,7 @@ cost: {1}{W}{U}
 > At the beginning of combat on your turn, if you have a full party, choose target nonland permanent an opponent controls. Until your next turn, it can't attack or block, and its activated abilities can't be activated.
 > Sacrifice Linvala: Choose hexproof or indestructible. Creatures you control gain that ability until end of turn.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "a" after: at the beginning of combat on your turn , if you have
+= BROKE at "activated" after: at the beginning of combat on your turn , if you have a full party , choose target nonland permanent an opponent controls . until your next turn , it can't attack or block , and its
 = BROKE at "or" after: sacrifice ~ : choose hexproof
 
 ## Malevolent Noble

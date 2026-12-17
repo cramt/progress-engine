@@ -476,7 +476,7 @@ cost: {1}
 > As long as you have a full party, prevent all damage that would be dealt to equipped creature.
 > Equip {2}
 = Static([HasIf { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pairs: [([Keyword { name: "lifelink", param: None }], YouControl(Objects { quant: One, filter: Filter { alts: [[Subtype("cleric")]], kind: None, posts: [], or: None } })), ([Keyword { name: "deathtouch", param: None }], YouControl(Objects { quant: One, filter: Filter { alts: [[Subtype("rogue")]], kind: None, posts: [], or: None } })), ([Keyword { name: "haste", param: None }], YouControl(Objects { quant: One, filter: Filter { alts: [[Subtype("warrior")]], kind: None, posts: [], or: None } })), ([Keyword { name: "flying", param: None }], YouControl(Objects { quant: One, filter: Filter { alts: [[Subtype("wizard")]], kind: None, posts: [], or: None } }))] }])
-= BROKE at "party" after: as long as you have a full
+= Static([AsLongAs { order: Leading, cond: AmountIs { n: PartySize(You), op: Eq, value: N(4) }, then: [PreventDamage { combat_only: false, to: Some([Objects(Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })]), by: None }] }])
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["2"]))])) }])
 
 ## Mythos of Brokkos

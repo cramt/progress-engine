@@ -2780,14 +2780,23 @@ fn restated_run(es: &mut Vec<Effect>) {
     let Effect::Instead { then: again, .. } = &es[i] else {
         unreachable!("found above");
     };
-    let k = again.len();
+    // "draw a card, then discard a card. If you have a full party, instead
+    // draw three cards" (The Destined Thief): the draw restated replaces
+    // the loot whole, and nothing is discarded (the card's ruling).
+    let loot = matches!(
+        (&again[..], es.get(i.wrapping_sub(2)), es.get(i.wrapping_sub(1))),
+        ([Effect::Draw { who: w, .. }], Some(Effect::Draw { who: a, .. }), Some(Effect::Discard { who: b, .. }))
+            if i >= 2 && w == a && a == b
+    );
+    let k = if loot { 2 } else { again.len() };
     if k < 2 || k > i {
         return;
     }
-    let same = es[i - k..i]
-        .iter()
-        .zip(again)
-        .all(|(a, b)| std::mem::discriminant(a) == std::mem::discriminant(b));
+    let same = loot
+        || es[i - k..i]
+            .iter()
+            .zip(again)
+            .all(|(a, b)| std::mem::discriminant(a) == std::mem::discriminant(b));
     let mut v = Refers(false);
     for e in es[i - k..=i].iter_mut() {
         e.walk(&mut v);

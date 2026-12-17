@@ -345,7 +345,7 @@ face: Imaginary Pet
 type: Creature — Illusion
 cost: {1}{U}
 > At the beginning of your upkeep, if you have a card in hand, return this creature to its owner's hand.
-= BROKE at "a" after: at the beginning of your upkeep , if you have
+= BROKE at "card" after: at the beginning of your upkeep , if you have a
 
 ## Incurable Ogre
 face: Incurable Ogre

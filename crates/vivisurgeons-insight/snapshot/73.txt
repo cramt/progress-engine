@@ -576,7 +576,7 @@ cost: {1}{U}
 > This creature can't be blocked if you had another Cleric, Rogue, Warrior, or Wizard enter the battlefield under your control this turn.
 > At the beginning of combat on your turn, if you have a full party, creatures you control gain "Whenever this creature deals combat damage to a player, draw a card" until end of turn.
 = Static([If { order: Trailing, cond: DidThisTurn(Enters { what: Objects { quant: Another, filter: Filter { alts: [[Subtype("cleric")], [Subtype("rogue")], [Subtype("warrior")], [Subtype("wizard")]], kind: None, posts: [], or: None } }, under: Some(You), state: None }), then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }] }])
-= BROKE at "a" after: at the beginning of combat on your turn , if you have
+= Triggered { trigger: InterveningIf(At(Combat(Yours)), AmountIs { n: PartySize(You), op: Eq, value: N(4) }), effect: [GrantAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, ability: Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Draw { who: You, n: N(1) }], limits: [] }, dur: UntilEndOfTurn }], limits: [] }
 
 ## Ondu Spiritdancer
 face: Ondu Spiritdancer

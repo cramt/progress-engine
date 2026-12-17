@@ -653,6 +653,13 @@ mod syn {
         any_of(o, &["both creatures", "each of those creatures"]);
     }
 
+    /// "you have a full party" is Oracle's shorthand for four creatures in
+    /// your party, the most it can hold (CR 700.8) ([full-party]).
+    pub fn full_party(o: &mut Out, spelled: Out) {
+        let oracle = out(|o| o.w("you have a full party"));
+        alt(o, vec![spelled, oracle]);
+    }
+
     /// "it isn't a creature" and "it's not a creature".
     pub fn its_not(o: &mut Out, isnt: Out, its_not: Out) {
         alt(o, vec![isnt, its_not]);
@@ -16322,6 +16329,16 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 o.w("this way");
             }
         },
+        // [full-party].
+        Condition::AmountIs {
+            n: Amount::PartySize(Player::You),
+            op: Op::Eq,
+            value: Amount::N(4),
+        } => {
+            let spelled =
+                out(|o| amount_is(o, &Amount::PartySize(Player::You), Op::Eq, &Amount::N(4)));
+            syn::full_party(o, spelled);
+        }
         Condition::AmountIs { n, op, value } => amount_is(o, n, *op, value),
         Condition::SameName { what, as_any_of } => {
             objects(o, what);

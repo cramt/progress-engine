@@ -1015,7 +1015,7 @@ cost: {2}{U}
 > Whenever one or more creatures you control deal combat damage to one or more players, draw a card, then discard a card. If you have a full party, instead draw three cards.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }])
 = Activated { cost: [Mana(Mana(["U"])), Tap], effect: [Restrict { what: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, rule: CantBeBlocked, dur: ThisTurn }], limits: [] }
-= BROKE at "a" after: whenever one or more creatures you control deal combat damage to one or more players , draw a card , then discard a card . if you have
+= Triggered { trigger: When(DealsCombatDamageTo { what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, to: Objects(Objects { quant: OneOrMore, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } }) }), effect: [Run([Draw { who: You, n: N(1) }, Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }]), Instead { cond: AmountIs { n: PartySize(You), op: Eq, value: N(4) }, then: [Draw { who: You, n: N(3) }] }], limits: [] }
 
 ## The Mindskinner
 face: The Mindskinner

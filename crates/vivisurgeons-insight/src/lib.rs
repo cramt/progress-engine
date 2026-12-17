@@ -7623,6 +7623,34 @@ mod round_nine_d {
     }
 
     #[test]
+    fn full_party_is_four_and_the_thief_does_not_discard() {
+        let s = trees_of(
+            "Legendary Creature — Human Rogue",
+            "Whenever one or more creatures you control deal combat damage to one or more players, draw a card, then discard a card. If you have a full party, instead draw three cards.",
+        );
+        assert!(
+            s.contains("effect: [Run([Draw { who: You, n: N(1) }, Discard {")
+                && s.contains(
+                    "Instead { cond: AmountIs { n: PartySize(You), op: Eq, value: N(4) }"
+                ),
+            "{s}"
+        );
+        // Near miss: a draw after a draw and a mill replaces only the mill's
+        // instruction, as any one-instruction "instead" does.
+        let s = trees_of(
+            "Legendary Creature — Human Rogue",
+            "Whenever this creature attacks, draw a card, then mill a card. If you have a full party, instead draw three cards.",
+        );
+        assert!(!s.contains("Run(["), "{s}");
+        // Near miss: "a party" is not a full one.
+        let s = trees_of(
+            "Creature — Human Cleric",
+            "At the beginning of combat on your turn, if you have a party, this creature gets +1/+1 until end of turn.",
+        );
+        assert!(!s.contains("PartySize"), "{s}");
+    }
+
+    #[test]
     fn blocked_this_turn_except_is_this_turns_restriction() {
         let s = trees_of(
             "Artifact Creature — Food Golem",

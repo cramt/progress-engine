@@ -78,6 +78,13 @@ pub(super) fn vote_option(p: &mut P, stop: &str) -> Option<String> {
 
 pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
     alt!(p;
+        // "if you have a full party": four creatures in your party, the
+        // most it can hold (CR 700.8) ([full-party]).
+        |p| p.words("you have a full party").map(|_| Condition::AmountIs {
+            n: Amount::PartySize(Player::You),
+            op: Op::Eq,
+            value: Amount::N(4),
+        }),
         // "If carnage gets more votes", "or the vote is tied" (CR 701.38).
         |p| {
             let option = vote_option(p, "gets")?;

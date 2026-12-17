@@ -75,7 +75,7 @@ cost: {W}
 > Archpriest of Iona's power is equal to the number of creatures in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
 > At the beginning of combat on your turn, if you have a full party, target creature gets +1/+1 and gains flying until end of turn.
 = Static([SetPower { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, equal_to: PartySize(You) }])
-= BROKE at "a" after: at the beginning of combat on your turn , if you have
+= Triggered { trigger: InterveningIf(At(Combat(Yours)), AmountIs { n: PartySize(You), op: Eq, value: N(4) }), effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [Keyword { name: "flying", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Argothian Elder
 face: Argothian Elder

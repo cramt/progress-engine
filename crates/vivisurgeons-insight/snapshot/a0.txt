@@ -742,7 +742,7 @@ cost: {1}{W}{B}
 > At the beginning of combat on your turn, if you have a full party, put a +1/+1 counter on each creature you control and those creatures gain deathtouch until end of turn.
 = Static([LookAtTopAnyTime])
 = Static([PlayFrom { verb: Cast, what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("cleric")], [Subtype("rogue")], [Subtype("warrior")], [Subtype("wizard")]], kind: Some(Spell), posts: [], or: None } }, zone: TopOfLibrary(You) }])
-= BROKE at "a" after: at the beginning of combat on your turn , if you have
+= Triggered { trigger: InterveningIf(At(Combat(Yours)), AmountIs { n: PartySize(You), op: Eq, value: N(4) }), effect: [With { bind: [/* it */ Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], then: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Modify { what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "deathtouch", param: None }], dur: UntilEndOfTurn }] }], limits: [] }
 
 ## Novice Knight
 face: Novice Knight
