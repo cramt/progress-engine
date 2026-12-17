@@ -926,7 +926,7 @@ cost: {5}{R}{R}
 > Flying
 > Whenever this creature attacks or blocks, roll a six-sided die. This creature gets +X/+0 until end of turn, where X is the result minus 1.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "six-sided" after: whenever this creature attacks or blocks , roll a
+= Triggered { trigger: When(Or([Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Blocks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [RollDie { sides: 6, add: None }, Where { then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: X, toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], x: Minus(DieResult, N(1)) }], limits: [] }
 
 ## Viashino Sandstalker
 face: Viashino Sandstalker

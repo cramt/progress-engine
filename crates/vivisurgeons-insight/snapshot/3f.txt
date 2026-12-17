@@ -227,7 +227,7 @@ face: Clowning Around
 type: Sorcery
 cost: {1}{W}
 > Create two 1/1 white Clown Robot artifact creature tokens, then roll a six-sided die. If the result is equal to or less than the number of Robots you control, create a 1/1 white Clown Robot artifact creature token.
-= BROKE at "six-sided" after: create two <pt> white clown robot artifact creature tokens , then roll a
+= BROKE at "less" after: create two <pt> white clown robot artifact creature tokens , then roll a six-sided die . if the result is equal to or
 
 ## Crack Open
 face: Crack Open

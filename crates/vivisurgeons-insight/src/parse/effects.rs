@@ -1175,9 +1175,13 @@ fn effect_main(p: &mut P) -> Option<Effect> {
         },
         |p| {
             p.words("roll a")?;
-            match p.peek_word()?.strip_prefix('d')?.parse() {
+            // "Roll a six-sided die" is a d6 ([six-sided-die]).
+            let six = p.attempt(|p| p.words("six-sided die")).is_some();
+            match if six { Ok(6) } else { p.peek_word()?.strip_prefix('d')?.parse() } {
                 Ok(sides) => {
-                    p.bump();
+                    if !six {
+                        p.bump();
+                    }
                     // "and add that spell's mana value" (Gale's Redirection).
                     let add = p.attempt(|p| { p.words("and add")?; measure(p) });
                     Some(Effect::RollDie { sides, add })

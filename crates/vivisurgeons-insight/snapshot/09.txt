@@ -93,7 +93,7 @@ face: Boing!
 type: Instant
 cost: {1}{U}
 > Return target creature to its owner's hand, then roll a six-sided die. If the result is 3 or less, scry a number of cards equal to the result.
-= BROKE at "six-sided" after: return target creature to its owner 's hand , then roll a
+= BROKE at "a" after: return target creature to its owner 's hand , then roll a six-sided die . if the result is 3 or less , scry
 
 ## Bone Flute
 face: Bone Flute

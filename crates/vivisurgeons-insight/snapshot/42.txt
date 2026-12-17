@@ -1089,7 +1089,7 @@ type: Creature — Vedalken Guest
 cost: {3}{U}
 > As this creature enters, roll a six-sided die twice. Its base power becomes the first result and its base toughness becomes the second result.
 > If you would roll one or more six-sided dice, instead roll them and you may exchange one result with this creature's base power or base toughness.
-= BROKE at "six-sided" after: as this creature enters , roll a
+= BROKE at "twice" after: as this creature enters , roll a six-sided die
 = BROKE at "six-sided" after: if you would roll one or more
 
 ## Verix Bladewing

@@ -742,7 +742,7 @@ face: Non-Human Cannonball
 type: Artifact Creature — Clown Robot
 cost: {2}{R}
 > When this creature dies, roll a six-sided die. If the result is 4 or less, this creature deals that much damage to you.
-= BROKE at "six-sided" after: when this creature dies , roll a
+= Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [RollDie { sides: 6, add: None }, If { order: Leading, cond: AmountIs { n: DieResult, op: Le, value: N(4) }, then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: ThatMany, to: [Player(You)] }] }], limits: [] }
 
 ## Orcish Cannonade
 face: Orcish Cannonade

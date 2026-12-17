@@ -777,7 +777,7 @@ cost: {2}{B}
 > 4 — It gets -4/-4 until end of turn.
 > 5 — Destroy it.
 > 6 — Exile it.
-= BROKE at "six-sided" after: choose target creature . roll a
+= Spell([Choose(Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), RollDie { sides: 6, add: None }])
 = BROKE at "it" after: 1 —
 = BROKE at "put" after: 2 —
 = BROKE at "~" after: 3 —

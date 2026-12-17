@@ -903,7 +903,7 @@ cost: {1}{R}
 > Choose one —
 > • Destroy target artifact.
 > • Roll a six-sided die. When you do, Slight Malfunction deals 1 damage to each of up to X target creatures, where X is the result.
-= BROKE at "." after: choose one — • destroy target artifact . • roll a six-sided die
+= Spell([Modal { choose: One, modes: [[Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }, no_regen: false }], [RollDie { sides: 6, add: None }, WhenYouDo([Where { then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: Target { n: X, up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }], x: DieResult }])]] }])
 
 ## Sparkmage's Gambit
 face: Sparkmage's Gambit

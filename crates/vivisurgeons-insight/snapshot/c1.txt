@@ -154,7 +154,7 @@ cost: {2}{R}{W}
 > 3 — [−1], then return a card with mana value 2 or less from your graveyard to your hand.
 > 4 or 5 — Comet deals damage equal to the number of loyalty counters on him to a creature or player, then [−2].
 > 6 — [+1], and you may activate Comet's loyalty ability two more times this turn.
-= BROKE at "six-sided" after: 0 : roll a
+= Loyalty { change: N(0), effect: [RollDie { sides: 6, add: None }] }
 = BROKE at "2" after: 1 or
 = BROKE at "[" after: 3 —
 = BROKE at "5" after: 4 or

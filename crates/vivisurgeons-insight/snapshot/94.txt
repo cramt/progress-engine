@@ -1051,7 +1051,7 @@ cost: {2}{G}
 > Deathtouch
 > {T}, Sacrifice this creature: Roll a six-sided die. You gain life equal to the result.
 = Keywords([Keyword { name: "deathtouch", param: None }])
-= BROKE at "six-sided" after: {T} , sacrifice this creature : roll a
+= Activated { cost: [Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [RollDie { sides: 6, add: None }, GainLife { who: You, n: DieResult }], limits: [] }
 
 ## Venom Blast
 face: Venom Blast

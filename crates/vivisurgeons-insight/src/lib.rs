@@ -8907,6 +8907,22 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_six_sided_die_is_a_d6() {
+        // Vegetation Abomination ([six-sided-die]).
+        let a = trees_of(
+            "Creature — Plant Horror",
+            "{T}, Sacrifice this creature: Roll a six-sided die. You gain life equal to the result.",
+        );
+        assert!(a.contains("RollDie { sides: 6, add: None }"), "{a}");
+        // Near miss: a die of no stated sides is no die this reads.
+        let b = trees_of(
+            "Creature — Plant Horror",
+            "{T}, Sacrifice this creature: Roll a many-sided die. You gain life equal to the result.",
+        );
+        assert!(!b.contains("RollDie"), "{b}");
+    }
+
+    #[test]
     fn a_clash_and_who_won_it() {
         // Paperfin Rascal ([clash]).
         let a = trees_of(

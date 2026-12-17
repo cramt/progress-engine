@@ -590,7 +590,7 @@ cost: {2}{B}{R}
 > Whenever you roll a 3 or higher, Monoxa gains first strike until end of turn. If the roll was 4 or higher, it gains menace until end of turn. If the roll was 5 or higher, it gains lifelink until end of turn.
 > {6}: Roll a six-sided die.
 = BROKE at "3" after: whenever you roll a
-= BROKE at "six-sided" after: {6} : roll a
+= Activated { cost: [Mana(Mana(["6"]))], effect: [RollDie { sides: 6, add: None }], limits: [] }
 
 ## Multani, Yavimaya's Avatar
 face: Multani, Yavimaya's Avatar

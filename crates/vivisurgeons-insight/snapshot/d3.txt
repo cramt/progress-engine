@@ -298,7 +298,7 @@ cost: {2}{B}
 > Flying, haste
 > When this creature enters, roll a six-sided die. If the result is 3 or less, you lose that much life.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "haste", param: None }])
-= BROKE at "six-sided" after: when this creature enters , roll a
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [RollDie { sides: 6, add: None }, If { order: Leading, cond: AmountIs { n: DieResult, op: Le, value: N(3) }, then: [LoseLife { who: You, n: ThatMany }] }], limits: [] }
 
 ## Divine Intervention
 face: Divine Intervention

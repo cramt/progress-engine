@@ -614,7 +614,7 @@ cost: {R}{W}{B}
 > Whenever you roll a 4 or higher, create a 3/3 colorless Robot artifact creature token. If you rolled 6 or higher, instead create that token and a Treasure token.
 > {4}, {T}: Roll a six-sided die plus an additional six-sided die for each mana from Treasures spent to activate this ability.
 = BROKE at "4" after: whenever you roll a
-= BROKE at "six-sided" after: {4} , {T} : roll a
+= BROKE at "plus" after: {4} , {T} : roll a six-sided die
 
 ## Muck Drubb
 face: Muck Drubb

@@ -460,6 +460,12 @@ mod syn {
         alt(o, vec![each, once]);
     }
 
+    /// "a d6" or "a six-sided die": the same die (CR 706.1a: an
+    /// "N-sided die" or a "dN") ([six-sided-die]).
+    pub fn six_sided_die(o: &mut Out) {
+        alt(o, vec![of("d6"), of("six-sided die")]);
+    }
+
     /// "your hand or graveyard" or "your hand or your graveyard": one
     /// player's zones, the possessive said once or before each
     /// ([hand-or-graveyard]).
@@ -12603,7 +12609,12 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             dur(o, d);
         }
         Effect::RollDie { sides, add } => {
-            o.w(&format!("roll a d{sides}"));
+            o.w("roll a");
+            if *sides == 6 {
+                syn::six_sided_die(o);
+            } else {
+                o.w(&format!("d{sides}"));
+            }
             if let Some(a) = add {
                 o.w("and add");
                 measure(o, a);
