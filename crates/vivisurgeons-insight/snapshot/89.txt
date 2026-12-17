@@ -228,7 +228,7 @@ cost: {W}{U}{B}
 = Static([EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }), kind: "loyalty" }])
 = Loyalty { change: N(1), effect: [Surveil(N(2))] }
 = Loyalty { change: N(-3), effect: [Exile(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }
-= BROKE at "onto" after: N(-6) : you may put an artifact card from your hand or graveyard
+= Loyalty { change: N(-6), effect: [May { who: You, then: [Move { what: Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Card), posts: [In(AnyOf([Hand(You), Graveyard(You)]))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }] }
 
 ## Darkwatch Elves
 face: Darkwatch Elves

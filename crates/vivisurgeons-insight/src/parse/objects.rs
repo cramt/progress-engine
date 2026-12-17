@@ -1086,6 +1086,11 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             let b = zone(p)?;
             Some(Post::In(Zone::AnyOf(vec![a, b])))
         },
+        // "from your hand or graveyard": either of one player's zones.
+        |p| {
+            if p.one_of(&["in", "from"])? == "from" && p.in_value { return None; }
+            one_players_zones(p).map(Post::In)
+        },
         // "in graveyards and libraries": any zone of either kind.
         |p| {
             if p.one_of(&["in", "from"])? == "from" && p.in_value { return None; }

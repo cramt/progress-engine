@@ -460,6 +460,13 @@ mod syn {
         alt(o, vec![each, once]);
     }
 
+    /// "your hand or graveyard" or "your hand or your graveyard": one
+    /// player's zones, the possessive said once or before each
+    /// ([hand-or-graveyard]).
+    pub fn possessive_once(o: &mut Out, once: Out, each: Out) {
+        alt(o, vec![once, each]);
+    }
+
     /// "{W}{W}{W} was spent" or "at least three white mana was spent"
     /// (adamant): the same mana, three of one color ([adamant]).
     pub fn mana_of_one_color(o: &mut Out, symbols: Out, color: &str, n: u32) {
@@ -7755,6 +7762,43 @@ fn zone(o: &mut Out, z: &Zone) {
             zone(o, z);
         }
         Zone::OutsideTheGame => o.w("outside the game"),
+        // "your hand or graveyard": the possessive said once
+        // ([hand-or-graveyard]).
+        Zone::AnyOf(v)
+            if v.len() >= 2
+                && v.iter().all(|z| {
+                    matches!(
+                        (z, &v[0]),
+                        (Zone::Hand(a) | Zone::Graveyard(a) | Zone::Library(a),
+                         Zone::Hand(b) | Zone::Graveyard(b) | Zone::Library(b)) if a == b
+                    )
+                }) =>
+        {
+            let once = out(|o| {
+                if let Zone::Hand(w) | Zone::Graveyard(w) | Zone::Library(w) = &v[0] {
+                    whose(o, w);
+                }
+                for (i, z) in v.iter().enumerate() {
+                    if i > 0 {
+                        syn::list_conj(o, false);
+                    }
+                    o.w(match z {
+                        Zone::Hand(_) => "hand",
+                        Zone::Graveyard(_) => "graveyard",
+                        _ => "library",
+                    });
+                }
+            });
+            let each = out(|o| {
+                for (i, z) in v.iter().enumerate() {
+                    if i > 0 {
+                        syn::list_conj(o, false);
+                    }
+                    zone(o, z);
+                }
+            });
+            syn::possessive_once(o, once, each);
+        }
         Zone::AnyOf(v) => {
             for (i, z) in v.iter().enumerate() {
                 if i > 0 {

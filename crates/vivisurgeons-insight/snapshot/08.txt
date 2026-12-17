@@ -686,7 +686,7 @@ cost: {2}{B}{R}{G}
 > • You draw a card and you lose 1 life.
 > • Riveteers Confluence deals 1 damage to each creature and planeswalker you don't control.
 > • You may put a land card from your hand or graveyard onto the battlefield tapped.
-= BROKE at "." after: choose three . you may choose the same mode more than once . • you draw a card and you lose 1 life . • ~ deals 1 damage to each creature and planeswalker you don't control . • you may put a land card from your hand or graveyard onto the battlefield tapped
+= Spell([Modal { choose: Repeatable(N(3)), modes: [[Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }], [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [NotControlledBy(You)], or: None } })] }], [May { who: You, then: [Move { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [In(AnyOf([Hand(You), Graveyard(You)]))], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }] }]] }])
 
 ## Rocky Roads
 face: Rocky Roads

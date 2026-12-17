@@ -28,7 +28,7 @@ face: Anrakyr the Traveller
 type: Legendary Artifact Creature — Necron
 cost: {4}{B}
 > Lord of the Pyrrhian Legions — Whenever Anrakyr the Traveller attacks, you may cast an artifact spell from your hand or graveyard by paying life equal to its mana value rather than paying its mana cost.
-= BROKE at "by" after: lord of the pyrrhian legions — whenever ~ attacks , you may cast an artifact spell from your hand or graveyard
+= Labelled { label: "lord of the pyrrhian legions", ability: Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [May { who: You, then: [With { bind: [/* cast */ Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [CastFrom(AnyOf([Hand(You), Graveyard(You)]))], or: None } }], then: [CastPaying { what: Objects { quant: Introduced(0) /* cast */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, cost: [PayLife(ManaValueOf(Objects { quant: Bound(0) /* cast */, filter: Filter { alts: [], kind: None, posts: [], or: None } }))], rather: true }] }] }], limits: [] } }
 
 ## Armillary Sphere
 face: Armillary Sphere

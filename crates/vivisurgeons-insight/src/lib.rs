@@ -8907,6 +8907,22 @@ mod round_nine_d {
     }
 
     #[test]
+    fn your_hand_or_graveyard_is_either_zone() {
+        // Nahiri, the Lithomancer ([hand-or-graveyard]).
+        let a = trees_of(
+            "Legendary Planeswalker — Nahiri",
+            "−2: You may put an Equipment card from your hand or graveyard onto the battlefield.",
+        );
+        assert!(a.contains("In(AnyOf([Hand(You), Graveyard(You)]))"), "{a}");
+        // Near miss: another player's two zones after "choose" are not read.
+        let b = trees_of(
+            "Sorcery",
+            "Target opponent reveals their hand. You choose a nonland card from that player's graveyard or hand and exile it.",
+        );
+        assert!(!b.contains("AnyOf("), "{b}");
+    }
+
+    #[test]
     fn adamant_is_three_mana_of_one_color_spent() {
         // Cauldron's Gift ([adamant]).
         let a = trees_of(

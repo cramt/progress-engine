@@ -33,6 +33,26 @@ pub(super) fn zone(p: &mut P) -> Option<Zone> {
     )
 }
 
+/// "your hand or graveyard" (Danitha, Benalia's Hope): two of one
+/// player's zones, the possessive said once ([hand-or-graveyard]).
+pub(super) fn one_players_zones(p: &mut P) -> Option<Zone> {
+    // Only "your": "from that player's graveyard or hand" (Memory Leak)
+    // is said after "choose", where the renderer says "in", not "from".
+    p.word("your")?;
+    let w = Player::You;
+    let kind = |p: &mut P| {
+        alt!(p;
+            |p| p.word("graveyard").map(|_| Zone::Graveyard(w.clone())),
+            |p| p.word("hand").map(|_| Zone::Hand(w.clone())),
+            |p| p.word("library").map(|_| Zone::Library(w.clone())),
+        )
+    };
+    let a = kind(p)?;
+    p.word("or")?;
+    let b = kind(p)?;
+    (a != b).then(|| Zone::AnyOf(vec![a, b]))
+}
+
 pub(super) fn owners_hand(p: &mut P) -> Option<Zone> {
     alt!(p;
         |p| p.words("its owner 's hand").map(|_| Zone::OwnersHand),
