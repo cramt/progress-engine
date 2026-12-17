@@ -286,8 +286,8 @@ type: Creature — Human Wizard
 cost: {3}{U}
 > If it's neither day nor night, it becomes day as this creature enters.
 > Whenever day becomes night or night becomes day, draw a card.
-= BROKE at "," after: if it's neither day nor night
-= BROKE at "day" after: whenever day becomes night or night becomes
+= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [If { order: Leading, cond: TimeOfDay(None), then: [ItBecomes(Day)] }] }])
+= Triggered { trigger: When(DayNightChanges), effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Ghostfire
 face: Ghostfire

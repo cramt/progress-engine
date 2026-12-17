@@ -1942,6 +1942,9 @@ pub enum AnyTimeWindow {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Effect {
+    /// "it becomes day", "it becomes night": the game takes that
+    /// designation (CR 732.1) ([day-night]).
+    ItBecomes(DayNight),
     Draw {
         who: Player,
         n: Amount,
@@ -4533,6 +4536,10 @@ pub enum Event {
         what: Objects,
     },
     YouAttack,
+    /// "Whenever day becomes night or night becomes day": the game's
+    /// designation changes from one to the other, never from neither (CR
+    /// 732.1) ([day-night]).
+    DayNightChanges,
     BecomesTapped(Objects),
     /// "Whenever this creature becomes untapped" (inspired, an ability word,
     /// CR 207.2c): untapped by any means, the untap step's or an effect's
@@ -5785,6 +5792,9 @@ pub enum Condition {
     IsMonarch(Player),
     /// "there is no monarch": no player has the designation (CR 725.1).
     NoMonarch,
+    /// "it's night", "it's day", and with `None` "it's neither day nor
+    /// night": the game's designation (CR 732.1) ([day-night]).
+    TimeOfDay(Option<DayNight>),
     /// "a graveyard has twenty or more cards in it": some one zone of that
     /// kind, not all of them together.
     ZoneHasCards {
@@ -5883,6 +5893,14 @@ pub enum Condition {
         what: Objects,
         keyword: String,
     },
+}
+
+/// The game's day/night designation once it has one (CR 732.1)
+/// ([day-night]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum DayNight {
+    Day,
+    Night,
 }
 
 impl Condition {

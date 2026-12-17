@@ -157,6 +157,31 @@ pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
     }) {
         return Some(s);
     }
+    // "If it's neither day nor night, it becomes day as this creature
+    // enters" (Sunstreak Phoenix): the "as … enters" said last ([day-night]).
+    if let Some(s) = p.attempt(|p| {
+        p.word("if")?;
+        let cond = condition(p)?;
+        if !matches!(cond, Condition::TimeOfDay(_)) {
+            return None;
+        }
+        p.tok(&Tok::Comma)?;
+        let e = effect(p)?;
+        p.word("as")?;
+        let what = objects(p)?;
+        p.verb("enter")?;
+        p.end_sentence()?;
+        Some(vec![Static::AsEnters {
+            what,
+            then: vec![Effect::If {
+                order: ClauseOrder::Leading,
+                cond,
+                then: vec![e],
+            }],
+        }])
+    }) {
+        return Some(s);
+    }
     // "As this land enters, you may pay 2 life. If you don't, it enters
     // tapped." runs over several sentences, so it reads its own periods.
     if let Some(s) = p.attempt(|p| {

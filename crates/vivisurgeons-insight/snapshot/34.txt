@@ -896,8 +896,8 @@ cost: {2}{R}{R}
 > If it's neither day nor night, it becomes day as this creature enters.
 > Whenever day becomes night or night becomes day, you may pay {1}{R}. If you do, return this card from your graveyard to the battlefield tapped.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "," after: if it's neither day nor night
-= BROKE at "day" after: whenever day becomes night or night becomes
+= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [If { order: Leading, cond: TimeOfDay(None), then: [ItBecomes(Day)] }] }])
+= Triggered { trigger: When(DayNightChanges), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["1", "R"]))] }] }, IfYouDo([Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }])], limits: [] }
 
 ## Sureshot Sower
 face: Sureshot Sower

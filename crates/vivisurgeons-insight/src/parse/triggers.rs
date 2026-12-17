@@ -264,6 +264,8 @@ pub(super) fn single_event(p: &mut P) -> Option<Event> {
         // "Whenever you attack with two or more creatures" is the player's
         // attack with objects, read below.
         |p| { p.words("you attack")?; (p.peek_word() != Some("with")).then_some(Event::YouAttack) },
+        // [day-night]
+        |p| p.words("day becomes night or night becomes day").map(|_| Event::DayNightChanges),
         // "an opponent attacks you with two or more creatures, draws their
         // second card each turn, or casts their second spell each turn": one
         // player, a list of verbs.

@@ -808,8 +808,8 @@ type: Creature — Human Wizard
 cost: {1}{R}
 > If it's neither day nor night, it becomes day as this creature enters.
 > Whenever day becomes night or night becomes day, discard up to two cards, then draw that many cards.
-= BROKE at "," after: if it's neither day nor night
-= BROKE at "day" after: whenever day becomes night or night becomes
+= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [If { order: Leading, cond: TimeOfDay(None), then: [ItBecomes(Day)] }] }])
+= Triggered { trigger: When(DayNightChanges), effect: [Discard { who: You, what: Objects { quant: UpTo(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, Draw { who: You, n: ThatMany }], limits: [] }
 
 ## Overpowering Attack
 face: Overpowering Attack

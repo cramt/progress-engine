@@ -503,6 +503,7 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::Prevent { .. }
         | Effect::BaseBecomes { .. }
         | Effect::Designation(_)
+        | Effect::ItBecomes(_)
         | Effect::Delayed { .. }
         | Effect::AsYouUntap { .. }
         | Effect::EntersTapped(_)
@@ -667,6 +668,7 @@ fn event(e: &Event, out: &mut Vec<(*const Objects, To)>) {
         | Event::LosesLife(_)
         | Event::Draws(_)
         | Event::YouAttack
+        | Event::DayNightChanges
         | Event::BecomesTapped(_)
         | Event::BecomesUntapped(_)
         | Event::BecomesCrewed(_)

@@ -864,7 +864,7 @@ type: Sorcery
 cost: {R}{G}
 > It becomes night. Until end of turn, target creature gets +1/+0 and gains trample and "Whenever this creature deals combat damage to a player, draw a card."
 > Flashback {2}{R}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
-= BROKE at "." after: it becomes night
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([ItBecomes(Night), During { dur: UntilEndOfTurn, then: [Modify { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [Keyword { name: "trample", param: None }], dur: Permanent }, GrantAbility { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, ability: Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Draw { who: You, n: N(1) }], limits: [] }, dur: Permanent }] }]) }
 = Keywords([Keyword { name: "flashback", param: Some(Cost([Mana(Mana(["2", "R", "G"]))])) }])
 
 ## Warren Warleader

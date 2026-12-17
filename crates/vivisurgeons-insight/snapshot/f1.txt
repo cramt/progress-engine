@@ -915,8 +915,8 @@ cost: {1}{R}{W}
 > If it's neither day nor night, it becomes day as this creature enters.
 > Whenever day becomes night or night becomes day, put a +1/+1 counter on target creature you control.
 = Keywords([Keyword { name: "trample", param: None }, Keyword { name: "haste", param: None }])
-= BROKE at "," after: if it's neither day nor night
-= BROKE at "day" after: whenever day becomes night or night becomes
+= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [If { order: Leading, cond: TimeOfDay(None), then: [ItBecomes(Day)] }] }])
+= Triggered { trigger: When(DayNightChanges), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
 
 ## Super Shredder
 face: Super Shredder

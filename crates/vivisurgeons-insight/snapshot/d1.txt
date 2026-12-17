@@ -1039,9 +1039,9 @@ cost: {1}{U}{R}
 > If it's neither day nor night, it becomes day as Vadrik enters.
 > Instant and sorcery spells you cast cost {X} less to cast, where X is Vadrik's power.
 > Whenever day becomes night or night becomes day, put a +1/+1 counter on Vadrik.
-= BROKE at "," after: if it's neither day nor night
+= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [If { order: Leading, cond: TimeOfDay(None), then: [ItBecomes(Day)] }] }])
 = Static([Where { inner: CostChange { what: Objects { quant: Plural, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [Cast(You)], or: None } }, by: Mana(["X"]), less: true, per: None }, x: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }])
-= BROKE at "day" after: whenever day becomes night or night becomes
+= Triggered { trigger: When(DayNightChanges), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Village Messenger // Moonrise Intruder
 face: Village Messenger

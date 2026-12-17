@@ -200,8 +200,8 @@ type: Creature — Homunculus
 cost: {2}{U}
 > If it's neither day nor night, it becomes day as this creature enters.
 > Whenever day becomes night or night becomes day, you may tap or untap target nonland permanent.
-= BROKE at "," after: if it's neither day nor night
-= BROKE at "day" after: whenever day becomes night or night becomes
+= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [If { order: Leading, cond: TimeOfDay(None), then: [ItBecomes(Day)] }] }])
+= Triggered { trigger: When(DayNightChanges), effect: [May { who: You, then: [TapOrUntap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [], or: None } })] }], limits: [] }
 
 ## Conclave Guildmage
 face: Conclave Guildmage

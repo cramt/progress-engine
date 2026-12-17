@@ -162,6 +162,10 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
         |p| p.words("you have the city 's blessing").map(|_| Condition::CitysBlessing(Player::You)),
         |p| p.words("you're the monarch").map(|_| Condition::IsMonarch(Player::You)),
         |p| p.words("there is no monarch").map(|_| Condition::NoMonarch),
+        // [day-night]
+        |p| p.words("it's neither day nor night").map(|_| Condition::TimeOfDay(None)),
+        |p| p.words("it's day").map(|_| Condition::TimeOfDay(Some(DayNight::Day))),
+        |p| p.words("it's night").map(|_| Condition::TimeOfDay(Some(DayNight::Night))),
         |p| { let who = player(p)?; p.words("is the monarch")?; Some(Condition::IsMonarch(who)) },
         |p| p.words("you have max speed").map(|_| Condition::MaxSpeed(Player::You)),
         // "this is the fourth time this ability has resolved this turn", and

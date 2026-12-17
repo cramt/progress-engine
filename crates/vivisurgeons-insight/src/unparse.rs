@@ -11402,6 +11402,8 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             dur(o, d);
             exceptions(o, except);
         }
+        Effect::ItBecomes(DayNight::Day) => o.w("it becomes day"),
+        Effect::ItBecomes(DayNight::Night) => o.w("it becomes night"),
         Effect::Designation(s) => o.w(match s.as_str() {
             "monarch" => "you become the monarch",
             "initiative" => "you take the initiative",
@@ -14905,6 +14907,7 @@ fn event(o: &mut Out, e: &Event) {
             objects(o, what);
         }
         Event::YouAttack => o.w("you attack"),
+        Event::DayNightChanges => o.w("day becomes night or night becomes day"),
         Event::BecomesTapped(x) => {
             obj_subj(o, x, "become");
             o.w("tapped");
@@ -16506,6 +16509,9 @@ fn condition_said(o: &mut Out, c: &Condition) {
             o.w("the monarch");
         }
         Condition::NoMonarch => o.w("there is no monarch"),
+        Condition::TimeOfDay(None) => o.w("it's neither day nor night"),
+        Condition::TimeOfDay(Some(DayNight::Day)) => o.w("it's day"),
+        Condition::TimeOfDay(Some(DayNight::Night)) => o.w("it's night"),
         Condition::CitysBlessing(p) => {
             player(o, p);
             o.verb("have", player_num(p));
@@ -18397,6 +18403,31 @@ fn static_other(o: &mut Out, s: &Static) {
                 keyword_list(o, has);
             }
             keeps_then_dur(o, k, types, &Duration::Permanent, Num::Sg);
+        }
+        // "If it's neither day nor night, it becomes day as this creature
+        // enters" ([day-night]): the "as … enters" said last.
+        Static::AsEnters { what, then } if matches!(&then[..], [Effect::If { cond: Condition::TimeOfDay(_), then: t, .. }] if t.len() == 1) =>
+        {
+            let [Effect::If { cond, then: t, .. }] = &then[..] else {
+                return;
+            };
+            let before = out(|o| {
+                o.w("as");
+                obj_subj(o, what, "enter");
+                o.w(", if");
+                condition(o, cond);
+                o.w(",");
+                clauses(o, t, &Cx::default());
+            });
+            let after = out(|o| {
+                o.w("if");
+                condition(o, cond);
+                o.w(",");
+                clauses(o, t, &Cx::default());
+                o.w("as");
+                obj_subj(o, what, "enter");
+            });
+            syn::position(o, after, before);
         }
         Static::AsEnters { what, then } => {
             o.w("as");

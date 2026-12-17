@@ -1529,6 +1529,9 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             e.filter(|e| subject_of(e) == Some(who))
         },
         |p| p.words("you become the monarch").map(|_| Effect::Designation("monarch".into())),
+        // [day-night]
+        |p| p.words("it becomes day").map(|_| Effect::ItBecomes(DayNight::Day)),
+        |p| p.words("it becomes night").map(|_| Effect::ItBecomes(DayNight::Night)),
         |p| p.words("you take the initiative").map(|_| Effect::Designation("initiative".into())),
         |p| p.words("the ring tempts you").map(|_| Effect::Designation("ring".into())),
         |p| {

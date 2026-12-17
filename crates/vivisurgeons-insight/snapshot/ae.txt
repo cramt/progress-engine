@@ -595,7 +595,7 @@ face: Into the Night
 type: Sorcery
 cost: {3}{R}
 > It becomes night. Discard any number of cards, then draw that many cards plus one.
-= BROKE at "." after: it becomes night
+= Spell([ItBecomes(Night), Discard { who: You, what: Objects { quant: AnyNumber, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, Draw { who: You, n: Plus(ThatMany, 1) }])
 
 ## Isleback Spawn
 face: Isleback Spawn

@@ -997,7 +997,7 @@ cost: {1}{R}{G}
 > At the beginning of your upkeep, if you control three or more Wolves and/or Werewolves, it becomes night. Then transform any number of Human Werewolves you control.
 > Daybound
 = Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: One, filter: Filter { alts: [[Subtype("wolf")], [Subtype("werewolf")]], kind: None, posts: [Controller(You)], or: None } })), effect: [Draw { who: You, n: N(1) }], limits: [] }
-= BROKE at "night" after: at the beginning of your upkeep , if you control three or more wolves and/or werewolves , it becomes
+= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), YouControl(Objects { quant: AtLeast(N(3)), filter: Filter { alts: [[Subtype("wolf")], [Subtype("werewolf")]], kind: None, posts: [], or: None } })), effect: [ItBecomes(Night), Transform(Objects { quant: AnyNumber, filter: Filter { alts: [[Subtype("human"), Subtype("werewolf")]], kind: None, posts: [Controller(You)], or: None } })], limits: [] }
 = Keywords([Keyword { name: "daybound", param: None }])
 
 ## Tovolar, Dire Overlord // Tovolar, the Midnight Scourge

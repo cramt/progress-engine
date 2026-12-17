@@ -7623,6 +7623,29 @@ mod round_nine_d {
     }
 
     #[test]
+    fn day_and_night_are_the_games() {
+        let s = trees_of(
+            "Creature — Human Wizard",
+            "If it's neither day nor night, it becomes day as this creature enters.\nWhenever day becomes night or night becomes day, draw a card.",
+        );
+        assert!(
+            s.contains("AsEnters { what: Objects { quant: SelfRef")
+                && s.contains(
+                    "If { order: Leading, cond: TimeOfDay(None), then: [ItBecomes(Day)] }"
+                )
+                && s.contains("trigger: When(DayNightChanges)"),
+            "{s}"
+        );
+        // Near miss: another condition before "as this creature enters" is
+        // not this rule.
+        let s = trees_of(
+            "Creature — Human Wizard",
+            "If it's your turn, it becomes day as this creature enters.",
+        );
+        assert!(!s.contains("AsEnters"), "{s}");
+    }
+
+    #[test]
     fn until_your_next_end_step_is_a_duration() {
         let s = trees_of(
             "Artifact",

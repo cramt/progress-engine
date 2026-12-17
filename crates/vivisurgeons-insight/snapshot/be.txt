@@ -708,7 +708,7 @@ type: Instant
 cost: {2}{R}
 > This spell costs {2} less to cast if it's night.
 > Moonrager's Slash deals 3 damage to any target.
-= BROKE at "." after: this spell costs {2} less to cast if it's night
+= Static([If { order: Trailing, cond: TimeOfDay(Some(Night)), then: [CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["2"]), less: true, per: None }] }])
 = Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 
 ## Mossfire Egg
