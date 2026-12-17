@@ -174,6 +174,7 @@ fn glasswright() -> CardText {
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
     "Tranquilize",
+    "Gust Walker",
     "Burst of Energy",
     "Cunning Nightbonder",
     "Ambush Viper",
@@ -9419,4 +9420,83 @@ fn a_stun_counter_the_log_never_shows_removed_diverges() {
             card: "Grizzly Bears".into()
         })
     );
+}
+
+/// Alice's Gust Walker, cast on her second turn, attacking on her third,
+/// `then` the lines after the attack, and her fourth turn's draw.
+fn gust_walker_attacks(then: &str) -> (log::Game, Replay) {
+    run(&format!(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Plains].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice casts [Gust Walker].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 3: alice
+        alice draws a card.
+        bob is being attacked by [Gust Walker]
+        {then}
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 4: alice
+        alice draws a card.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    "
+    ))
+}
+
+/// CR 701.43d, 607.2h: Gust Walker's "When you do, it gets +1/+1 and
+/// gains flying until end of turn" put on the stack after the attack is
+/// its exert, so it stays tapped through alice's next untap step (CR
+/// 701.43a).
+#[test]
+fn a_when_you_do_after_an_attack_is_an_exert() {
+    let (_, r) = gust_walker_attacks(
+        "alice puts triggered ability from [Gust Walker] onto the stack (When you do, it gets +1/+1 and gains flying until end of turn.).",
+    );
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did.starts_with("exerted Gust Walker")),
+        "{:?}",
+        r.trace
+    );
+    let game = r.game.expect("set up");
+    let (_, walker) = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| game.card(p.card).is_some_and(|c| c.name == "Gust Walker"))
+        .unwrap();
+    assert!(walker.tapped, "exerted");
+}
+
+/// CR 508.1g: with no "when you do" shown, Gust Walker wasn't exerted,
+/// and untaps in alice's next untap step.
+#[test]
+fn an_attack_with_no_when_you_do_exerts_nothing() {
+    let (_, r) = gust_walker_attacks("");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert!(
+        r.trace.iter().any(|t| t.did == "exerted none"),
+        "{:?}",
+        r.trace
+    );
+    let game = r.game.expect("set up");
+    let (_, walker) = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| game.card(p.card).is_some_and(|c| c.name == "Gust Walker"))
+        .unwrap();
+    assert!(!walker.tapped);
 }

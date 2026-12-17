@@ -556,6 +556,10 @@ struct Runnable {
     /// "Creatures your opponents control enter tapped" (CR 614.1d): what
     /// enters tapped while the permanent has it, by index.
     taps_entering: BTreeMap<u16, Filter>,
+    /// The indices of its "You may exert this creature as it attacks"
+    /// (CR 701.43d), whose "When you do" is in `triggered` by the same
+    /// index.
+    exerts: BTreeSet<u16>,
     /// The costs it may be cast for rather than its mana cost, and from
     /// where (CR 118.9): flashback, Fireblast's sacrifice. By the index of
     /// the ability that allows it.
@@ -1299,6 +1303,8 @@ enum Event {
     Entered(ObjectId),
     /// These creatures were declared as attackers (CR 508.3a).
     Attacked(Vec<ObjectId>),
+    /// These attackers were exerted as they attacked (CR 701.43d).
+    Exerted(Vec<ObjectId>),
     /// A player cast this spell (CR 601.2i).
     Cast { card: CardId, controller: PlayerId },
     /// These permanents were dealt this much damage, at once.
@@ -1869,10 +1875,19 @@ enum Waiting {
         x: u32,
         at: Resuming,
     },
-    /// CR 508.1h–j: `player` pays `owed` to attack as `declared`.
+    /// CR 508.1g: `player` chooses which of `declared` to exert, then
+    /// pays `owed`.
+    Exert {
+        player: PlayerId,
+        declared: Vec<(ObjectId, PlayerId)>,
+        owed: ManaCost,
+    },
+    /// CR 508.1h–j: `player` pays `owed` to attack as `declared`, having
+    /// chosen to exert `exerted`.
     PayAttack {
         player: PlayerId,
         declared: Vec<(ObjectId, PlayerId)>,
+        exerted: Vec<ObjectId>,
         owed: ManaCost,
     },
     /// CR 118.12a: `player` may discard a card `filter` matches for the
@@ -2328,6 +2343,13 @@ pub enum Decision {
         owed: ManaCost,
         actions: Vec<Payment>,
     },
+    /// CR 508.1g, 701.43d: which of `can`, creatures declared as
+    /// attackers with "You may exert this creature as it attacks", to
+    /// exert, answered `Answer::Exert`, none for none.
+    Exert {
+        player: PlayerId,
+        can: Vec<ObjectId>,
+    },
     /// CR 508.1h–j: pay `owed`, the total cost of the attack declared,
     /// activating mana abilities first, answered `Answer::Pay`;
     /// `Payment::Cancel` takes the declaration back, to declare again.
@@ -2634,6 +2656,8 @@ pub enum Answer {
     },
     /// CR 508.1a–b: each attacker and the player it attacks.
     Attack(Vec<(ObjectId, PlayerId)>),
+    /// CR 508.1g: the attackers exerted as they attack.
+    Exert(Vec<ObjectId>),
     /// CR 509.1a: each blocker and the attacker it blocks.
     Block(Vec<(ObjectId, ObjectId)>),
     /// CR 510.1c: the damage assigned to each of the decision's `to`.
@@ -2754,6 +2778,11 @@ pub struct Game {
     /// instead of untapping (CR 122.1d), with their controllers, in order,
     /// which the replay checks a log's "removes a stun counter" against.
     unstunned: Vector<(PlayerId, CardId)>,
+    /// The permanents exerted, each with the player who exerted it: it
+    /// doesn't untap during that player's next untap step (CR 701.43a),
+    /// when the effect ends whether it was tapped or not, and once
+    /// however often it was exerted (CR 701.43b).
+    exerted: Vector<(ObjectId, PlayerId)>,
     /// The permanents one instruction has put onto the battlefield so far,
     /// while it puts more: each enters before any looks (CR 603.6a).
     entering: Option<Vec<ObjectId>>,
@@ -3089,6 +3118,7 @@ impl Game {
             last_resolved: None,
             fizzled: Vector::new(),
             unstunned: Vector::new(),
+            exerted: Vector::new(),
             entering: None,
             combat: None,
             until_end_of_turn: Vec::new(),
@@ -4671,6 +4701,12 @@ impl Game {
                 owed: owed.clone(),
                 actions: self.payments(*player, owed),
             },
+            Waiting::Exert {
+                player, declared, ..
+            } => Decision::Exert {
+                player: *player,
+                can: self.exertable(declared),
+            },
             Waiting::PayAttack { player, owed, .. } => Decision::PayAttack {
                 player: *player,
                 owed: owed.clone(),
@@ -5516,20 +5552,36 @@ impl Game {
                 if !must.iter().all(|m| declared.iter().any(|(a, _)| a == m)) {
                     return Err(Rejected::Illegal(answer));
                 }
-                if owed == ManaCost::default() {
-                    self.declare_attackers(player, declared);
-                } else {
-                    self.waiting = Waiting::PayAttack {
+                if !self.exertable(declared).is_empty() {
+                    self.waiting = Waiting::Exert {
                         player,
                         declared: declared.to_vec(),
                         owed,
                     };
+                } else {
+                    self.pay_attack(player, declared.to_vec(), Vec::new(), owed);
                 }
+            }
+            (
+                Waiting::Exert {
+                    player,
+                    declared,
+                    owed,
+                },
+                Answer::Exert(exerted),
+            ) => {
+                let can = self.exertable(&declared);
+                let mut seen = BTreeSet::new();
+                if !exerted.iter().all(|e| can.contains(e) && seen.insert(*e)) {
+                    return Err(Rejected::Illegal(answer));
+                }
+                self.pay_attack(player, declared, exerted.clone(), owed);
             }
             (
                 Waiting::PayAttack {
                     player,
                     declared,
+                    exerted,
                     owed,
                 },
                 Answer::Pay(pay),
@@ -5538,7 +5590,7 @@ impl Game {
                 Payment::Spend(spent) => {
                     let pool = &mut self.players[player.0 as usize].pool;
                     *pool = pool.minus(&spent);
-                    self.declare_attackers(player, &declared);
+                    self.declare_attackers(player, &declared, &exerted);
                 }
                 Payment::Cancel => self.waiting = Waiting::Attackers { player },
                 Payment::SpendPayingLife(..) => unreachable!("its life paid"),
@@ -13175,7 +13227,8 @@ impl Game {
                             .then_some((Some(*id), None))
                             .into_iter()
                             .collect(),
-                        (TriggerEvent::Attacks(f), Event::Attacked(ids)) => ids
+                        (TriggerEvent::Exerted(f), Event::Exerted(ids))
+                        | (TriggerEvent::Attacks(f), Event::Attacked(ids)) => ids
                             .iter()
                             .filter(|id| f.matches(&seen(**id)))
                             .map(|id| (Some(*id), None))
@@ -14149,10 +14202,56 @@ impl Game {
         })
     }
 
+    /// CR 508.1h: the attack's total cost, owed before `declared` attack,
+    /// `exerted` among them.
+    fn pay_attack(
+        &mut self,
+        player: PlayerId,
+        declared: Vec<(ObjectId, PlayerId)>,
+        exerted: Vec<ObjectId>,
+        owed: ManaCost,
+    ) {
+        if owed == ManaCost::default() {
+            self.declare_attackers(player, &declared, &exerted);
+        } else {
+            self.waiting = Waiting::PayAttack {
+                player,
+                declared,
+                exerted,
+                owed,
+            };
+        }
+    }
+
+    /// Of `declared`, the attackers that may be exerted as they attack:
+    /// those with an exert ability they still have (CR 701.43d).
+    fn exertable(&self, declared: &[(ObjectId, PlayerId)]) -> Vec<ObjectId> {
+        let chars = self.characteristics();
+        declared
+            .iter()
+            .map(|(a, _)| *a)
+            .filter(|a| {
+                self.known(self.permanents[a].card)
+                    .and_then(|k| k.runs.as_ref().ok())
+                    .is_some_and(|runs| {
+                        runs.exerts
+                            .iter()
+                            .any(|n| chars[a].abilities.contains(&Ability::Unread(*n)))
+                    })
+            })
+            .collect()
+    }
+
     /// CR 508.1b–f, 508.1m: the attackers attack, tapping unless they
-    /// have vigilance (CR 702.20b), and what waits for them triggers; then
-    /// the active player gets priority (CR 508.2).
-    fn declare_attackers(&mut self, p: PlayerId, declared: &[(ObjectId, PlayerId)]) {
+    /// have vigilance (CR 702.20b), and what waits for them triggers, an
+    /// exerted one's "when you do" too (CR 701.43d, 607.2h); then the
+    /// active player gets priority (CR 508.2).
+    fn declare_attackers(
+        &mut self,
+        p: PlayerId,
+        declared: &[(ObjectId, PlayerId)],
+        exerted: &[ObjectId],
+    ) {
         let chars = self.characteristics();
         let mut combat = Combat::default();
         for (a, d) in declared {
@@ -14166,6 +14265,13 @@ impl Game {
         self.combat = Some(combat);
         if !declared.is_empty() {
             self.trigger_on(Event::Attacked(declared.iter().map(|(a, _)| *a).collect()));
+        }
+        // CR 701.43a: each won't untap during `p`'s next untap step.
+        for e in exerted {
+            self.exerted.push_back((*e, p));
+        }
+        if !exerted.is_empty() {
+            self.trigger_on(Event::Exerted(exerted.to_vec()));
         }
         self.give_priority(p, 0);
     }
@@ -15386,8 +15492,19 @@ impl Game {
                 Step::Untap => {
                     let active = self.active;
                     let chars = self.characteristics();
+                    // CR 701.43a–b: the exerting ends in this untap step.
+                    let exerted: BTreeSet<ObjectId> = self
+                        .exerted
+                        .iter()
+                        .filter(|(_, by)| *by == active)
+                        .map(|(o, _)| *o)
+                        .collect();
+                    self.exerted.keep(|(_, by)| *by != active);
                     for (id, c) in chars {
-                        if c.controller == active && !self.stays_tapped(id, &c) {
+                        if c.controller == active
+                            && !self.stays_tapped(id, &c)
+                            && !exerted.contains(&id)
+                        {
                             self.untap(id);
                         }
                     }
@@ -16345,6 +16462,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         doesnt_untap: BTreeSet::new(),
         bans_named: BTreeSet::new(),
         taps_entering: BTreeMap::new(),
+        exerts: BTreeSet::new(),
         alternatives: BTreeMap::new(),
         from_graveyard: BTreeMap::new(),
         kicker: None,
@@ -16750,6 +16868,18 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         )
                     })?;
                 runs.taps_entering.insert(n, filter);
+            }
+            i::Ability::Static(parts) if lower::exert(parts).is_some() => {
+                let when = lower::exert(parts).expect("an exert").map_err(|node| {
+                    Unrunnable::new(
+                        node.clone(),
+                        format!("the game can't run its exert: {node}"),
+                    )
+                })?;
+                runs.exerts.insert(n);
+                if let Some(t) = when {
+                    runs.triggered.insert(n, t);
+                }
             }
             i::Ability::Static(parts) if lower::attack_rule(bind, parts).is_some() => {
                 let rule = lower::attack_rule(bind, parts)

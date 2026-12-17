@@ -2441,6 +2441,9 @@ impl Driver<'_> {
                 }
                 self.stays_home(&must, &declared)?;
                 self.act(Answer::Attack(declared))?;
+                if let Decision::Exert { player, can } = self.game().decision() {
+                    self.exert(player, can)?;
+                }
                 let names: Vec<String> = names.iter().map(ToString::to_string).collect();
                 if let Decision::PayAttack { player, owed, .. } = self.game().decision() {
                     self.pay_attack(player, owed, &names[0])?;
@@ -4132,6 +4135,7 @@ impl Driver<'_> {
             } => self.may_pay(player, card, owed),
             Decision::MayPayX { player, card } => self.may_pay_x(player, card),
             Decision::PayAttack { player, owed, .. } => self.pay_attack(player, owed, "an attack"),
+            Decision::Exert { player, can } => self.exert(player, can),
             Decision::PayLifeOr {
                 player, card, ward, ..
             } => self.pay_life_or(player, card, ward),
@@ -6199,6 +6203,63 @@ impl Driver<'_> {
         self.act(Answer::Sacrifice(choices[0].clone()))?;
         let at = self.at;
         self.did(at, format!("sacrificed {} {why}", described[0]));
+        Ok(())
+    }
+
+    /// Which attackers `player` exerted as they attacked (CR 508.1g,
+    /// 701.43d), which the log never says: only the "when you do" of one
+    /// that has it, among the triggers put on the stack after the attack
+    /// line (CR 607.2h). So of each name, as many are exerted as those
+    /// lines name that card. One with no target for its "when you do"
+    /// (Glorybringer with no non-Dragon creature to hit) shows nothing
+    /// either way, and is taken as not exerted: the engine then has it
+    /// untap when it may not have. No way back is kept: no card the
+    /// engine runs yet can show it tapped (a target "tapped creature" is
+    /// refused), so none could be tested; a line that needs it untapped
+    /// stops the game, as an attack it isn't made to or a block. A trigger
+    /// line the exert didn't cause (another of the card's own) leaves the
+    /// engine's "when you do" on the stack unshown, and stops the game
+    /// there.
+    fn exert(&mut self, player: PlayerId, can: Vec<ObjectId>) -> Followed {
+        let game = self.game.as_ref().expect("set up");
+        let mut shown: BTreeMap<String, usize> = BTreeMap::new();
+        for e in self.entries[self.at + 1..].iter().take_while(|e| {
+            matches!(
+                e.event,
+                Event::Trigger(_) | Event::Chat { .. } | Event::Watching { .. }
+            )
+        }) {
+            if let Event::Trigger(t) = &e.event {
+                if self.seat(t.player) == player {
+                    if let Some(n) = source_name(t) {
+                        *shown.entry(n.to_string()).or_default() += 1;
+                    }
+                }
+            }
+        }
+        let mut exerted = Vec::new();
+        let mut names = Vec::new();
+        for o in &can {
+            let Some(n) = game.card(game.permanents()[o].card).map(|t| t.name.clone()) else {
+                return Err(Stop::Unfollowed {
+                    event: "an exert of a hidden creature".into(),
+                    card: None,
+                });
+            };
+            if let Some(k) = shown.get_mut(&n).filter(|k| **k > 0) {
+                *k -= 1;
+                exerted.push(*o);
+                names.push(n);
+            }
+        }
+        let did = if names.is_empty() {
+            "exerted none".to_string()
+        } else {
+            format!("exerted {} (CR 701.43d)", names.join(" and "))
+        };
+        self.act(Answer::Exert(exerted))?;
+        let at = self.at;
+        self.did(at, did);
         Ok(())
     }
 

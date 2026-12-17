@@ -624,6 +624,31 @@ pub fn taps_entering(parts: &[i::Static]) -> Option<Result<Filter, String>> {
     }
 }
 
+/// "You may exert this creature as it attacks", an optional cost to attack
+/// (CR 701.43d, 508.1g), and the "When you do, …" printed in the same
+/// paragraph, a triggered ability linked to it (CR 607.2h), read
+/// as a trigger on the permanent's own exerting. `None` if the static
+/// isn't one.
+pub fn exert(parts: &[i::Static]) -> Option<Result<Option<Triggered>, String>> {
+    let [i::Static::ExertAsAttacks { what, then }] = parts else {
+        return None;
+    };
+    if !itself(what) {
+        return Some(Err("ExertAsAttacks of other than itself".into()));
+    }
+    Some(match then.as_slice() {
+        [] => Ok(None),
+        [i::Effect::WhenYouDo(effects)] => {
+            let on = i::Trigger::When(Box::new(i::Event::Exerts {
+                who: i::Player::You,
+                what: what.clone(),
+            }));
+            triggered(&[], &on, effects, &[]).map(Some)
+        }
+        _ => Err(format!("ExertAsAttacks then {}", short(then))),
+    })
+}
+
 /// Mox Diamond's "If this artifact would enter, you may discard a land
 /// card instead. If you do, put this artifact onto the battlefield. If
 /// you don't, put it into its owner's graveyard.": the card discarded.
@@ -3387,6 +3412,11 @@ pub enum TriggerEvent {
     /// card there has no controller, so "your" is its owner's (CR 109.5),
     /// and it goes to no graveyard but its owner's (CR 400.3).
     PutIntoGraveyardItself(GoneFrom),
+    /// "You may exert this creature as it attacks. When you do, …": a
+    /// permanent the filter matches is exerted as it attacks (CR 701.43d),
+    /// the "when you do" a triggered ability linked to that choice (CR
+    /// 607.2h).
+    Exerted(Filter),
     /// "When this creature enters or dies": any of these, once for an
     /// event that is more than one of them (CR 603.2c).
     Or(Vec<TriggerEvent>),
@@ -4007,6 +4037,12 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             at: None,
         } if beside(what).is_some() => beside(what).expect("checked")?,
         i::Event::Attacks(what) => TriggerEvent::Attacks(entering(what)?),
+        // Only a permanent's own exerting: its exerter is the one who
+        // attacks with it, which a filter read of another doesn't say.
+        i::Event::Exerts {
+            who: i::Player::You,
+            what,
+        } if itself(what) => TriggerEvent::Exerted(Filter(vec![Pred::Itself])),
         i::Event::AttacksWith {
             who: i::Player::You,
             what,

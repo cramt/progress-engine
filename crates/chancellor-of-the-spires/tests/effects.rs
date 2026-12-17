@@ -22448,3 +22448,165 @@ fn a_land_choosing_as_it_enters_with_counters_is_refused() {
         other => panic!("{other:?}"),
     }
 }
+
+/// Two Hooded Brawlers and a Grizzly Bears of mine on the battlefield, no
+/// longer summoning sick, on my fifth turn, declared as attackers: at the
+/// choice of which to exert.
+fn brawlers_attack() -> (Game, [ObjectId; 3]) {
+    let mut game = deal(
+        &[
+            ("Forest", 40),
+            ("Hooded Brawler", 10),
+            ("Grizzly Bears", 10),
+        ],
+        &[("Island", 60)],
+        &[("Forest", 4), ("Hooded Brawler", 2), ("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Hooded Brawler", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Hooded Brawler", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let mut brawlers = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| {
+            game.card(p.card)
+                .is_some_and(|t| t.name == "Hooded Brawler")
+        })
+        .map(|(id, _)| *id);
+    let (a, b) = (brawlers.next().unwrap(), brawlers.next().unwrap());
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    to_attackers(&mut game);
+    let d = step(
+        &mut game,
+        Answer::Attack(vec![(a, THEM), (b, THEM), (bears, THEM)]),
+    );
+    let Decision::Exert { player, can } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(player, ME);
+    assert_eq!(can, vec![a, b], "the Bears has no exert");
+    (game, [a, b, bears])
+}
+
+/// CR 701.43a, 701.43d, 607.2h: a Hooded Brawler exerted as it attacks
+/// gets +2/+2 by its "When you do", and doesn't untap during my next
+/// untap step, but does in the one after. The other, not exerted, gets
+/// nothing and untaps.
+#[test]
+fn an_exerted_hooded_brawler_grows_and_skips_one_untap_step() {
+    let (mut game, [a, b, _]) = brawlers_attack();
+    step(&mut game, Answer::Exert(vec![a]));
+    assert_eq!(game.stack().len(), 1, "one when-you-do: {:?}", game.stack());
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, a), pt(5, 4));
+    assert_eq!(pt_of(&game, b), pt(3, 2));
+    my_next_main(&mut game);
+    assert!(game.permanents()[&a].tapped, "exerted");
+    assert!(!game.permanents()[&b].tapped);
+    my_next_main(&mut game);
+    assert!(
+        !game.permanents()[&a].tapped,
+        "its next untap step was the last"
+    );
+}
+
+/// CR 508.1g: exerting is a choice; exerting none triggers nothing.
+#[test]
+fn hooded_brawlers_not_exerted_trigger_nothing() {
+    let (mut game, [a, ..]) = brawlers_attack();
+    step(&mut game, Answer::Exert(vec![]));
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    my_next_main(&mut game);
+    assert!(!game.permanents()[&a].tapped);
+}
+
+/// CR 701.43d: only a creature with an exert ability may be exerted.
+#[test]
+fn exerting_a_creature_without_exert_is_illegal() {
+    let (mut game, [_, _, bears]) = brawlers_attack();
+    assert!(game.step(Answer::Exert(vec![bears])).is_err());
+}
+
+/// CR 701.43d, 607.2h, 115.1: Glorybringer exerted as it attacks, its
+/// "When you do, it deals 4 damage to target non-Dragon creature an
+/// opponent controls" offers their Giant Spider but not their Dragon
+/// Hatchling nor my own Mogg Fanatic, and kills the Spider, whose
+/// toughness is 4.
+#[test]
+fn glorybringer_exerted_deals_4_damage_to_a_non_dragon_creature_of_theirs() {
+    let mut game = deal_both(
+        &[("Mountain", 40), ("Glorybringer", 10), ("Mogg Fanatic", 10)],
+        &[
+            ("Mountain", 15),
+            ("Forest", 15),
+            ("Dragon Hatchling", 15),
+            ("Giant Spider", 15),
+        ],
+        &[("Mountain", 5), ("Glorybringer", 1), ("Mogg Fanatic", 1)],
+        &[
+            ("Mountain", 2),
+            ("Forest", 2),
+            ("Dragon Hatchling", 1),
+            ("Giant Spider", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Mogg Fanatic", None);
+    resolve(&mut game);
+    for k in 0..4 {
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, if k < 2 { "Mountain" } else { "Forest" });
+        if k == 1 {
+            cast_as(&mut game, THEM, "Dragon Hatchling", None);
+            resolve(&mut game);
+        }
+        if k == 3 {
+            cast_as(&mut game, THEM, "Giant Spider", None);
+            resolve(&mut game);
+        }
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        play(&mut game, "Mountain");
+    }
+    cast(&mut game, "Glorybringer", None);
+    resolve(&mut game);
+    let glory = creature(&game, "Glorybringer").unwrap();
+    let spider = creature(&game, "Giant Spider").unwrap();
+    let hatchling = creature(&game, "Dragon Hatchling").unwrap();
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(glory, THEM)]));
+    let d = step(&mut game, Answer::Exert(vec![glory]));
+    let Decision::Targets { slots, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(
+        slots,
+        vec![vec![Target::Object(spider)]],
+        "not {hatchling:?}"
+    );
+    step(&mut game, Answer::Targets(vec![Target::Object(spider)]));
+    resolve(&mut game);
+    assert!(creature(&game, "Giant Spider").is_none(), "4 damage");
+    assert!(creature(&game, "Dragon Hatchling").is_some());
+}
+
+/// CR 701.43d: Trueheart Twins' own "You may exert this creature as it
+/// attacks." runs, with no "when you do", but its "Whenever you exert a
+/// creature" reads any creature its controller exerts, which isn't read
+/// yet: the card is refused there, not given a trigger on itself alone.
+#[test]
+fn a_trigger_on_exerting_any_creature_is_refused() {
+    let refused = Game::runs(&card("Trueheart Twins")).unwrap_err();
+    assert_eq!(refused.node, "Trigger::When(Event::Exerts)");
+    Game::runs(&card("Hooded Brawler")).expect("its own exert runs");
+}

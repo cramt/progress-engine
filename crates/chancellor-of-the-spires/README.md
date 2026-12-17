@@ -1149,11 +1149,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-17 300 of the 500 replay to
-the end and 78.72% of their lines are followed** (24,922 of 31,659), 3
+Worked card by card from there, **on 2026-12-17 301 of the 500 replay to
+the end and 78.78% of their lines are followed** (24,940 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
-and 326 games have no card the engine refuses before any game (from 21). The
+and 327 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2135,7 +2135,12 @@ tapped permanent, in the untap step or by an effect, and a card found
 put onto the battlefield with counters, one choosing as it enters, or
 with a counter of a name no rule the engine runs gives meaning, refused
 (CR 122.1d, 122.6, 701.26b: Magmatic Hellkite, and Freeze in Place's
-and Tranquilize's counters, inert until now).
+and Tranquilize's counters, inert until now); exert as a creature
+attacks, an optional cost chosen once the attack is declared, before
+it is paid for, the creature not untapping in its exerter's next untap
+step, and its "When you do" a trigger on its own exerting, while
+"Whenever you exert a creature" is refused (CR 508.1g, 607.2h,
+701.43a, 701.43b, 701.43d: Glorybringer).
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting
@@ -2198,6 +2203,9 @@ the card, and none with no such line;
 a card madness exiled cast only by the line its trigger resolved before,
 and otherwise put into the graveyard, a cast from the hand of another
 card of its name the way back;
+an exert, which no line prints, read from the "when you do" lines after
+the attack line, of each name as many as name it, and none where none
+shows, which takes a Glorybringer with nothing to hit as not exerted;
 a line saying a player applied a replacement effect, which comes as the
 event it modifies happens and nothing else logs that event, followed
 once the engine has applied that card's replacement to an event of that
