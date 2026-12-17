@@ -2007,7 +2007,9 @@ fn effect_main(p: &mut P) -> Option<Effect> {
         |p| { let a = objects(p)?; p.verb("fight")?; p.words("each other")?; Some(Effect::FightEachOther(a)) },
         |p| { let a = objects(p)?; p.verb("fight")?; let b = objects(p)?; Some(Effect::Fight { a, b }) },
         |p| { p.words("gain control of")?; let what = objects(p)?; let dur = p.attempt(duration).unwrap_or(Duration::Permanent); Some(Effect::GainControl { what, dur }) },
-        |p| { p.word("transform")?; objects(p).map(Effect::Transform) },
+        // "convert ~" (Goldbug): the same action as transform, under the
+        // same rules (CR 701.28a, [convert-is-transform]).
+        |p| { p.one_of(&["transform", "convert"])?; objects(p).map(Effect::Transform) },
         |p| { p.word("regenerate")?; objects(p).map(Effect::Regenerate) },
         |p| { p.word("attach")?; let what = objects(p)?; p.word("to")?; let to = objects(p)?; Some(Effect::Attach { what, to }) },
         |p| {

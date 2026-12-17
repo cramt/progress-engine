@@ -92,7 +92,7 @@ cost: {3}{R}{G}
 > Whenever you put one or more +1/+1 counters on Blaster, convert it.
 = Keywords([Keyword { name: "more than meets the eye", param: Some(Cost([Mana(Mana(["1", "R", "G"]))])) }])
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), State(Nontoken), Type("artifact"), Type("creature")], [State(Other), State(Nontoken), Subtype("vehicle")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "modular", param: Some(N(N(1))) }], per: None }])
-= BROKE at "it" after: whenever you put one or more <pt> counters on ~ , convert
+= Triggered { trigger: When(CountersPut { by: Some(Player(You)), counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(Some("+1/+1"))), posts: [], or: None } }, on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Blaster, Combat DJ // Blaster, Morale Booster
 face: Blaster, Morale Booster
@@ -100,7 +100,7 @@ type: Legendary Artifact
 > Modular 3
 > {X}, {T}: Move X +1/+1 counters from Blaster onto another target artifact. That artifact gains haste until end of turn. If Blaster has no +1/+1 counters on it, convert it. Activate only as a sorcery.
 = Keywords([Keyword { name: "modular", param: Some(N(N(3))) }])
-= BROKE at "it" after: {X} , {T} : move x <pt> counters from ~ onto another target artifact . that artifact gains haste until end of turn . if ~ has no <pt> counters on it , convert
+= Let { bind: [/* target */ Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }], ability: Activated { cost: [Mana(Mana(["X"])), Tap], effect: [MoveCounters { counters: Objects { quant: N(X), filter: Filter { alts: [], kind: Some(Counter(Some("+1/+1"))), posts: [], or: None } }, from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Modify { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "haste", param: None }], dur: UntilEndOfTurn }, If { order: Leading, cond: Not(HasCounter { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, kind: Some("+1/+1") }), then: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [SorcerySpeed] } }
 
 ## Blizzard Strix
 face: Blizzard Strix

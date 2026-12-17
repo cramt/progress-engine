@@ -115,7 +115,7 @@ cost: {2}{U}{B}
 > Whenever Cyclonus deals combat damage to a player, it connives. Then if Cyclonus's power is 5 or greater, convert it. (To have a creature connive, draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on that creature.)
 = Keywords([Keyword { name: "more than meets the eye", param: Some(Cost([Mana(Mana(["5", "U", "B"]))])) }])
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "it" after: whenever ~ deals combat damage to a player , it connives . then if ~ 's power is 5 or greater , convert
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Action { by: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), name: "connive", n: None }, If { order: Leading, cond: AmountIs { n: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), op: Ge, value: N(5) }, then: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
 
 ## Cyclonus, the Saboteur // Cyclonus, Cybertronian Fighter
 face: Cyclonus, Cybertronian Fighter
@@ -125,7 +125,7 @@ type: Legendary Artifact — Vehicle
 > Whenever Cyclonus deals combat damage to a player, convert it. If you do, there is an additional beginning phase after this phase. (The beginning phase includes the untap, upkeep, and draw steps.)
 = Keywords([Keyword { name: "living metal", param: None }])
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "it" after: whenever ~ deals combat damage to a player , convert
+= BROKE at "beginning" after: whenever ~ deals combat damage to a player , convert it . if you do , there is an additional
 
 ## Daggermaw Megalodon
 face: Daggermaw Megalodon

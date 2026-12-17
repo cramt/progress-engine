@@ -911,7 +911,7 @@ cost: {4}{R}
 > At the beginning of each opponent's upkeep, you may have that player gain control of Slicer until end of turn. If you do, untap Slicer, goad it, and it can't be sacrificed this turn. If you don't, convert it.
 = Keywords([Keyword { name: "more than meets the eye", param: Some(Cost([Mana(Mana(["2", "R"]))])) }])
 = Keywords([Keyword { name: "double strike", param: None }, Keyword { name: "haste", param: None }])
-= BROKE at "it" after: at the beginning of each opponent 's upkeep , you may have that player gain control of ~ until end of turn . if you do , untap ~ , goad it , and it can't be sacrificed this turn . if you don't , convert
+= Triggered { trigger: At(Upkeep(EachOpponent)), effect: [May { who: You, then: [Performed { by: That, effect: GainControl { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, dur: UntilEndOfTurn } }] }, IfYouDo([Untap(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), ActionOn { who: You, name: "goad", what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeSacrificed, dur: ThisTurn }]), IfYouDont([Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])], limits: [] }
 
 ## Slicer, Hired Muscle // Slicer, High-Speed Antagonist
 face: Slicer, High-Speed Antagonist
@@ -921,7 +921,7 @@ type: Legendary Artifact — Vehicle
 > Whenever Slicer deals combat damage to a player, convert it at end of combat.
 = Keywords([Keyword { name: "living metal", param: None }])
 = Keywords([Keyword { name: "first strike", param: None }, Keyword { name: "haste", param: None }])
-= BROKE at "it" after: whenever ~ deals combat damage to a player , convert
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Delayed { step: EndOfCombat(The), then: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
 
 ## Sol Talisman
 face: Sol Talisman

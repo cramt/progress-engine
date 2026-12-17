@@ -540,7 +540,7 @@ type: Legendary Artifact — Vehicle
 > {U}{U}{U}: Convert Jetfire, then adapt 3. (If it has no +1/+1 counters on it, put three +1/+1 counters on it.)
 = Keywords([Keyword { name: "living metal", param: None }])
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "~" after: {U} {U} {U} : convert
+= Activated { cost: [Mana(Mana(["U", "U", "U"]))], effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Action { by: None, name: "adapt", n: Some(N(3)) }], limits: [] }
 
 ## Jhovall Rider
 face: Jhovall Rider

@@ -685,7 +685,7 @@ type: Legendary Artifact — Vehicle
 > Whenever you attack, bolster 2. The chosen creature gains trample until end of turn. When that creature deals combat damage to a player this turn, convert Optimus Prime.
 = Keywords([Keyword { name: "living metal", param: None }])
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "~" after: whenever you attack , bolster 2 . the chosen creature gains trample until end of turn . when that creature deals combat damage to a player this turn , convert
+= Triggered { trigger: When(YouAttack), effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [Action { by: None, name: "bolster", n: Some(N(2)) }, Modify { what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Chosen)], or: None } }, pt: None, gains: [Keyword { name: "trample", param: None }], dur: UntilEndOfTurn }, During { dur: ThisTurn, then: [DelayedWhen { event: DealsCombatDamageToPlayer(Objects { quant: Bound(0) /* made */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), then: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }] }], limits: [] }
 
 ## Paladin Danse, Steel Maverick
 face: Paladin Danse, Steel Maverick

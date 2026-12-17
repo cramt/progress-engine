@@ -460,6 +460,20 @@ mod syn {
         alt(o, vec![each, once]);
     }
 
+    /// "tap and goad X" or "tap X, goad it": two verbs on one object, the
+    /// object said once or said again as "it" ([tap-and-act]).
+    pub fn verbs_share_object(o: &mut Out, once: Out, each: Out) {
+        alt(o, vec![once, each]);
+    }
+
+    /// "transform" or "convert": one game action, the rules for transforming
+    /// apply to converting (CR 701.28a; the Transformers rulings: a
+    /// "whenever it transforms" trigger fires on a convert)
+    /// ([convert-is-transform]).
+    pub fn transform(o: &mut Out) {
+        alt(o, vec![of("transform"), of("convert")]);
+    }
+
     /// "a d6" or "a six-sided die": the same die (CR 706.1a: an
     /// "N-sided die" or a "dN") ([six-sided-die]).
     pub fn six_sided_die(o: &mut Out) {
@@ -9353,14 +9367,26 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
         ) = (e, es.get(i + 1))
         {
             if x == what {
-                o.w(if matches!(e, Effect::Tap(_)) {
+                let verb = if matches!(e, Effect::Tap(_)) {
                     "tap"
                 } else {
                     "untap"
+                };
+                let once = out(|o| {
+                    o.w(verb);
+                    o.w("and");
+                    o.w(name);
+                    objects(o, x);
                 });
-                o.w("and");
-                o.w(name);
-                objects(o, x);
+                // "untap ~, goad it" (Slicer, Hired Muscle).
+                let each = out(|o| {
+                    o.w(verb);
+                    objects(o, x);
+                    o.w(",");
+                    o.w(name);
+                    o.w("it");
+                });
+                syn::verbs_share_object(o, once, each);
                 last = Out(o.0[start..].to_vec());
                 i += 2;
                 continue;
@@ -11129,7 +11155,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             dur(o, d);
         }
         Effect::Transform(x) => {
-            o.w("transform");
+            syn::transform(o);
             objects(o, x);
         }
         Effect::Regenerate(x) => {

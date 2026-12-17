@@ -1491,6 +1491,7 @@ pub(super) const IMPERATIVE: &[&str] = &[
     "scry",
     "surveil",
     "transform",
+    "convert",
     "remove",
 ];
 

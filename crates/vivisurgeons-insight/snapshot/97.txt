@@ -669,7 +669,7 @@ cost: {2}{W}
 > Whenever you gain life, you may convert Ratchet. When you do, return target artifact card with mana value less than or equal to the amount of life you gained this turn from your graveyard to the battlefield tapped.
 = Keywords([Keyword { name: "more than meets the eye", param: Some(Cost([Mana(Mana(["1", "W"]))])) }])
 = Keywords([Keyword { name: "lifelink", param: None }])
-= BROKE at "~" after: whenever you gain life , you may convert
+= Triggered { trigger: When(GainsLife(You)), effect: [May { who: You, then: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, WhenYouDo([Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: Some(Card), posts: [With(Compare { stat: ManaValue, op: Le, value: LifeGainedThisTurn(You) }), In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }])], limits: [] }
 
 ## Ratchet, Field Medic // Ratchet, Rescue Racer
 face: Ratchet, Rescue Racer
@@ -679,7 +679,7 @@ type: Legendary Artifact — Vehicle
 > Whenever one or more nontoken artifacts you control are put into a graveyard from the battlefield, convert Ratchet. This ability triggers only once each turn.
 = Keywords([Keyword { name: "living metal", param: None }])
 = Keywords([Keyword { name: "lifelink", param: None }])
-= BROKE at "~" after: whenever one or more nontoken artifacts you control are put into a graveyard from the battlefield , convert
+= Triggered { trigger: When(PutInto { what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[State(Nontoken), Type("artifact")]], kind: None, posts: [Controller(You)], or: None } }, to: AGraveyard, from: Battlefield }), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [TimesPerTurn(1)] }
 
 ## Raven of Fell Omens
 face: Raven of Fell Omens

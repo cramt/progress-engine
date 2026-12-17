@@ -193,7 +193,10 @@ pub(crate) fn made(e: &Effect) -> Option<String> {
         }
         Effect::Action { name, .. } => match name.as_str() {
             "investigate" | "incubate" | "populate" | "amass" => TOKEN.into(),
-            "manifest" | "manifest dread" | "cloak" | "venture into the dungeon" => {
+            // "bolster 2. The chosen creature gains trample" (Optimus
+            // Prime, Hero): the creature bolster chose (CR 701.39a,
+            // [bolster-chooses]).
+            "manifest" | "manifest dread" | "cloak" | "venture into the dungeon" | "bolster" => {
                 format!("Action>{name}")
             }
             _ => return None,
@@ -1109,8 +1112,14 @@ fn verb_matches(how: Marked, verb: &str) -> bool {
         // A search's cards are chosen as they are found: Doomsday's "Search
         // your library and graveyard for five cards and exile the rest. Put
         // the chosen cards on top of your library" ([search-chosen]).
+        // Bolster chooses the creature it puts counters on (CR 701.39a).
         Marked::Chosen => {
-            has("Choose") || has("Choice") || has("Pile") || has("Vote") || has("Search")
+            has("Choose")
+                || has("Choice")
+                || has("Pile")
+                || has("Vote")
+                || has("Search")
+                || has("bolster")
         }
         Marked::Revealed => has("Reveal"),
         Marked::Sacrificed => has("Sacrifice"),

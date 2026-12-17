@@ -97,7 +97,7 @@ type: Legendary Artifact — Vehicle
 > Whenever Blitzwing deals combat damage to a player, convert it.
 = Keywords([Keyword { name: "living metal", param: None }])
 = BROKE at "or" after: at the beginning of combat on your turn , choose flying
-= BROKE at "it" after: whenever ~ deals combat damage to a player , convert
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Bloody Betrayal
 face: Bloody Betrayal

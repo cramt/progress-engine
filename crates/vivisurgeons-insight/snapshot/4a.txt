@@ -375,7 +375,7 @@ cost: {1}{W}{U}
 > Whenever you cast your second spell each turn, convert Goldbug.
 = Keywords([Keyword { name: "more than meets the eye", param: Some(Cost([Mana(Mana(["W", "U"]))])) }])
 = Static([PreventDamage { combat_only: true, to: Some([Objects(Objects { quant: Plural, filter: Filter { alts: [[State(Attacking), Subtype("human")]], kind: None, posts: [Controller(You)], or: None } })]), by: None }])
-= BROKE at "~" after: whenever you cast your second spell each turn , convert
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: NthEachTurn { n: 2, of: You }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Goldbug, Humanity's Ally // Goldbug, Scrappy Scout
 face: Goldbug, Scrappy Scout
@@ -385,7 +385,7 @@ type: Legendary Artifact — Vehicle
 > Whenever Goldbug and at least one Human attack, draw a card and convert Goldbug.
 = Keywords([Keyword { name: "living metal", param: None }])
 = Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("human")]], kind: Some(Spell), posts: [Controller(You)], or: None } }, rule: CantBeCountered }])
-= BROKE at "~" after: whenever ~ and at least one human attack , draw a card and convert
+= Triggered { trigger: When(Attacks(Objects { quant: SelfAndAtLeast { me: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(1) }, filter: Filter { alts: [[Subtype("human")]], kind: None, posts: [], or: None } })), effect: [Draw { who: You, n: N(1) }, Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Graveyard Shift
 face: Graveyard Shift

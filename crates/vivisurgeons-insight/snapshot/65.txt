@@ -31,7 +31,7 @@ type: Legendary Artifact — Vehicle
 > Living metal (During your turn, this Vehicle is also a creature.)
 > Whenever you cast a spell that targets one or more creatures or Vehicles you control, put that many +1/+1 counters on Arcee. Convert Arcee.
 = Keywords([Keyword { name: "living metal", param: None }])
-= BROKE at "~" after: whenever you cast a spell that targets one or more creatures or vehicles you control , put that many <pt> counters on ~ . convert
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [Targets(Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("creature")], [Subtype("vehicle")]], kind: None, posts: [Controller(You)], or: None } })], or: None } } }), effect: [PutCounters { n: ThatMany, kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Archery Training
 face: Archery Training

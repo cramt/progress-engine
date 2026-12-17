@@ -693,7 +693,7 @@ cost: {3}{B}
 = Keywords([Keyword { name: "more than meets the eye", param: Some(Cost([Mana(Mana(["2", "B"]))])) }])
 = Keywords([Keyword { name: "flying", param: None }])
 = Triggered { trigger: InterveningIf(When(Draws(You)), IsMonarch(You)), effect: [LoseLife { who: TargetOpponent, n: N(2) }], limits: [] }
-= BROKE at "~" after: whenever one or more creatures deal combat damage to you , convert
+= Triggered { trigger: When(DealsCombatDamageTo { what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, to: Player(You) }), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Starscream, Power Hungry // Starscream, Seeker Leader
 face: Starscream, Seeker Leader
@@ -705,7 +705,7 @@ type: Legendary Artifact — Vehicle
 = Keywords([Keyword { name: "living metal", param: None }])
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "menace", param: None }, Keyword { name: "haste", param: None }])
 = BROKE at "monarch" after: whenever ~ deals combat damage to a player , if there is no monarch , that player becomes the
-= BROKE at "~" after: whenever you become the monarch , convert
+= Triggered { trigger: When(BecomesMonarch(You)), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Syncopate
 face: Syncopate

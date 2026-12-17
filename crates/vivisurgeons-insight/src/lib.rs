@@ -8907,6 +8907,44 @@ mod round_nine_d {
     }
 
     #[test]
+    fn the_chosen_creature_is_the_one_bolster_chose() {
+        // Optimus Prime, Hero ([bolster-chooses]).
+        let a = read_bound(
+            "Legendary Artifact Creature — Robot",
+            "Whenever you attack, bolster 2. The chosen creature gains trample until end of turn.",
+        );
+        assert!(
+            a.contains("With { bind: [/* ")
+                && a.contains("quant: Bound(0)")
+                && !a.contains("Unresolved"),
+            "{a}"
+        );
+        // Near miss: another keyword action that chooses nothing introduces
+        // nothing for "the chosen creature".
+        let b = read_bound(
+            "Legendary Artifact Creature — Robot",
+            "Whenever you attack, proliferate. The chosen creature gains trample until end of turn.",
+        );
+        assert!(b.contains("Unresolved"), "{b}");
+    }
+
+    #[test]
+    fn convert_is_transform() {
+        // Goldbug, Humanity's Ally ([convert-is-transform]).
+        let a = trees_of(
+            "Legendary Artifact Creature — Robot",
+            "Whenever you cast your second spell each turn, convert Some Card.",
+        );
+        assert!(a.contains("Transform(Objects { quant: SelfRef"), "{a}");
+        // Near miss: "convert" with no permanent after it is not read.
+        let b = trees_of(
+            "Legendary Artifact Creature — Robot",
+            "Whenever you cast your second spell each turn, convert {C} into {R}.",
+        );
+        assert!(!b.contains("Transform("), "{b}");
+    }
+
+    #[test]
     fn a_six_sided_die_is_a_d6() {
         // Vegetation Abomination ([six-sided-die]).
         let a = trees_of(

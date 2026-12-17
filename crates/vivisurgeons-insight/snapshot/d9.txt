@@ -650,7 +650,7 @@ type: Legendary Artifact — Vehicle
 > Living metal (During your turn, this Vehicle is also a creature.)
 > Whenever another creature or Vehicle you control enters, put a +1/+1 counter on Prowl. If this is the second time this ability has resolved this turn, convert Prowl.
 = Keywords([Keyword { name: "living metal", param: None }])
-= BROKE at "~" after: whenever another creature or vehicle you control enters , put a <pt> counter on ~ . if this is the second time this ability has resolved this turn , convert
+= Triggered { trigger: When(Enters { what: Objects { quant: Another, filter: Filter { alts: [[Type("creature")], [Subtype("vehicle")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, If { order: Leading, cond: NthResolution(2), then: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
 
 ## Rank Officer
 face: Rank Officer
