@@ -1250,6 +1250,21 @@ fn compat(r: &Objects, e: &Ev) -> bool {
             return false;
         }
     }
+    // "the creature you control" is never "target creature you don't
+    // control" (Outmuscle's adamant line): the one controller the words
+    // say is the one the object's words rule out ([controller-contradicts]).
+    let not_ctl = |f: &Filter| {
+        f.posts.iter().find_map(|p| match p {
+            Post::NotControlledBy(x) => Some(x.clone()),
+            _ => None,
+        })
+    };
+    if let Some(o) = &e.obj {
+        let clash = |a: &Filter, b: &Filter| ctl(a).is_some_and(|x| not_ctl(b) == Some(x));
+        if clash(rf, &o.filter) || clash(&o.filter, rf) {
+            return false;
+        }
+    }
     let (rt, rs) = type_words(rf);
     let (et, es) = match (&e.token, &e.obj) {
         (Some(t), _) => token_words(t),

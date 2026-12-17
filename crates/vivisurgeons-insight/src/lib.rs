@@ -8907,6 +8907,31 @@ mod round_nine_d {
     }
 
     #[test]
+    fn the_creature_you_control_is_never_the_one_you_dont() {
+        // Joust ([controller-contradicts]).
+        let a = read_bound(
+            "Sorcery",
+            "Choose target creature you control and target creature you don't control. The creature you control gets +2/+1 until end of turn.",
+        );
+        assert!(
+            a.contains("Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type(\"creature\")]], kind: None, posts: [Controller(You)]")
+                && a.contains("Modify { what: Objects { quant: Bound(0)"),
+            "{a}"
+        );
+        // Near miss: "an opponent controls" doesn't contradict "you don't
+        // control", so it still names that target.
+        let b = read_bound(
+            "Sorcery",
+            "Choose target creature you control and target creature you don't control. The creature an opponent controls gets -2/-2 until end of turn.",
+        );
+        assert!(
+            b.contains("Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type(\"creature\")]], kind: None, posts: [NotControlledBy(You)]")
+                && b.contains("Modify { what: Objects { quant: Bound(0)"),
+            "{b}"
+        );
+    }
+
+    #[test]
     fn a_player_holds_counters_of_a_kind() {
         // Corrupted ([player-has-counters]).
         let a = trees_of(
