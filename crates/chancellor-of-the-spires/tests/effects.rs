@@ -22610,3 +22610,55 @@ fn a_trigger_on_exerting_any_creature_is_refused() {
     assert_eq!(refused.node, "Trigger::When(Event::Exerts)");
     Game::runs(&card("Hooded Brawler")).expect("its own exert runs");
 }
+
+/// CR 122.1c, 122.6: a shield counter protects the permanent it is on,
+/// a rule the engine doesn't run, so an instruction putting one (Boon of
+/// Safety) or a creature entering with one (Dapper Shieldmate) is refused
+/// rather than given a counter that does nothing. A counter whose name
+/// no rule gives meaning still goes on (Oblivion Stone's fate counters).
+#[test]
+fn putting_a_counter_with_rules_the_engine_doesnt_run_is_refused() {
+    let refused = Game::runs(&card("Boon of Safety")).unwrap_err();
+    assert_eq!(refused.node, "putting a shield counter");
+    let refused = Game::runs(&card("Dapper Shieldmate")).unwrap_err();
+    assert_eq!(refused.node, "putting a shield counter");
+    Game::runs(&card("Oblivion Stone")).expect("a fate counter has no rules of its own");
+}
+
+/// CR 122.1j: Dwalin, Weaponmaster's "Whenever Dwalin enters or attacks,
+/// put a hone counter on each Equipment you control." puts one on my
+/// Bonesplitter, which gives nothing while it is unattached, and once it
+/// equips Dwalin gives +1/+0 beside its own +2/+0.
+#[test]
+fn a_hone_counter_on_an_equipment_gives_its_creature_plus_1_0() {
+    let mut game = deal_both(
+        &[
+            ("Mountain", 30),
+            ("Bonesplitter", 15),
+            ("Dwalin, Weaponmaster", 15),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Mountain", 3),
+            ("Bonesplitter", 1),
+            ("Dwalin, Weaponmaster", 1),
+        ],
+        &[],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Bonesplitter", None);
+    resolve(&mut game);
+    let splitter = creature(&game, "Bonesplitter").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Dwalin, Weaponmaster", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    assert_eq!(game.counters_on(splitter, &Counter::named("hone")), 1);
+    let dwalin = creature(&game, "Dwalin, Weaponmaster").unwrap();
+    assert_eq!(pt_of(&game, dwalin), pt(2, 1), "unattached");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    equip_to(&mut game, splitter, dwalin);
+    assert_eq!(pt_of(&game, dwalin), pt(5, 1));
+}

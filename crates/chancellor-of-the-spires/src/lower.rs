@@ -6254,7 +6254,7 @@ impl<'a> Scope<'a> {
             },
             i::Effect::PutCounters { n: k, kind, on } => Effect::PutCounters {
                 on: self.on(on)?,
-                counter: counter(kind).ok_or_else(node)?,
+                counter: put_counter(kind)?,
                 n: match k {
                     i::Amount::X => self.resolved_amount(k)?,
                     k => Amount::N(n(k)?),
@@ -6274,7 +6274,7 @@ impl<'a> Scope<'a> {
                 for (k, kind) in counters {
                     each.push(Effect::PutCounters {
                         on: on.clone(),
-                        counter: counter(kind).ok_or_else(node)?,
+                        counter: put_counter(kind)?,
                         n: Amount::N(n(k)?),
                     });
                 }
@@ -8446,6 +8446,29 @@ pub fn counter(kind: &i::CounterKind) -> Option<Counter> {
         },
         i::CounterKind::Named(n) => Some(Counter::named(n)),
         _ => None,
+    }
+}
+
+/// The names CR 122.1 gives rules the engine doesn't run: a counter of
+/// one of them put on a permanent would do nothing here, where it should
+/// protect it (shield, CR 122.1c), exile it (finality, 122.1h), grant a
+/// keyword the layers don't name (decayed, exalted, 122.1b) or be its
+/// loyalty (122.1e). A hone counter's +1/+0 the layers give (122.1j); rad
+/// and poison counters mean something only on a player (122.1f, 122.1i).
+const COUNTERS_WITH_RULES: &[&str] = &["shield", "finality", "decayed", "exalted", "loyalty"];
+
+/// A counter an instruction or a static puts on a permanent (CR 122.6),
+/// refused by name where a rule the engine doesn't run gives it meaning,
+/// rather than put on to do nothing.
+pub fn put_counter(kind: &i::CounterKind) -> Result<Counter, String> {
+    match counter(kind) {
+        Some(Counter::Named(name))
+            if COUNTERS_WITH_RULES.contains(&name.to_lowercase().as_str()) =>
+        {
+            Err(format!("putting a {name} counter"))
+        }
+        Some(c) => Ok(c),
+        None => Err(format!("putting a {} counter", short(kind))),
     }
 }
 

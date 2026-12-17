@@ -2140,7 +2140,12 @@ attacks, an optional cost chosen once the attack is declared, before
 it is paid for, the creature not untapping in its exerter's next untap
 step, and its "When you do" a trigger on its own exerting, while
 "Whenever you exert a creature" is refused (CR 508.1g, 607.2h,
-701.43a, 701.43b, 701.43d: Glorybringer).
+701.43a, 701.43b, 701.43d: Glorybringer); a counter put on a
+permanent whose name a rule the engine doesn't run gives meaning
+(shield, finality, decayed, exalted, loyalty) refused rather than put
+on to do nothing, and each hone counter on an Equipment giving its
+creature +1/+0 (CR 122.1b, 122.1c, 122.1e, 122.1h, 122.1j: Dwalin,
+Weaponmaster, whose game ran to the end with its counters inert).
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting

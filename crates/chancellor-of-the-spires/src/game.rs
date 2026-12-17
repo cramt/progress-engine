@@ -17181,15 +17181,13 @@ fn enters(parts: &[i::Static], line: Option<&str>) -> Result<Enters, String> {
             what,
             n: i::Amount::N(n),
             kind,
-        }] if itself(what) => lower::counter(kind)
-            .map(|c| Enters::WithCounters(c, *n))
-            .ok_or_else(|| "EntersWithCounters".to_string()),
+        }] if itself(what) => lower::put_counter(kind).map(|c| Enters::WithCounters(c, *n)),
         [i::Static::EntersWithCounters {
             what,
             n: i::Amount::CountOf(o),
             kind,
         }] if itself(what) => {
-            let counter = lower::counter(kind).ok_or("EntersWithCounters")?;
+            let counter = lower::put_counter(kind)?;
             match lower::cards_in_graveyards(o) {
                 Some(Ok(lower::Amount::CardsInGraveyards {
                     whose: lower::Whose::Yours,

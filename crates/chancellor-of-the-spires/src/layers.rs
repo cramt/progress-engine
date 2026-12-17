@@ -616,5 +616,17 @@ impl Run<'_> {
                 p.toughness += toughness;
             }
         }
+        // CR 122.1j: each hone counter on an Equipment gives the creature
+        // it is attached to +1/+0. Only Dwalin's and Sting's put one, both
+        // on an Equipment, and nothing moves one, so what is attached is one.
+        for o in self.state.objects.values() {
+            let hone = o.counters.get(&Counter::named("hone")).copied();
+            let (Some(n), Some(to)) = (hone, o.attached_to) else {
+                continue;
+            };
+            if let Some(p) = self.now.get_mut(&to).and_then(|c| c.pt.as_mut()) {
+                p.power += n as i32;
+            }
+        }
     }
 }
