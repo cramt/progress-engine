@@ -7623,6 +7623,26 @@ mod round_nine_d {
     }
 
     #[test]
+    fn blocked_this_turn_except_is_this_turns_restriction() {
+        let s = trees_of(
+            "Artifact Creature — Food Golem",
+            "{1}: This creature can't be blocked this turn except by creatures with haste.",
+        );
+        assert!(
+            s.contains("rule: CantBeBlockedExceptBy(Filter { alts: [[Type(\"creature\")]], kind: None, posts: [WithKeyword(\"haste\")]")
+                && s.contains("dur: ThisTurn"),
+            "{s}"
+        );
+        // Near miss: another restriction with "this turn except" is not
+        // read by the rule.
+        let s = trees_of(
+            "Creature — Bear",
+            "{1}: This creature can't block this turn except by creatures with haste.",
+        );
+        assert!(!s.contains("CantBeBlockedExceptBy"), "{s}");
+    }
+
+    #[test]
     fn soulbond_pair_is_this_creature_and_its_partner() {
         let s = trees_of(
             "Creature — Human Soldier",

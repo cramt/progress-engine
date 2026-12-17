@@ -740,7 +740,7 @@ type: Instant
 cost: {U}{R}
 > One or two target creatures each gain haste until end of turn. They can't be blocked this turn except by creatures with haste.
 > Escape—{2}{U}{R}, Exile four other cards from your graveyard. (You may cast this card from your graveyard for its escape cost.)
-= BROKE at "except" after: one or two target creatures each gain haste until end of turn . they can't be blocked this turn
+= Let { bind: [/* target */ Objects { quant: Target { n: Between(1, 2), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Modify { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "haste", param: None }], dur: UntilEndOfTurn }, Restrict { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedExceptBy(Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("haste")], or: None }), dur: ThisTurn }]) }
 = Keywords([Keyword { name: "escape", param: Some(Cost([Mana(Mana(["2", "U", "R"])), Exile(Objects { quant: N(N(4)), filter: Filter { alts: [[State(Other)]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } })])) }])
 
 ## Sandstorm Charger

@@ -802,8 +802,7 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             if p.attempt(|p| p.words("must be blocked this turn if able")).is_some() {
                 return Some(vec![e, Effect::Restrict { what, rule: Restriction::MustBeBlocked, dur: Duration::ThisTurn }]);
             }
-            let rule = restriction(p)?;
-            let dur = p.attempt(duration).unwrap_or(Duration::Permanent);
+            let (rule, dur) = super::effects::restriction_lasting(p)?;
             Some(vec![e, Effect::Restrict { what, rule, dur }])
         },
         // "~ deals 1 damage to target player or planeswalker and 1 damage to

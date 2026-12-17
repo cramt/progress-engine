@@ -789,7 +789,7 @@ cost: {1}{R}
 > Haste, protection from Coyotes
 > {3}: This creature can't be blocked this turn except by creatures with haste.
 = Keywords([Keyword { name: "haste", param: None }, Keyword { name: "protection", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Subtype("coyote")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "except" after: {3} : this creature can't be blocked this turn
+= Activated { cost: [Mana(Mana(["3"]))], effect: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedExceptBy(Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("haste")], or: None }), dur: ThisTurn }], limits: [] }
 
 ## Retreat to Emeria
 face: Retreat to Emeria

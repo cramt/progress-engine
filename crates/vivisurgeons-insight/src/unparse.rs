@@ -11004,6 +11004,17 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             objects(o, what);
             syn::must_be_blocked_this_turn(o);
         }
+        // "can't be blocked this turn except by creatures with haste"
+        // ([blocked-this-turn-except]).
+        Effect::Restrict {
+            what,
+            rule: Restriction::CantBeBlockedExceptBy(f),
+            dur: Duration::ThisTurn,
+        } => {
+            objects(o, what);
+            o.w("can't be blocked this turn except by");
+            filter(o, f, Num::Pl);
+        }
         Effect::Restrict { what, rule, dur: d } => {
             objects(o, what);
             restriction(o, rule, obj_num(what));

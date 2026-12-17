@@ -324,7 +324,7 @@ face: Firefright Mage
 type: Creature — Goblin Spellshaper
 cost: {R}
 > {1}{R}, {T}, Discard a card: Target creature can't be blocked this turn except by artifact creatures and/or red creatures.
-= BROKE at "except" after: {1} {R} , {T} , discard a card : target creature can't be blocked this turn
+= Activated { cost: [Mana(Mana(["1", "R"])), Tap, Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBeBlockedExceptBy(Filter { alts: [[Type("artifact"), Type("creature")], [Color(Red), Type("creature")]], kind: None, posts: [], or: None }), dur: ThisTurn }], limits: [] }
 
 ## Flaxen Intruder // Welcome Home
 face: Flaxen Intruder

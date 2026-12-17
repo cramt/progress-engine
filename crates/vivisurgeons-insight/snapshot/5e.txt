@@ -1066,7 +1066,7 @@ cost: {R}
 > Haste
 > {R}: This creature can't be blocked this turn except by creatures with defender.
 = Keywords([Keyword { name: "haste", param: None }])
-= BROKE at "except" after: {R} : this creature can't be blocked this turn
+= Activated { cost: [Mana(Mana(["R"]))], effect: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedExceptBy(Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("defender")], or: None }), dur: ThisTurn }], limits: [] }
 
 ## Tower of Eons
 face: Tower of Eons

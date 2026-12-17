@@ -510,7 +510,7 @@ face: Joven's Tools
 type: Artifact
 cost: {6}
 > {4}, {T}: Target creature can't be blocked this turn except by Walls.
-= BROKE at "except" after: {4} , {T} : target creature can't be blocked this turn
+= Activated { cost: [Mana(Mana(["4"])), Tap], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBeBlockedExceptBy(Filter { alts: [[Subtype("wall")]], kind: None, posts: [], or: None }), dur: ThisTurn }], limits: [] }
 
 ## Jungle Delver
 face: Jungle Delver

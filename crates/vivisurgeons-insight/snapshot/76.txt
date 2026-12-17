@@ -160,7 +160,7 @@ cost: {1}{U}
 > {3}{U}: Another target creature you control can't be blocked this turn except by Spirits.
 = Triggered { trigger: When(BecomesTarget { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, of: Some(Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }) }), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedExceptBy(Filter { alts: [[Subtype("spirit")]], kind: None, posts: [], or: None }) }])
-= BROKE at "except" after: {3} {U} : another target creature you control can't be blocked this turn
+= Activated { cost: [Mana(Mana(["3", "U"]))], effect: [Restrict { what: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, rule: CantBeBlockedExceptBy(Filter { alts: [[Subtype("spirit")]], kind: None, posts: [], or: None }), dur: ThisTurn }], limits: [] }
 
 ## Doom Blade
 face: Doom Blade

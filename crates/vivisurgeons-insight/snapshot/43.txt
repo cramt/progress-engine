@@ -277,7 +277,7 @@ cost: {1}
 > {1}: This creature can't be blocked this turn except by creatures with haste.
 > {2}, {T}, Sacrifice this creature: You gain 3 life.
 = Keywords([Keyword { name: "haste", param: None }])
-= BROKE at "except" after: {1} : this creature can't be blocked this turn
+= Activated { cost: [Mana(Mana(["1"]))], effect: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedExceptBy(Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("haste")], or: None }), dur: ThisTurn }], limits: [] }
 = Activated { cost: [Mana(Mana(["2"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [GainLife { who: You, n: N(3) }], limits: [] }
 
 ## Glimmerdust Nap

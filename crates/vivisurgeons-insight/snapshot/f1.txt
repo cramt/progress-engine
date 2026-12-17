@@ -315,7 +315,7 @@ face: Dread Charge
 type: Sorcery
 cost: {3}{B}
 > Black creatures you control can't be blocked this turn except by black creatures.
-= BROKE at "except" after: black creatures you control can't be blocked this turn
+= Spell([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Color(Black), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, rule: CantBeBlockedExceptBy(Filter { alts: [[Color(Black), Type("creature")]], kind: None, posts: [], or: None }), dur: ThisTurn }])
 
 ## Easy Prey
 face: Easy Prey

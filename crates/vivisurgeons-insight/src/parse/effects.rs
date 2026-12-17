@@ -563,6 +563,22 @@ pub(super) fn restriction(p: &mut P) -> Option<Restriction> {
     )
 }
 
+/// A restriction and how long it lasts. "can't be blocked this turn except
+/// by creatures with haste" (Gingerbrute) says the duration inside the
+/// rule, before its "except by"; it is the same restriction for the same
+/// turn as "can't be blocked except by … this turn" ([blocked-this-turn-except]).
+pub(super) fn restriction_lasting(p: &mut P) -> Option<(Restriction, Duration)> {
+    if let Some(r) = p.attempt(|p| {
+        p.words("can't be blocked this turn except by")?;
+        filter(p).map(Restriction::CantBeBlockedExceptBy)
+    }) {
+        return Some((r, Duration::ThisTurn));
+    }
+    let rule = restriction(p)?;
+    let dur = p.attempt(duration).unwrap_or(Duration::Permanent);
+    Some((rule, dur))
+}
+
 /// "All creatures able to block this creature do so", "… target creature
 /// this turn do so": the object they must block, the requirement, and
 /// whether it lasts this turn ([all-able-block]).
@@ -2389,8 +2405,7 @@ fn effect_main(p: &mut P) -> Option<Effect> {
         },
         |p| {
             let what = objects(p)?;
-            let rule = restriction(p)?;
-            let dur = p.attempt(duration).unwrap_or(Duration::Permanent);
+            let (rule, dur) = restriction_lasting(p)?;
             Some(Effect::Restrict { what, rule, dur })
         },
         // keyword actions: "proliferate", "investigate", "~ explores", "amass Zombies 2"

@@ -952,7 +952,7 @@ cost: {1}{R}
 > Haste
 > Whenever you cast a noncreature spell, you may pay {1}. When you do, target creature with haste can't be blocked this turn except by creatures with haste.
 = Keywords([Keyword { name: "haste", param: None }])
-= BROKE at "except" after: whenever you cast a noncreature spell , you may pay {1} . when you do , target creature with haste can't be blocked this turn
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } } }), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["1"]))] }] }, WhenYouDo([Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("haste")], or: None } }, rule: CantBeBlockedExceptBy(Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("haste")], or: None }), dur: ThisTurn }])], limits: [] }
 
 ## Spikefield Hazard // Spikefield Cave
 face: Spikefield Hazard
