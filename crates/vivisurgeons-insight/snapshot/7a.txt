@@ -185,7 +185,7 @@ face: Broken Ambitions
 type: Instant
 cost: {X}{U}
 > Counter target spell unless its controller pays {X}. Clash with an opponent. If you win, that spell's controller mills four cards. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)
-= BROKE at "with" after: counter target spell unless its controller pays {X} . clash
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }], ability: Spell([Counter { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: Some((ControllerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), [Mana(Mana(["X"]))])) }, Clash(AnOpponent), If { order: Leading, cond: WonClash, then: [Mill { who: ControllerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }), n: N(4) }] }]) }
 
 ## Cathedral Acolyte
 face: Cathedral Acolyte

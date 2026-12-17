@@ -670,7 +670,7 @@ cost: {4}{W}
 > Defender
 > At the beginning of combat on your turn, you may clash with an opponent. If you win, this creature gets +2/+0 and loses defender until end of turn. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)
 = Keywords([Keyword { name: "defender", param: None }])
-= BROKE at "with" after: at the beginning of combat on your turn , you may clash
+= Triggered { trigger: At(Combat(Yours)), effect: [May { who: You, then: [Clash(AnOpponent)] }, If { order: Leading, cond: WonClash, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }, Loses { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, lost: [Keywords([Keyword { name: "defender", param: None }])], dur: UntilEndOfTurn }] }], limits: [] }
 
 ## Shiny Impetus
 face: Shiny Impetus

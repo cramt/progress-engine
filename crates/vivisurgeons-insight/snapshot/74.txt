@@ -419,7 +419,7 @@ face: Gilt-Leaf Ambush
 type: Kindred Instant — Elf
 cost: {2}{G}
 > Create two 1/1 green Elf Warrior creature tokens. Clash with an opponent. If you win, those creatures gain deathtouch until end of turn. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value. Any amount of damage a creature with deathtouch deals to a creature is enough to destroy it.)
-= BROKE at "with" after: create two <pt> green elf warrior creature tokens . clash
+= Spell([With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["elf", "warrior", "creature"], keywords: [], abilities: [], named: None, attacking: None } }, Clash(AnOpponent), If { order: Leading, cond: WonClash, then: [Modify { what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "deathtouch", param: None }], dur: UntilEndOfTurn }] }] }])
 
 ## Girder Goons
 face: Girder Goons

@@ -595,6 +595,7 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::EmblemFor { .. }
         | Effect::ForEachCardType(_)
         | Effect::FlipCoin
+        | Effect::Clash(_)
         | Effect::CostChange { .. }
         | Effect::DamageDivided { .. }
         | Effect::EndTheTurn

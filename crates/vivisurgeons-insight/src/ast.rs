@@ -2817,6 +2817,9 @@ pub enum Effect {
     /// type" bound to it.
     ForEachCardType(Vec<Effect>),
     FlipCoin,
+    /// "Clash with an opponent": choose an opponent, and you and they each
+    /// clash (CR 701.30b); `Condition::WonClash` reads who won ([clash]).
+    Clash(Player),
     /// "instant and sorcery spells you cast cost {1} less to cast" for a while.
     CostChange {
         what: Objects,
@@ -5884,6 +5887,9 @@ pub enum Condition {
     FaceDown(Objects),
     /// "you win the flip", "you lose the flip".
     WonFlip(bool),
+    /// "If you win," after a clash: you revealed a card with a higher mana
+    /// value than every other card revealed in it (CR 701.30d, [clash]).
+    WonClash,
     /// "it was kicked with its {G} kicker".
     KickedWith(Mana),
     Or(Vec<Condition>),

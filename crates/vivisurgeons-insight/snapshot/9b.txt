@@ -332,7 +332,7 @@ face: Fire Juggler
 type: Creature — Goblin Shaman
 cost: {2}{R}
 > Whenever this creature becomes blocked, clash with an opponent. If you win, this creature deals 4 damage to each creature blocking it. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)
-= BROKE at "with" after: whenever this creature becomes blocked , clash
+= Triggered { trigger: When(BecomesBlocked(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Clash(AnOpponent), If { order: Leading, cond: WonClash, then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockWith { other: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, how: Blocks }], or: None } })] }] }], limits: [] }
 
 ## Gang Up
 face: Gang Up

@@ -203,6 +203,8 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
         |p| { p.word("the")?; let m = mana(p)?; p.words("cost was paid")?; Some(Condition::CostPaid(m)) },
         |p| p.words("this spell 's additional cost was paid").map(|_| Condition::AdditionalCostPaid),
         |p| p.words("you win the flip").map(|_| Condition::WonFlip(true)),
+        // A bare "you win" is a clash's: a coin flip always says "the flip".
+        |p| { p.words("you win")?; (p.peek() == Some(&Tok::Comma)).then_some(Condition::WonClash) },
         |p| p.words("you lose the flip").map(|_| Condition::WonFlip(false)),
         |p| {
             p.words("it was kicked with its")?;

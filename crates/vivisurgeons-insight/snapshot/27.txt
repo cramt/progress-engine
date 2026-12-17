@@ -803,7 +803,7 @@ cost: {1}{U}
 > Flying
 > When this creature dies, clash with an opponent. If you win, return this card to its owner's hand. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "with" after: when this creature dies , clash
+= Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Clash(AnOpponent), If { order: Leading, cond: WonClash, then: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }] }], limits: [] }
 
 ## Rocket Launcher
 face: Rocket Launcher

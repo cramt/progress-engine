@@ -1777,7 +1777,14 @@ mod syn {
     pub fn their(o: &mut Out) {
         alt(
             o,
-            vec![of("their"), of("that player's"), of("that opponent's")],
+            // "the player's" as `that_player` takes "the player": "don't
+            // untap during the player's next untap step" (Pollen Lullaby).
+            vec![
+                of("their"),
+                of("that player's"),
+                of("that opponent's"),
+                of("the player's"),
+            ],
         );
     }
 
@@ -13283,6 +13290,10 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             clauses(o, then, cx);
         }
         Effect::FlipCoin => o.w("flip a coin"),
+        Effect::Clash(w) => {
+            o.w("clash with");
+            player(o, w);
+        }
         Effect::CostChange {
             what,
             by,
@@ -16719,6 +16730,7 @@ fn condition_said(o: &mut Out, c: &Condition) {
             obj_subj(o, x, "are");
             o.w("face down");
         }
+        Condition::WonClash => o.w("you win"),
         Condition::WonFlip(won) => o.w(if *won {
             "you win the flip"
         } else {

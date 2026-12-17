@@ -765,7 +765,7 @@ face: Oaken Brawler
 type: Creature — Treefolk Warrior
 cost: {3}{W}
 > When this creature enters, clash with an opponent. If you win, put a +1/+1 counter on this creature. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)
-= BROKE at "with" after: when this creature enters , clash
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Clash(AnOpponent), If { order: Leading, cond: WonClash, then: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }], limits: [] }
 
 ## Oona's Gatewarden
 face: Oona's Gatewarden

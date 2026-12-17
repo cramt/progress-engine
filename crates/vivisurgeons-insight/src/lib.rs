@@ -8907,6 +8907,28 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_clash_and_who_won_it() {
+        // Paperfin Rascal ([clash]).
+        let a = trees_of(
+            "Creature — Merfolk Rogue",
+            "When this creature enters, clash with an opponent. If you win, put a +1/+1 counter on this creature.",
+        );
+        assert!(
+            a.contains("effect: [Clash(AnOpponent), If { order: Leading, cond: WonClash"),
+            "{a}"
+        );
+        // Near miss: a coin flip's "you win the flip" is no clash's.
+        let b = trees_of(
+            "Creature — Merfolk Rogue",
+            "When this creature enters, flip a coin. If you win the flip, put a +1/+1 counter on this creature.",
+        );
+        assert!(
+            b.contains("WonFlip(true)") && !b.contains("WonClash"),
+            "{b}"
+        );
+    }
+
+    #[test]
     fn skipping_your_next_turns() {
         // Eater of Days ([skip-next-turn]).
         let a = trees_of(

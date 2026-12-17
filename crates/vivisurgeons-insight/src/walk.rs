@@ -1693,6 +1693,9 @@ impl Walk for Effect {
                     Walk::walk(x0, v);
                 }
             }
+            Effect::Clash(f0) => {
+                Walk::walk(f0, v);
+            }
             Effect::CostChange { what, dur, .. } => {
                 Walk::walk(what, v);
                 Walk::walk(dur, v);

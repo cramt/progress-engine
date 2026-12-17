@@ -919,7 +919,7 @@ face: Springjack Knight
 type: Creature — Kithkin Knight
 cost: {2}{W}
 > Whenever this creature attacks, clash with an opponent. If you win, target creature gains double strike until end of turn. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)
-= BROKE at "with" after: whenever this creature attacks , clash
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Clash(AnOpponent), If { order: Leading, cond: WonClash, then: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "double strike", param: None }], dur: UntilEndOfTurn }] }], limits: [] }
 
 ## Spur Grappler
 face: Spur Grappler

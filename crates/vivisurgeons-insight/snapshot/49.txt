@@ -376,7 +376,7 @@ face: Hoarder's Greed
 type: Sorcery
 cost: {3}{B}
 > You lose 2 life and draw two cards, then clash with an opponent. If you win, repeat this process. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)
-= BROKE at "with" after: you lose 2 life and draw two cards , then clash
+= Spell([Process([LoseLife { who: You, n: N(2) }, Draw { who: You, n: N(2) }, Clash(AnOpponent), If { order: Leading, cond: WonClash, then: [RepeatProcess] }])])
 
 ## Icequake
 face: Icequake

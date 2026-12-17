@@ -106,7 +106,7 @@ cost: {2}{U}
 > Enchant creature
 > At the beginning of your end step, clash with an opponent. If you win, gain control of enchanted creature. Otherwise, that player gains control of enchanted creature. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "with" after: at the beginning of your end step , clash
+= Triggered { trigger: At(EndStep(Yours)), effect: [Clash(AnOpponent), If { order: Leading, cond: WonClash, then: [GainControl { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, dur: Permanent }] }, Otherwise([Performed { by: That, effect: GainControl { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, dur: Permanent } }])], limits: [] }
 
 ## Chaos Terminator Lord
 face: Chaos Terminator Lord

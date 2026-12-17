@@ -709,7 +709,7 @@ face: Research the Deep
 type: Sorcery
 cost: {1}{U}
 > Draw a card. Clash with an opponent. If you win, return Research the Deep to its owner's hand. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)
-= BROKE at "with" after: draw a card . clash
+= Spell([Draw { who: You, n: N(1) }, Clash(AnOpponent), If { order: Leading, cond: WonClash, then: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }] }])
 
 ## Riftstone Portal
 face: Riftstone Portal

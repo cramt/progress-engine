@@ -1062,7 +1062,7 @@ type: Sorcery
 cost: {3}{G}
 > Return target card from your graveyard to your hand. Clash with an opponent. If you win, untap all Forests you control. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)
 > Exile Woodland Guidance.
-= BROKE at "with" after: return target card from your graveyard to your hand . clash
+= Spell([Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, Clash(AnOpponent), If { order: Leading, cond: WonClash, then: [Untap(Objects { quant: All, filter: Filter { alts: [[Subtype("forest")]], kind: None, posts: [Controller(You)], or: None } })] }])
 = Spell([Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 
 ## Wurmquake

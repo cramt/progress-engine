@@ -2567,6 +2567,7 @@ fn effect_more(p: &mut P) -> Option<Effect> {
             Some(Effect::EmblemFor { who, abilities: v })
         },
         |p| p.words("flip a coin").map(|_| Effect::FlipCoin),
+        |p| { p.words("clash with")?; player(p).map(Effect::Clash) },
         |p| p.words("end the turn").map(|_| Effect::EndTheTurn),
         // "instant and sorcery spells you cast cost {1} less to cast", for a
         // while. "This spell costs …" is the card's own static, which works

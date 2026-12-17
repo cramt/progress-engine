@@ -1087,7 +1087,7 @@ face: Weed Strangle
 type: Sorcery
 cost: {3}{B}{B}
 > Destroy target creature. Clash with an opponent. If you win, you gain life equal to that creature's toughness. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)
-= BROKE at "with" after: destroy target creature . clash
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Destroy { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, no_regen: false }, Clash(AnOpponent), If { order: Leading, cond: WonClash, then: [GainLife { who: You, n: ToughnessOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }) }] }]) }
 
 ## Whispering Snitch
 face: Whispering Snitch

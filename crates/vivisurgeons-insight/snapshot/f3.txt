@@ -1101,7 +1101,7 @@ face: Spring Cleaning
 type: Instant
 cost: {1}{G}
 > Destroy target enchantment. Clash with an opponent. If you win, destroy all enchantments your opponents control. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)
-= BROKE at "with" after: destroy target enchantment . clash
+= Spell([Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("enchantment")]], kind: None, posts: [], or: None } }, no_regen: false }, Clash(AnOpponent), If { order: Leading, cond: WonClash, then: [Destroy { what: Objects { quant: All, filter: Filter { alts: [[Type("enchantment")]], kind: None, posts: [Controller(EachOpponent)], or: None } }, no_regen: false }] }])
 
 ## Sram, Senior Edificer
 face: Sram, Senior Edificer
