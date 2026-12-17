@@ -392,7 +392,7 @@ cost: {5}{B}{B}
 > At the beginning of your upkeep, if you have no cards in hand, each opponent loses 2 life.
 > At the beginning of each opponent's upkeep, if that player has no cards in hand, they lose 2 life.
 = Triggered { trigger: InterveningIf(At(Upkeep(Yours)), CardsInHandAtMost(0)), effect: [LoseLife { who: EachOpponent, n: N(2) }], limits: [] }
-= BROKE at "in" after: at the beginning of each opponent 's upkeep , if that player has no cards
+= Triggered { trigger: InterveningIf(At(Upkeep(EachOpponent)), PlayerHasAtMost { who: That, at_most: 0, what: CardsInHand }), effect: [LoseLife { who: That, n: N(2) }], limits: [] }
 
 ## Homarid Spawning Bed
 face: Homarid Spawning Bed

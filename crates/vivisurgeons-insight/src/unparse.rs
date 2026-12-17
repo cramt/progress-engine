@@ -16447,6 +16447,16 @@ fn condition_said(o: &mut Out, c: &Condition) {
         }
         Condition::WasBargained => o.w("this spell was bargained"),
         Condition::Past(c) => past(o, c),
+        // [no-cards-in-hand]
+        Condition::PlayerHasAtMost {
+            who,
+            at_most: 0,
+            what: Holding::CardsInHand,
+        } => {
+            player(o, who);
+            o.verb("have", player_num(who));
+            o.w("no cards in hand");
+        }
         Condition::PlayerHasAtMost { who, at_most, what } => {
             player(o, who);
             o.verb("have", player_num(who));

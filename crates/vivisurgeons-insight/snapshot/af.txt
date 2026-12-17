@@ -372,7 +372,7 @@ cost: {2}{B}{B}
 > This creature gets +3/+3 as long as an opponent has no cards in hand.
 > Whenever this creature deals combat damage to a player, that player discards a card.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "in" after: this creature gets <pt> as long as an opponent has no cards
+= Static([AsLongAs { order: Trailing, cond: PlayerHasAtMost { who: AnOpponent, at_most: 0, what: CardsInHand }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(3), toughness: N(3), signed: true }), has: [], per: None }] }])
 = Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Discard { who: That, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }], limits: [] }
 
 ## Havengul Vampire

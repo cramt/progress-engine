@@ -53,7 +53,7 @@ type: Creature — Vampire Wizard
 cost: {1}{B}
 > At the beginning of each player's upkeep, if that player has no cards in hand, you draw a card and you lose 1 life.
 > Madness {1}{B} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
-= BROKE at "in" after: at the beginning of each player 's upkeep , if that player has no cards
+= Triggered { trigger: InterveningIf(At(Upkeep(Each)), PlayerHasAtMost { who: That, at_most: 0, what: CardsInHand }), effect: [Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }], limits: [] }
 = Keywords([Keyword { name: "madness", param: Some(Cost([Mana(Mana(["1", "B"]))])) }])
 
 ## Aven Sentry

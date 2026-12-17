@@ -1050,7 +1050,7 @@ face: Veiled Crocodile
 type: Enchantment
 cost: {2}{U}
 > When a player has no cards in hand, if this permanent is an enchantment, it becomes a 4/4 Crocodile creature.
-= BROKE at "hand" after: when a player has no cards in
+= Triggered { trigger: InterveningIf(State(PlayerHasAtMost { who: APlayer, at_most: 0, what: CardsInHand }), Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[Type("enchantment")]], kind: None, posts: [], or: None } }), effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(4), toughness: N(4), signed: false }), types: [Subtype("crocodile"), Type("creature")], gains: [], keeps: Supertypes, dur: Permanent }], limits: [] }
 
 ## Vendetta
 face: Vendetta

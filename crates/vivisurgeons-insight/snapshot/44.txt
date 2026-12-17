@@ -281,7 +281,7 @@ cost: {4}
 > Each player may play an additional land on each of their turns.
 > At the beginning of each player's upkeep, if that player has no cards in hand, that player draws three cards.
 = BROKE at "on" after: each player may play an additional land
-= BROKE at "in" after: at the beginning of each player 's upkeep , if that player has no cards
+= Triggered { trigger: InterveningIf(At(Upkeep(Each)), PlayerHasAtMost { who: That, at_most: 0, what: CardsInHand }), effect: [Draw { who: That, n: N(3) }], limits: [] }
 
 ## Gigastorm Titan
 face: Gigastorm Titan

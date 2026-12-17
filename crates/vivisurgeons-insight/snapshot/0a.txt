@@ -631,7 +631,7 @@ face: Nezumi Shortfang
 type: Creature — Rat Rogue
 cost: {1}{B}
 > {1}{B}, {T}: Target opponent discards a card. Then if that player has no cards in hand, flip this creature.
-= BROKE at "in" after: {1} {B} , {T} : target opponent discards a card . then if that player has no cards
+= BROKE at "this" after: {1} {B} , {T} : target opponent discards a card . then if that player has no cards in hand , flip
 
 ## Nezumi Shortfang // Stabwhisker the Odious
 face: Stabwhisker the Odious

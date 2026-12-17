@@ -345,6 +345,14 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
         },
         // Hellbent: "you have no cards in hand" is at most zero.
         |p| p.words("you have no cards in hand").map(|_| Condition::CardsInHandAtMost(0)),
+        // "if that player has no cards in hand" (Ghirapur Orrery), "unless a
+        // player has no cards in hand" (Lupine Prototype): hellbent's test of
+        // another player, at most zero ([no-cards-in-hand]).
+        |p| {
+            let who = player_simple(p)?;
+            p.words("has no cards in hand")?;
+            Some(Condition::PlayerHasAtMost { who, at_most: 0, what: Holding::CardsInHand })
+        },
         |p| { p.words("you have")?; let n = number(p)?; p.words("or fewer cards in hand")?; Some(Condition::CardsInHandAtMost(n)) },        // "an opponent has 10 or less life": "you have" reads as its own.
         |p| {
             let who = player_simple(p)?;

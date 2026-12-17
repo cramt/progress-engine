@@ -888,7 +888,7 @@ cost: {2}{R}{R}
 > Rekindled Flame deals 4 damage to any target.
 > At the beginning of your upkeep, if an opponent has no cards in hand, you may return this card from your graveyard to your hand.
 = Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
-= BROKE at "in" after: at the beginning of your upkeep , if an opponent has no cards
+= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), PlayerHasAtMost { who: AnOpponent, at_most: 0, what: CardsInHand }), effect: [May { who: You, then: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }], limits: [] }
 
 ## Relief Captain
 face: Relief Captain

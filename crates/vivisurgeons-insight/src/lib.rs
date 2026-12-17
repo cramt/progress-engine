@@ -7623,6 +7623,24 @@ mod round_nine_d {
     }
 
     #[test]
+    fn another_player_with_no_cards_in_hand() {
+        let s = trees_of(
+            "Artifact",
+            "At the beginning of each player's upkeep, if that player has no cards in hand, that player draws three cards.",
+        );
+        assert!(
+            s.contains("PlayerHasAtMost { who: That, at_most: 0, what: CardsInHand }"),
+            "{s}"
+        );
+        // Near miss: another zone with "has no cards" is not this arm.
+        let s = trees_of(
+            "Artifact",
+            "At the beginning of each player's upkeep, if that player has no cards in their graveyard, that player draws three cards.",
+        );
+        assert!(!s.contains("at_most: 0, what: CardsInHand"), "{s}");
+    }
+
+    #[test]
     fn tribute_not_paid_is_its_own_condition() {
         let s = trees_of(
             "Creature — Snake",

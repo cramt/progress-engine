@@ -84,7 +84,7 @@ type: Creature — Avatar
 cost: {6}{U}{U}
 > If an opponent has no cards in hand, this spell costs {6} less to cast.
 > Flying
-= BROKE at "hand" after: if an opponent has no cards in
+= Static([If { order: Leading, cond: PlayerHasAtMost { who: AnOpponent, at_most: 0, what: CardsInHand }, then: [CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["6"]), less: true, per: None }] }])
 = Keywords([Keyword { name: "flying", param: None }])
 
 ## Barbarian Lunatic
