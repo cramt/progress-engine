@@ -366,7 +366,7 @@ cost: {2}{G}{W}{U}
 > • Add {G}{G}{G}.
 > • Put a +1/+1 counter on each creature you control.
 > • Scry 2, then draw a card.
-= Labelled { label: "alliance", ability: Triggered { trigger: When(Enters { what: Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Modal { choose: NotChosenThisTurn(One), modes: [[AddMana(Symbols(Mana(["G", "G", "G"])))], [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], [Scry(N(2)), Draw { who: You, n: N(1) }]] }], limits: [] } }
+= Labelled { label: "alliance", ability: Triggered { trigger: When(Enters { what: Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Modal { choose: NotChosen(One, ThisTurn), modes: [[AddMana(Symbols(Mana(["G", "G", "G"])))], [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], [Scry(N(2)), Draw { who: You, n: N(1) }]] }], limits: [] } }
 
 ## Gang of Devils
 face: Gang of Devils

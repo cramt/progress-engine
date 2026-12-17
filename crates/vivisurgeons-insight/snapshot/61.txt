@@ -189,7 +189,7 @@ cost: {5}{B}{R}
 > • Discard your hand.
 > • Each opponent creates five 2/2 black Zombie creature tokens.
 = BROKE at "an" after: this enchantment enters under the control of
-= BROKE at "—" after: at the beginning of your upkeep , choose one that hasn't been chosen
+= Triggered { trigger: At(Upkeep(Yours)), effect: [Modal { choose: NotChosen(One, Ever), modes: [[LifeTotalBecomes { who: You, n: N(4) }], [DiscardHand(You)], [Create { who: EachOpponent, n: N(5), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Black], types: ["zombie", "creature"], keywords: [], abilities: [], named: None, attacking: None } }]] }], limits: [] }
 
 ## Charging Bandits
 face: Charging Bandits

@@ -14418,9 +14418,12 @@ fn choose_words(o: &mut Out, c: &Choose, modes: usize) {
             }
             o.w("instead.");
         }
-        Choose::NotChosenThisTurn(c) => {
+        Choose::NotChosen(c, since) => {
             choose_words(o, c, modes);
-            o.w("that hasn't been chosen this turn");
+            o.w("that hasn't been chosen");
+            if *since == Since::ThisTurn {
+                o.w("this turn");
+            }
         }
         Choose::Repeatable(c) => {
             choose_words(o, c, modes);

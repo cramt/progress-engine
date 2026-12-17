@@ -394,7 +394,7 @@ cost: {2}{B}{B}
 > • You draw a card and you lose 1 life.
 > • Transform Henrika.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "—" after: at the beginning of combat on your turn , choose one that hasn't been chosen
+= Triggered { trigger: At(Combat(Yours)), effect: [Modal { choose: NotChosen(One, Ever), modes: [[Sacrifice { who: Each, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }], [Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }], [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })]] }], limits: [] }
 
 ## Henrika Domnathi // Henrika, Infernal Seer
 face: Henrika, Infernal Seer

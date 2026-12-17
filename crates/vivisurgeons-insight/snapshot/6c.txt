@@ -277,7 +277,7 @@ cost: {2}{B}{B}
 > • Target opponent discards two cards.
 > • Draw two cards.
 > • You lose the game.
-= BROKE at "—" after: at the beginning of your upkeep , choose one that hasn't been chosen
+= Triggered { trigger: At(Upkeep(Yours)), effect: [Modal { choose: NotChosen(One, Ever), modes: [[Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, GainLife { who: You, n: N(4) }], [Discard { who: TargetOpponent, what: Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }], [Draw { who: You, n: N(2) }], [LoseGame(You)]] }], limits: [] }
 
 ## Deserter's Disciple
 face: Deserter's Disciple

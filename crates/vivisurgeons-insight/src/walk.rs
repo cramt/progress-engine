@@ -439,7 +439,7 @@ impl Walk for Choose {
                 Walk::walk(&mut **cond, v);
                 Walk::walk(&mut **to, v);
             }
-            Choose::NotChosenThisTurn(f0) => {
+            Choose::NotChosen(f0, _) => {
                 Walk::walk(&mut **f0, v);
             }
             Choose::Repeatable(f0) => {

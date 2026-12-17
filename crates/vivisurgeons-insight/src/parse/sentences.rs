@@ -2013,12 +2013,13 @@ pub(super) fn modal(p: &mut P) -> Option<Effect> {
         |p| number(p).map(Choose::N),
     )?;
     let choose = match p.attempt(|p| {
-        p.one_of(&[
-            "that hasn't been chosen this turn",
-            "that haven't been chosen this turn",
-        ])
+        p.one_of(&["that hasn't been chosen", "that haven't been chosen"])?;
+        Some(match p.attempt(|p| p.words("this turn")) {
+            Some(_) => Since::ThisTurn,
+            None => Since::Ever,
+        })
     }) {
-        Some(_) => Choose::NotChosenThisTurn(Box::new(choose)),
+        Some(since) => Choose::NotChosen(Box::new(choose), since),
         None => choose,
     };
     // "Choose three. You may choose the same mode more than once." (Eldrazi

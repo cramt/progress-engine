@@ -8905,6 +8905,27 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_mode_not_chosen_before_is_since_the_object_came_to_be() {
+        // Demonic Pact ([not-chosen-mode]).
+        let a = trees_of(
+            "Enchantment",
+            "At the beginning of your upkeep, choose one that hasn't been chosen —\n• Draw two cards.\n• You lose the game.",
+        );
+        assert!(a.contains("choose: NotChosen(One, Ever)"), "{a}");
+        let b = trees_of(
+            "Legendary Creature — Human Pirate",
+            "Whenever a Pirate you control attacks, choose one that hasn't been chosen this turn —\n• Create a Treasure token.\n• Draw a card.",
+        );
+        assert!(b.contains("choose: NotChosen(One, ThisTurn)"), "{b}");
+        // Near miss: another span is no `Since`, and is not read as ever.
+        let c = trees_of(
+            "Enchantment",
+            "At the beginning of your upkeep, choose one that hasn't been chosen this combat —\n• Draw two cards.\n• You lose the game.",
+        );
+        assert!(!c.contains("NotChosen"), "{c}");
+    }
+
+    #[test]
     fn a_rows_those_cards_are_what_the_rolls_modifier_counted() {
         // Revivify ([die-roll-add]).
         let a = read_bound(

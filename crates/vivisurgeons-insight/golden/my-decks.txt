@@ -5055,7 +5055,7 @@ cost: {3}
 > • Draw a card.
 > • Create a Treasure token.
 > • Each opponent loses 3 life.
-= Triggered { trigger: When(Discards { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }), effect: [Modal { choose: NotChosenThisTurn(One), modes: [[Draw { who: You, n: N(1) }], [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }], [LoseLife { who: EachOpponent, n: N(3) }]] }], limits: [] }
+= Triggered { trigger: When(Discards { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }), effect: [Modal { choose: NotChosen(One, ThisTurn), modes: [[Draw { who: You, n: N(1) }], [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }], [LoseLife { who: EachOpponent, n: N(3) }]] }], limits: [] }
 
 ## Monumental Henge
 face: Monumental Henge
@@ -8109,7 +8109,7 @@ cost: {4}
 > • Density Control — The Vision gains indestructible until end of turn.
 > • Technopathy — Draw a card.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }])
-= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } } }), effect: [Modal { choose: NotChosenThisTurn(One), modes: [[Labelled { label: "solar beam", then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "double strike", param: None }], dur: UntilEndOfTurn }] }], [Labelled { label: "density control", then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "indestructible", param: None }], dur: UntilEndOfTurn }] }], [Labelled { label: "technopathy", then: [Draw { who: You, n: N(1) }] }]] }], limits: [] }
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } } }), effect: [Modal { choose: NotChosen(One, ThisTurn), modes: [[Labelled { label: "solar beam", then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "double strike", param: None }], dur: UntilEndOfTurn }] }], [Labelled { label: "density control", then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "indestructible", param: None }], dur: UntilEndOfTurn }] }], [Labelled { label: "technopathy", then: [Draw { who: You, n: N(1) }] }]] }], limits: [] }
 
 ## Thespian's Stage
 face: Thespian's Stage

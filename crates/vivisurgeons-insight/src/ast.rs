@@ -3371,13 +3371,25 @@ pub enum Choose {
         to: Box<Choose>,
         may: bool,
     },
-    /// "choose one that hasn't been chosen this turn".
-    NotChosenThisTurn(Box<Choose>),
+    /// "choose one that hasn't been chosen this turn" (Breeches, Eager
+    /// Pillager), "choose one that hasn't been chosen" (Demonic Pact): no
+    /// mode this object chose before, in the span `Since` names
+    /// ([not-chosen-mode]).
+    NotChosen(Box<Choose>, Since),
     /// "Choose three. You may choose the same mode more than once." (CR
     /// 700.2d: a mode chosen twice is done twice, in sequence).
     Repeatable(Box<Choose>),
     /// "Choose one or both. Each mode must target a different player."
     DifferentPlayers(Box<Choose>),
+}
+
+/// How far back `Choose::NotChosen` looks for the modes already chosen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Since {
+    ThisTurn,
+    /// Since the object came to be (CR 400.7: a new object has chosen
+    /// none).
+    Ever,
 }
 
 #[derive(Clone, Debug, PartialEq)]

@@ -968,7 +968,7 @@ cost: {1}{U}
 > • Draw a card.
 > • This creature becomes a copy of another target creature you control.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }])
-= BROKE at "—" after: whenever this creature deals combat damage to a player , choose one that hasn't been chosen
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Modal { choose: NotChosen(One, Ever), modes: [[PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], [Draw { who: You, n: N(1) }], [BecomesCopy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, of: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, dur: Permanent, except: [] }]] }], limits: [] }
 
 ## Skyclave Plunder
 face: Skyclave Plunder

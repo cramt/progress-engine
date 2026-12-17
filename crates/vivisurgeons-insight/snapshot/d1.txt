@@ -876,7 +876,7 @@ cost: {2}{U}{B}{R}
 > • Each opponent loses 2 life and you gain 2 life.
 > • Sol'Kanar deals 3 damage to up to one other target creature or planeswalker.
 > • Exile Sol'Kanar, then return it to the battlefield under an opponent's control.
-= BROKE at "—" after: at the beginning of your end step , choose one that hasn't been chosen
+= BROKE at "an" after: at the beginning of your end step , choose one that hasn't been chosen — • draw a card . • each opponent loses 2 life and you gain 2 life . • ~ deals 3 damage to up to one other target creature or planeswalker . • exile ~ , then return it to the battlefield under
 
 ## Sonic the Hedgehog
 face: Sonic the Hedgehog

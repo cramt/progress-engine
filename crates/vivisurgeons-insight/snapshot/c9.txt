@@ -1050,7 +1050,7 @@ cost: {2}
 > • This artifact deals 2 damage to target creature.
 > • Tap target creature.
 > • Sacrifice this artifact. You gain 3 life.
-= BROKE at "—" after: {2} , {T} : choose one that hasn't been chosen
+= Activated { cost: [Mana(Mana(["2"])), Tap], effect: [Modal { choose: NotChosen(One, Ever), modes: [[Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }], [Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, GainLife { who: You, n: N(3) }]] }], limits: [] }
 
 ## Thunderous Snapper
 face: Thunderous Snapper

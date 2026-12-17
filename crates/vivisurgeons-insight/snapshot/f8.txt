@@ -564,7 +564,7 @@ cost: {3}
 > • Draw a card.
 > • Create a Treasure token.
 > • Each opponent loses 3 life.
-= Triggered { trigger: When(Discards { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }), effect: [Modal { choose: NotChosenThisTurn(One), modes: [[Draw { who: You, n: N(1) }], [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }], [LoseLife { who: EachOpponent, n: N(3) }]] }], limits: [] }
+= Triggered { trigger: When(Discards { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }), effect: [Modal { choose: NotChosen(One, ThisTurn), modes: [[Draw { who: You, n: N(1) }], [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }], [LoseLife { who: EachOpponent, n: N(3) }]] }], limits: [] }
 
 ## Moodmark Painter
 face: Moodmark Painter

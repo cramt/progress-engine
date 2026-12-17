@@ -440,7 +440,7 @@ cost: {1}{B}
 > • Each opponent loses 2 life and you gain 2 life.
 > • Draw a card.
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(OddOrEven)] }])
-= BROKE at "—" after: whenever an opponent casts a spell with mana value of the chosen quality , choose one that hasn't been chosen
+= Triggered { trigger: When(Casts { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [OfChosenParity(ManaValue)], or: None } } }), effect: [Modal { choose: NotChosen(One, Ever), modes: [[PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], [LoseLife { who: EachOpponent, n: N(2) }, GainLife { who: You, n: N(2) }], [Draw { who: You, n: N(1) }]] }], limits: [] }
 
 ## Gravity Negator
 face: Gravity Negator

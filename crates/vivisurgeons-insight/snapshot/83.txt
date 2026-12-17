@@ -842,7 +842,7 @@ cost: {1}
 > • Stimpak — Draw a card.
 > • Fancy Lads Snack Cakes — Create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
 > • RadAway — Target player loses all rad counters. Sacrifice this artifact.
-= BROKE at "—" after: {1} , {T} : choose one that hasn't been chosen
+= BROKE at "rad" after: {1} , {T} : choose one that hasn't been chosen — • stimpak — draw a card . • fancy lads snack cakes — create a food token . • radaway — target player loses all
 
 ## Synod Artificer
 face: Synod Artificer

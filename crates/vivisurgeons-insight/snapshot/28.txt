@@ -504,7 +504,7 @@ cost: {4}
 > • AV Bead — Draw a card.
 > • Communication Bead — Create two 1/1 white Soldier creature tokens.
 > • Prime Bead — You gain 3 life. Exile this artifact, then return it to the battlefield under its owner's control.
-= BROKE at "—" after: at the beginning of your end step , choose one that hasn't been chosen
+= Triggered { trigger: At(EndStep(Yours)), effect: [Modal { choose: NotChosen(One, Ever), modes: [[Labelled { label: "av bead", then: [Draw { who: You, n: N(1) }] }], [Labelled { label: "communication bead", then: [Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["soldier", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }], [Labelled { label: "prime bead", then: [GainLife { who: You, n: N(3) }, Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: Some(OwnerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), order: None }] }]] }], limits: [] }
 
 ## Komodo Rhino
 face: Komodo Rhino
