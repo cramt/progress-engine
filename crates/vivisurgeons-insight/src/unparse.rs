@@ -638,6 +638,14 @@ mod syn {
         any_of(o, &["that isn't", "that's not"]);
     }
 
+    /// "can't attack if defending player controls …" and "can't be
+    /// blocked as long as defending player controls …": a restriction that
+    /// applies while its condition holds, checked as the restriction is
+    /// (CR 611.3a, 508.1c, 509.1b) ([defending-player-restriction]).
+    pub fn while_holds(o: &mut Out) {
+        any_of(o, &["if", "as long as"]);
+    }
+
     /// "it isn't a creature" and "it's not a creature".
     pub fn its_not(o: &mut Out, isnt: Out, its_not: Out) {
         alt(o, vec![isnt, its_not]);
@@ -10018,6 +10026,14 @@ fn restriction(o: &mut Out, r: &Restriction, n: Num) {
         }
         Restriction::CanBlockAnyNumber => o.w("can block any number of creatures"),
         Restriction::CanBlockAdditional(_) => o.w("can block an additional creature each combat"),
+        // "can't attack if defending player controls an untapped land",
+        // "can't be blocked as long as defending player controls an
+        // artifact" ([defending-player-restriction]).
+        Restriction::Unless(r, Condition::Not(c)) => {
+            restriction(o, r, n);
+            syn::while_holds(o);
+            condition(o, c);
+        }
         Restriction::Unless(r, c) => {
             restriction(o, r, n);
             o.w("unless");

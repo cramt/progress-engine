@@ -7823,6 +7823,36 @@ mod round_nine_d {
     }
 
     #[test]
+    fn defending_player_condition_goes_inside_the_restriction() {
+        let s = trees_of(
+            "Creature — Human Warrior",
+            "This creature can't attack if defending player controls an untapped land.",
+        );
+        assert!(
+            s.contains("rule: Unless(CantAttack, Not(PlayerControls(DefendingPlayer,")
+                && !s.contains("If {"),
+            "{s}"
+        );
+        let s = trees_of(
+            "Creature — Beeble",
+            "This creature can't be blocked as long as defending player controls an artifact.",
+        );
+        assert!(
+            s.contains("rule: Unless(CantBeBlocked, Not(PlayerControls(DefendingPlayer,"),
+            "{s}"
+        );
+        // Near miss: the same trailing "if" about you stays static-wide.
+        let s = trees_of(
+            "Creature — Human Warrior",
+            "This creature can't block if you control an untapped land.",
+        );
+        assert!(
+            s.contains("Static([If { order: Trailing, cond: YouControl(") && !s.contains("Unless("),
+            "{s}"
+        );
+    }
+
+    #[test]
     fn blocks_this_turn_names_the_attacker_not_the_blocker() {
         let s = trees_of("Instant", "Target creature blocks this turn if able.");
         assert!(s.contains("rule: BlocksThisTurn(None)"), "{s}");

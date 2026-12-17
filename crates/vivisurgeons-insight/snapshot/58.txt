@@ -478,7 +478,7 @@ face: Hazy Homunculus
 type: Creature — Homunculus Illusion
 cost: {1}{U}
 > This creature can't be blocked as long as defending player controls an untapped land.
-= Static([AsLongAs { order: Trailing, cond: PlayerControls(DefendingPlayer, Objects { quant: One, filter: Filter { alts: [[State(Untapped), Type("land")]], kind: None, posts: [], or: None } }), then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }] }])
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: Unless(CantBeBlocked, Not(PlayerControls(DefendingPlayer, Objects { quant: One, filter: Filter { alts: [[State(Untapped), Type("land")]], kind: None, posts: [], or: None } }))) }])
 
 ## Heritage Druid
 face: Heritage Druid

@@ -400,6 +400,9 @@ pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
             let then = static_joined(p)?;
             p.words("as long as")?;
             let cond = condition(p)?;
+            if let Some(inside) = defending_player_inside(&then, &cond) {
+                return Some(inside);
+            }
             Some(vec![Static::AsLongAs { order: ClauseOrder::Trailing, cond, then }])
         },
         // "This land doesn't untap during your untap step if it has a
@@ -415,6 +418,9 @@ pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
             }
             p.word("if")?;
             let cond = condition(p)?;
+            if let Some(inside) = defending_player_inside(&then, &cond) {
+                return Some(inside);
+            }
             Some(vec![Static::If { order: ClauseOrder::Trailing, cond, then }])
         },
         replacement,
@@ -422,6 +428,33 @@ pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
     )?;
     p.end_sentence()?;
     Some(s)
+}
+
+/// "This creature can't attack if defending player controls an untapped
+/// land" (Branded Brawlers), "This creature can't be blocked as long as
+/// defending player controls an artifact" (Bouncing Beebles): "defending
+/// player" is the one player each attacking creature attacks (CR 802.2a),
+/// and a restriction on attacking that player applies only to creatures
+/// attacking them (CR 802.3a), so the condition goes inside each
+/// restriction as the mirror "can't attack unless defending player …"
+/// (Armored Galleon) already reads, `Unless(rule, Not(cond))`
+/// ([defending-player-restriction]).
+fn defending_player_inside(then: &[Static], cond: &Condition) -> Option<Vec<Static>> {
+    if !cond.names_defending_player() {
+        return None;
+    }
+    then.iter()
+        .map(|s| match s {
+            Static::Restrict { what, rule } => Some(Static::Restrict {
+                what: what.clone(),
+                rule: Restriction::Unless(
+                    Box::new(rule.clone()),
+                    Condition::Not(Box::new(cond.clone())),
+                ),
+            }),
+            _ => None,
+        })
+        .collect()
 }
 
 /// "can't attack or block, and its activated abilities can't be activated".

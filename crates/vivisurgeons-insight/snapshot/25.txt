@@ -817,7 +817,7 @@ face: Scrapdiver Serpent
 type: Creature — Serpent
 cost: {5}{U}{U}
 > This creature can't be blocked as long as defending player controls an artifact.
-= Static([AsLongAs { order: Trailing, cond: PlayerControls(DefendingPlayer, Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }), then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }] }])
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: Unless(CantBeBlocked, Not(PlayerControls(DefendingPlayer, Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }))) }])
 
 ## Serra Angel
 face: Serra Angel

@@ -5869,6 +5869,27 @@ pub enum Condition {
     },
 }
 
+impl Condition {
+    /// Whether the condition asks about "defending player", who is one
+    /// player per attacking creature (CR 802.2a): such a condition belongs
+    /// inside the restriction it qualifies, never around a static that
+    /// would have no one player to test ([defending-player-restriction]).
+    pub fn names_defending_player(&self) -> bool {
+        struct Find(bool);
+        impl crate::walk::Visitor for Find {
+            fn enter(&mut self, _: &mut Objects) -> bool {
+                true
+            }
+            fn player(&mut self, p: &mut Player) {
+                self.0 |= *p == Player::DefendingPlayer;
+            }
+        }
+        let mut f = Find(false);
+        crate::walk::Walk::walk(&mut self.clone(), &mut f);
+        f.0
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Choice {
     Color,

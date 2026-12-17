@@ -149,7 +149,7 @@ face: Bubbling Beebles
 type: Creature — Beeble
 cost: {4}{U}
 > This creature can't be blocked as long as defending player controls an enchantment.
-= Static([AsLongAs { order: Trailing, cond: PlayerControls(DefendingPlayer, Objects { quant: One, filter: Filter { alts: [[Type("enchantment")]], kind: None, posts: [], or: None } }), then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }] }])
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: Unless(CantBeBlocked, Not(PlayerControls(DefendingPlayer, Objects { quant: One, filter: Filter { alts: [[Type("enchantment")]], kind: None, posts: [], or: None } }))) }])
 
 ## Burning-Yard Trainer
 face: Burning-Yard Trainer

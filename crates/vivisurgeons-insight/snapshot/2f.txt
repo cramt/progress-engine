@@ -696,7 +696,7 @@ face: Neurok Spy
 type: Creature — Human Rogue
 cost: {2}{U}
 > This creature can't be blocked as long as defending player controls an artifact.
-= Static([AsLongAs { order: Trailing, cond: PlayerControls(DefendingPlayer, Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }), then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }] }])
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: Unless(CantBeBlocked, Not(PlayerControls(DefendingPlayer, Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }))) }])
 
 ## Neyam Shai Murad
 face: Neyam Shai Murad

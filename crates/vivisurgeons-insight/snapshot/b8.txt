@@ -815,7 +815,7 @@ face: Tanglewalker
 type: Creature — Dryad
 cost: {2}{G}
 > Each creature you control can't be blocked as long as defending player controls an artifact land.
-= Static([AsLongAs { order: Trailing, cond: PlayerControls(DefendingPlayer, Objects { quant: One, filter: Filter { alts: [[Type("artifact"), Type("land")]], kind: None, posts: [], or: None } }), then: [Restrict { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, rule: CantBeBlocked }] }])
+= Static([Restrict { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, rule: Unless(CantBeBlocked, Not(PlayerControls(DefendingPlayer, Objects { quant: One, filter: Filter { alts: [[Type("artifact"), Type("land")]], kind: None, posts: [], or: None } }))) }])
 
 ## Teferi's Veil
 face: Teferi's Veil
