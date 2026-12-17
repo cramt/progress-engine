@@ -1012,7 +1012,7 @@ cost: {3}{U}
 > Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)
 > As long as this creature is paired with another creature, each of those creatures has "{T}: Target player mills two cards."
 = Keywords([Keyword { name: "soulbond", param: None }])
-= BROKE at "with" after: as long as this creature is paired
+= Static([AsLongAs { order: Leading, cond: Paired(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), then: [HasAbility { what: Objects { quant: PairedPair, filter: Filter { alts: [], kind: None, posts: [], or: None } }, ability: Activated { cost: [Tap], effect: [Mill { who: Target, n: N(2) }], limits: [] } }] }])
 
 ## Stitch Together
 face: Stitch Together

@@ -775,7 +775,7 @@ cost: {4}{G}
 > Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)
 > As long as Thundering Mightmare is paired with another creature, each of those creatures has "Whenever an opponent casts a spell, put a +1/+1 counter on this creature."
 = Keywords([Keyword { name: "soulbond", param: None }])
-= BROKE at "another" after: as long as ~ is paired with
+= Static([AsLongAs { order: Leading, cond: Paired(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), then: [HasAbility { what: Objects { quant: PairedPair, filter: Filter { alts: [], kind: None, posts: [], or: None } }, ability: Triggered { trigger: When(Casts { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }] }])
 
 ## Thunderwolf Cavalry
 face: Thunderwolf Cavalry

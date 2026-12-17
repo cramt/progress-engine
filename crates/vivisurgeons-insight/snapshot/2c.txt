@@ -353,7 +353,7 @@ cost: {2}{U}
 > Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)
 > As long as this creature is paired with another creature, each of those creatures has "{2}{U}: Untap this creature."
 = Keywords([Keyword { name: "soulbond", param: None }])
-= BROKE at "with" after: as long as this creature is paired
+= Static([AsLongAs { order: Leading, cond: Paired(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), then: [HasAbility { what: Objects { quant: PairedPair, filter: Filter { alts: [], kind: None, posts: [], or: None } }, ability: Activated { cost: [Mana(Mana(["2", "U"]))], effect: [Untap(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] } }] }])
 
 ## Geralf's Mindcrusher
 face: Geralf's Mindcrusher

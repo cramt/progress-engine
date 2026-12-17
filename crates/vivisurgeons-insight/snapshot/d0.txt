@@ -634,7 +634,7 @@ cost: {4}{R}{R}
 > Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)
 > As long as Mirage Phalanx is paired with another creature, each of those creatures has "At the beginning of combat on your turn, create a token that's a copy of this creature, except it has haste and loses soulbond. Exile it at end of combat."
 = Keywords([Keyword { name: "soulbond", param: None }])
-= BROKE at "another" after: as long as ~ is paired with
+= BROKE at "soulbond" after: as long as ~ is paired with another creature , each of those creatures has " at the beginning of combat on your turn , create a token that's a copy of this creature , except it has haste and loses
 
 ## Mirkwood Nurturer
 face: Mirkwood Nurturer

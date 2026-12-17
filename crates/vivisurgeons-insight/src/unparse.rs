@@ -646,6 +646,13 @@ mod syn {
         any_of(o, &["if", "as long as"]);
     }
 
+    /// "both creatures" and "each of those creatures" after "As long as
+    /// this creature is paired with another creature": soulbond's pair, the
+    /// same two creatures (CR 702.95b) ([soulbond-pair]).
+    pub fn paired_pair(o: &mut Out) {
+        any_of(o, &["both creatures", "each of those creatures"]);
+    }
+
     /// "it isn't a creature" and "it's not a creature".
     pub fn its_not(o: &mut Out, isnt: Out, its_not: Out) {
         alt(o, vec![isnt, its_not]);
@@ -5327,6 +5334,8 @@ fn obj_num(x: &Objects) -> Num {
         // holds no word for the card ([self-reference]), so "this creature"
         // agrees as the name does.
         Quant::SelfRef => Num::Any,
+        // "both creatures have", "each of those creatures has".
+        Quant::PairedPair => Num::Any,
         Quant::Enchanted | Quant::Equipped => Num::Any,
         Quant::Granter => Num::Sg,
     }
@@ -5918,6 +5927,7 @@ fn objects_plain(o: &mut Out, x: &Objects) {
                 filter(o, f, n);
             }
         },
+        Quant::PairedPair => syn::paired_pair(o),
         Quant::Enchanted => {
             o.w("enchanted");
             filter(o, f, n);
@@ -15843,6 +15853,10 @@ fn condition_said(o: &mut Out, c: &Condition) {
             zone(o, z);
         }
         Condition::NoSpellsCastLastTurn => o.w("no spells were cast last turn"),
+        Condition::Paired(what) => {
+            objects(o, what);
+            o.w("is paired with another creature");
+        }
         Condition::TwoSpellsCastByAPlayerLastTurn => {
             o.w("a player cast two or more spells last turn")
         }

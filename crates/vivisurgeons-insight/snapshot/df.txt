@@ -260,7 +260,7 @@ cost: {G}
 > Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)
 > As long as this creature is paired with another creature, both creatures have protection from Zombies.
 = Keywords([Keyword { name: "soulbond", param: None }])
-= BROKE at "with" after: as long as this creature is paired
+= Static([AsLongAs { order: Leading, cond: Paired(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), then: [Modify { what: Objects { quant: PairedPair, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "protection", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Subtype("zombie")]], kind: None, posts: [], or: None } })) }], per: None }] }])
 
 ## Domri, Anarch of Bolas
 face: Domri, Anarch of Bolas

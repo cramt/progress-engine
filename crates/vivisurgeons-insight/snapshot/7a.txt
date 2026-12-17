@@ -167,7 +167,7 @@ cost: {4}{W}{W}
 > Flying, soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)
 > As long as Breathkeeper Seraph is paired with another creature, each of those creatures has "When this creature dies, you may return it to the battlefield under its owner's control at the beginning of your next upkeep."
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "soulbond", param: None }])
-= BROKE at "another" after: as long as ~ is paired with
+= Static([AsLongAs { order: Leading, cond: Paired(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), then: [HasAbility { what: Objects { quant: PairedPair, filter: Filter { alts: [], kind: None, posts: [], or: None } }, ability: Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Delayed { step: Upkeep(YourNext), then: [May { who: You, then: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: Some(OwnerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), order: None }] }] }], limits: [] } }] }])
 
 ## Bristlebud Farmer
 face: Bristlebud Farmer

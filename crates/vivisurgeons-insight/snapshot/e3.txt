@@ -591,7 +591,7 @@ cost: {4}{G}{G}
 > Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)
 > As long as this creature is paired with another creature, both creatures have trample.
 = Keywords([Keyword { name: "soulbond", param: None }])
-= BROKE at "with" after: as long as this creature is paired
+= Static([AsLongAs { order: Leading, cond: Paired(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), then: [Modify { what: Objects { quant: PairedPair, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "trample", param: None }], per: None }] }])
 
 ## Piggy Bank
 face: Piggy Bank
@@ -1045,7 +1045,7 @@ cost: {U}
 > Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)
 > As long as this creature is paired with another creature, both creatures have flying.
 = Keywords([Keyword { name: "soulbond", param: None }])
-= BROKE at "with" after: as long as this creature is paired
+= Static([AsLongAs { order: Leading, cond: Paired(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), then: [Modify { what: Objects { quant: PairedPair, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "flying", param: None }], per: None }] }])
 
 ## Worn Powerstone
 face: Worn Powerstone

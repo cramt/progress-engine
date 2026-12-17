@@ -359,6 +359,28 @@ pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
             p.word("greater")?;
             Some(vec![Static::PowerGreaterFor { what, keywords, by }])
         },
+        // "As long as this creature is paired with another creature, both
+        // creatures have flying" (Wingcrafter), "… each of those creatures
+        // gets +2/+2" (Druid's Familiar): soulbond's pair, this card and
+        // the creature it is paired with ([soulbond-pair]).
+        |p| {
+            p.words("as long as")?;
+            let what = objects(p)?;
+            if what.quant != Quant::SelfRef {
+                return None;
+            }
+            p.words("is paired with another creature ,")?;
+            p.one_of(&["both creatures", "each of those creatures"])?;
+            let pair = Objects { quant: Quant::PairedPair, filter: Filter::default() };
+            let mut then = predicate_static(p, &pair)?;
+            while let Some(more) = p.attempt(|p| {
+                p.one_of(&[", and", ",", "and"])?;
+                predicate_static(p, &pair)
+            }) {
+                then.extend(more);
+            }
+            Some(vec![Static::AsLongAs { order: ClauseOrder::Leading, cond: Condition::Paired(what), then }])
+        },
         |p| {
             p.words("as long as")?;
             let cond = condition(p)?;

@@ -1069,6 +1069,11 @@ pub enum Quant {
     /// "this creature and other Vampire creatures you control": the one
     /// object, and every other the filter names.
     WithOthers(Box<Objects>),
+    /// "both creatures", "each of those creatures" after "As long as this
+    /// creature is paired with another creature" (Wingcrafter, Tandem
+    /// Lookout): this card and the creature it is paired with (CR 702.95b,
+    /// 702.95d) ([soulbond-pair]).
+    PairedPair,
     /// "this creature or a commander you control": itself, or any one the
     /// filter names, itself not excluded as "another" would.
     SelfOrA(Box<Objects>),
@@ -5626,6 +5631,10 @@ pub enum Condition {
     },
     NoSpellsCastLastTurn,
     TwoSpellsCastByAPlayerLastTurn,
+    /// "this creature is paired with another creature": it is paired by a
+    /// soulbond ability, which pairs it with one other creature only (CR
+    /// 702.95b, 702.95d) ([soulbond-pair]).
+    Paired(Objects),
     Not(Box<Condition>),
     And(Vec<Condition>),
     /// "it has a +1/+1 counter on it", or any kind when `None`: "counters".

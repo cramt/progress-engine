@@ -499,6 +499,9 @@ impl Walk for Condition {
                 Walk::walk(what, v);
                 Walk::walk(zone, v);
             }
+            Condition::Paired(f0) => {
+                Walk::walk(f0, v);
+            }
             Condition::Not(f0) => {
                 Walk::walk(&mut **f0, v);
             }

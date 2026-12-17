@@ -7623,6 +7623,34 @@ mod round_nine_d {
     }
 
     #[test]
+    fn soulbond_pair_is_this_creature_and_its_partner() {
+        let s = trees_of(
+            "Creature — Human Soldier",
+            "As long as this creature is paired with another creature, both creatures have flying.",
+        );
+        assert!(
+            s.contains("AsLongAs { order: Leading, cond: Paired(Objects { quant: SelfRef")
+                && s.contains("Modify { what: Objects { quant: PairedPair"),
+            "{s}"
+        );
+        let s = trees_of(
+            "Creature — Human Soldier",
+            "As long as this creature is paired with another creature, each of those creatures gets +2/+2.",
+        );
+        assert!(
+            s.contains("Modify { what: Objects { quant: PairedPair"),
+            "{s}"
+        );
+        // Near miss: "each of those creatures" after another condition is
+        // not the pair.
+        let s = trees_of(
+            "Creature — Human Soldier",
+            "As long as this creature is attacking, each of those creatures gets +2/+2.",
+        );
+        assert!(!s.contains("PairedPair"), "{s}");
+    }
+
+    #[test]
     fn a_die_row_chooses_as_it_resolves() {
         let s = trees_of(
             "Instant",
