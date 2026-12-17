@@ -668,7 +668,7 @@ type: Land
 > {T}, Remove an eon counter from this land and return it to its owner's hand: Take an extra turn after this one.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["U"])))], limits: [] }
-= BROKE at "your" after: {U} , {T} : put an eon counter on this land . skip
+= Activated { cost: [Mana(Mana(["U"])), Tap], effect: [PutCounters { n: N(1), kind: "eon", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Skip { who: You, what: Next { n: 1, of: Turn } }], limits: [] }
 = Activated { cost: [Tap, RemoveCounters { n: N(1), kind: "eon", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, ReturnToHand(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [ExtraTurn { who: You, n: N(1), after: ThisOne }], limits: [] }
 
 ## Maned Serval

@@ -651,7 +651,7 @@ type: Artifact
 cost: {8}
 > If a player would draw a card, that player skips that draw instead.
 > At the beginning of each end step, each player sacrifices a permanent of their choice unless they discard a card.
-= BROKE at "draw" after: if a player would draw a card , that player skips that
+= BROKE at "instead" after: if a player would draw a card , that player skips that draw
 = Triggered { trigger: At(EndStep(Each)), effect: [Unless { effect: Sacrifice { who: Each, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [ChosenBy(That)], or: None } } }, who: That, cost: [Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })] }], limits: [] }
 
 ## Purge the Profane

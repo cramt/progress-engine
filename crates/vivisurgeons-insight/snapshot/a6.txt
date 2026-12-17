@@ -238,7 +238,7 @@ cost: {4}
 > Flying, trample
 > When this creature enters, you skip your next two turns.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "trample", param: None }])
-= BROKE at "your" after: when this creature enters , you skip
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Skip { who: You, what: Next { n: 2, of: Turn } }], limits: [] }
 
 ## Energybending
 face: Energybending

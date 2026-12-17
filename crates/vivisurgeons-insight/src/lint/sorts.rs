@@ -576,7 +576,7 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::GetCounters { .. }
         | Effect::DelayedWhenever { .. }
         | Effect::RemoveFromCombat(_)
-        | Effect::SkipTurn(_)
+        | Effect::Skip { .. }
         | Effect::SpendAsAnyColor { .. }
         | Effect::SpendAsAnyType { .. }
         | Effect::PaysRather { .. }

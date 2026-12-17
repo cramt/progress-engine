@@ -545,7 +545,7 @@ cost: {2}{B}{B}
 > Whenever a creature enters, destroy it.
 > {0}: Destroy this enchantment. You skip your next turn. Any player may activate this ability.
 = Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Destroy { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, no_regen: false }], limits: [] } }
-= BROKE at "your" after: {0} : destroy this enchantment . you skip
+= Activated { cost: [Mana(Mana(["0"]))], effect: [Destroy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, no_regen: false }, Skip { who: You, what: Next { n: 1, of: Turn } }], limits: [AnyPlayerMayActivate] }
 
 ## Liliana, the Last Hope
 face: Liliana, the Last Hope

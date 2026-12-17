@@ -175,7 +175,7 @@ face: Chronosavant
 type: Creature — Giant
 cost: {5}{W}
 > {1}{W}: Return this card from your graveyard to the battlefield tapped. You skip your next turn.
-= BROKE at "your" after: {1} {W} : return this card from your graveyard to the battlefield tapped . you skip
+= Activated { cost: [Mana(Mana(["1", "W"]))], effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }, Skip { who: You, what: Next { n: 1, of: Turn } }], limits: [] }
 
 ## Clockwork Servant
 face: Clockwork Servant

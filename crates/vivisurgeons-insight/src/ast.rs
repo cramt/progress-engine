@@ -2656,8 +2656,15 @@ pub enum Effect {
     },
     /// "Remove target attacking creature you control from combat".
     RemoveFromCombat(Objects),
-    /// "that player skips that turn": the turn an event named.
-    SkipTurn(Player),
+    /// "that player skips that turn" (the turn an event named), "you skip
+    /// your next two turns" (Eater of Days), "target player skips their
+    /// next untap step" (Yosei): skipping is a replacement, and "next" is
+    /// the next occurrence not skipped already (CR 614.10, 614.10a;
+    /// [skip-next-turn]).
+    Skip {
+        who: Player,
+        what: Skipped,
+    },
     /// "creatures you control … gain all creature types": types added to
     /// the ones they have.
     AlsoIs {
@@ -3387,6 +3394,25 @@ pub enum Choose {
     Repeatable(Box<Choose>),
     /// "Choose one or both. Each mode must target a different player."
     DifferentPlayers(Box<Choose>),
+}
+
+/// What `Effect::Skip` skips.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Skipped {
+    /// The turn the replaced event named ("that turn").
+    ThatTurn,
+    /// The player's next `n` occurrences of `of`.
+    Next { n: u32, of: Occurrence },
+}
+
+/// A turn, step or phase a player can be made to skip (CR 614.10).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Occurrence {
+    Turn,
+    UntapStep,
+    UpkeepStep,
+    DrawStep,
+    CombatPhase,
 }
 
 /// How far back `Choose::NotChosen` looks for the modes already chosen.

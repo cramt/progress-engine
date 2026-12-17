@@ -1549,8 +1549,8 @@ impl Walk for Effect {
             Effect::RemoveFromCombat(f0) => {
                 Walk::walk(f0, v);
             }
-            Effect::SkipTurn(f0) => {
-                Walk::walk(f0, v);
+            Effect::Skip { who, .. } => {
+                Walk::walk(who, v);
             }
             Effect::AlsoIs { what, types, dur } => {
                 Walk::walk(what, v);

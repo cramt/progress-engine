@@ -1187,7 +1187,7 @@ type: Legendary Artifact
 cost: {5}
 > If a player would begin an extra turn, that player skips that turn instead.
 > If Ugin's Nexus would be put into a graveyard from the battlefield, instead exile it and take an extra turn after this one.
-= Static([Replacement { event: BeginsExtraTurn(APlayer), instead: [SkipTurn(That)] }])
+= Static([Replacement { event: BeginsExtraTurn(APlayer), instead: [Skip { who: That, what: ThatTurn }] }])
 = Static([Replacement { event: PutInto { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: AGraveyard, from: Battlefield }, instead: [Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), ExtraTurn { who: You, n: N(1), after: ThisOne }] }])
 
 ## Unnatural Predation

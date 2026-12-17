@@ -190,7 +190,7 @@ cost: {4}{W}{U}
 > −9: Tap all permanents target opponent controls. That player skips their next untap step.
 = Loyalty { change: N(1), effect: [GainLife { who: You, n: N(2) }, Draw { who: You, n: N(1) }] }
 = Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Loyalty { change: N(-1), effect: [Tap(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Restrict { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntapNext, dur: Permanent }] } }
-= BROKE at "their" after: N(-9) : tap all permanents target opponent controls . that player skips
+= Loyalty { change: N(-9), effect: [Tap(Objects { quant: All, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(TargetOpponent)], or: None } }), Skip { who: That, what: Next { n: 1, of: UntapStep } }] }
 
 ## Echo Tracer
 face: Echo Tracer

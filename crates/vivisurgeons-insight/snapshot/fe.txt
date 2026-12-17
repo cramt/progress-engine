@@ -356,7 +356,7 @@ face: Fatigue
 type: Sorcery
 cost: {1}{U}
 > Target player skips their next draw step.
-= BROKE at "." after: target player skips their next draw step
+= Spell([Skip { who: Target, what: Next { n: 1, of: DrawStep } }])
 
 ## Fearsome Goblin Pair
 face: Fearsome Goblin Pair

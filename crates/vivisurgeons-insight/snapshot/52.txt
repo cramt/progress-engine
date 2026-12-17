@@ -631,7 +631,7 @@ type: Creature — Spirit
 cost: {4}{B}
 > When this creature enters, if {W} was spent to cast it, target player skips their next combat phase.
 > This creature can't block.
-= BROKE at "their" after: when this creature enters , if {W} was spent to cast it , target player skips
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), ManaSpent { mana: Mana(["W"]), what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Skip { who: Target, what: Next { n: 1, of: CombatPhase } }], limits: [] }
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBlock }])
 
 ## Rise from the Tides

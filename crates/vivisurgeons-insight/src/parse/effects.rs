@@ -1433,7 +1433,26 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             Some(Effect::AdditionalPhases { after, phases })
         },
         |p| { let who = player(p)?; p.one_of(&["does the same", "do the same"])?; Some(Effect::DoesTheSame(who)) },
-        |p| { let who = subject_player(p); p.verb("skip")?; p.words("that turn")?; Some(Effect::SkipTurn(who)) },
+        |p| { let who = subject_player(p); p.verb("skip")?; p.words("that turn")?; Some(Effect::Skip { who, what: Skipped::ThatTurn }) },
+        // "You skip your next turn", "you skip your next two turns" (Eater
+        // of Days), "target player skips their next untap step" (Yosei)
+        // ([skip-next-turn]).
+        |p| {
+            let who = subject_player(p);
+            p.verb("skip")?;
+            let w = whose(p)?;
+            (w == who || w == Player::That && who != Player::You).then_some(())?;
+            p.word("next")?;
+            let (n, of) = alt!(p;
+                |p| p.word("turn").map(|_| (1, Occurrence::Turn)),
+                |p| { let n = number(p)?; (n >= 2).then_some(())?; p.word("turns")?; Some((n, Occurrence::Turn)) },
+                |p| p.words("untap step").map(|_| (1, Occurrence::UntapStep)),
+                |p| p.words("upkeep step").map(|_| (1, Occurrence::UpkeepStep)),
+                |p| p.words("draw step").map(|_| (1, Occurrence::DrawStep)),
+                |p| p.words("combat phase").map(|_| (1, Occurrence::CombatPhase)),
+            )?;
+            Some(Effect::Skip { who, what: Skipped::Next { n, of } })
+        },
         // "If it would leave the battlefield, exile it instead of putting it
         // anywhere else": a replacement effect an effect creates.
         |p| {

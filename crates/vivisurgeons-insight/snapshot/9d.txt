@@ -282,7 +282,7 @@ face: Elfhame Sanctuary
 type: Enchantment
 cost: {1}{G}
 > At the beginning of your upkeep, you may search your library for a basic land card, reveal that card, put it into your hand, then shuffle. If you do, you skip your draw step this turn.
-= BROKE at "your" after: at the beginning of your upkeep , you may search your library for a basic land card , reveal that card , put it into your hand , then shuffle . if you do , you skip
+= BROKE at "draw" after: at the beginning of your upkeep , you may search your library for a basic land card , reveal that card , put it into your hand , then shuffle . if you do , you skip your
 
 ## Elturel Survivors
 face: Elturel Survivors

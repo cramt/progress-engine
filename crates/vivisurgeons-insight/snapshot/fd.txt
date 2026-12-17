@@ -84,7 +84,7 @@ cost: {3}{W}{W}
 > Flying (This creature can't be blocked except by creatures with flying or reach.)
 > Whenever this creature deals combat damage to a player, that player skips their next combat phase.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "their" after: whenever this creature deals combat damage to a player , that player skips
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Skip { who: That, what: Next { n: 1, of: CombatPhase } }], limits: [] }
 
 ## Broadcast Rambler
 face: Broadcast Rambler

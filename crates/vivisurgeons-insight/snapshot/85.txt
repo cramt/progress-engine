@@ -713,7 +713,7 @@ cost: {4}{R}
 > When this creature dies, return it to the battlefield under its owner's control at the beginning of the next end step and you skip your next draw step.
 > {4}{R}: Exile this creature.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "your" after: when this creature dies , return it to the battlefield under its owner 's control at the beginning of the next end step and you skip
+= Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Delayed { step: EndStep(Next), then: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: Some(OwnerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), order: None }] }, Skip { who: You, what: Next { n: 1, of: DrawStep } }], limits: [] }
 = Activated { cost: [Mana(Mana(["4", "R"]))], effect: [Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Molten Primordial

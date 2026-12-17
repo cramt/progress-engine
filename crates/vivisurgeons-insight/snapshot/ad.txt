@@ -774,7 +774,7 @@ face: Savor the Moment
 type: Sorcery
 cost: {1}{U}{U}
 > Take an extra turn after this one. Skip the untap step of that turn.
-= BROKE at "the" after: take an extra turn after this one . skip
+= BROKE at "step" after: take an extra turn after this one . skip the untap
 
 ## Scorching Shot
 face: Scorching Shot

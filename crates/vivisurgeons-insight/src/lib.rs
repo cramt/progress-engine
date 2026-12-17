@@ -8907,6 +8907,25 @@ mod round_nine_d {
     }
 
     #[test]
+    fn skipping_your_next_turns() {
+        // Eater of Days ([skip-next-turn]).
+        let a = trees_of(
+            "Artifact Creature — Leviathan",
+            "When this creature enters, you skip your next two turns.",
+        );
+        assert!(
+            a.contains("Skip { who: You, what: Next { n: 2, of: Turn } }"),
+            "{a}"
+        );
+        // Near miss: another player's turn is no turn "you" skip.
+        let b = trees_of(
+            "Artifact Creature — Leviathan",
+            "When this creature enters, you skip target opponent's next turn.",
+        );
+        assert!(!b.contains("Skip {"), "{b}");
+    }
+
+    #[test]
     fn any_player_may_pay_to_stop_it() {
         // Icy Prison ([unless-any-player]).
         let a = trees_of(

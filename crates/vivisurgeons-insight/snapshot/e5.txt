@@ -86,7 +86,7 @@ cost: {3}{U}
 > Flying
 > {0}: This creature gets +2/+2 until end of turn. You skip your next untap step. Activate only once each turn.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "your" after: {0} : this creature gets <pt> until end of turn . you skip
+= Activated { cost: [Mana(Mana(["0"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }, Skip { who: You, what: Next { n: 1, of: UntapStep } }], limits: [TimesPerTurn(1)] }
 
 ## Bat Whisperer
 face: Bat Whisperer
@@ -1017,7 +1017,7 @@ cost: {1}{R}{R}
 > Morph {3}{R}{R} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
 > When this creature is turned face up, it gets +6/+6 and gains trample until end of turn. You skip your next turn.
 = Keywords([Keyword { name: "morph", param: Some(Cost([Mana(Mana(["3", "R", "R"]))])) }])
-= BROKE at "your" after: when this creature is turned face up , it gets <pt> and gains trample until end of turn . you skip
+= Triggered { trigger: When(TurnedFaceUp(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(6), toughness: N(6), signed: true }), gains: [Keyword { name: "trample", param: None }], dur: UntilEndOfTurn }, Skip { who: You, what: Next { n: 1, of: Turn } }], limits: [] }
 
 ## Velomachus Lorehold
 face: Velomachus Lorehold

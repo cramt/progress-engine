@@ -1059,5 +1059,5 @@ cost: {4}{W}{W}
 > Flying
 > When Yosei dies, target player skips their next untap step. Tap up to five target permanents that player controls.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "their" after: when ~ dies , target player skips
+= Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Skip { who: Target, what: Next { n: 1, of: UntapStep } }, Tap(Objects { quant: Target { n: N(5), up_to: true }, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(That)], or: None } })], limits: [] }
 

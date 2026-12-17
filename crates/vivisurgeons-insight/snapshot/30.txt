@@ -110,7 +110,7 @@ cost: {4}{U}{U}
 > Morph {5}{U}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)
 > When this creature is turned face up, each opponent skips their next untap step.
 = Keywords([Keyword { name: "morph", param: Some(Cost([Mana(Mana(["5", "U", "U"]))])) }])
-= BROKE at "their" after: when this creature is turned face up , each opponent skips
+= Triggered { trigger: When(TurnedFaceUp(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Skip { who: EachOpponent, what: Next { n: 1, of: UntapStep } }], limits: [] }
 
 ## Burden of Proof
 face: Burden of Proof

@@ -818,7 +818,7 @@ face: Stonehorn Dignitary
 type: Creature — Rhino Soldier
 cost: {3}{W}
 > When this creature enters, target opponent skips their next combat phase.
-= BROKE at "their" after: when this creature enters , target opponent skips
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Skip { who: TargetOpponent, what: Next { n: 1, of: CombatPhase } }], limits: [] }
 
 ## Sultai Charm
 face: Sultai Charm

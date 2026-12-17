@@ -552,7 +552,7 @@ face: Obstinate Familiar
 type: Creature — Lizard
 cost: {R}
 > If you would draw a card, you may skip that draw instead.
-= BROKE at "draw" after: if you would draw a card , you may skip that
+= BROKE at "instead" after: if you would draw a card , you may skip that draw
 
 ## Osteomancer Adept
 face: Osteomancer Adept

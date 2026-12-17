@@ -2967,7 +2967,7 @@ cost: {1}
 > If a player would begin an extra turn, that player skips that turn instead.
 > {4}, {T}, Exile Gerrard's Hourglass Pendant: Return to the battlefield tapped all artifact, creature, enchantment, and land cards in your graveyard that were put there from the battlefield this turn.
 = Keywords([Keyword { name: "flash", param: None }])
-= Static([Replacement { event: BeginsExtraTurn(APlayer), instead: [SkipTurn(That)] }])
+= Static([Replacement { event: BeginsExtraTurn(APlayer), instead: [Skip { who: That, what: ThatTurn }] }])
 = Activated { cost: [Mana(Mana(["4"])), Tap, Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Move { what: Objects { quant: All, filter: Filter { alts: [[Type("artifact")], [Type("creature")], [Type("enchantment")], [Type("land")]], kind: Some(Card), posts: [In(Graveyard(You)), PutThereFromBattlefieldThisTurn], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }], limits: [] }
 
 ## Ghost Ark

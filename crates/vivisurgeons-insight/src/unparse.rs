@@ -12877,9 +12877,26 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             objects(o, x);
             o.w("from combat");
         }
-        Effect::SkipTurn(who) => {
+        Effect::Skip { who, what } => {
             subj(o, who, "skip", cx);
-            o.w("that turn");
+            match what {
+                Skipped::ThatTurn => o.w("that turn"),
+                Skipped::Next { n, of } => {
+                    o.w(if *who == Player::You { "your" } else { "their" });
+                    o.w("next");
+                    if *n > 1 {
+                        syn::number(o, *n);
+                    }
+                    o.w(match (of, *n > 1) {
+                        (Occurrence::Turn, false) => "turn",
+                        (Occurrence::Turn, true) => "turns",
+                        (Occurrence::UntapStep, _) => "untap step",
+                        (Occurrence::UpkeepStep, _) => "upkeep step",
+                        (Occurrence::DrawStep, _) => "draw step",
+                        (Occurrence::CombatPhase, _) => "combat phase",
+                    });
+                }
+            }
         }
         Effect::AlsoIs { what, dur: d, .. } => {
             obj_subj(o, what, "gain");
