@@ -537,7 +537,7 @@ cost: {3}{U}{U}
 > Flying
 > Whenever you cast a kicked spell, scry 2.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "," after: whenever you cast a kicked spell
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[State(Kicked)]], kind: Some(Spell), posts: [], or: None } } }), effect: [Scry(N(2))], limits: [] }
 
 ## Morgue Thrull
 face: Morgue Thrull

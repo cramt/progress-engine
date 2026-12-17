@@ -94,7 +94,7 @@ reports every one. The lists in `milestones/` say where they came from, and
 | All of Standard | 4506/5157 (87.4%) | 9731/10421 (93.4%) | |
 | EDHREC top 2000 | 1880/1987 (94.6%) | 3730/3849 (96.9%) | |
 | EDHREC top 5000 | 4372/4977 (87.8%) | 9430/10087 (93.5%) | |
-| Commander precons | 5063/6151 (82.3%) | 11056/12228 (90.4%) | |
+| Commander precons | 5064/6151 (82.3%) | 11057/12228 (90.4%) | |
 
 Cards tagged `unique-cr-reference` are left out of the lists too, so Karn
 Liberated and Trinisphere show up as not matched.
@@ -161,7 +161,7 @@ The semantics log, `semantics/`, records each call, one row per file.
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
 | EDHREC top 2000 | 3730/3730 (100%) |
-| All parsed abilities | 53852/53871 (99.96%) |
+| All parsed abilities | 53866/53885 (99.96%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading

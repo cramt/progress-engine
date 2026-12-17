@@ -1040,7 +1040,7 @@ face: Volshe Tideturner
 type: Creature — Merfolk Wizard
 cost: {1}{U}
 > {T}: Add {U}. Spend this mana only to cast an instant or sorcery spell or a kicked spell.
-= BROKE at "spell" after: {T} : add {U} . spend this mana only to cast an instant or sorcery spell or a kicked
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["U"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: Some(Filter { alts: [[State(Kicked)]], kind: Some(Spell), posts: [], or: None }) } })], then: None }] }
 
 ## Wake the Reflections
 face: Wake the Reflections

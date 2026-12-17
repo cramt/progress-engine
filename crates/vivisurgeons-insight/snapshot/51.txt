@@ -817,7 +817,7 @@ face: Risen Riptide
 type: Creature — Elemental
 cost: {2}{U}
 > Whenever you cast a kicked spell, this creature has base power and toughness 5/5 until end of turn.
-= BROKE at "," after: whenever you cast a kicked spell
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[State(Kicked)]], kind: Some(Spell), posts: [], or: None } } }), effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(5), toughness: N(5), signed: false }), types: [], gains: [], keeps: OtherTypes, dur: UntilEndOfTurn }], limits: [] }
 
 ## Roc Hatchling
 face: Roc Hatchling

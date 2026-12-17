@@ -1655,7 +1655,18 @@ mod syn {
     pub fn kicked(o: &mut Out) {
         let mut this = of("this");
         this.0.push(Piece::Descriptor);
-        alt(o, vec![of("this spell"), this, of("it"), of("~")]);
+        // "if he was kicked" (Josu Vess, Lich Knight) names the card too.
+        alt(
+            o,
+            vec![
+                of("this spell"),
+                this,
+                of("it"),
+                of("~"),
+                of("he"),
+                of("she"),
+            ],
+        );
     }
 
     /// "It can't be regenerated", "The creature can't be regenerated",
@@ -6331,6 +6342,7 @@ fn state_word(s: State) -> &'static str {
         State::FaceUp => "face-up",
         State::Prepared => "prepared",
         State::Saddled => "saddled",
+        State::Kicked => "kicked",
         State::Designated(Designation::Monstrous) => "monstrous",
         State::Designated(Designation::Renowned) => "renowned",
         State::Enchanted => "enchanted",

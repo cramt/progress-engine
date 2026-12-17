@@ -7623,6 +7623,32 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_kicked_spell_is_a_state_of_the_spell() {
+        let s = trees_of(
+            "Creature — Lizard",
+            "Whenever you cast a kicked spell, put a +1/+1 counter on this creature.",
+        );
+        assert!(
+            s.contains("alts: [[State(Kicked)]], kind: Some(Spell)"),
+            "{s}"
+        );
+        let s = trees_of(
+            "Legendary Creature — Zombie Knight",
+            "When Some Card enters, if he was kicked, create eight 2/2 black Zombie Knight creature tokens with menace.",
+        );
+        assert!(
+            s.contains("WasKicked") && !s.contains("State(Kicked)"),
+            "{s}"
+        );
+        // Near miss: "kicker" is not "kicked".
+        let s = trees_of(
+            "Creature — Lizard",
+            "Whenever you cast a kicker spell, put a +1/+1 counter on this creature.",
+        );
+        assert!(!s.contains("Kicked"), "{s}");
+    }
+
+    #[test]
     fn another_player_with_no_cards_in_hand() {
         let s = trees_of(
             "Artifact",

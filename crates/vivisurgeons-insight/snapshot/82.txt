@@ -915,7 +915,7 @@ face: Rumbling Aftershocks
 type: Enchantment
 cost: {4}{R}
 > Whenever you cast a kicked spell, you may have this enchantment deal damage to any target equal to the number of times that spell was kicked.
-= BROKE at "," after: whenever you cast a kicked spell
+= BROKE at "was" after: whenever you cast a kicked spell , you may have this enchantment deal damage to any target equal to the number of times that spell
 
 ## Rumor Gatherer
 face: Rumor Gatherer

@@ -539,7 +539,7 @@ cost: {1}{G}{U}
 > {T}: Add {G} or {U}.
 > Whenever you cast a kicked spell, you gain 2 life.
 = Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["U"]))]))], limits: [] }
-= BROKE at "," after: whenever you cast a kicked spell
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[State(Kicked)]], kind: Some(Spell), posts: [], or: None } } }), effect: [GainLife { who: You, n: N(2) }], limits: [] }
 
 ## Merfolk Windrobber
 face: Merfolk Windrobber

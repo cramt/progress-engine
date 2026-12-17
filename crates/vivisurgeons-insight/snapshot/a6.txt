@@ -1009,8 +1009,8 @@ type: Creature — Elemental Lizard
 cost: {1}{G}
 > The first kicked spell you cast each turn costs {1} less to cast.
 > Whenever you cast a kicked spell, put a +1/+1 counter on this creature.
-= BROKE at "turn" after: the first kicked spell you cast each
-= BROKE at "," after: whenever you cast a kicked spell
+= Static([CostChange { what: Objects { quant: NthEachTurn { n: 1, of: You }, filter: Filter { alts: [[State(Kicked)]], kind: Some(Spell), posts: [], or: None } }, by: Mana(["1"]), less: true, per: None }])
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[State(Kicked)]], kind: Some(Spell), posts: [], or: None } } }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Volcano Hellion
 face: Volcano Hellion

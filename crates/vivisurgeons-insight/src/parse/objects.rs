@@ -223,6 +223,7 @@ pub(super) fn state_word(w: &str) -> Option<State> {
         "double-faced" => State::DoubleFaced,
         "transformed" => State::Transformed,
         "suspended" => State::Suspended,
+        "kicked" => State::Kicked,
         "monstrous" => State::Designated(Designation::Monstrous),
         "renowned" => State::Designated(Designation::Renowned),
         _ => return None,

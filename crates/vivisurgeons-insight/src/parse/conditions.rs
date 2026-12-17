@@ -703,7 +703,8 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             Some(Condition::AmountIs { n: Amount::CountOf(Box::new(cards)), op: Op::Ge, value })
         },
         |p| { p.words("you have")?; let n = number(p)?; p.words("or less life")?; Some(Condition::LifeAtMost(n)) },
-        |p| { p.one_of(&["this spell was kicked", "~ was kicked", "it was kicked"]).map(|_| Condition::WasKicked) },
+        // "When ~ enters, if he was kicked" (Josu Vess): the card, as "it".
+        |p| { p.one_of(&["this spell was kicked", "~ was kicked", "it was kicked", "he was kicked", "she was kicked"]).map(|_| Condition::WasKicked) },
         // "If this creature was kicked, it enters with …": "this <any
         // descriptor>" is the card, as "this spell" is.
         |p| {

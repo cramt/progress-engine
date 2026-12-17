@@ -1334,6 +1334,9 @@ pub enum State {
     Prepared,
     /// "attacks while saddled": a designation until end of turn (CR 702.171b).
     Saddled,
+    /// "Whenever you cast a kicked spell": a spell whose kicker cost was
+    /// paid (CR 702.33d) ([kicked-spell]).
+    Kicked,
     /// "if this creature is monstrous": a designation it keeps until it
     /// leaves the battlefield (CR 701.37b, 702.112b).
     Designated(Designation),

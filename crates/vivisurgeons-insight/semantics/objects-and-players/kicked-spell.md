@@ -1,0 +1,7 @@
+# [kicked-spell]
+
+**Text:** "Whenever you cast a kicked spell, …" (Coralhelm Chronicler, Lullmage's Familiar, Merfolk Falconer, Risen Riptide, Roost of Drakes, Verazol, the Split Current, Vine Gecko), "The first kicked spell you cast each turn costs {1} less to cast." (Vine Gecko), "Spend this mana only to cast kicked spells." (Elfhame Druid, Throne of Makindi, Volshe Tideturner), "Whenever you cast a spell, if that spell was kicked, …" (Bloodstone Goblin, Hallar, the Firefletcher); "When ~ enters, if he was kicked, …" (Josu Vess, Lich Knight)
+
+**Tree:** `Adj::State(State::Kicked)` on a spell's filter; "that spell was kicked" is `Past(Is { what: <that spell>, filter: [[State(Kicked)]] })`. The card's own "if he was kicked" is `Condition::WasKicked`, as "if it was kicked" already is (`syn::kicked` names it "he" or "she" too).
+
+**Status:** settled (b106). "If a spell's controller declares the intention to pay any of that spell's kicker costs, that spell has been "kicked."" (CR 702.33d), so "kicked" describes a spell as "multicolored" does, a state read from its casting. Josu Vess's "he" is the card, the same condition as "it was kicked", so it takes `WasKicked`, not a second encoding. Near miss in unit test `a_kicked_spell_is_a_state_of_the_spell`: "Whenever you cast a kicker spell" is not read. Unread: Rumbling Aftershocks ("the number of times that spell was kicked", breaks later).

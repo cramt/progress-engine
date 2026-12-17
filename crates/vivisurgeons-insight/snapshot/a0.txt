@@ -1152,7 +1152,7 @@ cost: {X}{G}{U}
 > Verazol enters with a +1/+1 counter on it for each mana spent to cast it.
 > Whenever you cast a kicked spell, you may remove two +1/+1 counters from Verazol. If you do, copy that spell. You may choose new targets for the copy. (A copy of a permanent spell becomes a token.)
 = BROKE at "spent" after: ~ enters with a <pt> counter on it for each mana
-= BROKE at "," after: whenever you cast a kicked spell
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[State(Kicked)]], kind: Some(Spell), posts: [], or: None } }], ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [May { who: You, then: [RemoveCounters { n: N(2), kind: "+1/+1", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }, IfYouDo([Copy { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, may_choose_new_targets: true }])], limits: [] } }
 
 ## Vihaan, Goldwaker
 face: Vihaan, Goldwaker

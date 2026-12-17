@@ -394,7 +394,7 @@ cost: {1}{G}
 > {T}: Add {G}.
 > {T}: Add {G}{G}. Spend this mana only to cast kicked spells.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["G"])))], limits: [] }
-= BROKE at "spells" after: {T} : add {G} {G} . spend this mana only to cast kicked
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["G", "G"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[State(Kicked)]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
 
 ## Enrage
 face: Enrage

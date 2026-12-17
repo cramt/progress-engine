@@ -1019,7 +1019,7 @@ type: Land
 > {T}, Remove a charge counter from this land: Add two mana of any one color. Spend this mana only to cast kicked spells.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
 = Activated { cost: [Mana(Mana(["1"])), Tap], effect: [PutCounters { n: N(1), kind: "charge", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
-= BROKE at "spells" after: {T} , remove a charge counter from this land : add two mana of any one color . spend this mana only to cast kicked
+= Activated { cost: [Tap, RemoveCounters { n: N(1), kind: "charge", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [AddMana(Of { n: N(2), pick: AnyOneColor, within: None })], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[State(Kicked)]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
 
 ## Thrull Wizard
 face: Thrull Wizard
