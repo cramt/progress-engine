@@ -7623,6 +7623,27 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_die_row_chooses_as_it_resolves() {
+        let s = trees_of(
+            "Instant",
+            "Roll a d20.\n1—14 | Choose any number of creatures. They block this turn if able.\n15—20 | Choose any number of creatures. They block this turn if able.",
+        );
+        assert!(
+            s.contains(
+                "DieRow { from: 1, to: Some(14), effect: [With { bind: [Objects { quant: AnyNumber"
+            ) && !s.contains("Let {"),
+            "{s}"
+        );
+        // Near miss: a target in a die row is still chosen as the spell is
+        // cast (CR 601.2c), so the ability's `Let` binds it.
+        let s = trees_of(
+            "Instant",
+            "Roll a d20.\n1—14 | Tap target creature. It doesn't untap during its controller's next untap step.\n15—20 | Tap target creature.",
+        );
+        assert!(s.contains("Let { bind: [Objects { quant: Target"), "{s}");
+    }
+
+    #[test]
     fn another_creature_on_an_aura_is_other_than_the_enchanted_one() {
         let text = "Enchant creature\nAt the beginning of the upkeep of enchanted creature's controller, this Aura deals damage equal to that creature's power to that player unless they sacrifice another creature of their choice.";
         let s = trees_of("Enchantment — Aura", text);

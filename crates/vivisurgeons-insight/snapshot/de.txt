@@ -78,7 +78,7 @@ cost: {2}{R}
 > 15—20 | You choose which creatures block this turn and how those creatures block.
 = Static([CastOnly([OnlyIf(Or([Before(Combat), And([DuringCombat, BeforeThisCombat(BlockersDeclared)])]))])])
 = BROKE at "roll" after: roll two d20 and ignore the lower
-= Let { bind: [/* chosen */ Objects { quant: AnyNumber, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: DieRow { from: 1, to: Some(14), effect: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Restrict { what: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(None), dur: Permanent }] } }
+= DieRow { from: 1, to: Some(14), effect: [With { bind: [/* chosen */ Objects { quant: AnyNumber, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Restrict { what: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(None), dur: Permanent }] }] }
 = BROKE at "and" after: 15 — 20 | you choose which creatures block this turn
 
 ## Besotted Knight // Betroth the Beast

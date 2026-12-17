@@ -2150,7 +2150,12 @@ impl Visitor for Build<'_> {
                 }
                 lets.extend(into_static_lists(lists, withs));
             } else {
-                match a.effects_mut() {
+                // A die row's effects too: "1—14 | Choose any number of
+                // creatures. They block this turn if able." (Berserker's
+                // Frenzy) chooses as the row resolves, after the roll, so its
+                // creatures are a `With` in the row, not fixed as the spell
+                // is cast ([binders]).
+                match effects_of(a) {
                     Some(es) => {
                         for (top, bind) in withs.into_iter().rev() {
                             let top = top.min(es.len());
