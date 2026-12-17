@@ -21962,3 +21962,237 @@ fn scheming_silvertongue_s_trigger_reads_its_controller_s_life_gained() {
     assert!(game.stack().is_empty(), "{:?}", game.stack());
     assert_eq!(game.prepare_copies_made("Sign in Blood"), 1);
 }
+
+/// The permanents of `p`'s whose card is named `name`, and whether each is
+/// tapped.
+fn tapped_named(game: &Game, p: PlayerId, name: &str) -> Vec<bool> {
+    game.permanents()
+        .iter()
+        .filter(|(id, perm)| {
+            game.characteristics()[*id].controller == p
+                && game.card(perm.card).is_some_and(|t| t.name == name)
+        })
+        .map(|(_, perm)| perm.tapped)
+        .collect()
+}
+
+/// CR 614.1d, 614.12: Authority of the Consuls' "Creatures your opponents
+/// control enter tapped." replaces how another permanent enters: their
+/// Elite Vanguard and both Soldier tokens Raise the Alarm creates enter
+/// tapped, while their Plains, not a creature, and my own Elite Vanguard
+/// enter untapped. Its "Whenever a creature an opponent controls enters,
+/// you gain 1 life." sees each of their three creatures.
+#[test]
+fn authority_of_the_consuls_taps_only_what_its_opponents_creatures_are() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 30),
+            ("Authority of the Consuls", 15),
+            ("Elite Vanguard", 15),
+        ],
+        &[
+            ("Plains", 30),
+            ("Elite Vanguard", 15),
+            ("Raise the Alarm", 15),
+        ],
+        &[
+            ("Plains", 2),
+            ("Authority of the Consuls", 1),
+            ("Elite Vanguard", 1),
+        ],
+        &[("Plains", 2), ("Elite Vanguard", 1), ("Raise the Alarm", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Authority of the Consuls", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    assert_eq!(
+        tapped_named(&game, THEM, "Plains"),
+        [false],
+        "not a creature"
+    );
+    cast_as(&mut game, THEM, "Elite Vanguard", None);
+    resolve(&mut game);
+    assert_eq!(tapped_named(&game, THEM, "Elite Vanguard"), [true]);
+    assert_eq!(game.stack().len(), 1, "Authority sees it enter");
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 21);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Plains");
+    cast(&mut game, "Elite Vanguard", None);
+    resolve(&mut game);
+    assert_eq!(tapped_named(&game, ME, "Elite Vanguard"), [false], "mine");
+    assert!(game.stack().is_empty(), "nor is it an opponent's");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    cast_as(&mut game, THEM, "Raise the Alarm", None);
+    resolve(&mut game);
+    assert_eq!(
+        tapped_named(&game, THEM, "Soldier Token"),
+        [true, true],
+        "tokens"
+    );
+    let Decision::Order { triggers, .. } = game.decision() else {
+        panic!("one trigger for each token: {:?}", game.decision());
+    };
+    assert_eq!(triggers.len(), 2);
+    step(&mut game, Answer::Order(vec![0, 1]));
+    resolve(&mut game);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 23);
+}
+
+/// CR 708.3, 614.12: a face-down Exalted Angel has none of its own
+/// abilities as it enters, but Authority of the Consuls' "Creatures your
+/// opponents control enter tapped." sees the 2/2 creature it is and taps
+/// it.
+#[test]
+fn authority_of_the_consuls_taps_a_face_down_creature() {
+    let mut game = deal_both(
+        &[("Plains", 40), ("Exalted Angel", 20)],
+        &[("Plains", 30), ("Authority of the Consuls", 30)],
+        &[("Plains", 3), ("Exalted Angel", 1)],
+        &[("Plains", 1), ("Authority of the Consuls", 1)],
+    );
+    play(&mut game, "Plains");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    cast_as(&mut game, THEM, "Authority of the Consuls", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    let angel = cast_face_down(&mut game, "Exalted Angel");
+    resolve(&mut game);
+    let id = face_down_of(&game, angel);
+    assert!(game.permanents()[&id].face_down);
+    assert!(game.permanents()[&id].tapped, "it enters tapped");
+}
+
+/// CR 613.1d, 613.1f, 614.1d: under Opalescence, Authority of the Consuls
+/// is a creature, and Humility's "All creatures lose all abilities" takes
+/// its "Creatures your opponents control enter tapped." away, so their
+/// Elite Vanguard enters untapped.
+#[test]
+fn authority_of_the_consuls_without_its_abilities_taps_nothing() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 40),
+            ("Authority of the Consuls", 6),
+            ("Opalescence", 7),
+            ("Humility", 7),
+        ],
+        &[("Plains", 30), ("Elite Vanguard", 30)],
+        &[
+            ("Plains", 4),
+            ("Authority of the Consuls", 1),
+            ("Opalescence", 1),
+            ("Humility", 1),
+        ],
+        &[("Elite Vanguard", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Authority of the Consuls", None);
+    resolve(&mut game);
+    for _ in 0..3 {
+        my_next_main(&mut game);
+        play(&mut game, "Plains");
+    }
+    cast(&mut game, "Opalescence", None);
+    resolve(&mut game);
+    for _ in 0..4 {
+        my_next_main(&mut game);
+        if in_hand(&game, ME, "Plains").is_some() {
+            play(&mut game, "Plains");
+        }
+    }
+    cast(&mut game, "Humility", None);
+    resolve(&mut game);
+    let authority = creature(&game, "Authority of the Consuls").unwrap();
+    assert!(game.characteristics()[&authority].abilities.is_empty());
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    if in_hand(&game, THEM, "Plains").is_some() {
+        play_as(&mut game, THEM, "Plains");
+    }
+    cast_as(&mut game, THEM, "Elite Vanguard", None);
+    resolve(&mut game);
+    assert_eq!(tapped_named(&game, THEM, "Elite Vanguard"), [false]);
+}
+
+/// CR 614.12: only effects that already exist modify how a permanent
+/// enters. Show and Tell puts my Authority of the Consuls and their Elite
+/// Vanguard onto the battlefield at once, so the Vanguard enters untapped.
+#[test]
+fn authority_of_the_consuls_entering_with_a_creature_doesnt_tap_it() {
+    let mut game = deal_both(
+        &[
+            ("Island", 30),
+            ("Show and Tell", 15),
+            ("Authority of the Consuls", 15),
+        ],
+        &[("Plains", 30), ("Elite Vanguard", 30)],
+        &[
+            ("Island", 3),
+            ("Show and Tell", 1),
+            ("Authority of the Consuls", 1),
+        ],
+        &[("Elite Vanguard", 1)],
+    );
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Show and Tell", None);
+    resolve(&mut game);
+    let authority = in_hand(&game, ME, "Authority of the Consuls").unwrap();
+    step(&mut game, Answer::Finds(vec![Found::Card(authority)]));
+    let vanguard = in_hand(&game, THEM, "Elite Vanguard").unwrap();
+    step(&mut game, Answer::Finds(vec![Found::Card(vanguard)]));
+    assert!(creature(&game, "Authority of the Consuls").is_some());
+    assert_eq!(tapped_named(&game, THEM, "Elite Vanguard"), [false]);
+}
+
+/// CR 614.12: the replacement that applies is read off what already
+/// exists, not off the entering permanent's own effect on others. Under
+/// my Opalescence their Humility would be a creature, so my Authority of
+/// the Consuls taps it, though Humility takes Authority's abilities away
+/// once it is on the battlefield.
+#[test]
+fn authority_of_the_consuls_taps_a_humility_that_will_take_its_abilities() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 40),
+            ("Authority of the Consuls", 10),
+            ("Opalescence", 10),
+        ],
+        &[("Plains", 30), ("Humility", 30)],
+        &[
+            ("Plains", 4),
+            ("Authority of the Consuls", 1),
+            ("Opalescence", 1),
+        ],
+        &[("Plains", 4), ("Humility", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Authority of the Consuls", None);
+    resolve(&mut game);
+    for _ in 0..3 {
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Plains");
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        play(&mut game, "Plains");
+    }
+    cast(&mut game, "Opalescence", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    cast_as(&mut game, THEM, "Humility", None);
+    resolve(&mut game);
+    let humility = creature(&game, "Humility").unwrap();
+    assert!(game.permanents()[&humility].tapped, "it enters tapped");
+    let authority = creature(&game, "Authority of the Consuls").unwrap();
+    assert!(game.characteristics()[&authority].abilities.is_empty());
+}

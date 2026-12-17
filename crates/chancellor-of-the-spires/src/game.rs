@@ -553,6 +553,9 @@ struct Runnable {
     /// The indices of its "Activated abilities of sources with the chosen
     /// name can't be activated unless they're mana abilities" (CR 602.5).
     bans_named: BTreeSet<u16>,
+    /// "Creatures your opponents control enter tapped" (CR 614.1d): what
+    /// enters tapped while the permanent has it, by index.
+    taps_entering: BTreeMap<u16, Filter>,
     /// The costs it may be cast for rather than its mana cost, and from
     /// where (CR 118.9): flashback, Fireblast's sacrifice. By the index of
     /// the ability that allows it.
@@ -14521,6 +14524,62 @@ impl Game {
         how
     }
 
+    /// Whether a permanent on the battlefield has the object about to enter
+    /// enter tapped (CR 614.1d), judged by its characteristics as it would
+    /// exist there (CR 614.12): Authority of the Consuls' "Creatures your
+    /// opponents control enter tapped." Only effects that already exist
+    /// apply (CR 614.12), so the source is read as it is before the object
+    /// enters, without that object's statics, and a permanent the same
+    /// instruction put onto the battlefield with it is none.
+    fn tapped_by_others(
+        &self,
+        chars: &Chars,
+        statics: &[crate::model::StaticAbility],
+        token: bool,
+    ) -> bool {
+        // No instruction putting several onto the battlefield at once:
+        // zero: then none entered with this one
+        let batch = self.entering.as_deref().unwrap_or_default();
+        let sources: Vec<(ObjectId, &Filter, u16)> = self
+            .permanents
+            .iter()
+            .filter(|(id, _)| !batch.contains(id))
+            .filter_map(|(id, perm)| match self.known(perm.card).map(|k| &k.runs) {
+                Some(Ok(runs)) => Some((id, runs)),
+                // A face-down permanent has no abilities (CR 708.2a), and a
+                // copy whose values don't run was refused as it was made.
+                _ => None,
+            })
+            .flat_map(|(id, runs)| runs.taps_entering.iter().map(|(n, f)| (*id, f, *n)))
+            .collect();
+        if sources.is_empty() {
+            return false;
+        }
+        let before = self.characteristics();
+        let mut would = self.layer_state();
+        let id = if token {
+            would.create_token(chars.clone(), statics.to_vec())
+        } else {
+            would.enter(chars.clone(), statics.to_vec())
+        };
+        let me = &characteristics(&would)[&id];
+        sources.into_iter().any(|(src, filter, n)| {
+            let source_chars = &before[&src];
+            source_chars.abilities.contains(&Ability::Unread(n))
+                && filter.matches(&Seen {
+                    id,
+                    chars: me,
+                    source: src,
+                    source_chars,
+                    source_attached_to: self.battlefield.objects[&src].attached_to,
+                    source_chosen: self.battlefield.objects[&src].chosen_type.as_ref(),
+                    token,
+                    attacking: false,
+                    source_defending: self.defending(src),
+                })
+        })
+    }
+
     /// Whether the card's own "as this enters, choose a creature type" or
     /// "… choose a card name" applies as it would enter (CR 614.12).
     fn chooses_as_enters(&self, card: CardId, controller: PlayerId) -> bool {
@@ -14796,7 +14855,9 @@ impl Game {
                 return;
             }
         };
-        let id = if self.cards[card.0 as usize].made == Made::Token {
+        let token = self.cards[card.0 as usize].made == Made::Token;
+        let tapped = tapped || self.tapped_by_others(&chars, &statics, token);
+        let id = if token {
             self.battlefield.create_token(chars, statics)
         } else {
             self.battlefield.enter(chars, statics)
@@ -15041,6 +15102,9 @@ impl Game {
     /// abilities, so nothing of its own applies as it enters (CR 708.3),
     /// what waits for a creature to enter triggering.
     fn arrive_face_down(&mut self, card: CardId, controller: PlayerId) {
+        // CR 708.3: its own statics have no effect, but another
+        // permanent's replacement sees the 2/2 creature it is (CR 708.2a).
+        let tapped = self.tapped_by_others(&face_down_chars(controller), &[], false);
         let id = self
             .battlefield
             .enter(face_down_chars(controller), Vec::new());
@@ -15048,7 +15112,7 @@ impl Game {
             id,
             Permanent {
                 card,
-                tapped: false,
+                tapped,
                 since: self.turn,
                 entered: self.turn,
                 damage: 0,
@@ -16208,6 +16272,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         must_attack: BTreeSet::new(),
         doesnt_untap: BTreeSet::new(),
         bans_named: BTreeSet::new(),
+        taps_entering: BTreeMap::new(),
         alternatives: BTreeMap::new(),
         from_graveyard: BTreeMap::new(),
         kicker: None,
@@ -16602,6 +16667,17 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
             }
             i::Ability::Static(parts) if lower::bans_named_activations(parts) => {
                 runs.bans_named.insert(n);
+            }
+            i::Ability::Static(parts) if lower::taps_entering(parts).is_some() => {
+                let filter = lower::taps_entering(parts)
+                    .expect("an enters-tapped replacement")
+                    .map_err(|node| {
+                        Unrunnable::new(
+                            node.clone(),
+                            format!("the game can't run what enters tapped: {node}"),
+                        )
+                    })?;
+                runs.taps_entering.insert(n, filter);
             }
             i::Ability::Static(parts) if lower::attack_rule(bind, parts).is_some() => {
                 let rule = lower::attack_rule(bind, parts)

@@ -613,6 +613,17 @@ pub fn bans_named_activations(parts: &[i::Static]) -> bool {
         }))
 }
 
+/// Authority of the Consuls' "Creatures your opponents control enter
+/// tapped.": a static of one permanent replacing how others enter (CR
+/// 614.1d), the filter they must match as they would exist on the
+/// battlefield (CR 614.12). `None` for a card's "this enters tapped".
+pub fn taps_entering(parts: &[i::Static]) -> Option<Result<Filter, String>> {
+    match parts {
+        [i::Static::EntersTapped(what)] if what.quant != Quant::SelfRef => Some(objects(what)),
+        _ => None,
+    }
+}
+
 /// Mox Diamond's "If this artifact would enter, you may discard a land
 /// card instead. If you do, put this artifact onto the battlefield. If
 /// you don't, put it into its owner's graveyard.": the card discarded.
