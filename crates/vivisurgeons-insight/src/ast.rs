@@ -2607,7 +2607,10 @@ pub enum Effect {
         event: Box<Event>,
         instead: Vec<Effect>,
     },
-    /// "double the number of +1/+1 counters on this creature".
+    /// "double the number of +1/+1 counters on this creature"; `kind: None`
+    /// is "double the number of each kind of counter on target creature"
+    /// (Ferrafor, Young Yew): every kind of counter there, each doubled as
+    /// CR 701.10e says ([double-each-kind]).
     DoubleCounters {
         kind: Option<CounterKind>,
         on: Objects,

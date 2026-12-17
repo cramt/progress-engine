@@ -12718,10 +12718,13 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
         }
         Effect::DoubleCounters { kind, on } => {
             o.w("double the number of");
-            if let Some(k) = kind {
-                counter_kind(o, k);
+            match kind {
+                Some(k) => {
+                    counter_kind(o, k);
+                    o.w("counters on");
+                }
+                None => o.w("each kind of counter on"),
             }
-            o.w("counters on");
             objects(o, on);
         }
         Effect::ThatDamage { source, n, to } => {

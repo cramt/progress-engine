@@ -8905,6 +8905,23 @@ mod round_nine_d {
     }
 
     #[test]
+    fn doubling_each_kind_of_counter_is_a_double_of_no_one_kind() {
+        // Ferrafor, Young Yew ([double-each-kind]).
+        let a = trees_of(
+            "Legendary Creature — Treefolk",
+            "{T}: Double the number of each kind of counter on target creature.",
+        );
+        assert!(a.contains("DoubleCounters { kind: None, on:"), "{a}");
+        // Near miss: "each counter" names no kind, and is not read as each
+        // kind.
+        let b = trees_of(
+            "Legendary Creature — Treefolk",
+            "{T}: Double the number of each counter on target creature.",
+        );
+        assert!(!b.contains("DoubleCounters"), "{b}");
+    }
+
+    #[test]
     fn a_mode_not_chosen_before_is_since_the_object_came_to_be() {
         // Demonic Pact ([not-chosen-mode]).
         let a = trees_of(

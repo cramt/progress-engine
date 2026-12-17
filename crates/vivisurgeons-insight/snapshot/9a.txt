@@ -949,7 +949,7 @@ cost: {2}{G}{U}{R}
 > I — You may put a creature card from your hand onto the battlefield. If its mana cost contains {X}, it enters with a number of +1/+1 counters on it equal to the number of lands you control.
 > II, III — Double the number of each kind of counter on target creature you control.
 = BROKE at "cost" after: i — you may put a creature card from your hand onto the battlefield . if its mana
-= BROKE at "counter" after: ii , iii — double the number of each kind of
+= Chapter { chapters: [2, 3], effect: [DoubleCounters { kind: None, on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }] }
 
 ## Thornhide Wolves
 face: Thornhide Wolves

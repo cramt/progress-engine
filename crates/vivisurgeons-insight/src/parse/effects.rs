@@ -1320,7 +1320,7 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             p.words("double the number of")?;
             let kind = alt!(p;
                 |p| { let k = counter_kind(p)?; p.word("counters")?; Some(Some(k)) },
-                |p| p.word("counters").map(|_| None),
+                |p| p.words("each kind of counter").map(|_| None),
             )?;
             p.word("on")?;
             let on = objects(p)?;

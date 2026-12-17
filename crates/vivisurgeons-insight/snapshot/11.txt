@@ -1087,7 +1087,7 @@ face: Vorel of the Hull Clade
 type: Legendary Creature — Human Merfolk
 cost: {1}{G}{U}
 > {G}{U}, {T}: Double the number of each kind of counter on target artifact, creature, or land.
-= BROKE at "kind" after: {G} {U} , {T} : double the number of each
+= Activated { cost: [Mana(Mana(["G", "U"])), Tap], effect: [DoubleCounters { kind: None, on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")], [Type("creature")], [Type("land")]], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Wasitora, Nekoru Queen
 face: Wasitora, Nekoru Queen

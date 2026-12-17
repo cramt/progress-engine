@@ -77,7 +77,7 @@ cost: {2}{W}{U}{B}
 > Whenever a modified creature you control attacks, double the number of each kind of counter on it. Then for each nontoken permanent attached to it, create a token that's a copy of that permanent attached to that creature.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "lifelink", param: None }])
 = Keywords([Keyword { name: "ward", param: Some(Cost([Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })])) }])
-= BROKE at "kind" after: whenever a modified creature you control attacks , double the number of each
+= BROKE at "that" after: whenever a modified creature you control attacks , double the number of each kind of counter on it . then for each nontoken permanent attached to it , create a token that's a copy of that permanent attached to
 
 ## Arno Dorian
 face: Arno Dorian

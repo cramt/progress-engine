@@ -453,7 +453,7 @@ face: Gilder Bairn
 type: Creature — Ouphe
 cost: {1}{G/U}{G/U}
 > {2}{G/U}, {Q}: Double the number of each kind of counter on target permanent. ({Q} is the untap symbol.)
-= BROKE at "kind" after: {2} {G/U} , {Q} : double the number of each
+= Activated { cost: [Mana(Mana(["2", "G/U"])), Untap], effect: [DoubleCounters { kind: None, on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } } }], limits: [] }
 
 ## Glade Gnarr
 face: Glade Gnarr

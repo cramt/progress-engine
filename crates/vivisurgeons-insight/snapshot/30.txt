@@ -946,7 +946,7 @@ cost: {5}{G}
 > Whenever The Thing attacks, you may pay {R}{G}{W}{U}. When you do, double the number of each kind of counter on any number of target permanents you control.
 = Keywords([Keyword { name: "trample", param: None }])
 = Triggered { trigger: InterveningIf(At(Combat(Yours)), DidThisTurn(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } } })), effect: [PutCounters { n: N(4), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
-= BROKE at "kind" after: whenever ~ attacks , you may pay {R} {G} {W} {U} . when you do , double the number of each
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["R", "G", "W", "U"]))] }] }, WhenYouDo([DoubleCounters { kind: None, on: Objects { quant: AnyNumberOfTarget, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } } }])], limits: [] }
 
 ## Tiger Shark, Abyssal Hunter
 face: Tiger Shark, Abyssal Hunter
