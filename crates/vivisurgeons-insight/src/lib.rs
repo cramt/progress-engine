@@ -9478,6 +9478,22 @@ mod round_nine_d {
     }
 
     #[test]
+    fn protection_from_each_of_your_opponents_is_from_players() {
+        // Absolute Virtue, Courageous Resolve ([protection-from-player]).
+        let a = trees_of(
+            "Creature",
+            "You have protection from each of your opponents.",
+        );
+        assert!(a.contains("param: Some(Player(EachOpponent))"), "{a}");
+        // Near miss: their creatures are objects, not the players.
+        let b = trees_of(
+            "Instant",
+            "Target creature gains protection from each of your opponents' creatures until end of turn.",
+        );
+        assert!(!b.contains("Player(EachOpponent)"), "{b}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

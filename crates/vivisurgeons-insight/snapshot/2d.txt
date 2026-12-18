@@ -14,7 +14,7 @@ cost: {6}{W}{U}
 > You have protection from each of your opponents. (You can't be dealt damage, enchanted, or targeted by anything controlled by your opponents.)
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeCountered }])
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "." after: you have protection from each of your opponents
+= Static([YouHave([Keyword { name: "protection", param: Some(Player(EachOpponent)) }])])
 
 ## Accorder's Shield
 face: Accorder's Shield

@@ -219,7 +219,7 @@ cost: {1}{W}
 > Vigilance
 > {T}, Sacrifice this creature: Target permanent you control gains protection from each of your opponents until end of turn. (It can't be blocked, targeted, dealt damage, enchanted, or equipped by anything controlled by those players.)
 = Keywords([Keyword { name: "vigilance", param: None }])
-= BROKE at "until" after: {T} , sacrifice this creature : target permanent you control gains protection from each of your opponents
+= Activated { cost: [Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "protection", param: Some(Player(EachOpponent)) }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Cloaked Siren
 face: Cloaked Siren

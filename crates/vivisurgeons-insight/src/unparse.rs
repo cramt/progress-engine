@@ -3873,6 +3873,7 @@ fn keyword(o: &mut Out, k: &Keyword) {
             o.w("from");
             match who {
                 Player::Chosen => o.w("the chosen player"),
+                Player::EachOpponent => o.w("each of your opponents"),
                 _ => player(o, who),
             }
         }

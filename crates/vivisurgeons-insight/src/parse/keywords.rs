@@ -87,6 +87,10 @@ pub(super) fn keyword(p: &mut P) -> Option<Keyword> {
             if let Some(who) = p.attempt(|p| alt!(p;
                 |p| p.words("that player").map(|_| Player::That),
                 |p| p.words("the chosen player").map(|_| Player::Chosen),
+                // "protection from each of your opponents" (Absolute
+                // Virtue): protection from each opponent, CR 702.16k for
+                // each of them.
+                |p| p.words("each of your opponents").map(|_| Player::EachOpponent),
             )) {
                 return Some(Keyword { name: "protection".into(), param: Some(KeywordParam::Player(who)) });
             }
