@@ -45,6 +45,9 @@ pub const BACKTRACKS: usize = 512;
 /// The most ways to read one combat's blocks the replay lists: past it, it
 /// stops by name rather than drop some untried.
 const BLOCK_READINGS: usize = 4096;
+/// The most sets of cards collecting evidence may exile that the replay
+/// lists: past it, it stops by name rather than drop some untried.
+const EVIDENCE_SETS: usize = 4096;
 
 /// One game replayed: what the engine did for each line, how it ended,
 /// and the engine's game where it ended (`None` if it was never set up).
@@ -412,12 +415,13 @@ pub fn replay_searching(
 
 /// The nodes the engine refuses a hidden card in a graveyard by: there at
 /// all, read by what it is, or named as a card it was presumed not to be.
-const UNSEEN_IN_GRAVEYARD: [&str; 5] = [
+const UNSEEN_IN_GRAVEYARD: [&str; 6] = [
     "a hidden card in a graveyard",
     "Amount::CardsInGraveyards",
     "DefinedCount::Graveyard",
     "a target card in a graveyard no one named",
     "a card presumed to have no ability in a graveyard",
+    "evidence among cards no one named",
 ];
 
 /// Name a hidden card: one presumed in a graveyard to have no ability that
@@ -2872,6 +2876,7 @@ impl Driver<'_> {
                         && match game.decision() {
                             Decision::Priority { .. } => !game.stack().is_empty(),
                             Decision::May { .. }
+                            | Decision::CollectEvidence { .. }
                             | Decision::Reveal { .. }
                             | Decision::Targets { .. }
                             | Decision::Order { .. }
@@ -2918,6 +2923,7 @@ impl Driver<'_> {
                         && match game.decision() {
                             Decision::Priority { .. } => !game.stack().is_empty(),
                             Decision::May { .. }
+                            | Decision::CollectEvidence { .. }
                             | Decision::Targets { .. }
                             | Decision::Order { .. }
                             | Decision::PayUnless { .. }
@@ -3170,6 +3176,7 @@ impl Driver<'_> {
                                 | Decision::ChooseMana { .. }
                                 | Decision::ChooseColor { .. }
                                 | Decision::ChooseDamageSource { .. }
+                                | Decision::CollectEvidence { .. }
                                 | Decision::ChangeTarget { .. }
                                 | Decision::PayUnless { .. }
                                 | Decision::MayPayX { .. }
@@ -4197,6 +4204,13 @@ impl Driver<'_> {
                 sources,
                 elsewhere,
             } => self.choose_damage_source(player, card, sources, elsewhere),
+            Decision::CollectEvidence {
+                card,
+                n,
+                known,
+                hidden,
+                ..
+            } => self.collect_evidence(card, n, known, hidden),
             Decision::Sacrifice { .. } => self.sacrifice(),
             Decision::ReturnToHand { .. } => self.return_to_hand(),
             Decision::PayCards { .. } => {
@@ -6600,6 +6614,140 @@ impl Driver<'_> {
         Ok(())
     }
 
+    /// The cards collecting evidence exiled (CR 701.59a), which no log
+    /// seen names. Every set of the graveyard's cards whose mana values
+    /// reach `n` is tried, the least mana value first, the rest each a way
+    /// back, so a later line only one explains decides. Cards of one name
+    /// are one choice, as the game can't tell them apart, unless one is
+    /// the source of a triggered ability on the stack or a target of
+    /// something there, which its own card leaving may change. A graveyard holding a card no one
+    /// named, which may be among them, stops by name.
+    fn collect_evidence(
+        &mut self,
+        card: CardId,
+        n: u32,
+        known: Vec<(CardId, u32)>,
+        hidden: usize,
+    ) -> Followed {
+        if hidden > 0 {
+            return Err(Stop::Unfollowed {
+                event: "evidence collected from a graveyard holding a card no one named".into(),
+                card: Some(self.name_of(card)),
+            });
+        }
+        let game = self.game();
+        // A card a trigger on the stack is from, or one something there
+        // targets, is set apart: which of its name leaves can matter.
+        let apart: BTreeSet<CardId> =
+            game.stack()
+                .iter()
+                .flat_map(|o| {
+                    let (from, targets) = match o {
+                        StackObject::Trigger {
+                            source, targets, ..
+                        } => (Some(*source), targets),
+                        StackObject::Spell { targets, .. }
+                        | StackObject::Ability { targets, .. } => (None, targets),
+                    };
+                    from.into_iter()
+                        .chain(targets.iter().filter_map(|t| match t {
+                            Target::Card(c) => Some(*c),
+                            _ => None,
+                        }))
+                })
+                .collect();
+        // Each group: its cards and the mana value of each.
+        let mut groups: Vec<(Option<String>, u32, Vec<CardId>)> = Vec::new();
+        for (c, mv) in known {
+            let key = (!apart.contains(&c))
+                .then(|| game.card(c).map(|t| t.name.clone()))
+                .flatten();
+            match groups
+                .iter_mut()
+                .find(|(k, v, _)| key.is_some() && *k == key && *v == mv)
+            {
+                Some((_, _, cards)) => cards.push(c),
+                None => groups.push((key, mv, vec![c])),
+            }
+        }
+        let ways = groups
+            .iter()
+            .try_fold(1usize, |w, (_, _, cards)| w.checked_mul(cards.len() + 1))
+            .filter(|w| *w <= EVIDENCE_SETS);
+        if ways.is_none() {
+            return Err(Stop::Unfollowed {
+                event: format!(
+                    "evidence collected from a graveyard of more than {EVIDENCE_SETS} sets of cards"
+                ),
+                card: Some(self.name_of(card)),
+            });
+        }
+        // How many of each group, for every way to reach `n`.
+        let mut sets: Vec<Vec<usize>> = vec![Vec::new()];
+        for (_, _, cards) in &groups {
+            sets = sets
+                .into_iter()
+                .flat_map(|s| {
+                    (0..=cards.len()).map(move |k| {
+                        let mut s = s.clone();
+                        s.push(k);
+                        s
+                    })
+                })
+                .collect();
+        }
+        let total = |s: &[usize]| -> u32 {
+            s.iter()
+                .zip(&groups)
+                .map(|(k, (_, mv, _))| *k as u32 * mv)
+                .sum()
+        };
+        sets.retain(|s| total(s) >= n);
+        sets.sort_by_key(|s| (total(s), s.iter().sum::<usize>()));
+        let answer = |s: &[usize]| -> Vec<CardId> {
+            s.iter()
+                .zip(&groups)
+                .flat_map(|(k, (_, _, cards))| cards[..*k].iter().copied())
+                .collect()
+        };
+        let Some((first, rest)) = sets.split_first() else {
+            unreachable!("the \"may\" is offered only with evidence to collect (CR 701.59b)")
+        };
+        let name = self.name_of(card);
+        if !rest.is_empty() {
+            let game = self.game().clone();
+            self.checkpoints.push(Checkpoint {
+                game,
+                entry: self.at,
+                trace: self.trace.len(),
+                resume: self.at,
+                others: rest
+                    .iter()
+                    .map(|s| {
+                        Retry::Answer(
+                            Answer::Choose(answer(s)),
+                            format!("collected other evidence for {name}"),
+                        )
+                    })
+                    .collect(),
+                knew: self.knew(),
+                back: Back::Any,
+            });
+        }
+        let chosen = answer(first);
+        let names: Vec<String> = chosen.iter().map(|c| self.name_of(*c)).collect();
+        self.act(Answer::Choose(chosen))?;
+        let at = self.at;
+        self.did(
+            at,
+            format!(
+                "collected evidence {n} for {name}: {}, which no line names (CR 701.59a)",
+                names.join(", ")
+            ),
+        );
+        Ok(())
+    }
+
     /// The source of damage `p` chose (CR 609.7a): the one the line
     /// "bob chooses [Jackal Pup] as a damage source." names, which every
     /// log seen prints. Of several legal choices of that name, a permanent
@@ -7309,6 +7457,7 @@ impl Driver<'_> {
                 | Decision::ChooseMana { .. }
                 | Decision::ChooseColor { .. }
                 | Decision::ChooseDamageSource { .. }
+                | Decision::CollectEvidence { .. }
                 | Decision::ChangeTarget { .. }
                 | Decision::PayUnless { .. }
                 | Decision::MayPayX { .. }
@@ -7366,6 +7515,7 @@ impl Driver<'_> {
                 | Decision::ChooseMana { .. }
                 | Decision::ChooseColor { .. }
                 | Decision::ChooseDamageSource { .. }
+                | Decision::CollectEvidence { .. }
                 | Decision::ChangeTarget { .. }
                 | Decision::PayUnless { .. }
                 | Decision::MayPayX { .. }
@@ -7439,6 +7589,7 @@ impl Driver<'_> {
                         | Decision::ChooseMana { .. }
                         | Decision::ChooseColor { .. }
                         | Decision::ChooseDamageSource { .. }
+                        | Decision::CollectEvidence { .. }
                         | Decision::ChangeTarget { .. }
                         | Decision::PayUnless { .. }
                         | Decision::MayPayX { .. }
@@ -7522,6 +7673,7 @@ impl Driver<'_> {
                         | Decision::ChooseMana { .. }
                         | Decision::ChooseColor { .. }
                         | Decision::ChooseDamageSource { .. }
+                        | Decision::CollectEvidence { .. }
                         | Decision::ChangeTarget { .. }
                         | Decision::PayUnless { .. }
                         | Decision::MayPayX { .. }
@@ -7626,6 +7778,7 @@ impl Driver<'_> {
                 | Decision::ChooseMana { .. }
                 | Decision::ChooseColor { .. }
                 | Decision::ChooseDamageSource { .. }
+                | Decision::CollectEvidence { .. }
                 | Decision::ChangeTarget { .. }
                 | Decision::PayUnless { .. }
                 | Decision::MayPayX { .. }
@@ -10342,6 +10495,7 @@ impl Driver<'_> {
                     | Decision::ChooseMana { .. }
                     | Decision::ChooseColor { .. }
                     | Decision::ChooseDamageSource { .. }
+                    | Decision::CollectEvidence { .. }
                     | Decision::ChangeTarget { .. }
                     | Decision::PayUnless { .. }
                     | Decision::MayPayX { .. }

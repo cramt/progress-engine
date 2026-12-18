@@ -1149,11 +1149,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-18 307 of the 500 replay to
-the end and 79.29% of their lines are followed** (25,104 of 31,659), 3
+Worked card by card from there, **on 2026-12-18 308 of the 500 replay to
+the end and 79.31% of their lines are followed** (25,109 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 13 on a
-card no one named in a graveyard having no ability there (4 to the end),
-and 335 games have no card the engine refuses before any game (from 21). The
+card no one named in a graveyard having no ability there (5 to the end),
+and 338 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2180,7 +2180,15 @@ its controller would choose, the instruction's own spell among them while
 it resolves, and left as it is with none, the new one becoming its target
 (CR 115.7a, 608.2n, 115.5: Misdirection's "Change the target of target
 spell with a single target.", whose new target no line prints, each
-legal one a way back).
+legal one a way back); and collecting evidence in a "may", offered only
+to a player whose graveyard can pay it, the cards chosen as it resolves,
+with a dies trigger's "exile it" the card its permanent became, which
+does nothing once that card has left, and "return this card" in the same
+"may" that card from exile (CR 701.59a–b, 400.7e, 400.7j, 609.3:
+Lamplight Phoenix's "When this creature dies, you may exile it and
+collect evidence 4. If you do, return this card to the battlefield
+tapped.", whose evidence no line names, each set of cards that pays it a
+way back).
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting

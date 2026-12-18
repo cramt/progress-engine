@@ -23442,3 +23442,23 @@ fn misdirection_s_new_target_becomes_the_target_of_the_spell() {
         StackObject::Spell { card, targets, .. }
             if *card == bolt && *targets == vec![Target::Object(walker)])));
 }
+
+/// CR 701.59b settles only a player given the choice to collect evidence:
+/// outside a "may", it is an instruction they may be unable to follow, and
+/// is refused.
+#[test]
+fn collect_evidence_outside_a_may_is_refused() {
+    let with = |text: &str| CardText {
+        oracle: Oracle::OneFace(text.into()),
+        ..card("Lamplight Phoenix")
+    };
+    let (refused, _) = Game::reads(&with("When this creature enters, collect evidence 4."));
+    assert_eq!(
+        refused.expect("refused").node,
+        "collect evidence outside a \"may\""
+    );
+    let (refused, _) = Game::reads(&with(
+        "When this creature enters, you may collect evidence 4. If you do, draw a card.",
+    ));
+    assert!(refused.is_none(), "{refused:?}");
+}

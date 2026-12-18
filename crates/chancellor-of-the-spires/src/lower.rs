@@ -2464,6 +2464,20 @@ pub enum Effect {
     PreventNextDamageFromChosen {
         of: Filter,
     },
+    /// "Collect evidence 4": its controller exiles any number of cards
+    /// from their graveyard with total mana value 4 or greater (CR
+    /// 701.59a), chosen as it resolves. Only in a "may", which is offered
+    /// only to a player able to (CR 701.59b).
+    CollectEvidence(u32),
+    /// A dies trigger's "exile it": the card its source became in its
+    /// owner's graveyard, if it is still there (CR 400.7e).
+    ExileDied,
+    /// "Return this card to the battlefield tapped" after `ExileDied`:
+    /// the card it exiled, from exile, under the control of the ability's
+    /// controller (CR 110.2a).
+    ReturnExiledDied {
+        tapped: bool,
+    },
     /// Misdirection's "Change the target of target spell with a single
     /// target": the spell in the slot has its target changed, as this
     /// resolves, to another target legal for it, chosen by this one's
@@ -3949,6 +3963,7 @@ pub fn triggered(
         }
     }
     scope.in_exile = condition == Some(Intervening::Exiled);
+    scope.own_death = own_death;
     // A card in exile is no permanent, so what its filter would read of
     // its source ("another", "enchanted", the type it chose) isn't there.
     if scope.in_exile {
@@ -4877,6 +4892,12 @@ struct Scope<'a> {
     /// source is always the permanent that entered: the one object "other"
     /// can mean, until a target before it names another.
     own_enters: bool,
+    /// Whether these are a permanent's own dies trigger's, whose "it" is
+    /// the card it became in its owner's graveyard (CR 400.7e), and
+    /// whether an instruction before has exiled that card, the one "return
+    /// this card" then returns from exile.
+    own_death: bool,
+    exiled_died: bool,
 }
 
 impl<'a> Scope<'a> {
@@ -4916,6 +4937,8 @@ impl<'a> Scope<'a> {
             cost_x: false,
             cycled_x: false,
             own_enters: false,
+            own_death: false,
+            exiled_died: false,
         }
     }
 
@@ -5718,6 +5741,19 @@ impl<'a> Scope<'a> {
                 }
                 Effect::PreventNextDamageFromChosen { of }
             }
+            // CR 701.59a. Outside a "may" it would be an instruction the
+            // player can't decline and may be unable to follow, which CR
+            // 701.59b doesn't settle.
+            i::Effect::Action {
+                by: None,
+                name,
+                n: Some(i::Amount::N(n)),
+            } if name == "collect evidence" => {
+                if !self.in_may {
+                    return Err("collect evidence outside a \"may\"".into());
+                }
+                Effect::CollectEvidence(*n)
+            }
             i::Effect::Untap(what) => match what.quant {
                 Quant::UpTo(i::Amount::N(n)) => {
                     let all = Objects {
@@ -5771,9 +5807,32 @@ impl<'a> Scope<'a> {
             {
                 Effect::ExiledWithToHands
             }
+            // Lamplight Phoenix's "you may exile it": the card its dying
+            // permanent became in a graveyard (CR 400.7e), not the
+            // permanent, which is gone.
+            i::Effect::Exile(what) if self.own_death && itself(what) => {
+                self.exiles += 1;
+                self.exiled_died = true;
+                Effect::ExileDied
+            }
             i::Effect::Exile(what) => {
                 self.exiles += 1;
                 Effect::Exile(self.on(what)?)
+            }
+            // "If you do, return this card to the battlefield tapped": the
+            // card an instruction before in the same "may" exiled from the
+            // graveyard, onto the battlefield under the control of the
+            // ability's controller (CR 110.2a).
+            i::Effect::Move {
+                what,
+                from: None,
+                to: i::Zone::Battlefield,
+                tapped,
+                transformed: false,
+                under: None,
+                order: None,
+            } if self.exiled_died && self.in_may && itself(what) => {
+                Effect::ReturnExiledDied { tapped: *tapped }
             }
             i::Effect::BecomesPrepared(what) if itself(what) => Effect::BecomesPrepared,
             i::Effect::DamageCantBePrevented(i::Duration::ThisTurn) => {

@@ -1986,6 +1986,12 @@ enum Waiting {
         of: Filter,
         resume: Resuming,
     },
+    /// CR 701.59a: `player` collects evidence `n`.
+    CollectEvidence {
+        player: PlayerId,
+        n: u32,
+        resume: Resuming,
+    },
     /// CR 701.23a–b: `player` finds up to `up_to` cards named `name` in
     /// `whose` graveyard, hand and library, to be exiled, and `whose`
     /// draws one for each of their hand's.
@@ -2477,6 +2483,18 @@ pub enum Decision {
         card: CardId,
         sources: Vec<ObjectId>,
         elsewhere: Vec<CardId>,
+    },
+    /// CR 701.59a: for `card`'s instruction, `player` exiles cards of
+    /// their graveyard with total mana value `n` or greater, answered
+    /// `Answer::Choose`: any number of the cards of `known`, each with its
+    /// mana value. `hidden` counts the cards there no one named, whose
+    /// mana values are unknown, which no answer can choose.
+    CollectEvidence {
+        player: PlayerId,
+        card: CardId,
+        n: u32,
+        known: Vec<(CardId, u32)>,
+        hidden: usize,
     },
     /// CR 701.23a–b: for `card`'s instruction, find up to `up_to` cards
     /// named `name` among `whose` graveyard, hand and library, answered
@@ -4889,6 +4907,16 @@ impl Game {
                     elsewhere,
                 }
             }
+            Waiting::CollectEvidence { player, n, resume } => {
+                let (known, hidden) = self.evidence(*player, None);
+                Decision::CollectEvidence {
+                    player: *player,
+                    card: resume.what.card(),
+                    n: *n,
+                    known,
+                    hidden,
+                }
+            }
             Waiting::SearchNamed {
                 player,
                 whose,
@@ -4984,6 +5012,37 @@ impl Game {
                 )
             }
         }
+    }
+
+    /// The cards of `p`'s graveyard, but `except`, that collecting evidence
+    /// may exile, each with its mana value (CR 701.59a), and how many
+    /// there are no one named, whose mana values are unknown.
+    fn evidence(&self, p: PlayerId, except: Option<CardId>) -> (Vec<(CardId, u32)>, usize) {
+        let mut known = Vec::new();
+        let mut hidden = 0;
+        for c in self
+            .player(p)
+            .graveyard
+            .iter()
+            .filter(|c| Some(**c) != except)
+        {
+            match self.known(*c).and_then(|k| k.printed.as_ref()) {
+                Some(ch) => known.push((*c, ch.mana_value)),
+                None => hidden += 1,
+            }
+        }
+        (known, hidden)
+    }
+
+    /// Whether the card a dies trigger's source became is still in its
+    /// owner's graveyard, the same object (CR 400.7e), not one that left
+    /// and came back.
+    fn died_card_still(&self, at: &Resuming) -> bool {
+        let card = at.what.card();
+        let became = at.object.and_then(|o| self.died_as.get(&o));
+        self.player(self.owner(card)).graveyard.contains(&card)
+            && became.is_some()
+            && self.graveyard_stamps.get(&card) == became
     }
 
     fn discardable(&self, p: PlayerId, filter: &CardFilter) -> (Vec<CardId>, usize) {
@@ -6667,6 +6726,29 @@ impl Game {
                     source: *o,
                     of,
                 });
+                self.follow(resume);
+            }
+            // CR 701.59a: cards of their graveyard, each once, whose mana
+            // values total `n` or more.
+            (Waiting::CollectEvidence { player, n, resume }, Answer::Choose(cards)) => {
+                let (known, _) = self.evidence(player, None);
+                let mut total = 0u32;
+                for (k, c) in cards.iter().enumerate() {
+                    let Some((_, mv)) = known.iter().find(|(x, _)| x == c) else {
+                        return Err(Rejected::Illegal(answer));
+                    };
+                    if cards[..k].contains(c) {
+                        return Err(Rejected::Illegal(answer));
+                    }
+                    total += mv;
+                }
+                if total < n {
+                    return Err(Rejected::Illegal(answer));
+                }
+                for c in cards {
+                    self.players[player.0 as usize].graveyard.keep(|g| g != c);
+                    self.put_in_exile(*c);
+                }
                 self.follow(resume);
             }
             (Waiting::ChooseDamageSource { of, resume, .. }, Answer::DamageSourceElsewhere(c)) => {
@@ -10691,10 +10773,7 @@ impl Game {
                 Effect::ReturnDied { counter, ops } => {
                     let card = at.what.card();
                     let owner = self.owner(card);
-                    let became = at.object.and_then(|o| self.died_as.get(&o));
-                    let still = self.players[owner.0 as usize].graveyard.contains(&card)
-                        && became.is_some()
-                        && self.graveyard_stamps.get(&card) == became;
+                    let still = self.died_card_still(&at);
                     // CR 101.2: a card a lock says can't enter stays.
                     let locked = match still.then(|| self.cant_enter_from_graveyard(card)) {
                         Some(Err(r)) => {
@@ -11371,6 +11450,46 @@ impl Game {
                             continue;
                         }
                     }
+                    // CR 609.3: "you may exile it. If you do" can't be done
+                    // with it gone, so isn't offered.
+                    if then.contains(&Effect::ExileDied) && !self.died_card_still(&at) {
+                        continue;
+                    }
+                    // CR 701.59b: one unable to collect evidence can't
+                    // choose to. A card the "may" exiles before is no
+                    // longer there to collect (Lamplight Phoenix's
+                    // ruling: it can't pay for its own return).
+                    if let Some(k) = then
+                        .iter()
+                        .position(|e| matches!(e, Effect::CollectEvidence(_)))
+                    {
+                        let Effect::CollectEvidence(n) = then[k] else {
+                            unreachable!("found")
+                        };
+                        let except = then[..k]
+                            .contains(&Effect::ExileDied)
+                            .then(|| at.what.card());
+                        let (known, hidden) = self.evidence(q, except);
+                        let total: u32 = known.iter().map(|(_, mv)| mv).sum();
+                        if total < n {
+                            if hidden > 0 {
+                                self.halted = Some(Rejected::Refused {
+                                    card: self
+                                        .face_name(at.what.card())
+                                        .unwrap_or("an instruction")
+                                        .to_string(),
+                                    refusal: Unrunnable::new(
+                                        "evidence among cards no one named",
+                                        "offers to collect evidence from a graveyard whose \
+                                         named cards fall short and whose others' mana values \
+                                         are unknown, so whether it can be chosen is unknown",
+                                    ),
+                                });
+                                return;
+                            }
+                            continue;
+                        }
+                    }
                     self.waiting = Waiting::May {
                         player: q,
                         at: here,
@@ -12027,6 +12146,84 @@ impl Game {
                         resume,
                     };
                     return;
+                }
+                // CR 701.59a: the "may" around it was offered only if it
+                // could be done; one nested where that wasn't checked, and
+                // can't be done, is refused rather than left unanswerable.
+                Effect::CollectEvidence(n) => {
+                    let (known, hidden) = self.evidence(p, None);
+                    if known.iter().map(|(_, mv)| mv).sum::<u32>() < n {
+                        self.halted = Some(Rejected::Refused {
+                            card: self
+                                .face_name(at.what.card())
+                                .unwrap_or("an instruction")
+                                .to_string(),
+                            refusal: Unrunnable::new(
+                                if hidden > 0 {
+                                    "evidence among cards no one named"
+                                } else {
+                                    "evidence it can't collect"
+                                },
+                                "collects evidence where its named cards fall short, not \
+                                 offered as a choice the player could decline",
+                            ),
+                        });
+                        return;
+                    }
+                    self.waiting = Waiting::CollectEvidence {
+                        player: p,
+                        n,
+                        resume,
+                    };
+                    return;
+                }
+                // CR 400.7e: the card the dying permanent became, which a
+                // card that left the graveyard and came back isn't. Gone,
+                // it does nothing (CR 609.3); a "may" around it isn't
+                // offered then.
+                Effect::ExileDied => {
+                    let card = at.what.card();
+                    if !self.died_card_still(&at) {
+                        continue;
+                    }
+                    let owner = self.owner(card);
+                    self.players[owner.0 as usize]
+                        .graveyard
+                        .keep(|c| *c != card);
+                    self.put_in_exile(card);
+                }
+                // CR 400.7j, 110.2a: the card `ExileDied` exiled in the same
+                // "may", which was offered only with it there to exile,
+                // under the control of the ability's controller, the one
+                // the instruction tells to put it there.
+                Effect::ReturnExiledDied { tapped } => {
+                    let card = at.what.card();
+                    if !self.exile.contains(&card) {
+                        continue;
+                    }
+                    let how = self.entering(card, p);
+                    if how.chooses()
+                        || self.chooses_as_enters(card, p)
+                        || self.as_copy(card, p).is_some()
+                    {
+                        self.halted = Some(Rejected::Refused {
+                            card: self.face_name(card).unwrap_or("a card").to_string(),
+                            refusal: Unrunnable::new(
+                                "ReturnExiledDied with a choice as it enters",
+                                "returns a card from exile that has a choice to make as it \
+                                 enters, which the game can't stop for there",
+                            ),
+                        });
+                        return;
+                    }
+                    self.exile.keep(|c| *c != card);
+                    self.exiled_with.remove(&card);
+                    let outer = self.entering.is_some();
+                    self.entering.get_or_insert_with(Vec::new);
+                    self.arrive(card, p, tapped || how.tapped);
+                    if !outer {
+                        self.entered();
+                    }
                 }
                 // CR 609.7a: chosen as the effect is created, as it
                 // resolves. With no legal source there is nothing to
@@ -13618,6 +13815,7 @@ impl Game {
             | Waiting::ChooseName { resume: at, .. }
             | Waiting::ChooseColor { resume: at, .. }
             | Waiting::ChooseDamageSource { resume: at, .. }
+            | Waiting::CollectEvidence { resume: at, .. }
             | Waiting::ChangeTarget { resume: at, .. }
             | Waiting::SearchNamed { resume: at, .. }
             | Waiting::Sacrifice {

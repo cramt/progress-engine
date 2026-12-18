@@ -6,7 +6,7 @@ use std::path::Path;
 use std::sync::OnceLock;
 
 use chancellor_of_the_spires::deck::{self, CardText, Oracle, TwoFaced};
-use chancellor_of_the_spires::game::{CardId, StackObject};
+use chancellor_of_the_spires::game::{Action, Answer, CardId, Decision, StackObject};
 use chancellor_of_the_spires::log;
 use chancellor_of_the_spires::model::{pt, Color, Counter, PlayerId};
 use chancellor_of_the_spires::replay::{
@@ -173,6 +173,9 @@ fn glasswright() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Lamplight Phoenix",
+    "Deep Analysis",
+    "Cremate",
     "Circle of Protection: Red",
     "Jackal Pup",
     "Cerulean Wisps",
@@ -10172,4 +10175,301 @@ fn misdirection_cant_target_a_spell_with_no_target() {
         "{:?}",
         r.end
     );
+}
+
+const PHOENIX_DIES: &str = "puts a triggered ability from [Lamplight Phoenix] onto the stack (When this creature dies, you may exile it and collect evidence 4. If you do, return this card to the...).";
+
+/// alice's Lightning Bolts at bob, `bolts` of them before her fourth turn's
+/// Lamplight Phoenix, and bob's Bolt cast at it. The log ends there, the
+/// Bolt on the stack, for a test to go on by hand.
+fn phoenix_bolted(fourth_turn_bolts: usize) -> chancellor_of_the_spires::game::Game {
+    phoenix_bolted_then(fourth_turn_bolts, "Mountain", "")
+}
+
+/// As `phoenix_bolted`, bob's fourth land `land`, and `then` after his
+/// Bolt.
+fn phoenix_bolted_then(
+    fourth_turn_bolts: usize,
+    land: &str,
+    then: &str,
+) -> chancellor_of_the_spires::game::Game {
+    let more = "alice casts [Lightning Bolt] targeting bob.\n".repeat(fourth_turn_bolts);
+    let (_, r) = run(&format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        alice casts [Lightning Bolt] targeting bob.
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Lightning Bolt] targeting bob.
+        alice casts [Lightning Bolt] targeting bob.
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Mountain].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Mountain].
+        {more}
+        alice casts [Lamplight Phoenix].
+        Turn 4: bob
+        bob draws a card.
+        bob plays [{land}].
+        bob casts [Lightning Bolt] targeting [Lamplight Phoenix].
+        {then}
+        "
+    ));
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    r.game.expect("set up")
+}
+
+/// Pass until the top of the stack has resolved and something waits on a
+/// choice other than priority, or the stack is empty.
+fn pass_to_a_choice(game: &mut chancellor_of_the_spires::game::Game) -> Decision {
+    for _ in 0..20 {
+        match game.decision() {
+            Decision::Priority { .. } if !game.stack().is_empty() => {
+                game.step(Answer::Act(Action::Pass)).unwrap();
+            }
+            d => return d,
+        }
+    }
+    panic!("the stack never settled")
+}
+
+fn names(game: &chancellor_of_the_spires::game::Game, cards: &[CardId]) -> Vec<String> {
+    cards
+        .iter()
+        .map(|c| game.card(*c).unwrap().name.clone())
+        .collect()
+}
+
+/// CR 701.59a, 400.7e, 110.2a: Lamplight Phoenix dies with four Lightning
+/// Bolts in alice's graveyard. She may exile it and collect evidence 4;
+/// the Bolts' mana values must reach 4, each card once, and the Phoenix,
+/// exiled first, isn't among them. Four Bolts do, and the Phoenix returns
+/// tapped under her control, the Bolts exiled.
+#[test]
+fn lamplight_phoenix_collects_evidence_and_returns_tapped() {
+    let mut game = phoenix_bolted(1);
+    let d = pass_to_a_choice(&mut game);
+    assert!(matches!(d, Decision::May { player: ALICE, .. }), "{d:?}");
+    let phoenix = game
+        .player(ALICE)
+        .graveyard()
+        .iter()
+        .copied()
+        .find(|c| game.card(*c).unwrap().name == "Lamplight Phoenix")
+        .expect("in the graveyard");
+    game.step(Answer::May(true)).unwrap();
+    let Decision::CollectEvidence {
+        player,
+        n,
+        known,
+        hidden,
+        ..
+    } = game.decision()
+    else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!((player, n, hidden), (ALICE, 4, 0));
+    let bolts: Vec<CardId> = known.iter().map(|(c, _)| *c).collect();
+    assert_eq!(names(&game, &bolts), ["Lightning Bolt"; 4]);
+    assert!(known.iter().all(|(_, mv)| *mv == 1));
+    assert!(game.exile().contains(&phoenix));
+    for wrong in [
+        bolts[..3].to_vec(),
+        vec![bolts[0], bolts[0], bolts[1], bolts[2]],
+        vec![phoenix, bolts[0]],
+    ] {
+        assert!(
+            game.step(Answer::Choose(wrong.clone())).is_err(),
+            "{wrong:?}"
+        );
+    }
+    game.step(Answer::Choose(bolts.clone())).unwrap();
+    assert!(game.player(ALICE).graveyard().is_empty());
+    assert!(bolts.iter().all(|b| game.exile().contains(b)));
+    let (id, perm) = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| p.card == phoenix)
+        .expect("returned");
+    assert!(perm.tapped);
+    assert_eq!(game.characteristics()[id].controller, ALICE);
+}
+
+/// CR 701.59b, and Lamplight Phoenix's ruling that it can't pay for its
+/// own return: with three Bolts in alice's graveyard, the Phoenix's own 3
+/// would make 6, but it is exiled first, so she can't collect evidence 4
+/// and isn't offered the "may". It stays in the graveyard.
+#[test]
+fn lamplight_phoenix_cant_pay_for_itself() {
+    let mut game = phoenix_bolted(0);
+    let d = pass_to_a_choice(&mut game);
+    assert!(
+        matches!(d, Decision::Priority { .. }) && game.stack().is_empty(),
+        "{d:?}"
+    );
+    assert_eq!(on_battlefield(&game, "Lamplight Phoenix"), 0);
+    assert_eq!(
+        names(
+            &game,
+            &game
+                .player(ALICE)
+                .graveyard()
+                .iter()
+                .copied()
+                .collect::<Vec<_>>()
+        )
+        .iter()
+        .filter(|n| *n == "Lamplight Phoenix")
+        .count(),
+        1
+    );
+    assert!(game.exile().is_empty());
+}
+
+/// CR 701.59a: the log never names the cards collecting evidence exiled.
+/// Deep Analysis alone reaches 4 and is tried first; alice's flashback of
+/// it after diverges, and the replay goes back to the other way, a
+/// Lightning Bolt and the Lamplight Phoenix she discarded, which leaves it
+/// to be cast.
+#[test]
+fn evidence_the_log_never_names_is_a_way_back() {
+    let (_, r) = run(&format!(
+        "
+        bob chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: bob
+        bob skips their draw step.
+        bob plays [Mountain].
+        Turn 1: alice
+        alice draws a card.
+        alice discards [Deep Analysis].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 2: alice
+        alice draws a card.
+        alice discards [Lamplight Phoenix].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 3: alice
+        alice draws a card.
+        alice discards [Lightning Bolt].
+        Turn 4: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Mountain].
+        Turn 5: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 5: alice
+        alice draws a card.
+        alice plays [Mountain].
+        Turn 6: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 6: alice
+        alice draws a card.
+        alice plays [Island].
+        alice casts [Lamplight Phoenix].
+        Turn 7: bob
+        bob draws a card.
+        bob casts [Lightning Bolt] targeting [Lamplight Phoenix].
+        alice {PHOENIX_DIES}
+        Turn 7: alice
+        alice draws a card.
+        alice plays [Island].
+        alice casts [Deep Analysis] with Flashback{{1U}}, Pay 3 life from the graveyard targeting alice.
+        alice draws a card with [Deep Analysis].
+        alice draws a card with [Deep Analysis].
+        bob has conceded from the game.
+        "
+    ));
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    let game = r.game.unwrap();
+    assert_eq!(on_battlefield(&game, "Lamplight Phoenix"), 1);
+    let mut exiled = names(&game, &game.exile().iter().copied().collect::<Vec<_>>());
+    exiled.sort();
+    assert_eq!(
+        exiled,
+        ["Deep Analysis", "Lamplight Phoenix", "Lightning Bolt"]
+    );
+    // Bob plays first, so alice is the second seat.
+    assert_eq!(game.player(BOB).life(), 17, "{:#?}", r.trace);
+}
+
+/// CR 400.7e, 609.3: bob's Cremate exiles the Lamplight Phoenix from
+/// alice's graveyard in response to its trigger. "You may exile it" can't
+/// be done, so she isn't offered it, though her four Bolts could pay; it
+/// stays in exile, the Bolts in her graveyard.
+#[test]
+fn lamplight_phoenix_gone_from_the_graveyard_isnt_offered() {
+    let mut game = phoenix_bolted_then(1, "Swamp", "");
+    // The Bolt resolves and the Phoenix's trigger goes on the stack.
+    for _ in 0..10 {
+        if matches!(game.stack().back(), Some(StackObject::Trigger { .. })) {
+            break;
+        }
+        game.step(Answer::Act(Action::Pass)).unwrap();
+    }
+    let phoenix = *game.player(ALICE).graveyard().last().expect("died");
+    assert_eq!(game.card(phoenix).unwrap().name, "Lamplight Phoenix");
+    while !matches!(game.decision(), Decision::Priority { player: BOB, .. }) {
+        game.step(Answer::Act(Action::Pass)).unwrap();
+    }
+    let hidden = game
+        .player(BOB)
+        .hand()
+        .iter()
+        .copied()
+        .find(|c| game.card(*c).is_none())
+        .expect("a hidden card");
+    game.reveal(hidden, cards("Cremate").unwrap()).unwrap();
+    let mut d = game.step(Answer::Act(Action::Cast(hidden))).unwrap();
+    assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+    d = game
+        .step(Answer::Targets(vec![
+            chancellor_of_the_spires::game::Target::Card(phoenix),
+        ]))
+        .unwrap();
+    while let Decision::Pay { actions, .. } = d {
+        let pay = *actions
+            .iter()
+            .find(|a| matches!(a, chancellor_of_the_spires::game::Payment::Spend(_)))
+            .or_else(|| {
+                actions
+                    .iter()
+                    .find(|a| matches!(a, chancellor_of_the_spires::game::Payment::Mana(_)))
+            })
+            .expect("a way to pay");
+        d = game.step(Answer::Pay(pay)).unwrap();
+    }
+    let d = pass_to_a_choice(&mut game);
+    assert!(
+        matches!(d, Decision::Priority { .. }) && game.stack().is_empty(),
+        "{d:?}"
+    );
+    assert_eq!(on_battlefield(&game, "Lamplight Phoenix"), 0);
+    assert!(game.exile().contains(&phoenix));
+    assert_eq!(game.player(ALICE).graveyard().len(), 4);
 }
