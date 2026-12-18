@@ -9420,6 +9420,31 @@ mod round_nine_d {
     }
 
     #[test]
+    fn attached_to_an_object_that_may_have_left_looks_back() {
+        // Corrosive Ooze, Rhuk ([was-attached]).
+        let a = read_bound("Creature", "Whenever this creature blocks or becomes blocked by an equipped creature, destroy all Equipment attached to that creature at end of combat.");
+        assert!(
+            a.contains("posts: [WasAttachedTo(Objects { quant: Bound(0)"),
+            "{a}"
+        );
+        let b = read_bound("Legendary Creature", "Whenever an equipped creature you control other than Some Card attacks or dies, you may attach all Equipment attached to that creature to Some Card.");
+        assert!(b.contains("posts: [WasAttachedTo("), "{b}");
+        // Near misses: in a dies trigger, Equipment attached to a creature
+        // the text doesn't refer back to is said in the present, and so is
+        // "that creature" in a trigger no object leaves by.
+        let c = read_bound("Creature", "Whenever a creature you control dies, destroy target Equipment attached to a creature.");
+        assert!(
+            c.contains("posts: [AttachedTo(") && !c.contains("WasAttachedTo"),
+            "{c}"
+        );
+        let d = read_bound("Creature", "Whenever an equipped creature you control attacks, you may attach all Equipment attached to that creature to Some Card.");
+        assert!(
+            d.contains("posts: [AttachedTo(") && !d.contains("WasAttachedTo"),
+            "{d}"
+        );
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

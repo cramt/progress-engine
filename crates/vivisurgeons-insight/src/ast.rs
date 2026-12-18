@@ -1496,6 +1496,14 @@ pub enum Post {
     /// "each Aura you control that's attached to a creature": attached to
     /// one of those objects.
     AttachedTo(Box<Objects>),
+    /// "destroy all Equipment attached to that creature at end of combat"
+    /// (Corrosive Ooze), "Whenever an equipped creature you control … dies,
+    /// you may attach all Equipment attached to that creature to ~" (Rhuk):
+    /// attached to that object, or, once it has left the battlefield,
+    /// attached to it immediately before it left (Corrosive Ooze's ruling;
+    /// a leaves-the-battlefield trigger looks back in time, CR 603.10a),
+    /// where the present tense would find none ([was-attached]).
+    WasAttachedTo(Box<Objects>),
     /// "of the chosen type", "of that type".
     OfChosenType,
     /// "Destroy all creatures of the creature type of your choice"

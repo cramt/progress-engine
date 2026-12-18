@@ -7072,7 +7072,7 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             o.w(stat_name(*s));
             syn::chosen_quality(o);
         }
-        Post::AttachedTo(x) => {
+        Post::AttachedTo(x) | Post::WasAttachedTo(x) => {
             let full = out(|o| that_is(o, n));
             syn::relative_left_out(o, full);
             o.w("attached to");

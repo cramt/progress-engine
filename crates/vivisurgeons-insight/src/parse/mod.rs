@@ -3861,6 +3861,49 @@ impl Visitor for AttachToAnother {
     }
 }
 
+/// "all Equipment attached to that creature" said where that creature may
+/// have left the battlefield: in a trigger on its dying or leaving (Rhuk,
+/// Hexgold Nabber), or in a delayed trigger's effect (Corrosive Ooze). The
+/// look-back `WasAttachedTo` ([was-attached]); a reference's object only,
+/// never "attached to a creature" or "attached to ~".
+struct LookBackAttached {
+    leaves: bool,
+    delayed: usize,
+}
+
+impl Visitor for LookBackAttached {
+    fn ability(&mut self, a: &mut Ability) -> bool {
+        if let Ability::Triggered { trigger, .. } = a {
+            let t = format!("{trigger:?}");
+            self.leaves = t.contains("Dies(") || t.contains("Leaves {");
+        }
+        true
+    }
+    fn effect(&mut self, e: &mut Effect) {
+        if matches!(e, Effect::Delayed { .. }) {
+            self.delayed += 1;
+        }
+    }
+    fn effect_done(&mut self, e: &mut Effect) {
+        if matches!(e, Effect::Delayed { .. }) {
+            self.delayed -= 1;
+        }
+    }
+    fn enter(&mut self, o: &mut Objects) -> bool {
+        if !self.leaves && self.delayed == 0 {
+            return true;
+        }
+        for p in &mut o.filter.posts {
+            if let Post::AttachedTo(x) = p {
+                if matches!(x.quant, Quant::Unresolved(_)) {
+                    *p = Post::WasAttachedTo(x.clone());
+                }
+            }
+        }
+        true
+    }
+}
+
 /// A whole ability line, which must be consumed to the last token.
 /// One line of a face's text, `name` the face's printed name.
 pub fn parse_line(
@@ -3876,6 +3919,10 @@ pub fn parse_line(
         Some(mut a) if p.at_end() => {
             a.walk(&mut OtherThanTheSource);
             a.walk(&mut AttachToAnother);
+            a.walk(&mut LookBackAttached {
+                leaves: false,
+                delayed: 0,
+            });
             a.walk(&mut FromEachLibrary);
             a.walk(&mut SpellCastFrom);
             a.walk(&mut MaySubject);
