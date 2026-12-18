@@ -782,7 +782,7 @@ cost: {U}{U}{U}
 > {1}: This creature gets +1/-1 or -1/+1 until end of turn.
 > Megamorph {4}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its megamorph cost and put a +1/+1 counter on it.)
 = BROKE at "face" after: {U} : exile this creature , then return it to the battlefield
-= BROKE at "or" after: {1} : this creature gets <pt>
+= Activated { cost: [Mana(Mana(["1"]))], effect: [Or([Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(-1), signed: true }), gains: [], dur: UntilEndOfTurn }, Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(-1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }])], limits: [] }
 = Keywords([Keyword { name: "megamorph", param: Some(Cost([Mana(Mana(["4", "U"]))])) }])
 
 ## Skyline Despot

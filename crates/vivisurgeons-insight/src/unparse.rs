@@ -12299,6 +12299,27 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             }
             syn::instead(o, forms);
         }
+        // "This creature gets +1/-1 or -1/+1 until end of turn" ([pt-or-pt]).
+        Effect::Or(v)
+            if matches!(&v[..], [Effect::Modify { what: a, pt: Some(_), gains: ga, dur: da }, Effect::Modify { what: b, pt: Some(_), gains: gb, dur: db }]
+                if a == b && da == db && ga.is_empty() && gb.is_empty()) =>
+        {
+            let [Effect::Modify {
+                what,
+                pt: Some(x),
+                dur: d,
+                ..
+            }, Effect::Modify { pt: Some(y), .. }] = &v[..]
+            else {
+                unreachable!()
+            };
+            objects(o, what);
+            o.verb("get", obj_num(what));
+            o.tok(Tok::Pt(*x));
+            o.w("or");
+            o.tok(Tok::Pt(*y));
+            dur(o, d);
+        }
         Effect::Or(v) => {
             let creates: Option<Vec<(&Player, &Amount, &Token)>> = v
                 .iter()

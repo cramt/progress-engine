@@ -623,7 +623,7 @@ cost: {2}{B}{B}
 > −3: Target creature gets +X/+X or -X/-X until end of turn, where X is the number of Swamps you control.
 > −6: You get an emblem with "Swamps you control have '{T}: Add {B}{B}{B}{B}.'"
 = Loyalty { change: N(1), effect: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Subtype("swamp")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Reveal { who: You, what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, Shuffle(You)] }] }
-= BROKE at "or" after: N(-3) : target creature gets <pt>
+= BROKE at "," after: N(-3) : target creature gets <pt> or <pt> until end of turn
 = Loyalty { change: N(-6), effect: [Emblem([Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("swamp")]], kind: None, posts: [Controller(You)], or: None } }, ability: Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["B", "B", "B", "B"])))], limits: [] } }])])] }
 
 ## Makindi Aeronaut

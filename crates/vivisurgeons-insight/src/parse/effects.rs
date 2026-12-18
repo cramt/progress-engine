@@ -2430,6 +2430,24 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             };
             Some(Effect::Modify { what, pt, gains, dur })
         },
+        // "This creature gets +1/-1 or -1/+1 until end of turn" (Wall of
+        // Kelp's kin): one of the two bonuses, picked as it resolves
+        // ([pt-or-pt]).
+        |p| {
+            let what = objects(p)?;
+            p.verb("get")?;
+            let x = pt_signed(p)?;
+            p.word("or")?;
+            let y = pt_signed(p)?;
+            let dur = duration(p)?;
+            // A target is chosen once (CR 601.2c), and two `Modify`s would
+            // each choose one: refused until a reference here binds right.
+            if matches!(what.quant, Quant::Target { .. }) {
+                return None;
+            }
+            let one = |pt| Effect::Modify { what: what.clone(), pt: Some(pt), gains: vec![], dur: dur.clone() };
+            Some(Effect::Or(vec![one(x), one(y)]))
+        },
         |p| {
             let what = objects(p)?;
             p.verb("gain")?;

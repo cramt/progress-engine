@@ -9238,6 +9238,25 @@ mod round_nine_d {
     }
 
     #[test]
+    fn one_bonus_or_the_other() {
+        // Brightling ([pt-or-pt]).
+        let a = trees_of(
+            "Creature",
+            "{1}: This creature gets +1/-1 or -1/+1 until end of turn.",
+        );
+        assert!(
+            a.contains("effect: [Or([Modify { what: Objects { quant: SelfRef"),
+            "{a}"
+        );
+        // Near miss: a target would be chosen twice, so it is refused.
+        let b = trees_of(
+            "Creature",
+            "{1}: Target creature gets +1/-1 or -1/+1 until end of turn.",
+        );
+        assert!(!b.contains("Or([Modify"), "{b}");
+    }
+
+    #[test]
     fn wins_a_coin_flip() {
         // Tavern Scoundrel ([wins-coin-flip]).
         let a = trees_of("Creature", "Whenever you win a coin flip, draw a card.");
