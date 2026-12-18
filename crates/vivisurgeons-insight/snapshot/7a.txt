@@ -388,7 +388,7 @@ cost: {1}{U}{U}
 > You may plot nonland cards from the top of your library.
 = Keywords([Keyword { name: "ward", param: Some(Cost([Mana(Mana(["2"]))])) }])
 = Static([LookAtTopAnyTime])
-= BROKE at "mana" after: the top card of your library has plot . the plot cost is equal to its
+= Static([Modify { what: Objects { quant: N(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } }, pt: None, has: [Keyword { name: "plot", param: None }], per: None }, KeywordCost { keyword: "plot", cost: [ManaCostOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 = BROKE at "top" after: you may plot nonland cards from the
 
 ## Fearless Swashbuckler

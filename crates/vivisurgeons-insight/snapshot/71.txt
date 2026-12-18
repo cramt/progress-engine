@@ -683,7 +683,7 @@ cost: {1}{U}{B}{R}
 > Goblin Formula — Each nonland card in your graveyard has mayhem. The mayhem cost is equal to its mana cost. (You may cast a card from your graveyard for its mayhem cost if you discarded it this turn. Timing rules still apply.)
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "menace", param: None }])
 = Static([CostChange { what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [Cast(You), CastFrom(Graveyard(You))], or: None } }, by: Mana(["2"]), less: true, per: None }])
-= BROKE at "mana" after: goblin formula — each nonland card in your graveyard has mayhem . the mayhem cost is equal to its
+= Labelled { label: "goblin formula", ability: Static([Modify { what: Objects { quant: Each, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, pt: None, has: [Keyword { name: "mayhem", param: None }], per: None }, KeywordCost { keyword: "mayhem", cost: [ManaCostOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }]) }
 
 ## Nylea's Intervention
 face: Nylea's Intervention

@@ -288,7 +288,7 @@ face: Falkenrath Gorger
 type: Creature — Vampire Berserker
 cost: {R}
 > Each Vampire creature card you own that isn't on the battlefield has madness. The madness cost is equal to its mana cost. (If you discard a card with madness, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
-= BROKE at "mana" after: each vampire creature card you own that isn't on the battlefield has madness . the madness cost is equal to its
+= Static([Modify { what: Objects { quant: Each, filter: Filter { alts: [[Subtype("vampire"), Type("creature")]], kind: Some(Card), posts: [Owner(You), NotIn(Battlefield)], or: None } }, pt: None, has: [Keyword { name: "madness", param: None }], per: None }, KeywordCost { keyword: "madness", cost: [ManaCostOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 
 ## False Defeat
 face: False Defeat

@@ -262,7 +262,7 @@ cost: {3}
 > When this artifact enters, surveil 3.
 > {T}: Target legendary creature card in your graveyard gains escape until end of turn. The escape cost is equal to its mana cost plus exile three other cards from your graveyard. (You may cast it from your graveyard for its escape cost this turn.)
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Surveil(N(3))], limits: [] }
-= BROKE at "plus" after: {T} : target legendary creature card in your graveyard gains escape until end of turn . the escape cost is equal to its mana cost
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }], ability: Activated { cost: [Tap], effect: [Modify { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "escape", param: None }], dur: UntilEndOfTurn }, KeywordCostIs { keyword: "escape", cost: [ManaCostOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Exile(Objects { quant: N(N(3)), filter: Filter { alts: [[State(Other)]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } })] }], limits: [] } }
 
 ## Connecting the Dots
 face: Connecting the Dots

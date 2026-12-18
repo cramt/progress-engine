@@ -1117,7 +1117,7 @@ cost: {2}{B}{G}
 > Menace (This creature can't be blocked except by two or more creatures.)
 > Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana cost. (Exile a creature card from your graveyard and pay its mana cost: Put a number of +1/+1 counters equal to that card's power on target creature. Scavenge only as a sorcery.)
 = Keywords([Keyword { name: "menace", param: None }])
-= BROKE at "mana" after: each creature card in your graveyard has scavenge . the scavenge cost is equal to its
+= Static([Modify { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, pt: None, has: [Keyword { name: "scavenge", param: None }], per: None }, KeywordCost { keyword: "scavenge", cost: [ManaCostOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 
 ## Zaffai and the Tempests
 face: Zaffai and the Tempests

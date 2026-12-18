@@ -507,7 +507,7 @@ type: Legendary Creature — Devil Rogue
 cost: {B}{R}{G}
 > Each creature spell you cast with mana value 4 or greater has blitz. The blitz cost is equal to its mana cost. (You may choose to cast that spell for its blitz cost. If you do, it gains haste and "When this creature dies, draw a card." Sacrifice it at the beginning of the next end step.)
 > Blitz costs you pay cost {1} less for each time you've cast your commander from the command zone this game.
-= BROKE at "mana" after: each creature spell you cast with mana value 4 or greater has blitz . the blitz cost is equal to its
+= Static([Modify { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [Cast(You), With(Compare { stat: ManaValue, op: Ge, value: N(4) })], or: None } }, pt: None, has: [Keyword { name: "blitz", param: None }], per: None }, KeywordCost { keyword: "blitz", cost: [ManaCostOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 = BROKE at "{1}" after: blitz costs you pay cost
 
 ## Hidden Hideout

@@ -700,7 +700,7 @@ face: Return the Past
 type: Enchantment
 cost: {4}{R}{R}
 > During your turn, each instant and sorcery card in your graveyard has flashback. Its flashback cost is equal to its mana cost.
-= BROKE at "flashback" after: during your turn , each instant and sorcery card in your graveyard has flashback . its
+= Static([AsLongAs { order: Leading, cond: ItsYourTurn, then: [Modify { what: Objects { quant: Each, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, pt: None, has: [Keyword { name: "flashback", param: None }], per: None }] }, KeywordCost { keyword: "flashback", cost: [ManaCostOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 
 ## Roc of Kher Ridges
 face: Roc of Kher Ridges

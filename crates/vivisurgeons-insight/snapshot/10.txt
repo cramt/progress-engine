@@ -470,7 +470,7 @@ cost: {9}
 = Keywords([Keyword { name: "emerge", param: Some(Cost([Mana(Mana(["6", "R", "R"]))])) }])
 = Triggered { trigger: When(Casts { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [May { who: You, then: [ExileZone(Hand(You))] }, IfYouDo([Draw { who: You, n: N(3) }])], limits: [] }
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "mana" after: each creature spell you cast has emerge . the emerge cost is equal to its
+= Static([Modify { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [Cast(You)], or: None } }, pt: None, has: [Keyword { name: "emerge", param: None }], per: None }, KeywordCost { keyword: "emerge", cost: [ManaCostOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 
 ## Hoverstone Pilgrim
 face: Hoverstone Pilgrim

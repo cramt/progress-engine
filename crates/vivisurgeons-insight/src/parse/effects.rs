@@ -2578,11 +2578,18 @@ fn effect_more(p: &mut P) -> Option<Effect> {
             Some(Effect::ExtraTurn { who, n: Amount::N(1), after: TurnRef::That })
         },
         // "The flashback cost is equal to its mana cost."
+        // "Its harmonize cost …" (Songcrafter Mage) is the same cost
+        // ([keyword-cost-its]); "… plus exile three other cards from your
+        // graveyard" (Confession Dial) adds to it.
         |p| {
-            p.word("the")?;
+            p.one_of(&["the", "its"])?;
             let keyword = keyword_name(p)?;
             p.words("cost is equal to its mana cost")?;
-            Some(Effect::KeywordCostIs { keyword, cost: vec![Cost::ManaCostOf(antecedent())] })
+            let mut cost = vec![Cost::ManaCostOf(antecedent())];
+            if p.attempt(|p| p.word("plus")).is_some() {
+                cost.extend(costs(p)?);
+            }
+            Some(Effect::KeywordCostIs { keyword, cost })
         },
         // "Each opponent gets an emblem with …"; "you get an emblem" is
         // `Emblem`'s.

@@ -1,0 +1,7 @@
+# [keyword-cost-its]
+
+**Text:** "Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana cost." (Varolz, the Scar-Striped, Young Deathclaws, Herigast, Hatchery Sliver, Fblthp, Lost on the Range), "Its encore cost is equal to its mana cost" (Wire Surgeons, Return the Past, Songcrafter Mage)
+
+**Tree:** a static's `KeywordCost { keyword, cost: [ManaCostOf(Itself)] }`, beside the `Modify` that grants the keyword; an effect's `KeywordCostIs` as before. Named rewrite `syn::keyword_cost`: "Its <keyword> cost" is "the <keyword> cost", the cost of the keyword the sentence before granted. "its mana cost" is each granted object's own (`Itself`, as "each creature … deals damage equal to its power" reads); "that card's mana cost" (Lier, Iroh) keeps its objects. An effect's "… plus exile three other cards from your graveyard" (Confession Dial) adds those costs, as a static's already did.
+
+**Status:** settled (b111): the keyword the static grants is the object's own (CR 702.34a and 702.97a define flashback and scavenge over a "[cost]" the ability carries), so the cost given beside it is that object's mana cost, each object its own. Unread: "Its miracle/foretell cost is equal to its mana cost reduced by {N}" (Aminatou, Bohn, Dream Devourer: no reduced-cost form), "equal to that spell's mana cost" (Scotty), Archmage's Newt and Sphinx of Forgotten Lore (break after the sentence, on "that" / their own rider), Araumi and Desdemona (break earlier).

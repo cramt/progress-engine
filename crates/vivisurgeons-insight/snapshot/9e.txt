@@ -398,7 +398,7 @@ type: Legendary Creature — Human Scientist
 cost: {2}{W}
 > Science Teacher — Each Saga spell you cast has replicate. The replicate cost is equal to its mana cost. (When you cast that Saga, copy it for each time you paid its replicate cost. Copies of Saga spells become tokens.)
 > Doctor's companion (You can have two commanders if the other is the Doctor.)
-= BROKE at "mana" after: science teacher — each saga spell you cast has replicate . the replicate cost is equal to its
+= Labelled { label: "science teacher", ability: Static([Modify { what: Objects { quant: Each, filter: Filter { alts: [[Subtype("saga")]], kind: Some(Spell), posts: [Cast(You)], or: None } }, pt: None, has: [Keyword { name: "replicate", param: None }], per: None }, KeywordCost { keyword: "replicate", cost: [ManaCostOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }]) }
 = Keywords([Keyword { name: "doctor's companion", param: None }])
 
 ## Insidious Dreams

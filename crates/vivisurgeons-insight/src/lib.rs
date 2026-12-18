@@ -9221,6 +9221,23 @@ mod round_nine_d {
     }
 
     #[test]
+    fn granted_keyword_cost_is_each_objects_own_mana_cost() {
+        // Varolz, Wire Surgeons ([keyword-cost-its]).
+        let a = trees_of("Creature", "Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana cost.");
+        assert!(
+            a.contains(
+                "KeywordCost { keyword: \"scavenge\", cost: [ManaCostOf(Objects { quant: Itself"
+            ),
+            "{a}"
+        );
+        let b = trees_of("Creature", "Each artifact creature card in your graveyard has encore. Its encore cost is equal to its mana cost.");
+        assert!(b.contains("KeywordCost { keyword: \"encore\""), "{b}");
+        // Near miss: "its" leads, but the cost is no mana cost.
+        let c = trees_of("Creature", "Each artifact creature card in your graveyard has encore. Its encore cost is equal to its power.");
+        assert!(!c.contains("KeywordCost"), "{c}");
+    }
+
+    #[test]
     fn protection_from_a_player_names_the_player() {
         // True-Name Nemesis ([protection-from-player]).
         let a = trees_of(

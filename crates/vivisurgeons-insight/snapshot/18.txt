@@ -396,7 +396,7 @@ cost: {1}{G}
 > Replicate {1}{G} (When you cast this spell, copy it for each time you paid its replicate cost.)
 > Each Sliver spell you cast has replicate. The replicate cost is equal to its mana cost. (A copy of a permanent spell becomes a token.)
 = Keywords([Keyword { name: "replicate", param: Some(Cost([Mana(Mana(["1", "G"]))])) }])
-= BROKE at "mana" after: each sliver spell you cast has replicate . the replicate cost is equal to its
+= Static([Modify { what: Objects { quant: Each, filter: Filter { alts: [[Subtype("sliver")]], kind: Some(Spell), posts: [Cast(You)], or: None } }, pt: None, has: [Keyword { name: "replicate", param: None }], per: None }, KeywordCost { keyword: "replicate", cost: [ManaCostOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 
 ## Hinterland Logger // Timber Shredder
 face: Hinterland Logger

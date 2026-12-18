@@ -1510,13 +1510,21 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
         },
         // "The escape cost is equal to the card's mana cost plus exile three
         // other cards from your graveyard."
+        // "Its encore cost is equal to its mana cost" (Wire Surgeons): each
+        // object's own mana cost ([keyword-cost-its]).
         |p| {
-            p.word("the")?;
+            p.one_of(&["the", "its"])?;
             let keyword = keyword_name(p)?;
             p.words("cost is equal to")?;
-            let of = objects(p)?;
-            p.tok(&Tok::Possessive)?;
-            p.words("mana cost")?;
+            let of = match p.attempt(|p| p.words("its mana cost")) {
+                Some(_) => Objects { quant: Quant::Itself, filter: Filter::default() },
+                None => {
+                    let of = objects(p)?;
+                    p.tok(&Tok::Possessive)?;
+                    p.words("mana cost")?;
+                    of
+                }
+            };
             let mut cost = vec![Cost::ManaCostOf(of)];
             if p.attempt(|p| p.word("plus")).is_some() {
                 cost.extend(costs(p)?);

@@ -182,7 +182,7 @@ cost: {5}{U/R}{U/R}
 > Flying
 > Each instant and sorcery spell you cast has replicate. The replicate cost is equal to its mana cost. (When you cast it, copy it for each time you paid its replicate cost. You may choose new targets for the copies.)
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "mana" after: each instant and sorcery spell you cast has replicate . the replicate cost is equal to its
+= Static([Modify { what: Objects { quant: Each, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [Cast(You)], or: None } }, pt: None, has: [Keyword { name: "replicate", param: None }], per: None }, KeywordCost { keyword: "replicate", cost: [ManaCostOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 
 ## Don't Make a Sound
 face: Don't Make a Sound

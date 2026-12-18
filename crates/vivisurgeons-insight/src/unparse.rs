@@ -770,6 +770,22 @@ mod syn {
         alt(o, vec![has, there]);
     }
 
+    /// Named rewrite [keyword-cost-its]: "Its flashback cost" is "the
+    /// flashback cost", the cost of the keyword the sentence before gave.
+    pub fn keyword_cost(o: &mut Out, keyword: &str) {
+        let the = out(|o| {
+            o.w("the");
+            o.w(keyword);
+            o.w("cost");
+        });
+        let its = out(|o| {
+            o.w("its");
+            o.w(keyword);
+            o.w("cost");
+        });
+        alt(o, vec![the, its]);
+    }
+
     /// "it is" and "it's": a pronoun and its verb, contracted or not.
     pub fn contraction(o: &mut Out, full: Out, short: Out) {
         alt(o, vec![full, short]);
@@ -13276,10 +13292,16 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             measure(o, each_equal_to);
             dur(o, d);
         }
-        Effect::KeywordCostIs { keyword: k, .. } => {
-            o.w("the");
-            o.w(k);
-            o.w("cost is equal to its mana cost");
+        Effect::KeywordCostIs {
+            keyword: k,
+            cost: c,
+        } => {
+            syn::keyword_cost(o, k);
+            o.w("is equal to its mana cost");
+            if c.len() > 1 {
+                o.w("plus");
+                costs(o, &c[1..]);
+            }
         }
         Effect::CreateNamed {
             who,
@@ -19092,13 +19114,23 @@ fn static_other(o: &mut Out, s: &Static) {
             }
         }
         Static::KeywordCost { keyword, cost: c } => {
-            o.w("the");
-            o.w(keyword);
-            o.w("cost is equal to");
-            if let Some(Cost::ManaCostOf(x)) = c.first() {
-                objects(o, x);
+            syn::keyword_cost(o, keyword);
+            o.w("is equal to");
+            match c.first() {
+                Some(Cost::ManaCostOf(x))
+                    // `Itself`, as `ability` hands it over: a pronoun.
+                    if x.quant == Quant::Unresolved(Hint::Antecedent)
+                        && x.filter == Filter::default() =>
+                {
+                    o.w("its")
+                }
+                Some(Cost::ManaCostOf(x)) => {
+                    objects(o, x);
+                    o.w("'s");
+                }
+                _ => {}
             }
-            o.w("'s mana cost");
+            o.w("mana cost");
             if c.len() > 1 {
                 o.w("plus");
                 costs(o, &c[1..]);
