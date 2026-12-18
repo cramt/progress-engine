@@ -275,7 +275,7 @@ face: Darien, King of Kjeldor
 type: Legendary Creature — Human Soldier
 cost: {4}{W}{W}
 > Whenever you're dealt damage, you may create that many 1/1 white Soldier creature tokens.
-= Triggered { trigger: When(DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Player(You)] }), effect: [May { who: You, then: [Create { who: You, n: ThatMany, token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["soldier", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }], limits: [] }
+= Triggered { trigger: When(PlayerDealtDamage { who: You, combat: false }), effect: [May { who: You, then: [Create { who: You, n: ThatMany, token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["soldier", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }], limits: [] }
 
 ## Deal Gone Bad
 face: Deal Gone Bad

@@ -4615,6 +4615,15 @@ pub enum Event {
     },
     DealsDamage(Objects),
     IsDealtDamage(Objects),
+    /// "Whenever you're dealt damage", "When you're dealt combat damage":
+    /// one event however many sources deal it at once, its "that many" the
+    /// damage dealt to the player in that event, unlike "a source deals
+    /// damage to you", which is one event per source
+    /// ([dealt-damage-player]).
+    PlayerDealtDamage {
+        who: Player,
+        combat: bool,
+    },
     Casts {
         who: Player,
         what: Objects,

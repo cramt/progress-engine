@@ -752,17 +752,6 @@ mod syn {
         alt(o, vec![active, passive]);
     }
 
-    /// Named rewrite [dealt-damage-player]: "you're dealt damage" is "a
-    /// source deals damage to you" (CR 120.1).
-    pub fn dealt_damage_player(o: &mut Out, active: Out, combat: bool) {
-        let passive = of(if combat {
-            "you're dealt combat damage"
-        } else {
-            "you're dealt damage"
-        });
-        alt(o, vec![active, passive]);
-    }
-
     /// Named rewrite [prevented-each-point]: "for each 1 damage prevented
     /// this way" leads its clause or trails it, once per point either way.
     pub fn each_point_prevented(o: &mut Out, lead: Out, trail: Out) {
@@ -15100,16 +15089,9 @@ fn event(o: &mut Out, e: &Event) {
             o.w("combat damage to a player");
         }
         Event::DealsCombatDamageTo { what, to } => {
-            let active = out(|o| {
-                obj_subj(o, what, "deal");
-                o.w("combat damage to");
-                recipient(o, to);
-            });
-            if *what == a_source() && *to == Recipient::Player(Player::You) {
-                syn::dealt_damage_player(o, active, true);
-            } else {
-                o.add(active);
-            }
+            obj_subj(o, what, "deal");
+            o.w("combat damage to");
+            recipient(o, to);
         }
         Event::DealsDamage(x) => {
             obj_subj(o, x, "deal");
@@ -15118,6 +15100,19 @@ fn event(o: &mut Out, e: &Event) {
         Event::IsDealtDamage(x) => {
             obj_subj(o, x, "are");
             o.w("dealt damage");
+        }
+        Event::PlayerDealtDamage { who, combat } => {
+            if *who == Player::You {
+                o.w("you're");
+            } else {
+                player(o, who);
+                o.verb("are", player_num(who));
+            }
+            o.w(if *combat {
+                "dealt combat damage"
+            } else {
+                "dealt damage"
+            });
         }
         Event::Casts { who, what } => {
             player(o, who);
@@ -15374,16 +15369,9 @@ fn event(o: &mut Out, e: &Event) {
             }
         }
         Event::DealsDamageTo { what, to } => {
-            let active = out(|o| {
-                obj_subj(o, what, "deal");
-                o.w("damage to");
-                recipients(o, to);
-            });
-            if *what == a_source() && to[..] == [Recipient::Player(Player::You)] {
-                syn::dealt_damage_player(o, active, false);
-            } else {
-                o.add(active);
-            }
+            obj_subj(o, what, "deal");
+            o.w("damage to");
+            recipients(o, to);
         }
         Event::BecomesLevel { what, n } => {
             obj_subj(o, what, "become");
@@ -15619,6 +15607,7 @@ fn event_subject(e: &Event) -> Option<Subject<'_>> {
         | Event::CommitsCrime(p)
         | Event::Expends { who: p, .. }
         | Event::GainsLife(p)
+        | Event::PlayerDealtDamage { who: p, .. }
         | Event::RollsDice { who: p, .. }
         | Event::LosesLife(p)
         | Event::Draws(p)

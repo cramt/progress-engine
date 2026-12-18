@@ -1847,6 +1847,9 @@ impl Walk for Event {
             Event::IsDealtDamage(f0) => {
                 Walk::walk(f0, v);
             }
+            Event::PlayerDealtDamage { who, .. } => {
+                Walk::walk(who, v);
+            }
             Event::Casts { who, what } => {
                 Walk::walk(who, v);
                 Walk::walk(what, v);

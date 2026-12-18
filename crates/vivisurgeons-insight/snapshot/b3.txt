@@ -957,7 +957,7 @@ type: Artifact
 cost: {2}
 > Whenever you're dealt damage, put that many charge counters on this artifact.
 > At the beginning of each upkeep, you may remove a charge counter from this artifact. If you do, you gain 1 life.
-= Triggered { trigger: When(DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Player(You)] }), effect: [PutCounters { n: ThatMany, kind: "charge", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+= Triggered { trigger: When(PlayerDealtDamage { who: You, combat: false }), effect: [PutCounters { n: ThatMany, kind: "charge", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Triggered { trigger: At(Upkeep(Each)), effect: [May { who: You, then: [RemoveCounters { n: N(1), kind: "charge", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }, IfYouDo([GainLife { who: You, n: N(1) }])], limits: [] }
 
 ## Sylvan Library

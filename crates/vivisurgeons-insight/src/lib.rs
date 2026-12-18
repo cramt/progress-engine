@@ -9221,27 +9221,40 @@ mod round_nine_d {
     }
 
     #[test]
-    fn you_are_dealt_damage_by_a_source() {
+    fn you_are_dealt_damage_once_per_damage_event() {
         // Sun Droplet, Swarmborn Giant ([dealt-damage-player]).
         let a = trees_of(
             "Artifact",
             "Whenever you're dealt damage, put that many charge counters on this artifact.",
         );
-        assert!(a.contains("When(DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source)") && a.contains("to: [Player(You)]"), "{a}");
+        assert!(
+            a.contains("When(PlayerDealtDamage { who: You, combat: false })"),
+            "{a}"
+        );
         let b = trees_of(
             "Creature — Giant",
             "When you're dealt combat damage, sacrifice this creature.",
         );
         assert!(
-            b.contains("DealsCombatDamageTo {") && b.contains("to: Player(You)"),
+            b.contains("When(PlayerDealtDamage { who: You, combat: true })"),
             "{b}"
+        );
+        // Azor's Elocutors' "a source deals damage to you" stays one
+        // event per source.
+        let e = trees_of(
+            "Creature — Human Advisor",
+            "Whenever a source deals damage to you, remove a filibuster counter from this creature.",
+        );
+        assert!(
+            e.contains("When(DealsDamageTo {") && !e.contains("PlayerDealtDamage"),
+            "{e}"
         );
         // Near miss: "noncombat" is no word this arm drops.
         let c = trees_of(
             "Artifact",
             "Whenever you're dealt noncombat damage, put a charge counter on this artifact.",
         );
-        assert!(!c.contains("When(DealsDamageTo"), "{c}");
+        assert!(!c.contains("PlayerDealtDamage"), "{c}");
     }
 
     #[test]
