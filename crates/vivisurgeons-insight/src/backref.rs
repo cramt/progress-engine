@@ -1550,6 +1550,7 @@ fn resolve_face(lds: &[LineData], type_line: &str) -> Vec<Resolved> {
             _ => None,
         })
         .collect();
+    let mut linked_here: Vec<(usize, usize, Target)> = Vec::new();
     for r in out.iter_mut().filter(|r| r.class == Class::None) {
         let o = lds[r.line].c.evs[r.ev].obj.clone().expect("a reference");
         let lp = linked_post(&o.filter);
@@ -1578,6 +1579,49 @@ fn resolve_face(lds: &[LineData], type_line: &str) -> Vec<Resolved> {
             r.pick = Some(r.cands[0].clone());
             r.pointer = pointer_of(&r.cands[0], &[], &intros_per_line);
             r.note = "linked through the other ability's reference".into();
+            linked_here.push((r.line, r.ev, r.cands[0].clone()));
+        }
+    }
+    // "II — Turn the exiled card face up. If it's a creature card, you lose
+    // life equal to its mana value." (The Creation of Avacyn): a bare "it"
+    // after a reference linked just above is that object, as a reference
+    // back to a reference is, unless the card is said between them; the
+    // first pass, before the link, had only the card to offer
+    // ([linked-it]). A trailing condition's "it" is the clause's object
+    // whichever the tree holds first.
+    for (line, at, t) in &linked_here {
+        let Target::Linked(a, b) = t else { continue };
+        // "the exiled card" is said "card exiled with ~": that "~" is the
+        // reference's own words, not a mention of the card.
+        let self_between = |from: usize, to: usize| {
+            lds[*line].c.evs[from.min(to)..from.max(to)]
+                .iter()
+                .any(|x| {
+                    !x.anc.contains(at) && x.obj.as_ref().is_some_and(|o| o.quant == Quant::SelfRef)
+                })
+        };
+        for r in out
+            .iter_mut()
+            .filter(|r| r.line == *line && r.ev != *at && r.pick == Some(Target::SelfCard))
+        {
+            let o = lds[r.line].c.evs[r.ev].obj.as_ref().expect("a reference");
+            let ok = match r.kind {
+                Kind::Text(Hint::Antecedent) => r.ev > *at,
+                Kind::Text(Hint::ClauseObject) => true,
+                _ => false,
+            };
+            if !ok
+                || o.filter != Filter::default()
+                || self_between(*at, r.ev)
+                || !compat(o, &lds[*a].c.evs[*b])
+            {
+                continue;
+            }
+            r.cands = vec![t.clone()];
+            r.class = Class::Determined;
+            r.pick = Some(t.clone());
+            r.pointer = pointer_of(t, &[], &intros_per_line);
+            r.note = "the linked object said just before".into();
         }
     }
     // A pointer to such an object fits "the exiled card" though the

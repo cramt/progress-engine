@@ -9445,6 +9445,21 @@ mod round_nine_d {
     }
 
     #[test]
+    fn it_after_a_linked_reference_is_that_object() {
+        // The Creation of Avacyn, Wormfang Crab ([linked-it]).
+        let saga = "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Search your library for a card, exile it face down, then shuffle.\nII — Turn the exiled card face up. If it's a creature card, you lose life equal to its mana value.\nIII — You may put the exiled card onto the battlefield if it's a creature card. If you don't put it onto the battlefield, put it into its owner's hand.";
+        let a = read_bound("Enchantment — Saga", saga);
+        assert!(!a.contains("quant: SelfRef"), "{a}");
+        assert!(
+            a.contains("cond: Is { what: Objects { quant: LinkedBound { line: 0, binder: 0 }"),
+            "{a}"
+        );
+        // Near miss: the card said between them is what "it" names.
+        let b = read_bound("Enchantment — Saga", "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after II.)\nI — Search your library for a card, exile it face down, then shuffle.\nII — Turn the exiled card face up. Exile this Saga, then return it to the battlefield under its owner's control.");
+        assert!(b.contains("OwnerOf(Objects { quant: SelfRef"), "{b}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");
