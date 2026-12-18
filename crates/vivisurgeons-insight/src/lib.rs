@@ -9194,6 +9194,31 @@ mod round_nine_d {
     }
 
     #[test]
+    fn it_was_bargained_is_the_cards_own_spell() {
+        // Troublemaker Ouphe, Hamlet Glutton ([bargained]).
+        let a = trees_of(
+            "Creature — Faerie",
+            "When this creature enters, if it was bargained, exile target artifact or enchantment an opponent controls.",
+        );
+        assert!(
+            a.contains("InterveningIf(When(Enters { what: Objects { quant: SelfRef")
+                && a.contains("WasBargained"),
+            "{a}"
+        );
+        let b = trees_of(
+            "Creature — Giant",
+            "This spell costs {2} less to cast if it's bargained.",
+        );
+        assert!(b.contains("cond: WasBargained"), "{b}");
+        // Near miss: another spell's bargain is no condition on this one.
+        let c = trees_of(
+            "Creature — Faerie",
+            "Whenever you cast a spell, if that spell was bargained, draw a card.",
+        );
+        assert!(!c.contains("WasBargained"), "{c}");
+    }
+
+    #[test]
     fn those_cards_a_paragraph_after_two_targets_are_both() {
         // Once and Future ([listed-objects]).
         let a = read_bound(

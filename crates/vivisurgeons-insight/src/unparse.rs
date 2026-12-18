@@ -1691,7 +1691,18 @@ mod syn {
 
     /// "this spell was kicked", "this creature was kicked": the card by any
     /// descriptor, as `this_card` says it.
-    pub fn kicked(o: &mut Out) {
+    /// [bargained]: "<this spell> was bargained", or "it's bargained" as a
+    /// cost static says it while the spell is cast.
+    pub fn bargained(o: &mut Out) {
+        let mut was = Out::default();
+        cast_self(&mut was);
+        was.w("was bargained");
+        alt(o, vec![was, of("it's bargained")]);
+    }
+
+    /// The card as the spell it was cast as: "this spell", "this
+    /// <descriptor>", "it", "~" in "… was kicked", "… was bargained".
+    pub fn cast_self(o: &mut Out) {
         let mut this = of("this");
         this.0.push(Piece::Descriptor);
         // "if he was kicked" (Josu Vess, Lich Knight) names the card too.
@@ -15976,7 +15987,7 @@ fn condition_said(o: &mut Out, c: &Condition) {
             is_predicate_of(o, f, obj_num(what));
         }
         Condition::WasKicked => {
-            syn::kicked(o);
+            syn::cast_self(o);
             o.w("was kicked");
         }
         Condition::Threshold(n, x) => {
@@ -16616,7 +16627,7 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 }
             }
         }
-        Condition::WasBargained => o.w("this spell was bargained"),
+        Condition::WasBargained => syn::bargained(o),
         Condition::Past(c) => past(o, c),
         // [no-cards-in-hand]
         Condition::PlayerHasAtMost {

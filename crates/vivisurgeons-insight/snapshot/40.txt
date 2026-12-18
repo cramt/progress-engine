@@ -26,7 +26,7 @@ cost: {4}{G}
 > When this creature enters, if it was bargained, it fights up to one target creature you don't control. (Each deals damage equal to its power to the other.)
 = Keywords([Keyword { name: "bargain", param: None }])
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "," after: when this creature enters , if it was bargained
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), WasBargained), effect: [Fight { a: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, b: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [NotControlledBy(You)], or: None } } }], limits: [] }
 
 ## Alien Symbiosis
 face: Alien Symbiosis

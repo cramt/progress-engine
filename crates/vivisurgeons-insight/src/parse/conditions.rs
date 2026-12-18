@@ -425,7 +425,12 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             )?;
             Some(Condition::ManaFromSpent { from, on })
         },
-        |p| p.words("this spell was bargained").map(|_| Condition::WasBargained),
+        // "When this creature enters, if it was bargained, …" (Troublemaker
+        // Ouphe): the card's spell, as "it was kicked" is ([bargained]).
+        // "This spell costs {2} less to cast if it's bargained" (Hamlet
+        // Glutton): the intention to pay is declared before the cost is
+        // worked out (CR 601.2b, 601.2f), so it is the same fact.
+        |p| p.one_of(&["this spell was bargained", "~ was bargained", "it was bargained", "it's bargained"]).map(|_| Condition::WasBargained),
         // "if there are no charge counters on this Vehicle".
         |p| {
             p.words("there are no")?;

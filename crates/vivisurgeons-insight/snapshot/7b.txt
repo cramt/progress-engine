@@ -368,7 +368,7 @@ cost: {3}{B}{B}
 > When this creature enters, if it was bargained, each opponent loses 3 life and you gain 3 life.
 = Keywords([Keyword { name: "bargain", param: None }])
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "," after: when this creature enters , if it was bargained
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), WasBargained), effect: [LoseLife { who: EachOpponent, n: N(3) }, GainLife { who: You, n: N(3) }], limits: [] }
 
 ## Hisoka's Defiance
 face: Hisoka's Defiance

@@ -800,7 +800,7 @@ cost: {4}{R}{R}
 > {1}{R}: This creature deals 1 damage to any target.
 = Keywords([Keyword { name: "bargain", param: None }])
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "haste", param: None }])
-= BROKE at "," after: when this creature enters , if it was bargained
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), WasBargained), effect: [AddMana(Of { n: N(4), pick: AnyCombination, within: None })], limits: [] }
 = Activated { cost: [Mana(Mana(["1", "R"]))], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
 
 ## Reaver Ambush

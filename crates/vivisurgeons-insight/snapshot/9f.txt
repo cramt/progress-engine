@@ -948,7 +948,7 @@ cost: {1}{G}
 > Bargain (You may sacrifice an artifact, enchantment, or token as you cast this spell.)
 > When this creature enters, if it was bargained, exile target artifact or enchantment an opponent controls.
 = Keywords([Keyword { name: "bargain", param: None }])
-= BROKE at "," after: when this creature enters , if it was bargained
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), WasBargained), effect: [Exile(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")], [Type("enchantment")]], kind: None, posts: [Controller(AnOpponent)], or: None } })], limits: [] }
 
 ## Umori, the Collector
 face: Umori, the Collector

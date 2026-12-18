@@ -367,7 +367,7 @@ cost: {1}{U}{U}
 > This spell costs {1} less to cast if it's bargained.
 > Counter target spell.
 = Keywords([Keyword { name: "bargain", param: None }])
-= BROKE at "." after: this spell costs {1} less to cast if it's bargained
+= Static([If { order: Trailing, cond: WasBargained, then: [CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1"]), less: true, per: None }] }])
 = Spell([Counter { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, unless: None }])
 
 ## Infectious Horror
