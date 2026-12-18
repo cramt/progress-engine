@@ -368,7 +368,7 @@ cost: {4}{B}{R}
 > Whenever an opponent casts a creature or planeswalker spell with the same name as a card in their graveyard, that player loses 10 life.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "haste", param: None }])
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "haste", param: None }], per: None }])
-= BROKE at "card" after: whenever an opponent casts a creature or planeswalker spell with the same name as a
+= Triggered { trigger: When(Casts { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: Some(Spell), posts: [SameNameAs(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(That))], or: None } })], or: None } } }), effect: [LoseLife { who: That, n: N(10) }], limits: [] }
 
 ## Drain the Well
 face: Drain the Well

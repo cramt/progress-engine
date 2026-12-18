@@ -612,7 +612,7 @@ cost: {U}{U}
 > Heroic — Whenever you cast a spell that targets this creature, exile the top three cards of target player's library.
 > {U}{U}, Sacrifice this creature: Counter target spell with the same name as a card exiled with this creature.
 = Labelled { label: "heroic", ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [Targets(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } } }), effect: [Exile(Objects { quant: N(N(3)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(Target))], or: None } })], limits: [] } }
-= BROKE at "card" after: {U} {U} , sacrifice this creature : counter target spell with the same name as a
+= Activated { cost: [Mana(Mana(["U", "U"])), Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Counter { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Spell), posts: [SameNameAs(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } })], or: None } }, unless: None }], limits: [] }
 
 ## Mogis's Favor
 face: Mogis's Favor

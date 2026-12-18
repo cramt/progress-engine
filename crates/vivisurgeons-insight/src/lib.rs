@@ -9731,6 +9731,21 @@ mod round_nine_d {
     }
 
     #[test]
+    fn same_name_as_a_described_object() {
+        // Godsend, Dragonlord Kolaghan ([same-name-as-a]).
+        let a = trees_of(
+            "Artifact",
+            "Your opponents can't cast spells with the same name as a card exiled with Some Card.",
+        );
+        assert!(a.contains("SameNameAs(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith("), "{a}");
+        let b = trees_of("Creature", "Whenever an opponent casts a creature or planeswalker spell with the same name as a card in their graveyard, that player loses 10 life.");
+        assert!(b.contains("SameNameAs(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(That))]"), "{b}");
+        // Near miss: a target is never chosen inside a filter.
+        let c = trees_of("Sorcery", "Search your library for a card with the same name as target card in a graveyard, reveal it, put it into your hand, then shuffle.");
+        assert!(!c.contains("SameNameAs(Objects { quant: Target"), "{c}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

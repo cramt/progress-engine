@@ -491,7 +491,7 @@ cost: {1}
 > {2}, {T}: Target creature can't be blocked this turn.
 > {1}, {T}, Discard a legendary card with the same name as a legendary permanent you control: Draw two cards.
 = Activated { cost: [Mana(Mana(["2"])), Tap], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBeBlocked, dur: ThisTurn }], limits: [] }
-= BROKE at "legendary" after: {1} , {T} , discard a legendary card with the same name as a
+= Activated { cost: [Mana(Mana(["1"])), Tap, Discard(Objects { quant: One, filter: Filter { alts: [[Supertype("legendary")]], kind: Some(Card), posts: [SameNameAs(Objects { quant: One, filter: Filter { alts: [[Supertype("legendary")]], kind: Some(Permanent), posts: [Controller(You)], or: None } })], or: None } })], effect: [Draw { who: You, n: N(2) }], limits: [] }
 
 ## Kirtar's Desire
 face: Kirtar's Desire

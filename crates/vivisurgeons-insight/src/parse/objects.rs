@@ -1536,6 +1536,16 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
         |p| { p.word("who")?; let e = did(p, Player::That)?; p.words("this way")?; Some(Post::DidThisWay(Box::new(e))) },
         |p| { p.word("who")?; p.one_of(&["control", "controls"])?; objects(p).map(|o| Post::WhoControls(Box::new(o))) },
         |p| { p.words("with the same name as")?; let o = pronoun(p)?; Some(Post::SameNameAs(Box::new(o))) },
+        // "spells with the same name as a card exiled with ~" (Godsend),
+        // "… as a card in their graveyard" (Dragonlord Kolaghan): a name
+        // any one such object has ([same-name-as-a]). A target is never
+        // chosen inside a filter.
+        |p| {
+            p.words("with the same name as")?;
+            if !p.at("a") && !p.at("an") { return None; }
+            let o = objects(p)?;
+            (o.quant == Quant::One).then(|| Post::SameNameAs(Box::new(o)))
+        },
         |p| p.one_of(&["with the same name as one another", "with the same name"]).map(|_| Post::SameName),
         |p| p.words("dealt damage this way").map(|_| Post::DealtDamageThisWay),
         // "target creature that dealt damage this turn", "creatures that
