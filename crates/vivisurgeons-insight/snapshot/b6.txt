@@ -123,7 +123,7 @@ face: Channel Harm
 type: Instant
 cost: {5}{W}
 > Prevent all damage that would be dealt to you and permanents you control this turn by sources you don't control. If damage is prevented this way, you may have Channel Harm deal that much damage to target creature.
-= Spell([Prevent { combat_only: false, n: None, to: Some([Player(You), Objects(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } })]), by: Some(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Source), posts: [NotControlledBy(You)], or: None } }), dur: ThisTurn, then: [] }, If { order: Leading, cond: DamagePreventedThisWay, then: [May { who: You, then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: ThatMany, to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }] }] }])
+= Spell([Prevent { combat_only: false, n: None, to: Some([Player(You), Objects(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } })]), by: Some(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Source), posts: [NotControlledBy(You)], or: None } }), dur: ThisTurn, then: [May { who: You, then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: DamagePrevented, to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }] }] }])
 
 ## Chitinous Graspling
 face: Chitinous Graspling

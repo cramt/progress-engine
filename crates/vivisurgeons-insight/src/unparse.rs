@@ -11315,6 +11315,32 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
         } if matches!(then.as_slice(), [Effect::RepeatProcess]) => {
             o.w("you may repeat this process any number of times")
         }
+        // "If damage is prevented this way, you may have ~ deal that much
+        // damage to target creature" (Channel Harm): an option in a
+        // shield's rest, said as printed ([shield-rest]).
+        Effect::May { who, then }
+            if matches!(
+                then.as_slice(),
+                [Effect::Damage {
+                    n: Amount::DamagePrevented,
+                    ..
+                }]
+            ) =>
+        {
+            let [Effect::Damage { source, to, .. }] = then.as_slice() else {
+                unreachable!()
+            };
+            let that_much = Effect::May {
+                who: who.clone(),
+                then: vec![Effect::Damage {
+                    source: source.clone(),
+                    n: Amount::ThatMany,
+                    to: to.clone(),
+                }],
+            };
+            o.w("if damage is prevented this way,");
+            effect(o, &that_much, cx);
+        }
         Effect::May { who, then } => {
             let inner = Cx {
                 implied: Some(match who {

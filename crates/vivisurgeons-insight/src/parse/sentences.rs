@@ -2889,19 +2889,28 @@ fn prevented_that_much(s: &[Effect]) -> Option<Vec<Effect>> {
     else {
         return None;
     };
-    let [Effect::Damage {
-        source,
-        n: Amount::ThatMany,
-        to,
-    }] = &then[..]
-    else {
-        return None;
+    let lone = |es: &[Effect]| match es {
+        [Effect::Damage {
+            source,
+            n: Amount::ThatMany,
+            to,
+        }] => Some(vec![Effect::Damage {
+            source: source.clone(),
+            n: Amount::DamagePrevented,
+            to: to.clone(),
+        }]),
+        _ => None,
     };
-    Some(vec![Effect::Damage {
-        source: source.clone(),
-        n: Amount::DamagePrevented,
-        to: to.clone(),
-    }])
+    // "If damage is prevented this way, you may have ~ deal that much
+    // damage to target creature" (Channel Harm): the option is the rest's
+    // too, asked each time damage is prevented (the card's ruling).
+    if let [Effect::May { who, then }] = &then[..] {
+        return Some(vec![Effect::May {
+            who: who.clone(),
+            then: lone(then)?,
+        }]);
+    }
+    lone(then)
 }
 
 /// The additional effects of a prevention shield (CR 615.5): a spell's

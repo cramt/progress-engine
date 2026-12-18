@@ -9914,6 +9914,18 @@ mod round_nine_d {
         // a fixed amount is the spell's own sentence.
         let two = read_bound("Instant", "Prevent the next 3 damage that would be dealt to target creature this turn. If damage is prevented this way, Some Card deals 2 damage to any target.");
         assert!(two.contains("cond: DamagePreventedThisWay"), "{two}");
+        // Channel Harm: the option to deal that much is the rest's too.
+        let harm = read_bound("Instant", "Prevent all damage that would be dealt to you this turn by sources you don't control. If damage is prevented this way, you may have Some Card deal that much damage to target creature.");
+        assert!(
+            harm.contains("dur: ThisTurn, then: [May { who: You, then: [Damage {")
+                && harm.contains("n: DamagePrevented"),
+            "{harm}"
+        );
+        assert!(!harm.contains("DamagePreventedThisWay"), "{harm}");
+        // Near miss: an option that counts nothing prevented stays the
+        // spell's own sentence.
+        let draw = read_bound("Instant", "Prevent all damage that would be dealt to you this turn by sources you don't control. If damage is prevented this way, you may have Some Card deal 2 damage to target creature.");
+        assert!(draw.contains("cond: DamagePreventedThisWay"), "{draw}");
     }
 
     #[test]
