@@ -2207,7 +2207,14 @@ words only restate the target's, and damage to a target permanent's
 controller, as it is or last existed (CR 608.2h: Choking Sands' "Destroy
 target non-Swamp land. If that land was nonbasic, Choking Sands deals 2
 damage to the land's controller."), while a spell's controller, gone
-from the stack, is refused (Ionize).
+from the stack, is refused (Ionize); and the permanents
+leaving the battlefield in one event, a destruction of several or a round
+of state-based actions, each one's dies trigger seeing the others die as
+they last existed, whichever left first (CR 603.10a, 704.3: Goblin
+Sharpshooter's "Whenever a creature dies, untap this creature."
+triggering for each creature Wrath of God destroys with it), while one
+that reads what a source gone beside the creature was attached to or
+chose, or has an intervening "if", is refused.
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting

@@ -149,6 +149,24 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             Some(pt(4, 3)),
         ),
+        // A dies trigger with an intervening "if", which no printed card
+        // the engine runs has where its source can die beside the creature.
+        "Goblin Tallyer" => (
+            "Creature — Goblin",
+            "{W}",
+            "Whenever another Goblin dies, if you control a Plains, you gain 1 life.",
+            vec![Color::White],
+            Some(pt(1, 1)),
+        ),
+        // A dies trigger reading the type its source chose, which no
+        // printed card the engine runs has.
+        "Kindred Mourner" => (
+            "Creature — Human",
+            "{W}",
+            "As this creature enters, choose a creature type.\nWhenever another creature of the chosen type dies, you gain 1 life.",
+            vec![Color::White],
+            Some(pt(1, 1)),
+        ),
         // An anthem over attackers and blockers, which no printed card
         // the engine runs has.
         "Shieldwall Banner" => (
@@ -23800,4 +23818,188 @@ fn the_sacrificed_creature_is_the_one_the_cost_sacrificed() {
         dormant,
         ["an activated ability: an instruction acting on the sacrificed permanent"]
     );
+}
+
+/// CR 603.10a, 701.8a: Wrath of God destroys three creatures at once, a
+/// Raging Goblin that entered before Goblin Sharpshooter and one after,
+/// and the Sharpshooter's "Whenever a creature dies, untap this
+/// creature." triggers for each of the three, itself among them,
+/// looking back at the battlefield as it was before the event: one Goblin
+/// leaves before the Sharpshooter and one after.
+#[test]
+fn a_dies_trigger_sees_each_creature_that_dies_beside_it() {
+    let mut game = deal_both(
+        &[("Plains", 40), ("Wrath of God", 20)],
+        &[
+            ("Mountain", 40),
+            ("Raging Goblin", 10),
+            ("Goblin Sharpshooter", 10),
+        ],
+        &[("Plains", 4), ("Wrath of God", 1)],
+        &[
+            ("Mountain", 4),
+            ("Raging Goblin", 2),
+            ("Goblin Sharpshooter", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(&mut game, THEM, "Raging Goblin", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(&mut game, THEM, "Goblin Sharpshooter", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(&mut game, THEM, "Raging Goblin", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let creatures = |game: &Game| {
+        game.permanents()
+            .values()
+            .filter(|p| {
+                game.card(p.card)
+                    .is_some_and(|t| t.name == "Raging Goblin" || t.name == "Goblin Sharpshooter")
+            })
+            .count()
+    };
+    assert_eq!(creatures(&game), 3);
+    cast(&mut game, "Wrath of God", None);
+    let d = resolve(&mut game);
+    assert_eq!(creatures(&game), 0);
+    let Decision::Order { player, triggers } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(player, THEM);
+    assert_eq!(triggers.len(), 3, "one for each creature that died");
+}
+
+/// CR 603.10a: a dies trigger whose filter reads the type its source chose
+/// looks back from a source that left beside the creature, and the type
+/// chosen isn't kept as it last existed, so Wrath of God destroying the
+/// invented Kindred Mourner with the Savannah Lions of its chosen type
+/// refuses by name, rather than read the Lions as not of it. The Mourner
+/// entered last and leaves first; leaving after the Lions, it would see
+/// them die from the battlefield.
+#[test]
+fn a_dies_trigger_reading_a_source_gone_beside_it_is_refused() {
+    let mut game = deal(
+        &[
+            ("Plains", 40),
+            ("Kindred Mourner", 5),
+            ("Savannah Lions", 5),
+            ("Wrath of God", 10),
+        ],
+        &[("Mountain", 60)],
+        &[
+            ("Plains", 4),
+            ("Kindred Mourner", 1),
+            ("Savannah Lions", 1),
+            ("Wrath of God", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Kindred Mourner", None);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::ChooseCreatureType { .. }), "{d:?}");
+    step(&mut game, Answer::CreatureType("Cat".into()));
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Wrath of God", None);
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { refusal, .. }) => assert_eq!(
+            refusal.node,
+            "a dies trigger relative to a source that left beside it"
+        ),
+        other => panic!("{other:?}"),
+    }
+}
+
+/// CR 603.10a, 603.4: the invented Goblin Tallyer's "Whenever another
+/// Goblin dies, if you control a Plains, you gain 1 life." Destroyed by
+/// Wrath of God beside a Raging Goblin that entered before it, it leaves
+/// first, and its intervening "if" would read the battlefield before the
+/// event, which isn't kept: refused by name. Beside Savannah Lions, no
+/// Goblin, it can't trigger, and nothing is refused.
+#[test]
+fn a_dies_trigger_with_an_if_from_a_source_gone_beside_it_is_refused() {
+    for (other, refused) in [("Raging Goblin", true), ("Savannah Lions", false)] {
+        let mut game = deal(
+            &[
+                ("Plains", 30),
+                ("Mountain", 10),
+                (other, 5),
+                ("Goblin Tallyer", 5),
+                ("Wrath of God", 10),
+            ],
+            &[("Swamp", 60)],
+            &[
+                ("Plains", 3),
+                ("Mountain", 1),
+                (other, 1),
+                ("Goblin Tallyer", 1),
+                ("Wrath of God", 1),
+            ],
+        );
+        play(
+            &mut game,
+            if other == "Raging Goblin" {
+                "Mountain"
+            } else {
+                "Plains"
+            },
+        );
+        cast(&mut game, other, None);
+        resolve(&mut game);
+        my_next_main(&mut game);
+        play(&mut game, "Plains");
+        cast(&mut game, "Goblin Tallyer", None);
+        resolve(&mut game);
+        my_next_main(&mut game);
+        play(&mut game, "Plains");
+        my_next_main(&mut game);
+        play(
+            &mut game,
+            if other == "Raging Goblin" {
+                "Plains"
+            } else {
+                "Mountain"
+            },
+        );
+        let life = game.player(ME).life();
+        cast(&mut game, "Wrath of God", None);
+        step(&mut game, Answer::Act(Action::Pass));
+        match game.step(Answer::Act(Action::Pass)) {
+            Err(Rejected::Refused { refusal, .. }) => {
+                assert!(refused, "{other}: {refusal:?}");
+                assert_eq!(
+                    refusal.node,
+                    "a dies trigger relative to a source that left beside it"
+                );
+            }
+            Ok(d) => {
+                assert!(!refused, "{other}: {d:?}");
+                assert!(game.stack().is_empty(), "{other}: {:?}", game.stack());
+                assert_eq!(game.player(ME).life(), life);
+            }
+            other => panic!("{other:?}"),
+        }
+    }
 }

@@ -2940,6 +2940,11 @@ pub struct Game {
     /// existed there (CR 608.2h), for void's "if a nonland permanent left
     /// the battlefield this turn".
     left_this_turn: Vector<Chars>,
+    /// The permanents that have left the battlefield so far in the one
+    /// event leaving now, a destruction of several or a round of
+    /// state-based actions (CR 704.3), or `None` outside one: a dies
+    /// trigger of each looks back at the others (CR 603.10a).
+    together: Option<Vec<ObjectId>>,
     /// Each spell cast this turn, by its caster, with its characteristics
     /// as it became cast (CR 601.2i).
     cast_this_turn: Vector<(PlayerId, Chars)>,
@@ -3264,6 +3269,7 @@ impl Game {
             cost_sacrificed: OrdMap::new(),
             bottomed: 0,
             left_this_turn: Vector::new(),
+            together: None,
             cast_this_turn: Vector::new(),
             halted: None,
             unknowable: Default::default(),
@@ -14296,17 +14302,30 @@ impl Game {
             }
         }
         // CR 603.10a: a creature's own "when this creature dies" looks
-        // back at it as it last existed.
+        // back at it as it last existed, and so does the dies trigger of
+        // each permanent that left beside it in one event (`together`):
+        // Goblin Sharpshooter's "Whenever a creature dies" sees each
+        // creature Wrath of God destroys with it, whichever left first.
+        // One that left earlier in the event, before this one, didn't see
+        // it on the battlefield (`trigger_on`'s loop over it), and one
+        // still there does.
         // A face-down permanent's characteristics as it last existed name
         // no ability (CR 708.2a), so none of its card's triggers, and a
         // card the log never named, revealed as it left (CR 708.9), has
         // no text to read.
         if let Event::Died(id) = &event {
-            let l = self.last_known[id].clone();
-            let runs = self
-                .seen(l.card)
-                .then(|| &self.printed(l.card, l.printed).runs);
-            if let Some(Ok(runs)) = runs {
+            let died = self.last_known[id].clone();
+            let sources = match &self.together {
+                Some(t) => t.clone(),
+                None => vec![*id],
+            };
+            let mut refused = None;
+            for x in sources {
+                let l = self.last_known[&x].clone();
+                let runs = self
+                    .seen(l.card)
+                    .then(|| &self.printed(l.card, l.printed).runs);
+                let Some(Ok(runs)) = runs else { continue };
                 for (n, t) in &runs.triggered {
                     let Some(f) = t.event.parts().into_iter().find_map(|e| match e {
                         TriggerEvent::Dies(f) => Some(f),
@@ -14314,29 +14333,59 @@ impl Game {
                     }) else {
                         continue;
                     };
+                    if !l.chars.abilities.contains(&Ability::Unread(*n)) {
+                        continue;
+                    }
                     let seen = Seen {
                         id: *id,
-                        chars: &l.chars,
-                        source: *id,
+                        chars: &died.chars,
+                        source: x,
                         source_chars: &l.chars,
                         source_attached_to: None,
                         source_chosen: None,
-                        token: l.token,
+                        token: died.token,
                         attacking: false,
                         blocking: false,
-                        source_defending: self.defending(*id),
+                        source_defending: self.defending(x),
                     };
+                    // What a source gone beside the creature was attached
+                    // to or chose isn't kept as it last existed, nor what
+                    // an intervening "if" would read of the battlefield
+                    // before the event, so a trigger the rest of whose
+                    // filter matches and that reads either is refused.
+                    let unkept = |p: &Pred| {
+                        matches!(
+                            p,
+                            Pred::AttachedTo | Pred::OfChosenType | Pred::DefendingControls
+                        )
+                    };
+                    let rest = Filter(f.0.iter().filter(|p| !unkept(p)).cloned().collect());
+                    if x != *id
+                        && rest.matches(&seen)
+                        && (f.0.iter().any(unkept) || t.condition.is_some())
+                    {
+                        refused.get_or_insert(Rejected::Refused {
+                            card: self.face_name(l.card).unwrap_or("a permanent").to_string(),
+                            refusal: Unrunnable::new(
+                                "a dies trigger relative to a source that left beside it",
+                                "a dies trigger reads what its source was attached to or \
+                                 chose, or has an intervening \"if\", and the source left the \
+                                 battlefield in the same event, as it last existed without \
+                                 either",
+                            ),
+                        });
+                        continue;
+                    }
                     // CR 603.4: its intervening "if" read as it triggers,
                     // from the source as it last existed.
-                    if l.chars.abilities.contains(&Ability::Unread(*n))
-                        && f.matches(&seen)
+                    if f.matches(&seen)
                         && t.condition
                             .as_ref()
-                            .is_none_or(|c| self.intervening(c, *id, &l.chars, None, &all))
+                            .is_none_or(|c| self.intervening(c, x, &l.chars, None, &all))
                     {
                         triggered.push(Pending {
                             source: l.card,
-                            object: Some(*id),
+                            object: Some(x),
                             ability: TriggerOf::Printed(l.printed, *n),
                             controller: l.chars.controller,
                             triggering: None,
@@ -14347,6 +14396,9 @@ impl Game {
                         });
                     }
                 }
+            }
+            if let Some(r) = refused {
+                self.halted.get_or_insert(r);
             }
         }
         // CR 113.6k: "when you cast this spell" triggers from the stack,
@@ -16761,17 +16813,21 @@ impl Game {
                 };
             }
             checked = Checked::Performed;
+            // CR 704.3: all at once.
+            let began = self.begin_together();
             // Destroyed first, while an Aura put into a graveyard beside
             // them is still there to replace a destruction (CR 704.3).
             self.destroy(&destroyed);
             // A destruction the game refused changed nothing, so checking
             // again would find it again; the step returns the refusal.
             if self.halted.is_some() {
+                self.end_together(began);
                 return checked;
             }
             for id in dying {
                 self.put_in_graveyard(id);
             }
+            self.end_together(began);
             for p in losers {
                 self.leave(p);
             }
@@ -16947,8 +17003,26 @@ impl Game {
                 perm.deathtouched = false;
             }
         }
+        let began = self.begin_together();
         for id in graveyard {
             self.put_in_graveyard(id);
+        }
+        self.end_together(began);
+    }
+
+    /// Begin an event in which permanents leave the battlefield at once,
+    /// unless one has begun, and say whether it did.
+    fn begin_together(&mut self) -> bool {
+        if self.together.is_some() {
+            return false;
+        }
+        self.together = Some(Vec::new());
+        true
+    }
+
+    fn end_together(&mut self, began: bool) {
+        if began {
+            self.together = None;
         }
     }
 
@@ -17069,6 +17143,9 @@ impl Game {
         // CR 700.4: any permanent put into a graveyard from the battlefield
         // dies, a Food as much as a creature; what a trigger waits for is
         // its filter's to say.
+        if let Some(t) = self.together.as_mut() {
+            t.push(id);
+        }
         if to == Zone::Graveyard {
             self.trigger_on(Event::Died(id));
         }
