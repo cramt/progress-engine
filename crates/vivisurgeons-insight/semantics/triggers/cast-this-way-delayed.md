@@ -1,0 +1,7 @@
+# [cast-this-way-delayed]
+
+**Text:** "Until end of turn, you may play that card … When you cast a spell this way, its owner loses life equal to its mana value." (The Ruinous Powers)
+
+**Tree:** `DelayedWhen { event: Casts { who, what: Objects { One, spell, posts: [.., Marked(Cast)] } }, then }`; the spell is bound in its own event ([delayed-binds-event]), and the renderer says the mark after the verb, "cast a spell this way"
+
+**Status:** settled (b109): the ability gives a permission and the cast comes later, under normal timing (the card's ruling: "You must follow all normal timing rules when casting a spell or playing a land using the permission granted by Ruinous Powers"), so nothing was cast while the ability resolved. A reflexive trigger only looks back at what happened during that resolution (CR 603.12); this one waits for a later event, which is a delayed trigger (CR 603.7a). Only a `Casts` event after "when" and before "this way ," takes this form; "When a creature card is exiled this way" stays `WhenThisWay`. The `With` the b107 tree put around the trigger bound one spell when the upkeep trigger resolved, before any spell was cast. Unread siblings: "When you play a card this way" (Fires of Mount Doom) and "whenever you play a land or cast a spell this way" (Apple of Eden, Isu Relic) need an event for playing either a land or a spell; Galea, Kindler of Hope breaks earlier.

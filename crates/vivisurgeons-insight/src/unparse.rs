@@ -15031,7 +15031,16 @@ fn event(o: &mut Out, e: &Event) {
         Event::Casts { who, what } => {
             player(o, who);
             o.verb("cast", player_num(who));
-            objects(o, what);
+            // "When you cast a spell this way": the spell is one cast this
+            // way, said after the verb rather than as "a spell cast this way".
+            if let [rest @ .., Post::Marked(Marked::Cast)] = &what.filter.posts[..] {
+                let mut bare = what.clone();
+                bare.filter.posts = rest.to_vec();
+                objects(o, &bare);
+                o.w("this way");
+            } else {
+                objects(o, what);
+            }
         }
         Event::GainsLife(p) => {
             player(o, p);

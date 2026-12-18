@@ -9125,6 +9125,26 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_spell_cast_this_way_is_a_delayed_trigger_binding_its_own_spell() {
+        // The Ruinous Powers ([cast-this-way-delayed]).
+        let a = read_bound(
+            "Sorcery",
+            "Exile the top card of target opponent's library. Until end of turn, you may play that card. When you cast a spell this way, its owner loses life equal to its mana value.",
+        );
+        assert!(
+            a.contains("DelayedWhen { event: Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [Marked(Cast)]")
+                && a.contains("LoseLife { who: OwnerOf(Objects { quant: Bound(0) /* trigger */"),
+            "{a}"
+        );
+        // Near miss: what the ability's own words did is reflexive.
+        let b = read_bound(
+            "Sorcery",
+            "Exile the top card of target opponent's library. When a creature card is exiled this way, you gain 2 life.",
+        );
+        assert!(b.contains("WhenThisWay {") && !b.contains("Delayed"), "{b}");
+    }
+
+    #[test]
     fn a_player_holds_counters_of_a_kind() {
         // Corrupted ([player-has-counters]).
         let a = trees_of(

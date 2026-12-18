@@ -927,6 +927,15 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             p.word("when")?;
             let event = event(p)?;
             p.words("this way ,")?;
+            // "When you cast a spell this way, …" (The Ruinous Powers): the
+            // cast comes later, under the permission the ability gave, so it
+            // is a delayed trigger on a spell cast this way, bound in its own
+            // event ([delayed-binds-event]); a reflexive trigger is only on
+            // what the ability's own words already did (CR 603.12).
+            if let Event::Casts { who, mut what } = event {
+                what.filter.posts.push(Post::Marked(Marked::Cast));
+                return Some(vec![Effect::DelayedWhen { event: Event::Casts { who, what }, then: delayed_body(p)? }]);
+            }
             Some(vec![Effect::WhenThisWay { event, then: clauses(p)? }])
         },
         // "When that creature dies this turn, …": a delayed trigger that
