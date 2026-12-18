@@ -92,9 +92,9 @@ reports every one. The lists in `milestones/` say where they came from, and
 | Standard after the early-2027 rotation | 3177/3517 (90.3%) | 6701/7055 (95.0%) | |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
 | All of Standard | 4537/5157 (88.0%) | 9768/10421 (93.7%) | |
-| EDHREC top 2000 | 1884/1987 (94.8%) | 3734/3849 (97.0%) | |
-| EDHREC top 5000 | 4404/4977 (88.5%) | 9467/10088 (93.8%) | |
-| Commander precons | 5119/6151 (83.2%) | 11119/12228 (90.9%) | |
+| EDHREC top 2000 | 1885/1987 (94.9%) | 3735/3849 (97.0%) | |
+| EDHREC top 5000 | 4405/4977 (88.5%) | 9468/10088 (93.9%) | |
+| Commander precons | 5120/6151 (83.2%) | 11120/12228 (90.9%) | |
 
 Cards tagged `unique-cr-reference` are left out of the lists too, so Karn
 Liberated and Trinisphere show up as not matched.
@@ -160,8 +160,8 @@ The semantics log, `semantics/`, records each call, one row per file.
 | EDHREC top 1000 (pinned) | 1800/1800 (100%) |
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
-| EDHREC top 2000 | 3732/3732 (100%) |
-| All parsed abilities | 54257/54276 (99.96%) |
+| EDHREC top 2000 | 3735/3735 (100%) |
+| All parsed abilities | 54270/54289 (99.97%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading

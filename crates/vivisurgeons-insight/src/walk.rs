@@ -3438,6 +3438,11 @@ impl Walk for Static {
                     Walk::walk(x0, v);
                 }
             }
+            Static::IfCastAtInstantTime { then } => {
+                for x0 in (then).iter_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
             Static::CastFromUsing { zone, .. } => {
                 Walk::walk(zone, v);
             }
@@ -3507,6 +3512,9 @@ impl Walk for Step {
                 Walk::walk(f0, v);
             }
             Step::DeclareBlockers(f0) => {
+                Walk::walk(f0, v);
+            }
+            Step::Cleanup(f0) => {
                 Walk::walk(f0, v);
             }
         }

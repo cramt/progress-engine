@@ -743,7 +743,8 @@ fn trigger_step(t: &Trigger) -> Option<&Whose> {
             | Step::Main(w)
             | Step::Untap(w)
             | Step::DeclareAttackers(w)
-            | Step::DeclareBlockers(w) => w,
+            | Step::DeclareBlockers(w)
+            | Step::Cleanup(w) => w,
         }),
         Trigger::InterveningIf(t, _) => trigger_step(t),
         _ => None,

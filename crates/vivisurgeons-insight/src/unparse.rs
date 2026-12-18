@@ -15018,6 +15018,7 @@ fn step(o: &mut Out, s: &Step) {
         Step::Untap(w) => (w, "untap step"),
         Step::DeclareAttackers(w) => (w, "declare attackers step"),
         Step::DeclareBlockers(w) => (w, "declare blockers step"),
+        Step::Cleanup(w) => (w, "cleanup step"),
     };
     if matches!(s, Step::Combat(Whose::Yours)) {
         o.w("combat on your turn");
@@ -19450,6 +19451,23 @@ fn static_other(o: &mut Out, s: &Static) {
             costs_said(o, cost);
             o.w(". when you do,");
             clauses(o, then, &Cx::default());
+        }
+        Static::IfCastAtInstantTime { then } => {
+            o.w("if you cast it any time a sorcery couldn't have been cast,");
+            // The card's own words for the delayed sacrifice: "the
+            // permanent it becomes" is the card on the battlefield.
+            let card = |x: &Objects| x.quant == Quant::SelfRef;
+            match &then[..] {
+                [Effect::Delayed {
+                    step: s @ Step::Cleanup(Whose::Next),
+                    then: inner,
+                }] if matches!(&inner[..], [Effect::Sacrifice { who: Player::ControllerOf(c), what }] if card(c) && card(what)) =>
+                {
+                    o.w("the controller of the permanent it becomes sacrifices it at the beginning of");
+                    step(o, s);
+                }
+                _ => clauses(o, then, &Cx::default()),
+            }
         }
         Static::CastFromUsing { zone: z, keyword } => {
             o.w("you may cast this card from");

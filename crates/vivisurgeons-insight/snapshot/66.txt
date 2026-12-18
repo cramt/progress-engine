@@ -1033,7 +1033,7 @@ face: Waylay
 type: Instant
 cost: {2}{W}
 > Create three 2/2 white Knight creature tokens. Exile them at the beginning of the next cleanup step.
-= BROKE at "cleanup" after: create three <pt> white knight creature tokens . exile them at the beginning of the next
+= Spell([With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [Create { who: You, n: N(3), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [White], types: ["knight", "creature"], keywords: [], abilities: [], named: None, attacking: None } }, Delayed { step: Cleanup(Next), then: [Exile(Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }])
 
 ## Wild Wurm
 face: Wild Wurm

@@ -1667,6 +1667,21 @@ fn static_body_more(p: &mut P) -> Option<Vec<Static>> {
             let n = number(p)?;
             Some(vec![Static::MaxHandSizeIs { who, n }])
         },
+        // "If you cast it any time a sorcery couldn't have been cast, the
+        // controller of the permanent it becomes sacrifices it at the
+        // beginning of the next cleanup step" (Necromancy), after its flash
+        // permission ([cast-at-instant-time]). Only that wording: "the
+        // permanent it becomes" is this card on the battlefield.
+        |p| {
+            p.words("if you cast it any time a sorcery couldn't have been cast ,")?;
+            p.words("the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step")?;
+            let card = || Objects { quant: Quant::SelfRef, filter: Filter::default() };
+            let then = vec![Effect::Delayed {
+                step: Step::Cleanup(Whose::Next),
+                then: vec![Effect::Sacrifice { who: Player::ControllerOf(Box::new(card())), what: card() }],
+            }];
+            Some(vec![Static::IfCastAtInstantTime { then }])
+        },
         // "… you may sacrifice one or more creatures. When you do, copy this
         // spell for each creature sacrificed this way." (Plumb the Forbidden).
         |p| {

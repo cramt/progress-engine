@@ -79,6 +79,7 @@ pub(super) fn step(p: &mut P) -> Option<Step> {
         |p| p.words("second main phase").map(|_| Step::SecondMain(w.clone())),
         |p| p.words("main phase").map(|_| Step::Main(w.clone())),
         |p| p.words("end step").map(|_| Step::EndStep(w.clone())),
+        |p| p.words("cleanup step").map(|_| Step::Cleanup(w.clone())),
         |p| p.words("end of combat step").map(|_| Step::EndOfCombat(w.clone())),
         |p| p.words("end of combat").map(|_| Step::EndOfCombat(w.clone())),
         |p| p.word("combat").map(|_| Step::Combat(w.clone())),
@@ -107,6 +108,7 @@ pub(super) fn step_of(s: Step, w: Whose) -> Step {
         Step::Untap(_) => Step::Untap(w),
         Step::DeclareAttackers(_) => Step::DeclareAttackers(w),
         Step::DeclareBlockers(_) => Step::DeclareBlockers(w),
+        Step::Cleanup(_) => Step::Cleanup(w),
     }
 }
 

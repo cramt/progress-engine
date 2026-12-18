@@ -5072,6 +5072,9 @@ pub enum Step {
     DeclareAttackers(Whose),
     /// "the declare blockers step" (CR 509).
     DeclareBlockers(Whose),
+    /// "at the beginning of the next cleanup step" (Necromancy): a delayed
+    /// trigger waiting for it triggers there (CR 514.3a).
+    Cleanup(Whose),
 }
 
 /// A point each turn passes at most once, which a timing window opens or
@@ -5664,6 +5667,17 @@ pub enum Static {
     /// a reflexive trigger (CR 603.12) when it was paid as the spell was cast.
     OptionalAdditionalCostWhenPaid {
         cost: Vec<Cost>,
+        then: Vec<Effect>,
+    },
+    /// "You may cast this spell as though it had flash. If you cast it any
+    /// time a sorcery couldn't have been cast, the controller of the
+    /// permanent it becomes sacrifices it at the beginning of the next
+    /// cleanup step." (Necromancy, Spider Climb): `then` happens as the
+    /// spell resolves, only when it was cast through the flash permission
+    /// said before it at a time a sorcery couldn't have been (the card's
+    /// ruling: "only if you cast it using its own ability"; CR 307.1 is
+    /// when a sorcery can be cast) ([cast-at-instant-time]).
+    IfCastAtInstantTime {
         then: Vec<Effect>,
     },
     /// "You may cast this card from your graveyard using its bestow ability."

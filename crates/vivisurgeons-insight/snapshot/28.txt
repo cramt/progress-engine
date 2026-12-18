@@ -690,7 +690,7 @@ type: Enchantment
 cost: {1}{W}
 > You may cast this spell as though it had flash. If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step.
 > Creatures you control get +0/+1.
-= BROKE at "any" after: you may cast this spell as though it had flash . if you cast it
+= Static([CastAsThoughFlash(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), IfCastAtInstantTime { then: [Delayed { step: Cleanup(Next), then: [Sacrifice { who: ControllerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }] }])
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(0), toughness: N(1), signed: true }), has: [], per: None }])
 
 ## Pardic Swordsmith

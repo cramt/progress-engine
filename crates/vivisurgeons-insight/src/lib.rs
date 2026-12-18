@@ -9460,6 +9460,24 @@ mod round_nine_d {
     }
 
     #[test]
+    fn cast_at_instant_time_is_sacrificed_at_cleanup() {
+        // Necromancy, Waylay ([cast-at-instant-time]).
+        let a = trees_of("Enchantment", "You may cast this spell as though it had flash. If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step.");
+        assert!(
+            a.contains("IfCastAtInstantTime { then: [Delayed { step: Cleanup(Next), then: [Sacrifice { who: ControllerOf("),
+            "{a}"
+        );
+        let b = trees_of(
+            "Instant",
+            "Create three 2/2 white Knight creature tokens. Exile them at the beginning of the next cleanup step.",
+        );
+        assert!(b.contains("step: Cleanup(Next)"), "{b}");
+        // Near miss: the same opening with another step is not this rule.
+        let c = trees_of("Enchantment", "You may cast this spell as though it had flash. If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next end step.");
+        assert!(!c.contains("IfCastAtInstantTime"), "{c}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

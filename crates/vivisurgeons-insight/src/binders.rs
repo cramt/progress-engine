@@ -2054,7 +2054,8 @@ fn static_lists<'a>(s: &'a mut Static, out: &mut Vec<(bool, &'a mut Vec<Effect>)
         | Static::AsEnters { then, .. }
         | Static::While { then, .. }
         | Static::AsTransforms { then, .. }
-        | Static::OptionalAdditionalCostWhenPaid { then, .. } => out.push((false, then)),
+        | Static::OptionalAdditionalCostWhenPaid { then, .. }
+        | Static::IfCastAtInstantTime { then } => out.push((false, then)),
         Static::Reflexive { inner, then } => {
             static_lists(inner, out);
             out.push((false, then));
