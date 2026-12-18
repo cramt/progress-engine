@@ -1213,6 +1213,7 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
                 Effect::GrantAbility { what, ability: Box::new(gained), dur },
             ])
         },
+        may_cast_either,
         |p| {
             // "any opponent may sacrifice a creature of their choice"
             // (Desecration Demon): each of them in turn order may, not
@@ -3465,6 +3466,47 @@ fn do_the_same_for(e: &Effect, f: Filter) -> Option<Effect> {
         what.filter.kind = f.kind;
     }
     Some(again)
+}
+
+/// "You may cast up to one target instant card and/or up to one target
+/// sorcery card from your graveyard each with mana value X or less without
+/// paying their mana costs" (Finale of Promise): two targets, each cast or
+/// not on its own ("you cast the target instant card and/or the target
+/// sorcery card in either order", its ruling), so two options, and the
+/// zone and mana value said once after the second hold of both
+/// ([cast-either-target]).
+fn may_cast_either(p: &mut P) -> Option<Vec<Effect>> {
+    p.words("you may cast")?;
+    let up_to_one = |o: &Objects| {
+        matches!(
+            o.quant,
+            Quant::Target {
+                n: Amount::N(1),
+                up_to: true
+            }
+        )
+    };
+    let mut a = objects(p)?;
+    if !up_to_one(&a) || !a.filter.posts.is_empty() {
+        return None;
+    }
+    p.word("and/or")?;
+    let b = objects(p)?;
+    if !up_to_one(&b) {
+        return None;
+    }
+    p.words("without paying their mana costs")?;
+    a.filter.posts = b.filter.posts.clone();
+    let cast = |what| Effect::May {
+        who: Player::You,
+        then: vec![Effect::Cast {
+            verb: CastVerb::Cast,
+            what,
+            payment: Payment::Free,
+            dur: Duration::Permanent,
+        }],
+    };
+    Some(vec![cast(a), cast(b)])
 }
 
 /// The token the last effect creates, in the branch it ends with.

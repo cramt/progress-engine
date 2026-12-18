@@ -9582,6 +9582,38 @@ mod round_nine_d {
     }
 
     #[test]
+    fn cast_either_target() {
+        // Finale of Promise ([cast-either-target], [those-spells-cast]).
+        let a = trees_of("Sorcery", "You may cast up to one target instant card and/or up to one target sorcery card from your graveyard each with mana value X or less without paying their mana costs. If a spell cast this way would be put into your graveyard, exile it instead. If X is 10 or more, copy each of those spells twice. You may choose new targets for the copies.");
+        assert_eq!(
+            a.matches("May { who: You, then: [Cast { verb: Cast")
+                .count(),
+            2,
+            "{a}"
+        );
+        assert_eq!(
+            a.matches(
+                "posts: [In(Graveyard(You)), With(Compare { stat: ManaValue, op: Le, value: X })]"
+            )
+            .count(),
+            2,
+            "{a}"
+        );
+        assert!(a.contains("Copy { what: Objects { quant: Each, filter: Filter { alts: [], kind: Some(Spell), posts: [Marked(Cast)]"), "{a}");
+        // Near miss: a second target that isn't up to one is no pair of
+        // options.
+        let b = trees_of("Sorcery", "You may cast up to one target instant card and/or up to two target sorcery cards from your graveyard without paying their mana costs.");
+        assert!(!b.contains("Cast {"), "{b}");
+        // Near miss: "those spells" with no spell cast this way said before
+        // is the earlier noun, not the cast ones.
+        let c = trees_of(
+            "Sorcery",
+            "You may cast target instant card. Copy each of those spells.",
+        );
+        assert!(!c.contains("Marked(Cast)"), "{c}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

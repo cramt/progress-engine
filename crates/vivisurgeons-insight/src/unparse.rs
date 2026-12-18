@@ -1998,6 +1998,23 @@ mod syn {
         );
     }
 
+    /// Named rewrite [cast-either-target]: "You may cast up to one target
+    /// instant card and/or up to one target sorcery card from your
+    /// graveyard each with mana value X or less without paying their mana
+    /// costs" (Finale of Promise) -> one option per target, each with the
+    /// zone and mana value said again. Its ruling: "you cast the target
+    /// instant card and/or the target sorcery card in either order".
+    pub fn cast_either_target(o: &mut Out, apart: Out, once: Out) {
+        alt(o, vec![apart, once]);
+    }
+
+    /// Named rewrite [those-spells-cast]: "each of those spells" said
+    /// after "a spell cast this way" (Finale of Promise) -> "each spell
+    /// cast this way", the spells the ability cast.
+    pub fn those_spells_cast(o: &mut Out, spelled: Out) {
+        alt(o, vec![spelled, of("each of those spells")]);
+    }
+
     pub fn each_with(o: &mut Out) {
         any_of(o, &["with", "each with"]);
     }
@@ -5544,6 +5561,17 @@ fn objects(o: &mut Out, x: &Objects) {
         syn::each_player_chose(o, spelled, those);
         return;
     }
+    // "copy each of those spells twice" after "a spell cast this way"
+    // ([those-spells-cast]).
+    if x.quant == Quant::Each
+        && f.alts.is_empty()
+        && f.kind == Some(Noun::Spell)
+        && f.posts == [Post::Marked(Marked::Cast)]
+    {
+        let spelled = out(|o| objects_plain(o, x));
+        syn::those_spells_cast(o, spelled);
+        return;
+    }
     // "an exiled card": a card in exile, said by an adjective.
     let quant_word_only = matches!(
         x.quant,
@@ -8520,6 +8548,44 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
         }
         return;
     }
+    // [cast-either-target]: Finale of Promise's two options, each a cast of
+    // an up-to-one target, said as one "you may cast A and/or B".
+    if let Some(at) = (0..es.len().saturating_sub(1))
+        .find(|&i| !cx.spelled && cast_either(&es[i], &es[i + 1]).is_some())
+    {
+        let (a, b) = cast_either(&es[at], &es[at + 1]).expect("found above");
+        if at > 0 {
+            clauses_in(o, &es[..at], cx, top);
+            syn::joiner(o, false);
+        }
+        let as_written = Cx {
+            spelled: true,
+            ..cx.clone()
+        };
+        let apart = out(|o| clauses_in(o, &es[at..at + 2], &as_written, top && at == 0));
+        let once = out(|o| {
+            o.w("you may cast");
+            objects(
+                o,
+                &Objects {
+                    quant: a.quant.clone(),
+                    filter: Filter {
+                        posts: Vec::new(),
+                        ..a.filter.clone()
+                    },
+                },
+            );
+            o.w("and/or");
+            zone_from(true, || objects(o, b));
+            o.w("without paying their mana costs");
+        });
+        syn::cast_either_target(o, apart, once);
+        if at + 2 < es.len() {
+            syn::joiner(o, false);
+            clauses_in(o, &es[at + 2..], cx, top);
+        }
+        return;
+    }
     // [repeat-process-for]: Invoke Despair's instructions said again for an
     // enchantment and a planeswalker.
     if let Some((k, kinds)) = process_again(es).filter(|_| !cx.spelled) {
@@ -10613,6 +10679,38 @@ fn run_units(e: &Effect) -> Vec<Effect> {
 
 /// Two or more clauses in a row counting the same objects, one of them a
 /// counted clause: where they start and how many.
+/// Two options in a row, "you may cast" an up-to-one target for free, the
+/// first's objects with the second's zone and properties
+/// ([cast-either-target]): the two targets.
+fn cast_either<'a>(x: &'a Effect, y: &'a Effect) -> Option<(&'a Objects, &'a Objects)> {
+    let cast = |e: &'a Effect| match e {
+        Effect::May {
+            who: Player::You,
+            then,
+        } => match &then[..] {
+            [Effect::Cast {
+                verb: CastVerb::Cast,
+                what,
+                payment: Payment::Free,
+                dur: Duration::Permanent,
+            }] if matches!(
+                what.quant,
+                Quant::Target {
+                    n: Amount::N(1),
+                    up_to: true
+                }
+            ) =>
+            {
+                Some(what)
+            }
+            _ => None,
+        },
+        _ => None,
+    };
+    let (a, b) = (cast(x)?, cast(y)?);
+    (!b.filter.posts.is_empty() && a.filter.posts == b.filter.posts).then_some((a, b))
+}
+
 fn counted_run(es: &[Effect]) -> Option<(usize, usize)> {
     let counted = |e: &Effect| matches!(per_count(e), Some((_, Amount::CountOf(_))));
     let mut i = 0;

@@ -2017,6 +2017,21 @@ pub(super) fn pronoun(p: &mut P) -> Option<Objects> {
             let n = Amount::Half { of: Box::new(Amount::CountOf(Box::new(library))), round_up };
             Some(Objects { quant: Quant::N(n), filter: Filter { kind: Some(Noun::Card), posts: vec![Post::In(Zone::TopOfLibrary(w))], ..Filter::default() } })
         },
+        // "If a spell cast this way would be put into your graveyard, exile
+        // it instead. If X is 10 or more, copy each of those spells twice"
+        // (Finale of Promise): every spell the ability cast, as "each spell
+        // cast this way" says it ([those-spells-cast]). "This way" said
+        // first is what makes them the cast ones.
+        |p| {
+            let cast_this_way = p.t[..p.i].windows(3).any(|w| {
+                matches!(w, [Tok::Word(a), Tok::Word(b), Tok::Word(c)] if a == "cast" && b == "this" && c == "way")
+            });
+            p.words("each of those spells")?;
+            cast_this_way.then(|| Objects {
+                quant: Quant::Each,
+                filter: Filter { kind: Some(Noun::Spell), posts: vec![Post::Marked(Marked::Cast)], ..Filter::default() },
+            })
+        },
         // "each of those creatures": the earlier noun, each one.
         |p| { p.words("each of")?; let o = pronoun(p)?; (o.quant == Quant::Unresolved(Hint::Antecedent)).then_some(o) },
         |p| p.words("the rest").map(|_| Objects { quant: Quant::Unresolved(Hint::Rest), filter: Filter::default() }),
@@ -2065,7 +2080,11 @@ pub(super) fn pronoun(p: &mut P) -> Option<Objects> {
         // wither": the spell copied and its copy (a copy of a spell is a
         // spell, CR 707.10), where "that spell" would be one of them.
         |p| {
-            let copied = p.t[..p.i].iter().any(|t| matches!(t, Tok::Word(w) if w == "copy"));
+            // A copy made in an earlier sentence: "copy each of those
+            // spells twice" (Finale of Promise) is the verb of this one,
+            // and its spells are the ones cast before.
+            let sentence = p.t[..p.i].iter().rposition(|t| matches!(t, Tok::Period)).unwrap_or(0);
+            let copied = p.t[..sentence].iter().any(|t| matches!(t, Tok::Word(w) if w == "copy"));
             p.words("those spells")?;
             copied.then(|| Objects {
                 quant: Quant::Unresolved(Hint::OriginalAndCopies),
