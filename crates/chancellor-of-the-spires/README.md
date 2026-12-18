@@ -1149,11 +1149,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-18 303 of the 500 replay to
-the end and 78.98% of their lines are followed** (25,003 of 31,659), 3
+Worked card by card from there, **on 2026-12-18 304 of the 500 replay to
+the end and 78.99% of their lines are followed** (25,007 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (4 to the end),
-and 330 games have no card the engine refuses before any game (from 21). The
+and 331 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2157,7 +2157,10 @@ cast); storm a trigger as its spell is cast, counting the spells anyone
 cast before it this turn as it triggers, which with none copies nothing
 and with any is refused by name, since the engine makes no copy of a
 spell yet (CR 702.40a, 707.10: Brain Freeze, two of whose games end with
-its trigger on the stack).
+its trigger on the stack); and each player's life total becoming a
+number counted for each of them, each gaining or losing the difference
+(CR 119.5, 608.2h: Biorhythm's "Each player's life total becomes the
+number of creatures they control").
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting

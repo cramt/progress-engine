@@ -2353,6 +2353,11 @@ pub enum Effect {
         who: Who,
         n: u32,
     },
+    /// Biorhythm's "Each player's life total becomes the number of
+    /// creatures they control": each player still in the game gains or
+    /// loses what makes theirs that, the amount counted for each of them
+    /// (CR 119.5).
+    EachLifeTotalBecomes(Amount),
     /// "Destroy target creature" (CR 701.8a): to its owner's graveyard.
     Destroy(On),
     /// "Exile target creature" (CR 701.13a).
@@ -5490,6 +5495,10 @@ impl<'a> Scope<'a> {
                     k => Amount::N(n(k)?),
                 },
             },
+            i::Effect::LifeTotalBecomes {
+                who: i::Player::Each,
+                n: k,
+            } => Effect::EachLifeTotalBecomes(each_players_amount(k)?),
             i::Effect::LifeTotalBecomes {
                 who,
                 n: i::Amount::N(k),

@@ -10304,6 +10304,30 @@ impl Game {
                         }
                     }
                 }
+                // CR 119.5, 608.2h: each counted once, first, then each
+                // the difference gained or lost.
+                Effect::EachLifeTotalBecomes(n) => {
+                    let totals: Vec<(PlayerId, u32)> = (0..self.players.len())
+                        .map(|q| PlayerId(q as u8))
+                        .filter(|q| !self.player(*q).left)
+                        .map(|q| {
+                            let them = Resuming {
+                                player: Some(q),
+                                ..at.clone()
+                            };
+                            (q, self.amount(&them, n.clone()))
+                        })
+                        .collect();
+                    for (q, to) in totals {
+                        let now = i64::from(self.player(q).life);
+                        let to = i64::from(to);
+                        if to > now {
+                            self.gain_life(q, (to - now) as u32);
+                        } else {
+                            self.lose_life(q, (now - to) as u32);
+                        }
+                    }
+                }
                 // CR 702.12b.
                 Effect::Destroy(on) => {
                     let os = self.objects_on(&at, &on);

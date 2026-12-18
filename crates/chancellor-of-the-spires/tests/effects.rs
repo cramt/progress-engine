@@ -183,6 +183,22 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Sway of the Stars' life totals for no mana.
+        "Zero Sway" => (
+            "Sorcery",
+            "{0}",
+            "Each player's life total becomes 1.",
+            vec![],
+            None,
+        ),
+        // Biorhythm for no mana.
+        "Zero Biorhythm" => (
+            "Sorcery",
+            "{0}",
+            "Each player's life total becomes the number of creatures they control.",
+            vec![],
+            None,
+        ),
         // Forbid's buyback on a spell for no mana with no target.
         "Zero Forbid" => (
             "Instant",
@@ -23187,4 +23203,59 @@ fn storm_counts_an_opponents_spell() {
         }
         r => panic!("{r:?}"),
     }
+}
+
+/// CR 119.5: Biorhythm's "Each player's life total becomes the number of
+/// creatures they control", each counted for themselves: my two Memnites
+/// make mine 2, and their one makes theirs 1.
+#[test]
+fn each_players_life_total_becomes_the_creatures_they_control() {
+    let mut game = deal_both(
+        &[("Swamp", 20), ("Memnite", 20), ("Zero Biorhythm", 20)],
+        &[("Swamp", 30), ("Memnite", 30)],
+        &[("Memnite", 2), ("Zero Biorhythm", 1)],
+        &[("Memnite", 1)],
+    );
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Memnite", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    for _ in 0..2 {
+        cast(&mut game, "Memnite", None);
+        resolve(&mut game);
+    }
+    assert_eq!(game.player(ME).life(), 20);
+    cast(&mut game, "Zero Biorhythm", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 2);
+    assert_eq!(game.player(THEM).life(), 1);
+}
+
+/// CR 119.5: a life total below what it becomes gains the difference:
+/// both at 1 from "Each player's life total becomes 1", my two Memnites
+/// then make mine 2, and their none makes theirs 0.
+#[test]
+fn a_life_total_raised_to_the_creatures_controlled_gains_the_difference() {
+    let mut game = deal(
+        &[
+            ("Swamp", 20),
+            ("Memnite", 20),
+            ("Zero Sway", 10),
+            ("Zero Biorhythm", 10),
+        ],
+        &[("Swamp", 60)],
+        &[("Memnite", 2), ("Zero Sway", 1), ("Zero Biorhythm", 1)],
+    );
+    cast(&mut game, "Zero Sway", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 1);
+    assert_eq!(game.player(THEM).life(), 1);
+    for _ in 0..2 {
+        cast(&mut game, "Memnite", None);
+        resolve(&mut game);
+    }
+    cast(&mut game, "Zero Biorhythm", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 2);
+    assert_eq!(game.player(THEM).life(), 0);
 }
