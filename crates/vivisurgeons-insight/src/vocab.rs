@@ -113,6 +113,42 @@ pub fn is_self_descriptor(w: &str) -> bool {
         || v.subtypes.contains(w)
 }
 
+/// The card types a subtype can sit beside: an object has a subtype only of
+/// one of its card types (CR 205.3d), so an Equipment is an artifact and an
+/// Aura an enchantment. A creature type also sits on a kindred card (CR
+/// 205.3m). Empty for a word no catalog lists.
+pub fn card_types_of(sub: &str) -> Vec<&'static str> {
+    let has = |list: &str| lines(list).any(|l| l == sub);
+    let mut out = Vec::new();
+    let per: [(&str, &[&'static str]); 7] = [
+        (
+            include_str!("../vocab/creature-types.txt"),
+            &["creature", "kindred", "tribal"],
+        ),
+        (include_str!("../vocab/land-types.txt"), &["land"]),
+        (include_str!("../vocab/artifact-types.txt"), &["artifact"]),
+        (
+            include_str!("../vocab/enchantment-types.txt"),
+            &["enchantment"],
+        ),
+        (
+            include_str!("../vocab/spell-types.txt"),
+            &["instant", "sorcery"],
+        ),
+        (
+            include_str!("../vocab/planeswalker-types.txt"),
+            &["planeswalker"],
+        ),
+        (include_str!("../vocab/battle-types.txt"), &["battle"]),
+    ];
+    for (list, types) in per {
+        if has(list) {
+            out.extend_from_slice(types);
+        }
+    }
+    out
+}
+
 /// Singular forms a printed plural might come from. Card text pluralises
 /// subtypes ("Elves", "Wolves", "Zombies"), and the catalogs are singular.
 pub fn singulars(w: &str) -> Vec<String> {

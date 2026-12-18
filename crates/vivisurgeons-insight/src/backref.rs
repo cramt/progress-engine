@@ -1296,6 +1296,22 @@ fn compat(r: &Objects, e: &Ev) -> bool {
     if !rt.is_empty() && !et.is_empty() && rt.is_disjoint(&et) {
         return false;
     }
+    // "Exile up to one target Equipment attached to that creature. If that
+    // creature would die this turn, exile it instead" (Fiery Annihilation):
+    // an object said by a subtype alone has that subtype's card type (CR
+    // 205.3d), so an Equipment is no "that creature" ([subtype-implies-type]).
+    let implied = |s: &BTreeSet<String>| -> BTreeSet<String> {
+        s.iter()
+            .flat_map(|x| crate::vocab::card_types_of(x))
+            .map(String::from)
+            .collect()
+    };
+    if !rt.is_empty() && et.is_empty() && !es.is_empty() {
+        let et = implied(&es);
+        if !et.is_empty() && rt.is_disjoint(&et) {
+            return false;
+        }
+    }
     if !rs.is_empty() && !es.is_empty() && rs.is_disjoint(&es) {
         return false;
     }

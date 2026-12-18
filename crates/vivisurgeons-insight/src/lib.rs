@@ -9379,6 +9379,27 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_subtype_alone_says_its_card_type() {
+        // Fiery Annihilation ([subtype-implies-type]): an Equipment target is
+        // no "that creature", so the replacement binds the creature target.
+        let a = read_bound("Instant", "Some Card deals 5 damage to target creature. Exile up to one target Equipment attached to that creature. If that creature would die this turn, exile it instead.");
+        assert!(
+            a.contains("Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type(\"creature\")]], kind: None, posts: [], or: None } }], ability"),
+            "{a}"
+        );
+        // Near miss: an Equipment is an artifact, so "that artifact" still
+        // names the Equipment target.
+        let b = read_bound(
+            "Sorcery",
+            "Gain control of target Equipment until end of turn. Untap that artifact.",
+        );
+        assert!(
+            b.contains("Untap(Objects { quant: Bound(0)") && b.contains("Subtype(\"equipment\")"),
+            "{b}"
+        );
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");
