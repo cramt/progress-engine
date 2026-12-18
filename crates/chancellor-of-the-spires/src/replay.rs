@@ -1694,6 +1694,18 @@ impl Driver<'_> {
                     self.did(i, "cast without paying its mana cost (CR 702.62a)");
                     return Ok(Next::Line(i + 1));
                 }
+                // A card an instruction of the spell on top of the stack
+                // casts as it resolves, which `cast_from_hand` reads this
+                // line for (CR 608.2g: Electrodominance).
+                if self.cast_by_resolving(cast) {
+                    if !self.until_consumed(i)? {
+                        return Err(Stop::Unfollowed {
+                            event: "Casts a card by an instruction that offers none".into(),
+                            card: Some(card.name().to_string()),
+                        });
+                    }
+                    return Ok(Next::Line(i + 1));
+                }
                 // A card madness exiled is cast as its trigger resolves,
                 // which `may` reads this line for; declined (a way back),
                 // the line casts another card of its name.
@@ -4135,6 +4147,7 @@ impl Driver<'_> {
             Decision::ChooseFromHand { .. } => Err(Stop::Diverged(Divergence::Unlogged {
                 what: "a card chosen from a revealed hand".into(),
             })),
+            Decision::CastFromHand { player, source, .. } => self.cast_from_hand(player, source),
             Decision::ExileFromHand { hand, .. } => self.exile_from_hand(hand),
             Decision::UntapUpTo { player, n, legal } => self.untap_up_to(player, n, legal),
             // No line this turn shows an attack: none is declared.
@@ -4454,6 +4467,15 @@ impl Driver<'_> {
                 _ => {}
             }
         }
+        let names: Vec<(String, String)> = lines
+            .iter()
+            .filter_map(|(b, a)| match (b, a) {
+                (Object::Card(x), Object::Card(y)) => {
+                    Some((x.name().to_string(), y.name().to_string()))
+                }
+                _ => None,
+            })
+            .collect();
         // Each line's blockers and attackers of the names it gives.
         let mut each: Vec<(Vec<ObjectId>, Vec<ObjectId>)> = Vec::new();
         for (b, a) in lines {
@@ -4525,11 +4547,78 @@ impl Driver<'_> {
             });
         }
         if out.is_empty() {
+            // More lines blocking with a token than the engine has
+            // creatures of its name, where it has every one the log's
+            // "creates" lines made: the log printing a block twice, which
+            // no reading of the rules gives (CR 509.1a), stopped by name.
+            // With fewer than the log made, it is the engine's.
+            if let Some(n) = self.token_blocks_beyond_created(&names, can) {
+                return Err(Stop::Unfollowed {
+                    event: "Blocks: more lines blocking with a token than the log created".into(),
+                    card: Some(n),
+                });
+            }
             return Err(Stop::Diverged(Divergence::NeverOffered {
                 what: "more blockers of a name than there are".into(),
             }));
         }
         Ok(out)
+    }
+
+    /// The token name more of `names`, the block lines' blockers and
+    /// attackers, give than there are creatures of it among `can`, every
+    /// line of it the same block repeated, where `can` has as many as every
+    /// "creates" line of the game before this one made for the blocking
+    /// player (Crashing Footfalls's "creates two Rhino Tokens.").
+    fn token_blocks_beyond_created(
+        &self,
+        names: &[(String, String)],
+        can: &[ObjectId],
+    ) -> Option<String> {
+        let game = self.game.as_ref().expect("set up");
+        let chars = game.characteristics();
+        let defender = chars.get(can.first()?)?.controller;
+        names
+            .iter()
+            .map(|(b, _)| b)
+            .filter(|n| n.ends_with(" Token"))
+            .find(|n| {
+                let theirs: Vec<&(String, String)> =
+                    names.iter().filter(|(b, _)| b == *n).collect();
+                if theirs.iter().any(|pair| *pair != theirs[0]) {
+                    return false;
+                }
+                let lines = theirs.len();
+                let plural = format!("{n}s");
+                let created: u32 = self.entries[..self.at]
+                    .iter()
+                    .filter_map(|e| match &e.event {
+                        Event::Creates {
+                            player,
+                            count,
+                            what,
+                            under,
+                            ..
+                        } if (what == *n || *what == plural)
+                            && self.seat(under.unwrap_or(*player)) == defender =>
+                        {
+                            Some(*count)
+                        }
+                        _ => None,
+                    })
+                    .sum();
+                let have = can
+                    .iter()
+                    .filter(|id| {
+                        game.permanents()
+                            .get(*id)
+                            .and_then(|x| game.card(x.card))
+                            .is_some_and(|t| t.name == **n)
+                    })
+                    .count();
+                created > 0 && have == created as usize && lines > have
+            })
+            .cloned()
     }
 
     /// Whether the block on line `i` is taken back before blockers are
@@ -5854,6 +5943,106 @@ impl Driver<'_> {
             self.pass()?;
         }
         Ok(format!("a time counter removed from {name} (CR 702.62a)"))
+    }
+
+    /// Whether a line casts a card "without paying its mana cost with
+    /// [X]", X the spell on top of the stack, whose instruction casts it
+    /// as it resolves (CR 608.2g), not a permission used with priority
+    /// (Omniscience).
+    fn cast_by_resolving(&self, cast: &log::Cast) -> bool {
+        let Some(by) = cast
+            .via
+            .as_deref()
+            .and_then(|v| v.strip_prefix("without paying its mana cost with "))
+        else {
+            return false;
+        };
+        let game = self.game.as_ref().expect("set up");
+        match game.stack().back() {
+            Some(StackObject::Spell {
+                card, controller, ..
+            }) => *controller == self.seat(cast.player) && game.face_name(*card) == Some(by),
+            _ => false,
+        }
+    }
+
+    /// The card the next cast line, from the one being followed to the
+    /// end of the turn, casts "without paying its mana cost with
+    /// [source]", `p`'s, from their hand, a hidden card named as it; none
+    /// when the next cast is another, the log printing every cast (CR
+    /// 608.2g), so a later spell of the name's line isn't taken.
+    fn cast_from_hand(&mut self, p: PlayerId, source: CardId) -> Followed {
+        let by = self.name_of(source);
+        let via = format!("without paying its mana cost with {by}");
+        let next = self
+            .entries
+            .iter()
+            .enumerate()
+            .skip(self.at)
+            .take_while(|(k, e)| *k == self.at || !matches!(e.event, Event::TurnBegins(_)))
+            .find_map(|(k, e)| match &e.event {
+                Event::Casts(c) if !self.consumed.contains(&k) => Some((k, c)),
+                _ => None,
+            });
+        let cast = next.and_then(|(k, c)| match &c.card {
+            Object::Card(x)
+                if self.seat(c.player) == p && c.via.as_deref() == Some(via.as_str()) =>
+            {
+                Some((k, x.name().to_string(), c.targets.clone()))
+            }
+            _ => None,
+        });
+        let Some((k, name, targets)) = cast else {
+            self.act(Answer::Pick(None))?;
+            let at = self.at;
+            self.did(
+                at,
+                format!("cast nothing from the hand with {by}, which no line casts"),
+            );
+            return Ok(());
+        };
+        self.consumed.insert(k);
+        // CR 712.11b, 715.3a: the face cast is the one evaluated, and the
+        // instruction is offered only the front.
+        if self.text(&name)?.side_named(&name) == Side::Back {
+            return Err(Stop::Unfollowed {
+                event: "Casts a back face with a resolving instruction".into(),
+                card: Some(name),
+            });
+        }
+        let Some(c) = self.in_hand(p, &name)? else {
+            return Err(Stop::Diverged(Divergence::NotInHand { card: name }));
+        };
+        let Decision::CastFromHand { legal, .. } = self.game().decision() else {
+            unreachable!("waiting on a cast from a hand")
+        };
+        if !legal.contains(&c) {
+            return Err(Stop::Diverged(Divergence::NeverOffered {
+                what: format!("casting {name} with {by}"),
+            }));
+        }
+        self.act(Answer::Pick(Some(c)))?;
+        // A mode, a gift, kicker or buyback the line would say: not read
+        // here yet, so stopped by name.
+        if matches!(
+            self.game().decision(),
+            Decision::Mode { .. }
+                | Decision::Gift { .. }
+                | Decision::Kicker { .. }
+                | Decision::Buyback { .. }
+        ) {
+            return Err(Stop::Unfollowed {
+                event: "Casts with a resolving instruction a spell with a mode or an optional cost"
+                    .into(),
+                card: Some(name),
+            });
+        }
+        let paid = self.aim_and_pay(k, &targets, &name)?;
+        self.did(
+            k,
+            format!("cast {name} from the hand with {by} as it resolved (CR 608.2g), {paid}"),
+        );
+        Ok(())
     }
 
     /// Whether a line saying nothing of how it casts names a card of its
@@ -7575,6 +7764,7 @@ impl Driver<'_> {
                 | Decision::SeparatePiles { .. }
                 | Decision::ChoosePile { .. }
                 | Decision::ExileFromHand { .. }
+                | Decision::CastFromHand { .. }
                 | Decision::UntapUpTo { .. }
                 | Decision::Arrange { .. }
                 | Decision::PutFromHand { .. } => self.pass()?,
@@ -7633,6 +7823,7 @@ impl Driver<'_> {
                 | Decision::SeparatePiles { .. }
                 | Decision::ChoosePile { .. }
                 | Decision::ExileFromHand { .. }
+                | Decision::CastFromHand { .. }
                 | Decision::UntapUpTo { .. }
                 | Decision::Arrange { .. }
                 | Decision::PutFromHand { .. } => self.pass()?,
@@ -7709,6 +7900,7 @@ impl Driver<'_> {
                         | Decision::SeparatePiles { .. }
                         | Decision::ChoosePile { .. }
                         | Decision::ExileFromHand { .. }
+                        | Decision::CastFromHand { .. }
                         | Decision::UntapUpTo { .. }
                         | Decision::Arrange { .. }
                         | Decision::PayOrEnterTapped { .. }
@@ -7793,6 +7985,7 @@ impl Driver<'_> {
                         | Decision::SeparatePiles { .. }
                         | Decision::ChoosePile { .. }
                         | Decision::ExileFromHand { .. }
+                        | Decision::CastFromHand { .. }
                         | Decision::UntapUpTo { .. }
                         | Decision::Arrange { .. }
                         | Decision::PayOrEnterTapped { .. }
@@ -7898,6 +8091,7 @@ impl Driver<'_> {
                 | Decision::SeparatePiles { .. }
                 | Decision::ChoosePile { .. }
                 | Decision::ExileFromHand { .. }
+                | Decision::CastFromHand { .. }
                 | Decision::UntapUpTo { .. }
                 | Decision::Arrange { .. }
                 | Decision::PayOrEnterTapped { .. }
@@ -10615,6 +10809,7 @@ impl Driver<'_> {
                     | Decision::SeparatePiles { .. }
                     | Decision::ChoosePile { .. }
                     | Decision::ExileFromHand { .. }
+                    | Decision::CastFromHand { .. }
                     | Decision::UntapUpTo { .. }
                     | Decision::Arrange { .. }
                     | Decision::Targets { .. }

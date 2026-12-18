@@ -2223,6 +2223,14 @@ pub enum Effect {
     /// Suspend's "you may play it without paying its mana cost": the
     /// exiled card whose ability this is is cast (CR 702.62a, 702.62d).
     CastSuspended,
+    /// Electrodominance's "You may cast a spell with mana value X or less
+    /// from your hand without paying its mana cost.": as the instruction
+    /// resolves, its controller may cast a nonland card of their hand
+    /// whose mana value is at most `max`, by an alternative cost of none,
+    /// and the spell or ability goes on resolving (CR 608.2g, 118.9).
+    CastFromHand {
+        max: Amount,
+    },
     /// "You may cast the discarded card without paying its mana cost":
     /// the card bound to the slot cast as the instruction resolves, by an
     /// alternative cost of none (CR 608.2g, 118.9). Read, but not run:
@@ -7069,6 +7077,56 @@ impl<'a> Scope<'a> {
                 }
                 _ => return Err(format!("a \"may\" of Player::{}", short(by))),
             },
+            // Electrodominance's "You may cast a spell with mana value X
+            // or less from your hand without paying its mana cost.": a
+            // card of the hand cast as the instruction resolves (CR
+            // 608.2g, 118.9), or none.
+            i::Effect::May {
+                who: i::Player::You,
+                then,
+            } if matches!(
+                then.as_slice(),
+                [i::Effect::Cast {
+                    verb: i::CastVerb::Cast,
+                    payment: i::Payment::Free,
+                    dur: i::Duration::Permanent,
+                    what,
+                }] if what.quant == Quant::One
+                    && what.filter.kind == Some(i::Noun::Spell)
+                    && what.filter.posts.contains(&Post::CastFrom(i::Zone::Hand(i::Player::You)))
+            ) =>
+            {
+                let [i::Effect::Cast { what, .. }] = then.as_slice() else {
+                    unreachable!("matched in the guard")
+                };
+                let i::Filter {
+                    alts,
+                    posts,
+                    or: None,
+                    ..
+                } = &what.filter
+                else {
+                    return Err("a spell cast from a hand of either of two kinds".into());
+                };
+                if !alts.is_empty() {
+                    return Err("a spell cast from a hand of a kind".into());
+                }
+                let mut max = None;
+                for post in posts {
+                    match post {
+                        Post::CastFrom(i::Zone::Hand(i::Player::You)) => {}
+                        Post::With(i::Compare {
+                            stat: i::Stat::ManaValue,
+                            op: i::Op::Le,
+                            value,
+                        }) if max.is_none() => max = Some(self.resolved_amount(value)?),
+                        other => return Err(format!("a spell cast from a hand {}", short(other))),
+                    }
+                }
+                Effect::CastFromHand {
+                    max: max.ok_or("a spell of any mana value cast from a hand")?,
+                }
+            }
             // "You may play cards exiled this way until the end of your
             // next turn": a permission given as it resolves, the "may"
             // answered each time a card is played, not now.

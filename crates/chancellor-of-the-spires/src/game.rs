@@ -65,7 +65,7 @@ use crate::mana::{self as m, short};
 pub use crate::mana::{Mana, ManaCost, ManaPool, Shard};
 use crate::model::{
     self, Ability, CardType, Chars, Cmp, Color, Counter, Filter, Keyword, ObjectId, PlayerId, Pred,
-    Seen, State, Subtype, Supertype, Timestamp, WardCost, YouControl,
+    Prop, Seen, State, Subtype, Supertype, Timestamp, WardCost, YouControl,
 };
 use crate::vector::Keep;
 
@@ -1074,6 +1074,9 @@ pub enum Via {
     /// Without paying its mana cost, from exile as a plotted card (CR
     /// 702.170d).
     Plotted,
+    /// Without paying its mana cost, from a hand, as an instruction
+    /// resolves (CR 608.2g, 118.9: Electrodominance).
+    WithoutPaying,
     /// Face down for {3} by its morph ability, a 2/2 with no text, name,
     /// subtypes or mana cost (CR 702.37c, 708.4).
     FaceDown,
@@ -1659,6 +1662,14 @@ enum Waiting {
         cards: Vec<CardId>,
         resume: Resuming,
     },
+    /// Electrodominance's "you may cast a spell with mana value X or
+    /// less from your hand without paying its mana cost": `player` chooses
+    /// a card of their hand to cast, or none (CR 608.2g).
+    CastFromHand {
+        player: PlayerId,
+        max: u32,
+        resume: Resuming,
+    },
     /// CR 608.2d, 603.5: `player` chooses whether to follow the "may"
     /// instruction `at` points to.
     May {
@@ -2206,6 +2217,21 @@ pub enum Decision {
         may: bool,
         /// Whether the card chosen is discarded or exiled.
         then: lower::HandChoice,
+    },
+    /// Electrodominance's "You may cast a spell with mana value X or less
+    /// from your hand without paying its mana cost.": `player` chooses a
+    /// card of their `hand` to cast as the instruction resolves, or none,
+    /// answered with `Answer::Pick` (CR 608.2g). `legal` are the nonland
+    /// cards the engine reads of mana value `max` or less; `unsure` counts
+    /// those it can't read, which can't be cast until named.
+    CastFromHand {
+        player: PlayerId,
+        /// The card whose spell or ability the instruction is.
+        source: CardId,
+        hand: Vec<CardId>,
+        legal: Vec<CardId>,
+        unsure: usize,
+        max: u32,
     },
     /// "Each opponent exiles a card from their hand": `player` chooses
     /// one card of their `hand`, answered with `Answer::Pick` (CR 101.4).
@@ -3062,6 +3088,10 @@ pub struct Game {
     /// The card whose madness trigger is casting it, the trigger done once
     /// the cast is (CR 608.2g).
     cast_resolving: Option<CardId>,
+    /// The spell or ability resolving as a card is cast from a hand by
+    /// its instruction, which goes on resolving once the cast is done (CR
+    /// 608.2g: Electrodominance).
+    cast_then: Option<Box<Resuming>>,
     command: Vector<CardId>,
     /// How many times each commander has been cast from the command zone
     /// (CR 903.8).
@@ -3306,6 +3336,7 @@ impl Game {
             kicked: OrdSet::new(),
             madness: OrdSet::new(),
             cast_resolving: None,
+            cast_then: None,
             command,
             commander_casts: OrdMap::new(),
             commanders_moved: Vector::new(),
@@ -4532,6 +4563,49 @@ impl Game {
                 n: *n,
                 legal: self.untappable(resume, on),
             },
+            Waiting::CastFromHand {
+                player,
+                max,
+                resume,
+            } => {
+                let hand: Vec<CardId> = self.player(*player).hand.iter().copied().collect();
+                // CR 709.3a: a split card as the half cast, its front.
+                let known = |c: &CardId| self.known(*c).map(|k| self.evaluated(*c, k));
+                let read = |c: &CardId| known(c).and_then(|k| k.printed.as_ref());
+                // CR 305.9, 202.3: a spell, so not a land, whose mana
+                // value is at most the instruction's.
+                let filter = CardFilter(vec![Filter(vec![
+                    Pred::IsNot(Prop::Type(CardType::Land)),
+                    Pred::ManaValue(Cmp::AtMost, *max),
+                ])]);
+                // CR 601.2c, 601.2h: one that can begin to be cast, with
+                // a legal target for each it needs and what its
+                // additional cost moves; a card the engine can't run is
+                // offered, and refused by name as it is cast.
+                let castable = |c: &CardId| match known(c).map(|k| (k, &k.runs)) {
+                    Some((k, Ok(runs))) => {
+                        self.spell_targetable(runs, *player, k.printed.as_ref())
+                            && runs
+                                .additional
+                                .as_ref()
+                                .is_none_or(|more| self.other_payable(*player, *c, more))
+                    }
+                    Some((_, Err(_))) => true,
+                    None => false,
+                };
+                Decision::CastFromHand {
+                    player: *player,
+                    source: resume.what.card(),
+                    legal: hand
+                        .iter()
+                        .copied()
+                        .filter(|c| read(c).is_some_and(|ch| filter.matches(ch)) && castable(c))
+                        .collect(),
+                    unsure: hand.iter().filter(|c| read(c).is_none()).count(),
+                    max: *max,
+                    hand,
+                }
+            }
             Waiting::ExileFromHand { choosers, .. } => Decision::ExileFromHand {
                 player: choosers[0],
                 hand: self.player(choosers[0]).hand.iter().copied().collect(),
@@ -5483,6 +5557,29 @@ impl Game {
                     _ => return Err(Rejected::Illegal(answer)),
                 }
                 self.follow(resume);
+            }
+            (Waiting::CastFromHand { player, resume, .. }, Answer::Pick(pick)) => {
+                let Decision::CastFromHand { legal, .. } = self.decision() else {
+                    unreachable!("waiting on a cast from a hand")
+                };
+                match pick {
+                    None => {
+                        self.cast_then = None;
+                        self.follow(resume);
+                    }
+                    // CR 608.2g: cast now, by 601.2a–i, and the
+                    // instruction's spell or ability goes on resolving
+                    // once it is (`cast_done`). A cast taken back
+                    // (`Payment::Cancel`) is back at this choice.
+                    Some(c) if legal.contains(c) => {
+                        self.cast_then = Some(Box::new(resume));
+                        if let Err(r) = self.cast(player, *c, Via::WithoutPaying, Side::Front) {
+                            self.cast_then = None;
+                            self.halted = Some(r);
+                        }
+                    }
+                    Some(_) => return Err(Rejected::Illegal(answer)),
+                }
             }
             (
                 Waiting::ExileFromHand {
@@ -8864,8 +8961,8 @@ impl Game {
                 }
                 cost
             }
-            // CR 702.62d, 702.170d: an alternative cost of none.
-            Via::Suspend | Via::Plotted => {
+            // CR 702.62d, 702.170d, 118.9: an alternative cost of none.
+            Via::Suspend | Via::Plotted | Via::WithoutPaying => {
                 Game::spell_refusal(runs).map_err(refused)?;
                 ManaCost::default()
             }
@@ -9482,6 +9579,11 @@ impl Game {
             card: spell,
             controller: player,
         });
+        // CR 608.2g: cast as an instruction resolved, no player gets
+        // priority, and its spell or ability goes on resolving.
+        if let Some(at) = self.cast_then.take() {
+            return self.follow(*at);
+        }
         // CR 608.2g, 117.3b: cast as an ability resolved, which is then
         // done, the active player getting priority.
         if let Some(source) = self.cast_resolving.take() {
@@ -9519,7 +9621,12 @@ impl Game {
             Via::Alternative(n) => self.runs_of(card).alternatives[&n].exiled,
             // CR 708.9: revealed as it leaves the stack. CR 702.138a:
             // escape, unlike flashback, says nothing of where it goes.
-            Via::ManaCost | Via::FaceDown | Via::Suspend | Via::Plotted | Via::Escape(..) => false,
+            Via::ManaCost
+            | Via::FaceDown
+            | Via::Suspend
+            | Via::Plotted
+            | Via::WithoutPaying
+            | Via::Escape(..) => false,
         };
         // CR 702.34a: flashback's exile applies wherever else it would
         // go, its hand too.
@@ -10171,6 +10278,18 @@ impl Game {
                         let owner = self.owner(card);
                         self.put_into_graveyard(owner, card, Left::Elsewhere);
                     }
+                }
+                // CR 608.2g: a card of the hand cast as it resolves, asked
+                // with an empty hand too, so a line casting one there is
+                // the hand's divergence.
+                Effect::CastFromHand { max } => {
+                    let max = self.amount(&at, max);
+                    self.waiting = Waiting::CastFromHand {
+                        player: p,
+                        max,
+                        resume,
+                    };
+                    return;
                 }
                 // CR 702.62a, 702.62d: "if it's exiled", cast from exile
                 // without paying its mana cost; the ability is done.

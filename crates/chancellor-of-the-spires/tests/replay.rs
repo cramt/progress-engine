@@ -348,6 +348,8 @@ const INDEXED: &[&str] = &[
     "Isamaru, Hound of Konda",
     "Thalia's Lieutenant",
     "Thalia, Guardian of Thraben",
+    "Electrodominance",
+    "Crashing Footfalls",
 ];
 
 fn index() -> &'static IndexFile {
@@ -10894,4 +10896,283 @@ fn an_unsaid_snuff_out_is_its_life_only_when_mana_cant_pay() {
         "{:?}",
         r.end
     );
+}
+
+/// Electrodominance at X = 0, then `cast`, the line its "You may cast a
+/// spell with mana value X or less from your hand without paying its
+/// mana cost." prints, then `after`.
+fn electrodominance_then(cast: &str, after: &str) -> String {
+    format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Electrodominance] targeting bob.(X is 0.)
+        {cast}
+        {after}
+        Turn 2: bob
+        bob draws a card.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    "
+    )
+}
+
+/// CR 608.2g: "casts [Crashing Footfalls] without paying its mana cost
+/// with Electrodominance." is the card of the hand Electrodominance casts
+/// as it resolves, a hidden one named as it: Crashing Footfalls, of mana
+/// value 0, resolves after, and its "Create two 4/4 green Rhino creature
+/// tokens with trample." makes the Rhinos the next line shows.
+#[test]
+fn a_card_cast_with_a_resolving_spell_is_cast_from_the_hand_as_it_resolves() {
+    let (_, r) = run(&electrodominance_then(
+        "alice casts [Crashing Footfalls] without paying its mana cost with Electrodominance.",
+        "alice's [Crashing Footfalls] creates two Rhino Tokens.",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Rhino Token"), 2);
+    let graveyard = game.player(ALICE).graveyard();
+    for name in ["Electrodominance", "Crashing Footfalls"] {
+        assert!(
+            graveyard
+                .iter()
+                .any(|c| game.card(*c).is_some_and(|t| t.name == name)),
+            "{name}"
+        );
+    }
+}
+
+/// A card named for that cast whose mana value is above the X is one
+/// the instruction never offers: Grizzly Bears, of 2, at X = 0.
+#[test]
+fn a_card_cast_with_a_resolving_spell_above_its_mana_value_diverges() {
+    let (_, r) = run(&electrodominance_then(
+        "alice casts [Grizzly Bears] without paying its mana cost with Electrodominance.",
+        "",
+    ));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Diverged(Divergence::NeverOffered { what }),
+                ..
+            } if what == "casting Grizzly Bears with Electrodominance"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// With no line casting a card with it, Electrodominance casts none, and
+/// its card is in the graveyard.
+#[test]
+fn a_resolving_spell_that_may_cast_a_card_casts_none_no_line_shows() {
+    let (_, r) = run(&electrodominance_then("", ""));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert!(game.stack().is_empty());
+    assert!(game
+        .player(ALICE)
+        .graveyard()
+        .iter()
+        .any(|c| game.card(*c).is_some_and(|t| t.name == "Electrodominance")));
+}
+
+/// Bob's Grizzly Bears attacking, alice's Electrodominance in response
+/// casting Crashing Footfalls, its two Rhinos, then `blocks`.
+fn rhinos_block(blocks: &str) -> String {
+    format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Grizzly Bears].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Mountain].
+        Turn 3: bob
+        bob draws a card.
+        alice is being attacked by [Grizzly Bears]
+        alice casts [Electrodominance] targeting bob.(X is 0.)
+        alice casts [Crashing Footfalls] without paying its mana cost with Electrodominance.
+        alice's [Crashing Footfalls] creates two Rhino Tokens.
+        {blocks}
+        Turn 4: alice
+        alice draws a card.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    "
+    )
+}
+
+/// CR 509.1a: three lines blocking with a Rhino Token where the log made
+/// two, both the engine's, is the log printing a block twice, stopped by
+/// name rather than read as the engine missing a Rhino.
+#[test]
+fn more_block_lines_with_a_token_than_the_log_created_stop_by_name() {
+    let (_, r) = run(&rhinos_block(
+        "[Rhino Token] blocks [Grizzly Bears].
+        [Rhino Token] blocks [Grizzly Bears].
+        [Rhino Token] blocks [Grizzly Bears].",
+    ));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Unfollowed { event, card: Some(card) },
+                ..
+            } if event == "Blocks: more lines blocking with a token than the log created"
+                && card == "Rhino Token"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// Two lines, one for each Rhino: both block, and the Bears die.
+#[test]
+fn a_block_line_for_each_token_the_log_created_is_followed() {
+    let (_, r) = run(&rhinos_block(
+        "[Rhino Token] blocks [Grizzly Bears].
+        [Rhino Token] blocks [Grizzly Bears].",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Rhino Token"), 2);
+    assert_eq!(on_battlefield(&game, "Grizzly Bears"), 0);
+}
+
+/// CR 712.11b, 715.3a: a line naming an Adventure cast with a resolving
+/// instruction, which the engine offers only the front of, stops by name:
+/// Steam Clean, Scalding Viper's.
+#[test]
+fn a_back_face_cast_with_a_resolving_spell_stops_by_name() {
+    let (_, r) = run(&electrodominance_then(
+        "alice casts [Steam Clean] without paying its mana cost with Electrodominance targeting [Swamp].",
+        "",
+    ));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Unfollowed { event, card: Some(card) },
+                ..
+            } if event == "Casts a back face with a resolving instruction" && card == "Steam Clean"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// Burst Lightning's kicker, which the line would say, isn't read for a
+/// cast with a resolving instruction: Electrodominance at X = 1 casting
+/// it stops by name.
+#[test]
+fn a_spell_with_an_optional_cost_cast_with_a_resolving_spell_stops_by_name() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Electrodominance] targeting bob.(X is 1.)
+        alice casts [Burst Lightning] without paying its mana cost with Electrodominance targeting bob.
+        Turn 3: bob
+        bob draws a card.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Unfollowed { event, card: Some(card) },
+                ..
+            } if event == "Casts with a resolving instruction a spell with a mode or an optional cost"
+                && card == "Burst Lightning"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// CR 709.3a: a split card cast with a resolving instruction is the half
+/// cast: Fire, of mana value 2, at X = 2, where Fire // Ice as a whole is
+/// 4. Its "Fire deals 2 damage divided as you choose among one or two
+/// targets." deals bob 2 after Electrodominance's 2.
+#[test]
+fn a_split_card_cast_with_a_resolving_spell_is_judged_as_the_half_cast() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Mountain].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Electrodominance] targeting bob.(X is 2.)
+        alice casts [Fire] without paying its mana cost with Electrodominance targeting bob.
+        Turn 4: bob
+        bob draws a card.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert_eq!(r.game.expect("set up").player(BOB).life(), 16);
 }

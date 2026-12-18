@@ -1150,7 +1150,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-18 316 of the 500 replay to
-the end and 80.49% of their lines are followed** (25,482 of 31,659), 3
+the end and 80.53% of their lines are followed** (25,494 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 14 on a
 card no one named in a graveyard having no ability there (6 to the end),
 and 340 games have no card the engine refuses before any game (from 21). The
@@ -2227,7 +2227,13 @@ the spell, and the log's "by paying 4 life" for it (CR 118.9, 601.2b:
 Snuff Out's "If you control a Swamp, you may pay 4 life rather than pay
 this spell's mana cost.", whose game goes on to Cunning Wish), while a
 condition reading more than what each permanent is leaves the cost
-dormant.
+dormant; and "you may cast a spell with mana value X or less from your
+hand without paying its mana cost", a nonland card of the hand that can
+begin to be cast, a split card by the half cast, cast as the instruction
+resolves, which then goes on resolving with no player getting priority
+(CR 608.2g, 118.9, 709.3a: Electrodominance, whose 2 games go on past
+Crashing Footfalls, to a block the log prints twice and a stun counter),
+while the same cast of a kind of spell is refused.
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting
@@ -2311,6 +2317,15 @@ if the engine's trigger put it nowhere (CR 603.4, 508.4: Senu,
 Keen-Eyed Protector's "When a legendary creature you control attacks
 and isn't blocked, if this card is exiled, put it onto the battlefield
 attacking.", whose 2 games replay to the end);
+"casts [X] without paying its mana cost with [Y]", Y its player's spell
+on top of the stack, the card of the hand Y's instruction casts as it
+resolves, only the next cast line read for it, and none cast when the
+next cast is another (CR 608.2g: Electrodominance's Crashing Footfalls),
+a back face or a spell with a mode or an optional cost so cast stopped by
+name; more lines blocking with a token than the engine has creatures of
+its name, each the same block, where the engine has every one the log's
+"creates" lines made for the blocking player, stopped by name as the log
+printing a block twice (CR 509.1a), and a divergence otherwise;
 a trigger to be ordered beside others that no line of the turn shows
 stopped as one the log doesn't have, as a lone one is, so a City of
 Brass tapped to pay beside another trigger is paid for otherwise;

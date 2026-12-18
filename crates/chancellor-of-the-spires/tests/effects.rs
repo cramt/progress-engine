@@ -177,6 +177,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             Some(pt(1, 1)),
         ),
+        // Electrodominance's cast from the hand narrowed to a kind of
+        // spell, which `Effect::CastFromHand` doesn't read.
+        "Narrow Dominance" => (
+            "Instant",
+            "{X}{R}{R}",
+            "Narrow Dominance deals X damage to any target. You may cast a creature spell with mana value X or less from your hand without paying its mana cost.",
+            vec![Color::Red],
+            None,
+        ),
         // A combat restriction as long as something `CombatRule` doesn't
         // read, which no printed card in the milestone has.
         "Bashful Hatchling" => (
@@ -24270,5 +24279,129 @@ fn an_alternative_cost_under_a_condition_on_power_is_dormant() {
             .iter()
             .any(|d| d.contains("an alternative cost's condition")),
         "{dormant:?}"
+    );
+}
+
+/// Three of four Mountains played, then Electrodominance cast for X = `x` at
+/// them, both players passing so it resolves to its "You may cast a spell
+/// with mana value X or less from your hand without paying its mana
+/// cost.", Isamaru (mana value 1) and Grizzly Bears (2) in my hand.
+fn electrodominance_resolving(x: u32) -> (Game, Decision) {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Electrodominance", 10),
+            (ISAMARU, 10),
+            ("Grizzly Bears", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 4),
+            ("Electrodominance", 1),
+            (ISAMARU, 1),
+            ("Grizzly Bears", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    let electro = in_hand(&game, ME, "Electrodominance").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cast(electro)));
+    assert!(matches!(d, Decision::AnnounceX { .. }), "{d:?}");
+    let d = step(&mut game, Answer::X(x));
+    assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+    let d = step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    pay_all(&mut game, d);
+    let d = resolve(&mut game);
+    (game, d)
+}
+
+/// CR 608.2g, 118.9: Electrodominance's "You may cast a spell with mana
+/// value X or less from your hand without paying its mana cost." at X = 1
+/// offers Isamaru and neither Grizzly Bears nor a land. Isamaru cast, it
+/// is on the stack with no mana paid, Electrodominance finishes resolving
+/// into the graveyard after its 1 damage, and the active player gets
+/// priority; Isamaru then resolves.
+#[test]
+fn electrodominance_casts_a_card_of_mana_value_x_or_less_from_the_hand_as_it_resolves() {
+    let (mut game, d) = electrodominance_resolving(1);
+    let isamaru = in_hand(&game, ME, ISAMARU).unwrap();
+    let Decision::CastFromHand {
+        player,
+        legal,
+        unsure,
+        ..
+    } = d
+    else {
+        panic!("{d:?}")
+    };
+    assert_eq!(player, ME);
+    assert!(legal.contains(&isamaru));
+    assert!(in_hand(&game, ME, "Mountain").is_some(), "a land in hand");
+    assert!(
+        legal
+            .iter()
+            .all(|c| game.card(*c).is_some_and(|t| t.name == ISAMARU)),
+        "mana value 1 only, and no land"
+    );
+    assert_eq!(unsure, 0);
+    assert_eq!(game.player(THEM).life(), 19);
+    let d = step(&mut game, Answer::Pick(Some(isamaru)));
+    let Decision::Pay { owed, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(*owed, ManaCost::default(), "without paying its mana cost");
+    let d = pay_all(&mut game, d);
+    assert!(matches!(d, Decision::Priority { player: ME, .. }), "{d:?}");
+    assert!(matches!(
+        game.stack().back(),
+        Some(StackObject::Spell { card, .. }) if *card == isamaru
+    ));
+    assert_eq!(game.stack().len(), 1, "Electrodominance has left the stack");
+    assert_eq!(
+        named(&game, game.player(ME).graveyard(), "Electrodominance"),
+        1
+    );
+    resolve(&mut game);
+    assert!(creature(&game, ISAMARU).is_some());
+    assert!(in_hand(&game, ME, "Grizzly Bears").is_some());
+}
+
+/// Grizzly Bears, of mana value 2, isn't a spell X = 1 lets me cast.
+#[test]
+fn electrodominance_refuses_a_card_of_mana_value_above_x() {
+    let (mut game, _) = electrodominance_resolving(1);
+    let bears = in_hand(&game, ME, "Grizzly Bears").unwrap();
+    assert!(matches!(
+        game.step(Answer::Pick(Some(bears))),
+        Err(Rejected::Illegal(_))
+    ));
+}
+
+/// CR 608.2d: none cast, Electrodominance finishes resolving, and the
+/// hand is as it was.
+#[test]
+fn electrodominance_may_cast_nothing() {
+    let (mut game, _) = electrodominance_resolving(1);
+    let d = step(&mut game, Answer::Pick(None));
+    assert!(matches!(d, Decision::Priority { player: ME, .. }), "{d:?}");
+    assert!(game.stack().is_empty());
+    assert_eq!(
+        named(&game, game.player(ME).graveyard(), "Electrodominance"),
+        1
+    );
+    assert!(in_hand(&game, ME, ISAMARU).is_some());
+}
+
+/// A cast from the hand of a kind of spell, "a creature spell", is
+/// refused by name, never read as any spell.
+#[test]
+fn a_cast_from_the_hand_of_a_kind_of_spell_is_refused() {
+    let refused = Game::runs(&card("Narrow Dominance")).unwrap_err();
+    assert_eq!(
+        refused.node, "a spell cast from a hand of a kind",
+        "{refused:?}"
     );
 }
