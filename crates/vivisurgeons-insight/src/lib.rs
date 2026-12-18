@@ -9238,6 +9238,25 @@ mod round_nine_d {
     }
 
     #[test]
+    fn double_its_power() {
+        // Overclocked Electromancer ([double-its-power]).
+        let a = trees_of(
+            "Creature",
+            "Whenever this creature attacks, double its power until end of turn.",
+        );
+        assert!(
+            a.contains("Double { stats: [Power], of: Objects { quant: SelfRef"),
+            "{a}"
+        );
+        // Near miss: "double its controller's life total" is a player's.
+        let b = trees_of(
+            "Creature",
+            "Whenever this creature attacks, double its controller's life total.",
+        );
+        assert!(!b.contains("Double {"), "{b}");
+    }
+
+    #[test]
     fn opponents_you_attacked_this_turn() {
         // Militant Angel ([opponents-you-attacked]).
         let a = trees_of("Creature", "When this creature enters, create a number of 2/2 white Knight creature tokens with vigilance equal to the number of opponents you attacked this turn.");

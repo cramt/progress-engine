@@ -1011,7 +1011,7 @@ type: Artifact — Equipment
 cost: {2}{R}
 > Whenever equipped creature attacks, double its power until end of turn.
 > Equip {1}{R}
-= BROKE at "power" after: whenever equipped creature attacks , double its
+= Let { bind: [/* trigger */ Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: When(Attacks(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Double { stats: [Power], of: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, dur: UntilEndOfTurn }], limits: [] } }
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["1", "R"]))])) }])
 
 ## Two-Handed Axe // Sweeping Cleave

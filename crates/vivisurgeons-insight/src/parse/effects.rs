@@ -1227,10 +1227,14 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             Some(Effect::Double { stats, of, dur })
         },
         // "Double target creature's power until end of turn".
+        // "double its power until end of turn" (Embercleave's kin: the
+        // trigger's creature, [double-its-power]).
         |p| {
             p.word("double")?;
-            let of = objects(p)?;
-            p.tok(&Tok::Possessive)?;
+            let of = alt!(p;
+                |p| p.word("its").map(|_| antecedent()),
+                |p| { let o = objects(p)?; p.tok(&Tok::Possessive)?; Some(o) },
+            )?;
             let stats = alt!(p;
                 |p| p.words("power and toughness").map(|_| vec![Stat::Power, Stat::Toughness]),
                 |p| stat(p).map(|s| vec![s]),

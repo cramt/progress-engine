@@ -214,7 +214,7 @@ cost: {5}{R}
 > Whenever a creature an opponent controls attacks one of your opponents, double its power until end of turn.
 > {X}{X}{R}: Monstrosity X. (If this creature isn't monstrous, put X +1/+1 counters on it and it becomes monstrous.)
 > When this creature becomes monstrous, goad up to X target creatures your opponents control.
-= BROKE at "power" after: whenever a creature an opponent controls attacks one of your opponents , double its
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }], ability: Triggered { trigger: When(AttacksAnyOf { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Player(AnOpponent)] }), effect: [Double { stats: [Power], of: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, dur: UntilEndOfTurn }], limits: [] } }
 = Activated { cost: [Mana(Mana(["X", "X", "R"]))], effect: [Action { by: None, name: "monstrosity", n: Some(X) }], limits: [] }
 = Triggered { trigger: When(BecomesDesignated { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, designation: Monstrous }), effect: [ActionOn { who: You, name: "goad", what: Objects { quant: Target { n: X, up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } } }], limits: [] }
 

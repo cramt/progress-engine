@@ -12672,8 +12672,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 objects(o, of);
             });
             let s_form = out(|o| {
-                objects(o, of);
-                o.tok(Tok::Possessive);
+                possessive_of(o, of);
                 o.w(stat);
             });
             syn::genitive(o, of_form, s_form);

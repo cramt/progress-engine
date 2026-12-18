@@ -1073,7 +1073,7 @@ cost: {3}{R}
 > Menace (This creature can't be blocked except by two or more creatures.)
 > Whenever this creature attacks a battle, double its power until end of turn.
 = Keywords([Keyword { name: "menace", param: None }])
-= BROKE at "power" after: whenever this creature attacks a battle , double its
+= Triggered { trigger: When(AttacksAnyOf { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Objects(Objects { quant: One, filter: Filter { alts: [[Type("battle")]], kind: None, posts: [], or: None } })] }), effect: [Double { stats: [Power], of: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, dur: UntilEndOfTurn }], limits: [] }
 
 ## Weathered Wayfarer
 face: Weathered Wayfarer
