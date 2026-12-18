@@ -2287,6 +2287,12 @@ fn resolve_one(
                 if matches!(t, Target::Intro(..)) && !compat(r, x) {
                     continue;
                 }
+                // Once and Future's "those cards", a paragraph after "…
+                // Exile ~": the card said in another line is no part of the
+                // list, which is that line's targets.
+                if k == Kind::Text(Hint::Listed) && *l != li && matches!(t, Target::SelfCard) {
+                    continue;
+                }
                 let mut key = (*l, if *l == li { x.effect_frame } else { None });
                 if k == Kind::Text(Hint::Listed) && *l == li {
                     let v = verb_of(x);

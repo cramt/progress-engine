@@ -160,6 +160,7 @@ pub fn read_face_unresolved(face: &Face, card_name: &str) -> Vec<Line> {
         })
         .collect();
     those_tokens(&mut read);
+    listed_across_paragraphs(&mut read);
     whose_turn_player(&mut read);
     other_targets(&mut read);
     another_than_attached(&mut read, face.type_line);
@@ -400,6 +401,74 @@ fn whose_turn_player(lines: &mut [Line]) {
         a.walk(&mut v);
         if v.changed && l.said.is_none() {
             l.said = Some(before);
+        }
+    }
+}
+
+/// "Return target card from your graveyard to your hand. Put up to one other
+/// target card from your graveyard on top of your library. … / Adamant — …
+/// instead return those cards to your hand" (Once and Future): a plural
+/// "those <type>s" in a later paragraph of a spell, after two or more
+/// targets in its paragraphs before, is every one of those targets
+/// ([listed-objects]), as the parser already reads it within one paragraph
+/// (`targets_in_mode`). A paragraph is parsed alone, so the count is made
+/// here, over the words of the paragraphs before.
+fn listed_across_paragraphs(lines: &mut [Line]) {
+    use ast::{Adj, Hint, Noun, Objects, Quant};
+    use walk::{Visitor, Walk};
+    struct Listed(Filter);
+    use ast::Filter;
+    impl Visitor for Listed {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            if o.quant == Quant::Unresolved(Hint::Antecedent) && o.filter == self.0 {
+                o.quant = Quant::Unresolved(Hint::Listed);
+            }
+            true
+        }
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            true
+        }
+    }
+    let words = |t: &str| -> Vec<String> {
+        t.to_lowercase()
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| !w.is_empty())
+            .map(str::to_string)
+            .collect()
+    };
+    for i in 1..lines.len() {
+        if !lines[i].continues {
+            continue;
+        }
+        let targets: usize = lines[..i]
+            .iter()
+            .map(|l| words(&l.text).iter().filter(|w| *w == "target").count())
+            .sum();
+        let here = words(&lines[i].text);
+        if targets < 2 || here.iter().any(|w| w == "target") {
+            continue;
+        }
+        let nouns: Vec<Filter> = here
+            .windows(2)
+            .filter(|w| w[0] == "those")
+            .filter_map(|w| match w[1].as_str() {
+                "cards" => Some(Filter {
+                    kind: Some(Noun::Card),
+                    ..Filter::default()
+                }),
+                n @ ("creatures" | "permanents" | "artifacts" | "lands" | "enchantments") => {
+                    Some(Filter {
+                        alts: vec![vec![Adj::Type(n.trim_end_matches('s').to_string())]],
+                        ..Filter::default()
+                    })
+                }
+                _ => None,
+            })
+            .collect();
+        if let Ok(a) = &mut lines[i].parsed {
+            for f in nouns {
+                a.walk(&mut Listed(f));
+            }
         }
     }
 }
@@ -9120,6 +9189,28 @@ mod round_nine_d {
         );
         assert!(
             b.contains("Move { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))]"),
+            "{b}"
+        );
+    }
+
+    #[test]
+    fn those_cards_a_paragraph_after_two_targets_are_both() {
+        // Once and Future ([listed-objects]).
+        let a = read_bound(
+            "Instant",
+            "Return target card from your graveyard to your hand. Put up to one other target card from your graveyard on top of your library. Exile Some Card.\nAdamant — If at least three green mana was spent to cast this spell, instead return those cards to your hand and exile Some Card.",
+        );
+        assert!(
+            a.contains("Move { what: Objects { quant: Bounds([LinkedBound { line: 0, binder: 0 }, LinkedBound { line: 0, binder: 1 }]), filter: Filter { alts: [], kind: Some(Card)"),
+            "{a}"
+        );
+        // Near miss: one target before is no list; "those cards" is it.
+        let b = read_bound(
+            "Instant",
+            "Return target card from your graveyard to your hand. Exile Some Card.\nAdamant — If at least three green mana was spent to cast this spell, instead return those cards to your hand and exile Some Card.",
+        );
+        assert!(
+            !b.contains("Bounds(") && b.contains("LinkedBound { line: 0, binder: 0 }"),
             "{b}"
         );
     }
