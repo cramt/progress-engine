@@ -1226,7 +1226,7 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             // player again ([may-subject], [continued-subject]).
             let outer = p.implied.replace(continued_player(who.clone()));
             let e = p.attempt(|p| {
-                let mut then = match p.attempt(look_at_and_play) {
+                let mut then = match p.attempt(look_at_and_play).or_else(|| p.attempt(put_either)) {
                     Some(both) => both,
                     None => {
                         let e = effect(p)?;
@@ -3466,6 +3466,54 @@ fn do_the_same_for(e: &Effect, f: Filter) -> Option<Effect> {
         what.filter.kind = f.kind;
     }
     Some(again)
+}
+
+/// "You may put a creature card and/or a land card from among them into
+/// your hand" (Kiora, Master of the Depths): up to one of each kind, each
+/// moved by the verb said once, so one move per object, as "destroy target
+/// artifact and target enchantment" is one destroy per object; the zone
+/// said after the last object holds of each ([put-one-of-each]).
+fn put_either(p: &mut P) -> Option<Vec<Effect>> {
+    p.word("put")?;
+    let mut firsts = vec![objects(p)?];
+    while let Some(o) = p.attempt(|p| {
+        p.tok(&Tok::Comma)?;
+        if p.at("and/or") {
+            return None;
+        }
+        objects(p)
+    }) {
+        firsts.push(o);
+    }
+    if firsts.len() > 1 {
+        p.tok(&Tok::Comma)?;
+    }
+    p.word("and/or")?;
+    let last = put_rest(p)?;
+    let Effect::Move { what, .. } = &last else {
+        return None;
+    };
+    let one = |o: &Objects| {
+        o.quant == Quant::One && o.filter.kind == Some(Noun::Card) && o.filter.or.is_none()
+    };
+    if !one(what) || !firsts.iter().all(|o| one(o) && o.filter.posts.is_empty()) {
+        return None;
+    }
+    let posts = what.filter.posts.clone();
+    let moves: Vec<Effect> = firsts
+        .into_iter()
+        .chain(std::iter::once(what.clone()))
+        .map(|mut o| {
+            o.quant = Quant::UpTo(Amount::N(1));
+            o.filter.posts.clone_from(&posts);
+            let mut e = last.clone();
+            if let Effect::Move { what, .. } = &mut e {
+                *what = o;
+            }
+            e
+        })
+        .collect();
+    Some(moves)
 }
 
 /// "You may cast up to one target instant card and/or up to one target

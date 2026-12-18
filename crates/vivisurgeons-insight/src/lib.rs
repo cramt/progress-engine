@@ -9634,6 +9634,31 @@ mod round_nine_d {
     }
 
     #[test]
+    fn put_one_of_each() {
+        // Kiora, Master of the Depths; Michelangelo ([put-one-of-each]).
+        let a = trees_of("Sorcery", "Reveal the top four cards of your library. You may put a creature card and/or a land card from among them into your hand. Put the rest into your graveyard.");
+        assert_eq!(
+            a.matches("Move { what: Objects { quant: UpTo(N(1))")
+                .count(),
+            2,
+            "{a}"
+        );
+        assert_eq!(
+            a.matches("kind: Some(Card), posts: [FromAmong(").count(),
+            2,
+            "{a}"
+        );
+        let b = trees_of("Creature", "Whenever Some Card deals combat damage to a player, you may put a creature card and/or a land card from your hand onto the battlefield.");
+        assert_eq!(b.matches("posts: [In(Hand(You))]").count(), 2, "{b}");
+        // Near miss: "up to two" said of the second is no card of each kind.
+        let c = trees_of("Sorcery", "Reveal the top four cards of your library. You may put a creature card and/or up to two land cards from among them into your hand. Put the rest into your graveyard.");
+        assert!(
+            !c.contains("Move { what: Objects { quant: UpTo(N(1))"),
+            "{c}"
+        );
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

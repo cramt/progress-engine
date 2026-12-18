@@ -1998,6 +1998,14 @@ mod syn {
         );
     }
 
+    /// Named rewrite [put-one-of-each]: "put a creature card and/or a land
+    /// card from among them into your hand" (Kiora, Master of the Depths)
+    /// -> one move of up to one card of each kind, each with the zone said
+    /// again: "and/or" lets either card, both or neither be put.
+    pub fn put_one_of_each(o: &mut Out, apart: Out, once: Out) {
+        alt(o, vec![apart, once]);
+    }
+
     /// Named rewrite [cast-either-target]: "You may cast up to one target
     /// instant card and/or up to one target sorcery card from your
     /// graveyard each with mana value X or less without paying their mana
@@ -8548,6 +8556,52 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
         }
         return;
     }
+    // [put-one-of-each]: "put a creature card and/or a land card from among
+    // them into your hand" (Kiora), one move of up to one card per kind.
+    if let Some((at, len)) = one_of_each_run(es).filter(|_| !cx.spelled) {
+        if at > 0 {
+            clauses_in(o, &es[..at], cx, top);
+            syn::joiner(o, false);
+        }
+        let run = &es[at..at + len];
+        let as_written = Cx {
+            spelled: true,
+            ..cx.clone()
+        };
+        let apart = out(|o| clauses_in(o, run, &as_written, top && at == 0));
+        let once = out(|o| {
+            o.w("put");
+            for (k, e) in run.iter().enumerate() {
+                let mut one = e.clone();
+                if let Effect::Move { what: w, .. } = &mut one {
+                    w.quant = Quant::One;
+                    if k + 1 < len {
+                        w.filter.posts.clear();
+                    }
+                }
+                if k + 1 < len {
+                    let Effect::Move { what: w, .. } = &one else {
+                        unreachable!("a move");
+                    };
+                    objects(o, w);
+                    if len > 2 {
+                        o.w(",");
+                    }
+                    if k + 2 == len {
+                        o.w("and/or");
+                    }
+                } else {
+                    zone_from(true, || move_put_rest(o, &one, false));
+                }
+            }
+        });
+        syn::put_one_of_each(o, apart, once);
+        if at + len < es.len() {
+            syn::joiner(o, false);
+            clauses_in(o, &es[at + len..], cx, top);
+        }
+        return;
+    }
     // [cast-either-target]: Finale of Promise's two options, each a cast of
     // an up-to-one target, said as one "you may cast A and/or B".
     if let Some(at) = (0..es.len().saturating_sub(1))
@@ -10679,6 +10733,41 @@ fn run_units(e: &Effect) -> Vec<Effect> {
 
 /// Two or more clauses in a row counting the same objects, one of them a
 /// counted clause: where they start and how many.
+/// A run of two or more moves of up to one card each, alike but for the
+/// card's kind, with the same posts ([put-one-of-each]): where it starts
+/// and how long it is.
+fn one_of_each_run(es: &[Effect]) -> Option<(usize, usize)> {
+    let card = |e: &Effect| match e {
+        Effect::Move { what, .. }
+            if what.quant == Quant::UpTo(Amount::N(1))
+                && what.filter.kind == Some(Noun::Card)
+                && what.filter.or.is_none()
+                && !what.filter.alts.is_empty() =>
+        {
+            let mut bare = e.clone();
+            if let Effect::Move { what, .. } = &mut bare {
+                what.filter.alts.clear();
+            }
+            Some(bare)
+        }
+        _ => None,
+    };
+    let mut i = 0;
+    while i < es.len() {
+        if let Some(first) = card(&es[i]) {
+            let len = es[i..]
+                .iter()
+                .take_while(|e| card(e).as_ref() == Some(&first))
+                .count();
+            if len >= 2 {
+                return Some((i, len));
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
 /// Two options in a row, "you may cast" an up-to-one target for free, the
 /// first's objects with the second's zone and properties
 /// ([cast-either-target]): the two targets.

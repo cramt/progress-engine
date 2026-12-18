@@ -818,7 +818,7 @@ cost: {4}{B/G}{B/G}
 > Trample
 > Whenever this creature enters or attacks, mill five cards. You may put a creature card and/or a land card from among them into your hand.
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "a" after: whenever this creature enters or attacks , mill five cards . you may put a creature card and/or
+= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [Mill { who: You, n: N(5) }, May { who: You, then: [Move { what: Objects { quant: UpTo(N(1)), filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [FromAmong(Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: UpTo(N(1)), filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [FromAmong(Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }] }], limits: [] }
 
 ## Smother
 face: Smother
