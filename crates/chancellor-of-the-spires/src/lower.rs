@@ -451,7 +451,12 @@ fn carried(a: &i::Ability) -> bool {
         | i::Ability::Spree { .. }
         | i::Ability::Tiered(_)
         | i::Ability::OpeningHandAction(_) => true,
-        i::Ability::Static(parts) => parts.iter().all(not_characteristics),
+        // A grant of escape gives cards in a graveyard an ability (CR
+        // 613.1f), which the state machine offers as a cast from there:
+        // no permanent's characteristics change.
+        i::Ability::Static(parts) => {
+            parts.iter().all(not_characteristics) || grants_escape(&[], parts).is_some()
+        }
         i::Ability::Let { ability, .. } | i::Ability::Labelled { ability, .. } => carried(ability),
         // Power-up's rules ride on the activated ability (CR 702.193a).
         i::Ability::KeywordOn {
@@ -9534,6 +9539,100 @@ pub fn graveyard_casts(parts: &[i::Static]) -> Option<Result<GraveyardCasts, Str
         }
         _ => Err("a once-a-turn permission other than casting from your graveyard".into()),
     })
+}
+
+/// A permanent's grant of escape to cards in its controller's graveyard
+/// (CR 613.1f, 702.138a): Underworld Breach's "Each nonland card in your
+/// graveyard has escape. The escape cost is equal to the card's mana cost
+/// plus exile three other cards from your graveyard." Each card it
+/// matches may be cast from that graveyard for its own mana cost and
+/// `other`, an alternative cost (CR 118.9), not once a turn but each time.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GrantsEscape {
+    /// The cards that have escape, by their characteristics.
+    pub cards: CardFilter,
+    /// What the escape cost adds to the card's mana cost.
+    pub other: OtherCosts,
+}
+
+/// "Each nonland card in your graveyard has escape. The escape cost is
+/// equal to the card's mana cost plus …": `None` if the static isn't a
+/// grant of escape.
+pub fn grants_escape(
+    bind: &[Objects],
+    parts: &[i::Static],
+) -> Option<Result<GrantsEscape, String>> {
+    let [i::Static::Modify {
+        what,
+        pt: None,
+        has,
+        per: None,
+    }, i::Static::KeywordCost { keyword, cost }] = parts
+    else {
+        return None;
+    };
+    let escape = |k: &i::Keyword| k.name.eq_ignore_ascii_case("escape") && k.param.is_none();
+    if !matches!(has.as_slice(), [k] if escape(k)) || !keyword.eq_ignore_ascii_case("escape") {
+        return None;
+    }
+    Some(grants_escape_to(bind, what, cost))
+}
+
+fn grants_escape_to(
+    bind: &[Objects],
+    what: &Objects,
+    cost: &[i::Cost],
+) -> Result<GrantsEscape, String> {
+    let [bound] = bind else {
+        return Err("escape granted to several kinds of card".into());
+    };
+    if what.quant != Quant::Introduced(0) || what.filter != i::Filter::default() {
+        return Err("escape granted to other than the cards it binds".into());
+    }
+    if bound.quant != Quant::Each
+        || bound.filter.posts != [Post::In(i::Zone::Graveyard(i::Player::You))]
+    {
+        return Err("escape granted to cards other than those in your graveyard".into());
+    }
+    let cards = card_filter(&Objects {
+        quant: Quant::One,
+        filter: i::Filter {
+            posts: Vec::new(),
+            ..bound.filter.clone()
+        },
+    })?;
+    // "Equal to the card's mana cost plus …": the card's own, paid as the
+    // spell's (`Via::Escape`'s cost), so only the rest is lowered here.
+    let [i::Cost::ManaCostOf(of), rest @ ..] = cost else {
+        return Err("an escape cost other than the card's mana cost plus more".into());
+    };
+    if of.quant != Quant::Itself {
+        return Err("an escape cost of another object's mana cost".into());
+    }
+    // "Exile three other cards from your graveyard": the card is on the
+    // stack as its costs are paid (CR 601.2a, 601.2h), so every card in
+    // the graveyard then is another; `other_payable` leaves it out while
+    // it is still there.
+    let rest: Vec<i::Cost> = rest
+        .iter()
+        .map(|c| match c {
+            i::Cost::Exile(o) if o.filter.alts == [vec![i::Adj::State(i::State::Other)]] => {
+                i::Cost::Exile(Objects {
+                    filter: i::Filter {
+                        alts: Vec::new(),
+                        ..o.filter.clone()
+                    },
+                    ..o.clone()
+                })
+            }
+            c => c.clone(),
+        })
+        .collect();
+    let (mana, other) = spell_cost(&rest)?;
+    if mana != crate::mana::ManaCost::default() {
+        return Err("an escape cost of more mana than the card's".into());
+    }
+    Ok(GrantsEscape { cards, other })
 }
 
 /// "You may sacrifice two Mountains rather than pay this spell's mana

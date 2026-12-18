@@ -1149,8 +1149,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-17 301 of the 500 replay to
-the end and 78.78% of their lines are followed** (24,940 of 31,659), 3
+Worked card by card from there, **on 2026-12-18 301 of the 500 replay to
+the end and 78.94% of their lines are followed** (24,992 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 12 on a
 card no one named in a graveyard having no ability there (3 to the end),
 and 327 games have no card the engine refuses before any game (from 21). The
@@ -2145,7 +2145,15 @@ permanent whose name a rule the engine doesn't run gives meaning
 (shield, finality, decayed, exalted, loyalty) refused rather than put
 on to do nothing, and each hone counter on an Equipment giving its
 creature +1/+0 (CR 122.1b, 122.1c, 122.1e, 122.1h, 122.1j: Dwalin,
-Weaponmaster, whose game ran to the end with its counters inert).
+Weaponmaster, whose game ran to the end with its counters inert);
+escape a permanent grants the cards in its controller's graveyard that
+its filter matches, each cast from there for its own mana cost, {X}
+announced, and the grant's other costs, an alternative cost whatever
+else it has, going back to the graveyard as it resolves, while one
+whose additional cost or buyback moves the same kind of thing is
+refused (CR 702.138a, 613.1f, 118.9, 107.3a, 702.27a: Underworld Breach,
+its "exile three other cards from your graveyard" the line before the
+cast).
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting

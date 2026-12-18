@@ -174,6 +174,30 @@ fn invented(name: &str) -> Option<CardText> {
             None,
         ),
         // Kunoros, Hound of Athreos's two locks for no mana.
+        // Underworld Breach's grant of escape for no mana, to instants or
+        // to creatures only.
+        "Instant Breach" => (
+            "Enchantment",
+            "{0}",
+            "Each instant card in your graveyard has escape. The escape cost is equal to the card's mana cost plus exile three other cards from your graveyard.",
+            vec![],
+            None,
+        ),
+        // Forbid's buyback on a spell for no mana with no target.
+        "Zero Forbid" => (
+            "Instant",
+            "{0}",
+            "Buyback—Discard two cards.\nYou gain 1 life.",
+            vec![],
+            None,
+        ),
+        "Creature Breach" => (
+            "Enchantment",
+            "{0}",
+            "Each creature card in your graveyard has escape. The escape cost is equal to the card's mana cost plus exile three other cards from your graveyard.",
+            vec![],
+            None,
+        ),
         "Graveyard Warden" => (
             "Creature — Dog",
             "{0}",
@@ -22661,4 +22685,348 @@ fn a_hone_counter_on_an_equipment_gives_its_creature_plus_1_0() {
     play(&mut game, "Mountain");
     equip_to(&mut game, splitter, dwalin);
     assert_eq!(pt_of(&game, dwalin), pt(5, 1));
+}
+
+/// The escape casts offered to me now: each card and the permanent whose
+/// grant allows it.
+fn escapes(game: &Game) -> Vec<(CardId, ObjectId)> {
+    match game.decision() {
+        Decision::Priority {
+            player: ME,
+            actions,
+        } => actions
+            .iter()
+            .filter_map(|a| match a {
+                Action::CastEscape(c, by, _) => Some((*c, *by)),
+                _ => None,
+            })
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// My second turn: a Swamp and a Mountain, `rituals` Dark Rituals cast
+/// off the Swamp and resolved, their mana in my pool, and Underworld
+/// Breach in hand.
+fn rituals_beside_breach(rituals: usize) -> Game {
+    let mut game = deal(
+        &[
+            ("Swamp", 10),
+            ("Mountain", 10),
+            ("Dark Ritual", 30),
+            ("Underworld Breach", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Swamp", 1),
+            ("Mountain", 1),
+            ("Dark Ritual", rituals),
+            ("Underworld Breach", 1),
+        ],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    for _ in 0..rituals {
+        cast(&mut game, "Dark Ritual", None);
+        resolve(&mut game);
+    }
+    assert_eq!(
+        named(&game, game.player(ME).graveyard(), "Dark Ritual"),
+        rituals
+    );
+    game
+}
+
+/// CR 702.138a, 613.1f, 118.9: Underworld Breach's "Each nonland card in
+/// your graveyard has escape. The escape cost is equal to the card's mana
+/// cost plus exile three other cards from your graveyard." Only once it is
+/// on the battlefield is a Dark Ritual in my graveyard offered, for {B}
+/// and three of the other Rituals exiled, never itself; and it goes back
+/// to my graveyard as it resolves, its mana added.
+#[test]
+fn underworld_breach_grants_escape_to_the_cards_in_my_graveyard() {
+    let mut game = rituals_beside_breach(4);
+    assert!(escapes(&game).is_empty(), "no Breach yet");
+    cast(&mut game, "Underworld Breach", None);
+    resolve(&mut game);
+    let breach = creature(&game, "Underworld Breach").expect("entered");
+    let offered = escapes(&game);
+    let graveyard: Vec<CardId> = game.player(ME).graveyard().iter().copied().collect();
+    assert_eq!(offered.len(), 4, "each Ritual: {offered:?}");
+    assert!(offered.iter().all(|(_, by)| *by == breach));
+    let (ritual, _) = offered[0];
+    let n = match game.decision() {
+        Decision::Priority { actions, .. } => actions
+            .iter()
+            .find_map(|a| match a {
+                Action::CastEscape(c, _, n) if *c == ritual => Some(*n),
+                _ => None,
+            })
+            .expect("offered"),
+        d => panic!("{d:?}"),
+    };
+    let d = step(
+        &mut game,
+        Answer::Act(Action::CastEscape(ritual, breach, n)),
+    );
+    let d = pay_all(&mut game, d);
+    let Decision::PayCards {
+        count, legal, how, ..
+    } = d
+    else {
+        panic!("{d:?}")
+    };
+    assert_eq!(
+        how,
+        chancellor_of_the_spires::lower::PaidWith::ExileFromGraveyard
+    );
+    assert_eq!(count, 3);
+    assert!(!legal.contains(&ritual), "three other cards");
+    assert_eq!(legal.len(), 3);
+    step(&mut game, Answer::Choose(legal.clone()));
+    assert!(legal.iter().all(|r| game.exile().contains(r)));
+    assert!(graveyard.iter().all(|c| *c == ritual || legal.contains(c)));
+    let pool = *game.player(ME).pool();
+    resolve(&mut game);
+    assert!(
+        game.player(ME).graveyard().contains(&ritual),
+        "escape exiles nothing as it resolves"
+    );
+    assert!(
+        game.player(ME).pool().total() > pool.total(),
+        "{{B}}{{B}}{{B}}"
+    );
+}
+
+/// CR 601.2h: three other cards to exile are part of the cost, so with
+/// only two Rituals beside the one cast, none is offered; and once the
+/// Breach is sacrificed at the end step, none is offered either.
+#[test]
+fn underworld_breach_offers_no_escape_it_cannot_pay_or_once_it_is_gone() {
+    let mut game = rituals_beside_breach(3);
+    cast(&mut game, "Underworld Breach", None);
+    resolve(&mut game);
+    assert!(creature(&game, "Underworld Breach").is_some());
+    assert!(escapes(&game).is_empty(), "two others only");
+
+    let mut game = rituals_beside_breach(4);
+    cast(&mut game, "Underworld Breach", None);
+    resolve(&mut game);
+    assert_eq!(escapes(&game).len(), 4);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    assert!(creature(&game, "Underworld Breach").is_none(), "sacrificed");
+    my_next_main(&mut game);
+    assert!(escapes(&game).is_empty());
+}
+
+/// My second turn: `x_spell` cast for X 0 on my first, off its `land`,
+/// then three Dark Rituals off my second land, and Underworld Breach
+/// cast off the Mountain and the Rituals' mana, resolved: `x_spell` and
+/// three other cards in my graveyard.
+fn x_spell_under_breach(x_spell: &str, land: &str, other: &str) -> (Game, CardId) {
+    let mut game = deal(
+        &[
+            (land, 10),
+            (other, 10),
+            ("Dark Ritual", 25),
+            (x_spell, 5),
+            ("Underworld Breach", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            (land, 1),
+            (other, 1),
+            ("Dark Ritual", 3),
+            (x_spell, 1),
+            ("Underworld Breach", 1),
+        ],
+    );
+    play(&mut game, land);
+    let spell = in_hand(&game, ME, x_spell).expect("dealt");
+    let d = step(&mut game, Answer::Act(Action::Cast(spell)));
+    assert!(matches!(d, Decision::AnnounceX { .. }), "{d:?}");
+    let mut d = step(&mut game, Answer::X(0));
+    if matches!(d, Decision::Targets { .. }) {
+        d = step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    }
+    let d = pay_all(&mut game, d);
+    if let Decision::PayCards { .. } = d {
+        step(&mut game, Answer::Choose(Vec::new()));
+    }
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, other);
+    for _ in 0..3 {
+        cast(&mut game, "Dark Ritual", None);
+        resolve(&mut game);
+    }
+    cast(&mut game, "Underworld Breach", None);
+    resolve(&mut game);
+    assert!(game.player(ME).graveyard().contains(&spell));
+    (game, spell)
+}
+
+/// The action casting `card` for the escape a permanent grants it.
+fn escape_of(game: &Game, card: CardId) -> Action {
+    match game.decision() {
+        Decision::Priority { actions, .. } => actions
+            .iter()
+            .copied()
+            .find(|a| matches!(a, Action::CastEscape(c, ..) if *c == card))
+            .unwrap_or_else(|| panic!("no escape for it in {actions:?}")),
+        d => panic!("{d:?}"),
+    }
+}
+
+/// CR 107.3a, 702.138a: the escape cost is the card's mana cost, {X} and
+/// all, so Blaze cast for it announces its X as it would cast from hand.
+#[test]
+fn a_spell_cast_for_escape_announces_the_x_of_its_mana_cost() {
+    let (mut game, blaze) = x_spell_under_breach("Blaze", "Mountain", "Swamp");
+    let escape = escape_of(&game, blaze);
+    let d = step(&mut game, Answer::Act(escape));
+    assert!(matches!(d, Decision::AnnounceX { .. }), "{d:?}");
+}
+
+/// CR 118.8, 601.2f: Skeletal Scrying's "As an additional cost to cast
+/// this spell, exile X cards from your graveyard" beside the escape cost's
+/// "exile three other cards from your graveyard" is two exiles of cards
+/// the engine can't pay together: offered, and refused by name as it is
+/// cast, never left out unsaid.
+#[test]
+fn an_escape_beside_an_additional_cost_of_its_kind_is_refused() {
+    let (mut game, scrying) = x_spell_under_breach("Skeletal Scrying", "Swamp", "Mountain");
+    let escape = escape_of(&game, scrying);
+    match game.step(Answer::Act(escape)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Skeletal Scrying");
+            assert_eq!(
+                refusal.node,
+                "an escape cost beside an additional cost of its kind"
+            );
+        }
+        r => panic!("{r:?}"),
+    }
+}
+
+/// My first turn: a Swamp, four Dark Rituals cast off it and resolved,
+/// and `breach` cast for {0} and resolved, `more` still in hand.
+fn rituals_under(breach: &str, more: &[(&str, usize)]) -> Game {
+    let mut me = vec![("Swamp", 10), ("Dark Ritual", 30), (breach, 10)];
+    let mut wants = vec![("Swamp", 1), ("Dark Ritual", 4), (breach, 1)];
+    for (name, k) in more {
+        me.push((name, 10));
+        wants.push((name, *k));
+    }
+    let mut game = deal(&me, &[("Island", 60)], &wants);
+    play(&mut game, "Swamp");
+    for _ in 0..4 {
+        cast(&mut game, "Dark Ritual", None);
+        resolve(&mut game);
+    }
+    cast(&mut game, breach, None);
+    resolve(&mut game);
+    assert!(creature(&game, breach).is_some());
+    game
+}
+
+/// CR 702.138a: a grant of escape to "each creature card in your
+/// graveyard" gives none to the Dark Rituals there, though one to
+/// instants gives each of them escape.
+#[test]
+fn a_grant_of_escape_gives_it_only_to_the_cards_it_names() {
+    let game = rituals_under("Creature Breach", &[]);
+    assert!(escapes(&game).is_empty(), "no creature card there");
+    let game = rituals_under("Instant Breach", &[]);
+    assert_eq!(escapes(&game).len(), 4);
+}
+
+/// CR 101.2: Kunoros's "Players can't cast spells from graveyards" (on a
+/// Graveyard Warden) beats the escape a permanent grants.
+#[test]
+fn a_graveyard_lock_stops_a_grant_of_escape() {
+    let mut game = rituals_under("Instant Breach", &[("Graveyard Warden", 1)]);
+    assert_eq!(escapes(&game).len(), 4);
+    cast(&mut game, "Graveyard Warden", None);
+    resolve(&mut game);
+    assert!(creature(&game, "Graveyard Warden").is_some());
+    assert!(escapes(&game).is_empty(), "the graveyards are closed");
+}
+
+/// CR 702.138a: "Each instant card in your graveyard has escape" is said
+/// of its controller's graveyard: their grant gives my Dark Rituals none.
+#[test]
+fn an_opponents_grant_of_escape_gives_my_cards_none() {
+    let mut game = deal_both(
+        &[("Swamp", 10), ("Dark Ritual", 50)],
+        &[("Island", 30), ("Instant Breach", 30)],
+        &[("Swamp", 1), ("Dark Ritual", 4)],
+        &[("Instant Breach", 1)],
+    );
+    play(&mut game, "Swamp");
+    for _ in 0..4 {
+        cast(&mut game, "Dark Ritual", None);
+        resolve(&mut game);
+    }
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Instant Breach", None);
+    resolve(&mut game);
+    assert!(creature(&game, "Instant Breach").is_some());
+    my_next_main(&mut game);
+    assert_eq!(named(&game, game.player(ME).graveyard(), "Dark Ritual"), 4);
+    assert!(escapes(&game).is_empty(), "their Breach, not mine");
+}
+
+/// CR 601.2f, 702.27a: Forbid's "Buyback—Discard two cards" beside the
+/// "exile three other cards from your graveyard" of an escape a grant
+/// gives it moves cards twice, which the engine can't pay together: the
+/// buyback is refused by name, never a panic, and the escape without it
+/// still pays.
+#[test]
+fn a_buyback_beside_an_escape_of_its_kind_is_refused() {
+    let mut game = deal(
+        &[
+            ("Swamp", 10),
+            ("Dark Ritual", 30),
+            ("Instant Breach", 10),
+            ("Zero Forbid", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Swamp", 1),
+            ("Dark Ritual", 3),
+            ("Instant Breach", 1),
+            ("Zero Forbid", 1),
+        ],
+    );
+    play(&mut game, "Swamp");
+    let forbid = in_hand(&game, ME, "Zero Forbid").expect("dealt");
+    let d = step(&mut game, Answer::Act(Action::Cast(forbid)));
+    assert!(matches!(d, Decision::Buyback { .. }), "{d:?}");
+    let d = step(&mut game, Answer::Buyback(false));
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    for _ in 0..3 {
+        cast(&mut game, "Dark Ritual", None);
+        resolve(&mut game);
+    }
+    cast(&mut game, "Instant Breach", None);
+    resolve(&mut game);
+    let escape = escape_of(&game, forbid);
+    let d = step(&mut game, Answer::Act(escape));
+    assert!(matches!(d, Decision::Buyback { .. }), "{d:?}");
+    match game.step(Answer::Buyback(true)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Zero Forbid");
+            assert_eq!(refusal.node, "a buyback beside a cost of its kind");
+        }
+        r => panic!("{r:?}"),
+    }
+    let d = step(&mut game, Answer::Buyback(false));
+    let d = pay_all(&mut game, d);
+    let Decision::PayCards { count, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(count, 3, "the escape's exile alone");
 }

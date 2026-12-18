@@ -595,6 +595,9 @@ struct Runnable {
     /// "Once during each of your turns, you may cast a permanent spell …
     /// from your graveyard" (CR 601.3), by index.
     graveyard_casts: BTreeMap<u16, lower::GraveyardCasts>,
+    /// Its grants of escape to cards in its controller's graveyard (CR
+    /// 613.1f, 702.138a: Underworld Breach), by index.
+    grants_escape: BTreeMap<u16, lower::GrantsEscape>,
     /// "Creature cards in graveyards can't enter the battlefield",
     /// "Players can't cast spells from graveyards" (CR 101.2), by index.
     graveyard_locks: BTreeMap<u16, lower::GraveyardLock>,
@@ -1074,6 +1077,10 @@ pub enum Via {
     /// Face down for {3} by its morph ability, a 2/2 with no text, name,
     /// subtypes or mana cost (CR 702.37c, 708.4).
     FaceDown,
+    /// From a graveyard by the escape a permanent's ability grants it, the
+    /// card that permanent is and the ability's index: its own mana cost
+    /// and the grant's other costs (CR 702.138a).
+    Escape(CardId, u16),
 }
 
 /// A permission to play a card from exile (CR 611.2a).
@@ -2568,6 +2575,11 @@ pub enum Action {
     /// the permanent and the permission's index among its abilities, used
     /// once a turn (CR 601.3: Lurrus of the Dream-Den).
     CastPermitted(CardId, ObjectId, u16),
+    /// Cast a card from its owner's graveyard for the escape a permanent
+    /// grants it, the permanent and the grant's index among its abilities:
+    /// the card's mana cost and the grant's other costs, an alternative
+    /// cost (CR 702.138a, 118.9).
+    CastEscape(CardId, ObjectId, u16),
 }
 
 /// What a player paying a spell's cost can do.
@@ -5895,6 +5907,19 @@ impl Game {
                 },
                 Answer::Buyback(buy),
             ) => {
+                // CR 601.2f, 702.27a: Forbid's "Buyback—Discard two cards"
+                // beside the "exile three other cards from your graveyard"
+                // of an escape Underworld Breach grants.
+                if *buy && self.other_costs_bought(card, true).is_none() {
+                    return Err(Rejected::Refused {
+                        card: self.card(card).expect("a card cast is known").name.clone(),
+                        refusal: Unrunnable::new(
+                            "a buyback beside a cost of its kind",
+                            "pays a buyback that moves the same kind of thing as the rest \
+                             of its cost, which the game can't pay together yet",
+                        ),
+                    });
+                }
                 let base = if *buy {
                     let (mana, _) = self.runs_of(card).buyback.clone().expect("a buyback");
                     self.bought_back.insert(card);
@@ -6654,6 +6679,38 @@ impl Game {
                 }
             }
         }
+        // CR 702.138a, 613.1f: a card a permanent of theirs grants escape,
+        // cast from their graveyard for its mana cost and the grant's other
+        // costs, as its type allows (CR 117.1a), as often as they can pay.
+        for (id, n, grant) in self.escape_grants(p) {
+            if graveyards_closed {
+                break;
+            }
+            for c in player.graveyard.iter() {
+                // A hidden card can't be cast: nothing says what it is.
+                let Some(known) = self.known(*c) else {
+                    continue;
+                };
+                // One whose characteristics the layers can't read is
+                // offered, and its cast refuses it by name.
+                let fits = known
+                    .printed
+                    .as_ref()
+                    .is_none_or(|ch| grant.cards.matches(ch));
+                // One whose additional cost clashes with the grant's is
+                // offered, and its cast refuses it by name.
+                let payable = match known.runs.as_ref().map(|r| &r.additional) {
+                    Ok(Some(more)) => grant
+                        .other
+                        .and(more)
+                        .is_none_or(|total| self.other_payable(p, *c, &total)),
+                    _ => self.other_payable(p, *c, &grant.other),
+                };
+                if fits && payable && castable(*c, known) {
+                    actions.push(Action::CastEscape(*c, id, n));
+                }
+            }
+        }
         // CR 116.2g: the companion, in its owner's main phase with the
         // stack empty, once a game.
         if let (true, Some(c)) = (sorcery_speed, player.companion) {
@@ -6909,6 +6966,31 @@ impl Game {
                 };
                 if (!g.yours || self.active == p) && !self.used.contains(&(*id, *n)) {
                     out.push((*id, *n, g.spells.clone()));
+                }
+            }
+        }
+        out
+    }
+
+    /// The grants of escape `p`'s permanents give the cards in their
+    /// graveyard now (CR 702.138a), by the abilities the layers leave them
+    /// (CR 613.1f).
+    fn escape_grants(&self, p: PlayerId) -> Vec<(ObjectId, u16, lower::GrantsEscape)> {
+        let mut out = Vec::new();
+        for (id, c) in self.characteristics().iter() {
+            if c.controller != p {
+                continue;
+            }
+            let Some(runs) = self
+                .known(self.permanents[id].card)
+                .and_then(|k| k.runs.as_ref().ok())
+            else {
+                continue;
+            };
+            for a in &c.abilities {
+                let Ability::Unread(n) = a else { continue };
+                if let Some(g) = runs.grants_escape.get(n) {
+                    out.push((*id, *n, g.clone()));
                 }
             }
         }
@@ -8048,6 +8130,10 @@ impl Game {
                 // the rest (`before_cast`).
                 self.used.insert((id, n));
             }
+            Action::CastEscape(card, id, n) => {
+                let by = self.permanents[&id].card;
+                self.cast(p, card, Via::Escape(by, n), Side::Front)?
+            }
             Action::Companion(card) => {
                 self.before_cast = Some(Box::new(self.clone()));
                 self.waiting = Waiting::Paying {
@@ -8460,6 +8546,22 @@ impl Game {
                 Game::spell_refusal(runs).map_err(refused)?;
                 runs.alternatives[&n].mana.clone()
             }
+            // CR 702.138a: the card's mana cost, which the grant's other
+            // costs are paid with; one with none can't be paid (CR 118.6).
+            Via::Escape(by, n) => {
+                let cost = Game::cast_refusal(entry, runs).map_err(refused)?;
+                let grant = &self.runs_of(by).grants_escape[&n];
+                if let Some(more) = &runs.additional {
+                    if grant.other.and(more).is_none() {
+                        return Err(refused(Unrunnable::new(
+                            "an escape cost beside an additional cost of its kind",
+                            "is cast for an escape cost that moves the same kind of thing \
+                             as its additional cost, which the game can't pay together yet",
+                        )));
+                    }
+                }
+                cost
+            }
             // CR 702.62d, 702.170d: an alternative cost of none.
             Via::Suspend | Via::Plotted => {
                 Game::spell_refusal(runs).map_err(refused)?;
@@ -8618,9 +8720,12 @@ impl Game {
     /// the engine sets no X, and what reads one refuses.
     fn x_or_targets(&mut self, p: PlayerId, card: CardId, base: ManaCost, from_command: bool) {
         let symbols = self.known(card).expect("a card cast is known").x;
+        // CR 107.3a: escape's cost is the card's mana cost, its {X} too
+        // (CR 702.138a).
         let for_mana_cost = matches!(
             self.stack.back(),
-            Some(StackObject::Spell { card: c, via: Via::ManaCost, .. }) if *c == card
+            Some(StackObject::Spell { card: c, via: Via::ManaCost | Via::Escape(..), .. })
+                if *c == card
         );
         if symbols > 0 && for_mana_cost {
             self.waiting = Waiting::SpellX {
@@ -8976,18 +9081,28 @@ impl Game {
     /// cost's, if it was cast for one, and its additional cost, unless it
     /// was cast face down (CR 601.2f, 118.9d, 702.37c).
     fn other_costs(&self, spell: CardId) -> lower::OtherCosts {
+        self.other_costs_bought(spell, self.bought_back.contains(&spell))
+            .expect("a buyback clashing with another cost is refused")
+    }
+
+    /// `other_costs` with its buyback paid or not: `None` if the buyback
+    /// moves the same kind of thing as the rest, which the game can't pay
+    /// together (an escape a permanent grants, which `runnable`'s check of
+    /// the card's own costs never sees).
+    fn other_costs_bought(&self, spell: CardId, bought_back: bool) -> Option<lower::OtherCosts> {
         let via = self.stack.iter().find_map(|o| match o {
             StackObject::Spell { card, via, .. } if *card == spell => Some(*via),
             _ => None,
         });
         // A face-down spell may be a hidden card, with no runs to read.
         let via = match via {
-            None | Some(Via::FaceDown) => return lower::OtherCosts::default(),
+            None | Some(Via::FaceDown) => return Some(lower::OtherCosts::default()),
             Some(v) => v,
         };
         let runs = self.runs_of(spell);
         let base = match via {
             Via::Alternative(n) => runs.alternatives[&n].other.clone(),
+            Via::Escape(by, n) => self.runs_of(by).grants_escape[&n].other.clone(),
             _ => lower::OtherCosts::default(),
         };
         let base = match &runs.additional {
@@ -8998,10 +9113,8 @@ impl Game {
         };
         // CR 601.2f, 702.27a.
         match &runs.buyback {
-            Some((_, bought)) if self.bought_back.contains(&spell) => base
-                .and(bought)
-                .expect("a buyback clashing with another cost is refused"),
-            _ => base,
+            Some((_, bought)) if bought_back => base.and(bought),
+            _ => Some(base),
         }
     }
 
@@ -9102,8 +9215,9 @@ impl Game {
         let bought = self.bought_back.remove(&card).is_some();
         let exiled = match via {
             Via::Alternative(n) => self.runs_of(card).alternatives[&n].exiled,
-            // CR 708.9: revealed as it leaves the stack.
-            Via::ManaCost | Via::FaceDown | Via::Suspend | Via::Plotted => false,
+            // CR 708.9: revealed as it leaves the stack. CR 702.138a:
+            // escape, unlike flashback, says nothing of where it goes.
+            Via::ManaCost | Via::FaceDown | Via::Suspend | Via::Plotted | Via::Escape(..) => false,
         };
         // CR 702.34a: flashback's exile applies wherever else it would
         // go, its hand too.
@@ -16474,6 +16588,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         mana_triggers: BTreeMap::new(),
         extra_lands: BTreeMap::new(),
         graveyard_casts: BTreeMap::new(),
+        grants_escape: BTreeMap::new(),
         graveyard_locks: BTreeMap::new(),
         dormant: Vec::new(),
         lowered,
@@ -16768,6 +16883,17 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         )
                     })?;
                 runs.graveyard_locks.insert(n, lock);
+            }
+            i::Ability::Static(parts) if lower::grants_escape(bind, parts).is_some() => {
+                let grant = lower::grants_escape(bind, parts)
+                    .expect("a grant of escape")
+                    .map_err(|node| {
+                        Unrunnable::new(
+                            node.clone(),
+                            format!("the game can't run its grant of escape: {node}"),
+                        )
+                    })?;
+                runs.grants_escape.insert(n, grant);
             }
             i::Ability::Static(parts) if lower::graveyard_casts(parts).is_some() => {
                 let permission = lower::graveyard_casts(parts)

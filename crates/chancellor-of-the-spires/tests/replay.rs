@@ -322,6 +322,7 @@ const INDEXED: &[&str] = &[
     "Force of Virtue",
     "Pyrokinesis",
     "Skeletal Scrying",
+    "Underworld Breach",
     "Misdirection",
     "Leyline of Hope",
     "Chaplain's Blessing",
@@ -9499,4 +9500,114 @@ fn an_attack_with_no_when_you_do_exerts_nothing() {
         .find(|(_, p)| game.card(p.card).is_some_and(|c| c.name == "Gust Walker"))
         .unwrap();
     assert!(!walker.tapped);
+}
+
+/// alice's second turn: four Dark Rituals off her Swamp and Underworld
+/// Breach off her Mountain and the Rituals' mana, then `then`.
+fn breach_lines(then: &str) -> String {
+    format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Dark Ritual].
+        alice casts [Dark Ritual].
+        alice casts [Dark Ritual].
+        alice casts [Dark Ritual].
+        alice casts [Underworld Breach].
+        {then}
+        bob has conceded from the game.
+    "
+    )
+}
+
+/// CR 702.138a, 601.2h: "casts [Dark Ritual] from the graveyard for its
+/// escape cost." is the escape Underworld Breach grants, the line before
+/// naming the three other cards its cost exiled.
+#[test]
+fn a_card_cast_for_the_escape_underworld_breach_grants_replays() {
+    let (_, r) = run(&breach_lines(
+        "alice exiles [Dark Ritual], [Dark Ritual], and [Dark Ritual] with with [Dark Ritual].
+        alice casts [Dark Ritual] from the graveyard for its escape cost.",
+    ));
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    let game = r.game.expect("set up");
+    let p = game.active();
+    let ritual = |c: &CardId| game.card(*c).is_some_and(|t| t.name == "Dark Ritual");
+    assert_eq!(game.exile().iter().filter(|c| ritual(c)).count(), 3);
+    assert!(game
+        .stack()
+        .iter()
+        .any(|o| matches!(o, StackObject::Spell { card, .. } if ritual(card))));
+    assert!(!game.player(p).graveyard().iter().any(ritual));
+}
+
+/// With no Underworld Breach, a card cast "for its escape cost" is no
+/// grant's: never offered, so the replay stops, not casting it otherwise.
+#[test]
+fn a_card_cast_for_escape_with_no_grant_stops() {
+    let (_, r) = run(&breach_lines("").replace(
+        "alice casts [Underworld Breach].",
+        "alice exiles [Dark Ritual], [Dark Ritual], and [Dark Ritual] with with [Dark Ritual].
+        alice casts [Dark Ritual] from the graveyard for its escape cost.",
+    ));
+    let End::Stopped { stop, .. } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    assert!(
+        matches!(stop, Stop::Diverged(Divergence::NeverOffered { .. })),
+        "{stop:?}"
+    );
+}
+
+/// Two Underworld Breaches each grant the escape a line uses: which one
+/// is a choice the log never shows, so the replay stops by name.
+#[test]
+fn a_card_cast_for_escape_by_one_of_two_grants_stops() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Swamp].
+        alice casts [Dark Ritual].
+        alice casts [Dark Ritual].
+        alice casts [Dark Ritual].
+        alice casts [Dark Ritual].
+        alice casts [Underworld Breach].
+        alice casts [Underworld Breach].
+        alice exiles [Dark Ritual], [Dark Ritual], and [Dark Ritual] with with [Dark Ritual].
+        alice casts [Dark Ritual] from the graveyard for its escape cost.
+        bob has conceded from the game.
+    ");
+    let End::Stopped { stop, .. } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    assert!(
+        matches!(stop, Stop::Unfollowed { event, .. }
+            if event == "Casts from the graveyard by one of several grants of escape"),
+        "{stop:?}"
+    );
 }

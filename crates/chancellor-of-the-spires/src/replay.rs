@@ -1791,6 +1791,10 @@ impl Driver<'_> {
                             _ => vec![Route::Alternative(CastFrom::Graveyard)],
                         }
                     }
+                    // "casts [Frantic Search] from the graveyard for its
+                    // escape cost.": the escape a permanent grants it,
+                    // the only escape the engine runs (CR 702.138a).
+                    Some(ESCAPED) => vec![Route::Escape],
                     Some(v)
                         if v.starts_with("with Flashback") && v.ends_with("from the graveyard") =>
                     {
@@ -1925,7 +1929,7 @@ impl Driver<'_> {
                     .filter(|r| match r {
                         Route::ManaCost | Route::Plotted => true,
                         Route::Alternative(from) => zones.iter().any(|(z, _, _)| z == from),
-                        Route::FromGraveyard | Route::Permitted => true,
+                        Route::FromGraveyard | Route::Permitted | Route::Escape => true,
                     })
                     .collect();
                 let Some((last, before)) = routes.split_last() else {
@@ -5402,7 +5406,9 @@ impl Driver<'_> {
             .find(|e| !matches!(e.event, Event::Chat { .. } | Event::Watching { .. }))
             .is_some_and(|e| {
                 matches!(&e.event, Event::Casts(cast)
-                    if cast.via.as_deref().is_none_or(|v| v.starts_with("by exiling "))
+                    if cast.via.as_deref().is_none_or(|v| {
+                        v.starts_with("by exiling ") || v == ESCAPED
+                    })
                         && matches!(&cast.card, Object::Card(c) if c.name() == name))
             })
     }
@@ -8295,25 +8301,39 @@ impl Driver<'_> {
                         let Decision::Priority { actions, .. } = self.game().decision() else {
                             unreachable!("naming a card changes no decision")
                         };
-                        let wanted = actions.iter().copied().find(|a| match (kind, side, a) {
-                            (Kind::Land, Side::Front, Action::PlayLand(x))
-                            | (Kind::Land, Side::Back, Action::PlayBack(x))
-                            | (Kind::Cast(Route::ManaCost), Side::Front, Action::Cast(x))
-                            | (Kind::Cast(Route::ManaCost), Side::Back, Action::CastBack(x))
-                            | (
-                                Kind::Cast(Route::Alternative(_)),
-                                Side::Front,
-                                Action::CastAlternative(x, _),
-                            )
-                            | (Kind::Cast(Route::FromGraveyard), Side::Front, Action::Cast(x))
-                            | (Kind::Cast(Route::Plotted), Side::Front, Action::CastPlotted(x))
-                            | (
-                                Kind::Cast(Route::Permitted),
-                                Side::Front,
-                                Action::CastPermitted(x, ..),
-                            ) => *x == c,
-                            _ => false,
-                        });
+                        let wanted =
+                            actions.iter().copied().find(|a| match (kind, side, a) {
+                                (Kind::Land, Side::Front, Action::PlayLand(x))
+                                | (Kind::Land, Side::Back, Action::PlayBack(x))
+                                | (Kind::Cast(Route::ManaCost), Side::Front, Action::Cast(x))
+                                | (Kind::Cast(Route::ManaCost), Side::Back, Action::CastBack(x))
+                                | (
+                                    Kind::Cast(Route::Alternative(_)),
+                                    Side::Front,
+                                    Action::CastAlternative(x, _),
+                                )
+                                | (
+                                    Kind::Cast(Route::FromGraveyard),
+                                    Side::Front,
+                                    Action::Cast(x),
+                                )
+                                | (
+                                    Kind::Cast(Route::Plotted),
+                                    Side::Front,
+                                    Action::CastPlotted(x),
+                                )
+                                | (
+                                    Kind::Cast(Route::Permitted),
+                                    Side::Front,
+                                    Action::CastPermitted(x, ..),
+                                )
+                                | (
+                                    Kind::Cast(Route::Escape),
+                                    Side::Front,
+                                    Action::CastEscape(x, ..),
+                                ) => *x == c,
+                                _ => false,
+                            });
                         // Two permanents' permissions to cast it are a
                         // choice the log never shows: which one was used
                         // decides what the other still allows this turn.
@@ -8325,6 +8345,20 @@ impl Driver<'_> {
                             return Err(Stop::Unfollowed {
                                 event: "Casts from the graveyard by one of several permissions"
                                     .into(),
+                                card: Some(name.to_string()),
+                            });
+                        }
+                        // Two permanents' grants of escape are a choice the
+                        // log never shows either, and their costs may differ.
+                        let grants = actions
+                            .iter()
+                            .filter(|a| matches!(a, Action::CastEscape(x, ..) if *x == c))
+                            .count();
+                        if kind == Kind::Cast(Route::Escape) && grants > 1 {
+                            return Err(Stop::Unfollowed {
+                                event:
+                                    "Casts from the graveyard by one of several grants of escape"
+                                        .into(),
                                 card: Some(name.to_string()),
                             });
                         }
@@ -8435,9 +8469,10 @@ impl Driver<'_> {
         let paid = self.aim_and_pay(i, &cast.targets, name)?;
         // Blazing Shoal's X, which the card its cost exiled set.
         let card = match cast_it {
-            Action::Cast(c) | Action::CastAlternative(c, _) | Action::CastPermitted(c, ..) => {
-                Some(c)
-            }
+            Action::Cast(c)
+            | Action::CastAlternative(c, _)
+            | Action::CastPermitted(c, ..)
+            | Action::CastEscape(c, ..) => Some(c),
             _ => None,
         };
         let engine_x = self.game().stack().iter().find_map(|o| match o {
@@ -8594,7 +8629,10 @@ impl Driver<'_> {
         if !matches!(
             kind,
             Kind::Cast(
-                Route::Alternative(CastFrom::Graveyard) | Route::FromGraveyard | Route::Permitted
+                Route::Alternative(CastFrom::Graveyard)
+                    | Route::FromGraveyard
+                    | Route::Permitted
+                    | Route::Escape
             )
         ) {
             return self.in_hand(p, name);
@@ -11136,6 +11174,10 @@ enum Kind {
     Cast(Route),
 }
 
+/// How a cast line says a card was cast for its escape cost, the cards
+/// that cost exiled on the line before (CR 702.138a).
+const ESCAPED: &str = "from the graveyard for its escape cost";
+
 /// How a line's spell is cast: for its mana cost, from a hand, or for an
 /// alternative cost from the zone it allows (CR 118.9).
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -11148,6 +11190,9 @@ enum Route {
     /// From its owner's graveyard for its mana cost, by a permanent's
     /// permission (CR 601.3: Lurrus of the Dream-Den).
     Permitted,
+    /// From its owner's graveyard for the escape a permanent grants it
+    /// (CR 702.138a: Underworld Breach).
+    Escape,
     /// From exile as a plotted card (CR 702.170d).
     Plotted,
 }
