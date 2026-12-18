@@ -224,7 +224,7 @@ impl Visitor for Find<'_> {
         );
     }
     fn cost(&mut self, c: &mut Cost) {
-        self.property = matches!(c, Cost::ManaCostOf(_));
+        self.property = matches!(c, Cost::ManaCostOf(_) | Cost::ManaCostLess { .. });
     }
     // "Each of those creatures can't attack you … for as long as it has a
     // vow counter on it" (Promise of Loyalty): counters are on one

@@ -742,6 +742,7 @@ fn cost(c: &Cost) -> Option<(&Objects, To)> {
         | Cost::Mill(_)
         | Cost::Exert(_)
         | Cost::ManaCostOf(_)
+        | Cost::ManaCostLess { .. }
         | Cost::OneOf(_)
         | Cost::Repeatedly { .. }
         | Cost::Choose(_)

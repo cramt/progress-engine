@@ -9238,6 +9238,25 @@ mod round_nine_d {
     }
 
     #[test]
+    fn mana_cost_reduced_by_generic_mana() {
+        // Dream Devourer, Flash ([keyword-cost-reduced]).
+        let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");
+        assert!(
+            a.contains("cost: [ManaCostLess { of: Objects { quant: Itself"),
+            "{a}"
+        );
+        assert!(a.contains("less: Mana([\"2\"])"), "{a}");
+        let b = trees_of("Sorcery", "You may put a creature card from your hand onto the battlefield. If you do, sacrifice it unless you pay its mana cost reduced by {2}.");
+        assert!(
+            b.contains("cost: [ManaCostLess { of: Objects { quant: Bound(0)"),
+            "{b}"
+        );
+        // Near miss: a reduction by colored mana is no generic reduction.
+        let c = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {W}.");
+        assert!(!c.contains("ManaCostLess"), "{c}");
+    }
+
+    #[test]
     fn protection_from_a_player_names_the_player() {
         // True-Name Nemesis ([protection-from-player]).
         let a = trees_of(

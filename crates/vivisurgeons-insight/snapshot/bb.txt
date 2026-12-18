@@ -48,7 +48,7 @@ cost: {1}{W}{U}{B}
 > At the beginning of your upkeep, surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
 > Each enchantment card in your hand has miracle. Its miracle cost is equal to its mana cost reduced by {4}. (You may cast a card for its miracle cost when you draw it if it's the first card you drew this turn.)
 = Triggered { trigger: At(Upkeep(Yours)), effect: [Surveil(N(2))], limits: [] }
-= BROKE at "reduced" after: each enchantment card in your hand has miracle . its miracle cost is equal to its mana cost
+= Static([Modify { what: Objects { quant: Each, filter: Filter { alts: [[Type("enchantment")]], kind: Some(Card), posts: [In(Hand(You))], or: None } }, pt: None, has: [Keyword { name: "miracle", param: None }], per: None }, KeywordCost { keyword: "miracle", cost: [ManaCostLess { of: Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }, less: Mana(["4"]) }] }])
 
 ## Arcades Sabboth
 face: Arcades Sabboth

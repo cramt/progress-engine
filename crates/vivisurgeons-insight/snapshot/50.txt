@@ -749,7 +749,7 @@ cost: {1}{U}
 > Enchant creature
 > Enchanted creature has "At the beginning of your upkeep, sacrifice this creature unless you pay its mana cost."
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "its" after: enchanted creature has " at the beginning of your upkeep , sacrifice this creature unless you pay
+= Static([HasAbility { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, ability: Triggered { trigger: At(Upkeep(Yours)), effect: [Unless { effect: Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, who: You, cost: [ManaCostOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] } }])
 
 ## Persistent Constrictor
 face: Persistent Constrictor

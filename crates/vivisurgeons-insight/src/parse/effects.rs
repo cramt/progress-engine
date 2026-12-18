@@ -2585,7 +2585,7 @@ fn effect_more(p: &mut P) -> Option<Effect> {
             p.one_of(&["the", "its"])?;
             let keyword = keyword_name(p)?;
             p.words("cost is equal to its mana cost")?;
-            let mut cost = vec![Cost::ManaCostOf(antecedent())];
+            let mut cost = vec![mana_cost_less(p, antecedent())];
             if p.attempt(|p| p.word("plus")).is_some() {
                 cost.extend(costs(p)?);
             }
@@ -3470,4 +3470,21 @@ fn mana_type(p: &mut P) -> Option<ManaType> {
             }
         },
     )
+}
+
+/// "… mana cost reduced by {2}": the mana cost of `of`, less that much
+/// generic mana ([keyword-cost-reduced]). Only generic mana: a reduction
+/// by a colored symbol (CR 118.7c) is in no card of the corpus.
+pub(super) fn mana_cost_less(p: &mut P, of: Objects) -> Cost {
+    let less = p.attempt(|p| {
+        p.words("reduced by")?;
+        let m = mana(p)?;
+        m.0.iter()
+            .all(|s| s.chars().all(|c| c.is_ascii_digit()))
+            .then_some(m)
+    });
+    match less {
+        Some(less) => Cost::ManaCostLess { of, less },
+        None => Cost::ManaCostOf(of),
+    }
 }

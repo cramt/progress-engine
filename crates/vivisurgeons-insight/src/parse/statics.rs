@@ -1525,7 +1525,7 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
                     of
                 }
             };
-            let mut cost = vec![Cost::ManaCostOf(of)];
+            let mut cost = vec![super::effects::mana_cost_less(p, of)];
             if p.attempt(|p| p.word("plus")).is_some() {
                 cost.extend(costs(p)?);
             }

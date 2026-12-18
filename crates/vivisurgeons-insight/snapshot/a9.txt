@@ -359,7 +359,7 @@ face: Flash
 type: Instant
 cost: {1}{U}
 > You may put a creature card from your hand onto the battlefield. If you do, sacrifice it unless you pay its mana cost reduced by {2}.
-= BROKE at "its" after: you may put a creature card from your hand onto the battlefield . if you do , sacrifice it unless you pay
+= Spell([With { bind: [/* moved */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Hand(You))], or: None } }], then: [May { who: You, then: [Move { what: Objects { quant: Introduced(0) /* moved */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }, IfYouDo([Unless { effect: Sacrifice { who: You, what: Objects { quant: Bound(0) /* moved */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, who: You, cost: [ManaCostLess { of: Objects { quant: Bound(0) /* moved */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, less: Mana(["2"]) }] }])] }])
 
 ## Fling
 face: Fling

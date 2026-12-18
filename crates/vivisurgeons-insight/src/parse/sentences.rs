@@ -362,6 +362,15 @@ pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
 /// What a player does to stop an "unless": "pays {1}", or a cost said as
 /// its own verb, "sacrifices a nonland permanent or discards a card".
 pub(super) fn unless_costs(p: &mut P) -> Option<Vec<Cost>> {
+    // "sacrifice it unless you pay its mana cost [reduced by {2}]" (Pendrell
+    // Flux, Flash): the mana cost of the object it names.
+    if let Some(c) = p.attempt(|p| {
+        p.verb("pay")?;
+        p.words("its mana cost")?;
+        Some(vec![super::effects::mana_cost_less(p, antecedent())])
+    }) {
+        return Some(c);
+    }
     if let Some(c) = p.attempt(|p| {
         p.verb("pay")?;
         let c = costs(p)?;

@@ -748,6 +748,9 @@ impl Walk for Cost {
             Cost::ManaCostOf(f0) => {
                 Walk::walk(f0, v);
             }
+            Cost::ManaCostLess { of, .. } => {
+                Walk::walk(of, v);
+            }
             Cost::OneOf(f0) => {
                 for x0 in (f0).iter_mut() {
                     Walk::walk(x0, v);

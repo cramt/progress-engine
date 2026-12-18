@@ -396,6 +396,13 @@ pub enum Cost {
     Exert(Objects),
     /// "the card's mana cost", as part of a cost built from it.
     ManaCostOf(Objects),
+    /// "its mana cost reduced by {2}" (Dream Devourer's foretell cost): the
+    /// card's mana cost less that much generic mana (CR 118.7a), never
+    /// below its colored part ([keyword-cost-reduced]).
+    ManaCostLess {
+        of: Objects,
+        less: Mana,
+    },
     /// "sacrifice an artifact or discard a card": the payer picks one.
     OneOf(Vec<Cost>),
     /// "Discard your hand".

@@ -148,7 +148,7 @@ type: Legendary Creature — Human Bard
 cost: {1}{U}{R}
 > Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}. (During your turn, you may pay {2} and exile it from your hand face down. Cast it on a later turn for its foretell cost.)
 > Whenever you cast your second spell each turn, goad target creature an opponent controls.
-= BROKE at "reduced" after: each nonland card in your hand without foretell has foretell . its foretell cost is equal to its mana cost
+= Static([Modify { what: Objects { quant: Each, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [In(Hand(You)), WithoutKeyword("foretell")], or: None } }, pt: None, has: [Keyword { name: "foretell", param: None }], per: None }, KeywordCost { keyword: "foretell", cost: [ManaCostLess { of: Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }, less: Mana(["2"]) }] }])
 = Triggered { trigger: When(Casts { who: You, what: Objects { quant: NthEachTurn { n: 2, of: You }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }), effect: [ActionOn { who: You, name: "goad", what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } } }], limits: [] }
 
 ## Break Out

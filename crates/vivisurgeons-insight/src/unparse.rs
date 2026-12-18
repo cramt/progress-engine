@@ -4275,8 +4275,13 @@ fn cost_one(o: &mut Out, c: &Cost) {
             objects(o, x);
         }
         Cost::ManaCostOf(x) => {
-            objects(o, x);
-            o.w("'s mana cost");
+            possessive_of(o, x);
+            o.w("mana cost");
+        }
+        Cost::ManaCostLess { of, less } => {
+            possessive_of(o, of);
+            o.w("mana cost reduced by");
+            mana(o, less);
         }
         Cost::OneOf(v) => {
             for (i, c) in v.iter().enumerate() {
@@ -13298,6 +13303,10 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
         } => {
             syn::keyword_cost(o, k);
             o.w("is equal to its mana cost");
+            if let Some(Cost::ManaCostLess { less, .. }) = c.first() {
+                o.w("reduced by");
+                mana(o, less);
+            }
             if c.len() > 1 {
                 o.w("plus");
                 costs(o, &c[1..]);
@@ -19116,21 +19125,9 @@ fn static_other(o: &mut Out, s: &Static) {
         Static::KeywordCost { keyword, cost: c } => {
             syn::keyword_cost(o, keyword);
             o.w("is equal to");
-            match c.first() {
-                Some(Cost::ManaCostOf(x))
-                    // `Itself`, as `ability` hands it over: a pronoun.
-                    if x.quant == Quant::Unresolved(Hint::Antecedent)
-                        && x.filter == Filter::default() =>
-                {
-                    o.w("its")
-                }
-                Some(Cost::ManaCostOf(x)) => {
-                    objects(o, x);
-                    o.w("'s");
-                }
-                _ => {}
+            if let Some(first) = c.first() {
+                cost(o, first);
             }
-            o.w("mana cost");
             if c.len() > 1 {
                 o.w("plus");
                 costs(o, &c[1..]);

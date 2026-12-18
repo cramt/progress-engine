@@ -251,7 +251,7 @@ type: Creature — Demon Cleric
 cost: {1}{B}
 > Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}. (During your turn, you may pay {2} and exile it from your hand face down. Cast it on a later turn for its foretell cost.)
 > Whenever you foretell a card, this creature gets +2/+0 until end of turn.
-= BROKE at "reduced" after: each nonland card in your hand without foretell has foretell . its foretell cost is equal to its mana cost
+= Static([Modify { what: Objects { quant: Each, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [In(Hand(You)), WithoutKeyword("foretell")], or: None } }, pt: None, has: [Keyword { name: "foretell", param: None }], per: None }, KeywordCost { keyword: "foretell", cost: [ManaCostLess { of: Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }, less: Mana(["2"]) }] }])
 = BROKE at "," after: whenever you foretell a card
 
 ## Eiganjo Exemplar
