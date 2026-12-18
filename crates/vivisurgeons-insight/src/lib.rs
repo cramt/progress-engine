@@ -10988,16 +10988,3 @@ mod round_b76 {
         assert!(!portal.contains("SeparatePiles"), "{portal}");
     }
 }
-#[cfg(test)]
-mod scratch_b109 {
-    #[test]
-    fn probe() {
-        for t in std::fs::read_to_string("/pool/dev/progress-engine-insight/target/b109/probe.txt")
-            .unwrap()
-            .lines()
-        {
-            let (ty, text) = t.split_once(" :: ").unwrap();
-            eprintln!("{text}\n  {}", super::round_nine_d::read_bound(ty, text));
-        }
-    }
-}
