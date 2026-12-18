@@ -1585,6 +1585,19 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             p.words("this turn")?;
             Some(Post::AttackedThisTurn(v))
         },
+        // "the number of opponents you attacked this turn" (Battlefront):
+        // only after a noun for players ([opponents-you-attacked]).
+        |p| {
+            let head = match p.t.get(p.i.wrapping_sub(1)) {
+                Some(Tok::Word(w)) => w.clone(),
+                _ => String::new(),
+            };
+            if !matches!(head.as_str(), "opponents" | "opponent" | "players" | "player") {
+                return None;
+            }
+            p.words("you attacked this turn")?;
+            Some(Post::WereAttackedBy(Player::You))
+        },
         |p| { p.words("that could produce")?; mana(p).map(Post::CouldProduce) },
         // "that is snow or could produce {C}": either predicate.
         |p| {

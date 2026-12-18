@@ -292,7 +292,7 @@ type: Sorcery
 cost: {4}{R}
 > This spell costs {1} less to cast for each opponent you attacked this turn.
 > Goad all creatures your opponents control. (Until your next turn, those creatures attack each combat if able and attack a player other than you if able.)
-= BROKE at "attacked" after: this spell costs {1} less to cast for each opponent you
+= Static([CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1"]), less: true, per: Some(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [WereAttackedBy(You)], or: None } }) }])
 = Spell([ActionOn { who: You, name: "goad", what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } } }])
 
 ## Feral Maaka

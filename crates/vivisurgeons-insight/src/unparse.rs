@@ -7500,6 +7500,10 @@ fn post(o: &mut Out, q: &Post, n: Num) {
                 "this turn"
             });
         }
+        Post::WereAttackedBy(who) => {
+            player(o, who);
+            o.w("attacked this turn");
+        }
         Post::AttackedThisTurn(v) => {
             o.w("who attacked");
             attacked_list(o, v);

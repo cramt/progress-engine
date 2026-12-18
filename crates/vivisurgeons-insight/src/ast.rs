@@ -1737,6 +1737,11 @@ pub enum Post {
     /// "who attacked you or a planeswalker you control this turn": the
     /// player attacked one of these this turn (CR 508.1a).
     AttackedThisTurn(Vec<Recipient>),
+    /// "opponents you attacked this turn" (Battlefront): players this
+    /// player attacked this turn, the player themself and not only their
+    /// planeswalkers or battles, still counted after leaving the game (the
+    /// Battlefront rulings, [opponents-you-attacked]).
+    WereAttackedBy(Player),
     /// "each creature that attacked this turn", "… this combat": said of a
     /// permanent declared as an attacker then (CR 508.1a).
     Attacked {

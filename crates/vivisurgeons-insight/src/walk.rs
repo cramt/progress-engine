@@ -2690,6 +2690,9 @@ impl Walk for Post {
                     Walk::walk(x0, v);
                 }
             }
+            Post::WereAttackedBy(f0) => {
+                Walk::walk(f0, v);
+            }
             Post::ControlsMoreThan { what, than } => {
                 Walk::walk(what, v);
                 Walk::walk(than, v);

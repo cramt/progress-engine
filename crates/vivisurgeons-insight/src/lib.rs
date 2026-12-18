@@ -9238,6 +9238,20 @@ mod round_nine_d {
     }
 
     #[test]
+    fn opponents_you_attacked_this_turn() {
+        // Militant Angel ([opponents-you-attacked]).
+        let a = trees_of("Creature", "When this creature enters, create a number of 2/2 white Knight creature tokens with vigilance equal to the number of opponents you attacked this turn.");
+        assert!(
+            a.contains("kind: Some(Opponent), posts: [WereAttackedBy(You)]"),
+            "{a}"
+        );
+        // Near miss: only players are attacked; "creatures you attacked
+        // with" is no such post.
+        let b = trees_of("Creature", "When this creature enters, create a number of 2/2 white Knight creature tokens equal to the number of creatures you attacked this turn.");
+        assert!(!b.contains("WereAttackedBy"), "{b}");
+    }
+
+    #[test]
     fn during_turns_other_than_yours_is_not_your_turn() {
         // Mesa Lynx ([turns-other-than-yours]).
         let a = trees_of(
