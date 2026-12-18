@@ -775,7 +775,7 @@ type: Creature — Elf Druid
 cost: {3}{G}
 > When this creature enters, you get an amount of {E} (energy counters) equal to the greatest power among creatures you control.
 > Pay {E}{E}{E}: Target creature blocks this turn if able.
-= BROKE at "of" after: when this creature enters , you get an amount
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergyAmount(Greatest { stat: Power, among: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } })], limits: [] }
 = Activated { cost: [Energy(3)], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisTurn(None), dur: Permanent }], limits: [] }
 
 ## Pincher Beetles

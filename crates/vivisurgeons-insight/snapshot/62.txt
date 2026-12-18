@@ -308,7 +308,7 @@ face: Electrosiphon
 type: Instant
 cost: {U}{U}{R}
 > Counter target spell. You get an amount of {E} (energy counters) equal to its mana value.
-= BROKE at "of" after: counter target spell . you get an amount
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }], ability: Spell([Counter { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: None }, GetEnergyAmount(ManaValueOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }))]) }
 
 ## Emerald Dragon // Dissonant Wave
 face: Emerald Dragon

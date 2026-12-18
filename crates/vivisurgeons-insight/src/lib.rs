@@ -9238,6 +9238,19 @@ mod round_nine_d {
     }
 
     #[test]
+    fn energy_equal_to_an_amount() {
+        // Robobrain War Mind ([energy-equal-to]).
+        let a = trees_of("Creature", "When this creature enters, you get an amount of {E} equal to the number of artifact creatures you control.");
+        assert!(a.contains("GetEnergyAmount(CountOf("), "{a}");
+        // Near miss: an amount with no "equal to" is no measure.
+        let b = trees_of(
+            "Creature",
+            "When this creature enters, you get an amount of {E} of your choice.",
+        );
+        assert!(!b.contains("GetEnergyAmount"), "{b}");
+    }
+
+    #[test]
     fn didnt_put_this_way_is_dont_put() {
         // Contagious Vorrac ([didnt-put]).
         let a = trees_of("Creature", "When this creature enters, look at the top four cards of your library. You may reveal a land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. If you didn't put a card into your hand this way, draw a card.");

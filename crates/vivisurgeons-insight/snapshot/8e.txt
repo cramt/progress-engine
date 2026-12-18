@@ -820,7 +820,7 @@ cost: {4}{G}
 > Trample, ward {2}
 > At the beginning of your upkeep, you get an amount of {E} (energy counters) equal to this creature's power. Then you may pay one or more {E}. If you do, put that many +1/+1 counters on this creature.
 = Keywords([Keyword { name: "trample", param: None }, Keyword { name: "ward", param: Some(Cost([Mana(Mana(["2"]))])) }])
-= BROKE at "of" after: at the beginning of your upkeep , you get an amount
+= BROKE at "or" after: at the beginning of your upkeep , you get an amount of {E} equal to this creature 's power . then you may pay one
 
 ## Reweave
 face: Reweave

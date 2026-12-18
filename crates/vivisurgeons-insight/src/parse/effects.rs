@@ -2573,6 +2573,14 @@ fn effect_more(p: &mut P) -> Option<Effect> {
             (n > 0).then_some(Effect::GetEnergy(n))
         },
         |p| { p.words("you get")?; let n = amount(p)?; sym(p, "E")?; Some(Effect::GetEnergyAmount(n)) },
+        // "you get an amount of {E} equal to the number of artifact
+        // creatures you control" ([energy-equal-to]).
+        |p| {
+            p.words("you get an amount of")?;
+            sym(p, "E")?;
+            p.words("equal to")?;
+            measure(p).map(Effect::GetEnergyAmount)
+        },
         |p| { p.words("repeat this process")?; (p.peek_word() != Some("until")).then_some(Effect::RepeatProcess) },
         |p| {
             p.words("after that turn ,")?;

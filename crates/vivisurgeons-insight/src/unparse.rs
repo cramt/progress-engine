@@ -13262,6 +13262,14 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             o.w("into");
             syn::owners_library(o);
         }
+        // "you get an amount of {E} equal to its mana value" ([energy-equal-to]).
+        Effect::GetEnergyAmount(n) if is_measure(n) || matches!(n, Amount::CountOf(_)) => {
+            subj(o, &Player::You, "get", cx);
+            o.w("an amount of");
+            o.tok(Tok::Sym("E".into()));
+            o.w("equal to");
+            measure(o, n);
+        }
         Effect::GetEnergyAmount(n) => {
             subj(o, &Player::You, "get", cx);
             amount(o, n);
