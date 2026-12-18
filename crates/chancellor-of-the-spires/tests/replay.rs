@@ -178,6 +178,8 @@ const INDEXED: &[&str] = &[
     "Cerulean Wisps",
     "Fireborn Knight",
     "Maze of Ith",
+    "Commandeer",
+    "Red Elemental Blast",
     "Tranquilize",
     "Gust Walker",
     "Burst of Energy",
@@ -4790,9 +4792,9 @@ fn a_card_exiled_before_a_bare_cast_with_no_alternative_cost_stops_by_name() {
     );
 }
 
-/// A card exiled with Misdirection before its bare cast, Misdirection
-/// being a card the engine refuses: the stop is its own refusal, which
-/// names what the engine can't run, not the exile paying for nothing.
+/// Cards exiled with Commandeer before its bare cast, Commandeer being a
+/// card the engine refuses: the stop is its own refusal, which names what
+/// the engine can't run, not the exile paying for nothing.
 #[test]
 fn a_card_exiled_before_a_bare_cast_of_a_refused_card_stops_at_its_refusal() {
     let (_, r) = run("
@@ -4803,8 +4805,8 @@ fn a_card_exiled_before_a_bare_cast_of_a_refused_card_stops_at_its_refusal() {
         alice skips their draw step.
         alice plays [Mountain].
         alice casts [Lightning Bolt] targeting bob.
-        bob exiles [Misdirection] with with [Misdirection]'s ability.
-        bob casts [Misdirection] targeting [Lightning Bolt].
+        bob exiles [Counterspell] and [Misdirection] with with [Commandeer]'s ability.
+        bob casts [Commandeer] targeting [Lightning Bolt].
         Turn 1: bob
         bob draws a card.
         bob has conceded from the game.
@@ -4812,7 +4814,7 @@ fn a_card_exiled_before_a_bare_cast_of_a_refused_card_stops_at_its_refusal() {
         Winner: alice
     ");
     assert!(
-        matches!(&r.end, End::Stopped { stop: Stop::Refused { card, .. }, .. } if card == "Misdirection"),
+        matches!(&r.end, End::Stopped { stop: Stop::Refused { card, .. }, .. } if card == "Commandeer"),
         "{:?}",
         r.end
     );
@@ -10000,4 +10002,174 @@ fn a_next_damage_shield_beside_another_prevention_is_refused() {
         panic!("{:?}", r.end)
     };
     assert_eq!(node, "a next-damage shield beside another prevention");
+}
+
+/// alice's Grizzly Bears against bob's Mogg Fanatic and Jackal Pup, then
+/// alice's Swords to Plowshares at the Pup, which bob's Misdirection,
+/// cast by exiling a Counterspell, changes the target of; then `lines`.
+fn misdirected(lines: &str) -> String {
+    format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Mountain].
+        bob casts [Mogg Fanatic].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice casts [Grizzly Bears].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Mountain].
+        bob casts [Jackal Pup].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice casts [Swords to Plowshares] targeting [Jackal Pup].
+        bob exiles [Counterspell] with with [Misdirection]'s ability.
+        bob casts [Misdirection] targeting [Swords to Plowshares].
+        {lines}
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+        "
+    )
+}
+
+/// CR 115.7a: no line says what Misdirection changed the Swords' target
+/// to. Of the creatures it can be, alice's Grizzly Bears comes first, but
+/// the Bears attacking later shows it wasn't, so the replay goes back to
+/// Mogg Fanatic, bob's own other creature.
+#[test]
+fn misdirection_s_new_target_is_the_one_later_lines_explain() {
+    let (_, r) = run(&misdirected(
+        "Turn 3: bob
+        bob draws a card.
+        Turn 4: alice
+        alice draws a card.
+        bob is being attacked by [Grizzly Bears]",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Grizzly Bears"), 1);
+    assert_eq!(on_battlefield(&game, "Mogg Fanatic"), 0);
+    assert_eq!(on_battlefield(&game, "Jackal Pup"), 1);
+    assert!(
+        r.trace.iter().any(|t| t.did.contains("instead")),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// CR 115.7a: with no other target legal for the Swords, its target is
+/// unchanged: alice has no creature, bob's Mogg Fanatic is gone, and the
+/// Jackal Pup is exiled.
+#[test]
+fn misdirection_with_no_other_legal_target_leaves_it_unchanged() {
+    let lines = misdirected("Turn 3: bob\n        bob draws a card.")
+        .replace("        alice casts [Grizzly Bears].\n", "")
+        .replace(
+            "        bob casts [Mogg Fanatic].\n",
+            "        bob casts [Mogg Fanatic].\n        bob activates an ability of [Mogg Fanatic] targeting alice ( Mogg Fanatic deals 1 damage to any target.).\n",
+        );
+    let (_, r) = run(&lines);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Jackal Pup"), 0);
+    assert!(game
+        .exile()
+        .iter()
+        .any(|c| game.card(*c).is_some_and(|t| t.name == "Jackal Pup")));
+}
+
+/// CR 608.2n, 115.7a: Misdirection is on the stack while it resolves, so
+/// Red Elemental Blast's "Counter target blue spell" can be changed to it,
+/// the only other blue spell; it then leaves the stack, the Blast is
+/// removed for its target, as the log says, and the Counterspell counters
+/// the Bears.
+#[test]
+fn misdirection_can_make_a_spell_target_misdirection_itself() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Grizzly Bears].
+        bob casts [Counterspell] targeting [Grizzly Bears].
+        alice casts [Red Elemental Blast] targeting [Counterspell].
+        Chosen mode: Counter target blue spell.
+        bob exiles [Misdirection] with with [Misdirection]'s ability.
+        bob casts [Misdirection] targeting [Red Elemental Blast].
+        alice's [Red Elemental Blast] is removed from the stack because it has no legal targets.
+        Turn 3: bob
+        bob draws a card.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Grizzly Bears"), 0);
+    assert!(game
+        .player(ALICE)
+        .graveyard()
+        .iter()
+        .any(|c| game.card(*c).is_some_and(|t| t.name == "Grizzly Bears")));
+}
+
+/// Misdirection's "target spell with a single target": a creature spell
+/// targets nothing, so it isn't one.
+#[test]
+fn misdirection_cant_target_a_spell_with_no_target() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Grizzly Bears].
+        bob exiles [Counterspell] with with [Misdirection]'s ability.
+        bob casts [Misdirection] targeting [Grizzly Bears].
+        Turn 2: bob
+        bob draws a card.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped { stop: Stop::Diverged(Divergence::NeverOffered { what }), .. }
+                if what == "cast Misdirection"
+        ),
+        "{:?}",
+        r.end
+    );
 }

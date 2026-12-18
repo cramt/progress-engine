@@ -23368,3 +23368,77 @@ fn a_threshold_instead_after_a_draw_is_refused() {
         "an instead, for your graveyard, after what may change it"
     );
 }
+
+/// CR 115.7a: Misdirection changes my Lightning Bolt's target, as it
+/// resolves, to one of the other targets legal for the Bolt, and the one
+/// it becomes the target of becomes targeted, as the rulings on
+/// Misdirection say: my Frost Walker's "When this creature becomes the
+/// target of a spell or ability, sacrifice it." triggers.
+#[test]
+fn misdirection_s_new_target_becomes_the_target_of_the_spell() {
+    let mut game = deal_both(
+        &[
+            ("Island", 20),
+            ("Mountain", 20),
+            ("Frost Walker", 10),
+            ("Lightning Bolt", 10),
+        ],
+        &[("Island", 40), ("Misdirection", 20)],
+        &[
+            ("Island", 2),
+            ("Mountain", 1),
+            ("Frost Walker", 1),
+            ("Lightning Bolt", 1),
+        ],
+        &[("Island", 5), ("Misdirection", 1)],
+    );
+    play(&mut game, "Island");
+    for turn in 0..5 {
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Island");
+        my_next_main(&mut game);
+        match turn {
+            0 => {
+                play(&mut game, "Island");
+                cast(&mut game, "Frost Walker", None);
+                resolve(&mut game);
+            }
+            1 => play(&mut game, "Mountain"),
+            _ => {}
+        }
+    }
+    let walker = creature(&game, "Frost Walker").unwrap();
+    let bolt = in_hand(&game, ME, "Lightning Bolt").unwrap();
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Player(THEM)]),
+    );
+    assert_eq!(game.stack().len(), 1, "the Walker isn't its target");
+    step(&mut game, Answer::Act(Action::Pass));
+    cast_as(
+        &mut game,
+        THEM,
+        "Misdirection",
+        Some(vec![Target::Spell(bolt)]),
+    );
+    let Decision::ChangeTarget {
+        player, options, ..
+    } = resolve(&mut game)
+    else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(player, THEM);
+    assert!(options.contains(&Target::Object(walker)), "{options:?}");
+    assert!(options.contains(&Target::Player(ME)), "{options:?}");
+    assert!(!options.contains(&Target::Player(THEM)), "the target now");
+    step(&mut game, Answer::NewTarget(Target::Object(walker)));
+    assert!(
+        matches!(game.stack().back(), Some(StackObject::Trigger { .. })),
+        "the Walker's trigger: {:?}",
+        game.stack()
+    );
+    assert!(game.stack().iter().any(|o| matches!(o,
+        StackObject::Spell { card, targets, .. }
+            if *card == bolt && *targets == vec![Target::Object(walker)])));
+}

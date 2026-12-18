@@ -3170,6 +3170,7 @@ impl Driver<'_> {
                                 | Decision::ChooseMana { .. }
                                 | Decision::ChooseColor { .. }
                                 | Decision::ChooseDamageSource { .. }
+                                | Decision::ChangeTarget { .. }
                                 | Decision::PayUnless { .. }
                                 | Decision::MayPayX { .. }
                                 | Decision::DiscardUnless { .. }
@@ -4187,6 +4188,9 @@ impl Driver<'_> {
                 player, options, ..
             } => self.choose_mana(player, options),
             Decision::ChooseColor { player, .. } => self.choose_color(player),
+            Decision::ChangeTarget {
+                player, options, ..
+            } => self.change_target(player, options),
             Decision::ChooseDamageSource {
                 player,
                 card,
@@ -6553,6 +6557,49 @@ impl Driver<'_> {
         Ok(())
     }
 
+    /// The new target `p` chose for a spell (CR 115.7a), which no line
+    /// prints: an opponent of `p`, then what an opponent controls, then
+    /// the rest, each one after the first a way back, so a later line
+    /// that only one of them explains decides.
+    fn change_target(&mut self, p: PlayerId, mut options: Vec<Target>) -> Followed {
+        let game = self.game();
+        let chars = game.characteristics();
+        let theirs = |t: &Target| match t {
+            Target::Player(q) => *q != p,
+            Target::Object(o) => chars.get(o).is_some_and(|c| c.controller != p),
+            _ => false,
+        };
+        let players = |t: &Target| matches!(t, Target::Player(_));
+        // Only an order: a stable sort keeps the engine's within each.
+        options.sort_by_key(|t| (!theirs(t), !players(t)));
+        let (first, rest) = options.split_first().expect("a target to change to");
+        if !rest.is_empty() {
+            let game = self.game().clone();
+            self.checkpoints.push(Checkpoint {
+                game,
+                entry: self.at,
+                trace: self.trace.len(),
+                resume: self.at,
+                others: rest
+                    .iter()
+                    .map(|t| {
+                        Retry::Answer(
+                            Answer::NewTarget(*t),
+                            format!("changed the target to {t:?} instead"),
+                        )
+                    })
+                    .collect(),
+                knew: self.knew(),
+                back: Back::Any,
+            });
+        }
+        let first = *first;
+        self.act(Answer::NewTarget(first))?;
+        let at = self.at;
+        self.did(at, format!("changed the target to {first:?} (CR 115.7a)"));
+        Ok(())
+    }
+
     /// The source of damage `p` chose (CR 609.7a): the one the line
     /// "bob chooses [Jackal Pup] as a damage source." names, which every
     /// log seen prints. Of several legal choices of that name, a permanent
@@ -7262,6 +7309,7 @@ impl Driver<'_> {
                 | Decision::ChooseMana { .. }
                 | Decision::ChooseColor { .. }
                 | Decision::ChooseDamageSource { .. }
+                | Decision::ChangeTarget { .. }
                 | Decision::PayUnless { .. }
                 | Decision::MayPayX { .. }
                 | Decision::DiscardUnless { .. }
@@ -7318,6 +7366,7 @@ impl Driver<'_> {
                 | Decision::ChooseMana { .. }
                 | Decision::ChooseColor { .. }
                 | Decision::ChooseDamageSource { .. }
+                | Decision::ChangeTarget { .. }
                 | Decision::PayUnless { .. }
                 | Decision::MayPayX { .. }
                 | Decision::DiscardUnless { .. }
@@ -7390,6 +7439,7 @@ impl Driver<'_> {
                         | Decision::ChooseMana { .. }
                         | Decision::ChooseColor { .. }
                         | Decision::ChooseDamageSource { .. }
+                        | Decision::ChangeTarget { .. }
                         | Decision::PayUnless { .. }
                         | Decision::MayPayX { .. }
                         | Decision::DiscardUnless { .. }
@@ -7472,6 +7522,7 @@ impl Driver<'_> {
                         | Decision::ChooseMana { .. }
                         | Decision::ChooseColor { .. }
                         | Decision::ChooseDamageSource { .. }
+                        | Decision::ChangeTarget { .. }
                         | Decision::PayUnless { .. }
                         | Decision::MayPayX { .. }
                         | Decision::DiscardUnless { .. }
@@ -7575,6 +7626,7 @@ impl Driver<'_> {
                 | Decision::ChooseMana { .. }
                 | Decision::ChooseColor { .. }
                 | Decision::ChooseDamageSource { .. }
+                | Decision::ChangeTarget { .. }
                 | Decision::PayUnless { .. }
                 | Decision::MayPayX { .. }
                 | Decision::DiscardUnless { .. }
@@ -10290,6 +10342,7 @@ impl Driver<'_> {
                     | Decision::ChooseMana { .. }
                     | Decision::ChooseColor { .. }
                     | Decision::ChooseDamageSource { .. }
+                    | Decision::ChangeTarget { .. }
                     | Decision::PayUnless { .. }
                     | Decision::MayPayX { .. }
                     | Decision::PayLifeOr { .. }

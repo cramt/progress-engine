@@ -1149,11 +1149,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-18 305 of the 500 replay to
-the end and 79.17% of their lines are followed** (25,063 of 31,659), 3
+Worked card by card from there, **on 2026-12-18 307 of the 500 replay to
+the end and 79.29% of their lines are followed** (25,104 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 13 on a
 card no one named in a graveyard having no ability there (4 to the end),
-and 331 games have no card the engine refuses before any game (from 21). The
+and 335 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2174,7 +2174,13 @@ damage to you this turn, prevent that damage."); and threshold's
 "instead", the cards in its controller's graveyard counted as it
 resolves, after an instruction that only adds mana (CR 207.2c, 608.2c:
 Cabal Ritual's "Threshold — Add {B}{B}{B}{B}{B} instead if there are
-seven or more cards in your graveyard.").
+seven or more cards in your graveyard."); and a spell's one target
+changed as an instruction resolves, to another target legal for it as
+its controller would choose, the instruction's own spell among them while
+it resolves, and left as it is with none, the new one becoming its target
+(CR 115.7a, 608.2n, 115.5: Misdirection's "Change the target of target
+spell with a single target.", whose new target no line prints, each
+legal one a way back).
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting

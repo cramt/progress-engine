@@ -1971,6 +1971,14 @@ enum Waiting {
         on: lower::On,
         resume: Resuming,
     },
+    /// CR 115.7a: `player` chooses which of `options` becomes the one
+    /// target of the spell `spell`.
+    ChangeTarget {
+        player: PlayerId,
+        spell: CardId,
+        options: Vec<Target>,
+        resume: Resuming,
+    },
     /// CR 609.7a: `player` chooses the source `of` matches whose next
     /// damage to them this turn is prevented.
     ChooseDamageSource {
@@ -2450,6 +2458,14 @@ pub enum Decision {
         player: PlayerId,
         card: CardId,
     },
+    /// CR 115.7a: for `card`'s instruction, choose the new target of the
+    /// spell `spell`, one of `options`, answered `Answer::NewTarget`.
+    ChangeTarget {
+        player: PlayerId,
+        card: CardId,
+        spell: CardId,
+        options: Vec<Target>,
+    },
     /// CR 609.7a: choose a source for `card`'s instruction, a permanent
     /// of `sources` answered `Answer::DamageSource`. The other legal
     /// choices listed, a spell on the stack, an ability's source off the
@@ -2739,6 +2755,8 @@ pub enum Answer {
     Mana(ManaPool),
     /// CR 105.4: the colour chosen.
     Color(Color),
+    /// CR 115.7a: the new target chosen.
+    NewTarget(Target),
     /// CR 609.7a: the permanent chosen as a source of damage.
     DamageSource(ObjectId),
     /// CR 609.7a: a source chosen that isn't a permanent, which the
@@ -4851,6 +4869,17 @@ impl Game {
                 player: *player,
                 card: resume.what.card(),
             },
+            Waiting::ChangeTarget {
+                player,
+                spell,
+                options,
+                resume,
+            } => Decision::ChangeTarget {
+                player: *player,
+                card: resume.what.card(),
+                spell: *spell,
+                options: options.clone(),
+            },
             Waiting::ChooseDamageSource { player, of, resume } => {
                 let (sources, elsewhere) = self.damage_sources(of);
                 Decision::ChooseDamageSource {
@@ -6600,6 +6629,33 @@ impl Game {
                 for _ in 0..from_hand {
                     self.draw(whose);
                 }
+                self.follow(resume);
+            }
+            (
+                Waiting::ChangeTarget {
+                    spell,
+                    options,
+                    resume,
+                    ..
+                },
+                Answer::NewTarget(t),
+            ) => {
+                if !options.contains(t) {
+                    return Err(Rejected::Illegal(answer));
+                }
+                let k = self
+                    .stack
+                    .iter()
+                    .position(|o| matches!(o, StackObject::Spell { card, .. } if *card == spell))
+                    .expect("the spell whose target changes is on the stack");
+                if let Some(StackObject::Spell { targets, .. }) = self.stack.get_mut(k) {
+                    *targets = vec![*t];
+                }
+                // Its new target becomes its target (CR 115.7a), as the
+                // rulings on Misdirection say: what triggers on becoming a
+                // target triggers, ward too. Heroic, a trigger on casting,
+                // doesn't.
+                self.became_targets_of(k);
                 self.follow(resume);
             }
             (Waiting::ChooseDamageSource { player, of, resume }, Answer::DamageSource(o)) => {
@@ -11885,6 +11941,93 @@ impl Game {
                     };
                     return;
                 }
+                // CR 115.7a: another target legal for the spell, as if it
+                // were chosen now by the spell's controller, never the spell
+                // itself (CR 115.5); with none, the target is unchanged.
+                Effect::ChangeTarget(slot) => {
+                    let Some(Target::Spell(spell)) = at.targets[slot] else {
+                        continue;
+                    };
+                    let Some((controller, now, x)) = self.stack.iter().find_map(|o| match o {
+                        StackObject::Spell {
+                            card,
+                            controller,
+                            targets,
+                            x,
+                            ..
+                        } if *card == spell => Some((*controller, targets.clone(), *x)),
+                        _ => None,
+                    }) else {
+                        continue;
+                    };
+                    let specs = self.spell_targets(spell);
+                    let (Some([spec]), [now]) = (specs.as_deref(), now.as_slice()) else {
+                        self.refuse_reading(&at, "one target slot");
+                        continue;
+                    };
+                    let simple = matches!(
+                        spec,
+                        TargetSpec::Player { .. }
+                            | TargetSpec::Permanent(_)
+                            | TargetSpec::Any
+                            | TargetSpec::PlayerOrPlaneswalker
+                            | TargetSpec::Spell(_)
+                            | TargetSpec::SpellWithSingleTarget(_)
+                            | TargetSpec::Ability { .. }
+                    );
+                    if !simple {
+                        let card = self
+                            .face_name(at.what.card())
+                            .unwrap_or("an instruction")
+                            .to_string();
+                        self.unknowable
+                            .borrow_mut()
+                            .get_or_insert_with(|| Rejected::Refused {
+                                card,
+                                refusal: Unrunnable::new(
+                                    "a target changed of a kind not yet read again",
+                                    "changes a target of a kind (up to one, from a graveyard, \
+                                     with mana value X, one of several from one word) whose \
+                                     other legal choices the engine doesn't list as it resolves",
+                                ),
+                            });
+                        continue;
+                    }
+                    let chars = self.spell_chars(spell);
+                    let mut options: Vec<Target> = self
+                        .legal_targets(spec, controller, chars.as_ref(), None, TargetX::Set(x))
+                        .into_iter()
+                        .filter(|t| t != now && *t != Target::Spell(spell))
+                        .collect();
+                    // The spell resolving is on the stack until it is put
+                    // into the graveyard as the last of it (CR 608.2n), so
+                    // a target it can be, as the rulings on Misdirection
+                    // say, though the engine has taken it off already.
+                    if let Instructions::Spell { card: own, .. } = at.what {
+                        let single =
+                            matches!(at.targets.as_slice(), [Some(t)] if *t != Target::Nothing);
+                        let fits =
+                            |f: &CardFilter| self.spell_chars(own).is_some_and(|c| f.matches(&c));
+                        let can = match spec {
+                            TargetSpec::Spell(f) => fits(f),
+                            TargetSpec::SpellWithSingleTarget(f) => single && fits(f),
+                            _ => false,
+                        };
+                        if can && Target::Spell(own) != *now {
+                            options.push(Target::Spell(own));
+                        }
+                    }
+                    if options.is_empty() {
+                        continue;
+                    }
+                    self.waiting = Waiting::ChangeTarget {
+                        player: p,
+                        spell,
+                        options,
+                        resume,
+                    };
+                    return;
+                }
                 // CR 609.7a: chosen as the effect is created, as it
                 // resolves. With no legal source there is nothing to
                 // choose, and nothing to prevent.
@@ -13035,6 +13178,18 @@ impl Game {
                     })
                     .collect()
             }
+            // As `Spell`, of a spell with one target slot that holds one.
+            TargetSpec::SpellWithSingleTarget(filter) => self
+                .legal_targets(&TargetSpec::Spell(filter.clone()), p, source, object, x)
+                .into_iter()
+                .filter(|t| {
+                    self.stack.iter().any(|o| {
+                        matches!(o, StackObject::Spell { card, targets, .. }
+                            if Target::Spell(*card) == *t
+                                && matches!(targets.as_slice(), [only] if *only != Target::Nothing))
+                    })
+                })
+                .collect(),
             // CR 115.5: an ability choosing its targets is on the stack
             // already, and can't be its own.
             TargetSpec::Ability {
@@ -13328,7 +13483,14 @@ impl Game {
     /// "counter that spell or ability" needs no target, so the warded
     /// spell or ability is put in its slot as it is made.
     fn became_targets(&mut self) {
-        let Some(top) = self.stack.last() else {
+        if let Some(k) = self.stack.len().checked_sub(1) {
+            self.became_targets_of(k);
+        }
+    }
+
+    /// As `became_targets`, of the spell or ability `k`th on the stack.
+    fn became_targets_of(&mut self, k: usize) {
+        let Some(top) = self.stack.get(k) else {
             return;
         };
         let (of, controller, targets) = match top {
@@ -13456,6 +13618,7 @@ impl Game {
             | Waiting::ChooseName { resume: at, .. }
             | Waiting::ChooseColor { resume: at, .. }
             | Waiting::ChooseDamageSource { resume: at, .. }
+            | Waiting::ChangeTarget { resume: at, .. }
             | Waiting::SearchNamed { resume: at, .. }
             | Waiting::Sacrifice {
                 then: AfterSacrifice::Resolving(at),
@@ -17812,7 +17975,10 @@ fn is_permanent(chars: &Chars) -> bool {
 
 /// A target slot something on the stack fills.
 fn on_the_stack(t: &TargetSpec) -> bool {
-    matches!(t, TargetSpec::Spell(_) | TargetSpec::Ability { .. })
+    matches!(
+        t,
+        TargetSpec::Spell(_) | TargetSpec::SpellWithSingleTarget(_) | TargetSpec::Ability { .. }
+    )
 }
 
 /// Every `n` of `of`, each in `of`'s order.

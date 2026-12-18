@@ -2464,6 +2464,11 @@ pub enum Effect {
     PreventNextDamageFromChosen {
         of: Filter,
     },
+    /// Misdirection's "Change the target of target spell with a single
+    /// target": the spell in the slot has its target changed, as this
+    /// resolves, to another target legal for it, chosen by this one's
+    /// controller, or left as it is with none (CR 115.7a).
+    ChangeTarget(usize),
     /// "Untap up to three lands": its controller chooses as it resolves
     /// up to `n` of the tapped permanents `on` matches, and untaps them
     /// (CR 608.2d, 701.26b).
@@ -3231,6 +3236,9 @@ pub enum TargetSpec {
     /// matches, by its card's characteristics, other than itself (CR
     /// 115.5).
     Spell(CardFilter),
+    /// Misdirection's "target spell with a single target": as `Spell`, of
+    /// a spell with one target slot that holds a target.
+    SpellWithSingleTarget(CardFilter),
     /// "target activated or triggered ability": an ability on the stack of
     /// the kinds named (CR 113.1c), never a mana ability, which doesn't go
     /// on the stack (CR 605.3b).
@@ -6034,6 +6042,34 @@ impl<'a> Scope<'a> {
                     && what.filter.kind == Some(i::Noun::Spell) =>
             {
                 Effect::Counter(self.slot(TargetSpec::Spell(spell_filter(what)?)))
+            }
+            // Misdirection's "Change the target of target spell with a
+            // single target" (CR 115.7a).
+            i::Effect::ChangeTarget(what)
+                if what.quant
+                    == (Quant::Target {
+                        n: i::Amount::N(1),
+                        up_to: false,
+                    })
+                    && what.filter.kind == Some(i::Noun::Spell)
+                    && what.filter.posts.contains(&Post::WithSingleTarget) =>
+            {
+                let rest = Objects {
+                    quant: what.quant.clone(),
+                    filter: i::Filter {
+                        posts: what
+                            .filter
+                            .posts
+                            .iter()
+                            .filter(|p| **p != Post::WithSingleTarget)
+                            .cloned()
+                            .collect(),
+                        ..what.filter.clone()
+                    },
+                };
+                Effect::ChangeTarget(
+                    self.slot(TargetSpec::SpellWithSingleTarget(spell_filter(&rest)?)),
+                )
             }
             // Stifle's "counter target activated or triggered ability"
             // (CR 701.6a).
