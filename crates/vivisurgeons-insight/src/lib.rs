@@ -9102,6 +9102,29 @@ mod round_nine_d {
     }
 
     #[test]
+    fn the_cards_in_your_hand_are_never_the_spell_just_cast() {
+        // Mindmoil, Arjun ([cards-in-hand]).
+        let a = read_bound(
+            "Enchantment",
+            "Whenever you cast a spell, put the cards in your hand on the bottom of your library in any order, then draw that many cards.",
+        );
+        assert!(
+            a.contains("Move { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))]"),
+            "{a}"
+        );
+        // Near miss: a card put into your hand is in your hand, so "the
+        // card in your hand" after that event still names it.
+        let b = read_bound(
+            "Enchantment",
+            "Whenever a card is put into your hand from your library, put the card in your hand on the bottom of your library.",
+        );
+        assert!(
+            b.contains("Move { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))]"),
+            "{b}"
+        );
+    }
+
+    #[test]
     fn a_player_holds_counters_of_a_kind() {
         // Corrupted ([player-has-counters]).
         let a = trees_of(

@@ -44,7 +44,7 @@ cost: {4}{U}{R}
 > Flying
 > Whenever you cast a spell, put the cards in your hand on the bottom of your library in any order, then draw that many cards.
 = Keywords([Keyword { name: "flying", param: None }])
-= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }], ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Move { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } }, from: None, to: BottomOfLibrary(You), tapped: false, transformed: false, under: None, order: Some(Any) }, Draw { who: You, n: ThatMany }], limits: [] } }
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }), effect: [Move { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } }, from: None, to: BottomOfLibrary(You), tapped: false, transformed: false, under: None, order: Some(Any) }, Draw { who: You, n: ThatMany }], limits: [] }
 
 ## Ascendant Spirit
 face: Ascendant Spirit

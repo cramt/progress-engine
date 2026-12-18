@@ -1185,6 +1185,19 @@ fn compat(r: &Objects, e: &Ev) -> bool {
         return false;
     }
     let ek = e.obj.as_ref().and_then(|o| o.filter.kind.clone());
+    // "Whenever you cast a spell, put the cards in your hand on the bottom
+    // of your library" (Mindmoil, Arjun): the cards in a hand are never the
+    // spell just cast, which is on the stack ([cards-in-hand]).
+    if rf.kind == Some(Noun::Card)
+        && rf.alts.is_empty()
+        && matches!(&rf.posts[..], [Post::In(Zone::Hand(_))])
+        && (matches!(
+            ek,
+            Some(Noun::Spell | Noun::SpellOrAbility | Noun::Ability | Noun::Permanent)
+        ) || e.verb.contains("Cast"))
+    {
+        return false;
+    }
     match &rf.kind {
         Some(Noun::Token) if !is_tokenish(e) => return false,
         Some(Noun::Copy)
