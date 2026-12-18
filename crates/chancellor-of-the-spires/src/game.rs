@@ -9766,6 +9766,27 @@ impl Game {
                     });
                     return;
                 }
+                // CR 702.40a: a copy for each spell cast before it this
+                // turn; with none, nothing.
+                Effect::Storm => match at.amount {
+                    Some(0) => {}
+                    copies => {
+                        self.halted = Some(Rejected::Refused {
+                            card: self
+                                .face_name(at.what.card())
+                                .unwrap_or("a spell")
+                                .to_string(),
+                            refusal: Unrunnable::new(
+                                "Storm",
+                                match copies {
+                                    Some(_) => "copies the spell for each spell cast before it this turn (CR 707.10)",
+                                    None => "copies the spell for each spell cast before it this turn, which weren't counted",
+                                },
+                            ),
+                        });
+                        return;
+                    }
+                },
                 // CR 707.10: a copy of a spell on the stack, which this
                 // engine doesn't make yet.
                 Effect::CopySelf => {
@@ -13662,13 +13683,25 @@ impl Game {
             if let Ok(runs) = &self.printed(*card, printed).runs {
                 for (n, t) in &runs.triggered {
                     if t.event.parts().contains(&&TriggerEvent::CastsItself) {
+                        // CR 702.40a: storm counts the spells cast before
+                        // this one this turn, by anyone: `cast_done` has
+                        // recorded this one last. One it couldn't record
+                        // has already refused the step (`unknowable`), and
+                        // the count is `None`, refused, only if nothing
+                        // was recorded at all.
+                        let storm = matches!(t.program.effects.as_slice(), [Effect::Storm]);
+                        let before = self.cast_this_turn.len().checked_sub(1);
                         triggered.push(Pending {
                             source: *card,
                             object: None,
                             ability: TriggerOf::Printed(printed, *n),
                             controller: *controller,
                             triggering: None,
-                            amount: None,
+                            amount: if storm {
+                                before.map(|k| k as u32)
+                            } else {
+                                None
+                            },
                             player: Some(EventPlayer::Is(*controller)),
                             ordered: false,
                             exiled: None,

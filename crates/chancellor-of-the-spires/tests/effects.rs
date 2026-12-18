@@ -23030,3 +23030,161 @@ fn a_buyback_beside_an_escape_of_its_kind_is_refused() {
     };
     assert_eq!(count, 3, "the escape's exile alone");
 }
+
+/// My second turn: a Swamp and an Island, with Dark Ritual cast off the
+/// Swamp on my first turn if `ritual_first_turn`, and on this one if
+/// `ritual_now`, then Brain Freeze cast targeting them.
+fn brain_freeze(ritual_first_turn: bool, ritual_now: bool) -> Game {
+    let mut game = deal(
+        &[
+            ("Swamp", 10),
+            ("Island", 10),
+            ("Dark Ritual", 20),
+            ("Brain Freeze", 20),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Swamp", 1),
+            ("Island", 1),
+            ("Dark Ritual", 2),
+            ("Brain Freeze", 1),
+        ],
+    );
+    play(&mut game, "Swamp");
+    if ritual_first_turn {
+        cast(&mut game, "Dark Ritual", None);
+        resolve(&mut game);
+    }
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    if ritual_now {
+        cast(&mut game, "Dark Ritual", None);
+        resolve(&mut game);
+    }
+    cast(&mut game, "Brain Freeze", Some(vec![Target::Player(THEM)]));
+    game
+}
+
+fn storm_triggers(game: &Game) -> usize {
+    game.stack()
+        .iter()
+        .filter(|o| {
+            matches!(o, StackObject::Trigger { source, .. }
+            if game.card(*source).is_some_and(|t| t.name == "Brain Freeze"))
+        })
+        .count()
+}
+
+/// CR 702.40a: Brain Freeze's storm triggers as it is cast, and with no
+/// spell cast before it this turn, its trigger copies nothing: the
+/// spell alone resolves, "Target player mills three cards."
+#[test]
+fn storm_with_no_spell_cast_before_it_copies_nothing() {
+    let mut game = brain_freeze(false, false);
+    assert_eq!(storm_triggers(&game), 1, "{:?}", game.stack());
+    assert_eq!(game.stack().len(), 2);
+    resolve(&mut game);
+    assert_eq!(game.stack().len(), 1, "the trigger resolved, no copy");
+    let library = game.player(THEM).library().len();
+    let graveyard = game.player(THEM).graveyard().len();
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).library().len(), library - 3);
+    assert_eq!(game.player(THEM).graveyard().len(), graveyard + 3);
+}
+
+/// CR 702.40a: "each other spell that was cast before it this turn": a
+/// Dark Ritual cast on my first turn is no spell of this one's.
+#[test]
+fn storm_counts_only_the_spells_cast_this_turn() {
+    let mut game = brain_freeze(true, false);
+    assert_eq!(storm_triggers(&game), 1);
+    resolve(&mut game);
+    assert_eq!(game.stack().len(), 1, "no copy");
+}
+
+/// CR 702.40a, 707.10: with a Dark Ritual cast before it this turn, storm
+/// makes one copy of Brain Freeze, which the engine can't make: refused by
+/// name as the trigger resolves, never resolved as if it copied nothing.
+#[test]
+fn storm_with_a_spell_cast_before_it_is_refused() {
+    let mut game = brain_freeze(false, true);
+    assert_eq!(storm_triggers(&game), 1);
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Brain Freeze");
+            assert_eq!(refusal.node, "Storm");
+        }
+        r => panic!("{r:?}"),
+    }
+}
+
+/// Cast a Zero Forbid from `p`'s hand without its buyback.
+fn zero_forbid(game: &mut Game, p: PlayerId) {
+    let c = in_hand(game, p, "Zero Forbid").expect("dealt");
+    let d = step(game, Answer::Act(Action::Cast(c)));
+    assert!(matches!(d, Decision::Buyback { .. }), "{d:?}");
+    let d = step(game, Answer::Buyback(false));
+    pay_all(game, d);
+}
+
+/// CR 702.40a: "cast before it": the count is taken as storm triggers, so
+/// a spell cast in response to the trigger isn't one of its copies.
+#[test]
+fn storm_counts_the_spells_cast_before_it_as_it_triggers() {
+    let mut game = deal(
+        &[
+            ("Swamp", 10),
+            ("Island", 10),
+            ("Zero Forbid", 20),
+            ("Brain Freeze", 20),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Swamp", 1),
+            ("Island", 1),
+            ("Zero Forbid", 1),
+            ("Brain Freeze", 1),
+        ],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Brain Freeze", Some(vec![Target::Player(THEM)]));
+    assert_eq!(storm_triggers(&game), 1);
+    zero_forbid(&mut game, ME);
+    resolve(&mut game);
+    assert_eq!(game.stack().len(), 2, "Brain Freeze and its trigger");
+    resolve(&mut game);
+    assert_eq!(game.stack().len(), 1, "the trigger copied nothing");
+}
+
+/// CR 702.40a: "each other spell", anyone's: their Zero Forbid, cast
+/// before my Brain Freeze in response to it, makes storm copy it once,
+/// which is refused by name.
+#[test]
+fn storm_counts_an_opponents_spell() {
+    let mut game = deal_both(
+        &[("Swamp", 10), ("Island", 10), ("Brain Freeze", 40)],
+        &[("Mountain", 30), ("Zero Forbid", 30)],
+        &[("Swamp", 1), ("Island", 1), ("Brain Freeze", 1)],
+        &[("Zero Forbid", 1)],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    zero_forbid(&mut game, THEM);
+    let d = step(&mut game, Answer::Act(Action::Pass));
+    assert!(matches!(d, Decision::Priority { player: ME, .. }), "{d:?}");
+    cast(&mut game, "Brain Freeze", Some(vec![Target::Player(THEM)]));
+    assert_eq!(storm_triggers(&game), 1);
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Brain Freeze");
+            assert_eq!(refusal.node, "Storm");
+        }
+        r => panic!("{r:?}"),
+    }
+}

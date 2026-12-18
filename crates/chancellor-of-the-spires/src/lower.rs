@@ -2203,6 +2203,12 @@ pub enum Effect {
     /// alternative cost of none (CR 608.2g, 118.9). Read, but not run:
     /// reaching it refuses by name.
     CastWithoutPaying(Slot),
+    /// Storm's "copy it for each other spell that was cast before it this
+    /// turn" (CR 702.40a), of the spell whose trigger this is, the count
+    /// the trigger's `amount`, taken as it triggered: none copies nothing,
+    /// and any copy refuses by name, since the engine makes no copy of a
+    /// spell yet (CR 707.10).
+    Storm,
     /// Chain of Vapor's "they may copy this spell and may choose a new
     /// target for that copy": a copy of the resolving spell put onto the
     /// stack (CR 707.10, 707.10c). Read, but not run: reaching it refuses
@@ -4523,6 +4529,19 @@ fn returns_itself(effect: &[i::Effect]) -> Option<Result<Vec<Op>, String>> {
 /// (CR 702.86a), and echo and cumulative upkeep
 /// for mana (CR 702.30a, 702.24a). `None` for any other keyword.
 pub fn keyword_trigger(k: &i::Keyword) -> Option<Triggered> {
+    // CR 702.40a: "When you cast this spell, copy it for each other spell
+    // that was cast before it this turn."
+    if k.name.eq_ignore_ascii_case("storm") && k.param.is_none() {
+        return Some(Triggered {
+            event: TriggerEvent::CastsItself,
+            program: Program {
+                targets: Vec::new(),
+                effects: vec![Effect::Storm],
+            },
+            condition: None,
+            during: None,
+        });
+    }
     if k.name.eq_ignore_ascii_case("cumulative upkeep") {
         let Some(i::KeywordParam::Cost(cost)) = &k.param else {
             return None;

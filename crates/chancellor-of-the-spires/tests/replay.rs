@@ -323,6 +323,7 @@ const INDEXED: &[&str] = &[
     "Pyrokinesis",
     "Skeletal Scrying",
     "Underworld Breach",
+    "Brain Freeze",
     "Misdirection",
     "Leyline of Hope",
     "Chaplain's Blessing",
@@ -9608,6 +9609,64 @@ fn a_card_cast_for_escape_by_one_of_two_grants_stops() {
     assert!(
         matches!(stop, Stop::Unfollowed { event, .. }
             if event == "Casts from the graveyard by one of several grants of escape"),
+        "{stop:?}"
+    );
+}
+
+/// alice's second turn: a Swamp and an Island, `ritual` Dark Rituals off
+/// the Swamp, then Brain Freeze targeting bob and its storm trigger, and
+/// bob concedes.
+fn brain_freeze_lines(rituals: usize) -> String {
+    let cast = "alice casts [Dark Ritual].\n".repeat(rituals);
+    format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Island].
+        {cast}
+        alice casts [Brain Freeze] targeting bob.
+        alice puts a triggered ability from [Brain Freeze] onto the stack (Storm).
+        bob has conceded from the game.
+    "
+    )
+}
+
+/// CR 702.40a: "puts a triggered ability from [Brain Freeze] onto the
+/// stack (Storm)." is its storm trigger, put on the stack as it is cast,
+/// and the game runs to the end.
+#[test]
+fn a_storm_trigger_line_replays() {
+    let (_, r) = run(&brain_freeze_lines(0));
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    let game = r.game.expect("set up");
+    assert!(game.stack().iter().any(|o| matches!(o,
+        StackObject::Trigger { source, .. }
+            if game.card(*source).is_some_and(|t| t.name == "Brain Freeze"))));
+}
+
+/// CR 702.40a, 707.10: a storm trigger that would copy the spell, Dark
+/// Ritual cast before it, stops the replay by name as it resolves.
+#[test]
+fn a_storm_trigger_that_copies_stops_as_it_resolves() {
+    let lines = brain_freeze_lines(1).replace(
+        "bob has conceded from the game.",
+        "bob mills [Island], [Island], and [Island].\n        bob has conceded from the game.",
+    );
+    let (_, r) = run(&lines);
+    let End::Stopped { stop, .. } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    assert!(
+        matches!(stop, Stop::Refused { card, node, .. } if card == "Brain Freeze" && node == "Storm"),
         "{stop:?}"
     );
 }
