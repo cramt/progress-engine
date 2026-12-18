@@ -396,6 +396,16 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             Some(Condition::PlayerHasAtMost { who, at_most: 0, what: Holding::CardsInHand })
         },
         |p| { p.words("you have")?; let n = number(p)?; p.words("or fewer cards in hand")?; Some(Condition::CardsInHandAtMost(n)) },        // "an opponent has 10 or less life": "you have" reads as its own.
+        // "if you have exactly thirteen cards in your hand"
+        // (Triskaidekaphile) ([has-exactly]).
+        |p| {
+            let who = alt!(p; |p| p.word("you").map(|_| Player::You), player_simple)?;
+            p.one_of(&["have", "has"])?;
+            p.word("exactly")?;
+            let n = number(p)?;
+            let what = holding(p)?;
+            Some(Condition::PlayerHasExactly { who, n, what })
+        },
         |p| {
             let who = player_simple(p)?;
             p.word("has")?;

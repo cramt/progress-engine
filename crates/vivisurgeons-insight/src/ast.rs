@@ -5971,6 +5971,14 @@ pub enum Condition {
     /// "it was a creature", "it had counters on it": the condition as it
     /// held when the event happened, not as it holds now.
     Past(Box<Condition>),
+    /// "you have exactly 1 life" (Near-Death Experience), "you have
+    /// exactly seven cards in hand" (Magus of the Library): neither more nor
+    /// fewer ([has-exactly]).
+    PlayerHasExactly {
+        who: Player,
+        n: u32,
+        what: Holding,
+    },
     /// "an opponent has 10 or less life".
     PlayerHasAtMost {
         who: Player,

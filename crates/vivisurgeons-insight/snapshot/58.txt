@@ -551,7 +551,7 @@ type: Land
 > {T}: Add {C}.
 > {T}: Draw a card. Activate only if you have exactly seven cards in hand.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= BROKE at "exactly" after: {T} : draw a card . activate only if you have
+= Activated { cost: [Tap], effect: [Draw { who: You, n: N(1) }], limits: [OnlyIf(PlayerHasExactly { who: You, n: 7, what: CardsInHand })] }
 
 ## Lictor
 face: Lictor

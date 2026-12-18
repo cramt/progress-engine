@@ -864,7 +864,7 @@ cost: {1}{U}
 > At the beginning of your upkeep, if you have exactly thirteen cards in your hand, you win the game.
 > {3}{U}: Draw a card.
 = Static([NoMaxHandSize(You)])
-= BROKE at "exactly" after: at the beginning of your upkeep , if you have
+= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), PlayerHasExactly { who: You, n: 13, what: CardsInHand }), effect: [WinGame(You)], limits: [] }
 = Activated { cost: [Mana(Mana(["3", "U"]))], effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Turtles Forever

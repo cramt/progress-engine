@@ -9766,6 +9766,30 @@ mod round_nine_d {
     }
 
     #[test]
+    fn player_has_exactly() {
+        // Near-Death Experience, Magus of the Library ([has-exactly]).
+        let a = trees_of(
+            "Enchantment",
+            "At the beginning of your upkeep, if you have exactly 1 life, you win the game.",
+        );
+        assert!(
+            a.contains("PlayerHasExactly { who: You, n: 1, what: Life }"),
+            "{a}"
+        );
+        let b = trees_of(
+            "Creature",
+            "{T}: Draw a card. Activate only if you have exactly seven cards in hand.",
+        );
+        assert!(
+            b.contains("PlayerHasExactly { who: You, n: 7, what: CardsInHand }"),
+            "{b}"
+        );
+        // Near miss: "exactly" with no number said is no count.
+        let c = trees_of("Enchantment", "At the beginning of your upkeep, if you have exactly as much life as an opponent, you win the game.");
+        assert!(!c.contains("PlayerHasExactly"), "{c}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

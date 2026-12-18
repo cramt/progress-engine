@@ -702,7 +702,7 @@ face: Near-Death Experience
 type: Enchantment
 cost: {2}{W}{W}{W}
 > At the beginning of your upkeep, if you have exactly 1 life, you win the game.
-= BROKE at "exactly" after: at the beginning of your upkeep , if you have
+= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), PlayerHasExactly { who: You, n: 1, what: Life }), effect: [WinGame(You)], limits: [] }
 
 ## Nettlecyst
 face: Nettlecyst

@@ -17209,6 +17209,24 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 }
             }
         }
+        // [has-exactly]
+        Condition::PlayerHasExactly { who, n, what } => {
+            player(o, who);
+            o.verb("have", player_num(who));
+            o.w("exactly");
+            syn::number(o, *n);
+            match what {
+                Holding::Life => o.w("life"),
+                Holding::CardsInHand => {
+                    o.w("cards in");
+                    syn::own(o, who);
+                    o.w("hand");
+                }
+                Holding::CardsInGraveyard => o.w("cards in their graveyard"),
+                Holding::Opponents => o.w("opponents"),
+                Holding::Counters(k) => counters_held(o, k),
+            }
+        }
         Condition::PlayerHasFewerThan { who, n, what } => {
             player(o, who);
             o.verb("have", player_num(who));

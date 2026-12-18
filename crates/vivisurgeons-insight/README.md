@@ -89,13 +89,13 @@ reports every one. The lists in `milestones/` say where they came from, and
 |---|---|---|---|
 | EDHREC top 1000 | 990/991 (99.9%) | 1800/1801 (99.9%) | pinned; Saw in Half was outside the old corpus |
 | My decks: every card in the 20 decks of cramt/mtg | 1201/1207 (99.5%) | 2498/2504 (99.8%) | reopened by 3 new decks; 1023 cards pinned |
-| Standard after the early-2027 rotation | 3189/3517 (90.7%) | 6713/7055 (95.2%) | |
+| Standard after the early-2027 rotation | 3190/3517 (90.7%) | 6714/7055 (95.2%) | |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
 | MTGO logs: the cards that keep the most cached Magic Online games from Chancellor's replay | 146/146 | 298/298 | done |
-| All of Standard | 4555/5157 (88.3%) | 9787/10421 (93.9%) | |
-| EDHREC top 2000 | 1889/1987 (95.1%) | 3737/3847 (97.1%) | |
-| EDHREC top 5000 | 4428/4977 (89.0%) | 9495/10087 (94.1%) | |
-| Commander precons | 5146/6151 (83.7%) | 11149/12228 (91.2%) | |
+| All of Standard | 4556/5157 (88.3%) | 9788/10421 (93.9%) | |
+| EDHREC top 2000 | 1890/1987 (95.1%) | 3738/3847 (97.2%) | |
+| EDHREC top 5000 | 4429/4977 (89.0%) | 9496/10087 (94.1%) | |
+| Commander precons | 5147/6151 (83.7%) | 11150/12228 (91.2%) | |
 
 Cards tagged `unique-cr-reference` are left out of the lists too, so Karn
 Liberated and Trinisphere show up as not matched.
@@ -161,8 +161,8 @@ The semantics log, `semantics/`, records each call, one row per file.
 | EDHREC top 1000 (pinned) | 1800/1800 (100%) |
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
-| EDHREC top 2000 | 3737/3737 (100%) |
-| All parsed abilities | 54391/54410 (99.97%) |
+| EDHREC top 2000 | 3738/3738 (100%) |
+| All parsed abilities | 54398/54417 (99.97%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading

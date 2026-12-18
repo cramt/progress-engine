@@ -594,6 +594,9 @@ impl Walk for Condition {
             Condition::Past(f0) => {
                 Walk::walk(&mut **f0, v);
             }
+            Condition::PlayerHasExactly { who, .. } => {
+                Walk::walk(who, v);
+            }
             Condition::PlayerHasAtMost { who, .. } => {
                 Walk::walk(who, v);
             }

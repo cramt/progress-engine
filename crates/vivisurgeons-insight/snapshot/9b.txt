@@ -437,7 +437,7 @@ face: Hidetsugu's Second Rite
 type: Instant
 cost: {3}{R}
 > If target player has exactly 10 life, Hidetsugu's Second Rite deals 10 damage to that player.
-= BROKE at "10" after: if target player has exactly
+= Spell([If { order: Leading, cond: PlayerHasExactly { who: Target, n: 10, what: Life }, then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(10), to: [Player(That)] }] }])
 
 ## Hildibrand Manderville // Gentleman's Rise
 face: Hildibrand Manderville
