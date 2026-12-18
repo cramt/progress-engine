@@ -12887,6 +12887,10 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 recipients(o, t);
             }
         }
+        Effect::RedirectDamage(to) => {
+            o.w("that damage is dealt to");
+            recipients(o, to);
+        }
         Effect::UntilFound {
             who,
             verb,
@@ -18893,6 +18897,27 @@ fn static_other(o: &mut Out, s: &Static) {
             o.w("if");
             would(o, event);
             o.w(", instead all but one of those counters are removed");
+        }
+        // [damage-redirected].
+        Static::Replacement { event, instead }
+            if matches!(
+                (&**event, &instead[..]),
+                (Event::DealsDamageTo { .. }, [Effect::RedirectDamage(_)])
+            ) =>
+        {
+            if let (Event::DealsDamageTo { what, to }, [Effect::RedirectDamage(new)]) =
+                (&**event, &instead[..])
+            {
+                o.w("all damage that would be dealt to");
+                recipients(o, to);
+                if *what != a_source() {
+                    o.w("by");
+                    objects(o, what);
+                }
+                o.w("is dealt to");
+                recipients(o, new);
+                o.w("instead");
+            }
         }
         Static::Replacement { event, instead } => {
             let w = out(|o| would(o, event));

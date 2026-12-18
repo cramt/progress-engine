@@ -1136,7 +1136,7 @@ face: Veteran Bodyguard
 type: Creature — Human
 cost: {3}{W}{W}
 > As long as this creature is untapped, all damage that would be dealt to you by unblocked creatures is dealt to this creature instead.
-= BROKE at "that" after: as long as this creature is untapped , all damage
+= Static([AsLongAs { order: Leading, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Untapped)]], kind: None, posts: [], or: None } }, then: [Replacement { event: DealsDamageTo { what: Objects { quant: Plural, filter: Filter { alts: [[State(Unblocked), Type("creature")]], kind: None, posts: [], or: None } }, to: [Player(You)] }, instead: [RedirectDamage([Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])] }] }])
 
 ## Vibrant Outburst
 face: Vibrant Outburst

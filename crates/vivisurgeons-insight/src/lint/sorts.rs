@@ -573,6 +573,7 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::Replacement { .. }
         | Effect::DoubleCounters { .. }
         | Effect::ThatDamage { .. }
+        | Effect::RedirectDamage(_)
         | Effect::GetCounters { .. }
         | Effect::DelayedWhenever { .. }
         | Effect::RemoveFromCombat(_)

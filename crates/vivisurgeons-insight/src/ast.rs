@@ -2632,6 +2632,11 @@ pub enum Effect {
         n: Amount,
         to: Option<Vec<Recipient>>,
     },
+    /// "is dealt to enchanted creature instead" (Pariah): the replaced
+    /// damage, from the same source and of the same amount, dealt to
+    /// another recipient, a redirection effect (CR 614.9)
+    /// ([damage-redirected]).
+    RedirectDamage(Vec<Recipient>),
     /// "each player exiles cards from the top of their library until they
     /// exile a nonland card".
     UntilFound {

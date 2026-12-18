@@ -569,12 +569,42 @@ fn damage_removes_all_counters(p: &mut P) -> Option<Vec<Static>> {
     }])
 }
 
+/// "All damage that would be dealt to you is dealt to enchanted creature
+/// instead" (Pariah): damage from any source to the first recipients,
+/// redirected to the second (CR 614.9) ([damage-redirected]).
+fn damage_redirected(p: &mut P) -> Option<Vec<Static>> {
+    p.words("all damage that would be dealt to")?;
+    let to = recipients(p)?;
+    // "by unblocked creatures" (Veteran Bodyguard): the sources it covers.
+    let by = p.attempt(|p| {
+        p.word("by")?;
+        objects(p)
+    });
+    p.words("is dealt to")?;
+    let new = recipients(p)?;
+    p.word("instead")?;
+    let what = by.unwrap_or_else(|| Objects {
+        quant: Quant::One,
+        filter: Filter {
+            kind: Some(Noun::Source),
+            ..Filter::default()
+        },
+    });
+    Some(vec![Static::Replacement {
+        event: Box::new(Event::DealsDamageTo { what, to }),
+        instead: vec![Effect::RedirectDamage(new)],
+    }])
+}
+
 pub(super) fn replacement(p: &mut P) -> Option<Vec<Static>> {
     // "Damage that would reduce your life total to less than 1 reduces it
     // to 1 instead" ([damage-life-floor]), alone or after "If you control
     // a creature," (Worship) or "As long as you have 7 or more life,".
     if let Some((who, floor)) = p.attempt(damage_life_floor) {
         return Some(vec![Static::DamageLifeFloor { who, floor }]);
+    }
+    if let Some(s) = p.attempt(damage_redirected) {
+        return Some(s);
     }
     p.word("if")?;
     if let Some(s) = p.attempt(damage_removes_all_counters) {

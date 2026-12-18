@@ -511,7 +511,7 @@ type: Artifact — Equipment
 cost: {5}
 > All damage that would be dealt to you is dealt to equipped creature instead.
 > Equip {3}
-= BROKE at "you" after: all damage that would be dealt to
+= Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Player(You)] }, instead: [RedirectDamage([Objects(Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })])] }])
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["3"]))])) }])
 
 ## Pheres-Band Centaurs

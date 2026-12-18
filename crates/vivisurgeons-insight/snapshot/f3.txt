@@ -31,7 +31,7 @@ cost: {5}{G}{G}{G}
 > When this creature dies, exile it and create ten tapped Treasure tokens.
 = Keywords([Keyword { name: "vigilance", param: None }, Keyword { name: "ward", param: Some(Cost([Mana(Mana(["3"]))])) }])
 = BROKE at "cleanup" after: damage isn't removed from this creature during
-= BROKE at "you" after: all damage that would be dealt to
+= BROKE at "is" after: all damage that would be dealt to you and other permanents you control
 = Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Create { who: You, n: N(10), token: Token { tapped: true, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }], limits: [] }
 
 ## Angelic Exaltation

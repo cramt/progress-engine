@@ -283,7 +283,7 @@ cost: {4}{G}{W}{W}{U}
 > All damage that would be dealt to you is dealt to this creature instead.
 = Keywords([Keyword { name: "flying", param: None }])
 = Keywords([Keyword { name: "shroud", param: None }])
-= BROKE at "you" after: all damage that would be dealt to
+= Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Player(You)] }, instead: [RedirectDamage([Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])] }])
 
 ## Erase
 face: Erase

@@ -1527,6 +1527,11 @@ impl Walk for Effect {
                     }
                 }
             }
+            Effect::RedirectDamage(f0) => {
+                for x0 in (f0).iter_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
             Effect::UntilFound {
                 who, zone, until, ..
             } => {

@@ -9221,6 +9221,46 @@ mod round_nine_d {
     }
 
     #[test]
+    fn all_damage_to_one_recipient_is_redirected_to_another() {
+        // Pariah, Protector of the Crown ([damage-redirected]).
+        let a = trees_of(
+            "Enchantment — Aura",
+            "All damage that would be dealt to you is dealt to enchanted creature instead.",
+        );
+        assert!(
+            a.contains("Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source)")
+                && a.contains("to: [Player(You)] }, instead: [RedirectDamage([Objects(Objects { quant: Enchanted"),
+            "{a}"
+        );
+        let b = trees_of(
+            "Creature — Human Knight",
+            "All damage that would be dealt to you is dealt to this creature instead.",
+        );
+        assert!(
+            b.contains("RedirectDamage([Objects(Objects { quant: SelfRef"),
+            "{b}"
+        );
+        // The sources it covers (Veteran Bodyguard).
+        let v = trees_of(
+            "Creature — Human",
+            "As long as this creature is untapped, all damage that would be dealt to you by unblocked creatures is dealt to this creature instead.",
+        );
+        assert!(
+            v.contains("DealsDamageTo { what: Objects { quant: Plural")
+                && v.contains("Unblocked")
+                && v.contains("RedirectDamage("),
+            "{v}"
+        );
+        // Near miss: a one-turn redirection (Bodyguard-style "this turn") is
+        // an effect with a duration, not this static.
+        let c = trees_of(
+            "Instant",
+            "All damage that would be dealt to target creature this turn is dealt to you instead.",
+        );
+        assert!(!c.contains("RedirectDamage"), "{c}");
+    }
+
+    #[test]
     fn you_are_dealt_damage_once_per_damage_event() {
         // Sun Droplet, Swarmborn Giant ([dealt-damage-player]).
         let a = trees_of(

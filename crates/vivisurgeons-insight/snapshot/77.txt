@@ -750,7 +750,7 @@ face: Palisade Giant
 type: Creature — Giant Soldier
 cost: {4}{W}{W}
 > All damage that would be dealt to you and other permanents you control is dealt to this creature instead.
-= BROKE at "you" after: all damage that would be dealt to
+= BROKE at "is" after: all damage that would be dealt to you and other permanents you control
 
 ## Panicked Bystander // Cackling Culprit
 face: Panicked Bystander
