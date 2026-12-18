@@ -2380,7 +2380,10 @@ slot taken as none chosen, and a modal spell's mode from the quoted
 text on its line or the "Chosen mode:" line after it, the log's digits
 read as the card's number words, and its targets read for that mode
 alone in saying whether it answers a spell on the stack (Izzet Charm's
-2 damage at a Noble Hierarch cast just before it, once it resolved). One divergence was the engine's own, found by the full
+2 damage at a Noble Hierarch cast just before it, once it resolved), and a permanent a cost sacrifices that the log never names, of those
+a later line names as a permanent the one it names last first, a land
+played or a card cast naming another card of its name (Dust Bowl's
+land, a Plains before the Mishra's Factory activated three turns on). One divergence was the engine's own, found by the full
 run: a resolved effect's fixed set held a creature that had left the
 battlefield, and the layers panicked reading it (CR 400.7, fixed). The
 top of the worklist now: Adeline, Cunning Nightbonder, Fact or Fiction

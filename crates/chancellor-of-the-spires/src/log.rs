@@ -752,6 +752,40 @@ pub enum Event {
 }
 
 impl Event {
+    /// The cards the line names as permanents already on the
+    /// battlefield, acting or acted on there: an activation's source, a
+    /// trigger's, attackers and blockers, damage, counters, a sacrifice,
+    /// and the targets of any of those or of a cast. A land played, a
+    /// card cast, put onto the battlefield, revealed, discarded or moved
+    /// between other zones is another card of its name (CR 305.1, 601.2a).
+    pub fn permanents_named(&self) -> Vec<&Card> {
+        use Event::*;
+        match self {
+            Casts(c) => {
+                let mut o = Vec::new();
+                of_aims(&c.targets, &mut o);
+                o
+            }
+            Activates(_)
+            | Trigger(_)
+            | Attacked { .. }
+            | Blocks { .. }
+            | BlockersOrdered { .. }
+            | Targets { .. }
+            | Sacrifices { .. }
+            | SacrificedAtRandom { .. }
+            | Deals { .. }
+            | DamagePrevented { .. }
+            | PutsCounters { .. }
+            | RemovesCounters { .. }
+            | GainsControl { .. }
+            | Fight(..) => self.cards(),
+            // zero: every other line names cards that are not, or not
+            // surely, permanents already there, so ranks none as needed.
+            _ => Vec::new(),
+        }
+    }
+
     /// Every card the event names in brackets, tokens included.
     pub fn cards(&self) -> Vec<&Card> {
         use Event::*;

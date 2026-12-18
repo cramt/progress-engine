@@ -6208,8 +6208,9 @@ impl Driver<'_> {
 
     /// A sacrifice the log doesn't print, whose permanents are chosen by
     /// what the lines after it show: one a trigger of dies first, then
-    /// one no later line names. Each other choice of one is a way back,
-    /// resumed at line `resume`.
+    /// one no later line names as a permanent, then the one a later line
+    /// names last. Each other choice of one is a way back, resumed at line
+    /// `resume`.
     fn sacrifice_unprinted(&mut self, resume: usize, why: &str) -> Followed {
         let game = self.game.as_ref().expect("set up");
         let Decision::Sacrifice {
@@ -6243,20 +6244,26 @@ impl Driver<'_> {
                 _ => None,
             })
             .collect();
-        let later: BTreeSet<String> = self.entries[self.at + 1..]
-            .iter()
-            .flat_map(|e| e.event.cards())
-            .map(|c| c.name().to_string())
-            .collect();
+        // The first later line naming each card as a permanent: a land
+        // played or a spell cast is another card of the name.
+        let mut later: BTreeMap<String, usize> = BTreeMap::new();
+        for (k, e) in self.entries[self.at + 1..].iter().enumerate() {
+            for c in e.event.permanents_named() {
+                later.entry(c.name().to_string()).or_insert(k);
+            }
+        }
+        // Of those named later, the one named last first: Dust Bowl's land
+        // is a Plains before the Mishra's Factory activated three turns on.
         let mut ranked = legal.clone();
         ranked.sort_by_key(|o| {
             let n = name(o);
             if dying.contains(&n) {
-                0
-            } else if !later.contains(&n) {
-                1
+                (0, 0)
             } else {
-                2
+                match later.get(&n) {
+                    None => (1, 0),
+                    Some(k) => (2, usize::MAX - k),
+                }
             }
         });
         // The first `count` of the ranking, then each other choice of one.

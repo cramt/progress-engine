@@ -173,6 +173,9 @@ fn glasswright() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Stone Rain",
+    "Dust Bowl",
+    "Karplusan Forest",
     "Lamplight Phoenix",
     "Deep Analysis",
     "Altar of Dementia",
@@ -10539,4 +10542,145 @@ fn lamplight_phoenix_gone_from_the_graveyard_isnt_offered() {
     assert_eq!(on_battlefield(&game, "Lamplight Phoenix"), 0);
     assert!(game.exile().contains(&phoenix));
     assert_eq!(game.player(ALICE).graveyard().len(), 4);
+}
+
+/// CR 701.21a, 602.2b: Dust Bowl's "{3}, {T}, Sacrifice a land: Destroy
+/// target nonbasic land.", whose sacrifice the log never names. Each land
+/// alice has then is named later as a permanent, Stone Rain's Island and
+/// Plains and Wasteland's Dust Bowl, and the Mishra's Factory last, when
+/// she has played another: the one a later line names last is sacrificed
+/// first, the Factory, and the replay needs no way back. In the order the
+/// lands entered, the Plains would go first, and Stone Rain on it would
+/// stop the line.
+#[test]
+fn a_cost_sacrifices_first_the_land_a_later_line_names_last() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Karplusan Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mishra's Factory].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Island].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Dust Bowl].
+        alice activates an ability of [Dust Bowl] targeting [Karplusan Forest] ( Destroy target nonbasic land.).
+        Turn 4: bob
+        bob draws a card.
+        bob plays [Mountain].
+        bob casts [Stone Rain] targeting [Island].
+        Turn 5: alice
+        alice draws a card.
+        alice plays [Island].
+        Turn 5: bob
+        bob draws a card.
+        bob plays [Mountain].
+        bob casts [Stone Rain] targeting [Plains].
+        Turn 6: alice
+        alice draws a card.
+        Turn 6: bob
+        bob draws a card.
+        bob plays [Wasteland].
+        bob activates an ability of [Wasteland] targeting [Dust Bowl] ( Destroy target nonbasic land.).
+        Turn 7: alice
+        alice draws a card.
+        alice plays [Mishra's Factory].
+        alice activates an ability of [Mishra's Factory] ( Mishra's Factory becomes a 2/2 Assembly-Worker artifact creature until end of turn. It's still a ...).
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did.contains("sacrificed Mishra's Factory to pay")),
+        "{:?}",
+        r.trace
+    );
+    assert!(
+        !r.trace.iter().any(|t| t.did.contains("instead")),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// CR 701.21a, 305.1: Dust Bowl's sacrifice again, where alice's Plains is
+/// named later only by playing another Plains, a card from her hand, and
+/// her Dust Bowl and Mishra's Factory as the permanents they are, the
+/// Factory activated and the Dust Bowl a Wasteland's target. The Plains is
+/// sacrificed first, with no way back needed: counting the play, it would
+/// be named soonest and go last.
+#[test]
+fn a_cost_sacrifices_first_a_land_only_a_play_names_later() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mishra's Factory].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Karplusan Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Dust Bowl].
+        alice activates an ability of [Dust Bowl] targeting [Karplusan Forest] ( Destroy target nonbasic land.).
+        Turn 4: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 5: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 5: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 6: alice
+        alice draws a card.
+        alice activates an ability of [Mishra's Factory] ( Mishra's Factory becomes a 2/2 Assembly-Worker artifact creature until end of turn. It's still a ...).
+        Turn 6: bob
+        bob draws a card.
+        bob plays [Wasteland].
+        bob activates an ability of [Wasteland] targeting [Dust Bowl] ( Destroy target nonbasic land.).
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did.contains("sacrificed Plains to pay")),
+        "{:?}",
+        r.trace
+    );
+    assert!(
+        !r.trace.iter().any(|t| t.did.contains("instead")),
+        "{:?}",
+        r.trace
+    );
 }
