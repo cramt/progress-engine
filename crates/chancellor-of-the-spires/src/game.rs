@@ -58,8 +58,8 @@ use vivisurgeons_insight::ast as i;
 use crate::deck::{CardText, DeckCards, Oracle, Side, TwoFaced};
 use crate::layers::characteristics;
 use crate::lower::{
-    self, Activated, CardFilter, Cards, DamageTo, Effect, Lowered, Obj, Program, Refusal, Slot,
-    TargetSpec, TriggerEvent, Triggered, TurnStep, Who,
+    self, Activated, CardFilter, Cards, DamageTo, Effect, End, Lowered, Obj, Program, Refusal,
+    Slot, TargetSpec, TriggerEvent, Triggered, TurnStep, Who,
 };
 use crate::mana::{self as m, short};
 pub use crate::mana::{Mana, ManaCost, ManaPool, Shard};
@@ -5095,6 +5095,7 @@ impl Game {
                         source_chosen: None,
                         token: self.battlefield.objects[*o].token,
                         attacking: self.battlefield.attacking.contains(*o),
+                        blocking: self.battlefield.blocking.contains(*o),
                         source_defending: None,
                     })
             })
@@ -5801,6 +5802,7 @@ impl Game {
                 let mut blocked = Vec::new();
                 for (b, a) in declared {
                     combat.blockers.insert(*b, *a);
+                    self.battlefield.blocking.insert(*b);
                     if combat.blocked.insert(*a).is_none() {
                         blocked.push(*a);
                     }
@@ -7904,6 +7906,7 @@ impl Game {
                         source_chosen: self.battlefield.objects[&source].chosen_type.as_ref(),
                         token: self.battlefield.objects[*o].token,
                         attacking: self.battlefield.attacking.contains(*o),
+                        blocking: self.battlefield.blocking.contains(*o),
                         source_defending: self.defending(source),
                     })
             })
@@ -7933,6 +7936,7 @@ impl Game {
                     source_chosen: self.battlefield.objects[src].chosen_type.as_ref(),
                     token: self.battlefield.objects[&id].token,
                     attacking: self.battlefield.attacking.contains(&id),
+                    blocking: self.battlefield.blocking.contains(&id),
                     source_defending: self.defending(*src),
                 };
                 if chars.abilities.contains(&Ability::Unread(*n)) && t.tapped.matches(&seen) {
@@ -7966,6 +7970,7 @@ impl Game {
                             source_chosen: self.battlefield.objects[&source].chosen_type.as_ref(),
                             token: self.battlefield.objects[*o].token,
                             attacking: self.battlefield.attacking.contains(*o),
+                            blocking: self.battlefield.blocking.contains(*o),
                             source_defending: self.defending(source),
                         })
                     })
@@ -8036,6 +8041,7 @@ impl Game {
                     source_chosen: self.battlefield.objects[&source].chosen_type.as_ref(),
                     token: self.battlefield.objects[*o].token,
                     attacking: self.battlefield.attacking.contains(*o),
+                    blocking: self.battlefield.blocking.contains(*o),
                     source_defending: self.defending(source),
                 })
             })
@@ -10903,7 +10909,7 @@ impl Game {
                 // CR 400.3: its owner's library, whoever controls it. A
                 // commander may go to the command zone instead (CR
                 // 903.9b), a choice the engine doesn't ask: refused.
-                Effect::ToOwnersLibraryBottom(on) => {
+                Effect::ToOwnersLibrary(on, end) => {
                     for o in self.objects_on(&at, &on) {
                         let Some(perm) = self.permanents.get(&o) else {
                             continue;
@@ -10923,7 +10929,7 @@ impl Game {
                             });
                             continue;
                         }
-                        self.leave_battlefield(o, Zone::LibraryBottom);
+                        self.leave_battlefield(o, Zone::Library(end));
                     }
                 }
                 // CR 701.21a: only a permanent its controller controls.
@@ -11900,6 +11906,7 @@ impl Game {
                                         source_chosen: None,
                                         token: self.battlefield.objects[*o].token,
                                         attacking: self.battlefield.attacking.contains(*o),
+                                        blocking: self.battlefield.blocking.contains(*o),
                                         source_defending: None,
                                     })
                                 })
@@ -12921,6 +12928,7 @@ impl Game {
                                 .and_then(|s| self.battlefield.objects[&s].chosen_type.as_ref()),
                             token: self.battlefield.objects[*o].token,
                             attacking: self.battlefield.attacking.contains(*o),
+                            blocking: self.battlefield.blocking.contains(*o),
                             source_defending: self.defending(source),
                         })
                     })
@@ -13338,6 +13346,10 @@ impl Game {
                     Pred::YouControl => c.controller == p,
                     // CR 508.1k: an attacking creature, from combat.
                     Pred::Attacking => self.battlefield.attacking.contains(&o),
+                    Pred::AttackingOrBlocking => {
+                        self.battlefield.attacking.contains(&o)
+                            || self.battlefield.blocking.contains(&o)
+                    }
                     Pred::OpponentsControl => c.controller != p,
                     Pred::DefendingControls => {
                         object.and_then(|o| self.defending(o)) == Some(c.controller)
@@ -13928,6 +13940,7 @@ impl Game {
                 source_chosen: self.battlefield.objects[src].chosen_type.as_ref(),
                 token: self.battlefield.objects[&id].token,
                 attacking: self.battlefield.attacking.contains(&id),
+                blocking: self.battlefield.blocking.contains(&id),
                 source_defending: self.defending(*src),
             };
             for (n, t) in &runs.triggered {
@@ -13994,6 +14007,7 @@ impl Game {
                                 source_chosen: self.battlefield.objects[src].chosen_type.as_ref(),
                                 token: l.token,
                                 attacking: false,
+                                blocking: false,
                                 source_defending: self.defending(*src),
                             })
                             .then_some((None, None))
@@ -14297,6 +14311,7 @@ impl Game {
                         source_chosen: None,
                         token: l.token,
                         attacking: false,
+                        blocking: false,
                         source_defending: self.defending(*id),
                     };
                     // CR 603.4: its intervening "if" read as it triggers,
@@ -14494,6 +14509,7 @@ impl Game {
                             source_chosen: None,
                             token: self.battlefield.objects[id].token,
                             attacking: self.battlefield.attacking.contains(id),
+                            blocking: self.battlefield.blocking.contains(id),
                             source_defending: None,
                         };
                         if f.matches(&seen) {
@@ -14623,6 +14639,7 @@ impl Game {
                                 .and_then(|x| x.chosen_type.as_ref()),
                             token: self.battlefield.objects[*o].token,
                             attacking: self.battlefield.attacking.contains(*o),
+                            blocking: self.battlefield.blocking.contains(*o),
                             source_defending: self.defending(source),
                         })
                     })
@@ -14801,6 +14818,7 @@ impl Game {
                                 source_chosen: source.chosen_type.as_ref(),
                                 token: self.battlefield.objects[a].token,
                                 attacking: false,
+                                blocking: false,
                                 source_defending: self.defending(*id),
                             })
                     })
@@ -14993,6 +15011,7 @@ impl Game {
                 source_chosen: source.chosen_type.as_ref(),
                 token: self.battlefield.objects[&b].token,
                 attacking: false,
+                blocking: false,
                 source_defending: self.defending(a),
             })
         };
@@ -15091,6 +15110,7 @@ impl Game {
             combat.blocked.remove(&o);
         }
         self.battlefield.attacking.remove(&o);
+        self.battlefield.blocking.remove(&o);
     }
 
     /// CR 509.1: each defending player in turn order from the active
@@ -15464,6 +15484,7 @@ impl Game {
                                 source_chosen: None,
                                 token: would.objects[*o].token,
                                 attacking: would.attacking.contains(*o),
+                                blocking: would.blocking.contains(*o),
                                 source_defending: self.defending(id),
                             })
                         })
@@ -15545,6 +15566,7 @@ impl Game {
                     source_chosen: self.battlefield.objects[&src].chosen_type.as_ref(),
                     token,
                     attacking: false,
+                    blocking: false,
                     source_defending: self.defending(src),
                 })
         })
@@ -15604,6 +15626,7 @@ impl Game {
                         source_chosen: None,
                         token: would.objects[*o].token,
                         attacking: would.attacking.contains(*o),
+                        blocking: would.blocking.contains(*o),
                         source_defending: self.defending(id),
                     })
             })
@@ -16462,6 +16485,7 @@ impl Game {
         if step == Step::EndOfCombat {
             self.combat = None;
             self.battlefield.attacking.clear();
+            self.battlefield.blocking.clear();
         }
         let mut next = step.next();
         while let Some(s) = next.filter(|s| self.skips(*s)) {
@@ -16979,7 +17003,10 @@ impl Game {
                 self.returned += 1;
             }
             Zone::Exile => self.put_in_exile(perm.card),
-            Zone::LibraryBottom => self.players[owner.0 as usize].library.push_back(perm.card),
+            Zone::Library(End::Bottom) => {
+                self.players[owner.0 as usize].library.push_back(perm.card)
+            }
+            Zone::Library(End::Top) => self.players[owner.0 as usize].library.push_front(perm.card),
         }
         if to != Zone::Hand && self.cards[perm.card.0 as usize].commander {
             self.commanders_moved.push_back(perm.card);
@@ -18133,8 +18160,8 @@ enum Zone {
     Graveyard,
     Exile,
     Hand,
-    /// The bottom of its owner's library, the end a draw takes last.
-    LibraryBottom,
+    /// The top or the bottom of its owner's library (CR 400.3).
+    Library(End),
 }
 
 /// A permanent as it last existed on the battlefield (CR 608.2h, 113.7a).

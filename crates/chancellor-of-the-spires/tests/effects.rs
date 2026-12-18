@@ -140,6 +140,31 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             None,
         ),
+        // Kardur, Doomscourge's dies trigger alone, and one on blockers
+        // too, which no printed card's Insight reads whole.
+        "Doomscourge Echo" => (
+            "Creature — Demon",
+            "{B}",
+            "Whenever an attacking creature dies, each opponent loses 1 life and you gain 1 life.",
+            vec![Color::Black],
+            Some(pt(4, 3)),
+        ),
+        // An anthem over attackers and blockers, which no printed card
+        // the engine runs has.
+        "Shieldwall Banner" => (
+            "Enchantment",
+            "{W}",
+            "Attacking or blocking creatures you control get +1/+1.",
+            vec![Color::White],
+            None,
+        ),
+        "Melee Witness" => (
+            "Creature — Human",
+            "{B}",
+            "Whenever an attacking or blocking creature dies, you gain 1 life.",
+            vec![Color::Black],
+            Some(pt(1, 1)),
+        ),
         // A land found entering with a counter whose rules (CR 122.1c)
         // the engine doesn't run.
         "Shielded Search" => (
@@ -12564,6 +12589,127 @@ fn condemn_bottoms_an_attacker_and_its_controller_gains_its_toughness() {
     assert_eq!(game.player(ME).life(), life + 1);
 }
 
+/// CR 400.3, 121.1: Azorius Charm's "Put target attacking or blocking
+/// creature on top of its owner's library." puts my attacking Savannah
+/// Lions on top of my library, the card I draw next.
+#[test]
+fn azorius_charm_puts_an_attacker_on_top_of_its_owners_library() {
+    let mut game = deal_both(
+        &[("Plains", 40), ("Savannah Lions", 20)],
+        &[("Plains", 20), ("Island", 20), ("Azorius Charm", 20)],
+        &[("Plains", 1), ("Savannah Lions", 1)],
+        &[("Plains", 1), ("Island", 1), ("Azorius Charm", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    let lions = creature(&game, "Savannah Lions").unwrap();
+    let card = game.permanents()[&lions].card;
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    my_next_main(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    my_next_main(&mut game);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(lions, THEM)]));
+    while !matches!(game.decision(), Decision::Priority { player, .. } if player == THEM) {
+        step(&mut game, Answer::Act(Action::Pass));
+    }
+    let charm = in_hand(&game, THEM, "Azorius Charm").unwrap();
+    let Decision::Mode { .. } = step(&mut game, Answer::Act(Action::Cast(charm))) else {
+        panic!("{:?}", game.decision())
+    };
+    step(&mut game, Answer::Mode(mode(2)));
+    let d = step(&mut game, Answer::Targets(vec![Target::Object(lions)]));
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    assert!(creature(&game, "Savannah Lions").is_none());
+    assert_eq!(game.player(ME).library().front(), Some(&card));
+    assert_ne!(game.player(ME).library().back(), Some(&card));
+}
+
+/// CR 509.1g, 508.1k: Azorius Charm's third mode targets "attacking or
+/// blocking": their Wall of Wood only once it blocks, and as combat ends
+/// neither it nor my attacking Savannah Lions (CR 511.3).
+#[test]
+fn azorius_charm_targets_a_blocker_but_no_creature_out_of_combat() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 20),
+            ("Island", 20),
+            ("Savannah Lions", 10),
+            ("Azorius Charm", 10),
+        ],
+        &[("Forest", 40), ("Wall of Wood", 20)],
+        &[
+            ("Plains", 1),
+            ("Island", 1),
+            ("Savannah Lions", 1),
+            ("Azorius Charm", 1),
+        ],
+        &[("Forest", 1), ("Wall of Wood", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    let mine = creature(&game, "Savannah Lions").unwrap();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Wall of Wood", None);
+    resolve(&mut game);
+    let theirs = creature(&game, "Wall of Wood").unwrap();
+    let card = game.permanents()[&theirs].card;
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    let charm = in_hand(&game, ME, "Azorius Charm").unwrap();
+    let mut before = game.clone();
+    let Decision::Mode { .. } = step(&mut before, Answer::Act(Action::Cast(charm))) else {
+        panic!("{:?}", before.decision())
+    };
+    assert!(
+        before.step(Answer::Mode(mode(2))).is_err(),
+        "a target out of combat"
+    );
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(mine, THEM)]));
+    while !matches!(game.decision(), Decision::Blockers { .. }) {
+        step(&mut game, Answer::Act(Action::Pass));
+    }
+    step(&mut game, Answer::Block(vec![(theirs, mine)]));
+    while !matches!(game.decision(), Decision::Priority { player, .. } if player == ME) {
+        step(&mut game, Answer::Act(Action::Pass));
+    }
+    let mut after = game.clone();
+    through_combat(&mut after);
+    while !matches!(after.decision(), Decision::Priority { player, .. } if player == ME) {
+        step(&mut after, Answer::Act(Action::Pass));
+    }
+    assert!(after.permanents().contains_key(&mine) && after.permanents().contains_key(&theirs));
+    let Decision::Mode { .. } = step(&mut after, Answer::Act(Action::Cast(charm))) else {
+        panic!("{:?}", after.decision())
+    };
+    assert!(
+        after.step(Answer::Mode(mode(2))).is_err(),
+        "a target after combat"
+    );
+    let Decision::Mode { .. } = step(&mut game, Answer::Act(Action::Cast(charm))) else {
+        panic!("{:?}", game.decision())
+    };
+    let Decision::Targets { slots, .. } = step(&mut game, Answer::Mode(mode(2))) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(
+        slots,
+        vec![vec![Target::Object(mine), Target::Object(theirs)]]
+    );
+    let d = step(&mut game, Answer::Targets(vec![Target::Object(theirs)]));
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&theirs));
+    assert_eq!(game.player(THEM).library().front(), Some(&card));
+}
+
 const GIANT: &str = "Bonecrusher Giant // Stomp";
 
 /// The Giant on my battlefield by turn three, Silver Knight (protection
@@ -22377,6 +22523,78 @@ fn entering_with_a_counter_of_unknown_rules_is_refused() {
     let refused = Game::runs(&card("Shielded Search")).unwrap_err();
     assert_eq!(refused.node, "entering with a shield counter");
     Game::runs(&card("Magmatic Hellkite")).expect("a stun counter runs");
+}
+
+/// CR 508.1k, 509.1g, 511.3: "Attacking or blocking creatures you
+/// control get +1/+1." pumps my Savannah Lions while it attacks and while
+/// it blocks, and not out of combat.
+#[test]
+fn an_anthem_over_attacking_or_blocking_creatures_reads_combat() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 30),
+            ("Savannah Lions", 15),
+            ("Shieldwall Banner", 15),
+        ],
+        &[("Plains", 40), ("Savannah Lions", 20)],
+        &[
+            ("Plains", 2),
+            ("Savannah Lions", 1),
+            ("Shieldwall Banner", 1),
+        ],
+        &[("Plains", 1), ("Savannah Lions", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    let mine = creature(&game, "Savannah Lions").unwrap();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    cast_as(&mut game, THEM, "Savannah Lions", None);
+    resolve(&mut game);
+    let theirs = game
+        .permanents()
+        .iter()
+        .find(|(id, p)| **id != mine && game.card(p.card).unwrap().name == "Savannah Lions")
+        .map(|(id, _)| *id)
+        .unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Shieldwall Banner", None);
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, mine), pt(2, 1), "out of combat");
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(mine, THEM)]));
+    assert_eq!(pt_of(&game, mine), pt(3, 2), "attacking");
+    through_combat(&mut game);
+    assert_eq!(pt_of(&game, mine), pt(2, 1), "after combat");
+    // Untapped in my next untap step, to block on the turn after.
+    my_next_main(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    let (can, _) = to_attackers(&mut game);
+    assert_eq!(can, vec![theirs]);
+    step(&mut game, Answer::Attack(vec![(theirs, ME)]));
+    while !matches!(game.decision(), Decision::Blockers { .. }) {
+        step(&mut game, Answer::Act(Action::Pass));
+    }
+    step(&mut game, Answer::Block(vec![(mine, theirs)]));
+    assert_eq!(pt_of(&game, mine), pt(3, 2), "blocking");
+    assert_eq!(pt_of(&game, theirs), pt(2, 1), "not mine");
+}
+
+/// CR 603.10a: a dies trigger sees what died as it last existed, which
+/// doesn't keep whether it was attacking or blocking. Kardur,
+/// Doomscourge's "Whenever an attacking creature dies" refuses rather
+/// than never trigger.
+#[test]
+fn a_dies_trigger_on_an_attacking_creature_is_refused() {
+    for name in ["Doomscourge Echo", "Melee Witness"] {
+        let refused = Game::runs(&card(name)).unwrap_err();
+        assert_eq!(
+            refused.node, "a dies trigger on a creature in combat",
+            "{name}"
+        );
+    }
 }
 
 /// CR 122.1d, 701.26b: in response to nothing, after their Magmatic

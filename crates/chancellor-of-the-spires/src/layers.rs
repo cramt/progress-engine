@@ -148,8 +148,10 @@ impl Run<'_> {
             source_chosen: object.and_then(|o| o.chosen_type.as_ref()),
             token: self.state.objects[&id].token,
             attacking: self.state.attacking.contains(&id),
-            // The layers see no combat; only provoke's target, which the
-            // game checks, says "defending player".
+            blocking: self.state.blocking.contains(&id),
+            // Whom an attacker attacks isn't kept beside the layers; only
+            // provoke's target, which the game checks, says "defending
+            // player".
             source_defending: None,
         }
     }
@@ -501,6 +503,7 @@ impl Run<'_> {
                             source_chosen: self.state.objects[&source].chosen_type.as_ref(),
                             token: self.state.objects[*id].token,
                             attacking: self.state.attacking.contains(*id),
+                            blocking: self.state.blocking.contains(*id),
                             source_defending: None,
                         })
                     })

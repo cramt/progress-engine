@@ -1149,10 +1149,10 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-18 310 of the 500 replay to
-the end and 79.39% of their lines are followed** (25,135 of 31,659), 3
-of them relying on a land the log never names (2 to the end) and 13 on a
-card no one named in a graveyard having no ability there (5 to the end),
+Worked card by card from there, **on 2026-12-18 311 of the 500 replay to
+the end and 79.43% of their lines are followed** (25,147 of 31,659), 3
+of them relying on a land the log never names (2 to the end) and 14 on a
+card no one named in a graveyard having no ability there (6 to the end),
 and 338 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
@@ -1392,7 +1392,9 @@ that card's mana value as it was in the graveyard, whatever it entered
 as a copy of (CR 110.2a, 608.2h: Reanimate, whose 3 games go on, two to
 the end and one to Ghastly Demise); "target attacking creature" read
 from combat, a permanent put on the bottom of its owner's library, and
-"its controller gains life equal to its toughness" as it last existed
+"its controller gains life equal to its toughness" as it last existed,
+the log's line for the move followed by resolving until the card is
+newly at that end of a library, the top too since Azorius Charm
 (CR 508.1k, 400.3, 608.2h: Condemn, whose 3 games go on to Damn's
 overload, Jirina and Plunder the Trollshaws); an activated ability's
 cost sacrificing other permanents a filter matches, the source among
@@ -2192,7 +2194,13 @@ way back); and an activated ability's "the sacrificed creature", the one
 permanent its cost sacrificed, read as it last existed and never acted
 on (CR 601.2h, 602.2b, 608.2h: Altar of Dementia's "Sacrifice a
 creature: Target player mills cards equal to the sacrificed creature's
-power.").
+power."); "attacking or blocking" read from combat, blockers kept as
+attackers are until combat ends, and a permanent put on top of its
+owner's library, the card drawn next (CR 508.1k, 509.1g, 511.3, 400.3,
+121.1: Azorius Charm's "Put target attacking or blocking creature on top
+of its owner's library."), while a dies trigger on an attacking or
+blocking creature is refused, since what died is known as it last
+existed and that doesn't keep whether it was in combat (CR 603.10a).
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting

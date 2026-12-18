@@ -275,6 +275,9 @@ pub enum Pred {
     ManaValue(Cmp, u32),
     /// "attacking": an attacking creature (CR 506.4).
     Attacking,
+    /// "attacking or blocking": an attacking or a blocking creature (CR
+    /// 508.1k, 509.1g).
+    AttackingOrBlocking,
     /// "of the chosen type": has the creature type its source's "as this
     /// enters, choose a creature type" chose, the abilities linked (CR
     /// 607.2d, 614.12a); none before it chose.
@@ -361,6 +364,8 @@ pub struct Seen<'a> {
     pub token: bool,
     /// Whether it is an attacking creature (CR 506.4).
     pub attacking: bool,
+    /// Whether it is a blocking creature (CR 509.1g).
+    pub blocking: bool,
     /// The player the source is attacking, or was this combat (CR 508.5).
     pub source_defending: Option<PlayerId>,
 }
@@ -420,6 +425,7 @@ impl Filter {
             Pred::Nontoken => !s.token,
             Pred::ManaValue(cmp, n) => cmp.holds(s.chars.mana_value, *n),
             Pred::Attacking => s.attacking,
+            Pred::AttackingOrBlocking => s.attacking || s.blocking,
             Pred::Power(cmp, n) => power_holds(s.chars, *cmp, *n),
             Pred::HasKeyword(k) => s.chars.has(*k),
             Pred::LacksKeyword(k) => !s.chars.has(*k),
@@ -846,6 +852,9 @@ pub struct State {
     /// "attacking" in a filter reads. The game sets it as attackers are
     /// declared and clears it as combat ends (CR 511.3).
     pub attacking: OrdSet<ObjectId>,
+    /// The creatures blocking (CR 509.1g), alike: set as blockers are
+    /// declared, cleared as combat ends.
+    pub blocking: OrdSet<ObjectId>,
     /// How many cards each player's graveyard holds, for a condition that
     /// counts them; the game sets it as it reads the layers.
     pub graveyards: OrdMap<PlayerId, u32>,

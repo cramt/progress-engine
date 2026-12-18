@@ -247,9 +247,9 @@ pub enum Divergence {
     /// The log counters a spell the engine let leave the stack otherwise,
     /// or countered with another card.
     Countered { card: String },
-    /// The log puts a permanent on the bottom of a library with a spell
-    /// the engine resolved without putting it there.
-    Bottomed { card: String },
+    /// The log puts a permanent on top of or on the bottom of a library
+    /// with a spell the engine resolved without putting it there.
+    PutInLibrary { card: String },
     /// The log sacrifices a permanent the player has none of to sacrifice
     /// to the instruction the engine is following.
     Sacrificed { card: String },
@@ -3072,46 +3072,68 @@ impl Driver<'_> {
                 self.returned = (turn, seen);
                 self.did(i, format!("{} returned to a hand", cards.len()));
             }
-            // A permanent a spell put on the bottom of its owner's library,
-            // the line naming both (Condemn's): the stack resolves until a
-            // card of that name is newly at the bottom of a library, and
-            // stops where the spell has left the stack without it.
+            // A permanent a spell put on the bottom or on top of its
+            // owner's library, the line naming both (Condemn's, Azorius
+            // Charm's): the stack resolves until the card of a permanent
+            // of that name is newly at that end of a library, and stops
+            // where the spell has left the stack without it. Only a
+            // permanent's card counts, since the top of a library changes
+            // with any draw or search resolved on the way.
             PutsInLibrary {
                 cards: log::Moved::Seen(cards),
-                end: log::End::Bottom,
+                end: end @ (log::End::Bottom | log::End::Top),
                 by: Some(log::Source::Card(by)),
                 ..
             } if cards.len() == 1 => {
                 let name = cards[0].name().to_string();
-                let bottoms = |game: &Game| -> Vec<Option<CardId>> {
+                let top = match end {
+                    log::End::Top => true,
+                    log::End::Bottom => false,
+                    log::End::Beneath(_) => unreachable!("only the top or the bottom"),
+                };
+                let ends = |game: &Game| -> Vec<Option<CardId>> {
                     (0..game.players().len())
-                        .map(|q| game.player(PlayerId(q as u8)).library().back().copied())
+                        .map(|q| {
+                            let library = game.player(PlayerId(q as u8)).library();
+                            if top {
+                                library.front().copied()
+                            } else {
+                                library.back().copied()
+                            }
+                        })
                         .collect()
                 };
-                let before = bottoms(self.game());
+                let permanents: Vec<CardId> = {
+                    let game = self.game();
+                    game.permanents()
+                        .values()
+                        .map(|p| p.card)
+                        .filter(|c| game.card(*c).is_some_and(|t| t.is_called(&name)))
+                        .collect()
+                };
+                let before = ends(self.game());
                 loop {
                     let game = self.game.as_ref().expect("set up");
                     let called =
                         |c: &CardId, n: &str| game.card(*c).is_some_and(|t| t.is_called(n));
-                    if bottoms(game)
-                        .iter()
-                        .zip(&before)
-                        .any(|(now, was)| now != was && now.is_some_and(|c| called(&c, &name)))
-                    {
+                    if ends(game).iter().zip(&before).any(|(now, was)| {
+                        now != was && now.is_some_and(|c| permanents.contains(&c))
+                    }) {
                         break;
                     }
                     let there = game.stack().iter().any(
                         |o| matches!(o, StackObject::Spell { card, .. } if called(card, by.name())),
                     );
                     if !there {
-                        return Err(Stop::Diverged(Divergence::Bottomed { card: name }));
+                        return Err(Stop::Diverged(Divergence::PutInLibrary { card: name }));
                     }
                     self.pass()?;
                 }
+                let at = if top { "on top of" } else { "on the bottom of" };
                 self.did(
                     i,
                     format!(
-                        "{name} put on the bottom of its owner's library by {} (CR 400.3)",
+                        "{name} put {at} its owner's library by {} (CR 400.3)",
                         by.name()
                     ),
                 );

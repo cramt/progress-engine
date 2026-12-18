@@ -1999,6 +1999,7 @@ fn objects(o: &Objects) -> Result<Filter, String> {
             Adj::State(i::State::Nontoken) => Pred::Nontoken,
             Adj::State(i::State::Other) => Pred::Other,
             Adj::State(i::State::Attacking) => Pred::Attacking,
+            Adj::State(i::State::AttackingOrBlocking) => Pred::AttackingOrBlocking,
             // "A permanent spell", "a permanent card": one of the permanent
             // types (CR 110.4a–b; a land is never a spell).
             Adj::Permanent => Pred::IsAny(PERMANENT_TYPES.iter().map(|t| Prop::Type(*t)).collect()),
@@ -2188,6 +2189,14 @@ pub enum Check {
     /// (an ability word, CR 207.2c): the cards in its controller's
     /// graveyard counted, a hidden one a card all the same.
     CardsInYourGraveyard(Count),
+}
+
+/// An end of a library a card is put on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum End {
+    /// The end a draw takes first (CR 121.1).
+    Top,
+    Bottom,
 }
 
 /// One instruction of a spell or an ability, as it resolves (CR 608.2c).
@@ -2407,8 +2416,9 @@ pub enum Effect {
     /// "Return target permanent to its owner's hand".
     ToOwnersHand(On),
     /// Condemn's "Put target attacking creature on the bottom of its
-    /// owner's library" (CR 400.3): one target permanent.
-    ToOwnersLibraryBottom(On),
+    /// owner's library" and Azorius Charm's "on top of its owner's
+    /// library" (CR 400.3): one target permanent.
+    ToOwnersLibrary(On, End),
     /// "Return this card from your graveyard to your hand": the
     /// ability's source, if it is still in its owner's graveyard. Such an
     /// ability functions only there (CR 113.6m, `Triggered::from_graveyard`).
@@ -4193,14 +4203,14 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
                 _ => return Err(format!("Trigger::When(Event::{})", short(e))),
             },
         },
-        i::Event::Dies(what) => TriggerEvent::Dies(entering(what)?),
+        i::Event::Dies(what) => TriggerEvent::Dies(dying(what)?),
         // "Whenever another artifact you control is put into a graveyard
         // from the battlefield": it dies (CR 700.4).
         i::Event::PutInto {
             what,
             to: i::Zone::AGraveyard,
             from: i::Zone::Battlefield,
-        } => TriggerEvent::Dies(entering(what)?),
+        } => TriggerEvent::Dies(dying(what)?),
         i::Event::PutInto {
             what,
             to: i::Zone::AGraveyard,
@@ -6056,7 +6066,7 @@ impl<'a> Scope<'a> {
             i::Effect::Move {
                 what,
                 from: None,
-                to: i::Zone::OwnersLibraryBottom,
+                to: to @ (i::Zone::OwnersLibraryBottom | i::Zone::OwnersLibraryTop),
                 tapped: false,
                 transformed: false,
                 under: None,
@@ -6064,17 +6074,17 @@ impl<'a> Scope<'a> {
             } if !matches!(what.quant, Quant::Rest { .. })
                 && matches!(what.filter.kind, None | Some(i::Noun::Permanent)) =>
             {
+                let end = match to {
+                    i::Zone::OwnersLibraryTop => End::Top,
+                    _ => End::Bottom,
+                };
                 // One target permanent. Several at once are ordered by
                 // their owner (CR 401.4), which isn't asked, and the
                 // source itself or a card found may not be a permanent
                 // by then.
                 match self.on(what)? {
-                    on @ On::One(Obj::Target(_)) => Effect::ToOwnersLibraryBottom(on),
-                    _ => {
-                        return Err(
-                            "putting other than one target on the bottom of a library".into()
-                        )
-                    }
+                    on @ On::One(Obj::Target(_)) => Effect::ToOwnersLibrary(on, end),
+                    _ => return Err("putting other than one target into a library".into()),
                 }
             }
             i::Effect::Move {
@@ -8357,6 +8367,21 @@ impl<'a> Scope<'a> {
     }
 }
 
+/// What a dies trigger looks back on (CR 603.10a), as it last existed.
+/// Whether it was attacking or blocking isn't kept with it, so Kardur,
+/// Doomscourge's "Whenever an attacking creature dies" refuses rather
+/// than read it as neither.
+fn dying(what: &Objects) -> Result<Filter, String> {
+    let f = entering(what)?;
+    if f.0
+        .iter()
+        .any(|p| matches!(p, Pred::Attacking | Pred::AttackingOrBlocking))
+    {
+        return Err("a dies trigger on a creature in combat".into());
+    }
+    Ok(f)
+}
+
 /// "target creature", "target creature with mana value 3 or less": a
 /// permanent by its characteristics, and "you control" or "an opponent
 /// controls"; anything relative to a source is refused, since a spell's
@@ -8384,6 +8409,7 @@ fn target_filter(o: &Objects) -> Result<Filter, String> {
                 | Pred::LacksKeyword(_)
                 // Read from combat, not from the source (CR 508.1k).
                 | Pred::Attacking
+                | Pred::AttackingOrBlocking
         )
     }) {
         return Err("a target relative to its source".into());
