@@ -14714,7 +14714,7 @@ impl Game {
 
     /// CR 508.1a, 302.6, 702.3b: untapped creatures `p` controls that have
     /// been theirs since their turn began, or have haste, and lack
-    /// defender, and no static of their own says can't attack (CR 508.1c).
+    /// defender, and no static says they can't attack (CR 508.1c).
     fn can_attack(&self, p: PlayerId) -> Vec<ObjectId> {
         let began = self.player(p).turn_began;
         let all = self.characteristics();
@@ -14783,33 +14783,60 @@ impl Game {
             .any(|a| matches!(a, Ability::Unread(n) if runs.doesnt_untap.contains(n)))
     }
 
-    /// Whether a static of the permanent's own keeps it from attacking
-    /// (or, `attack` false, blocking) now: one it still has, its "unless"
-    /// not holding (CR 508.1c, 509.1b).
+    /// Whether a static keeps the permanent from attacking (or, `attack`
+    /// false, blocking) now: one a permanent still has whose filter
+    /// matches it as that permanent sees it (its own, or Pacifism's
+    /// enchanted creature), while its "as long as" holds and its "unless"
+    /// doesn't (CR 508.1c, 509.1b, 611.3a).
     fn restrained(&self, id: ObjectId, all: &BTreeMap<ObjectId, Chars>, attack: bool) -> bool {
-        let chars = &all[&id];
-        let Some(runs) = self
-            .known(self.permanents[&id].card)
-            .and_then(|k| k.runs.as_ref().ok())
-        else {
-            return false;
-        };
-        chars.abilities.iter().any(|a| {
-            let Ability::Unread(n) = a else { return false };
-            let Some(rule) = runs.combat_rules.get(n) else {
+        all.iter().any(|(src, chars)| {
+            let Some(runs) = self
+                .known(self.permanents[src].card)
+                .and_then(|k| k.runs.as_ref().ok())
+            else {
+                // zero: a card the engine can't run is refused before it
+                // reaches the battlefield, and a face-down one has no
+                // abilities (CR 708.2a).
                 return false;
             };
-            if !(if attack { rule.attack } else { rule.block }) {
-                return false;
-            }
-            match &rule.unless {
-                None => true,
-                Some(lower::Unless::YouControl(cond)) => !self.you_control(cond, id, chars, all),
-                Some(lower::Unless::YouCastThisTurn(f)) => !self
-                    .cast_this_turn
-                    .iter()
-                    .any(|(q, c)| *q == chars.controller && f.matches(c)),
-            }
+            chars.abilities.iter().any(|a| {
+                let Ability::Unread(n) = a else { return false };
+                let Some(rule) = runs.combat_rules.get(n) else {
+                    return false;
+                };
+                if !(if attack { rule.attack } else { rule.block }) {
+                    return false;
+                }
+                let object = &self.battlefield.objects[src];
+                let on = rule.on.matches(&Seen {
+                    id,
+                    chars: &all[&id],
+                    source: *src,
+                    source_chars: chars,
+                    source_attached_to: object.attached_to,
+                    source_chosen: object.chosen_type.as_ref(),
+                    token: self.battlefield.objects[&id].token,
+                    attacking: self.battlefield.attacking.contains(&id),
+                    blocking: self.battlefield.blocking.contains(&id),
+                    source_defending: self.defending(*src),
+                });
+                let exists = match &rule.while_ {
+                    None => true,
+                    Some(lower::While::CardsInYourGraveyard(count)) => count
+                        .holds(self.players[chars.controller.0 as usize].graveyard.len() as u32),
+                };
+                let excused = match &rule.unless {
+                    None => false,
+                    Some(lower::Unless::YouControl(cond)) => {
+                        self.you_control(cond, *src, chars, all)
+                    }
+                    Some(lower::Unless::YouCastThisTurn(f)) => self
+                        .cast_this_turn
+                        .iter()
+                        .any(|(q, c)| *q == chars.controller && f.matches(c)),
+                };
+                on && exists && !excused
+            })
         })
     }
 
@@ -14897,8 +14924,8 @@ impl Game {
         Some(total)
     }
 
-    /// CR 509.1a: untapped creatures `p` controls that no static of their
-    /// own says can't block (CR 509.1b).
+    /// CR 509.1a: untapped creatures `p` controls that no static says
+    /// can't block (CR 509.1b).
     fn can_block(&self, p: PlayerId) -> Vec<ObjectId> {
         let all = self.characteristics();
         all.iter()

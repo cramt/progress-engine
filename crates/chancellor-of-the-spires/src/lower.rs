@@ -510,6 +510,11 @@ fn not_characteristics(s: &i::Static) -> bool {
         // "If you control two or more other lands, this land enters
         // tapped."
         If { then, .. } => !then.is_empty() && then.iter().all(not_characteristics),
+        // Kirtar's Desire's "Enchanted creature can't block as long as
+        // there are seven or more cards in your graveyard": a rule while
+        // it holds (CR 508.1c, 509.1b), whatever the condition, which
+        // `combat_rule` reads or refuses.
+        AsLongAs { then, .. } if combat_rule(std::slice::from_ref(s)).is_some() => !then.is_empty(),
         // "During your turn, spells you cast cost {1} less": a rule while
         // it holds.
         AsLongAs {
@@ -1428,99 +1433,7 @@ fn static_ability(
     // "This creature gets +1/+1 as long as you control a Mountain": the
     // effect, and when it exists.
     if let [i::Static::AsLongAs { cond, then, .. }] = parts {
-        let condition = match cond {
-            i::Condition::YouControl(o) => {
-                let c = you_control(o)?;
-                if c.any_of
-                    .iter()
-                    .flat_map(|f| &f.0)
-                    .any(|p| matches!(p, Pred::Power(..)))
-                {
-                    return Err("a static's condition over power".into());
-                }
-                Condition::YouControl(c)
-            }
-            i::Condition::ItsYourTurn => Condition::YourTurn,
-            // "As long as an opponent controls a planeswalker".
-            i::Condition::PlayerControls(i::Player::AnOpponent, o) if o.quant == Quant::One => {
-                let c = you_control(o)?;
-                if c.any_of
-                    .iter()
-                    .flat_map(|f| &f.0)
-                    .any(|p| matches!(p, Pred::Power(..)))
-                {
-                    return Err("a static's condition over power".into());
-                }
-                Condition::OpponentControlsOne(c.any_of)
-            }
-            // "As long as this Aura entered this turn".
-            i::Condition::DidThisTurn(e)
-                if matches!(&**e, i::Event::Enters { what, under: None, state: None }
-                    if what.quant == Quant::SelfRef && what.filter == i::Filter::default()) =>
-            {
-                Condition::EnteredThisTurn
-            }
-            // "As long as you have at least 7 life more than your starting
-            // life total".
-            i::Condition::AmountIs {
-                n: i::Amount::LifeTotal(i::Player::You),
-                op: i::Op::Ge,
-                value: i::Amount::Plus(start, k),
-            } if **start == i::Amount::StartingLifeTotal(i::Player::You) => {
-                Condition::LifeAboveStart(*k)
-            }
-            // "As long as this creature has three or more +1/+1 counters
-            // on it".
-            i::Condition::AmountIs {
-                n: i::Amount::CountOf(o),
-                op,
-                value: i::Amount::N(v),
-            } if matches!(
-                (&o.quant, &o.filter),
-                (Quant::Plural, i::Filter { kind: Some(i::Noun::Counter(Some(_))), posts, alts, or: None })
-                    if alts.is_empty() && matches!(posts.as_slice(), [Post::On(on)] if itself(on))
-            ) =>
-            {
-                let Some(i::Noun::Counter(Some(kind))) = &o.filter.kind else {
-                    unreachable!("matched above")
-                };
-                Condition::CountersOnItself(
-                    counter(kind).ok_or("AsLongAs(AmountIs) of a counter")?,
-                    count_of(*op, *v)?,
-                )
-            }
-            // "As long as there are three or more cards exiled with this
-            // creature": the cards its own abilities exiled (CR 607.2a).
-            i::Condition::AmountIs {
-                n: i::Amount::CountOf(o),
-                op,
-                value: i::Amount::N(v),
-            } if o.quant == Quant::Plural
-                && o.filter.kind == Some(i::Noun::Card)
-                && o.filter.alts.is_empty()
-                && o.filter.or.is_none()
-                && matches!(o.filter.posts.as_slice(), [Post::ExiledWith(w)] if itself(w)) =>
-            {
-                Condition::ExiledWithItself(count_of(*op, *v)?)
-            }
-            // Threshold: "seven or more cards in your graveyard".
-            i::Condition::AmountIs {
-                n: i::Amount::CountOf(o),
-                op,
-                value: i::Amount::N(v),
-            } => match cards_in_graveyards(o) {
-                Some(Ok(Amount::CardsInGraveyards {
-                    whose: Whose::Yours,
-                    named: None,
-                    filter,
-                })) if filter == CardFilter(vec![Filter::default()]) => {
-                    Condition::CardsInYourGraveyard(count_of(*op, *v)?)
-                }
-                Some(Err(node)) => return Err(node),
-                _ => return Err("AsLongAs(AmountIs)".into()),
-            },
-            other => return Err(format!("AsLongAs({})", short(other))),
-        };
+        let condition = as_long_as(cond)?;
         return Ok(StaticAbility {
             condition: Some(condition),
             ..static_ability(then, scope, granted)?
@@ -1557,6 +1470,105 @@ fn static_ability(
         filter,
         ops,
         condition: None,
+    })
+}
+
+/// What an "as long as" says, read from the ability's source as it applies
+/// (CR 611.3a): "as long as you control a Mountain", threshold's "seven or
+/// more cards in your graveyard".
+fn as_long_as(cond: &i::Condition) -> Result<Condition, String> {
+    Ok(match cond {
+        i::Condition::YouControl(o) => {
+            let c = you_control(o)?;
+            if c.any_of
+                .iter()
+                .flat_map(|f| &f.0)
+                .any(|p| matches!(p, Pred::Power(..)))
+            {
+                return Err("a static's condition over power".into());
+            }
+            Condition::YouControl(c)
+        }
+        i::Condition::ItsYourTurn => Condition::YourTurn,
+        // "As long as an opponent controls a planeswalker".
+        i::Condition::PlayerControls(i::Player::AnOpponent, o) if o.quant == Quant::One => {
+            let c = you_control(o)?;
+            if c.any_of
+                .iter()
+                .flat_map(|f| &f.0)
+                .any(|p| matches!(p, Pred::Power(..)))
+            {
+                return Err("a static's condition over power".into());
+            }
+            Condition::OpponentControlsOne(c.any_of)
+        }
+        // "As long as this Aura entered this turn".
+        i::Condition::DidThisTurn(e)
+            if matches!(&**e, i::Event::Enters { what, under: None, state: None }
+                if what.quant == Quant::SelfRef && what.filter == i::Filter::default()) =>
+        {
+            Condition::EnteredThisTurn
+        }
+        // "As long as you have at least 7 life more than your starting
+        // life total".
+        i::Condition::AmountIs {
+            n: i::Amount::LifeTotal(i::Player::You),
+            op: i::Op::Ge,
+            value: i::Amount::Plus(start, k),
+        } if **start == i::Amount::StartingLifeTotal(i::Player::You) => {
+            Condition::LifeAboveStart(*k)
+        }
+        // "As long as this creature has three or more +1/+1 counters
+        // on it".
+        i::Condition::AmountIs {
+            n: i::Amount::CountOf(o),
+            op,
+            value: i::Amount::N(v),
+        } if matches!(
+            (&o.quant, &o.filter),
+            (Quant::Plural, i::Filter { kind: Some(i::Noun::Counter(Some(_))), posts, alts, or: None })
+                if alts.is_empty() && matches!(posts.as_slice(), [Post::On(on)] if itself(on))
+        ) =>
+        {
+            let Some(i::Noun::Counter(Some(kind))) = &o.filter.kind else {
+                unreachable!("matched above")
+            };
+            Condition::CountersOnItself(
+                counter(kind).ok_or("AsLongAs(AmountIs) of a counter")?,
+                count_of(*op, *v)?,
+            )
+        }
+        // "As long as there are three or more cards exiled with this
+        // creature": the cards its own abilities exiled (CR 607.2a).
+        i::Condition::AmountIs {
+            n: i::Amount::CountOf(o),
+            op,
+            value: i::Amount::N(v),
+        } if o.quant == Quant::Plural
+            && o.filter.kind == Some(i::Noun::Card)
+            && o.filter.alts.is_empty()
+            && o.filter.or.is_none()
+            && matches!(o.filter.posts.as_slice(), [Post::ExiledWith(w)] if itself(w)) =>
+        {
+            Condition::ExiledWithItself(count_of(*op, *v)?)
+        }
+        // Threshold: "seven or more cards in your graveyard".
+        i::Condition::AmountIs {
+            n: i::Amount::CountOf(o),
+            op,
+            value: i::Amount::N(v),
+        } => match cards_in_graveyards(o) {
+            Some(Ok(Amount::CardsInGraveyards {
+                whose: Whose::Yours,
+                named: None,
+                filter,
+            })) if filter == CardFilter(vec![Filter::default()]) => {
+                Condition::CardsInYourGraveyard(count_of(*op, *v)?)
+            }
+            Some(Err(node)) => return Err(node),
+            _ => return Err("AsLongAs(AmountIs)".into()),
+        },
+        other => return Err(format!("AsLongAs({})", short(other))),
     })
 }
 
@@ -10504,15 +10516,32 @@ pub struct AttackRule {
 }
 
 /// "This creature can't attack or block unless you control seven or
-/// more lands": what its own permanent can't do, while the condition, if
-/// any, doesn't hold (CR 508.1c, 509.1b).
+/// more lands", Pacifism's "Enchanted creature can't attack.": what the
+/// permanents its filter matches can't do, while the condition, if any,
+/// doesn't hold (CR 508.1c, 509.1b).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CombatRule {
+    /// Whom it restrains, read from the static's permanent: itself, or
+    /// what it is attached to.
+    pub on: Filter,
+    /// Kirtar's Desire's "as long as there are seven or more cards in
+    /// your graveyard": the restriction exists only while it holds (CR
+    /// 611.3a).
+    pub while_: Option<While>,
     pub attack: bool,
     pub block: bool,
     /// The condition under which it can, `None` for a plain "can't attack",
     /// "can't block" or "can't attack or block".
     pub unless: Option<Unless>,
+}
+
+/// The "as long as" conditions a `CombatRule` exists under, each read
+/// from its static's permanent.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum While {
+    /// Threshold's "as long as there are seven or more cards in your
+    /// graveyard".
+    CardsInYourGraveyard(Count),
 }
 
 /// What lets a permanent attack or block that a `CombatRule` otherwise
@@ -10527,11 +10556,16 @@ pub enum Unless {
     YouCastThisTurn(CardFilter),
 }
 
-/// A static restricting its own permanent's attacking or blocking, as
-/// `CombatRule`, or `None` for any other static.
+/// A static restricting attacking or blocking, as `CombatRule`, or `None`
+/// for any other static.
 pub fn combat_rule(parts: &[i::Static]) -> Option<Result<CombatRule, String>> {
-    let [i::Static::Restrict { what, rule }] = parts else {
-        return None;
+    let (cond, what, rule) = match parts {
+        [i::Static::Restrict { what, rule }] => (None, what, rule),
+        [i::Static::AsLongAs { cond, then, .. }] => match then.as_slice() {
+            [i::Static::Restrict { what, rule }] => (Some(cond), what, rule),
+            _ => return None,
+        },
+        _ => return None,
     };
     let (rule, unless) = match rule {
         i::Restriction::Unless(rule, cond) => (&**rule, Some(cond)),
@@ -10544,9 +10578,14 @@ pub fn combat_rule(parts: &[i::Static]) -> Option<Result<CombatRule, String>> {
         _ => return None,
     };
     Some((|| {
-        if !(what.quant == Quant::SelfRef && what.filter == i::Filter::default()) {
-            return Err("a combat restriction on other than its own permanent".into());
-        }
+        let on = objects(what)?;
+        let while_ = match cond {
+            None => None,
+            Some(c) => Some(match as_long_as(c)? {
+                Condition::CardsInYourGraveyard(n) => While::CardsInYourGraveyard(n),
+                _ => return Err(format!("a combat restriction as long as {}", short(c))),
+            }),
+        };
         let unless = match unless {
             None => None,
             Some(i::Condition::YouControl(o)) => Some(Unless::YouControl(you_control(o)?)),
@@ -10578,6 +10617,8 @@ pub fn combat_rule(parts: &[i::Static]) -> Option<Result<CombatRule, String>> {
             Some(other) => return Err(format!("a combat restriction unless {}", short(other))),
         };
         Ok(CombatRule {
+            on,
+            while_,
             attack,
             block,
             unless,

@@ -1149,11 +1149,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-18 313 of the 500 replay to
-the end and 79.62% of their lines are followed** (25,207 of 31,659), 3
+Worked card by card from there, **on 2026-12-18 314 of the 500 replay to
+the end and 80.36% of their lines are followed** (25,442 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 14 on a
 card no one named in a graveyard having no ability there (6 to the end),
-and 339 games have no card the engine refuses before any game (from 21). The
+and 340 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2214,7 +2214,14 @@ they last existed, whichever left first (CR 603.10a, 704.3: Goblin
 Sharpshooter's "Whenever a creature dies, untap this creature."
 triggering for each creature Wrath of God destroys with it), while one
 that reads what a source gone beside the creature was attached to or
-chose, or has an intervening "if", is refused.
+chose, or has an intervening "if", is refused; and a static's "can't attack" or
+"can't block" on the permanents a filter matches, not only its own,
+read as each permanent sees them, and under threshold's "as long as" (CR
+508.1c, 509.1b, 611.3a: Kirtar's Desire's "Enchanted creature can't
+attack." and "Threshold — Enchanted creature can't block as long as
+there are seven or more cards in your graveyard.", whose game replays
+to the end; Pacifism and Moat run too), while another "as long as" is
+refused.
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting

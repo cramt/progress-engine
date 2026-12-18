@@ -167,6 +167,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             Some(pt(1, 1)),
         ),
+        // A combat restriction as long as something `CombatRule` doesn't
+        // read, which no printed card in the milestone has.
+        "Bashful Hatchling" => (
+            "Creature — Bird",
+            "{G}",
+            "This creature can't block as long as it has two or more +1/+1 counters on it.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
         // An anthem over attackers and blockers, which no printed card
         // the engine runs has.
         "Shieldwall Banner" => (
@@ -23818,6 +23827,182 @@ fn the_sacrificed_creature_is_the_one_the_cost_sacrificed() {
         dormant,
         ["an activated ability: an instruction acting on the sacrificed permanent"]
     );
+}
+
+/// CR 508.1c, 509.1b, 611.3a: Kirtar's Desire's "Enchanted creature can't
+/// attack." and its threshold "Enchanted creature can't block as long as
+/// there are seven or more cards in your graveyard". The Raging Goblin it
+/// enchants is never offered as an attacker. It may block Savannah Lions
+/// while the Desire's controller has fewer than seven cards in their
+/// graveyard, and not once they have seven. The Goblin's controller plays
+/// a land each turn, and has fewer than seven when the Aura's controller
+/// has seven, so the count is the Aura controller's graveyard, not theirs.
+/// The Lions, the Aura controller's own creature, attack: the filter is
+/// the enchanted creature alone.
+#[test]
+fn kirtars_desire_stops_attacks_and_at_threshold_blocks() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 30),
+            ("Savannah Lions", 15),
+            ("Kirtar's Desire", 15),
+        ],
+        &[("Mountain", 50), ("Raging Goblin", 10)],
+        &[("Plains", 2), ("Savannah Lions", 1), ("Kirtar's Desire", 1)],
+        &[("Mountain", 2), ("Raging Goblin", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    let lions = creature(&game, "Savannah Lions").unwrap();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(&mut game, THEM, "Raging Goblin", None);
+    resolve(&mut game);
+    let goblin = creature(&game, "Raging Goblin").unwrap();
+    // Unenchanted, it has haste and may attack.
+    while !matches!(game.decision(), Decision::Attackers { .. }) {
+        step(&mut game, Answer::Act(Action::Pass));
+    }
+    let Decision::Attackers { can, .. } = game.decision() else {
+        unreachable!()
+    };
+    assert_eq!(can, vec![goblin]);
+    step(&mut game, Answer::Attack(vec![]));
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(
+        &mut game,
+        "Kirtar's Desire",
+        Some(vec![Target::Object(goblin)]),
+    );
+    resolve(&mut game);
+    let desire = creature(&game, "Kirtar's Desire").expect("the Desire entered");
+    assert_eq!(game.attached_to(desire), Some(goblin));
+    // My combat: the Lions attack, and whether the Goblin may block.
+    let attack = |game: &mut Game| {
+        let (can, _) = to_attackers(game);
+        assert_eq!(can, vec![lions], "my own creature isn't enchanted");
+        step(game, Answer::Attack(vec![(lions, THEM)]));
+        let mut offered = false;
+        while game.step_now() <= Step::EndOfCombat {
+            match game.decision() {
+                Decision::Blockers { can, .. } => {
+                    offered = can.contains(&goblin);
+                    step(game, Answer::Block(vec![]));
+                }
+                Decision::Priority { .. } => {
+                    step(game, Answer::Act(Action::Pass));
+                }
+                d => panic!("{d:?}"),
+            }
+        }
+        offered
+    };
+    assert!(game.player(ME).graveyard().len() < 7);
+    assert!(attack(&mut game), "no block below threshold");
+    for _ in 0..30 {
+        // Their turn: a land if they have one, and never an attack.
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        if in_hand(&game, THEM, "Mountain").is_some() {
+            play_as(&mut game, THEM, "Mountain");
+        }
+        while game.active() == THEM {
+            match game.decision() {
+                Decision::Attackers { .. } => panic!("the enchanted Goblin offered to attack"),
+                Decision::Discard { count, hand, .. } => {
+                    step(&mut game, Answer::Discard(hand[..count].to_vec()));
+                }
+                _ => {
+                    step(&mut game, Answer::Act(Action::Pass));
+                }
+            }
+        }
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        if game.player(ME).graveyard().len() >= 7 {
+            assert!(game.player(THEM).graveyard().len() < 7);
+            assert!(!attack(&mut game), "a block at threshold");
+            return;
+        }
+    }
+    panic!("never reached threshold");
+}
+
+/// A combat restriction under an "as long as" the game doesn't read
+/// (CR 611.3a) is refused by name, never read as always or never.
+#[test]
+fn a_combat_restriction_as_long_as_an_unread_condition_is_refused() {
+    let refused = Game::runs(&card("Bashful Hatchling")).unwrap_err();
+    assert!(
+        refused.node.starts_with("a combat restriction as long as"),
+        "{}",
+        refused.node
+    );
+}
+
+/// CR 508.1c, 611.3a: Moat's "Creatures without flying can't attack."
+/// restrains every player's creatures without flying, its controller's
+/// too, and not one with flying: my Suntail Hawk attacks and my Savannah
+/// Lions don't, and their Raging Goblin, with haste, isn't offered.
+#[test]
+fn moat_stops_creatures_without_flying_attacking() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 30),
+            ("Savannah Lions", 10),
+            ("Suntail Hawk", 10),
+            ("Moat", 10),
+        ],
+        &[("Mountain", 50), ("Raging Goblin", 10)],
+        &[
+            ("Plains", 4),
+            ("Savannah Lions", 1),
+            ("Suntail Hawk", 1),
+            ("Moat", 1),
+        ],
+        &[("Mountain", 1), ("Raging Goblin", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    let lions = creature(&game, "Savannah Lions").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Suntail Hawk", None);
+    resolve(&mut game);
+    let hawk = creature(&game, "Suntail Hawk").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    let (can, _) = to_attackers(&mut game);
+    assert_eq!(can.len(), 2, "both, before Moat: {can:?}");
+    step(&mut game, Answer::Attack(vec![]));
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Moat", None);
+    resolve(&mut game);
+    assert!(creature(&game, "Moat").is_some());
+    let (can, _) = to_attackers(&mut game);
+    assert_eq!(
+        can,
+        vec![hawk],
+        "the Hawk flies, the Lions ({lions:?}) don't"
+    );
+    step(&mut game, Answer::Attack(vec![]));
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(&mut game, THEM, "Raging Goblin", None);
+    resolve(&mut game);
+    while game.active() == THEM {
+        match game.decision() {
+            Decision::Attackers { .. } => panic!("the Goblin offered to attack past Moat"),
+            Decision::Discard { count, hand, .. } => {
+                step(&mut game, Answer::Discard(hand[..count].to_vec()));
+            }
+            _ => {
+                step(&mut game, Answer::Act(Action::Pass));
+            }
+        }
+    }
 }
 
 /// CR 603.10a, 701.8a: Wrath of God destroys three creatures at once, a
