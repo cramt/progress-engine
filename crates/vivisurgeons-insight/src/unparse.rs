@@ -7090,6 +7090,11 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             o.w("that are");
             filter(o, f, Num::Pl);
         }
+        // [ability-of]
+        Post::AbilityOf(source) => {
+            o.w("of");
+            objects(o, source);
+        }
         Post::ThatIs(f) => {
             o.w("that's");
             if has_noun(f) {

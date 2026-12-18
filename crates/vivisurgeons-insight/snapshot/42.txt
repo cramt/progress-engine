@@ -1029,7 +1029,7 @@ cost: {2}{B}{G}
 > Whenever one or more Elves you control attack, they gain deathtouch until end of turn.
 > Each creature you control has "Whenever a mana ability of this creature resolves, put a number of +1/+1 counters on it equal to the amount of mana this creature produced. This ability triggers only once each turn."
 = Let { bind: [/* trigger */ Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Subtype("elf")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: When(Attacks(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "deathtouch", param: None }], dur: UntilEndOfTurn }], limits: [] } }
-= BROKE at "resolves" after: each creature you control has " whenever a mana ability of this creature
+= BROKE at "," after: each creature you control has " whenever a mana ability of this creature resolves
 
 ## Unbury
 face: Unbury

@@ -62,7 +62,7 @@ cost: {2}{B}
 > Enchant artifact
 > Whenever enchanted artifact becomes tapped or a player activates an ability of enchanted artifact without {T} in its activation cost, this Aura deals 2 damage to that artifact's controller.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "artifact" after: whenever enchanted artifact becomes tapped or a player activates an ability of enchanted
+= BROKE at "{T}" after: whenever enchanted artifact becomes tapped or a player activates an ability of enchanted artifact without
 
 ## Barbed Lightning
 face: Barbed Lightning

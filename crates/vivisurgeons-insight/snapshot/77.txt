@@ -577,7 +577,7 @@ cost: {U}{R}{W}
 > Flying, vigilance
 > Whenever Leori deals combat damage to a player, choose a planeswalker type. Until end of turn, whenever you activate an ability of a planeswalker of that type, copy that ability. You may choose new targets for the copies.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }])
-= BROKE at "planeswalker" after: whenever ~ deals combat damage to a player , choose a planeswalker type . until end of turn , whenever you activate an ability of a
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Choose(PlaneswalkerType), During { dur: UntilEndOfTurn, then: [DelayedWhenever { event: Activates { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Ability), posts: [AbilityOf(Objects { quant: One, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [OfThatType], or: None } })], or: None } } }, then: [Copy { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: Some(Ability), posts: [], or: None } }, may_choose_new_targets: true }] }] }], limits: [] }
 
 ## Lethal Throwdown
 face: Lethal Throwdown

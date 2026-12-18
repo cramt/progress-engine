@@ -209,7 +209,7 @@ type: Legendary Artifact
 cost: {1}{R}
 > Whenever you activate a loyalty ability of a Chandra planeswalker, you may pay {1}. If you do, copy that ability. You may choose new targets for the copy.
 > {1}, {T}, Discard a Mountain card or a red card: Draw a card.
-= BROKE at "chandra" after: whenever you activate a loyalty ability of a
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Ability(Loyalty)]], kind: Some(Ability), posts: [AbilityOf(Objects { quant: One, filter: Filter { alts: [[Subtype("chandra"), Type("planeswalker")]], kind: None, posts: [], or: None } })], or: None } }], ability: Triggered { trigger: When(Activates { who: You, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["1"]))] }] }, IfYouDo([Copy { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: Some(Ability), posts: [], or: None } }, may_choose_new_targets: true }])], limits: [] } }
 = Activated { cost: [Mana(Mana(["1"])), Tap, Discard(Objects { quant: One, filter: Filter { alts: [[Subtype("mountain")]], kind: Some(Card), posts: [], or: Some(Filter { alts: [[Color(Red)]], kind: Some(Card), posts: [], or: None }) } })], effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Cirith Ungol Patrol

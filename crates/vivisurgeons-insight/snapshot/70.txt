@@ -1237,7 +1237,7 @@ face: Wizened Mentor
 type: Creature — Zombie Cleric
 cost: {1}{W}
 > Whenever an opponent activates an ability of a permanent that isn't a mana ability, you create a 1/1 white Zombie creature token. This ability triggers only once each turn.
-= BROKE at "permanent" after: whenever an opponent activates an ability of a
+= Triggered { trigger: When(Activates { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Ability), posts: [AbilityOf(Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }), Not(ThatIs(Filter { alts: [[Ability(Mana)]], kind: Some(Ability), posts: [], or: None }))], or: None } } }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["zombie", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [TimesPerTurn(1)] }
 
 ## You Are Already Dead
 face: You Are Already Dead

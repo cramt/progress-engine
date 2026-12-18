@@ -105,7 +105,7 @@ cost: {2}{R}
 > Whenever an opponent activates an ability of an artifact they control, Avalanche of Sector 7 deals 1 damage to that player.
 = Keywords([Keyword { name: "menace", param: None }])
 = Static([SetPower { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [Controller(EachOpponent)], or: None } }) }])
-= BROKE at "artifact" after: whenever an opponent activates an ability of an
+= Triggered { trigger: When(Activates { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Ability), posts: [AbilityOf(Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [Controller(That)], or: None } })], or: None } } }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(That)] }], limits: [] }
 
 ## Barbflare Gremlin
 face: Barbflare Gremlin

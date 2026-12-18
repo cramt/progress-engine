@@ -12,7 +12,7 @@ cost: {2}{U}{B}{R}
 > Deathtouch
 > Whenever you activate an ability of an artifact or creature that isn't a mana ability, if one or more permanents were sacrificed to activate it, you may copy that ability. You may choose new targets for the copy. (Sacrificing an artifact for mana to activate an ability doesn't count.)
 = Keywords([Keyword { name: "deathtouch", param: None }])
-= BROKE at "artifact" after: whenever you activate an ability of an
+= BROKE at "to" after: whenever you activate an ability of an artifact or creature that isn't a mana ability , if one or more permanents were sacrificed
 
 ## Assassin's Strike
 face: Assassin's Strike

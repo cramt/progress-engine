@@ -474,7 +474,7 @@ face: Harsh Mentor
 type: Creature — Human Cleric
 cost: {1}{R}
 > Whenever an opponent activates an ability of an artifact, creature, or land on the battlefield, if it isn't a mana ability, this creature deals 2 damage to that player.
-= BROKE at "artifact" after: whenever an opponent activates an ability of an
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Ability), posts: [AbilityOf(Objects { quant: One, filter: Filter { alts: [[Type("artifact")], [Type("creature")], [Type("land")]], kind: None, posts: [In(Battlefield)], or: None } })], or: None } }], ability: Triggered { trigger: InterveningIf(When(Activates { who: AnOpponent, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), Not(Is { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[Ability(Mana)]], kind: Some(Ability), posts: [], or: None } })), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(That)] }], limits: [] } }
 
 ## Heartlash Cinder
 face: Heartlash Cinder

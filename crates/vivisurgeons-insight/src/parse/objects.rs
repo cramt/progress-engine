@@ -1838,6 +1838,31 @@ fn total_of_the_chosen(q: Post) -> Vec<Post> {
 /// X or less" says the values differ and bounds each.
 fn posts_one(p: &mut P, counter: bool) -> Option<Vec<Post>> {
     alt!(p;
+        // "an ability of an artifact, creature, or land that isn't a mana
+        // ability" (Immolation Shaman): the ability's source, and what is
+        // said of an ability after it is the ability's ([ability-of]).
+        |p| {
+            if !matches!(p.t.get(p.i.checked_sub(1)?), Some(Tok::Word(w)) if w == "ability") { return None; }
+            // "If an ability of an artifact … is countered this way, that
+            // permanent loses all abilities" (Tishana's Tidebinder): "that
+            // permanent" is the ability's source, which no reference back
+            // reaches inside this post yet.
+            if matches!(p.t.get(p.i.checked_sub(3)?), Some(Tok::Word(w)) if w == "if") { return None; }
+            p.word("of")?;
+            let mut source = objects(p)?;
+            let not_mana = Post::Not(Box::new(Post::ThatIs(Filter {
+                alts: vec![vec![Adj::Ability(AbilityKind::Mana)]],
+                kind: Some(Noun::Ability),
+                ..Filter::default()
+            })));
+            let mut v = Vec::new();
+            if source.filter.posts.last() == Some(&not_mana) {
+                source.filter.posts.pop();
+                v.push(not_mana);
+            }
+            v.insert(0, Post::AbilityOf(Box::new(source)));
+            Some(v)
+        },
         // "for each experience counter you have": a player's counters (CR
         // 122.1). Only after a counter: "cards you have" is no such thing.
         |p| {

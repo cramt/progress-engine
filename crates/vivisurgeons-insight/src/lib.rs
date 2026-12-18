@@ -9719,6 +9719,18 @@ mod round_nine_d {
     }
 
     #[test]
+    fn ability_of_a_source() {
+        // Harsh Mentor, Immolation Shaman ([ability-of]).
+        let a = trees_of("Creature", "Whenever an opponent activates an ability of an artifact, creature, or land that isn't a mana ability, this creature deals 1 damage to that player.");
+        assert!(a.contains("posts: [AbilityOf(Objects { quant: One, filter: Filter { alts: [[Type(\"artifact\")], [Type(\"creature\")], [Type(\"land\")]], kind: None, posts: [], or: None } }), Not(ThatIs("), "{a}");
+        let b = trees_of("Creature", "Whenever an opponent activates an ability of an artifact, creature, or land on the battlefield, if it isn't a mana ability, this creature deals 2 damage to that player.");
+        assert!(b.contains("AbilityOf(Objects { quant: One, filter: Filter { alts: [[Type(\"artifact\")], [Type(\"creature\")], [Type(\"land\")]], kind: None, posts: [In(Battlefield)]"), "{b}");
+        // Near miss: "of" after another noun is no ability's source.
+        let c = trees_of("Creature", "Whenever an opponent casts a spell of an artifact, this creature deals 1 damage to that player.");
+        assert!(!c.contains("AbilityOf"), "{c}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

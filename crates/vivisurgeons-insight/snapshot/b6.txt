@@ -1074,7 +1074,7 @@ cost: {1}{G}
 > • Counter target loyalty ability of a planeswalker.
 > • Exile target card from a graveyard.
 > • Target player gains 3 life.
-= BROKE at "." after: choose two — • target player creates two tapped <pt> green squirrel creature tokens . • counter target loyalty ability of a planeswalker
+= Spell([Modal { choose: N(2), modes: [[Create { who: Target, n: N(2), token: Token { tapped: true, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["squirrel", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], [Counter { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Ability(Loyalty)]], kind: Some(Ability), posts: [AbilityOf(Objects { quant: One, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } })], or: None } }, unless: None }], [Exile(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Card), posts: [In(AGraveyard)], or: None } })], [GainLife { who: Target, n: N(3) }]] }])
 
 ## Virulent Swipe
 face: Virulent Swipe

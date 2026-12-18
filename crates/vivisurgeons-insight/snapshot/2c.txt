@@ -721,7 +721,7 @@ face: Runic Armasaur
 type: Creature — Dinosaur
 cost: {1}{G}{G}
 > Whenever an opponent activates an ability of a creature or land that isn't a mana ability, you may draw a card.
-= BROKE at "creature" after: whenever an opponent activates an ability of a
+= Triggered { trigger: When(Activates { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Ability), posts: [AbilityOf(Objects { quant: One, filter: Filter { alts: [[Type("creature")], [Type("land")]], kind: None, posts: [], or: None } }), Not(ThatIs(Filter { alts: [[Ability(Mana)]], kind: Some(Ability), posts: [], or: None }))], or: None } } }), effect: [May { who: You, then: [Draw { who: You, n: N(1) }] }], limits: [] }
 
 ## Sarpadian Simulacrum
 face: Sarpadian Simulacrum

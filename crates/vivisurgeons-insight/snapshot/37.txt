@@ -936,7 +936,7 @@ type: Legendary Artifact
 cost: {4}
 > At the beginning of your end step, if you didn't activate a loyalty ability of a planeswalker this turn, you lose 2 life.
 > {4}, {T}: For each planeswalker you control, you may activate one of its loyalty abilities once this turn as though none of its loyalty abilities have been activated this turn.
-= BROKE at "planeswalker" after: at the beginning of your end step , if you didn't activate a loyalty ability of a
+= BROKE at "turn" after: at the beginning of your end step , if you didn't activate a loyalty ability of a planeswalker this
 = BROKE at "of" after: {4} , {T} : for each planeswalker you control , you may activate one
 
 ## Thermo-Alchemist

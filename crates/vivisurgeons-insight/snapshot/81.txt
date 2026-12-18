@@ -813,7 +813,7 @@ cost: {2}{R}
 > Flying (This creature can't be blocked except by creatures with flying or reach.)
 > Whenever you activate an ability of a Sarkhan planeswalker, this creature deals 1 damage to any target.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "sarkhan" after: whenever you activate an ability of a
+= Triggered { trigger: When(Activates { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Ability), posts: [AbilityOf(Objects { quant: One, filter: Filter { alts: [[Subtype("sarkhan"), Type("planeswalker")]], kind: None, posts: [], or: None } })], or: None } } }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
 
 ## Scion of the Wild
 face: Scion of the Wild

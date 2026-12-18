@@ -586,7 +586,7 @@ face: Keral Keep Disciples
 type: Creature — Human Monk
 cost: {2}{R}{R}
 > Whenever you activate a loyalty ability of a Chandra planeswalker, this creature deals 1 damage to each opponent.
-= BROKE at "chandra" after: whenever you activate a loyalty ability of a
+= Triggered { trigger: When(Activates { who: You, what: Objects { quant: One, filter: Filter { alts: [[Ability(Loyalty)]], kind: Some(Ability), posts: [AbilityOf(Objects { quant: One, filter: Filter { alts: [[Subtype("chandra"), Type("planeswalker")]], kind: None, posts: [], or: None } })], or: None } } }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(EachOpponent)] }], limits: [] }
 
 ## Kiora of Fire and Ashes
 face: Kiora of Fire and Ashes

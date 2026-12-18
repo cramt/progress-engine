@@ -1485,6 +1485,10 @@ pub enum Post {
     TargetsRecipient(Box<Recipient>),
     /// "each spell you cast that's red or green".
     ThatIs(Filter),
+    /// "activates an ability of an artifact, creature, or land" (Harsh
+    /// Mentor): an ability whose source is one of those objects (CR
+    /// 113.7) ([ability-of]).
+    AbilityOf(Box<Objects>),
     Attacking,
     Blocking,
     AttachedToIt,
