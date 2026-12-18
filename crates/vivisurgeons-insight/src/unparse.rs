@@ -13470,6 +13470,10 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             dur(o, d);
             o.w(",");
             clauses(o, then, cx);
+            // [next-time-draw]: the replaced draw is said with "instead".
+            if matches!(**ev, Event::Draws(_)) {
+                o.w("instead");
+            }
         }
         Effect::PreventThatDamage => o.w("prevent that damage"),
         Effect::PreventOfThatDamage(n) => {

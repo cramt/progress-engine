@@ -1027,5 +1027,5 @@ face: Words of Worship
 type: Enchantment
 cost: {2}{W}
 > {1}: The next time you would draw a card this turn, you gain 5 life instead.
-= BROKE at "would" after: {1} : the next time you
+= Activated { cost: [Mana(Mana(["1"]))], effect: [NextTime { event: Draws(You), dur: ThisTurn, then: [GainLife { who: You, n: N(5) }] }], limits: [] }
 

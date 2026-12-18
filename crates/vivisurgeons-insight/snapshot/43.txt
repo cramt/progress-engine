@@ -996,7 +996,7 @@ face: Words of Wilding
 type: Enchantment
 cost: {2}{G}
 > {1}: The next time you would draw a card this turn, create a 2/2 green Bear creature token instead.
-= BROKE at "would" after: {1} : the next time you
+= Activated { cost: [Mana(Mana(["1"]))], effect: [NextTime { event: Draws(You), dur: ThisTurn, then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Green], types: ["bear", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }], limits: [] }
 
 ## Wraith, Vicious Vigilante
 face: Wraith, Vicious Vigilante

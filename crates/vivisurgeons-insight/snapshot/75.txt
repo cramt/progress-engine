@@ -833,7 +833,7 @@ face: Ring of Ma'rûf
 type: Artifact
 cost: {5}
 > {5}, {T}, Exile this artifact: The next time you would draw a card this turn, instead put a card you own from outside the game into your hand.
-= BROKE at "would" after: {5} , {T} , exile this artifact : the next time you
+= BROKE at "instead" after: {5} , {T} , exile this artifact : the next time you would draw a card this turn ,
 
 ## Riptide Replicator
 face: Riptide Replicator

@@ -1053,7 +1053,7 @@ face: Words of Wind
 type: Enchantment
 cost: {2}{U}
 > {1}: The next time you would draw a card this turn, each player returns a permanent they control to its owner's hand instead.
-= BROKE at "would" after: {1} : the next time you
+= Activated { cost: [Mana(Mana(["1"]))], effect: [NextTime { event: Draws(You), dur: ThisTurn, then: [Performed { by: Each, effect: Move { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(That)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None } }] }], limits: [] }
 
 ## Zhao, the Moon Slayer
 face: Zhao, the Moon Slayer

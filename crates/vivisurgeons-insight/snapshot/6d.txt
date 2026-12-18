@@ -864,7 +864,7 @@ face: Words of Waste
 type: Enchantment
 cost: {2}{B}
 > {1}: The next time you would draw a card this turn, each opponent discards a card instead.
-= BROKE at "would" after: {1} : the next time you
+= Activated { cost: [Mana(Mana(["1"]))], effect: [NextTime { event: Draws(You), dur: ThisTurn, then: [Discard { who: EachOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }], limits: [] }
 
 ## Worthy Cause
 face: Worthy Cause

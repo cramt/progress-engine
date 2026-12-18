@@ -660,7 +660,7 @@ cost: {5}
 > When this artifact enters, search your library for five cards, exile them in a face-down pile, and shuffle that pile. Then shuffle your library.
 > {2}: The next time you would draw a card this turn, instead put the top card of the exiled pile into its owner's hand.
 = BROKE at "in" after: when this artifact enters , search your library for five cards , exile them
-= BROKE at "would" after: {2} : the next time you
+= BROKE at "instead" after: {2} : the next time you would draw a card this turn ,
 
 ## Mardu Heart-Piercer
 face: Mardu Heart-Piercer

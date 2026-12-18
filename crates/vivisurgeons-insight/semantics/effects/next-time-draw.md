@@ -1,0 +1,7 @@
+# [next-time-draw]
+
+**Text:** "{1}: The next time you would draw a card this turn, you gain 5 life instead." (Words of Worship; Words of War, Waste, Wilding, Wind)
+
+**Tree:** `Effect::NextTime { event: Draws(You), dur: ThisTurn, then }`, the same node as "The next time a source of your choice would deal damage to you this turn, prevent that damage"; `then` replaces the event. The renderer says "instead" after `then` when the event is a draw; a prevention never says it.
+
+**Status:** settled (b110): an effect that uses "instead" is a replacement effect (CR 614.1a), and "the next time" makes it one-shot, used up by the first draw it replaces this turn. `NextTime` was already that for damage (CR 615 prevention is the same kind of shield), so a draw needs no new node, only the player subject the `objects` rule couldn't read. Near miss in `the_next_draw_this_turn_is_replaced`: without "instead" ("the next time you would draw a card this turn, you gain 5 life") nothing says the draw is replaced, and the line is refused rather than read as one. Unread: a leading "instead" (Words of Wisdom's kin: "instead put the top card of the exiled pile into its owner's hand", "instead look at the top X cards …", "instead put a card you own from outside the game into your hand"), refused on purpose until their longer replacements are read whole; "The next time you cast an instant or sorcery spell from your hand this turn, put that card into your hand instead of into your graveyard as it resolves".

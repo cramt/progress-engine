@@ -2679,12 +2679,25 @@ fn effect_more(p: &mut P) -> Option<Effect> {
         // this turn, prevent that damage."
         |p| {
             p.words("the next time")?;
-            let what = objects(p)?;
-            p.word("would")?;
-            let event = would(p, &what)?;
+            let event = alt!(p;
+                // "The next time you would draw a card this turn, you gain 5
+                // life instead" (Words of Worship) ([next-time-draw]).
+                |p| { p.word("you")?; p.words("would draw a card")?; Some(Event::Draws(Player::You)) },
+                |p| { let what = objects(p)?; p.word("would")?; would(p, &what) },
+            )?;
             let dur = duration(p)?;
             p.tok(&Tok::Comma)?;
+            let draw = matches!(event, Event::Draws(_));
+            // A leading "instead" is left unread: what follows it there is
+            // a longer replacement not yet read whole.
+            if draw && p.peek_word() == Some("instead") {
+                return None;
+            }
             let then = clauses(p)?;
+            // What replaces a draw says "instead"; a prevention never does.
+            if draw {
+                p.word("instead")?;
+            }
             Some(Effect::NextTime { event: Box::new(event), dur, then })
         },
         |p| p.words("prevent that damage").map(|_| Effect::PreventThatDamage),

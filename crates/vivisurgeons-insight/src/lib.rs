@@ -9221,6 +9221,25 @@ mod round_nine_d {
     }
 
     #[test]
+    fn the_next_draw_this_turn_is_replaced() {
+        // Words of Worship, Words of Wilding ([next-time-draw]).
+        let a = trees_of(
+            "Enchantment",
+            "{1}: The next time you would draw a card this turn, you gain 5 life instead.",
+        );
+        assert!(
+            a.contains("NextTime { event: Draws(You), dur: ThisTurn, then: [GainLife { who: You, n: N(5) }] }"),
+            "{a}"
+        );
+        // Near miss: with no "instead", nothing says the draw is replaced.
+        let b = trees_of(
+            "Enchantment",
+            "{1}: The next time you would draw a card this turn, you gain 5 life.",
+        );
+        assert!(!b.contains("NextTime"), "{b}");
+    }
+
+    #[test]
     fn a_prevention_names_its_duration_between_recipient_and_source() {
         // Heavy Fog, Scarecrow ([prevent-duration-first]).
         let a = trees_of(

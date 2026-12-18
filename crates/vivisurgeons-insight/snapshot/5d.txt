@@ -1034,7 +1034,7 @@ face: Words of War
 type: Enchantment
 cost: {2}{R}
 > {1}: The next time you would draw a card this turn, this enchantment deals 2 damage to any target instead.
-= BROKE at "would" after: {1} : the next time you
+= Activated { cost: [Mana(Mana(["1"]))], effect: [NextTime { event: Draws(You), dur: ThisTurn, then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }], limits: [] }
 
 ## Wyleth, Soul of Steel
 face: Wyleth, Soul of Steel
