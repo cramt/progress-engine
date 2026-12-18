@@ -13,7 +13,7 @@ type: Legendary Creature — Kor Warrior
 cost: {1}{R}{W}
 > Whenever you attack a player with one or more equipped creatures, draw a card.
 > {W}: You may unattach an Equipment from a creature you control. If you do, tap that creature and it gains indestructible until end of turn.
-= BROKE at "or" after: whenever you attack a player with one
+= Triggered { trigger: When(AttacksWith { who: You, what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[State(Equipped), Type("creature")]], kind: None, posts: [], or: None } }, at: Some(Player(APlayer)) }), effect: [Draw { who: You, n: N(1) }], limits: [] }
 = BROKE at "an" after: {W} : you may unattach
 
 ## Akki Battle Squad

@@ -563,7 +563,7 @@ type: Artifact
 cost: {2}{R}
 > Whenever you attack a player, put a charge counter on this artifact.
 > {1}, Remove two charge counters from this artifact: Discover 4. Activate only as a sorcery. (Exile cards from the top of your library until you exile a nonland card with mana value 4 or less. Cast it without paying its mana cost or put it into your hand. Put the rest on the bottom in a random order.)
-= BROKE at "," after: whenever you attack a player
+= Triggered { trigger: When(PlayerAttacks { who: You, at: Some(APlayer) }), effect: [PutCounters { n: N(1), kind: "charge", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Activated { cost: [Mana(Mana(["1"])), RemoveCounters { n: N(2), kind: "charge", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [Action { by: None, name: "discover", n: Some(N(4)) }], limits: [SorcerySpeed] }
 
 ## Lurking Crocodile

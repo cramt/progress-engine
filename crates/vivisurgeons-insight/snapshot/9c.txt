@@ -54,7 +54,7 @@ type: Enchantment
 cost: {1}{R}{G}
 > Whenever you attack a player with one or more creatures with power 4 or greater, draw a card.
 > Exhaust — {4}: Earthbend 4. Activate only during your turn. (Target land you control becomes a 0/0 creature with haste that's still a land. Put four +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped. Activate each exhaust ability only once.)
-= BROKE at "or" after: whenever you attack a player with one
+= Triggered { trigger: When(AttacksWith { who: You, what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [With(Compare { stat: Power, op: Ge, value: N(4) })], or: None } }, at: Some(Player(APlayer)) }), effect: [Draw { who: You, n: N(1) }], limits: [] }
 = KeywordOn { keyword: Exhaust, ability: Activated { cost: [Mana(Mana(["4"]))], effect: [Action { by: None, name: "earthbend", n: Some(N(4)) }], limits: [OnlyDuringYourTurn] } }
 
 ## Bloodborn Scoundrels

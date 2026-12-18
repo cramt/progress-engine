@@ -150,7 +150,10 @@ fn player_predicate(p: &mut P, who: &Player) -> Option<Event> {
                 // "attacks you and/or one or more planeswalkers you control" is
                 // read by the rule for attacked objects.
                 let ends = matches!(p.peek(), Some(Tok::Comma));
-                return (*who != Player::You && ends).then(|| Event::PlayerAttacks { who: who.clone(), at });
+                // "you attack" alone is `YouAttack`; "Whenever you attack a
+                // player" (Horizon Explorer) once per player attacked
+                // ([you-attack-a-player]).
+                return (ends && (*who != Player::You || at.is_some())).then(|| Event::PlayerAttacks { who: who.clone(), at });
             }
             let what = objects(p)?;
             Some(Event::AttacksWith { who: who.clone(), what, at: at.map(Recipient::Player) })
@@ -305,7 +308,9 @@ pub(super) fn single_event(p: &mut P) -> Option<Event> {
         },
         // "Whenever you attack with two or more creatures" is the player's
         // attack with objects, read below.
-        |p| { p.words("you attack")?; (p.peek_word() != Some("with")).then_some(Event::YouAttack) },
+        // "Whenever you attack a player" names who is attacked, read below
+        // as a player's attack ([you-attack-a-player]).
+        |p| { p.words("you attack")?; (!matches!(p.peek_word(), Some("with" | "a" | "an"))).then_some(Event::YouAttack) },
         // [day-night]
         |p| p.words("day becomes night or night becomes day").map(|_| Event::DayNightChanges),
         // "an opponent attacks you with two or more creatures, draws their

@@ -9674,6 +9674,28 @@ mod round_nine_d {
     }
 
     #[test]
+    fn you_attack_a_player() {
+        // Horizon Explorer, Soaring Lightbringer, Akiri ([you-attack-a-player]).
+        let a = trees_of("Creature", "Whenever you attack a player, create a 1/1 white Glimmer enchantment creature token that's tapped and attacking that player.");
+        assert!(
+            a.contains("trigger: When(PlayerAttacks { who: You, at: Some(APlayer) })"),
+            "{a}"
+        );
+        assert!(a.contains("attacking: Some(Player(That))"), "{a}");
+        let b = trees_of(
+            "Creature",
+            "Whenever you attack a player with one or more equipped creatures, draw a card.",
+        );
+        assert!(b.contains("AttacksWith { who: You"), "{b}");
+        assert!(b.contains("at: Some(Player(APlayer))"), "{b}");
+        let c = trees_of("Creature", "Whenever you attack, draw a card.");
+        assert!(c.contains("trigger: When(YouAttack)"), "{c}");
+        // Near miss: a creature can't be attacked (CR 508.1b).
+        let d = trees_of("Creature", "Whenever you attack a creature, draw a card.");
+        assert!(!d.contains("PlayerAttacks"), "{d}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

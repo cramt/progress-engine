@@ -693,7 +693,7 @@ cost: {G/W}{W}{W/U}
 > Rigo enters with a shield counter on it. (If it would be dealt damage or destroyed, remove a shield counter from it instead.)
 > Whenever you attack a player or planeswalker with one or more creatures with power 1 or less, draw a card.
 = Static([EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(1), kind: "shield" }])
-= BROKE at "with" after: whenever you attack a player or planeswalker
+= BROKE at "," after: whenever you attack a player or planeswalker with one or more creatures with power 1 or less
 
 ## Rionya, Fire Dancer
 face: Rionya, Fire Dancer

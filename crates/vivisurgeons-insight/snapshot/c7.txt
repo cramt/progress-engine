@@ -843,7 +843,7 @@ cost: {4}{W}
 > Whenever you attack a player, create a 1/1 white Glimmer enchantment creature token that's tapped and attacking that player.
 = Keywords([Keyword { name: "flying", param: None }])
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Type("enchantment"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "flying", param: None }], per: None }])
-= BROKE at "," after: whenever you attack a player
+= Triggered { trigger: When(PlayerAttacks { who: You, at: Some(APlayer) }), effect: [Create { who: You, n: N(1), token: Token { tapped: true, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["glimmer", "enchantment", "creature"], keywords: [], abilities: [], named: None, attacking: Some(Player(That)) } }], limits: [] }
 
 ## Sorin, Vengeful Bloodlord
 face: Sorin, Vengeful Bloodlord

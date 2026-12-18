@@ -695,7 +695,7 @@ cost: {2}{R/W}
 > Mentor (Whenever this creature attacks, put a +1/+1 counter on target attacking creature with lesser power.)
 > Whenever you attack a player, target creature that's attacking that player gains first strike until end of turn.
 = Keywords([Keyword { name: "mentor", param: None }])
-= BROKE at "," after: whenever you attack a player
+= Triggered { trigger: When(PlayerAttacks { who: You, at: Some(APlayer) }), effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [AttackingPlayer(That)], or: None } }, pt: None, gains: [Keyword { name: "first strike", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Painful Quandary
 face: Painful Quandary
