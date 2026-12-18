@@ -173,6 +173,7 @@ fn glasswright() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Snuff Out",
     "Stone Rain",
     "Dust Bowl",
     "Karplusan Forest",
@@ -10682,5 +10683,91 @@ fn a_cost_sacrifices_first_a_land_only_a_play_names_later() {
         !r.trace.iter().any(|t| t.did.contains("instead")),
         "{:?}",
         r.trace
+    );
+}
+
+/// CR 118.9: "alice casts [Snuff Out] by paying 4 life targeting [Raging
+/// Goblin]." is its alternative cost, "If you control a Swamp, you may pay
+/// 4 life rather than pay this spell's mana cost.": 4 life and no mana,
+/// with her one Swamp untapped, the spell on the stack as bob concedes.
+#[test]
+fn snuff_out_cast_by_paying_4_life_is_its_alternative_cost() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Mountain].
+        bob casts [Raging Goblin].
+        Turn 2: alice
+        alice draws a card.
+        alice casts [Snuff Out] by paying 4 life targeting [Raging Goblin].
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(game.player(ALICE).life(), 16);
+    assert_eq!(game.stack().len(), 1);
+    assert!(game
+        .permanents()
+        .values()
+        .filter(|p| game.card(p.card).is_some_and(|c| c.name == "Swamp"))
+        .all(|p| !p.tapped));
+}
+
+/// CR 118.9: a Snuff Out line that says nothing of how it was paid. With
+/// one Swamp, no mana pays {3}{B}, so it was the 4 life. With four lands,
+/// either could have been, and the 4 life no later line need show: the
+/// replay stops there by name rather than guess the mana.
+#[test]
+fn an_unsaid_snuff_out_is_its_life_only_when_mana_cant_pay() {
+    let game = |lands: usize| {
+        let mut lines = String::from(
+            "alice chooses to play first.
+            Turn 1: alice
+            alice skips their draw step.
+            alice plays [Swamp].
+            Turn 1: bob
+            bob draws a card.
+            bob plays [Mountain].
+            bob casts [Raging Goblin].
+            ",
+        );
+        for t in 2..=lands {
+            lines.push_str(&format!(
+                "Turn {t}: alice
+                alice draws a card.
+                alice plays [Swamp].
+                Turn {t}: bob
+                bob draws a card.
+                bob plays [Mountain].
+                "
+            ));
+        }
+        let t = lands + 1;
+        lines.push_str(&format!(
+            "Turn {t}: alice
+            alice draws a card.
+            alice casts [Snuff Out] targeting [Raging Goblin].
+            bob has conceded from the game.
+            alice wins the game.
+            Winner: alice
+            "
+        ));
+        run(&lines).1
+    };
+    let r = game(1);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert_eq!(r.game.expect("set up").player(ALICE).life(), 16);
+    let r = game(4);
+    assert!(
+        matches!(&r.end, End::Stopped { stop: Stop::Unfollowed { event, card: Some(c) }, .. }
+            if event.contains("paying life rather than its mana cost") && c == "Snuff Out"),
+        "{:?}",
+        r.end
     );
 }

@@ -1150,7 +1150,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-18 314 of the 500 replay to
-the end and 80.36% of their lines are followed** (25,442 of 31,659), 3
+the end and 80.43% of their lines are followed** (25,463 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 14 on a
 card no one named in a graveyard having no ability there (6 to the end),
 and 340 games have no card the engine refuses before any game (from 21). The
@@ -2221,7 +2221,13 @@ read as each permanent sees them, and under threshold's "as long as" (CR
 attack." and "Threshold — Enchanted creature can't block as long as
 there are seven or more cards in your graveyard.", whose game replays
 to the end; Pacifism and Moat run too), while another "as long as" is
-refused.
+refused; and an alternative cost "if you control" a
+permanent of a kind, offered only while its caster does as they propose
+the spell, and the log's "by paying 4 life" for it (CR 118.9, 601.2b:
+Snuff Out's "If you control a Swamp, you may pay 4 life rather than pay
+this spell's mana cost.", whose game goes on to Cunning Wish), while a
+condition reading more than what each permanent is leaves the cost
+dormant.
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting

@@ -149,6 +149,16 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             Some(pt(4, 3)),
         ),
+        // Snuff Out's alternative cost under a condition on power, which
+        // the lowering of a card's own condition (`card_you_control`)
+        // keeps out, to what each permanent is by type and mana value.
+        "Brutal Snuff" => (
+            "Instant",
+            "{3}{B}",
+            "If you control a creature with power 4 or greater, you may pay 4 life rather than pay this spell's mana cost.\nDestroy target nonblack creature.",
+            vec![Color::Black],
+            None,
+        ),
         // A dies trigger with an intervening "if", which no printed card
         // the engine runs has where its source can die beside the creature.
         "Goblin Tallyer" => (
@@ -24187,4 +24197,78 @@ fn a_dies_trigger_with_an_if_from_a_source_gone_beside_it_is_refused() {
             other => panic!("{other:?}"),
         }
     }
+}
+
+/// CR 118.9, 601.2b: Snuff Out's "If you control a Swamp, you may pay 4
+/// life rather than pay this spell's mana cost." is offered only while its
+/// caster controls a Swamp: not with a Plains, nor for their opponent's
+/// Swamp. With one, it costs 4 life and no mana, and destroys the Raging
+/// Goblin it targets.
+#[test]
+fn snuff_out_costs_4_life_only_while_you_control_a_swamp() {
+    let mut game = deal_both(
+        &[("Plains", 20), ("Swamp", 20), ("Snuff Out", 20)],
+        &[("Swamp", 20), ("Mountain", 20), ("Raging Goblin", 20)],
+        &[("Plains", 1), ("Swamp", 1), ("Snuff Out", 1)],
+        &[("Swamp", 1), ("Mountain", 1), ("Raging Goblin", 1)],
+    );
+    // Whichever is in hand now: the first may be discarded to hand size.
+    let offered = |game: &Game| {
+        let snuff = in_hand(game, ME, "Snuff Out").expect("in hand");
+        let Decision::Priority { actions, .. } = game.decision() else {
+            panic!("{:?}", game.decision())
+        };
+        actions
+            .into_iter()
+            .find(|a| matches!(a, Action::CastAlternative(c, _) if *c == snuff))
+    };
+    play(&mut game, "Plains");
+    assert!(offered(&game).is_none(), "a Plains isn't a Swamp");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Swamp");
+    my_next_main(&mut game);
+    assert!(offered(&game).is_none(), "their Swamp isn't mine");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(&mut game, THEM, "Raging Goblin", None);
+    resolve(&mut game);
+    let goblin = creature(&game, "Raging Goblin").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    let alt = offered(&game).expect("offered with a Swamp");
+    let mut d = step(&mut game, Answer::Act(alt));
+    if matches!(d, Decision::Targets { .. }) {
+        d = step(&mut game, Answer::Targets(vec![Target::Object(goblin)]));
+    }
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .copied()
+            .expect("nothing to tap");
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    assert_eq!(game.player(ME).life(), 16);
+    assert!(
+        game.permanents().values().all(|p| !p.tapped),
+        "no land tapped"
+    );
+    resolve(&mut game);
+    assert!(creature(&game, "Raging Goblin").is_none());
+}
+
+/// CR 118.9: an alternative cost's "if you control" whose filter reads more
+/// than what each permanent is, the invented Brutal Snuff's "a creature
+/// with power 4 or greater", leaves the cost dormant by name rather than
+/// offering it always or never.
+#[test]
+fn an_alternative_cost_under_a_condition_on_power_is_dormant() {
+    let (refused, dormant) = Game::reads(&card("Brutal Snuff"));
+    assert!(refused.is_none(), "{refused:?}");
+    assert!(
+        dormant
+            .iter()
+            .any(|d| d.contains("an alternative cost's condition")),
+        "{dormant:?}"
+    );
 }

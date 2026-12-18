@@ -365,6 +365,7 @@ pub fn replay_searching(
         unseen_lands: unseen,
         mentioned,
         alternatives: HashMap::new(),
+        alternative_beside: false,
         unseen: Vec::new(),
         activated: (0, Vec::new()),
         pick: None,
@@ -712,6 +713,9 @@ struct Driver<'a> {
     /// The zones each card the log casts may be cast from by an
     /// alternative cost, as read, and whether it is evoke's.
     alternatives: HashMap<String, Vec<(CastFrom, CastWhen, bool)>>,
+    /// Whether the last spell `cast_by` cast for its mana cost could have
+    /// been cast for an alternative cost instead, where it was.
+    alternative_beside: bool,
     /// The lands the log never names that a search has found so far.
     unseen: Vec<String>,
     /// The game's `presumed` as the replay ended, on the way it reports.
@@ -1721,6 +1725,8 @@ impl Driver<'_> {
                 // with the spell (`exiled_for`).
                 let unsaid_from_hand =
                     zones.contains(&(CastFrom::Hand, CastWhen::AsItsType, false));
+                // Snuff Out's 4 life, which no later line need show.
+                let mut unsaid_life = false;
                 let routes = match via.as_deref() {
                     // Most logs print nothing for Gush's alternative cost,
                     // but a line beside the cast shows what it returned;
@@ -1774,6 +1780,7 @@ impl Driver<'_> {
                         vec![Route::Alternative(CastFrom::Hand)]
                     }
                     None if unsaid_from_hand => {
+                        unsaid_life = Game::alternative_pays_life(&text);
                         vec![Route::ManaCost, Route::Alternative(CastFrom::Hand)]
                     }
                     None => vec![Route::ManaCost],
@@ -1831,6 +1838,15 @@ impl Driver<'_> {
                     }
                     // "by paying {2U} with evoke" (CR 702.74a).
                     Some(v) if v.starts_with("by paying ") && v.ends_with(" with evoke") => {
+                        vec![Route::Alternative(CastFrom::Hand)]
+                    }
+                    // Snuff Out's "by paying 4 life", its alternative cost
+                    // alone (CR 118.9).
+                    Some(v)
+                        if v.strip_prefix("by paying ")
+                            .and_then(|r| r.strip_suffix(" life"))
+                            .is_some_and(|n| n.parse::<u32>().is_ok()) =>
+                    {
                         vec![Route::Alternative(CastFrom::Hand)]
                     }
                     // Other spells cast without paying a mana cost print
@@ -1968,6 +1984,27 @@ impl Driver<'_> {
                     let tried =
                         self.cast_by(i, cast, card.name(), p, *route, optional, on_stack, answers);
                     match tried {
+                        // CR 118.9: a line that says nothing of how, for a
+                        // card whose alternative pays life its caster was
+                        // offered too: either could be, and the life paid
+                        // is never shown.
+                        Ok(_)
+                            if *route == Route::ManaCost
+                                && unsaid_life
+                                && self.alternative_beside =>
+                        {
+                            let (game, trace, checkpoints, knew) = saved;
+                            self.game = game;
+                            self.trace.truncate(trace);
+                            self.checkpoints.truncate(checkpoints);
+                            self.restore(knew);
+                            return Err(Stop::Unfollowed {
+                                event: "a cast that says nothing of paying life rather than its \
+                                        mana cost, with both payable"
+                                    .into(),
+                                card: Some(card.name().to_string()),
+                            });
+                        }
                         Ok(how) => {
                             paid = Some(how);
                             break;
@@ -8854,6 +8891,11 @@ impl Driver<'_> {
         // answers a spell on the stack.
         let mode = self.mode_said(i, cast, name)?;
         let cast_it = self.offered(p, name, Kind::Cast(route), on_stack, answers, mode)?;
+        self.alternative_beside = match cast_it {
+            Action::Cast(c) => matches!(self.game().decision(), Decision::Priority { actions, .. }
+                if actions.iter().any(|a| matches!(a, Action::CastAlternative(d, _) if *d == c))),
+            _ => false,
+        };
         self.act(Answer::Act(cast_it))?;
         if let Decision::Mode { modes, .. } = self.game().decision() {
             let k = mode.ok_or_else(|| {

@@ -9373,6 +9373,10 @@ pub struct Alternative {
     /// spell" (CR 702.34a).
     pub instant_or_sorcery: bool,
     pub when: CastWhen,
+    /// Snuff Out's "If you control a Swamp": the cost may be chosen only
+    /// while its caster controls that many permanents the filters match,
+    /// as they propose the spell (CR 118.9, 601.2b).
+    pub only_if: Option<YouControl>,
     /// Evoke's: the permanent the spell becomes is sacrificed as it enters
     /// (CR 702.74a, `evoke`'s trigger).
     pub evoked: bool,
@@ -9587,6 +9591,7 @@ pub fn flashback(k: &i::Keyword) -> Option<Result<Alternative, String>> {
         instant_or_sorcery: true,
         when: CastWhen::AsItsType,
         evoked: false,
+        only_if: None,
     }))
 }
 
@@ -9612,6 +9617,7 @@ pub fn evoke(k: &i::Keyword) -> Option<Result<(Alternative, Triggered), String>>
                 instant_or_sorcery: false,
                 when: CastWhen::AsItsType,
                 evoked: true,
+                only_if: None,
             },
             Triggered {
                 event: TriggerEvent::Enters(Filter(vec![Pred::Itself])),
@@ -9654,6 +9660,7 @@ pub fn sneak(k: &i::Keyword) -> Option<Result<Alternative, String>> {
         instant_or_sorcery: false,
         when: CastWhen::YourDeclareBlockers,
         evoked: false,
+        only_if: None,
     }))
 }
 
@@ -9724,6 +9731,7 @@ pub fn madness(k: &i::Keyword) -> Option<Result<(Alternative, Triggered), String
                 instant_or_sorcery: false,
                 when: CastWhen::AsItsType,
                 evoked: false,
+                only_if: None,
             },
             Triggered {
                 event: TriggerEvent::ExiledByMadness,
@@ -9833,6 +9841,23 @@ pub enum FromGraveyard {
     WhileYouControl(YouControl),
 }
 
+/// "If you control a Swamp", "as long as you control a Zombie", said of a
+/// card in a hand or graveyard: no permanent is its source, so a
+/// predicate relative to one can't be read (`Filter::matches_card`), and
+/// is refused as `what`.
+fn card_you_control(o: &Objects, what: &str) -> Result<YouControl, String> {
+    let c = you_control(o)?;
+    match c.any_of.iter().flat_map(|f| &f.0).find(|p| {
+        !matches!(
+            p,
+            Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_) | Pred::ManaValue(..)
+        )
+    }) {
+        Some(p) => Err(format!("{what} {p:?}")),
+        None => Ok(c),
+    }
+}
+
 /// "You may cast this card from your graveyard", "… as long as you
 /// control a Zombie": `None` if the static isn't that permission.
 pub fn from_graveyard(parts: &[i::Static]) -> Option<Result<FromGraveyard, String>> {
@@ -9846,19 +9871,10 @@ pub fn from_graveyard(parts: &[i::Static]) -> Option<Result<FromGraveyard, Strin
     match parts {
         then if casts_itself(then) => Some(Ok(FromGraveyard::Always)),
         [i::Static::AsLongAs { cond, then, .. }] if casts_itself(then) => Some(match cond {
-            i::Condition::YouControl(o) => you_control(o).and_then(|c| {
-                // A card in a graveyard is no permanent's source, so a
-                // predicate relative to one can't be read (`matches_card`).
-                match c.any_of.iter().flat_map(|f| &f.0).find(|p| {
-                    !matches!(
-                        p,
-                        Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_) | Pred::ManaValue(..)
-                    )
-                }) {
-                    Some(p) => Err(format!("a graveyard permission's condition {p:?}")),
-                    None => Ok(FromGraveyard::WhileYouControl(c)),
-                }
-            }),
+            i::Condition::YouControl(o) => {
+                card_you_control(o, "a graveyard permission's condition")
+                    .map(FromGraveyard::WhileYouControl)
+            }
             other => Err(format!(
                 "a graveyard permission as long as {}",
                 short(other)
@@ -10003,17 +10019,30 @@ fn grants_escape_to(
 /// cost", or "If it's not your turn, you may …" before it: `None` if the
 /// static isn't one alternative cost.
 pub fn alternative_cost(parts: &[i::Static]) -> Option<Result<Alternative, String>> {
-    let (cost, when) = match parts {
-        [i::Static::AlternativeCost(cost)] => (cost, CastWhen::AsItsType),
+    let (cost, when, controls) = match parts {
+        [i::Static::AlternativeCost(cost)] => (cost, CastWhen::AsItsType, None),
         [i::Static::If {
             order: _,
             cond: i::Condition::NotYourTurn,
             then,
         }] => match then.as_slice() {
-            [i::Static::AlternativeCost(cost)] => (cost, CastWhen::NotYourTurn),
+            [i::Static::AlternativeCost(cost)] => (cost, CastWhen::NotYourTurn, None),
+            _ => return None,
+        },
+        [i::Static::If {
+            order: _,
+            cond: i::Condition::YouControl(o),
+            then,
+        }] => match then.as_slice() {
+            [i::Static::AlternativeCost(cost)] => (cost, CastWhen::AsItsType, Some(o)),
             _ => return None,
         },
         _ => return None,
+    };
+    let only_if = match controls.map(|o| card_you_control(o, "an alternative cost's condition")) {
+        None => None,
+        Some(Ok(c)) => Some(c),
+        Some(Err(node)) => return Some(Err(node)),
     };
     Some(spell_cost(cost).map(|(mana, other)| Alternative {
         from: CastFrom::Hand,
@@ -10023,6 +10052,7 @@ pub fn alternative_cost(parts: &[i::Static]) -> Option<Result<Alternative, Strin
         instant_or_sorcery: false,
         when,
         evoked: false,
+        only_if,
     }))
 }
 

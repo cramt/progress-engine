@@ -7096,8 +7096,12 @@ impl Game {
                     // CR 101.2: Kunoros's "Players can't cast spells from
                     // graveyards".
                     let closed = from == lower::CastFrom::Graveyard && graveyards_closed;
+                    // CR 118.9, 601.2b: Snuff Out's "If you control a
+                    // Swamp", as the spell is proposed.
+                    let allowed = alt.only_if.as_ref().is_none_or(|c| self.controls(p, c));
                     if alt.from == from
                         && !closed
+                        && allowed
                         && timing
                         && (instant_or_sorcery || !alt.instant_or_sorcery)
                         && targetable
@@ -7590,6 +7594,16 @@ impl Game {
         }
     }
 
+    /// Whether one of a card's alternative costs from a hand pays life
+    /// (CR 118.9, 119.4: Snuff Out's 4), before any game.
+    pub fn alternative_pays_life(text: &CardText) -> bool {
+        known(text.clone()).runs.as_ref().is_ok_and(|r| {
+            r.alternatives
+                .values()
+                .any(|a| a.from == lower::CastFrom::Hand && a.other.life > 0)
+        })
+    }
+
     /// The zones a card may be cast from by its alternative costs (CR
     /// 118.9), when, and whether the cost is evoke's (CR 702.74a), before
     /// any game.
@@ -7673,15 +7687,20 @@ impl Game {
     fn permits_from_graveyard(&self, p: PlayerId, g: &lower::FromGraveyard) -> bool {
         match g {
             lower::FromGraveyard::Always => true,
-            lower::FromGraveyard::WhileYouControl(c) => {
-                let n = self
-                    .characteristics()
-                    .values()
-                    .filter(|ch| ch.controller == p && c.any_of.iter().any(|f| f.matches_card(ch)))
-                    .count();
-                c.count.holds(n as u32)
-            }
+            lower::FromGraveyard::WhileYouControl(c) => self.controls(p, c),
         }
+    }
+
+    /// Whether `p` controls as many permanents as `c` counts, each by what
+    /// it is: a condition of a card's own, read with no permanent its
+    /// source (Gravecrawler's Zombie, Snuff Out's Swamp).
+    fn controls(&self, p: PlayerId, c: &model::YouControl) -> bool {
+        let n = self
+            .characteristics()
+            .values()
+            .filter(|ch| ch.controller == p && c.any_of.iter().any(|f| f.matches_card(ch)))
+            .count();
+        c.count.holds(n as u32)
     }
 
     /// The zones a known card may be cast from by its alternative costs
