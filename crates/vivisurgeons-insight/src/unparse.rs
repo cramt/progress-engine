@@ -14930,6 +14930,13 @@ fn event(o: &mut Out, e: &Event) {
             }
             o.w("to trigger");
         }
+        Event::DamageRemovesAllCounters { to, kind } => {
+            o.w("damage dealt to");
+            objects(o, to);
+            o.w("results in all");
+            counter_kind(o, kind);
+            o.w("counters on it being removed");
+        }
         Event::ManaSpent(uses) => {
             syn::when_mana_spent(o);
             spend_uses(o, uses);
@@ -15676,6 +15683,13 @@ fn a_source() -> Objects {
 
 fn would(o: &mut Out, e: &Event) {
     match e {
+        Event::DamageRemovesAllCounters { to, kind } => {
+            o.w("damage dealt to");
+            objects(o, to);
+            o.w("would result in all");
+            counter_kind(o, kind);
+            o.w("counters on it being removed");
+        }
         Event::Creates { by, what, under } => {
             match by {
                 Actor::Passive => {
@@ -18789,6 +18803,15 @@ fn static_other(o: &mut Out, s: &Static) {
                 }
             });
             syn::one_of_each(o, spelled);
+        }
+        // [all-counters-removed-by-damage].
+        Static::Replacement { event, instead }
+            if matches!((&**event, &instead[..]), (Event::DamageRemovesAllCounters { kind, .. }, [Effect::RemoveCounters { n: Amount::Minus(a, b), kind: k, .. }])
+                if **a == Amount::ThatMany && **b == Amount::N(1) && k == kind) =>
+        {
+            o.w("if");
+            would(o, event);
+            o.w(", instead all but one of those counters are removed");
         }
         Static::Replacement { event, instead } => {
             let w = out(|o| would(o, event));

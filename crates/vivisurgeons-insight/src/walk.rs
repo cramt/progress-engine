@@ -1798,6 +1798,9 @@ impl Walk for Event {
                     Walk::walk(x0, v);
                 }
             }
+            Event::DamageRemovesAllCounters { to, .. } => {
+                Walk::walk(to, v);
+            }
             Event::Enters { what, under, .. } => {
                 Walk::walk(what, v);
                 if let Some(x0) = (under).as_mut() {

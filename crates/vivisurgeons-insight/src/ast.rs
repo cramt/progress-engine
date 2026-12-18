@@ -4544,6 +4544,14 @@ pub enum Event {
     /// delayed trigger a mana ability makes, on the mana it added (CR
     /// 106.6); no uses: spent on anything.
     ManaSpent(Vec<SpendUse>),
+    /// "damage dealt to a planeswalker you control … would result in all
+    /// loyalty counters on it being removed" (Deification): damage whose
+    /// counters removed (CR 120.3c) would be every one of the kind on it
+    /// ([all-counters-removed-by-damage]).
+    DamageRemovesAllCounters {
+        to: Objects,
+        kind: CounterKind,
+    },
     Enters {
         what: Objects,
         under: Option<Player>,

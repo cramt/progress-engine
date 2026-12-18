@@ -541,6 +541,34 @@ pub(super) fn counters_phrase(p: &mut P) -> Option<(Quant, Option<CounterKind>)>
     Some((n, kind))
 }
 
+/// "damage dealt to a planeswalker you control of the chosen type would
+/// result in all loyalty counters on it being removed, instead all but one
+/// of those counters are removed" (Deification), after "if": the counters
+/// the damage removes are that many less one, so one stays
+/// ([all-counters-removed-by-damage]).
+fn damage_removes_all_counters(p: &mut P) -> Option<Vec<Static>> {
+    p.words("damage dealt to")?;
+    let to = objects(p)?;
+    p.words("would result in all")?;
+    let kind = counter_kind(p)?;
+    p.words("counters on it being removed , instead all but one of those counters are removed")?;
+    let it = Objects {
+        quant: Quant::Unresolved(Hint::Antecedent),
+        filter: Filter::default(),
+    };
+    Some(vec![Static::Replacement {
+        event: Box::new(Event::DamageRemovesAllCounters {
+            to,
+            kind: kind.clone(),
+        }),
+        instead: vec![Effect::RemoveCounters {
+            n: Amount::Minus(Box::new(Amount::ThatMany), Box::new(Amount::N(1))),
+            kind,
+            from: it,
+        }],
+    }])
+}
+
 pub(super) fn replacement(p: &mut P) -> Option<Vec<Static>> {
     // "Damage that would reduce your life total to less than 1 reduces it
     // to 1 instead" ([damage-life-floor]), alone or after "If you control
@@ -549,6 +577,9 @@ pub(super) fn replacement(p: &mut P) -> Option<Vec<Static>> {
         return Some(vec![Static::DamageLifeFloor { who, floor }]);
     }
     p.word("if")?;
+    if let Some(s) = p.attempt(damage_removes_all_counters) {
+        return Some(s);
+    }
     let event = alt!(p;
         // "If damage would be dealt to this creature" (Phantom Centaur):
         // all damage is dealt by a source (CR 120.1), so it is "a source

@@ -9194,6 +9194,27 @@ mod round_nine_d {
     }
 
     #[test]
+    fn damage_that_would_remove_every_loyalty_counter_leaves_one() {
+        // Deification ([all-counters-removed-by-damage]).
+        let a = read_bound(
+            "Enchantment",
+            "As long as you control a creature, if damage dealt to a planeswalker you control of the chosen type would result in all loyalty counters on it being removed, instead all but one of those counters are removed.",
+        );
+        assert!(
+            a.contains("Replacement { event: DamageRemovesAllCounters { to: Objects { quant: Introduced(0)")
+                && a.contains("RemoveCounters { n: Minus(ThatMany, N(1)), kind: \"loyalty\", from: Objects { quant: Bound(0)"),
+            "{a}"
+        );
+        // Near miss: another replacement for the same event is not "all but
+        // one".
+        let b = trees_of(
+            "Enchantment",
+            "If damage dealt to a planeswalker you control would result in all loyalty counters on it being removed, instead half of those counters are removed.",
+        );
+        assert!(!b.contains("Minus(ThatMany, N(1))"), "{b}");
+    }
+
+    #[test]
     fn you_have_completed_a_dungeon() {
         // Nadaar, Selfless Paladin ([completed-dungeon]).
         let a = trees_of(

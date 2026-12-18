@@ -654,6 +654,7 @@ fn event(e: &Event, out: &mut Vec<(*const Objects, To)>) {
         Event::FirstTimeEachTurn(e) | Event::CausedBy { event: e, .. } => event(e, out),
         Event::CausesTrigger { cause, .. } => event(cause, out),
         Event::ManaSpent(_)
+        | Event::DamageRemovesAllCounters { .. }
         | Event::Attacks(_)
         | Event::PermanentActs { .. }
         | Event::Blocks(_)

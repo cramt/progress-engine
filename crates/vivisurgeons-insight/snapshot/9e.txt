@@ -238,7 +238,7 @@ cost: {1}{W}
 > As long as you control a creature, if damage dealt to a planeswalker you control of the chosen type would result in all loyalty counters on it being removed, instead all but one of those counters are removed.
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(PlaneswalkerType)] }])
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [Controller(You), OfChosenType], or: None } }, pt: None, has: [Keyword { name: "hexproof", param: None }], per: None }])
-= BROKE at "dealt" after: as long as you control a creature , if damage
+= Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [Controller(You), OfChosenType], or: None } }], ability: Static([AsLongAs { order: Leading, cond: YouControl(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), then: [Replacement { event: DamageRemovesAllCounters { to: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, kind: "loyalty" }, instead: [RemoveCounters { n: Minus(ThatMany, N(1)), kind: "loyalty", from: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }] }]) }
 
 ## Disperse
 face: Disperse
