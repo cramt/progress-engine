@@ -1087,7 +1087,7 @@ type: Sorcery
 cost: {5}{U}{U}
 > Return all creatures to their owners' hands. Each player may shuffle their hand and graveyard into their library, then each player who does draws seven cards.
 > Exile Turtles in Time.
-= BROKE at "does" after: return all creatures to their owners 's hands . each player may shuffle their hand and graveyard into their library , then each player who
+= BROKE at "draws" after: return all creatures to their owners 's hands . each player may shuffle their hand and graveyard into their library , then each player who does
 = Spell([Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 
 ## Uncle's Musings

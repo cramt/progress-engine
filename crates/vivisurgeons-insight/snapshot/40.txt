@@ -932,7 +932,7 @@ type: Sorcery
 cost: {3}{U}{U}
 > Each player may shuffle their hand and graveyard into their library. Each player who does draws seven cards. Exile Step Between Worlds.
 > Plot {4}{U}{U} (You may pay {4}{U}{U} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)
-= BROKE at "does" after: each player may shuffle their hand and graveyard into their library . each player who
+= BROKE at "draws" after: each player may shuffle their hand and graveyard into their library . each player who does
 = Keywords([Keyword { name: "plot", param: Some(Cost([Mana(Mana(["4", "U", "U"]))])) }])
 
 ## Sterling Keykeeper

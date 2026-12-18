@@ -1049,7 +1049,7 @@ face: Tempt with Immortality
 type: Sorcery
 cost: {4}{B}
 > Tempting offer — Return a creature card from your graveyard to the battlefield. Each opponent may return a creature card from their graveyard to the battlefield. For each opponent who does, return a creature card from your graveyard to the battlefield.
-= BROKE at "does" after: tempting offer — return a creature card from your graveyard to the battlefield . each opponent may return a creature card from their graveyard to the battlefield . for each opponent who
+= Labelled { label: "tempting offer", ability: Spell([Move { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }, May { who: EachOpponent, then: [Move { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(That))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }, ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [WhoDoes], or: None } }, then: [Move { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }]) }
 
 ## Tesak, Judith's Hellhound
 face: Tesak, Judith's Hellhound

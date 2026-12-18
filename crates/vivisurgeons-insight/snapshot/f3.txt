@@ -1175,7 +1175,7 @@ cost: {2}{W}{U}
 > Players have no maximum hand size.
 > How Civil of You — At the beginning of your end step, each player may draw a card. Each opponent who does can't attack you or permanents you control during their next turn.
 = Static([NoMaxHandSize(Each)])
-= BROKE at "does" after: how civil of you — at the beginning of your end step , each player may draw a card . each opponent who
+= BROKE at "can't" after: how civil of you — at the beginning of your end step , each player may draw a card . each opponent who does
 
 ## The Space Family Goblinson
 face: The Space Family Goblinson

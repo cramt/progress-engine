@@ -7663,6 +7663,10 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             o.w("who");
             o.verb("don't", n);
         }
+        Post::WhoDoes => {
+            o.w("who");
+            o.verb("do", n);
+        }
         Post::WhoCant => o.w("who can't"),
         Post::NotIn(z) => {
             let prep = if *z == Zone::Battlefield { "on" } else { "in" };

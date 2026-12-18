@@ -727,7 +727,7 @@ face: Tempt with Vengeance
 type: Sorcery
 cost: {X}{R}
 > Tempting offer — Create X 1/1 red Elemental creature tokens with haste. Each opponent may create X 1/1 red Elemental creature tokens with haste. For each opponent who does, create X 1/1 red Elemental creature tokens with haste.
-= BROKE at "does" after: tempting offer — create x <pt> red elemental creature tokens with haste . each opponent may create x <pt> red elemental creature tokens with haste . for each opponent who
+= Labelled { label: "tempting offer", ability: Spell([Create { who: You, n: X, token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Red], types: ["elemental", "creature"], keywords: [Keyword { name: "haste", param: None }], abilities: [], named: None, attacking: None } }, May { who: EachOpponent, then: [Create { who: EachOpponent, n: X, token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Red], types: ["elemental", "creature"], keywords: [Keyword { name: "haste", param: None }], abilities: [], named: None, attacking: None } }] }, ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [WhoDoes], or: None } }, then: [Create { who: You, n: X, token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Red], types: ["elemental", "creature"], keywords: [Keyword { name: "haste", param: None }], abilities: [], named: None, attacking: None } }] }]) }
 
 ## Thassa's Rebuff
 face: Thassa's Rebuff

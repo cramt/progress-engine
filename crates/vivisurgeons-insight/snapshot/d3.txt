@@ -971,7 +971,7 @@ face: Tempt with Bunnies
 type: Sorcery
 cost: {2}{W}
 > Tempting Offer — Draw a card and create a 1/1 white Rabbit creature token. Then each opponent may draw a card and create a 1/1 white Rabbit creature token. For each opponent who does, you draw a card and you create a 1/1 white Rabbit creature token.
-= BROKE at "does" after: tempting offer — draw a card and create a <pt> white rabbit creature token . then each opponent may draw a card and create a <pt> white rabbit creature token . for each opponent who
+= Labelled { label: "tempting offer", ability: Spell([Draw { who: You, n: N(1) }, Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["rabbit", "creature"], keywords: [], abilities: [], named: None, attacking: None } }, May { who: EachOpponent, then: [Draw { who: EachOpponent, n: N(1) }, Create { who: EachOpponent, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["rabbit", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }, ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [WhoDoes], or: None } }, then: [Draw { who: You, n: N(1) }] }, Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [WhoDoes], or: None } }), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["rabbit", "creature"], keywords: [], abilities: [], named: None, attacking: None } }]) }
 
 ## The Pride of Hull Clade
 face: The Pride of Hull Clade

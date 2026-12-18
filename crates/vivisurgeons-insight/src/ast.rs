@@ -1647,6 +1647,9 @@ pub enum Post {
     DrawnThisTurn,
     /// "each opponent who doesn't": who did not do what an earlier "may" offered.
     WhoDoesnt,
+    /// "for each opponent who does" (Tempting offer): who did what an
+    /// earlier "may" offered ([who-does]).
+    WhoDoes,
     /// "each opponent who can't": who could not do what an earlier effect asked.
     WhoCant,
     /// "that aren't on the battlefield".

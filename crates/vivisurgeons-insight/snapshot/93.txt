@@ -1149,7 +1149,7 @@ face: Tempting Contract
 type: Artifact
 cost: {4}
 > At the beginning of your upkeep, each opponent may create a Treasure token. For each opponent who does, you create a Treasure token.
-= BROKE at "does" after: at the beginning of your upkeep , each opponent may create a treasure token . for each opponent who
+= Triggered { trigger: At(Upkeep(Yours)), effect: [May { who: EachOpponent, then: [Create { who: EachOpponent, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }] }, Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [WhoDoes], or: None } }), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }], limits: [] }
 
 ## Topan Ascetic
 face: Topan Ascetic

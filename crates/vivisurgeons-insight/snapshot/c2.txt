@@ -939,7 +939,7 @@ face: Tempt with Glory
 type: Sorcery
 cost: {5}{W}
 > Tempting offer — Put a +1/+1 counter on each creature you control. Each opponent may put a +1/+1 counter on each creature they control. For each opponent who does, put a +1/+1 counter on each creature you control.
-= BROKE at "does" after: tempting offer — put a <pt> counter on each creature you control . each opponent may put a <pt> counter on each creature they control . for each opponent who
+= Labelled { label: "tempting offer", ability: Spell([PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }, May { who: EachOpponent, then: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } } }] }, PutCounters { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [WhoDoes], or: None } }), kind: "+1/+1", on: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }]) }
 
 ## Thalakos Lowlands
 face: Thalakos Lowlands

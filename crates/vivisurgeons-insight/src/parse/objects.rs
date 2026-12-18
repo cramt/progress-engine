@@ -1412,6 +1412,8 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
         // Conjuring): "that weren't", shortened ([not-marked-this-way]).
         |p| { p.word("not")?; let how = marked_this_way(p)?; p.words("this way")?; Some(Post::Not(Box::new(Post::Marked(how)))) },
         |p| p.one_of(&["who doesn't", "who don't"]).map(|_| Post::WhoDoesnt),
+        // "For each opponent who does," and never "who does <verb>".
+        |p| { p.one_of(&["who does", "who do"])?; matches!(p.peek(), Some(Tok::Comma | Tok::Period)).then_some(Post::WhoDoes) },
         |p| p.words("who can't").map(|_| Post::WhoCant),
         |p| { p.one_of(&["that aren't", "that isn't"])?; p.one_of(&["on", "in"])?; zone(p).map(Post::NotIn) },
         // "card not on the battlefield".

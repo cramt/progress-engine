@@ -9221,6 +9221,22 @@ mod round_nine_d {
     }
 
     #[test]
+    fn each_opponent_who_does_took_the_offer() {
+        // Tempting Contract ([who-does]).
+        let a = trees_of(
+            "Enchantment",
+            "At the beginning of your upkeep, each opponent may create a Treasure token. For each opponent who does, you create a Treasure token.",
+        );
+        assert!(a.contains("kind: Some(Opponent), posts: [WhoDoes]"), "{a}");
+        // Near miss: "who does" with a verb after it is no "who does".
+        let b = trees_of(
+            "Enchantment",
+            "At the beginning of your upkeep, each opponent who does not control a creature draws a card.",
+        );
+        assert!(!b.contains("WhoDoes"), "{b}");
+    }
+
+    #[test]
     fn an_effect_lasts_until_end_of_combat() {
         // Murk Dwellers, Jade Statue ([until-end-of-combat]).
         let a = trees_of(
