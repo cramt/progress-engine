@@ -57,6 +57,10 @@ fn player_read(p: &mut P) -> Option<Player> {
             let q = post(p).filter(|q| matches!(q, Post::WasDealtDamageThisTurn { .. } | Post::AttackedThisTurn(_) | Post::ControlsMoreThan { .. } | Post::ControlsFewerThan { .. }))?;
             Some(Player::Who { who: Box::new(who), posts: vec![q] })
         },
+        // "Whenever this creature attacks the player with the most life or
+        // tied for most life" (Preacher of the Schism): a player whose life
+        // total no other player's exceeds ([most-life]).
+        most_life,
         |p| {
             let mut v = vec![alt!(p; player_simple, |p| p.word("you").map(|_| Player::You))?];
             p.word("and")?;
@@ -2809,4 +2813,19 @@ fn first_player_chose(p: &mut P) -> Option<Player> {
         return None;
     }
     p.words("the first player").map(|_| Player::That)
+}
+
+/// "the player with the most life or tied for most life" (Preacher of the
+/// Schism): a player whose life total no other player's exceeds
+/// ([most-life]).
+pub(super) fn most_life(p: &mut P) -> Option<Player> {
+    p.words("the player with the most life")?;
+    let or_tied = p.attempt(|p| p.words("or tied for most life")).is_some();
+    Some(Player::Who {
+        who: Box::new(Player::APlayer),
+        posts: vec![Post::Greatest {
+            stat: Stat::Life,
+            or_tied,
+        }],
+    })
 }

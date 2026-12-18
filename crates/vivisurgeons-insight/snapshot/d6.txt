@@ -807,8 +807,8 @@ cost: {2}{B}
 > Whenever this creature attacks the player with the most life or tied for most life, create a 1/1 white Vampire creature token with lifelink.
 > Whenever this creature attacks while you have the most life or are tied for most life, you draw a card and you lose 1 life.
 = Keywords([Keyword { name: "deathtouch", param: None }])
-= BROKE at "life" after: whenever this creature attacks the player with the most
-= BROKE at "most" after: whenever this creature attacks while you have the
+= Triggered { trigger: When(AttacksAnyOf { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Player(Who { who: APlayer, posts: [Greatest { stat: Life, or_tied: true }] })] }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["vampire", "creature"], keywords: [Keyword { name: "lifelink", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
+= Triggered { trigger: When(While { event: Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), cond: HasMost { who: You, what: Life, or_tied: true } }), effect: [Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }], limits: [] }
 
 ## Promise of Tomorrow
 face: Promise of Tomorrow

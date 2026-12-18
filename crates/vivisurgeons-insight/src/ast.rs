@@ -1898,6 +1898,9 @@ pub enum Stat {
     /// under `Post::Total`, "with fifteen or more black mana symbols among
     /// their mana costs" (Baron Helmut Zemo) ([mana-symbols-in]).
     ManaSymbols(Color),
+    /// A player's life total (CR 119.1): "the player with the most life or
+    /// tied for most life" (Preacher of the Schism) ([most-life]).
+    Life,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -6035,6 +6038,14 @@ pub enum Condition {
         who: Player,
         what: Holding,
         than: Player,
+    },
+    /// "you have the most life or are tied for most life" (Preacher of the
+    /// Schism): no player has more, and with `or_tied` false no other
+    /// player has as much ([most-life]).
+    HasMost {
+        who: Player,
+        what: Holding,
+        or_tied: bool,
     },
     /// "this is the fourth time this ability has resolved this turn".
     NthResolution(u32),

@@ -429,6 +429,13 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                 |p| p.words("another of your opponents").map(|_| Player::AnotherOpponentThan(Box::new(who.clone()))))?;
             Some(Condition::HasMore { who, what, than })
         },
+        // "while you have the most life or are tied for most life"
+        // (Preacher of the Schism) ([most-life]).
+        |p| {
+            p.words("you have the most life")?;
+            let or_tied = p.attempt(|p| p.words("or are tied for most life")).is_some();
+            Some(Condition::HasMost { who: Player::You, what: Holding::Life, or_tied })
+        },
         |p| { p.words("no mana was spent to cast")?; objects(p).map(Condition::NoManaSpentToCast) },
         // "mana from a Treasure was spent to cast it", "… to activate this
         // ability", "… to cast it or activate it".

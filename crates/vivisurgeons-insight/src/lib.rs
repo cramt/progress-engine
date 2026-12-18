@@ -9746,6 +9746,26 @@ mod round_nine_d {
     }
 
     #[test]
+    fn the_player_with_the_most_life() {
+        // Preacher of the Schism ([most-life]).
+        let a = trees_of("Creature", "Whenever this creature attacks the player with the most life or tied for most life, create a 1/1 white Vampire creature token with lifelink.");
+        assert!(a.contains("to: [Player(Who { who: APlayer, posts: [Greatest { stat: Life, or_tied: true }] })]"), "{a}");
+        let b = trees_of("Creature", "Whenever this creature attacks while you have the most life or are tied for most life, you draw a card and you lose 1 life.");
+        assert!(
+            b.contains("cond: HasMost { who: You, what: Life, or_tied: true }"),
+            "{b}"
+        );
+        // Near miss: the most of something else is not read.
+        let c = trees_of("Creature", "Whenever this creature attacks the player with the most cards in hand, create a 1/1 white Vampire creature token with lifelink.");
+        assert!(!c.contains("Greatest"), "{c}");
+        let d = trees_of(
+            "Creature",
+            "Whenever this creature attacks while an opponent has the most life, you draw a card.",
+        );
+        assert!(!d.contains("HasMost"), "{d}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

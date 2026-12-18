@@ -3344,6 +3344,8 @@ pub(super) fn recipient(p: &mut P) -> Option<Recipient> {
             if o.quant == Quant::Plural { return None; }
             Some(Recipient::Or(vec![Recipient::Player(pl), Recipient::Objects(o)]))
         },
+        // [most-life]
+        |p| super::objects::most_life(p).map(Recipient::Player),
         |p| player_simple(p).or_else(|| p.words("each player").map(|_| Player::Each)).or_else(|| p.words("each opponent").map(|_| Player::EachOpponent)).or_else(|| p.word("you").map(|_| Player::You)).map(Recipient::Player),
         // "that artifact's controller", "that source's controller".
         |p| {

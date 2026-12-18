@@ -116,6 +116,9 @@ pub(super) fn stat_of(s: Stat, o: Objects) -> Amount {
         Stat::Power => Amount::PowerOf(Box::new(o)),
         Stat::Toughness => Amount::ToughnessOf(Box::new(o)),
         Stat::ManaValue => Amount::ManaValueOf(Box::new(o)),
+        // A player's life total is said only of players ([most-life]);
+        // `stat` never reads it.
+        Stat::Life => unreachable!("no object has a life total"),
         Stat::ManaSymbols(c) => Amount::CountOf(Box::new(Objects {
             quant: Quant::Plural,
             filter: Filter {

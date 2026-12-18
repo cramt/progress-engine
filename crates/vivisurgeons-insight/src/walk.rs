@@ -637,6 +637,9 @@ impl Walk for Condition {
                 Walk::walk(who, v);
                 Walk::walk(than, v);
             }
+            Condition::HasMost { who, .. } => {
+                Walk::walk(who, v);
+            }
             Condition::FaceDown(f0) => {
                 Walk::walk(f0, v);
             }

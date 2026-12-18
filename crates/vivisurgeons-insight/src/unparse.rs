@@ -810,6 +810,7 @@ mod syn {
             Stat::Toughness => "toughnesses",
             Stat::ManaValue => "mana values",
             Stat::ManaSymbols(c) => mana_symbols_name(c),
+            Stat::Life => "life totals",
         };
         alt(
             o,
@@ -4585,6 +4586,7 @@ fn stat_name(s: Stat) -> &'static str {
         Stat::Toughness => "toughness",
         Stat::ManaValue => "mana value",
         Stat::ManaSymbols(c) => mana_symbols_name(c),
+        Stat::Life => "life",
     }
 }
 
@@ -4900,6 +4902,7 @@ fn measure_said(o: &mut Out, a: &Amount) {
                 Stat::Power => "powers",
                 Stat::Toughness => "toughnesses",
                 Stat::ManaSymbols(c) => mana_symbols_name(*c),
+                Stat::Life => "life totals",
             });
             o.w("among");
             objects(o, among);
@@ -5272,6 +5275,21 @@ fn player(o: &mut Out, p: &Player) {
             }
         }
         Player::Those(_) => o.w("those players"),
+        // "the player with the most life": the one or ones it is, said
+        // with "the" ([most-life]).
+        Player::Who { who, posts: ps }
+            if **who == Player::APlayer
+                && matches!(
+                    ps.as_slice(),
+                    [Post::Greatest {
+                        stat: Stat::Life,
+                        ..
+                    }]
+                ) =>
+        {
+            o.w("the player");
+            posts(o, ps, Num::Sg);
+        }
         Player::Who { who, posts: ps } => {
             player(o, who);
             posts(o, ps, Num::Sg);
@@ -7294,6 +7312,16 @@ fn post(o: &mut Out, q: &Post, n: Num) {
                 .iter()
                 .any(|p| matches!(p, Post::Owner(Player::AnOpponent | Player::EachOpponent)));
             zone_from(theirs, || from_among(o, x))
+        }
+        // [most-life]
+        Post::Greatest {
+            stat: Stat::Life,
+            or_tied,
+        } => {
+            o.w("with the most life");
+            if *or_tied {
+                o.w("or tied for most life");
+            }
         }
         Post::Greatest { stat, or_tied } => {
             o.w("with the greatest");
@@ -17447,6 +17475,26 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 objects(o, x);
             }
             o.w("this way");
+        }
+        // [most-life]: the parser reads only "you" and life.
+        Condition::HasMost { who, what, or_tied } => {
+            player(o, who);
+            o.verb("have", player_num(who));
+            let noun = match what {
+                Holding::Life => "life",
+                Holding::CardsInHand => "cards in hand",
+                Holding::CardsInGraveyard => "cards in their graveyard",
+                Holding::Opponents => "opponents",
+                Holding::Counters(_) => "counters",
+            };
+            o.w("the most");
+            o.w(noun);
+            if *or_tied {
+                o.w("or");
+                o.verb("are", player_num(who));
+                o.w("tied for most");
+                o.w(noun);
+            }
         }
         Condition::HasMore { who, what, than } => {
             if *who == Player::That && matches!(than, Player::AnotherOpponentThan(_)) {

@@ -1071,7 +1071,7 @@ face: Undercover Butler
 type: Creature — Human Rogue
 cost: {2}{U/B}
 > Whenever this creature attacks the player with the most life or tied for most life, it can't be blocked this turn.
-= BROKE at "life" after: whenever this creature attacks the player with the most
+= Triggered { trigger: When(AttacksAnyOf { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Player(Who { who: APlayer, posts: [Greatest { stat: Life, or_tied: true }] })] }), effect: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked, dur: ThisTurn }], limits: [] }
 
 ## Vampire Spawn
 face: Vampire Spawn
