@@ -2891,10 +2891,11 @@ pub enum Effect {
         /// controller's choice (CR 508.4) ([meld-attacking]).
         tapped_and_attacking: bool,
     },
-    /// "it produces {C} instead of any other type and amount".
+    /// "it produces {C} instead of any other type and amount", "it produces
+    /// three times as much of that mana instead" ([produces-instead]).
     ProducesInstead {
         what: Objects,
-        mana: Mana,
+        mana: Produced,
     },
     /// "Add {R}{R}. If any of that mana is spent on a creature spell, it
     /// gains haste until end of turn.": an effect of the mana itself on the
@@ -3441,6 +3442,30 @@ pub enum Since {
 pub enum PlayerPick {
     Chosen,
     AtRandom,
+}
+
+/// What a permanent tapped for mana produces instead ([produces-instead]).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Produced {
+    /// "{C} instead of any other type and amount" (Damping Sphere): this
+    /// mana and no more.
+    Exactly(ManaAdd),
+    /// "{B} instead of any other type" (Infernal Darkness), "colorless mana
+    /// instead of any other type" (Ritual of Subdual): as much as it would
+    /// produce, all of one type.
+    AllOfType(ManaType),
+    /// "three times as much of that mana instead" (Nyxbloom Ancient).
+    TimesAsMuch(u32),
+}
+
+/// One type of mana (CR 106.1b): a color, or colorless.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ManaType {
+    Colorless,
+    Color(Color),
+    /// "mana of a color of your choice" (Pulse of Llanowar): one color,
+    /// picked as the mana is produced.
+    ColorOfChoice,
 }
 
 #[derive(Clone, Debug, PartialEq)]

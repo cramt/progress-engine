@@ -469,7 +469,7 @@ cost: {2}{B}{B}
 > Cumulative upkeep—Pay {B} and 1 life. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)
 > If a land is tapped for mana, it produces {B} instead of any other type.
 = BROKE at "1" after: cumulative upkeep — pay {B} and
-= BROKE at "it" after: if a land is tapped for mana ,
+= Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }], ability: Static([Replacement { event: TappedForMana(Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), instead: [ProducesInstead { what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, mana: AllOfType(Color(Black)) }] }]) }
 
 ## Infernal Scarring
 face: Infernal Scarring

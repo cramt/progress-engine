@@ -689,7 +689,7 @@ face: Pulse of Llanowar
 type: Enchantment
 cost: {3}{G}
 > If a basic land you control is tapped for mana, it produces mana of a color of your choice instead of any other type.
-= BROKE at "it" after: if a basic land you control is tapped for mana ,
+= Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: None, posts: [Controller(You)], or: None } }], ability: Static([Replacement { event: TappedForMana(Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), instead: [ProducesInstead { what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, mana: AllOfType(ColorOfChoice) }] }]) }
 
 ## Qasali Slingers
 face: Qasali Slingers

@@ -9194,6 +9194,44 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_permanent_tapped_for_mana_produces_something_else_instead() {
+        // Nyxbloom Ancient, Infernal Darkness, Deep Water ([produces-instead]).
+        let a = read_bound(
+            "Creature — Elemental",
+            "If you tap a permanent for mana, it produces three times as much of that mana instead.",
+        );
+        assert!(
+            a.contains("Replacement { event: TapsForMana { who: You")
+                && a.contains("ProducesInstead { what: Objects { quant: Bound(0)")
+                && a.contains("mana: TimesAsMuch(3)"),
+            "{a}"
+        );
+        let b = trees_of(
+            "Enchantment",
+            "If a land is tapped for mana, it produces {B} instead of any other type.",
+        );
+        assert!(
+            b.contains("event: TappedForMana(") && b.contains("mana: AllOfType(Color(Black))"),
+            "{b}"
+        );
+        let c = trees_of(
+            "Instant",
+            "Until end of turn, if you tap a land you control for mana, it produces {U} instead of any other type.",
+        );
+        assert!(
+            c.contains("Replacement { event: TapsForMana") && c.contains("AllOfType(Color(Blue))"),
+            "{c}"
+        );
+        // Near miss: "instead of white mana" names one type it replaces, not
+        // every other type.
+        let d = trees_of(
+            "Creature — Gnome",
+            "{T}: If target Plains is tapped for mana, it produces colorless mana instead of white mana.",
+        );
+        assert!(!d.contains("ProducesInstead"), "{d}");
+    }
+
+    #[test]
     fn prevent_some_of_that_damage() {
         // The Spheres, Shield of the Avatar ([prevent-some-of-that-damage]).
         let a = trees_of(

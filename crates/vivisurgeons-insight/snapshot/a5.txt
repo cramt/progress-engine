@@ -644,7 +644,7 @@ face: Quarum Trench Gnomes
 type: Creature — Gnome
 cost: {3}{R}
 > {T}: If target Plains is tapped for mana, it produces colorless mana instead of white mana. (This effect lasts indefinitely.)
-= BROKE at "it" after: {T} : if target plains is tapped for mana ,
+= BROKE at "white" after: {T} : if target plains is tapped for mana , it produces colorless mana instead of
 
 ## Reclaiming Vines
 face: Reclaiming Vines

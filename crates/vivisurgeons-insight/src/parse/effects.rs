@@ -1476,6 +1476,26 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             let e = Effect::Replacement { event: Box::new(event), instead };
             Some(if this_turn { Effect::During { dur: Duration::ThisTurn, then: vec![e] } } else { e })
         },
+        // "Until end of turn, if you tap a land you control for mana, it
+        // produces {U} instead of any other type" (Deep Water): the same
+        // replacement as the static's, made by an effect ([produces-instead]).
+        |p| {
+            p.word("if")?;
+            let event = alt!(p;
+                |p| {
+                    let who = player(p)?;
+                    p.verb("tap")?;
+                    let what = objects(p)?;
+                    p.words("for mana")?;
+                    Some(Event::TapsForMana { who, what })
+                },
+                |p| { let what = objects(p)?; p.words("is tapped for mana")?; Some(Event::TappedForMana(what)) },
+            )?;
+            p.tok(&Tok::Comma)?;
+            let instead = clauses(p)?;
+            matches!(&instead[..], [Effect::ProducesInstead { .. }]).then_some(())?;
+            Some(Effect::Replacement { event: Box::new(event), instead })
+        },
         // "Those tokens plus an additional Food token are created instead".
         |p| {
             let those = pronoun(p)?;
@@ -2686,12 +2706,24 @@ fn effect_more(p: &mut P) -> Option<Effect> {
             };
             Some(Effect::Meld { what, into, tapped_and_attacking: false })
         },
-        // "it produces {C} instead of any other type and amount".
+        // "it produces {C} instead of any other type and amount", "it
+        // produces three times as much of that mana instead"
+        // ([produces-instead]).
         |p| {
             let what = pronoun(p)?;
             p.verb("produce")?;
-            let mana = mana(p)?;
-            p.words("instead of any other type and amount")?;
+            let mana = alt!(p;
+                |p| {
+                    let n = alt!(p;
+                        |p| p.word("twice").map(|_| 2),
+                        |p| { let n = number(p)?; p.word("times")?; Some(n) },
+                    )?;
+                    p.words("as much of that mana instead")?;
+                    Some(Produced::TimesAsMuch(n))
+                },
+                |p| { let m = super::mana::mana_add(p)?; p.words("instead of any other type and amount")?; Some(Produced::Exactly(m)) },
+                |p| { let t = mana_type(p)?; p.words("instead of any other type")?; Some(Produced::AllOfType(t)) },
+            )?;
             Some(Effect::ProducesInstead { what, mana })
         },
         // "Prevent all damage that black and/or red sources would deal to
@@ -3384,4 +3416,28 @@ fn at_random(p: &mut P) -> PlayerPick {
         Some(_) => PlayerPick::AtRandom,
         None => PlayerPick::Chosen,
     }
+}
+
+/// "{B}", "colorless mana", "mana of a color of your choice": one type of
+/// mana ([produces-instead]).
+fn mana_type(p: &mut P) -> Option<ManaType> {
+    alt!(p;
+        |p| p.words("colorless mana").map(|_| ManaType::Colorless),
+        |p| p.words("mana of a color of your choice").map(|_| ManaType::ColorOfChoice),
+        |p| {
+            let m = mana(p)?;
+            match &m.0[..] {
+                [s] => Some(match s.as_str() {
+                    "W" => ManaType::Color(Color::White),
+                    "U" => ManaType::Color(Color::Blue),
+                    "B" => ManaType::Color(Color::Black),
+                    "R" => ManaType::Color(Color::Red),
+                    "G" => ManaType::Color(Color::Green),
+                    "C" => ManaType::Colorless,
+                    _ => return None,
+                }),
+                _ => None,
+            }
+        },
+    )
 }

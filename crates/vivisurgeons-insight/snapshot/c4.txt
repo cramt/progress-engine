@@ -1075,7 +1075,7 @@ face: Virtue of Strength
 type: Enchantment
 cost: {5}{G}{G}
 > If you tap a basic land for mana, it produces three times as much of that mana instead.
-= BROKE at "it" after: if you tap a basic land for mana ,
+= Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: None, posts: [], or: None } }], ability: Static([Replacement { event: TapsForMana { who: You, what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, instead: [ProducesInstead { what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, mana: TimesAsMuch(3) }] }]) }
 
 ## Virtue of Strength // Garenbrig Growth
 face: Garenbrig Growth

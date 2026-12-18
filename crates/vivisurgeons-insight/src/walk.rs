@@ -1760,8 +1760,9 @@ impl Walk for Effect {
             Effect::Meld { what, .. } => {
                 Walk::walk(what, v);
             }
-            Effect::ProducesInstead { what, .. } => {
+            Effect::ProducesInstead { what, mana } => {
                 Walk::walk(what, v);
+                Walk::walk(mana, v);
             }
             Effect::OnSpend { on, then, .. } => {
                 Walk::walk(on, v);
@@ -2722,6 +2723,18 @@ impl Walk for Post {
             }
             Post::DoneThisTurn { who, .. } => {
                 Walk::walk(who, v);
+            }
+            _ => {}
+        }
+    }
+}
+
+impl Walk for Produced {
+    #[allow(clippy::all)]
+    fn walk(&mut self, v: &mut dyn Visitor) {
+        match self {
+            Produced::Exactly(f0) => {
+                Walk::walk(f0, v);
             }
             _ => {}
         }

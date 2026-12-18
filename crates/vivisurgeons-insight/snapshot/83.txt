@@ -613,7 +613,7 @@ cost: {4}{G}{G}{G}
 > Trample
 > If you tap a permanent for mana, it produces three times as much of that mana instead.
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "it" after: if you tap a permanent for mana ,
+= Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }], ability: Static([Replacement { event: TapsForMana { who: You, what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, instead: [ProducesInstead { what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, mana: TimesAsMuch(3) }] }]) }
 
 ## Order // Chaos
 face: Order

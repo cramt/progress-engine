@@ -641,6 +641,22 @@ pub(super) fn replacement(p: &mut P) -> Option<Vec<Static>> {
             let what = objects(p)?;
             Some(Event::CausedBy { by, event: Box::new(Event::Discards { who, what }) })
         },
+        // "If you tap a permanent for mana, it produces three times as much
+        // of that mana instead" (Nyxbloom Ancient), "If a land is tapped for
+        // mana": no "would", since the replacement is on the mana it
+        // produces ([produces-instead]).
+        |p| {
+            let who = player(p)?;
+            p.verb("tap")?;
+            let what = objects(p)?;
+            p.words("for mana")?;
+            Some(Event::TapsForMana { who, what })
+        },
+        |p| {
+            let what = objects(p)?;
+            p.words("is tapped for mana")?;
+            Some(Event::TappedForMana(what))
+        },
         // "If a land is tapped for two or more mana": no "would", since the
         // replacement is on the mana it produces.
         |p| {

@@ -770,7 +770,7 @@ face: Pale Moon
 type: Instant
 cost: {1}{U}
 > Until end of turn, if a player taps a nonbasic land for mana, it produces colorless mana instead of any other type.
-= BROKE at "it" after: until end of turn , if a player taps a nonbasic land for mana ,
+= Spell([During { dur: UntilEndOfTurn, then: [Replacement { event: TapsForMana { who: APlayer, what: Objects { quant: One, filter: Filter { alts: [[Non("basic"), Type("land")]], kind: None, posts: [], or: None } } }, instead: [ProducesInstead { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }, mana: AllOfType(Colorless) }] }] }])
 
 ## Pegasus Courser
 face: Pegasus Courser

@@ -249,7 +249,7 @@ type: Artifact
 cost: {2}
 > If a land is tapped for two or more mana, it produces {C} instead of any other type and amount.
 > Each spell a player casts costs {1} more to cast for each other spell that player has cast this turn.
-= Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }], ability: Static([Replacement { event: TappedForAtLeast { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: 2 }, instead: [ProducesInstead { what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, mana: Mana(["C"]) }] }]) }
+= Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }], ability: Static([Replacement { event: TappedForAtLeast { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: 2 }, instead: [ProducesInstead { what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, mana: Exactly(Symbols(Mana(["C"]))) }] }]) }
 = Static([CostChange { what: Objects { quant: Each, filter: Filter { alts: [], kind: Some(Spell), posts: [Cast(APlayer)], or: None } }, by: Mana(["1"]), less: false, per: Some(Objects { quant: Plural, filter: Filter { alts: [[State(Other)]], kind: Some(Spell), posts: [CastThisTurn(That)], or: None } }) }])
 
 ## Defensive Maneuvers

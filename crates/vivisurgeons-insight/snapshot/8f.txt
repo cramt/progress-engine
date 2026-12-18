@@ -640,7 +640,7 @@ cost: {4}{G}{G}
 > Cumulative upkeep {2} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)
 > If a land is tapped for mana, it produces colorless mana instead of any other type.
 = Keywords([Keyword { name: "cumulative upkeep", param: Some(Cost([Mana(Mana(["2"]))])) }])
-= BROKE at "it" after: if a land is tapped for mana ,
+= Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }], ability: Static([Replacement { event: TappedForMana(Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), instead: [ProducesInstead { what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, mana: AllOfType(Colorless) }] }]) }
 
 ## Roots of Life
 face: Roots of Life

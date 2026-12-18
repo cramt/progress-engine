@@ -308,7 +308,7 @@ face: Deep Water
 type: Enchantment
 cost: {U}{U}
 > {U}: Until end of turn, if you tap a land you control for mana, it produces {U} instead of any other type.
-= BROKE at "it" after: {U} : until end of turn , if you tap a land you control for mana ,
+= Activated { cost: [Mana(Mana(["U"]))], effect: [During { dur: UntilEndOfTurn, then: [Replacement { event: TapsForMana { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } } }, instead: [ProducesInstead { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }, mana: AllOfType(Color(Blue)) }] }] }], limits: [] }
 
 ## Delver of Secrets // Insectile Aberration
 face: Delver of Secrets

@@ -534,7 +534,7 @@ face: Harvest Mage
 type: Creature — Human Spellshaper
 cost: {G}
 > {G}, {T}, Discard a card: Until end of turn, if you tap a land for mana, it produces one mana of a color of your choice instead of any other type and amount.
-= BROKE at "it" after: {G} , {T} , discard a card : until end of turn , if you tap a land for mana ,
+= BROKE at "a" after: {G} , {T} , discard a card : until end of turn , if you tap a land for mana , it produces one mana of
 
 ## Head Games
 face: Head Games

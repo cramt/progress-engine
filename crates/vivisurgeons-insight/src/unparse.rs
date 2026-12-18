@@ -13475,8 +13475,34 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
         }
         Effect::ProducesInstead { what, mana: m } => {
             obj_subj(o, what, "produce");
-            mana(o, m);
-            o.w("instead of any other type and amount");
+            match m {
+                Produced::Exactly(m) => {
+                    mana_add(o, m);
+                    o.w("instead of any other type and amount");
+                }
+                Produced::AllOfType(t) => {
+                    match t {
+                        ManaType::Colorless => o.w("colorless mana"),
+                        ManaType::ColorOfChoice => o.w("mana of a color of your choice"),
+                        ManaType::Color(c) => {
+                            let s = match c {
+                                Color::White => "W",
+                                Color::Blue => "U",
+                                Color::Black => "B",
+                                Color::Red => "R",
+                                _ => "G",
+                            };
+                            mana(o, &Mana(vec![s.into()]));
+                        }
+                    }
+                    o.w("instead of any other type");
+                }
+                Produced::TimesAsMuch(2) => o.w("twice as much of that mana instead"),
+                Produced::TimesAsMuch(n) => {
+                    syn::number(o, *n);
+                    o.w("times as much of that mana instead");
+                }
+            }
         }
     }
 }
