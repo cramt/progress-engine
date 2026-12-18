@@ -16733,6 +16733,11 @@ fn condition_said(o: &mut Out, c: &Condition) {
             o.verb("is", player_num(p));
             o.w("the monarch");
         }
+        Condition::HasInitiative(p) => {
+            player(o, p);
+            o.verb("have", player_num(p));
+            o.w("the initiative");
+        }
         Condition::NoMonarch => o.w("there is no monarch"),
         Condition::TimeOfDay(None) => o.w("it's neither day nor night"),
         Condition::TributeNotPaid => o.w("tribute wasn't paid"),

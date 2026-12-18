@@ -540,7 +540,7 @@ cost: {2}{U}
 > At the beginning of your end step, if you have the initiative, draw a card. Draw another card if you've completed a dungeon.
 > Choose a Background (You can have a Background as a second commander.)
 = Keywords([Keyword { name: "ward", param: Some(Cost([Mana(Mana(["2"]))])) }])
-= BROKE at "initiative" after: at the beginning of your end step , if you have the
+= BROKE at "another" after: at the beginning of your end step , if you have the initiative , draw a card . draw
 = Keywords([Keyword { name: "choose a background", param: None }])
 
 ## Inquisition

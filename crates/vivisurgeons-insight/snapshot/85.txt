@@ -841,7 +841,7 @@ cost: {2}{W}
 > Whenever Rasaad yn Bashir attacks, if you have the initiative, double the toughness of each creature you control until end of turn.
 > Choose a Background (You can have a Background as a second commander.)
 = Static([Restrict { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, rule: AssignsDamageByToughness }])
-= BROKE at "initiative" after: whenever ~ attacks , if you have the
+= Triggered { trigger: InterveningIf(When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), HasInitiative(You)), effect: [Double { stats: [Toughness], of: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, dur: UntilEndOfTurn }], limits: [] }
 = Keywords([Keyword { name: "choose a background", param: None }])
 
 ## Razorgrass Screen

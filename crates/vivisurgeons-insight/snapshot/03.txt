@@ -302,7 +302,7 @@ face: Dwarven Scorcher
 type: Creature — Dwarf
 cost: {R}
 > Sacrifice this creature: This creature deals 1 damage to target creature unless that creature's controller has this creature deal 2 damage to them.
-= BROKE at "has" after: sacrifice this creature : this creature deals 1 damage to target creature unless that creature 's controller
+= BROKE at "this" after: sacrifice this creature : this creature deals 1 damage to target creature unless that creature 's controller has
 
 ## Ember Beast
 face: Ember Beast

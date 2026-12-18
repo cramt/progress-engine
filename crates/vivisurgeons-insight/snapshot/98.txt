@@ -777,7 +777,7 @@ cost: {2}{B}
 > At the beginning of your end step, if you have the initiative, create a Treasure token. Create three of those tokens instead if you've completed a dungeon.
 > Choose a Background (You can have a Background as a second commander.)
 = Keywords([Keyword { name: "menace", param: None }])
-= BROKE at "initiative" after: at the beginning of your end step , if you have the
+= BROKE at "completed" after: at the beginning of your end step , if you have the initiative , create a treasure token . create three of those tokens instead if you've
 = Keywords([Keyword { name: "choose a background", param: None }])
 
 ## Sanctum Custodian

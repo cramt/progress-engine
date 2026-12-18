@@ -649,7 +649,7 @@ cost: {3}{B}
 > At the beginning of your end step, if you have the initiative, put a +1/+1 counter on this creature.
 = Keywords([Keyword { name: "lifelink", param: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("initiative")], limits: [] }
-= BROKE at "initiative" after: at the beginning of your end step , if you have the
+= Triggered { trigger: InterveningIf(At(EndStep(Yours)), HasInitiative(You)), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Plague Rats
 face: Plague Rats

@@ -794,7 +794,7 @@ cost: {4}
 > {T}: Add {C}. If you have the initiative, add {C}{C} instead.
 > {3}, {T}: Exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost. Activate only if you've completed a dungeon.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("initiative")], limits: [] }
-= BROKE at "initiative" after: {T} : add {C} . if you have the
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"]))), Instead { cond: HasInitiative(You), then: [AddMana(Symbols(Mana(["C", "C"])))] }], limits: [] }
 = BROKE at "completed" after: {3} , {T} : exile cards from the top of your library until you exile a nonland card . you may cast that card without paying its mana cost . activate only if you've
 
 ## Sawtusk Demolisher

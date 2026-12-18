@@ -196,7 +196,7 @@ cost: {1}{R}{W}
 > Reach, lifelink
 > One for My Baby — Whenever you attack with two or more creatures, put two quest counters on Craig Boone. When you do, Craig Boone deals damage equal to the number of quest counters on it to up to one target creature unless that creature's controller has Craig Boone deal that much damage to them.
 = Keywords([Keyword { name: "reach", param: None }, Keyword { name: "lifelink", param: None }])
-= BROKE at "has" after: one for my baby — whenever you attack with two or more creatures , put two quest counters on ~ . when you do , ~ deals damage equal to the number of quest counters on it to up to one target creature unless that creature 's controller
+= BROKE at "~" after: one for my baby — whenever you attack with two or more creatures , put two quest counters on ~ . when you do , ~ deals damage equal to the number of quest counters on it to up to one target creature unless that creature 's controller has
 
 ## Cryptcaller Chariot
 face: Cryptcaller Chariot

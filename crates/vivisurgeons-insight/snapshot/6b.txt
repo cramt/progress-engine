@@ -352,7 +352,7 @@ cost: {4}{U}
 > When this creature enters, you take the initiative.
 > At the beginning of your end step, if you have the initiative, create a 1/1 blue Faerie Dragon creature token with flying.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("initiative")], limits: [] }
-= BROKE at "initiative" after: at the beginning of your end step , if you have the
+= Triggered { trigger: InterveningIf(At(EndStep(Yours)), HasInitiative(You)), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Blue], types: ["faerie", "dragon", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Fiery Islet
 face: Fiery Islet

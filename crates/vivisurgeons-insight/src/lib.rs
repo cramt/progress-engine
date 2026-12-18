@@ -9194,6 +9194,22 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_player_has_the_initiative() {
+        // Feywild Caretaker ([has-initiative]).
+        let a = trees_of(
+            "Creature — Gnome",
+            "At the beginning of your end step, if you have the initiative, put a +1/+1 counter on this creature.",
+        );
+        assert!(a.contains("HasInitiative(You)"), "{a}");
+        // Near miss: taking it is an action, not a condition.
+        let b = trees_of(
+            "Creature — Gnome",
+            "At the beginning of your end step, if you take the initiative, put a +1/+1 counter on this creature.",
+        );
+        assert!(!b.contains("HasInitiative"), "{b}");
+    }
+
+    #[test]
     fn removing_all_counters_of_a_kind_is_a_cost() {
         // Torture Chamber ([remove-all-counters-cost]).
         let a = trees_of(

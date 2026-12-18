@@ -608,6 +608,9 @@ impl Walk for Condition {
             Condition::IsMonarch(f0) => {
                 Walk::walk(f0, v);
             }
+            Condition::HasInitiative(f0) => {
+                Walk::walk(f0, v);
+            }
             Condition::ZoneHasCards { zone, .. } => {
                 Walk::walk(zone, v);
             }

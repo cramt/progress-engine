@@ -5856,6 +5856,9 @@ pub enum Condition {
     CitysBlessing(Player),
     /// "you're the monarch", "an opponent is the monarch" (CR 725.1).
     IsMonarch(Player),
+    /// "if you have the initiative" (Feywild Caretaker): the player holds
+    /// the designation (CR 726.1).
+    HasInitiative(Player),
     /// "there is no monarch": no player has the designation (CR 725.1).
     NoMonarch,
     /// "it's night", "it's day", and with `None` "it's neither day nor

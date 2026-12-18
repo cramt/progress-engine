@@ -83,7 +83,7 @@ face: Blazing Salvo
 type: Instant
 cost: {R}
 > Blazing Salvo deals 3 damage to target creature unless that creature's controller has Blazing Salvo deal 5 damage to them.
-= BROKE at "has" after: ~ deals 3 damage to target creature unless that creature 's controller
+= BROKE at "~" after: ~ deals 3 damage to target creature unless that creature 's controller has
 
 ## Botanical Brawler
 face: Botanical Brawler

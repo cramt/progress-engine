@@ -182,6 +182,8 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
         },
         |p| p.words("you have the city 's blessing").map(|_| Condition::CitysBlessing(Player::You)),
         |p| p.words("you're the monarch").map(|_| Condition::IsMonarch(Player::You)),
+        // [has-initiative].
+        |p| { let who = player(p)?; p.one_of(&["have the initiative", "has the initiative"])?; Some(Condition::HasInitiative(who)) },
         |p| p.words("there is no monarch").map(|_| Condition::NoMonarch),
         // [day-night]
         |p| p.words("it's neither day nor night").map(|_| Condition::TimeOfDay(None)),
