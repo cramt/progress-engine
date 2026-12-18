@@ -46,7 +46,7 @@ cost: {U}
 > As an additional cost to cast this spell, you may collect evidence 6. (Exile cards with total mana value 6 or greater from your graveyard.)
 > Until end of turn, target artifact or creature becomes an artifact creature with base power and toughness 4/3. If evidence was collected, it has base power and toughness 1/1 until end of turn instead.
 = Static([OptionalAdditionalCost([Action { name: "collect evidence", n: N(6) }])])
-= BROKE at "was" after: until end of turn , target artifact or creature becomes an artifact creature with base power and toughness <pt> . if evidence
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Becomes { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(4), toughness: N(3), signed: false }), types: [Type("artifact"), Type("creature")], gains: [], keeps: OtherTypes, dur: UntilEndOfTurn }, Instead { cond: EvidenceCollected, then: [Becomes { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), types: [], gains: [], keeps: OtherTypes, dur: UntilEndOfTurn }] }]) }
 
 ## Blind-Spot Giant
 face: Blind-Spot Giant

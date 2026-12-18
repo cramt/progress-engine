@@ -245,7 +245,7 @@ cost: {2}{U}
 > When this creature enters, tap target creature. If evidence was collected, put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
 = Static([OptionalAdditionalCost([Action { name: "collect evidence", n: N(6) }])])
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "was" after: when this creature enters , tap target creature . if evidence
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Tap(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), If { order: Leading, cond: EvidenceCollected, then: [PutCounters { n: N(1), kind: "stun", on: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }], limits: [] } }
 
 ## Custodian of the Trove
 face: Custodian of the Trove

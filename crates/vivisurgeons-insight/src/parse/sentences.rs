@@ -3182,6 +3182,14 @@ fn refers_back(e: &Effect) -> bool {
             ..
         } if matches!(**ev, Event::Enters { .. }) => true,
         Effect::Cast { what, .. } => it(what),
+        // "If evidence was collected, exile a card from an opponent's
+        // graveyard. Then search its owner's graveyard, hand, and library
+        // for any number of cards with that name" (Deadly Cover-Up): the
+        // zones are the exiled card's owner's.
+        Effect::Search { zones, .. } => zones.iter().any(|z| {
+            matches!(z, Zone::Hand(w) | Zone::Graveyard(w) | Zone::Library(w)
+                if matches!(w, Player::OwnerOf(x) | Player::ControllerOf(x) if it(x)))
+        }),
         // "You may look at that card for as long as it remains exiled" (Intet).
         Effect::LookAt { what, .. } => it(what),
         // "Put that card onto the battlefield tapped and attacking" (Fireflux

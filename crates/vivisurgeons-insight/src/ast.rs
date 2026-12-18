@@ -5966,6 +5966,10 @@ pub enum Condition {
         on: SpentFor,
     },
     WasBargained,
+    /// "If evidence was collected" (Crimestopper Sprite): the optional
+    /// collect-evidence cost the spell has was paid as it was cast, a linked
+    /// ability (CR 701.59c) ([evidence-collected]).
+    EvidenceCollected,
     /// "you've cast another spell named ~ this game".
     DidThisGame(Box<Event>),
     /// "it was a creature", "it had counters on it": the condition as it

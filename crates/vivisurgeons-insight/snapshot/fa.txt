@@ -63,7 +63,7 @@ cost: {G}
 > As an additional cost to cast this spell, you may collect evidence 8. (Exile cards with total mana value 8 or greater from your graveyard.)
 > Search your library for a basic land card. If evidence was collected, instead search your library for a creature or land card. Reveal that card, put it into your hand, then shuffle.
 = Static([OptionalAdditionalCost([Action { name: "collect evidence", n: N(8) }])])
-= BROKE at "was" after: search your library for a basic land card . if evidence
+= Spell([With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, With { bind: [/* found2 */ Objects { quant: One, filter: Filter { alts: [[Type("creature")], [Type("land")]], kind: Some(Card), posts: [], or: None } }], then: [Instead { cond: EvidenceCollected, then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found2 */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }] }, Reveal { who: You, what: Objects { quant: Bounds([Bound(1), Bound(0)]) /* found, found2 */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, Move { what: Objects { quant: Bounds([Bound(1), Bound(0)]) /* found, found2 */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, Shuffle(You)] }] }])
 
 ## Angelic Favor
 face: Angelic Favor

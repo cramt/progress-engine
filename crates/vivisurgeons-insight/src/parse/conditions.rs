@@ -472,6 +472,8 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
         // Glutton): the intention to pay is declared before the cost is
         // worked out (CR 601.2b, 601.2f), so it is the same fact.
         |p| p.one_of(&["this spell was bargained", "~ was bargained", "it was bargained", "it's bargained"]).map(|_| Condition::WasBargained),
+        // [evidence-collected]
+        |p| p.words("evidence was collected").map(|_| Condition::EvidenceCollected),
         // "if there are no charge counters on this Vehicle".
         |p| {
             p.words("there are no")?;

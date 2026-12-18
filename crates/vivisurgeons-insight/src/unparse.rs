@@ -17178,6 +17178,7 @@ fn condition_said(o: &mut Out, c: &Condition) {
             }
         }
         Condition::WasBargained => syn::bargained(o),
+        Condition::EvidenceCollected => o.w("evidence was collected"),
         Condition::Past(c) => past(o, c),
         // [no-cards-in-hand]
         Condition::PlayerHasAtMost {

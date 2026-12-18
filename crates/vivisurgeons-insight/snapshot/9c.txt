@@ -1099,7 +1099,7 @@ cost: {1}{G}
 > When this creature enters, if evidence was collected, put a +1/+1 counter on target creature and you gain 2 life.
 = Static([OptionalAdditionalCost([Action { name: "collect evidence", n: N(6) }])])
 = Keywords([Keyword { name: "reach", param: None }])
-= BROKE at "was" after: when this creature enters , if evidence
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), EvidenceCollected), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }, GainLife { who: You, n: N(2) }], limits: [] }
 
 ## Walking Wall
 face: Walking Wall

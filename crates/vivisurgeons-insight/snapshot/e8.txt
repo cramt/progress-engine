@@ -382,7 +382,7 @@ cost: {1}{B}
 > As an additional cost to cast this spell, you may collect evidence 6. (Exile cards with total mana value 6 or greater from your graveyard.)
 > Each opponent sacrifices a creature of their choice. If evidence was collected, instead each opponent sacrifices a creature with the greatest power among creatures they control.
 = Static([OptionalAdditionalCost([Action { name: "collect evidence", n: N(6) }])])
-= BROKE at "was" after: each opponent sacrifices a creature of their choice . if evidence
+= Spell([Sacrifice { who: EachOpponent, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }, Instead { cond: EvidenceCollected, then: [Sacrifice { who: EachOpponent, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [GreatestAmong { stat: Power, among: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } } }], or: None } } }] }])
 
 ## Ezuri, Renegade Leader
 face: Ezuri, Renegade Leader

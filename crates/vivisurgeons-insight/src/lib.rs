@@ -9790,6 +9790,31 @@ mod round_nine_d {
     }
 
     #[test]
+    fn evidence_collected() {
+        // Crimestopper Sprite, Deadly Cover-Up ([evidence-collected]).
+        let a = trees_of("Creature", "As an additional cost to cast this spell, you may collect evidence 6.\nWhen this creature enters, tap target creature. If evidence was collected, put a stun counter on it.");
+        assert!(
+            a.contains("If { order: Leading, cond: EvidenceCollected"),
+            "{a}"
+        );
+        let b = trees_of("Sorcery", "As an additional cost to cast this spell, you may collect evidence 6.\nDestroy all creatures. If evidence was collected, exile a card from an opponent's graveyard. Then search its owner's graveyard, hand, and library for any number of cards with that name and exile them.");
+        assert!(
+            b.contains("If { order: Leading, cond: EvidenceCollected, then: [With"),
+            "{b}"
+        );
+        assert!(
+            !b.contains("}] }, With { bind: [Objects { quant: AnyNumber"),
+            "{b}"
+        );
+        // Near miss: "no evidence" is not read as evidence collected.
+        let c = trees_of(
+            "Creature",
+            "When this creature enters, if no evidence was collected, draw a card.",
+        );
+        assert!(!c.contains("EvidenceCollected"), "{c}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");
