@@ -9843,6 +9843,16 @@ mod round_nine_d {
     }
 
     #[test]
+    fn with_that_spells_mana_value() {
+        // Celestial Kirin ([with-its-stat]).
+        let a = trees_of("Creature", "Whenever you cast a Spirit or Arcane spell, destroy all permanents with that spell's mana value.");
+        assert!(a.contains("posts: [With(Compare { stat: ManaValue, op: Eq, value: ManaValueOf(Objects { quant: Bound(0)"), "{a}");
+        // Near miss: another stat said this way is not read.
+        let b = trees_of("Creature", "Whenever you cast a Spirit or Arcane spell, destroy all creatures with that spell's power.");
+        assert!(!b.contains("value: PowerOf"), "{b}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

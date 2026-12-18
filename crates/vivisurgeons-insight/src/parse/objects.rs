@@ -1540,6 +1540,19 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
         |p| { p.word("who")?; let e = did(p, Player::That)?; p.words("this way")?; Some(Post::DidThisWay(Box::new(e))) },
         |p| { p.word("who")?; p.one_of(&["control", "controls"])?; objects(p).map(|o| Post::WhoControls(Box::new(o))) },
         |p| { p.words("with the same name as")?; let o = pronoun(p)?; Some(Post::SameNameAs(Box::new(o))) },
+        // "destroy all permanents with that spell's mana value" (Celestial
+        // Kirin): that value, as "with mana value equal to that spell's
+        // mana value" says it ([with-its-stat]).
+        |p| {
+            p.word("with")?;
+            if !p.at("that") { return None; }
+            let o = pronoun(p)?;
+            if o.quant != Quant::Unresolved(Hint::Antecedent) { return None; }
+            p.tok(&Tok::Possessive)?;
+            let s = stat(p)?;
+            if s != Stat::ManaValue { return None; }
+            Some(Post::With(Compare { stat: s, op: Op::Eq, value: stat_of(s, o) }))
+        },
         // "spells with the same name as a card exiled with ~" (Godsend),
         // "… as a card in their graveyard" (Dragonlord Kolaghan): a name
         // any one such object has ([same-name-as-a]). A target is never

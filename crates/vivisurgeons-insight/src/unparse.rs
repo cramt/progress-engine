@@ -2021,6 +2021,13 @@ mod syn {
         alt(o, forms);
     }
 
+    /// Named rewrite [with-its-stat]: "permanents with that spell's mana
+    /// value" (Celestial Kirin) -> "with mana value equal to that spell's
+    /// mana value".
+    pub fn with_its_stat(o: &mut Out, spelled: Out, short: Out) {
+        alt(o, vec![spelled, short]);
+    }
+
     /// Named rewrite [owner-shuffles-it]: "that creature's owner shuffles
     /// it into their library" (Weeping Angel) -> "… shuffles that creature
     /// …": the object the owner was named by, said again by pronoun.
@@ -7034,6 +7041,26 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             zone(o, z);
         }
         Post::CastFrom(z) => from_zone(o, z),
+        // [with-its-stat]: "with that spell's mana value".
+        Post::With(
+            c @ Compare {
+                stat: Stat::ManaValue,
+                op: Op::Eq,
+                value: Amount::ManaValueOf(x),
+            },
+        ) if x.quant != Quant::SelfRef => {
+            let spelled = out(|o| {
+                syn::each_with(o);
+                compare_words(o, c);
+            });
+            let short = out(|o| {
+                o.w("with");
+                objects(o, x);
+                o.tok(Tok::Possessive);
+                o.w("mana value");
+            });
+            syn::with_its_stat(o, spelled, short);
+        }
         Post::With(c) => {
             syn::each_with(o);
             compare_words(o, c);
