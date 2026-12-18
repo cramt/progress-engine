@@ -21,7 +21,7 @@ cost: {2}{W}{W}
 > Trample
 > During your turn, Angry Mob's power and toughness are each equal to 2 plus the number of Swamps your opponents control. During turns other than yours, Angry Mob's power and toughness are each 2.
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "turns" after: during your turn , ~ 's power and toughness are each equal to 2 plus the number of swamps your opponents control . during
+= BROKE at "2" after: during your turn , ~ 's power and toughness are each equal to 2 plus the number of swamps your opponents control . during turns other than yours , ~ 's power and toughness are each
 
 ## Anoint
 face: Anoint

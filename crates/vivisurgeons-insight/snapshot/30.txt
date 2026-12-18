@@ -592,7 +592,7 @@ face: Mesa Lynx
 type: Creature — Cat
 cost: {1}{W}
 > During turns other than yours, this creature gets +0/+2.
-= BROKE at "," after: during turns other than yours
+= Static([AsLongAs { order: Leading, cond: NotYourTurn, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(0), toughness: N(2), signed: true }), has: [], per: None }] }])
 
 ## Mikaeus, the Unhallowed
 face: Mikaeus, the Unhallowed

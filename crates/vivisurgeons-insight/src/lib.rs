@@ -9238,6 +9238,25 @@ mod round_nine_d {
     }
 
     #[test]
+    fn during_turns_other_than_yours_is_not_your_turn() {
+        // Mesa Lynx ([turns-other-than-yours]).
+        let a = trees_of(
+            "Creature",
+            "During turns other than yours, this creature gets +0/+2.",
+        );
+        assert!(
+            a.contains("AsLongAs { order: Leading, cond: NotYourTurn"),
+            "{a}"
+        );
+        // Near miss: "turns other than" someone else's is no "not your turn".
+        let b = trees_of(
+            "Creature",
+            "During turns other than your opponents', this creature gets +0/+2.",
+        );
+        assert!(!b.contains("NotYourTurn"), "{b}");
+    }
+
+    #[test]
     fn attached_to_an_object_without_thats() {
         // Kemba, Blastfire Bolt ([attached-to-object]).
         let a = trees_of("Legendary Creature — Cat", "At the beginning of your upkeep, create a 2/2 white Cat creature token for each Equipment attached to Some Card.");

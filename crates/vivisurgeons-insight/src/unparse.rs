@@ -18671,6 +18671,11 @@ fn static_other(o: &mut Out, s: &Static) {
                 syn::position(o, before, after);
                 return;
             }
+            if *cond == Condition::NotYourTurn {
+                o.w("during turns other than yours,");
+                body(o);
+                return;
+            }
             let before = out(|o| {
                 o.w("as long as");
                 condition(o, cond);

@@ -497,7 +497,7 @@ cost: {2}{U}
 > Flying
 > During turns other than yours, spells you cast cost {1} less to cast.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "," after: during turns other than yours
+= Static([AsLongAs { order: Leading, cond: NotYourTurn, then: [CostChange { what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [Cast(You)], or: None } }, by: Mana(["1"]), less: true, per: None }] }])
 
 ## Gilded Ghoda
 face: Gilded Ghoda

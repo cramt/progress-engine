@@ -599,7 +599,7 @@ type: Artifact — Vehicle
 cost: {1}{U}
 > During turns other than yours, this Vehicle is an artifact creature.
 > Crew 2 (Tap any number of creatures you control with total power 2 or more: This Vehicle becomes an artifact creature until end of turn.)
-= BROKE at "," after: during turns other than yours
+= Static([AsLongAs { order: Leading, cond: NotYourTurn, then: [Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, types: Listed([Type("artifact"), Type("creature")]) }] }])
 = Keywords([Keyword { name: "crew", param: Some(N(N(2))) }])
 
 ## Mob Rule

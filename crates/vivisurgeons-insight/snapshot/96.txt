@@ -520,7 +520,7 @@ type: Instant
 cost: {4}{U}{U}{U}
 > During turns other than yours, this spell costs {3} more to cast.
 > Return all nonland permanents to their owners' hands. End the turn. (Exile all spells and abilities from the stack, including this card. The player whose turn it is discards down to their maximum hand size. Damage wears off, and "this turn" and "until end of turn" effects end.)
-= BROKE at "," after: during turns other than yours
+= Static([AsLongAs { order: Leading, cond: NotYourTurn, then: [CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["3"]), less: false, per: None }] }])
 = Spell([Move { what: Objects { quant: All, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, EndTheTurn])
 
 ## Incite Hysteria

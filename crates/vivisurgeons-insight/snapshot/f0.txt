@@ -579,7 +579,7 @@ face: Oak Street Innkeeper
 type: Creature — Elf
 cost: {2}{G}
 > During turns other than yours, tapped creatures you control have hexproof.
-= BROKE at "," after: during turns other than yours
+= Static([AsLongAs { order: Leading, cond: NotYourTurn, then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Tapped), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "hexproof", param: None }], per: None }] }])
 
 ## Oakshade Stalker // Moonlit Ambusher
 face: Oakshade Stalker

@@ -429,6 +429,13 @@ pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
             let then = static_joined(p)?;
             Some(vec![Static::AsLongAs { order: ClauseOrder::Leading, cond: Condition::ItsYourTurn, then }])
         },
+        // "During turns other than yours, this creature gets +0/+2" (Mesa
+        // Lynx): while it isn't your turn ([turns-other-than-yours]).
+        |p| {
+            p.words("during turns other than yours ,")?;
+            let then = static_joined(p)?;
+            Some(vec![Static::AsLongAs { order: ClauseOrder::Leading, cond: Condition::NotYourTurn, then }])
+        },
         |p| {
             p.word("if")?;
             let cond = condition(p)?;

@@ -1016,7 +1016,7 @@ cost: {3}
 > During turns other than yours, this artifact is a 2/3 Gargoyle artifact creature with flying.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= BROKE at "," after: during turns other than yours
+= BROKE at "<pt>" after: during turns other than yours , this artifact is a
 
 ## Warmind Infantry
 face: Warmind Infantry
