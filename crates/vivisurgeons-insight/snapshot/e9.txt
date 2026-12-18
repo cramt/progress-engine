@@ -1176,7 +1176,7 @@ cost: {3}{B/R}
 > This creature enters prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)
 > As long as an opponent was dealt noncombat damage this turn, this creature has flying and haste.
 = Static([EntersPrepared(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= BROKE at "noncombat" after: as long as an opponent was dealt
+= Static([AsLongAs { order: Leading, cond: DidThisTurn(PlayerDealtDamage { who: AnOpponent, damage: Noncombat }), then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "flying", param: None }, Keyword { name: "haste", param: None }], per: None }] }])
 
 ## Whiplash Wordsmith // Vicious Verse
 face: Vicious Verse

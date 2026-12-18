@@ -734,7 +734,7 @@ cost: {4}{R}{R}
 > {R}{R}{R}: Return this card from your graveyard to your hand. Activate only if an opponent was dealt damage this turn.
 = Keywords([Keyword { name: "bloodthirst", param: Some(N(N(3))) }])
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "damage" after: {R} {R} {R} : return this card from your graveyard to your hand . activate only if an opponent was dealt
+= Activated { cost: [Mana(Mana(["R", "R", "R"]))], effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }], limits: [OnlyIf(DidThisTurn(PlayerDealtDamage { who: AnOpponent, damage: Any }))] }
 
 ## Sleight of Hand
 face: Sleight of Hand

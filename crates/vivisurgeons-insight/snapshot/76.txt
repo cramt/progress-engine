@@ -306,7 +306,7 @@ cost: {3}{B}{B}
 > Whenever enchanted player is dealt damage, they lose half their life, rounded up.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } })) }])
 = Static([PlayerRestrict { who: Enchanted, rules: [CantGainLife] }])
-= Triggered { trigger: When(PlayerDealtDamage { who: Enchanted, combat: false }), effect: [LoseLife { who: That, n: Half { of: LifeTotal(That), round_up: true } }], limits: [] }
+= Triggered { trigger: When(PlayerDealtDamage { who: Enchanted, damage: Any }), effect: [LoseLife { who: That, n: Half { of: LifeTotal(That), round_up: true } }], limits: [] }
 
 ## Grip of Chaos
 face: Grip of Chaos

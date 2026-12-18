@@ -467,7 +467,7 @@ cost: {B}{R}
 > Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
 > {B}{R}: Return this card from your graveyard to the battlefield with a finality counter on it. Activate only if an opponent has been dealt noncombat damage this turn. (If a creature with a finality counter on it would die, exile it instead.)
 = Keywords([Keyword { name: "prowess", param: None }])
-= BROKE at "been" after: {B} {R} : return this card from your graveyard to the battlefield with a finality counter on it . activate only if an opponent has
+= Activated { cost: [Mana(Mana(["B", "R"]))], effect: [EntersWith { effect: Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }, n: N(1), kind: "finality" }], limits: [OnlyIf(DidThisTurn(PlayerDealtDamage { who: AnOpponent, damage: Noncombat }))] }
 
 ## Griselbrand
 face: Griselbrand
@@ -662,7 +662,7 @@ cost: {1}{R}
 > Menace
 > Whenever one or more opponents are dealt noncombat damage, creatures you control get +1/+0 until end of turn.
 = Keywords([Keyword { name: "menace", param: None }])
-= BROKE at "noncombat" after: whenever one or more opponents are dealt
+= BROKE at "," after: whenever one or more opponents are dealt noncombat damage
 
 ## Mind Extraction
 face: Mind Extraction

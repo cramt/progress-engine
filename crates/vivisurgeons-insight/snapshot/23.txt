@@ -114,7 +114,7 @@ cost: {2}{R}
 > Create a 2/2 colorless Wizard Soldier creature token named Cadet, then put a +1/+1 counter on each other Wizard token you control.
 > At the beginning of each upkeep, if an opponent was dealt noncombat damage last turn, return this card from your graveyard to your hand.
 = BROKE at "<pt>" after: create a <pt> colorless wizard soldier creature token named cadet , then put a
-= BROKE at "noncombat" after: at the beginning of each upkeep , if an opponent was dealt
+= BROKE at "last" after: at the beginning of each upkeep , if an opponent was dealt noncombat damage
 
 ## Compel Brutality
 face: Compel Brutality

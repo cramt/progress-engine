@@ -590,7 +590,7 @@ cost: {4}{B}
 > Whenever another creature or planeswalker you control dies, Massacre Girl deals 1 damage to target opponent and you gain 1 life.
 > Whenever an opponent is dealt noncombat damage, put a +1/+1 counter on Massacre Girl.
 = Triggered { trigger: When(Dies(Objects { quant: Another, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [Controller(You)], or: None } })), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(TargetOpponent)] }, GainLife { who: You, n: N(1) }], limits: [] }
-= BROKE at "," after: whenever an opponent is dealt noncombat damage
+= Triggered { trigger: When(PlayerDealtDamage { who: AnOpponent, damage: Noncombat }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Mindmoil
 face: Mindmoil
@@ -969,7 +969,7 @@ cost: {1}{U}
 > Cast this spell only if you were dealt damage this turn by a red instant or sorcery spell.
 > Suffocation deals 4 damage to the controller of the last red instant or sorcery spell that dealt damage to you this turn.
 > Draw a card at the beginning of the next turn's upkeep.
-= BROKE at "dealt" after: cast this spell only if you were
+= BROKE at "by" after: cast this spell only if you were dealt damage this turn
 = BROKE at "of" after: ~ deals 4 damage to the controller
 = Spell([Delayed { step: Upkeep(NextTurns), then: [Draw { who: You, n: N(1) }] }])
 

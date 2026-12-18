@@ -254,6 +254,17 @@ fn dealt_player(what: &Objects) -> Option<Player> {
     }
 }
 
+/// "damage", "combat damage", "noncombat damage" after "dealt".
+pub(super) fn damage_kind(p: &mut P) -> Option<DamageKind> {
+    let kind = alt!(p;
+        |p| p.word("combat").map(|_| DamageKind::Combat),
+        |p| p.word("noncombat").map(|_| DamageKind::Noncombat),
+        |_| Some(DamageKind::Any),
+    )?;
+    p.word("damage")?;
+    Some(kind)
+}
+
 pub(super) fn single_event(p: &mut P) -> Option<Event> {
     alt!(p;
         // "Whenever you're dealt damage" (Sun Droplet): once per damage
@@ -261,9 +272,8 @@ pub(super) fn single_event(p: &mut P) -> Option<Event> {
         // to you" is not ([dealt-damage-player]).
         |p| {
             p.one_of(&["you're dealt", "you are dealt"])?;
-            let combat = p.attempt(|p| p.word("combat")).is_some();
-            p.word("damage")?;
-            Some(Event::PlayerDealtDamage { who: Player::You, combat })
+            let damage = damage_kind(p)?;
+            Some(Event::PlayerDealtDamage { who: Player::You, damage })
         },
         // "Whenever a creature you control attacking causes a triggered
         // ability of that creature to trigger" (Firebender Ascension): the
@@ -561,10 +571,12 @@ pub(super) fn predicate(p: &mut P, what: &Objects) -> Option<Event> {
         // A player being dealt damage is one event per damage event, as for
         // "you" ([dealt-damage-player]); a permanent keeps IsDealtDamage.
         |p| {
-            p.one_of(&["is dealt damage", "are dealt damage"])?;
-            Some(match dealt_player(what) {
-                Some(who) => Event::PlayerDealtDamage { who, combat: false },
-                None => Event::IsDealtDamage(what.clone()),
+            p.one_of(&["is dealt", "are dealt"])?;
+            let damage = damage_kind(p)?;
+            Some(match (dealt_player(what), damage) {
+                (Some(who), damage) => Event::PlayerDealtDamage { who, damage },
+                (None, DamageKind::Any) => Event::IsDealtDamage(what.clone()),
+                (None, _) => return None,
             })
         },
         |p| p.one_of(&["becomes crewed", "become crewed"]).map(|_| Event::BecomesCrewed(what.clone())),

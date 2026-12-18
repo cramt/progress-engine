@@ -349,6 +349,13 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             let e = alt!(p;
                 |p| p.words("gained life").map(|_| Event::GainsLife(who.clone())),
                 |p| p.words("lost life").map(|_| Event::LosesLife(who.clone())),
+                // "an opponent was dealt damage this turn", "… has been
+                // dealt noncombat damage this turn" ([dealt-damage-player]).
+                |p| {
+                    p.one_of(&["was dealt", "were dealt", "has been dealt", "have been dealt"])?;
+                    let damage = super::triggers::damage_kind(p)?;
+                    Some(Event::PlayerDealtDamage { who: who.clone(), damage })
+                },
                 // "If you played a land this turn, add {B} instead" (River
                 // of Tears).
                 |p| p.words("played a land").map(|_| Event::PlaysLand { who: who.clone(), what: a_land() }),

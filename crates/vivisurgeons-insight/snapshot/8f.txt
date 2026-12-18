@@ -67,7 +67,7 @@ face: Bloodcrazed Goblin
 type: Creature — Goblin Berserker
 cost: {R}
 > This creature can't attack unless an opponent has been dealt damage this turn.
-= BROKE at "been" after: this creature can't attack unless an opponent has
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: Unless(CantAttack, DidThisTurn(PlayerDealtDamage { who: AnOpponent, damage: Any })) }])
 
 ## Bludgeon Brawl
 face: Bludgeon Brawl

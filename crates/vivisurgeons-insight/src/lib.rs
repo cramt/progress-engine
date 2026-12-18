@@ -9228,7 +9228,7 @@ mod round_nine_d {
             "Whenever you're dealt damage, put that many charge counters on this artifact.",
         );
         assert!(
-            a.contains("When(PlayerDealtDamage { who: You, combat: false })"),
+            a.contains("When(PlayerDealtDamage { who: You, damage: Any })"),
             "{a}"
         );
         let b = trees_of(
@@ -9236,7 +9236,7 @@ mod round_nine_d {
             "When you're dealt combat damage, sacrifice this creature.",
         );
         assert!(
-            b.contains("When(PlayerDealtDamage { who: You, combat: true })"),
+            b.contains("When(PlayerDealtDamage { who: You, damage: Combat })"),
             "{b}"
         );
         // Azor's Elocutors' "a source deals damage to you" stays one
@@ -9249,19 +9249,39 @@ mod round_nine_d {
             e.contains("When(DealsDamageTo {") && !e.contains("PlayerDealtDamage"),
             "{e}"
         );
-        // Near miss: "noncombat" is no word this arm drops.
+        // "noncombat" is kept, never dropped (Chandra's Spitfire).
         let c = trees_of(
-            "Artifact",
-            "Whenever you're dealt noncombat damage, put a charge counter on this artifact.",
+            "Creature — Elemental",
+            "Whenever an opponent is dealt noncombat damage, this creature gets +3/+0 until end of turn.",
         );
-        assert!(!c.contains("PlayerDealtDamage"), "{c}");
+        assert!(
+            c.contains("When(PlayerDealtDamage { who: AnOpponent, damage: Noncombat })"),
+            "{c}"
+        );
+        // Past forms: "was dealt" and "has been dealt" this turn (Skarrgan
+        // Firebird, Grim Repriser).
+        let s = trees_of(
+            "Creature — Phoenix",
+            "{R}{R}{R}: Return this card from your graveyard to your hand. Activate only if an opponent was dealt damage this turn.",
+        );
+        assert!(
+            s.contains("DidThisTurn(PlayerDealtDamage { who: AnOpponent, damage: Any })"),
+            "{s}"
+        );
+        // Near miss: an amount of damage (Boarded Window's "4 or more")
+        // is no kind of damage.
+        let bw = trees_of(
+            "Artifact",
+            "At the beginning of each end step, if an opponent was dealt 4 or more damage this turn, exile this artifact.",
+        );
+        assert!(!bw.contains("PlayerDealtDamage"), "{bw}");
         // Another player is the same event (War Elemental, Grievous Wound).
         let w = trees_of(
             "Creature — Elemental",
             "Whenever an opponent is dealt damage, put that many +1/+1 counters on this creature.",
         );
         assert!(
-            w.contains("When(PlayerDealtDamage { who: AnOpponent, combat: false })"),
+            w.contains("When(PlayerDealtDamage { who: AnOpponent, damage: Any })"),
             "{w}"
         );
         let g = trees_of(
@@ -9269,7 +9289,7 @@ mod round_nine_d {
             "Whenever enchanted player is dealt damage, they lose half their life, rounded up.",
         );
         assert!(
-            g.contains("When(PlayerDealtDamage { who: Enchanted, combat: false })"),
+            g.contains("When(PlayerDealtDamage { who: Enchanted, damage: Any })"),
             "{g}"
         );
         // Near miss: a permanent described by its controller is no player.

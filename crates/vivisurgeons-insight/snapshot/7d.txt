@@ -73,7 +73,7 @@ type: Creature — Dog
 cost: {2}{R}
 > Whenever you're dealt damage, you may put that many +1/+1 counters on this creature.
 > At the beginning of your end step, remove all +1/+1 counters from this creature.
-= Triggered { trigger: When(PlayerDealtDamage { who: You, combat: false }), effect: [May { who: You, then: [PutCounters { n: ThatMany, kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }], limits: [] }
+= Triggered { trigger: When(PlayerDealtDamage { who: You, damage: Any }), effect: [May { who: You, then: [PutCounters { n: ThatMany, kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }], limits: [] }
 = Triggered { trigger: At(EndStep(Yours)), effect: [RemoveAllCountersOf { kind: "+1/+1", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Book of Mazarbul

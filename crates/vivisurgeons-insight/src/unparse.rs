@@ -5071,6 +5071,15 @@ fn from_among(o: &mut Out, x: &Objects) {
 
 // ---------------------------------------------------------------- players
 
+fn damage_kind(o: &mut Out, d: DamageKind) {
+    match d {
+        DamageKind::Any => {}
+        DamageKind::Combat => o.w("combat"),
+        DamageKind::Noncombat => o.w("noncombat"),
+    }
+    o.w("damage");
+}
+
 fn player_num(p: &Player) -> Num {
     match p {
         Player::You => Num::Pl,
@@ -15101,18 +15110,15 @@ fn event(o: &mut Out, e: &Event) {
             obj_subj(o, x, "are");
             o.w("dealt damage");
         }
-        Event::PlayerDealtDamage { who, combat } => {
+        Event::PlayerDealtDamage { who, damage } => {
             if *who == Player::You {
                 o.w("you're");
             } else {
                 player(o, who);
                 o.verb("are", player_num(who));
             }
-            o.w(if *combat {
-                "dealt combat damage"
-            } else {
-                "dealt damage"
-            });
+            o.w("dealt");
+            damage_kind(o, *damage);
         }
         Event::Casts { who, what } => {
             player(o, who);
@@ -16499,6 +16505,25 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 player(o, who);
                 syn::did_tense(o, "gained", out(|o| o.verb("gain", player_num(who))));
                 o.w("life this turn");
+            }
+            // "an opponent was dealt damage this turn", "… has been dealt
+            // noncombat damage this turn".
+            Event::PlayerDealtDamage { who, damage } => {
+                player(o, who);
+                let pl = player_num(who) == Num::Pl;
+                syn::perfect(
+                    o,
+                    out(|o| o.w(if pl { "were dealt" } else { "was dealt" })),
+                    out(|o| {
+                        o.w(if pl {
+                            "have been dealt"
+                        } else {
+                            "has been dealt"
+                        })
+                    }),
+                );
+                damage_kind(o, *damage);
+                o.w("this turn");
             }
             Event::LosesLife(who) => {
                 player(o, who);

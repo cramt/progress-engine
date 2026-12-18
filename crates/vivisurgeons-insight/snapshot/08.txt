@@ -1004,7 +1004,7 @@ face: Wildfire Elemental
 type: Creature — Elemental
 cost: {2}{R}{R}
 > Whenever an opponent is dealt noncombat damage, creatures you control get +1/+0 until end of turn.
-= BROKE at "," after: whenever an opponent is dealt noncombat damage
+= Triggered { trigger: When(PlayerDealtDamage { who: AnOpponent, damage: Noncombat }), effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 
 ## Wildfire Wickerfolk
 face: Wildfire Wickerfolk

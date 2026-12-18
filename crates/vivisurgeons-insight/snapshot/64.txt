@@ -1077,8 +1077,8 @@ type: Creature — Elemental
 cost: {R}{R}{R}
 > When this creature enters, sacrifice it unless an opponent was dealt damage this turn.
 > Whenever an opponent is dealt damage, put that many +1/+1 counters on this creature.
-= BROKE at "damage" after: when this creature enters , sacrifice it unless an opponent was dealt
-= Triggered { trigger: When(PlayerDealtDamage { who: AnOpponent, combat: false }), effect: [PutCounters { n: ThatMany, kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [If { order: Trailing, cond: Not(DidThisTurn(PlayerDealtDamage { who: AnOpponent, damage: Any })), then: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }], limits: [] }
+= Triggered { trigger: When(PlayerDealtDamage { who: AnOpponent, damage: Any }), effect: [PutCounters { n: ThatMany, kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Wayspeaker Bodyguard
 face: Wayspeaker Bodyguard

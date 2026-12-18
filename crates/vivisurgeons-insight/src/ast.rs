@@ -3156,6 +3156,16 @@ pub fn delayed_target_mut(e: &mut Effect) -> Option<&mut Objects> {
     matches!(x.quant, Quant::Target { .. } | Quant::OtherTarget { .. }).then_some(x)
 }
 
+/// Which damage an event counts: combat damage is dealt as a result of
+/// combat (CR 120.2a), noncombat damage as an effect of a spell or
+/// ability (CR 120.2b).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DamageKind {
+    Any,
+    Combat,
+    Noncombat,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PhaseKind {
     Combat,
@@ -4622,7 +4632,7 @@ pub enum Event {
     /// ([dealt-damage-player]).
     PlayerDealtDamage {
         who: Player,
-        combat: bool,
+        damage: DamageKind,
     },
     Casts {
         who: Player,

@@ -558,7 +558,7 @@ cost: {G}
 > Whenever you're dealt damage, put that many vitality counters on this Aura.
 > At the beginning of your upkeep, you may remove a vitality counter from this Aura. If you do, you gain 1 life.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } })) }])
-= Triggered { trigger: When(PlayerDealtDamage { who: You, combat: false }), effect: [PutCounters { n: ThatMany, kind: "vitality", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+= Triggered { trigger: When(PlayerDealtDamage { who: You, damage: Any }), effect: [PutCounters { n: ThatMany, kind: "vitality", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Triggered { trigger: At(Upkeep(Yours)), effect: [May { who: You, then: [RemoveCounters { n: N(1), kind: "vitality", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }, IfYouDo([GainLife { who: You, n: N(1) }])], limits: [] }
 
 ## Magmatic Channeler
