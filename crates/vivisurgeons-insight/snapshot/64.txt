@@ -1078,7 +1078,7 @@ cost: {R}{R}{R}
 > When this creature enters, sacrifice it unless an opponent was dealt damage this turn.
 > Whenever an opponent is dealt damage, put that many +1/+1 counters on this creature.
 = BROKE at "damage" after: when this creature enters , sacrifice it unless an opponent was dealt
-= Triggered { trigger: When(IsDealtDamage(Objects { quant: One, filter: Filter { alts: [], kind: Some(Opponent), posts: [], or: None } })), effect: [PutCounters { n: ThatMany, kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+= Triggered { trigger: When(PlayerDealtDamage { who: AnOpponent, combat: false }), effect: [PutCounters { n: ThatMany, kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Wayspeaker Bodyguard
 face: Wayspeaker Bodyguard

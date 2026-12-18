@@ -239,6 +239,21 @@ fn player_predicate(p: &mut P, who: &Player) -> Option<Event> {
     )
 }
 
+/// The player a bare player noun names ("a player", "an opponent",
+/// "enchanted player"); a described one ("an opponent who …") is none.
+fn dealt_player(what: &Objects) -> Option<Player> {
+    let f = &what.filter;
+    if !f.alts.is_empty() || !f.posts.is_empty() || f.or.is_some() {
+        return None;
+    }
+    match (&what.quant, f.kind.as_ref()?) {
+        (Quant::One, Noun::Player) => Some(Player::APlayer),
+        (Quant::One, Noun::Opponent) => Some(Player::AnOpponent),
+        (Quant::Enchanted, Noun::Player) => Some(Player::Enchanted),
+        _ => None,
+    }
+}
+
 pub(super) fn single_event(p: &mut P) -> Option<Event> {
     alt!(p;
         // "Whenever you're dealt damage" (Sun Droplet): once per damage
@@ -543,7 +558,15 @@ pub(super) fn predicate(p: &mut P, what: &Objects) -> Option<Event> {
         |p| { p.verb("deal")?; p.words("damage to")?; let to = recipients(p)?; Some(Event::DealsDamageTo { what: what.clone(), to }) },
         |p| { p.verb("deal")?; p.word("damage")?; Some(Event::DealsDamage(what.clone())) },
         |p| { p.one_of(&["becomes level", "become level"])?; let n = number(p)?; Some(Event::BecomesLevel { what: what.clone(), n }) },
-        |p| p.one_of(&["is dealt damage", "are dealt damage"]).map(|_| Event::IsDealtDamage(what.clone())),
+        // A player being dealt damage is one event per damage event, as for
+        // "you" ([dealt-damage-player]); a permanent keeps IsDealtDamage.
+        |p| {
+            p.one_of(&["is dealt damage", "are dealt damage"])?;
+            Some(match dealt_player(what) {
+                Some(who) => Event::PlayerDealtDamage { who, combat: false },
+                None => Event::IsDealtDamage(what.clone()),
+            })
+        },
         |p| p.one_of(&["becomes crewed", "become crewed"]).map(|_| Event::BecomesCrewed(what.clone())),
         |p| {
             p.one_of(&["becomes", "become"])?;

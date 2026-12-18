@@ -9255,6 +9255,32 @@ mod round_nine_d {
             "Whenever you're dealt noncombat damage, put a charge counter on this artifact.",
         );
         assert!(!c.contains("PlayerDealtDamage"), "{c}");
+        // Another player is the same event (War Elemental, Grievous Wound).
+        let w = trees_of(
+            "Creature — Elemental",
+            "Whenever an opponent is dealt damage, put that many +1/+1 counters on this creature.",
+        );
+        assert!(
+            w.contains("When(PlayerDealtDamage { who: AnOpponent, combat: false })"),
+            "{w}"
+        );
+        let g = trees_of(
+            "Enchantment — Aura Curse",
+            "Whenever enchanted player is dealt damage, they lose half their life, rounded up.",
+        );
+        assert!(
+            g.contains("When(PlayerDealtDamage { who: Enchanted, combat: false })"),
+            "{g}"
+        );
+        // Near miss: a permanent described by its controller is no player.
+        let n = trees_of(
+            "Enchantment",
+            "Whenever a creature an opponent controls is dealt damage, you gain 1 life.",
+        );
+        assert!(
+            n.contains("IsDealtDamage(") && !n.contains("PlayerDealtDamage"),
+            "{n}"
+        );
     }
 
     #[test]
