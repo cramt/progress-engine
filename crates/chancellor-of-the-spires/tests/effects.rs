@@ -191,6 +191,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Creeping Tar Pit's "It can't be blocked this turn" on a
+        // creature, for no mana.
+        "Zero Shade" => (
+            "Creature — Shade",
+            "{0}",
+            "{0}: This creature can't be blocked this turn.",
+            vec![],
+            Some(pt(2, 2)),
+        ),
         // Biorhythm for no mana.
         "Zero Biorhythm" => (
             "Sorcery",
@@ -23258,4 +23267,40 @@ fn a_life_total_raised_to_the_creatures_controlled_gains_the_difference() {
     resolve(&mut game);
     assert_eq!(game.player(ME).life(), 2);
     assert_eq!(game.player(THEM).life(), 0);
+}
+
+/// CR 509.1b, 514.2: "This creature can't be blocked this turn": their
+/// Grizzly Bears can't block it the turn it is activated, and can the
+/// next, the restriction ended in cleanup.
+#[test]
+fn a_creature_that_cant_be_blocked_this_turn_is_blocked_the_next() {
+    let mut game = deal_both(
+        &[("Swamp", 30), ("Zero Shade", 30)],
+        &[("Forest", 30), ("Grizzly Bears", 30)],
+        &[("Zero Shade", 1)],
+        &[("Forest", 2), ("Grizzly Bears", 1)],
+    );
+    cast(&mut game, "Zero Shade", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    my_next_main(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    my_next_main(&mut game);
+    let shade = creature(&game, "Zero Shade").unwrap();
+    let d = activate(&mut game, shade);
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    attack_to_blockers(&mut game, shade);
+    assert!(game.step(Answer::Block(vec![(bears, shade)])).is_err());
+    step(&mut game, Answer::Block(vec![]));
+    through_combat(&mut game);
+    assert_eq!(game.player(THEM).life(), 18);
+    my_next_main(&mut game);
+    attack_to_blockers(&mut game, shade);
+    step(&mut game, Answer::Block(vec![(bears, shade)]));
 }

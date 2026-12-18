@@ -2818,6 +2818,9 @@ pub struct Game {
     /// permanents put into exile where they would be put into a graveyard
     /// from the battlefield (CR 614.1a, 700.4), until cleanup (CR 514.2).
     exile_if_dies: Vec<ObjectId>,
+    /// "It can't be blocked this turn": the attackers no block may
+    /// include (CR 509.1b), until cleanup (CR 514.2).
+    cant_be_blocked: Vec<ObjectId>,
     /// Cards an instruction put on the bottom of a library this turn.
     bottomed: u32,
     /// The permanents that left the battlefield this turn, as they last
@@ -3138,6 +3141,7 @@ impl Game {
             unpreventable: false,
             shields: Vec::new(),
             exile_if_dies: Vec::new(),
+            cant_be_blocked: Vec::new(),
             delayed: Vector::new(),
             wards: Vector::new(),
             countered: Vector::new(),
@@ -11070,6 +11074,13 @@ impl Game {
                         self.exile_if_dies.push(of);
                     }
                 }
+                // CR 400.7: the object as it is now, none if it has left
+                // (a target gone, CR 608.2b), as `ExileIfDiesThisTurn`.
+                Effect::CantBeBlockedThisTurn(of) => {
+                    if let Some(of) = self.object(&at, of) {
+                        self.cant_be_blocked.push(of);
+                    }
+                }
                 // CR 702.39a: "this combat", so with the combat.
                 Effect::MustBlock { blocker, attacker } => {
                     if let (Some(b), Some(a)) =
@@ -14342,6 +14353,9 @@ impl Game {
     /// CR 509.1b: attacker `a` blocked by `by` disobeys none of the
     /// statics of its own it still has that restrict its blockers.
     fn evades_none(&self, chars: &BTreeMap<ObjectId, Chars>, a: ObjectId, by: &[ObjectId]) -> bool {
+        if self.cant_be_blocked.contains(&a) && !by.is_empty() {
+            return false;
+        }
         let Some(runs) = self
             .known(self.permanents[&a].card)
             .and_then(|k| k.runs.as_ref().ok())
@@ -15756,6 +15770,7 @@ impl Game {
                     self.unpreventable = false;
                     self.shields.clear();
                     self.exile_if_dies.clear();
+                    self.cant_be_blocked.clear();
                     let ids: Vec<ObjectId> = self.permanents.keys().copied().collect();
                     for id in ids {
                         if let Some(perm) = self.permanents.get_mut(&id) {

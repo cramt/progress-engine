@@ -2554,6 +2554,10 @@ pub enum Effect {
     /// (CR 400.7), until cleanup (CR 514.2), putting it into exile where it
     /// would be put into a graveyard from the battlefield (CR 700.4).
     ExileIfDiesThisTurn(Obj),
+    /// Creeping Tar Pit's "It can't be blocked this turn": a restriction
+    /// on the object as it is now (CR 400.7, 509.1b), until cleanup (CR
+    /// 514.2).
+    CantBeBlockedThisTurn(Obj),
     /// The controller scries (CR 701.22a).
     Scry(u32),
     /// "Draw a card at the beginning of the next turn's upkeep": a
@@ -6206,6 +6210,11 @@ impl<'a> Scope<'a> {
                 rule: i::Restriction::CantBeRegenerated,
                 ..
             } => return Ok(vec![]),
+            i::Effect::Restrict {
+                what,
+                rule: i::Restriction::CantBeBlocked,
+                dur: i::Duration::ThisTurn | i::Duration::UntilEndOfTurn,
+            } => Effect::CantBeBlockedThisTurn(self.obj(what)?),
             i::Effect::Delayed {
                 step: i::Step::Upkeep(i::Whose::NextTurns),
                 then,
