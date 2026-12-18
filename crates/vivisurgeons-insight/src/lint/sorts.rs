@@ -730,6 +730,7 @@ fn cost(c: &Cost) -> Option<(&Objects, To)> {
         | Cost::Untap
         | Cost::PayLife(_)
         | Cost::RemoveCounters { .. }
+        | Cost::RemoveAllCountersOf { .. }
         | Cost::PutCounters { .. }
         | Cost::TapUntapped(_)
         | Cost::Energy(_)

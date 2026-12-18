@@ -9194,6 +9194,40 @@ mod round_nine_d {
     }
 
     #[test]
+    fn removing_all_counters_of_a_kind_is_a_cost() {
+        // Torture Chamber ([remove-all-counters-cost]).
+        let a = trees_of(
+            "Artifact",
+            "{1}, {T}, Remove all pain counters from this artifact: It deals damage to target creature equal to the number of pain counters removed this way.",
+        );
+        assert!(
+            a.contains("RemoveAllCountersOf { kind: \"pain\", from: Objects { quant: SelfRef"),
+            "{a}"
+        );
+        // Near miss: counters of no kind name nothing for the cost to take.
+        let b = trees_of(
+            "Artifact",
+            "{1}, {T}, Remove all counters from this artifact: You gain 1 life.",
+        );
+        assert!(!b.contains("RemoveAllCountersOf"), "{b}");
+        // Sage of Hours ([for-each-n]): once per whole group of five.
+        let c = trees_of(
+            "Creature — Human Wizard",
+            "Remove all +1/+1 counters from this creature: For each five counters removed this way, take an extra turn after this one.",
+        );
+        assert!(
+            c.contains("Repeat { times: Every { n: 5, of: Objects { quant: Plural"),
+            "{c}"
+        );
+        // Near miss: "for each counter" is once per counter, no group.
+        let d = trees_of(
+            "Creature — Human Wizard",
+            "Remove all +1/+1 counters from this creature: For each counter removed this way, draw a card.",
+        );
+        assert!(!d.contains("Every {"), "{d}");
+    }
+
+    #[test]
     fn it_was_bargained_is_the_cards_own_spell() {
         // Troublemaker Ouphe, Hamlet Glutton ([bargained]).
         let a = trees_of(

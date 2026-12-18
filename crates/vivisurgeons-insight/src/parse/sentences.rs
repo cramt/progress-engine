@@ -514,6 +514,17 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             p.words("vote ,")?;
             Some(vec![repeat(Amount::Votes(w), clauses(p)?)])
         },
+        // "For each five counters removed this way, take an extra turn after
+        // this one" (Sage of Hours): once per whole group of five, as "for
+        // every seven cards" counts ([for-each-n]).
+        |p| {
+            p.words("for each")?;
+            let n = number(p).filter(|n| *n >= 2)?;
+            let of = objects(p)?;
+            (of.quant == Quant::Plural).then_some(())?;
+            p.tok(&Tok::Comma)?;
+            Some(vec![repeat(Amount::Every { n, of: Box::new(of) }, clauses(p)?)])
+        },
         // "For each 1 damage prevented this way, create …": once per point.
         |p| {
             p.words("for each")?;

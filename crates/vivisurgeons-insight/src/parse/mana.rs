@@ -103,6 +103,13 @@ pub(super) fn cost(p: &mut P) -> Option<Cost> {
         // [choose-as-cost]: only a creature type, the one choice a cost names.
         |p| p.words("choose a creature type").map(|_| Cost::Choose(Choice::CreatureType)),
         |p| {
+            p.words("remove all")?;
+            let kind = counter_kind(p)?;
+            p.words("counters from")?;
+            let from = objects(p)?;
+            Some(Cost::RemoveAllCountersOf { kind, from })
+        },
+        |p| {
             p.word("remove")?;
             // "Remove any number of storage counters from this land": as
             // many as the payer chooses, zero too (CR 107.1c).

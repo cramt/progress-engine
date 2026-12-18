@@ -849,7 +849,7 @@ cost: {2}
 > Whenever you cast an instant, sorcery, or Wizard spell, put a charge counter on this artifact.
 > {2}, {T}, Remove all charge counters from this artifact: It deals that much damage to target creature.
 = Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")], [Subtype("wizard")]], kind: Some(Spell), posts: [], or: None } } }), effect: [PutCounters { n: N(1), kind: "charge", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
-= BROKE at "all" after: {2} , {T} , remove
+= Activated { cost: [Mana(Mana(["2"])), Tap, RemoveAllCountersOf { kind: "charge", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: ThatMany, to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }], limits: [] }
 
 ## Repair and Recharge
 face: Repair and Recharge

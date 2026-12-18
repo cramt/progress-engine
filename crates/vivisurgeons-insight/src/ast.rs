@@ -372,6 +372,12 @@ pub enum Cost {
         kind: CounterKind,
         from: Objects,
     },
+    /// "Remove all charge counters from this artifact" (Geometric Nexus):
+    /// every counter of the kind, however many are there.
+    RemoveAllCountersOf {
+        kind: CounterKind,
+        from: Objects,
+    },
     PutCounters {
         n: Amount,
         kind: CounterKind,

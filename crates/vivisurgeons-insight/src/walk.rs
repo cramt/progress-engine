@@ -717,6 +717,9 @@ impl Walk for Cost {
                 Walk::walk(n, v);
                 Walk::walk(from, v);
             }
+            Cost::RemoveAllCountersOf { from, .. } => {
+                Walk::walk(from, v);
+            }
             Cost::PutCounters { n, on, .. } => {
                 Walk::walk(n, v);
                 Walk::walk(on, v);

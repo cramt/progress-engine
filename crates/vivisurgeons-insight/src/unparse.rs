@@ -4202,6 +4202,12 @@ fn cost_one(o: &mut Out, c: &Cost) {
             o.w("from");
             objects(o, from);
         }
+        Cost::RemoveAllCountersOf { kind, from } => {
+            o.w("remove all");
+            counter_kind(o, kind);
+            o.w("counters from");
+            objects(o, from);
+        }
         Cost::PutCounters { n, kind, on } => {
             o.w("put");
             amount_a(o, n);
@@ -12698,6 +12704,13 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                     o.w("for each 1 damage prevented this way");
                 });
                 syn::each_point_prevented(o, lead, trail);
+            }
+            // "For each five counters removed this way, …" ([for-each-n]).
+            Amount::Every { .. } => {
+                o.w("for each");
+                amount(o, times);
+                o.w(",");
+                clauses(o, then, cx);
             }
             // "copy it for each time you've cast your commander from the
             // command zone this game".

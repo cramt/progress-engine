@@ -374,7 +374,7 @@ cost: {2}
 > {3}, {T}: Put an elixir counter on this artifact.
 > {T}, Remove all elixir counters from this artifact: You gain 2 life for each elixir counter removed this way.
 = Activated { cost: [Mana(Mana(["3"])), Tap], effect: [PutCounters { n: N(1), kind: "elixir", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
-= BROKE at "all" after: {T} , remove
+= Activated { cost: [Tap, RemoveAllCountersOf { kind: "elixir", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [GainLife { who: You, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("elixir"))), posts: [Marked(Removed)], or: None } })) }], limits: [] }
 
 ## Expert-Level Safe
 face: Expert-Level Safe
