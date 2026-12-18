@@ -425,7 +425,7 @@ cost: {4}{W}{W}{W}
 > If a source would deal damage to you or a Hero you control, prevent all but 1 of that damage.
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "or" after: if a source would deal damage to you
+= BROKE at "but" after: if a source would deal damage to you or a hero you control , prevent all
 
 ## Implement of Malice
 face: Implement of Malice

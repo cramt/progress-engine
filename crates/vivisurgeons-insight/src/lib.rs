@@ -9523,6 +9523,21 @@ mod round_nine_d {
     }
 
     #[test]
+    fn damage_to_you_or_a_permanent_is_one_recipient() {
+        // Reidane, Hedron-Field Purists ([recipient-or]).
+        let a = trees_of("Creature", "If a source an opponent controls would deal damage to you or a permanent you control, prevent 1 of that damage.");
+        assert!(
+            a.contains("to: [Or([Player(You), Objects(Objects { quant: One"),
+            "{a}"
+        );
+        // Near miss: in a trigger a later "that source" or "that creature"
+        // would have to tell the source from the recipient, so the trigger
+        // is not read this way.
+        let b = trees_of("Creature", "Whenever a source an opponent controls deals damage to you or a permanent you control, that source's controller loses 2 life.");
+        assert!(!b.contains("Or([Player(You)"), "{b}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

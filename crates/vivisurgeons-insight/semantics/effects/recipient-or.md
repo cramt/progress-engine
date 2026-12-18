@@ -1,0 +1,7 @@
+# [recipient-or]
+
+**Text:** "If a source an opponent controls would deal damage to you or a permanent you control, prevent 1 of that damage." (Reidane, God of the Worthy), "If a source would deal damage to you or a creature you control, prevent 1 of that damage" (Hedron-Field Purists), "If a spell would deal damage to you or another permanent you control, prevent that damage" (Rem Karolus)
+
+**Tree:** a replacement's `DealsDamageTo { to: [Or([Player(You), Objects(<the permanents>)])] }`: one recipient of either kind, as "target player or planeswalker" is
+
+**Status:** settled (b112): the replacement applies to damage dealt to you and to damage dealt to such a permanent alike. Only in a static replacement's "would deal damage to you or …" (`would` in parse/statics.rs), where nothing refers back to the source or the recipient. Not in triggers: "Whenever a source an opponent controls deals damage to you or a permanent you control, that source's controller …" (Elesh Norn, Flameblade Angel) and Mangara's Equity's "that creature" (the source, by its ruling) need the resolver to tell the trigger's subject from its object, and bound the recipient when tried (near miss in unit test `damage_to_you_or_a_permanent_is_one_recipient`). In an attack trigger "you or a planeswalker you control" is already two entries of `AttacksAnyOf`. Unread: Gisela ("prevent half that damage, rounded up"), Hyperion and Ajani Steadfast's emblem ("prevent all but 1 of that damage")

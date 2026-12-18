@@ -775,7 +775,7 @@ cost: {1}{R}{W}
 > If a spell would deal damage to you or another permanent you control, prevent that damage.
 > If a spell would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 1 instead.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "haste", param: None }])
-= BROKE at "or" after: if a spell would deal damage to you
+= Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, to: [Or([Player(You), Objects(Objects { quant: Another, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } })])] }, instead: [PreventThatDamage] }])
 = Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }], ability: Static([Replacement { event: DealsDamageTo { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Or([Player(AnOpponent), Objects(Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(AnOpponent)], or: None } })])] }, instead: [ThatDamage { source: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: Plus(ThatDamage, 1), to: None }] }]) }
 
 ## Retreat to Coralhelm

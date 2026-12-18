@@ -870,7 +870,7 @@ type: Legendary Artifact
 cost: {3}{W}
 > If a source an opponent controls would deal damage to you or a permanent you control, prevent 1 of that damage.
 > Whenever you or another permanent you control becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {1}.
-= BROKE at "or" after: if a source an opponent controls would deal damage to you
+= Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [Controller(AnOpponent)], or: None } }, to: [Or([Player(You), Objects(Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } })])] }, instead: [PreventOfThatDamage(N(1))] }])
 = BROKE at "becomes" after: whenever you or another permanent you control
 
 ## Renegade Wheelsmith

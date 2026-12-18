@@ -440,10 +440,10 @@ cost: {2}{W}
 = Keywords([Keyword { name: "level up", param: Some(Cost([Mana(Mana(["2", "W"]))])) }])
 = LevelHeader { from: 1, to: Some(4) }
 = LevelPt(Pt { power: N(1), toughness: N(4), signed: false })
-= BROKE at "or" after: if a source would deal damage to you
+= Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Or([Player(You), Objects(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })])] }, instead: [PreventOfThatDamage(N(1))] }])
 = LevelHeader { from: 5, to: None }
 = LevelPt(Pt { power: N(2), toughness: N(5), signed: false })
-= BROKE at "or" after: if a source would deal damage to you
+= Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Or([Player(You), Objects(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })])] }, instead: [PreventOfThatDamage(N(2))] }])
 
 ## Hemosymbic Mite
 face: Hemosymbic Mite

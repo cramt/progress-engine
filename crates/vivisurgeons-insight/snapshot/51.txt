@@ -436,7 +436,7 @@ cost: {4}{R}{W}{W}
 > If a source would deal damage to you or a permanent you control, prevent half that damage, rounded up.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "first strike", param: None }])
 = Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(AnOpponent)], or: None } }], ability: Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Or([Player(AnOpponent), Objects(Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } })])] }, instead: [ThatDamage { source: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, n: Twice(ThatDamage), to: Some([Or([Player(That), Objects(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })])]) }] }]) }
-= BROKE at "or" after: if a source would deal damage to you
+= BROKE at "half" after: if a source would deal damage to you or a permanent you control , prevent
 
 ## Gnarlid Pack
 face: Gnarlid Pack

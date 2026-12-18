@@ -532,6 +532,14 @@ pub(super) fn would(p: &mut P, what: &Objects) -> Option<Event> {
         // in a trigger.
         |p| { p.words("be put into")?; let to = zone(p)?; Some(Event::PutInto { what: what.clone(), to, from: Zone::Anywhere }) },
         |p| p.words("leave the battlefield").map(|_| Event::Leaves { what: what.clone(), from: Zone::Battlefield }),
+        // "If a source would deal damage to you or a permanent you control,
+        // prevent half that damage" (Gisela): one recipient, either kind
+        // ([recipient-or]). Only here, where nothing refers back to it.
+        |p| {
+            p.words("deal damage to you or")?;
+            let o = objects(p)?;
+            Some(Event::DealsDamageTo { what: what.clone(), to: vec![Recipient::Or(vec![Recipient::Player(Player::You), Recipient::Objects(o)])] })
+        },
         |p| { p.words("deal damage to")?; let to = recipients(p)?; Some(Event::DealsDamageTo { what: what.clone(), to }) },
         |p| { p.words("deal noncombat damage to")?; let to = recipients(p)?; Some(Event::DealsNoncombatDamageTo { what: what.clone(), to }) },
         |p| p.words("deal damage").map(|_| Event::DealsDamage(what.clone())),
