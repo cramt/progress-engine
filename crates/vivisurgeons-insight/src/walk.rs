@@ -1535,6 +1535,16 @@ impl Walk for Effect {
                     Walk::walk(x0, v);
                 }
             }
+            Effect::RedirectNext { n, from, dur, to } => {
+                Walk::walk(n, v);
+                for x0 in (from).iter_mut() {
+                    Walk::walk(x0, v);
+                }
+                Walk::walk(dur, v);
+                for x0 in (to).iter_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
             Effect::UntilFound {
                 who, zone, until, ..
             } => {

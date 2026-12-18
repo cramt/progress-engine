@@ -2667,6 +2667,17 @@ pub enum Effect {
     /// another recipient, a redirection effect (CR 614.9)
     /// ([damage-redirected]).
     RedirectDamage(Vec<Recipient>),
+    /// "The next 1 damage that would be dealt to this creature this turn is
+    /// dealt to target creature you control instead" (Nomads en-Kor): a
+    /// redirection shield (CR 614.9), used up as it redirects `n` damage
+    /// dealt to `from`, as a prevention shield is used up as it prevents
+    /// (CR 615.7) ([redirect-next]).
+    RedirectNext {
+        n: Amount,
+        from: Vec<Recipient>,
+        dur: Duration,
+        to: Vec<Recipient>,
+    },
     /// "each player exiles cards from the top of their library until they
     /// exile a nonland card".
     UntilFound {

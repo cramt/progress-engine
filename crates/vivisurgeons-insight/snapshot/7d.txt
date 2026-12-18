@@ -571,7 +571,7 @@ face: Nomads en-Kor
 type: Creature — Kor Nomad Soldier
 cost: {W}
 > {0}: The next 1 damage that would be dealt to this creature this turn is dealt to target creature you control instead.
-= BROKE at "1" after: {0} : the next
+= Activated { cost: [Mana(Mana(["0"]))], effect: [RedirectNext { n: N(1), from: [Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], dur: ThisTurn, to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })] }], limits: [] }
 
 ## Oathkeeper, Takeno's Daisho
 face: Oathkeeper, Takeno's Daisho

@@ -491,7 +491,7 @@ face: Harm's Way
 type: Instant
 cost: {W}
 > The next 2 damage that a source of your choice would deal to you and/or permanents you control this turn is dealt to any target instead.
-= BROKE at "2" after: the next
+= BROKE at "a" after: the next 2 damage that
 
 ## Helbrute
 face: Helbrute

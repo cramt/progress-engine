@@ -9510,6 +9510,19 @@ mod round_nine_d {
     }
 
     #[test]
+    fn the_next_damage_is_dealt_to_another_instead() {
+        // Nomads en-Kor ([redirect-next]).
+        let a = trees_of("Creature", "{0}: The next 1 damage that would be dealt to this creature this turn is dealt to target creature you control instead.");
+        assert!(
+            a.contains("RedirectNext { n: N(1), from: [Objects(Objects { quant: SelfRef"),
+            "{a}"
+        );
+        // Near miss: without "instead" nothing says the damage is replaced.
+        let b = trees_of("Creature", "{0}: The next 1 damage that would be dealt to this creature this turn is dealt to target creature you control.");
+        assert!(!b.contains("RedirectNext"), "{b}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

@@ -544,7 +544,7 @@ face: Martyrdom
 type: Instant
 cost: {1}{W}{W}
 > Until end of turn, target creature you control gains "{0}: The next 1 damage that would be dealt to target creature, planeswalker, or player this turn is dealt to this creature instead." Only you may activate this ability.
-= BROKE at "1" after: until end of turn , target creature you control gains " {0} : the next
+= BROKE at "you" after: until end of turn , target creature you control gains " {0} : the next 1 damage that would be dealt to target creature , planeswalker , or player this turn is dealt to this creature instead . " only
 
 ## Mask of the Schemer
 face: Mask of the Schemer

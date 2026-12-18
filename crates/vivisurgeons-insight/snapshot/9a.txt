@@ -424,7 +424,7 @@ face: Hazduhr the Abbot
 type: Legendary Creature — Human Cleric
 cost: {3}{W}{W}
 > {X}, {T}: The next X damage that would be dealt this turn to target white creature you control is dealt to Hazduhr instead.
-= BROKE at "damage" after: {X} , {T} : the next x
+= BROKE at "this" after: {X} , {T} : the next x damage that would be dealt
 
 ## Heap Gate
 face: Heap Gate

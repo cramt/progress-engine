@@ -1271,5 +1271,5 @@ cost: {1}{W}{W}
 > Flanking (Whenever a creature without flanking blocks this creature, the blocking creature gets -1/-1 until end of turn.)
 > {1}{W}: The next 1 damage that would be dealt to this creature this turn is dealt to any target instead.
 = Keywords([Keyword { name: "flanking", param: None }])
-= BROKE at "1" after: {1} {W} : the next
+= Activated { cost: [Mana(Mana(["1", "W"]))], effect: [RedirectNext { n: N(1), from: [Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], dur: ThisTurn, to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
 

@@ -574,6 +574,7 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::DoubleCounters { .. }
         | Effect::ThatDamage { .. }
         | Effect::RedirectDamage(_)
+        | Effect::RedirectNext { .. }
         | Effect::GetCounters { .. }
         | Effect::DelayedWhenever { .. }
         | Effect::RemoveFromCombat(_)

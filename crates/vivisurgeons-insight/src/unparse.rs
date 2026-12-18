@@ -13002,6 +13002,21 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             o.w("that damage is dealt to");
             recipients(o, to);
         }
+        Effect::RedirectNext {
+            n,
+            from,
+            dur: d,
+            to,
+        } => {
+            o.w("the next");
+            amount(o, n);
+            o.w("damage that would be dealt to");
+            recipients(o, from);
+            dur(o, d);
+            o.w("is dealt to");
+            recipients(o, to);
+            o.w("instead");
+        }
         Effect::UntilFound {
             who,
             verb,

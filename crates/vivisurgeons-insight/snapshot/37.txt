@@ -789,7 +789,7 @@ type: Creature — Kor Cleric Shaman
 cost: {1}{W}
 > {0}: The next 1 damage that would be dealt to this creature this turn is dealt to target creature you control instead.
 > {1}{W}: The next time a source of your choice would deal damage to target creature this turn, that damage is dealt to this creature instead.
-= BROKE at "1" after: {0} : the next
+= Activated { cost: [Mana(Mana(["0"]))], effect: [RedirectNext { n: N(1), from: [Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], dur: ThisTurn, to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })] }], limits: [] }
 = BROKE at "is" after: {1} {W} : the next time a source of your choice would deal damage to target creature this turn , that damage
 
 ## Shaman of the Great Hunt

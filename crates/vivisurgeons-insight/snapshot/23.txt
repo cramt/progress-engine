@@ -944,7 +944,7 @@ face: Vassal's Duty
 type: Enchantment
 cost: {3}{W}
 > {1}: The next 1 damage that would be dealt to target legendary creature you control this turn is dealt to you instead.
-= BROKE at "1" after: {1} : the next
+= Activated { cost: [Mana(Mana(["1"]))], effect: [RedirectNext { n: N(1), from: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } })], dur: ThisTurn, to: [Player(You)] }], limits: [] }
 
 ## Verdeloth the Ancient
 face: Verdeloth the Ancient

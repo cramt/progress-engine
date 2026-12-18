@@ -242,7 +242,7 @@ face: Daughter of Autumn
 type: Legendary Creature — Avatar
 cost: {2}{G}{G}
 > {W}: The next 1 damage that would be dealt to target white creature this turn is dealt to Daughter of Autumn instead.
-= BROKE at "1" after: {W} : the next
+= Activated { cost: [Mana(Mana(["W"]))], effect: [RedirectNext { n: N(1), from: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Color(White), Type("creature")]], kind: None, posts: [], or: None } })], dur: ThisTurn, to: [Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
 
 ## Dauthi Horror
 face: Dauthi Horror

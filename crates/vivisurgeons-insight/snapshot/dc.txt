@@ -165,7 +165,7 @@ face: Captain's Maneuver
 type: Instant
 cost: {X}{R}{W}
 > The next X damage that would be dealt to target creature, planeswalker, or player this turn is dealt to another target creature, planeswalker, or player instead.
-= BROKE at "dealt" after: the next x damage that would be
+= Spell([RedirectNext { n: X, from: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [], or: Some(Filter { alts: [], kind: Some(Player), posts: [], or: None }) } })], dur: ThisTurn, to: [Objects(Objects { quant: OtherTarget { n: N(1), up_to: false, than: EarlierTargets }, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [], or: Some(Filter { alts: [], kind: Some(Player), posts: [], or: None }) } })] }])
 
 ## Champions from Beyond
 face: Champions from Beyond

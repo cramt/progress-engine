@@ -199,7 +199,7 @@ type: Instant
 cost: {1}{W}
 > The next 1 damage that would be dealt to target creature this turn is dealt to another target creature instead.
 > Draw a card.
-= BROKE at "1" after: the next
+= Spell([RedirectNext { n: N(1), from: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], dur: ThisTurn, to: [Objects(Objects { quant: OtherTarget { n: N(1), up_to: false, than: EarlierTargets }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }])
 = Spell([Draw { who: You, n: N(1) }])
 
 ## Clammy Prowler

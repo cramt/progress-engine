@@ -1084,6 +1084,20 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             Some(Effect::Pay { who, cost })
         },
         prevent,
+        // "The next 1 damage that would be dealt to this creature this turn
+        // is dealt to target creature you control instead" (Nomads en-Kor)
+        // ([redirect-next]).
+        |p| {
+            p.words("the next")?;
+            let n = amount(p)?;
+            p.words("damage that would be dealt to")?;
+            let from = recipients(p)?;
+            let dur = p.attempt(duration).unwrap_or(Duration::Permanent);
+            p.words("is dealt to")?;
+            let to = recipients(p)?;
+            p.word("instead")?;
+            Some(Effect::RedirectNext { n, from, dur, to })
+        },
         |p| {
             let what = objects(p)?;
             p.verb("become")?;

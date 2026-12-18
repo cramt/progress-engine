@@ -1089,7 +1089,7 @@ cost: {1}{W}
 > Enchant creature
 > {1}{W}: The next 1 damage that would be dealt to enchanted creature this turn is dealt to any target instead.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "1" after: {1} {W} : the next
+= Activated { cost: [Mana(Mana(["1", "W"]))], effect: [RedirectNext { n: N(1), from: [Objects(Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], dur: ThisTurn, to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
 
 ## Weeping Angel
 face: Weeping Angel

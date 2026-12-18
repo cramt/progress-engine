@@ -692,7 +692,7 @@ cost: {4}{R}{R}{W}{W}
 > Flying, vigilance, haste
 > {T}: The next 3 damage that would be dealt to target creature you control this turn is dealt to another target creature instead.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }, Keyword { name: "haste", param: None }])
-= BROKE at "3" after: {T} : the next
+= Activated { cost: [Tap], effect: [RedirectNext { n: N(3), from: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })], dur: ThisTurn, to: [Objects(Objects { quant: OtherTarget { n: N(1), up_to: false, than: EarlierTargets }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }], limits: [] }
 
 ## Resolute Veggiesaur
 face: Resolute Veggiesaur
