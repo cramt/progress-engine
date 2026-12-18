@@ -610,6 +610,12 @@ pub enum Amount {
     LifeLost,
     /// "the damage dealt this way", "that damage": what an earlier event dealt.
     Damage,
+    /// "the amount of excess damage dealt to that creature this way"
+    /// (Goblin Negotiation), "that excess damage" after "If excess damage
+    /// was dealt this way": what the ability's damage dealt beyond lethal
+    /// damage, loyalty or defense (CR 120.4a, 120.10), to the permanent
+    /// said, if one is ([excess-damage]).
+    ExcessDamage(Option<Box<Objects>>),
     /// "triple that damage".
     Thrice(Box<Amount>),
     /// "the amount of mana spent to cast this creature".
@@ -6088,6 +6094,12 @@ pub enum Condition {
     OwnAndControl(Vec<Objects>),
     /// "damage is prevented this way".
     DamagePreventedThisWay,
+    /// "If excess damage was dealt this way" (Orbital Plunge), "… to a
+    /// permanent this way" (Bottle-Cap Blast), "… to that creature this
+    /// way" (Torch the Witness): the ability's damage dealt more than lethal
+    /// damage, loyalty or defense (CR 120.4a, 120.10) to the permanent
+    /// said, or to any ([excess-damage]).
+    ExcessDamageDealt(Option<Objects>),
     /// "you have max speed": that player's speed is 4 (CR 702.179e).
     MaxSpeed(Player),
     /// "you have an enduring story": a designation storied gives (CR

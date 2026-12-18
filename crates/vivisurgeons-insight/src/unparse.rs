@@ -1998,6 +1998,28 @@ mod syn {
         );
     }
 
+    /// [excess-damage]: "the excess damage dealt this way", "the amount of
+    /// excess damage dealt this way" (Windswift Slice): one amount, "the
+    /// amount of" saying nothing more. Named rewrite [excess-damage]:
+    /// "that excess damage" after "If excess damage was dealt this way"
+    /// (Contest of Claws) -> "the excess damage dealt this way".
+    pub fn excess_damage(o: &mut Out, dealt: Out, after_condition: bool) {
+        let mut forms = vec![
+            out(|o| {
+                o.w("the");
+                o.add(dealt.clone());
+            }),
+            out(|o| {
+                o.w("the amount of");
+                o.add(dealt);
+            }),
+        ];
+        if after_condition {
+            forms.push(of("that excess damage"));
+        }
+        alt(o, forms);
+    }
+
     /// Named rewrite [put-one-of-each]: "put a creature card and/or a land
     /// card from among them into your hand" (Kiora, Master of the Depths)
     /// -> one move of up to one card of each kind, each with the zone said
@@ -4683,6 +4705,17 @@ fn measure_said(o: &mut Out, a: &Amount) {
         }
         Amount::LifeLost => o.w("the life lost this way"),
         Amount::Damage => o.w("the damage dealt this way"),
+        Amount::ExcessDamage(to) => {
+            let dealt = out(|o| {
+                o.w("excess damage dealt");
+                if let Some(x) = to {
+                    o.w("to");
+                    objects(o, x);
+                }
+                o.w("this way");
+            });
+            syn::excess_damage(o, dealt, to.is_none());
+        }
         Amount::ManaSpentToCast(x) => {
             o.w("the amount of mana spent to cast");
             objects(o, x);
@@ -17402,6 +17435,14 @@ fn condition_said(o: &mut Out, c: &Condition) {
             }
         }
         Condition::DamagePreventedThisWay => o.w("damage is prevented this way"),
+        Condition::ExcessDamageDealt(to) => {
+            o.w("excess damage was dealt");
+            if let Some(x) = to {
+                o.w("to");
+                objects(o, x);
+            }
+            o.w("this way");
+        }
         Condition::HasMore { who, what, than } => {
             if *who == Player::That && matches!(than, Player::AnotherOpponentThan(_)) {
                 syn::that_opponent(o);

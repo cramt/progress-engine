@@ -596,7 +596,7 @@ type: Legendary Artifact — Vehicle
 > Living metal (During your turn, this Vehicle is also a creature.)
 > Whenever Megatron attacks, you may sacrifice another artifact. When you do, Megatron deals damage equal to the sacrificed artifact's mana value to target creature. If excess damage would be dealt to that creature this way, instead that damage is dealt to that creature's controller and you convert Megatron.
 = Keywords([Keyword { name: "living metal", param: None }])
-= BROKE at "damage" after: whenever ~ attacks , you may sacrifice another artifact . when you do , ~ deals damage equal to the sacrificed artifact 's mana value to target creature . if excess
+= BROKE at "would" after: whenever ~ attacks , you may sacrifice another artifact . when you do , ~ deals damage equal to the sacrificed artifact 's mana value to target creature . if excess damage
 
 ## Midnight Mayhem
 face: Midnight Mayhem

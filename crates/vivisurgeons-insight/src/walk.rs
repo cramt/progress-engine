@@ -231,6 +231,11 @@ impl Walk for Amount {
             Amount::ManaValueOf(f0) => {
                 Walk::walk(&mut **f0, v);
             }
+            Amount::ExcessDamage(f0) => {
+                if let Some(x0) = (f0).as_mut() {
+                    Walk::walk(&mut **x0, v);
+                }
+            }
             Amount::Thrice(f0) => {
                 Walk::walk(&mut **f0, v);
             }
@@ -678,6 +683,11 @@ impl Walk for Condition {
             }
             Condition::OwnAndControl(f0) => {
                 for x0 in (f0).iter_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
+            Condition::ExcessDamageDealt(f0) => {
+                if let Some(x0) = (f0).as_mut() {
                     Walk::walk(x0, v);
                 }
             }

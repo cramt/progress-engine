@@ -709,7 +709,7 @@ face: Overwhelming Victory
 type: Instant — Lesson
 cost: {4}{R}
 > Overwhelming Victory deals 5 damage to target creature. Each creature you control gains trample and gets +X/+0 until end of turn, where X is the amount of excess damage dealt this way.
-= BROKE at "excess" after: ~ deals 5 damage to target creature . each creature you control gains trample and gets <pt> until end of turn , where x is the amount of
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(5), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }, Where { then: [Modify { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: X, toughness: N(0), signed: true }), gains: [Keyword { name: "trample", param: None }], dur: UntilEndOfTurn }], x: ExcessDamage(None) }])
 
 ## Paranormal Analyst
 face: Paranormal Analyst

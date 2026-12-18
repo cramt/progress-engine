@@ -121,7 +121,7 @@ cost: {4}{R}
 > Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)
 > Bottle-Cap Blast deals 5 damage to any target. If excess damage was dealt to a permanent this way, create that many tapped Treasure tokens. (They're artifacts with "{T}, Sacrifice this token: Add one mana of any color.")
 = Keywords([Keyword { name: "improvise", param: None }])
-= BROKE at "damage" after: ~ deals 5 damage to any target . if excess
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(5), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, If { order: Leading, cond: ExcessDamageDealt(Some(Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })), then: [Create { who: You, n: ThatMany, token: Token { tapped: true, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }] }])
 
 ## Cazur, Ruthless Stalker
 face: Cazur, Ruthless Stalker

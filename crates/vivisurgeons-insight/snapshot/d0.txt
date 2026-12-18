@@ -751,7 +751,7 @@ face: Razor Rings
 type: Instant
 cost: {1}{W}
 > Razor Rings deals 4 damage to target attacking or blocking creature. You gain life equal to the excess damage dealt this way.
-= BROKE at "damage" after: ~ deals 4 damage to target attacking or blocking creature . you gain life equal to the excess
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(AttackingOrBlocking), Type("creature")]], kind: None, posts: [], or: None } })] }, GainLife { who: You, n: ExcessDamage(None) }])
 
 ## Rend Flesh
 face: Rend Flesh

@@ -878,7 +878,7 @@ face: Torch the Witness
 type: Sorcery
 cost: {X}{R}
 > Torch the Witness deals twice X damage to target creature. If excess damage was dealt to that creature this way, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
-= BROKE at "damage" after: ~ deals twice x damage to target creature . if excess
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: Twice(X), to: [Objects(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, If { order: Leading, cond: ExcessDamageDealt(Some(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), then: [Action { by: None, name: "investigate", n: None }] }]) }
 
 ## Toshiro Umezawa
 face: Toshiro Umezawa

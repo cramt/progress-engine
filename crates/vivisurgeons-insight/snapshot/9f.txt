@@ -1027,7 +1027,7 @@ cost: {2}{W}
 > Training (Whenever this creature attacks with another creature with greater power, put a +1/+1 counter on this creature.)
 > {4}{R}, {Q}, Discard a card: Vikya, Scorching Stalwart deals damage equal to its power to any target. If excess damage was dealt to a creature this way, draw a card. ({Q} is the untap symbol.)
 = Keywords([Keyword { name: "training", param: None }])
-= BROKE at "damage" after: {4} {R} , {Q} , discard a card : ~ deals damage equal to its power to any target . if excess
+= Activated { cost: [Mana(Mana(["4", "R"])), Untap, Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, If { order: Leading, cond: ExcessDamageDealt(Some(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), then: [Draw { who: You, n: N(1) }] }], limits: [] }
 
 ## Violent Urge
 face: Violent Urge

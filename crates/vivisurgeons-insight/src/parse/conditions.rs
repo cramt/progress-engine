@@ -217,6 +217,14 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             Some(Condition::KickedWith(m))
         },
         |p| p.words("damage is prevented this way").map(|_| Condition::DamagePreventedThisWay),
+        // "If excess damage was dealt to a permanent this way" (Bottle-Cap
+        // Blast) ([excess-damage]).
+        |p| {
+            p.words("excess damage was dealt")?;
+            let to = p.attempt(|p| { p.word("to")?; objects(p) });
+            p.words("this way")?;
+            Some(Condition::ExcessDamageDealt(to))
+        },
         // "there is an instant card and a sorcery card in your graveyard":
         // each in the zone said once after the last.
         |p| {

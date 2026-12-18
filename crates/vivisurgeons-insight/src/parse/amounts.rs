@@ -316,6 +316,24 @@ fn measure_bare(p: &mut P) -> Option<Amount> {
             Some(if gained { Amount::LifeGainedThisTurn(who) } else { Amount::LifeLostThisTurn(who) })
         },
         |p| { p.words("the damage dealt this way").map(|_| Amount::Damage) },
+        // "the amount of excess damage dealt to that creature this way"
+        // (Goblin Negotiation), "the excess damage dealt this way" (Razor
+        // Rings) ([excess-damage]).
+        |p| {
+            p.word("the")?;
+            p.attempt(|p| p.words("amount of"));
+            p.words("excess damage dealt")?;
+            let to = p.attempt(|p| { p.word("to")?; objects(p) });
+            p.words("this way")?;
+            Some(Amount::ExcessDamage(to.map(Box::new)))
+        },
+        // "If excess damage was dealt this way, discover X, where X is that
+        // excess damage" (Contest of Claws): the excess the condition said.
+        |p| {
+            let said = p.t[..p.i].windows(2).any(|w| matches!(w, [Tok::Word(a), Tok::Word(b)] if a == "excess" && b == "damage"));
+            p.words("that excess damage")?;
+            said.then_some(Amount::ExcessDamage(None))
+        },
         |p| { p.words("the amount of damage dealt this way").map(|_| Amount::Damage) },
         // "Whenever one or more creatures you control … deal combat damage to
         // a player, … put a number of +1/+1 counters on it equal to the

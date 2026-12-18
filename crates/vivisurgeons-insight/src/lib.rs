@@ -9696,6 +9696,29 @@ mod round_nine_d {
     }
 
     #[test]
+    fn excess_damage_this_way() {
+        // Goblin Negotiation, Orbital Plunge, Bolg of the North ([excess-damage]).
+        let a = trees_of("Sorcery", "Some Card deals X damage to target creature. Create a number of 1/1 red Goblin creature tokens equal to the amount of excess damage dealt to that creature this way.");
+        assert!(
+            a.contains("n: ExcessDamage(Some(Objects { quant: Bound(0)"),
+            "{a}"
+        );
+        let b = trees_of("Sorcery", "Some Card deals 6 damage to target creature. If excess damage was dealt this way, create a Lander token.");
+        assert!(b.contains("cond: ExcessDamageDealt(None)"), "{b}");
+        let c = trees_of("Creature", "When Some Card enters, you may sacrifice another creature. When you do, Some Card deals damage equal to that creature's power to another target creature. If excess damage was dealt this way, amass Goblins X, where X is that excess damage.");
+        assert!(c.contains("WhenYouDo([Damage"), "{c}");
+        assert!(
+            !c.contains("})]), If { order: Leading, cond: ExcessDamageDealt"),
+            "{c}"
+        );
+        assert!(c.contains("x: ExcessDamage(None)"), "{c}");
+        // Near miss: excess damage dealt this turn is no damage of this
+        // ability's.
+        let d = trees_of("Sorcery", "Some Card deals 6 damage to target creature. If excess damage was dealt this turn, create a Lander token.");
+        assert!(!d.contains("ExcessDamageDealt"), "{d}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

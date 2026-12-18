@@ -2506,7 +2506,19 @@ pub fn effects(p: &mut P) -> Option<Vec<Effect>> {
             // deals twice that much damage instead" (Surtland Flinger): what
             // it replaces happens only as the reflexive trigger resolves.
             let replaces = reflexive && matches!(s.first(), Some(Effect::Instead { .. }));
-            if replaces || s.first().is_some_and(continues_target) {
+            // "When you do, ~ deals damage equal to that creature's power to
+            // another target creature. If excess damage was dealt this way,
+            // amass Goblins X" (Bolg of the North): the damage is dealt only
+            // as the reflexive trigger resolves ([excess-damage]).
+            let excess = reflexive
+                && matches!(
+                    s.first(),
+                    Some(Effect::If {
+                        cond: Condition::ExcessDamageDealt(_),
+                        ..
+                    })
+                );
+            if replaces || excess || s.first().is_some_and(continues_target) {
                 then.extend(s);
                 continue;
             }
