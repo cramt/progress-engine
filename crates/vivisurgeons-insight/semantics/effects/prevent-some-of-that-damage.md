@@ -5,3 +5,11 @@
 **Tree:** `Effect::PreventOfThatDamage(Amount)` as the `instead` of the damage replacement ([damage-would-be-dealt]), beside `PreventThatDamage`; the renderer adds no "instead" (unparse.rs `prevents`, which looks through a `May` or `Where`)
 
 **Status:** settled (b109): "Prevention effects use "prevent" to indicate what damage will not be dealt" (CR 615.1a); "prevent N of that damage" prevents that much of the event's damage and the rest is still dealt. A count more than the damage prevents it all. Near miss in `prevent_some_of_that_damage`: "prevent all of that damage" names no amount and is not read by this arm. Unread siblings that break elsewhere: "damage to you or a creature/permanent you control" (4 lines: the replacement's `recipients` stops at "or"), "prevent half that damage, rounded up/down" (Gisela, Blade of Goldnight, and one more), "would deal combat damage to you" (2), and two Auras' "Prevent X of that damage, where X is the amount of mana that player paid this way" (break at "that player paid").
+
+---
+
+**Text:** "If a source would deal damage to you or a permanent you control, prevent half that damage, rounded up." (Gisela, Blade of Goldnight), "The next time a source of your choice would deal damage to you this turn, prevent half that damage, rounded down." (Dark Sphere)
+
+**Tree:** `PreventOfThatDamage(Half { of: ThatMany, round_up })`: half the replaced damage, rounded as said, prevented
+
+**Status:** settled (b112): the same prevention of part of the damage, its amount half the event's (CR 107.1a, a number the effect makes is rounded as it says). The rounding is required (near miss in unit test `prevent_half_that_damage`). Unread: "prevent all but 1 of that damage" (Hyperion, Ajani Steadfast's emblem, Forcefield, Temple Altisaur), "it deals half that damage, rounded down, … instead" (Ghosts of the Innocent)

@@ -9538,6 +9538,22 @@ mod round_nine_d {
     }
 
     #[test]
+    fn prevent_half_that_damage() {
+        // Gisela ([prevent-some-of-that-damage]).
+        let a = trees_of("Creature", "If a source would deal damage to you or a permanent you control, prevent half that damage, rounded up.");
+        assert!(
+            a.contains("PreventOfThatDamage(Half { of: ThatMany, round_up: true })"),
+            "{a}"
+        );
+        // Near miss: a half with no rounding said is no number to prevent.
+        let b = trees_of(
+            "Creature",
+            "If a source would deal damage to you or a permanent you control, prevent half that damage.",
+        );
+        assert!(!b.contains("PreventOfThatDamage(Half"), "{b}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

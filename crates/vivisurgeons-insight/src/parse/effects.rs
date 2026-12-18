@@ -2766,6 +2766,14 @@ fn effect_more(p: &mut P) -> Option<Effect> {
         |p| p.words("prevent that damage").map(|_| Effect::PreventThatDamage),
         // [prevent-some-of-that-damage].
         |p| { p.word("prevent")?; let n = amount(p)?; p.words("of that damage")?; Some(Effect::PreventOfThatDamage(n)) },
+        // "prevent half that damage, rounded up" (Gisela): half of the
+        // damage the replacement watches, that many of it prevented
+        // ([prevent-some-of-that-damage]).
+        |p| {
+            p.words("prevent half that damage")?;
+            let round_up = super::amounts::rounded(p)?;
+            Some(Effect::PreventOfThatDamage(Amount::Half { of: Box::new(Amount::ThatMany), round_up }))
+        },
         // "meld them into Hanweir, the Writhing Township": the name, to the
         // sentence's end.
         |p| {
