@@ -256,6 +256,13 @@ pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
             .is_some()
         {
             e = repeat(Amount::DamagePrevented, vec![e]);
+        } else if let Some(times) = p.attempt(|p| {
+            // "add {R} for each 1 life your opponents have lost this turn"
+            // (Neheb, the Eternal): once per point ([for-each-life-point]).
+            p.words("for each")?;
+            super::amounts::one_life_this_turn(p)
+        }) {
+            e = repeat(times, vec![e]);
         } else if let Some(each) = p.attempt(|p| {
             p.words("for each")?;
             // "you lose 1 life for each of the exiled cards" (Spoils of the

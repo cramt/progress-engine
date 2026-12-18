@@ -173,7 +173,7 @@ face: Cradle of Vitality
 type: Enchantment
 cost: {3}{W}
 > Whenever you gain life, you may pay {1}{W}. If you do, put a +1/+1 counter on target creature for each 1 life you gained.
-= BROKE at "you" after: whenever you gain life , you may pay {1} {W} . if you do , put a <pt> counter on target creature for each 1 life
+= BROKE at "." after: whenever you gain life , you may pay {1} {W} . if you do , put a <pt> counter on target creature for each 1 life you gained
 
 ## Crowd Favorites
 face: Crowd Favorites

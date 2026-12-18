@@ -403,7 +403,7 @@ cost: {4}
 > You don't lose the game for having 0 or less life.
 > Whenever you lose life, sacrifice a permanent for each 1 life you lost. (Damage causes loss of life.)
 = Static([PlayerRestrict { who: You, rules: [NoLossForZeroLife] }])
-= BROKE at "you" after: whenever you lose life , sacrifice a permanent for each 1 life
+= BROKE at "." after: whenever you lose life , sacrifice a permanent for each 1 life you lost
 
 ## Lifecrafter's Bestiary
 face: Lifecrafter's Bestiary

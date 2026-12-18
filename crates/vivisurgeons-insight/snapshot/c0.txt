@@ -947,7 +947,7 @@ cost: {3}{W}{W}{W}
 > Whenever you lose life, you gain 2 life for each 1 life you lost. (Damage dealt to you causes you to lose life.)
 = Static([PlayerRestrict { who: You, rules: [NoLossForZeroLife] }])
 = Triggered { trigger: State(PlayerHas { who: You, at_least: 20, what: Life }), effect: [LoseGame(You)], limits: [] }
-= BROKE at "you" after: whenever you lose life , you gain 2 life for each 1 life
+= BROKE at "." after: whenever you lose life , you gain 2 life for each 1 life you lost
 
 ## Triton Fortune Hunter
 face: Triton Fortune Hunter

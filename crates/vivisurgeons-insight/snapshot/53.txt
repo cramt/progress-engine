@@ -841,7 +841,7 @@ cost: {3}{R}{R}
 > Afflict 3 (Whenever this creature becomes blocked, defending player loses 3 life.)
 > At the beginning of each of your postcombat main phases, add {R} for each 1 life your opponents have lost this turn.
 = Keywords([Keyword { name: "afflict", param: Some(N(N(3))) }])
-= BROKE at "your" after: at the beginning of each of your postcombat main phases , add {R} for each 1 life
+= Triggered { trigger: At(PostcombatMain(Yours)), effect: [Repeat { times: LifeLostThisTurn(EachOpponent), then: [AddMana(Symbols(Mana(["R"])))] }], limits: [] }
 
 ## Nightveil Specter
 face: Nightveil Specter

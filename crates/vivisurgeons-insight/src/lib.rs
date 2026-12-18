@@ -9659,6 +9659,21 @@ mod round_nine_d {
     }
 
     #[test]
+    fn for_each_life_point_this_turn() {
+        // Neheb, the Eternal; Rakdos, Lord of Riots ([for-each-life-point]).
+        let a = trees_of("Creature", "At the beginning of each of your postcombat main phases, add {R} for each 1 life your opponents have lost this turn.");
+        assert!(
+            a.contains("Repeat { times: LifeLostThisTurn(EachOpponent), then: [AddMana("),
+            "{a}"
+        );
+        let b = trees_of("Creature", "Creature spells you cast cost {1} less to cast for each 1 life your opponents have lost this turn.");
+        assert!(b.contains("per: LifeLostThisTurn(EachOpponent)"), "{b}");
+        // Near miss: with no "this turn" the life is no count of the turn's.
+        let c = trees_of("Creature", "At the beginning of each of your postcombat main phases, add {R} for each 1 life your opponents have lost.");
+        assert!(!c.contains("LifeLostThisTurn"), "{c}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

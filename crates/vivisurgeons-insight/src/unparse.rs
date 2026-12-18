@@ -13012,6 +13012,22 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 });
                 syn::each_point_prevented(o, lead, trail);
             }
+            // "add {R} for each 1 life your opponents have lost this turn"
+            // ([for-each-life-point]).
+            t @ (Amount::LifeLostThisTurn(_) | Amount::LifeGainedThisTurn(_)) => {
+                let lead = out(|o| {
+                    o.w("for each");
+                    one_life_this_turn(o, t);
+                    o.w(",");
+                    clauses(o, then, cx);
+                });
+                let trail = out(|o| {
+                    clauses(o, then, cx);
+                    o.w("for each");
+                    one_life_this_turn(o, t);
+                });
+                syn::position(o, trail, lead);
+            }
             // "For each five counters removed this way, …" ([for-each-n]).
             Amount::Every { .. } => {
                 o.w("for each");
@@ -18633,6 +18649,9 @@ fn static_predicate(o: &mut Out, s: &Static) {
                     o.w("target beyond the first");
                 }
                 Amount::NumberOfTargets(_) => o.w("target"),
+                a @ (Amount::LifeLostThisTurn(_) | Amount::LifeGainedThisTurn(_)) => {
+                    one_life_this_turn(o, a)
+                }
                 a => measure(o, a),
             }
         }
@@ -19965,6 +19984,19 @@ fn statics_joined(o: &mut Out, ss: &[Static]) {
 
 /// "you gained", "you've gained", "that player has gained": who gained or
 /// lost life this turn, in the past or the present perfect.
+/// After "for each": "1 life your opponents have lost this turn"
+/// ([for-each-life-point]).
+fn one_life_this_turn(o: &mut Out, a: &Amount) {
+    let (p, verb) = match a {
+        Amount::LifeLostThisTurn(p) => (p, "lost"),
+        Amount::LifeGainedThisTurn(p) => (p, "gained"),
+        _ => unreachable!("only the turn's life is counted by the point"),
+    };
+    o.w("1 life");
+    life_subject(o, p, verb);
+    o.w("this turn");
+}
+
 fn life_subject(o: &mut Out, p: &Player, verb: &str) {
     let simple = out(|o| {
         player(o, p);

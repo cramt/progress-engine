@@ -704,7 +704,7 @@ cost: {B}{B}{R}{R}
 > Creature spells you cast cost {1} less to cast for each 1 life your opponents have lost this turn.
 = BROKE at "lost" after: you can't cast ~ unless an opponent
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "trample", param: None }])
-= BROKE at "your" after: creature spells you cast cost {1} less to cast for each 1 life
+= Static([CostChangePer { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [Cast(You)], or: None } }, by: Mana(["1"]), less: true, per: LifeLostThisTurn(EachOpponent) }])
 
 ## Rampaging Ferocidon
 face: Rampaging Ferocidon

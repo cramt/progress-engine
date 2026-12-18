@@ -71,7 +71,7 @@ type: Sorcery
 cost: {5}{B/R}{B/R}
 > This spell costs {1} less to cast for each 1 life your opponents have lost this turn.
 > Target opponent exiles the top three cards of their library. Until the end of your next turn, you may play those cards. If you cast a spell this way, mana of any type can be spent to cast it.
-= BROKE at "your" after: this spell costs {1} less to cast for each 1 life
+= Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1"]), less: true, per: LifeLostThisTurn(EachOpponent) }])
 = Spell([With { bind: [/* exiled */ Objects { quant: N(N(3)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(That))], or: None } }], then: [Performed { by: TargetOpponent, effect: Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }, With { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }], then: [PermissionRules { permission: May { who: You, then: [Cast { verb: Play, what: Objects { quant: Bound(1) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, payment: ManaCost, dur: UntilEndOfYourNextTurn }] }, spell: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rules: [SpendAsAnyType { uses: [Cast(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], dur: Permanent }] }] }] }])
 
 ## Bloodsoaked Insight // Sanguine Morass

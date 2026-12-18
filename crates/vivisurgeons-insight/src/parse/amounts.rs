@@ -403,3 +403,21 @@ pub(super) fn life_subject(p: &mut P) -> Option<Player> {
         },
     )
 }
+
+/// After "for each": "1 life your opponents have lost this turn" (Neheb,
+/// the Eternal), "1 life you gained this turn" (Licia): once per point of
+/// the turn's life lost or gained, the same count as "the life … this
+/// turn" ([for-each-life-point]). The life a trigger's event gained or
+/// lost ("for each 1 life you lost") is not read.
+pub(super) fn one_life_this_turn(p: &mut P) -> Option<Amount> {
+    (number(p)? == 1).then_some(())?;
+    p.word("life")?;
+    let who = life_subject(p)?;
+    let gained = p.one_of(&["gained", "lost"])? == "gained";
+    p.words("this turn")?;
+    Some(if gained {
+        Amount::LifeGainedThisTurn(who)
+    } else {
+        Amount::LifeLostThisTurn(who)
+    })
+}
