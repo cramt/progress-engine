@@ -157,6 +157,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             None,
         ),
+        // Cabal Ritual's threshold "instead" after a draw, which may
+        // change the count.
+        "Threshold Insight" => (
+            "Sorcery",
+            "{U}",
+            "Draw a card.\nThreshold — Draw two cards instead if there are seven or more cards in your graveyard.",
+            vec![Color::Blue],
+            None,
+        ),
         // A stun counter for one mana, on anything.
         "Stun Dart" => (
             "Instant",
@@ -23303,4 +23312,59 @@ fn a_creature_that_cant_be_blocked_this_turn_is_blocked_the_next() {
     my_next_main(&mut game);
     attack_to_blockers(&mut game, shade);
     step(&mut game, Answer::Block(vec![(bears, shade)]));
+}
+
+/// CR 207.2c, 608.2c: Cabal Ritual's threshold "instead" paragraph: {B}{B}{B}
+/// with six or fewer cards in my graveyard as it resolves, {B}{B}{B}{B}{B}
+/// with seven or more, a hidden card discarded counted all the same.
+#[test]
+fn cabal_ritual_adds_five_instead_at_threshold() {
+    let mut game = deal(
+        &[("Swamp", 30), ("Cabal Ritual", 30)],
+        &[("Forest", 60)],
+        &[("Swamp", 2), ("Cabal Ritual", 1)],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    let mut seen = (false, false);
+    for _ in 0..40 {
+        if in_hand(&game, ME, "Cabal Ritual").is_some() {
+            let before = game.player(ME).graveyard().len();
+            cast(&mut game, "Cabal Ritual", None);
+            resolve(&mut game);
+            let pool = game.player(ME).pool().to_string();
+            if before >= 7 {
+                assert_eq!(pool, "{B}{B}{B}{B}{B}", "{before} in the graveyard");
+                seen.1 = true;
+            } else {
+                assert_eq!(pool, "{B}{B}{B}", "{before} in the graveyard");
+                seen.0 = true;
+            }
+            if seen.0 && seen.1 {
+                return;
+            }
+        }
+        my_next_main(&mut game);
+    }
+    panic!("never cast both ways: {seen:?}");
+}
+
+/// A threshold "instead" is asked once for each instruction it chooses
+/// between, so only after one that moves no card to a graveyard: after a
+/// draw, which dredge can replace with a mill (CR 702.52a), it is refused
+/// by name.
+#[test]
+fn a_threshold_instead_after_a_draw_is_refused() {
+    let game = deal(
+        &[("Island", 30), ("Threshold Insight", 30)],
+        &[("Forest", 60)],
+        &[("Threshold Insight", 1)],
+    );
+    let c = in_hand(&game, ME, "Threshold Insight").unwrap();
+    let refusal = game.refusal(c).expect("refused");
+    assert_eq!(
+        refusal.node,
+        "an instead, for your graveyard, after what may change it"
+    );
 }

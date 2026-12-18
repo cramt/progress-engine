@@ -2184,6 +2184,10 @@ pub enum Check {
     /// "If this spell was cast from a graveyard": the resolving spell was
     /// put on the stack from one (CR 601.2a).
     CastFromGraveyard,
+    /// Threshold's "if there are seven or more cards in your graveyard"
+    /// (an ability word, CR 207.2c): the cards in its controller's
+    /// graveyard counted, a hidden one a card all the same.
+    CardsInYourGraveyard(Count),
 }
 
 /// One instruction of a spell or an ability, as it resolves (CR 608.2c).
@@ -7963,6 +7967,14 @@ impl<'a> Scope<'a> {
                     if matches!(check, Check::YourLife(..)) && !still(&replaced) {
                         return Err("an instead, for your life, after what may change it".into());
                     }
+                    // Cabal Ritual's: mana moves no card to a graveyard.
+                    if matches!(check, Check::CardsInYourGraveyard(_))
+                        && !replaced.iter().all(|e| matches!(e, Effect::AddMana(_)))
+                    {
+                        return Err(
+                            "an instead, for your graveyard, after what may change it".into()
+                        );
+                    }
                     let instead = self.instead(&effects[k], &replaced, then)?;
                     out.push(Effect::IfCheck {
                         check: check.clone(),
@@ -9826,6 +9838,20 @@ fn check(cond: &i::Condition) -> Option<Check> {
         } if what.quant == Quant::SelfRef && what.filter == i::Filter::default() => {
             Some(Check::CastFromGraveyard)
         }
+        i::Condition::AmountIs {
+            n: i::Amount::CountOf(o),
+            op,
+            value: i::Amount::N(v),
+        } => match cards_in_graveyards(o) {
+            Some(Ok(Amount::CardsInGraveyards {
+                whose: Whose::Yours,
+                named: None,
+                filter,
+            })) if filter == CardFilter(vec![Filter::default()]) => {
+                count_of(*op, *v).ok().map(Check::CardsInYourGraveyard)
+            }
+            _ => None,
+        },
         _ => None,
     }
 }

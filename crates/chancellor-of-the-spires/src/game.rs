@@ -11970,6 +11970,10 @@ impl Game {
                     let held = match check {
                         lower::Check::YourLife(cmp, n) => cmp
                             .holds_signed(i64::from(self.players[p.0 as usize].life), i64::from(n)),
+                        // A hidden card in a graveyard is still a card there.
+                        lower::Check::CardsInYourGraveyard(count) => {
+                            count.holds(self.player(p).graveyard.len() as u32)
+                        }
                         lower::Check::CastFromGraveyard => match at.what {
                             Instructions::Spell { from_graveyard, .. } => from_graveyard,
                             _ => {

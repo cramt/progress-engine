@@ -1150,7 +1150,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-18 305 of the 500 replay to
-the end and 79.16% of their lines are followed** (25,061 of 31,659), 3
+the end and 79.17% of their lines are followed** (25,063 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 13 on a
 card no one named in a graveyard having no ability there (4 to the end),
 and 331 games have no card the engine refuses before any game (from 21). The
@@ -2170,7 +2170,11 @@ or a shield beside another prevention of the same damage, is refused by
 name, and the log's lines of damage prevented read against what the
 engine prevented (CR 609.7a, 609.7b, 615.6, 615.9, 616.1e: Circle of
 Protection: Red's "The next time a red source of your choice would deal
-damage to you this turn, prevent that damage.").
+damage to you this turn, prevent that damage."); and threshold's
+"instead", the cards in its controller's graveyard counted as it
+resolves, after an instruction that only adds mana (CR 207.2c, 608.2c:
+Cabal Ritual's "Threshold — Add {B}{B}{B}{B}{B} instead if there are
+seven or more cards in your graveyard.").
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting
