@@ -9551,6 +9551,18 @@ mod round_nine_d {
             "If a source would deal damage to you or a permanent you control, prevent half that damage.",
         );
         assert!(!b.contains("PreventOfThatDamage(Half"), "{b}");
+        // Hyperion: all of it but the number kept.
+        let c = trees_of("Creature", "If a source would deal damage to you or a Hero you control, prevent all but 1 of that damage.");
+        assert!(
+            c.contains("PreventOfThatDamage(Minus(ThatMany, N(1)))"),
+            "{c}"
+        );
+        // Near miss: "all but" must say of what.
+        let d = trees_of(
+            "Creature",
+            "If a source would deal damage to you or a Hero you control, prevent all but 1 damage.",
+        );
+        assert!(!d.contains("PreventOfThatDamage(Minus"), "{d}");
     }
 
     #[test]

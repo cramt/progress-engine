@@ -13612,6 +13612,11 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             o.w("prevent half that damage");
             rounded(o, *round_up);
         }
+        Effect::PreventOfThatDamage(Amount::Minus(of, kept)) if **of == Amount::ThatMany => {
+            o.w("prevent all but");
+            amount(o, kept);
+            o.w("of that damage");
+        }
         Effect::PreventOfThatDamage(n) => {
             o.w("prevent");
             amount(o, n);

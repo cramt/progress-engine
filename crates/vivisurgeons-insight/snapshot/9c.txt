@@ -425,7 +425,7 @@ cost: {4}{W}{W}{W}
 > If a source would deal damage to you or a Hero you control, prevent all but 1 of that damage.
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "but" after: if a source would deal damage to you or a hero you control , prevent all
+= Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Or([Player(You), Objects(Objects { quant: One, filter: Filter { alts: [[Subtype("hero")]], kind: None, posts: [Controller(You)], or: None } })])] }, instead: [PreventOfThatDamage(Minus(ThatMany, N(1)))] }])
 
 ## Implement of Malice
 face: Implement of Malice

@@ -2774,6 +2774,14 @@ fn effect_more(p: &mut P) -> Option<Effect> {
             let round_up = super::amounts::rounded(p)?;
             Some(Effect::PreventOfThatDamage(Amount::Half { of: Box::new(Amount::ThatMany), round_up }))
         },
+        // "prevent all but 1 of that damage" (Hyperion): that damage less
+        // the number kept.
+        |p| {
+            p.words("prevent all but")?;
+            let n = amount(p)?;
+            p.words("of that damage")?;
+            Some(Effect::PreventOfThatDamage(Amount::Minus(Box::new(Amount::ThatMany), Box::new(n))))
+        },
         // "meld them into Hanweir, the Writhing Township": the name, to the
         // sentence's end.
         |p| {

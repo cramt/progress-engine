@@ -12,4 +12,12 @@
 
 **Tree:** `PreventOfThatDamage(Half { of: ThatMany, round_up })`: half the replaced damage, rounded as said, prevented
 
-**Status:** settled (b112): the same prevention of part of the damage, its amount half the event's (CR 107.1a, a number the effect makes is rounded as it says). The rounding is required (near miss in unit test `prevent_half_that_damage`). Unread: "prevent all but 1 of that damage" (Hyperion, Ajani Steadfast's emblem, Forcefield, Temple Altisaur), "it deals half that damage, rounded down, … instead" (Ghosts of the Innocent)
+**Status:** settled (b112): the same prevention of part of the damage, its amount half the event's (CR 107.1a, a number the effect makes is rounded as it says). The rounding is required (near miss in unit test `prevent_half_that_damage`). Unread: "it deals half that damage, rounded down, … instead" (Ghosts of the Innocent)
+
+---
+
+**Text:** "If a source would deal damage to you or a Hero you control, prevent all but 1 of that damage." (Hyperion, Supreme Hero; Ajani Steadfast's emblem; Temple Altisaur)
+
+**Tree:** `PreventOfThatDamage(Minus(ThatMany, N(1)))`: the replaced damage less the number kept, prevented; rendered "prevent all but 1 of that damage"
+
+**Status:** settled (b112): the same prevention of part of the damage, the amount kept said instead of the amount prevented (unit test `prevent_half_that_damage`, with a near miss without "of that damage"). Unread: Forcefield (its "unblocked creature of your choice … combat damage" next time breaks first)
