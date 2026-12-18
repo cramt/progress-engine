@@ -266,7 +266,7 @@ cost: {2}{W}
 > If a creature would deal combat damage to you and/or one or more creatures you control, prevent X of that damage, where X is the number of age counters on this enchantment.
 > {S}: Put an age counter on this enchantment.
 = Keywords([Keyword { name: "cumulative upkeep", param: Some(Cost([Mana(Mana(["S"]))])) }])
-= BROKE at "to" after: if a creature would deal combat damage
+= BROKE at "and/or" after: if a creature would deal combat damage to you
 = Activated { cost: [Mana(Mana(["S"]))], effect: [PutCounters { n: N(1), kind: "age", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Crack the Earth

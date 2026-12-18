@@ -2021,6 +2021,13 @@ mod syn {
         alt(o, forms);
     }
 
+    /// Named rewrite [owner-shuffles-it]: "that creature's owner shuffles
+    /// it into their library" (Weeping Angel) -> "… shuffles that creature
+    /// …": the object the owner was named by, said again by pronoun.
+    pub fn owner_shuffles_it(o: &mut Out, spelled: Out) {
+        alt(o, vec![spelled, of("it")]);
+    }
+
     /// Named rewrite [put-one-of-each]: "put a creature card and/or a land
     /// card from among them into your hand" (Kiora, Master of the Depths)
     /// -> one move of up to one card of each kind, each with the zone said
@@ -12393,7 +12400,14 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 o.w("from");
                 zone(o, z);
             } else {
-                objects(o, what);
+                // [owner-shuffles-it]: "that creature's owner shuffles it".
+                match who {
+                    Player::OwnerOf(x) if **x == *what => {
+                        let spelled = out(|o| objects(o, what));
+                        syn::owner_shuffles_it(o, spelled);
+                    }
+                    _ => objects(o, what),
+                }
                 o.w("into");
                 syn::owners_library(o);
             }
@@ -13871,8 +13885,11 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             dur(o, d);
             o.w(",");
             clauses(o, then, cx);
-            // [next-time-draw]: the replaced draw is said with "instead".
-            if matches!(**ev, Event::Draws(_)) {
+            // [next-time-draw]: the replaced draw is said with "instead",
+            // and a damage dealt instead ([combat-damage-would]).
+            if matches!(**ev, Event::Draws(_))
+                || matches!(then.first(), Some(Effect::ThatDamage { .. }))
+            {
                 o.w("instead");
             }
         }
@@ -16328,6 +16345,20 @@ fn would(o: &mut Out, e: &Event) {
         Event::DealsDamage(x) => {
             objects(o, x);
             o.w("would deal damage");
+        }
+        // [combat-damage-would]
+        Event::DealsCombatDamage(x) => {
+            objects(o, x);
+            o.w("would deal combat damage");
+        }
+        Event::DealsCombatDamageToPlayer(x) => {
+            objects(o, x);
+            o.w("would deal combat damage to a player");
+        }
+        Event::DealsCombatDamageTo { what, to } => {
+            objects(o, what);
+            o.w("would deal combat damage to");
+            recipients(o, std::slice::from_ref(to));
         }
         Event::IsDealtDamage(x) => {
             objects(o, x);

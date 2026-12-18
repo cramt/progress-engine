@@ -1018,7 +1018,7 @@ type: Artifact
 cost: {3}
 > As long as this artifact is untapped, if a creature would deal combat damage to you, prevent 1 of that damage.
 > {2}, {T}: Attacking creatures get +1/+0 until end of turn.
-= BROKE at "combat" after: as long as this artifact is untapped , if a creature would deal
+= Static([AsLongAs { order: Leading, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Untapped)]], kind: None, posts: [], or: None } }, then: [Replacement { event: DealsCombatDamageTo { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, to: Player(You) }, instead: [PreventOfThatDamage(N(1))] }] }])
 = Activated { cost: [Mana(Mana(["2"])), Tap], effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 
 ## Tormented Hero

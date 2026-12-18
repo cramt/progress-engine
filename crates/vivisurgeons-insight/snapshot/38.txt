@@ -395,7 +395,7 @@ face: Forcefield
 type: Artifact
 cost: {3}
 > {1}: The next time an unblocked creature of your choice would deal combat damage to you this turn, prevent all but 1 of that damage.
-= BROKE at "combat" after: {1} : the next time an unblocked creature of your choice would deal
+= Activated { cost: [Mana(Mana(["1"]))], effect: [NextTime { event: DealsCombatDamageTo { what: Objects { quant: One, filter: Filter { alts: [[State(Unblocked), Type("creature")]], kind: None, posts: [ChosenBy(You)], or: None } }, to: Player(You) }, dur: ThisTurn, then: [PreventOfThatDamage(Minus(ThatMany, N(1)))] }], limits: [] }
 
 ## Forsworn Paladin
 face: Forsworn Paladin

@@ -320,7 +320,17 @@ fn scope(a: Ability, cx: Context, out: &mut Vec<Kind>) {
                 v.players += 1;
             }
         }
-        Ability::Static(s) => statics(s, &mut v.out),
+        Ability::Static(s) => {
+            // "If this creature would deal combat damage to a player, it
+            // deals double that damage to that player instead": the player
+            // the replaced event names ([combat-damage-would]).
+            if s.iter().any(
+                |s| matches!(s, Static::Replacement { event, .. } if event_names_player(event)),
+            ) {
+                v.players += 1;
+            }
+            statics(s, &mut v.out)
+        }
         _ => {}
     }
     a.walk(&mut v);

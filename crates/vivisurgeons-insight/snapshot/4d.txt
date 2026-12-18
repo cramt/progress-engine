@@ -853,7 +853,7 @@ cost: {1}{W}{U}
 > Sokratic Dialogue — {T}: Until end of turn, target creature gains "If this creature would deal combat damage to a player, prevent that damage. This creature's controller and that player each draw half that many cards, rounded down."
 = Keywords([Keyword { name: "defender", param: None }])
 = Static([AsLongAs { order: Trailing, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Untapped)]], kind: None, posts: [], or: None } }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "hexproof", param: None }], per: None }] }])
-= BROKE at "to" after: sokratic dialogue — {T} : until end of turn , target creature gains " if this creature would deal combat damage
+= BROKE at "and" after: sokratic dialogue — {T} : until end of turn , target creature gains " if this creature would deal combat damage to a player , prevent that damage . this creature 's controller
 
 ## Soliton
 face: Soliton

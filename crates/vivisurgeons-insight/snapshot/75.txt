@@ -1102,7 +1102,7 @@ cost: {1}{U}{B}
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "first strike", param: None }, Keyword { name: "vigilance", param: None }])
 = BROKE at "a" after: whenever an opponent casts a creature spell , this creature isn't
-= BROKE at "to" after: if this creature would deal combat damage
+= Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Static([Replacement { event: DealsCombatDamageTo { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }, instead: [PreventThatDamage, ShuffleInto { who: OwnerOf(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }] }]) }
 
 ## Wei Strike Force
 face: Wei Strike Force

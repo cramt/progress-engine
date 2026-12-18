@@ -1081,7 +1081,7 @@ cost: {3}{U}{U}{B}{B}
 > Flying
 > If Szadek would deal combat damage to a player, instead put that many +1/+1 counters on Szadek and that player mills that many cards.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "a" after: if ~ would deal combat damage to
+= Static([Replacement { event: DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), instead: [PutCounters { n: ThatMany, kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Mill { who: That, n: ThatMany }] }])
 
 ## Telim'Tor
 face: Telim'Tor

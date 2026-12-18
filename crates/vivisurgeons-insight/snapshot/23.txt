@@ -795,7 +795,7 @@ cost: {2}{R}{W}
 > Shadow (This creature can block or be blocked by only creatures with shadow.)
 > {0}: The next time this creature would deal combat damage to an opponent this turn, it deals that damage to target creature instead.
 = Keywords([Keyword { name: "shadow", param: None }])
-= BROKE at "combat" after: {0} : the next time this creature would deal
+= BROKE at "damage" after: {0} : the next time this creature would deal combat damage to an opponent this turn , it deals that
 
 ## Sphinx of Foresight
 face: Sphinx of Foresight

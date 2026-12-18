@@ -430,7 +430,7 @@ face: Ironscale Hydra
 type: Creature — Hydra
 cost: {3}{G}{G}
 > If a creature would deal combat damage to this creature, prevent that damage and put a +1/+1 counter on this creature.
-= BROKE at "to" after: if a creature would deal combat damage
+= Static([Replacement { event: DealsCombatDamageTo { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }, instead: [PreventThatDamage, PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }])
 
 ## Kilo, Apogee Mind
 face: Kilo, Apogee Mind

@@ -418,7 +418,7 @@ face: Impulsive Maneuvers
 type: Enchantment
 cost: {2}{R}{R}
 > Whenever a creature attacks, flip a coin. If you win the flip, the next time that creature would deal combat damage this turn, it deals double that damage instead. If you lose the flip, the next time that creature would deal combat damage this turn, prevent that damage.
-= BROKE at "combat" after: whenever a creature attacks , flip a coin . if you win the flip , the next time that creature would deal
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: When(Attacks(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [FlipCoin, If { order: Leading, cond: WonFlip(true), then: [NextTime { event: DealsCombatDamage(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), dur: ThisTurn, then: [ThatDamage { source: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: Twice(ThatDamage), to: None }] }] }, If { order: Leading, cond: WonFlip(false), then: [NextTime { event: DealsCombatDamage(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), dur: ThisTurn, then: [PreventThatDamage] }] }], limits: [] } }
 
 ## Jötun Owl Keeper
 face: Jötun Owl Keeper

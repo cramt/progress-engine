@@ -365,8 +365,8 @@ cost: {2}
 > If equipped creature would deal combat damage, it deals double that damage instead.
 > If another creature would deal combat damage to equipped creature, it deals double that damage to equipped creature instead.
 > Equip {2}
-= BROKE at "," after: if equipped creature would deal combat damage
-= BROKE at "to" after: if another creature would deal combat damage
+= Let { bind: [/* equipped */ Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Static([Replacement { event: DealsCombatDamage(Objects { quant: Introduced(0) /* equipped */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), instead: [ThatDamage { source: Objects { quant: Bound(0) /* equipped */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: Twice(ThatDamage), to: None }] }]) }
+= Let { bind: [/* it */ Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Static([Replacement { event: DealsCombatDamageTo { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }) }, instead: [ThatDamage { source: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: Twice(ThatDamage), to: Some([Objects(Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })]) }] }]) }
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["2"]))])) }])
 
 ## Intrepid Tenderfoot

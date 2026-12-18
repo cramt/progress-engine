@@ -83,7 +83,7 @@ face: Blind Fury
 type: Instant
 cost: {2}{R}{R}
 > All creatures lose trample until end of turn. If a creature would deal combat damage to a creature this turn, it deals double that damage to that creature instead.
-= BROKE at "combat" after: all creatures lose trample until end of turn . if a creature would deal
+= Spell([LoseKeywords { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, keywords: [Keyword { name: "trample", param: None }], dur: UntilEndOfTurn }, During { dur: ThisTurn, then: [Replacement { event: DealsCombatDamageTo { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }) }, instead: [ThatDamage { source: Objects { quant: Bound(1), filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: Twice(ThatDamage), to: Some([Objects(Objects { quant: Bound(0), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })]) }] }] }])
 
 ## Bolt Hound
 face: Bolt Hound

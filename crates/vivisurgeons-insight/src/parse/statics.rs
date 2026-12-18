@@ -542,6 +542,19 @@ pub(super) fn would(p: &mut P, what: &Objects) -> Option<Event> {
         },
         |p| { p.words("deal damage to")?; let to = recipients(p)?; Some(Event::DealsDamageTo { what: what.clone(), to }) },
         |p| { p.words("deal noncombat damage to")?; let to = recipients(p)?; Some(Event::DealsNoncombatDamageTo { what: what.clone(), to }) },
+        // "If this creature would deal combat damage to a player, it deals
+        // double that damage to that player instead" (Charging Tuskodon):
+        // the event a trigger reads the same words to ([combat-damage-would]).
+        |p| {
+            p.words("deal combat damage to")?;
+            let to = recipients(p)?;
+            Some(match <[Recipient; 1]>::try_from(to) {
+                Ok([Recipient::Player(Player::APlayer)]) => Event::DealsCombatDamageToPlayer(what.clone()),
+                Ok([to]) => Event::DealsCombatDamageTo { what: what.clone(), to },
+                Err(v) => Event::DealsCombatDamageTo { what: what.clone(), to: Recipient::Or(v) },
+            })
+        },
+        |p| p.words("deal combat damage").map(|_| Event::DealsCombatDamage(what.clone())),
         |p| p.words("deal damage").map(|_| Event::DealsDamage(what.clone())),
         |p| p.words("be dealt damage").map(|_| Event::IsDealtDamage(what.clone())),
         |p| { p.verb("enter")?; p.attempt(|p| p.words("the battlefield")); Some(Event::Enters { what: what.clone(), under: None, state: None }) },

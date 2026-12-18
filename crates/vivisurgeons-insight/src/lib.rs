@@ -9815,6 +9815,34 @@ mod round_nine_d {
     }
 
     #[test]
+    fn would_deal_combat_damage() {
+        // Charging Tuskodon, Inquisitor's Flail, Weeping Angel, Impulsive
+        // Maneuvers ([combat-damage-would], [owner-shuffles-it]).
+        let a = trees_of("Creature", "If this creature would deal combat damage to a player, it deals double that damage to that player instead.");
+        assert!(
+            a.contains("Replacement { event: DealsCombatDamageToPlayer("),
+            "{a}"
+        );
+        let b = trees_of(
+            "Artifact",
+            "If equipped creature would deal combat damage, it deals double that damage instead.",
+        );
+        assert!(b.contains("event: DealsCombatDamage("), "{b}");
+        let c = trees_of("Creature", "If this creature would deal combat damage to a creature, prevent that damage and that creature's owner shuffles it into their library.");
+        assert!(c.contains("ShuffleInto { who: OwnerOf(Objects { quant: Bound(0), filter: Filter { alts: [[Type(\"creature\")]], kind: None, posts: [], or: None } }), what: Objects { quant: Bound(0)"), "{c}");
+        let d = trees_of("Enchantment", "Whenever a creature attacks, flip a coin. If you win the flip, the next time that creature would deal combat damage this turn, it deals double that damage instead. If you lose the flip, the next time that creature would deal combat damage this turn, prevent that damage.");
+        assert!(
+            d.contains("If { order: Leading, cond: WonFlip(true), then: [NextTime"),
+            "{d}"
+        );
+        // Near miss: "would deal combat damage" with no "to" before a
+        // recipient is the bare event, never a recipient read from what
+        // follows.
+        let e = trees_of("Creature", "If this creature would deal combat damage this turn to a player, it deals double that damage instead.");
+        assert!(!e.contains("DealsCombatDamageTo"), "{e}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

@@ -2004,6 +2004,14 @@ fn effect_main(p: &mut P) -> Option<Effect> {
                 if !what.filter.posts.is_empty() || !matches!(what.quant, Quant::SelfRef | Quant::Unresolved(Hint::Antecedent)) { return None; }
                 what.filter.posts.push(Post::In(z));
             }
+            // "that creature's owner shuffles it into their library" (Weeping
+            // Angel): "it" is the object its subject was named by, the
+            // nearest said ([owner-shuffles-it]).
+            if let Player::OwnerOf(x) = &who {
+                if what == antecedent() && x.quant == Quant::Unresolved(Hint::Antecedent) {
+                    what = (**x).clone();
+                }
+            }
             Some(Effect::ShuffleInto { who, what })
         },
         |p| { let who = subject_player(p); p.verb("shuffle")?; p.attempt(|p| p.one_of(&["your library", "their library"])); Some(Effect::Shuffle(who)) },
@@ -2758,7 +2766,11 @@ fn effect_more(p: &mut P) -> Option<Effect> {
             }
             let then = clauses(p)?;
             // What replaces a draw says "instead"; a prevention never does.
-            if draw {
+            // "the next time that creature would deal combat damage this
+            // turn, it deals double that damage instead" (Impulsive
+            // Maneuvers): a damage replaced says it too
+            // ([combat-damage-would]).
+            if draw || matches!(then.first(), Some(Effect::ThatDamage { .. })) {
                 p.word("instead")?;
             }
             Some(Effect::NextTime { event: Box::new(event), dur, then })
