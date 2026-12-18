@@ -413,8 +413,8 @@ cost: {2}{R}{R}
 > Whenever you win a coin flip, this creature deals 1 damage to any target.
 > Whenever you lose a coin flip, this creature deals 1 damage to any target of an opponent's choice.
 = BROKE at "." after: cumulative upkeep — flip a coin
-= BROKE at "," after: whenever you win a coin flip
-= BROKE at "," after: whenever you lose a coin flip
+= Triggered { trigger: When(WinsFlip { who: You, won: true }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
+= BROKE at "of" after: whenever you lose a coin flip , this creature deals 1 damage to any target
 
 ## Kithkin Harbinger
 face: Kithkin Harbinger

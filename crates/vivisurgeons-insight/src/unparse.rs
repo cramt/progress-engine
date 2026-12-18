@@ -15346,6 +15346,11 @@ fn event(o: &mut Out, e: &Event) {
             o.verb("play", player_num(p));
             objects(o, what);
         }
+        Event::WinsFlip { who, won } => {
+            player(o, who);
+            o.verb(if *won { "win" } else { "lose" }, player_num(who));
+            o.w("a coin flip");
+        }
         Event::Unlocks { who, what } => {
             player(o, who);
             match what {
@@ -15728,6 +15733,7 @@ fn event_subject(e: &Event) -> Option<Subject<'_>> {
         | Event::Draws(p)
         | Event::PlaysLand { who: p, .. }
         | Event::Unlocks { who: p, .. }
+        | Event::WinsFlip { who: p, .. }
         | Event::DrawsExceptFirstInDrawStep(p) => Subject::Player(p),
         _ => return None,
     })

@@ -1009,7 +1009,7 @@ type: Creature — Human Rogue
 cost: {1}{R}
 > Whenever you win a coin flip, create two Treasure tokens. (They're artifacts with "{T}, Sacrifice this token: Add one mana of any color.")
 > {1}, {T}, Sacrifice another permanent: Flip a coin.
-= BROKE at "," after: whenever you win a coin flip
+= Triggered { trigger: When(WinsFlip { who: You, won: true }), effect: [Create { who: You, n: N(2), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }], limits: [] }
 = Activated { cost: [Mana(Mana(["1"])), Tap, Sacrifice(Objects { quant: Another, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })], effect: [FlipCoin], limits: [] }
 
 ## Tezzeret the Schemer

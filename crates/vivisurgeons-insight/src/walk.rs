@@ -2131,6 +2131,9 @@ impl Walk for Event {
             Event::BecomesMonarch(f0) => {
                 Walk::walk(f0, v);
             }
+            Event::WinsFlip { who, .. } => {
+                Walk::walk(who, v);
+            }
             Event::Unlocks { who, what } => {
                 Walk::walk(who, v);
                 Walk::walk(what, v);

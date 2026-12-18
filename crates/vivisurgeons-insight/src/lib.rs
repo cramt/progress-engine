@@ -9238,6 +9238,16 @@ mod round_nine_d {
     }
 
     #[test]
+    fn wins_a_coin_flip() {
+        // Tavern Scoundrel ([wins-coin-flip]).
+        let a = trees_of("Creature", "Whenever you win a coin flip, draw a card.");
+        assert!(a.contains("When(WinsFlip { who: You, won: true })"), "{a}");
+        // Near miss: a "coin toss" is no flip the rules name.
+        let b = trees_of("Creature", "Whenever you win a coin toss, draw a card.");
+        assert!(!b.contains("WinsFlip"), "{b}");
+    }
+
+    #[test]
     fn five_or_more_mana_values_among() {
         // Snooping Newsie ([different-values-among]).
         let a = trees_of("Creature", "As long as there are five or more mana values among cards in your graveyard, this creature gets +2/+2.");

@@ -1080,5 +1080,5 @@ cost: {4}{U}
 > Whenever a player wins a coin flip, draw a card.
 = Keywords([Keyword { name: "partner with", param: Some(PartnerWith("okaun, eye of chaos")) }])
 = BROKE at "until" after: at the beginning of combat on your turn , flip a coin
-= BROKE at "," after: whenever a player wins a coin flip
+= Triggered { trigger: When(WinsFlip { who: APlayer, won: true }), effect: [Draw { who: You, n: N(1) }], limits: [] }
 

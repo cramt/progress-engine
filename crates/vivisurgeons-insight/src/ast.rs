@@ -4987,6 +4987,13 @@ pub enum Event {
     /// "Whenever an opponent becomes the monarch", "until an opponent becomes
     /// the monarch": the player takes the designation (CR 725.1).
     BecomesMonarch(Player),
+    /// "Whenever you win a coin flip", "whenever a player wins a coin flip",
+    /// "whenever you lose a coin flip": a flip with a call the player won or
+    /// lost (CR 705.2, [wins-coin-flip]).
+    WinsFlip {
+        who: Player,
+        won: bool,
+    },
     /// "When you unlock this door", "whenever you fully unlock a Room": a
     /// Room gets an unlocked designation (CR 709.5h, 709.5i).
     Unlocks {

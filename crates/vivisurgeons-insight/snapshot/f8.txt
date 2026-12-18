@@ -209,7 +209,7 @@ type: Enchantment
 cost: {2}{R}{R}
 > Whenever you win a coin flip, put a luck counter on this enchantment.
 > At the beginning of your upkeep, if this enchantment has ten or more luck counters on it, you win the game.
-= BROKE at "," after: whenever you win a coin flip
+= Triggered { trigger: When(WinsFlip { who: You, won: true }), effect: [PutCounters { n: N(1), kind: "luck", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Triggered { trigger: InterveningIf(At(Upkeep(Yours)), AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("luck"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), op: Ge, value: N(10) }), effect: [WinGame(You)], limits: [] }
 
 ## Coal Stoker

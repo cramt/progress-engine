@@ -685,7 +685,7 @@ cost: {4}{R}
 > Whenever a player wins a coin flip, double Okaun's power and toughness until end of turn.
 = Keywords([Keyword { name: "partner with", param: Some(PartnerWith("zndrsplt, eye of wisdom")) }])
 = BROKE at "until" after: at the beginning of combat on your turn , flip a coin
-= BROKE at "," after: whenever a player wins a coin flip
+= Triggered { trigger: When(WinsFlip { who: APlayer, won: true }), effect: [Double { stats: [Power, Toughness], of: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, dur: UntilEndOfTurn }], limits: [] }
 
 ## Orochi Sustainer
 face: Orochi Sustainer

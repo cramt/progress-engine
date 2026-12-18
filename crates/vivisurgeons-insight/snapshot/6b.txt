@@ -96,7 +96,7 @@ cost: {1}{U}{R}
 > Menace
 > Whenever you cast your second spell each turn, you may sacrifice an artifact. If you do, flip a coin. When you win the flip, copy that spell. You may choose new targets for the copy. When you lose the flip, Breeches deals damage equal to that spell's mana value to any target.
 = Keywords([Keyword { name: "menace", param: None }])
-= BROKE at "win" after: whenever you cast your second spell each turn , you may sacrifice an artifact . if you do , flip a coin . when you
+= BROKE at "the" after: whenever you cast your second spell each turn , you may sacrifice an artifact . if you do , flip a coin . when you win
 
 ## Cabal Shrine
 face: Cabal Shrine
