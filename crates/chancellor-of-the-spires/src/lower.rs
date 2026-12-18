@@ -2452,6 +2452,14 @@ pub enum Effect {
     /// (CR 615.1): a shield around one object until the turn ends, on all
     /// the damage dealt to it, combat or not.
     PreventDamageTo(Obj),
+    /// Circle of Protection: Red's "The next time a red source of your
+    /// choice would deal damage to you this turn, prevent that damage":
+    /// its controller chooses a source `of` matches as it resolves (CR
+    /// 609.7a), and the next damage that source would deal them this turn
+    /// is prevented, if it still matches then (CR 609.7b, 615.9).
+    PreventNextDamageFromChosen {
+        of: Filter,
+    },
     /// "Untap up to three lands": its controller chooses as it resolves
     /// up to `n` of the tapped permanents `on` matches, and untaps them
     /// (CR 608.2d, 701.26b).
@@ -5651,6 +5659,52 @@ impl<'a> Scope<'a> {
                     return Err("damage prevented to each of a kind".into());
                 };
                 Effect::PreventDamageTo(of)
+            }
+            // "The next time a red source of your choice would deal damage
+            // to you this turn, prevent that damage": a source chosen by
+            // its colours and types, which a filter reads off the
+            // characteristics alone (CR 609.7b). Damage to others, some of
+            // the damage, or more than preventing it are refused.
+            i::Effect::NextTime {
+                event,
+                dur: i::Duration::ThisTurn,
+                then,
+            } if matches!(then.as_slice(), [i::Effect::PreventThatDamage]) => {
+                let i::Event::DealsDamageTo { what, to } = &**event else {
+                    return Err(node());
+                };
+                if !matches!(to.as_slice(), [i::Recipient::Player(i::Player::You)]) {
+                    return Err("the next damage prevented to other than you".into());
+                }
+                let f = &what.filter;
+                if what.quant != Quant::One
+                    || f.kind != Some(i::Noun::Source)
+                    || f.posts != [Post::ChosenBy(i::Player::You)]
+                    || f.or.is_some()
+                {
+                    return Err(
+                        "the next damage prevented from other than a source you choose".into(),
+                    );
+                }
+                let of = if f.alts.is_empty() {
+                    Filter(Vec::new())
+                } else {
+                    objects(&Objects {
+                        quant: Quant::Plural,
+                        filter: i::Filter {
+                            alts: f.alts.clone(),
+                            ..i::Filter::default()
+                        },
+                    })?
+                };
+                if !of
+                    .0
+                    .iter()
+                    .all(|p| matches!(p, Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_)))
+                {
+                    return Err("a source chosen by more than its colours and types".into());
+                }
+                Effect::PreventNextDamageFromChosen { of }
             }
             i::Effect::Untap(what) => match what.quant {
                 Quant::UpTo(i::Amount::N(n)) => {

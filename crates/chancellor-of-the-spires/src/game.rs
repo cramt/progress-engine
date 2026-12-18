@@ -1389,6 +1389,36 @@ struct Shield {
     combat_only: bool,
 }
 
+/// "The next time a red source of your choice would deal damage to you
+/// this turn, prevent that damage" (CR 609.7a): the player it shields, the
+/// source chosen, and what that source must still be when it would deal
+/// the damage (CR 609.7b, 615.9). Used up by the damage it prevents.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct NextShield {
+    to: PlayerId,
+    source: ObjectId,
+    of: Filter,
+}
+
+/// Who would deal damage (CR 120.2, 120.2b): the permanent, as it is or
+/// last existed, with no object for a spell; and its card, if one is
+/// known.
+#[derive(Clone, Copy, Debug)]
+struct DealtFrom {
+    object: Option<ObjectId>,
+    card: Option<CardId>,
+}
+
+/// Damage a prevention effect stopped (CR 615.6): the card of the source
+/// that would have dealt it, if one is known, what it would have been dealt
+/// to, and how much.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Prevented {
+    pub source: Option<CardId>,
+    pub to: Target,
+    pub amount: u32,
+}
+
 /// The combat phase's state (CR 506): who attacks whom, who blocks what.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Combat {
@@ -1941,6 +1971,13 @@ enum Waiting {
         on: lower::On,
         resume: Resuming,
     },
+    /// CR 609.7a: `player` chooses the source `of` matches whose next
+    /// damage to them this turn is prevented.
+    ChooseDamageSource {
+        player: PlayerId,
+        of: Filter,
+        resume: Resuming,
+    },
     /// CR 701.23a–b: `player` finds up to `up_to` cards named `name` in
     /// `whose` graveyard, hand and library, to be exiled, and `whose`
     /// draws one for each of their hand's.
@@ -2413,6 +2450,18 @@ pub enum Decision {
         player: PlayerId,
         card: CardId,
     },
+    /// CR 609.7a: choose a source for `card`'s instruction, a permanent
+    /// of `sources` answered `Answer::DamageSource`. The other legal
+    /// choices listed, a spell on the stack, an ability's source off the
+    /// battlefield, or a face-up object in the command zone, are
+    /// `elsewhere`, and the engine refuses each by name
+    /// (`Answer::DamageSourceElsewhere`).
+    ChooseDamageSource {
+        player: PlayerId,
+        card: CardId,
+        sources: Vec<ObjectId>,
+        elsewhere: Vec<CardId>,
+    },
     /// CR 701.23a–b: for `card`'s instruction, find up to `up_to` cards
     /// named `name` among `whose` graveyard, hand and library, answered
     /// `Answer::Finds`: a card named so already (`graveyard`, `hand`,
@@ -2690,6 +2739,11 @@ pub enum Answer {
     Mana(ManaPool),
     /// CR 105.4: the colour chosen.
     Color(Color),
+    /// CR 609.7a: the permanent chosen as a source of damage.
+    DamageSource(ObjectId),
+    /// CR 609.7a: a source chosen that isn't a permanent, which the
+    /// engine refuses.
+    DamageSourceElsewhere(CardId),
 }
 
 #[derive(Clone, Debug)]
@@ -2814,6 +2868,13 @@ pub struct Game {
     /// combat damage dealt to an object, or by it, or all damage dealt to
     /// it.
     shields: Vec<Shield>,
+    /// "The next time a … source of your choice would deal damage to you
+    /// this turn" shields, until used or the turn ends (CR 514.2).
+    next_shields: Vec<NextShield>,
+    /// Every amount of damage prevented this game, in order, which a log's
+    /// "2 damage caused by [Jackal Pup] to bob is prevented." is read
+    /// against.
+    prevented: Vector<Prevented>,
     /// "If that creature would die this turn, exile it instead": the
     /// permanents put into exile where they would be put into a graveyard
     /// from the battlefield (CR 614.1a, 700.4), until cleanup (CR 514.2).
@@ -3140,6 +3201,8 @@ impl Game {
             damage_multipliers: Vec::new(),
             unpreventable: false,
             shields: Vec::new(),
+            next_shields: Vec::new(),
+            prevented: Vector::new(),
             exile_if_dies: Vec::new(),
             cant_be_blocked: Vec::new(),
             delayed: Vector::new(),
@@ -3333,6 +3396,11 @@ impl Game {
     /// they applied.
     pub fn replaced(&self) -> &Vector<Replaced> {
         &self.replaced
+    }
+
+    /// Every amount of damage prevented this game, in order (CR 615.6).
+    pub fn prevented(&self) -> &Vector<Prevented> {
+        &self.prevented
     }
 
     /// Whether `p`'s next draw step is skipped (CR 614.10), as a
@@ -4783,6 +4851,15 @@ impl Game {
                 player: *player,
                 card: resume.what.card(),
             },
+            Waiting::ChooseDamageSource { player, of, resume } => {
+                let (sources, elsewhere) = self.damage_sources(of);
+                Decision::ChooseDamageSource {
+                    player: *player,
+                    card: resume.what.card(),
+                    sources,
+                    elsewhere,
+                }
+            }
             Waiting::SearchNamed {
                 player,
                 whose,
@@ -6524,6 +6601,34 @@ impl Game {
                     self.draw(whose);
                 }
                 self.follow(resume);
+            }
+            (Waiting::ChooseDamageSource { player, of, resume }, Answer::DamageSource(o)) => {
+                if !self.damage_sources(&of).0.contains(o) {
+                    return Err(Rejected::Illegal(answer));
+                }
+                self.next_shields.push(NextShield {
+                    to: player,
+                    source: *o,
+                    of,
+                });
+                self.follow(resume);
+            }
+            (Waiting::ChooseDamageSource { of, resume, .. }, Answer::DamageSourceElsewhere(c)) => {
+                if !self.damage_sources(&of).1.contains(c) {
+                    return Err(Rejected::Illegal(answer));
+                }
+                let card = self
+                    .face_name(resume.what.card())
+                    .unwrap_or("an instruction")
+                    .to_string();
+                return Err(Rejected::Refused {
+                    card,
+                    refusal: Unrunnable::new(
+                        "a damage source off the battlefield",
+                        "chooses a source of damage that isn't a permanent: a spell, an \
+                         ability's source off the battlefield, or an object in the command zone",
+                    ),
+                });
             }
             (Waiting::ChooseColor { on, resume, .. }, Answer::Color(c)) => {
                 // CR 611.2c: the set it affects fixed as it resolves.
@@ -9239,7 +9344,6 @@ impl Game {
     /// Pay a mana ability's cost and resolve it at once (CR 605.3b).
     fn activate(&mut self, p: PlayerId, a: ManaActivation) {
         let chars = self.characteristics();
-        let source = &chars[&a.source];
         let perm = &self.permanents[&a.source];
         let spend_only = self
             .mana_def(a.source, a.ability)
@@ -9290,9 +9394,6 @@ impl Game {
         if let Some(c) = counter {
             self.battlefield.put_counters(a.source, c, 1);
         }
-        let lifelink = source
-            .abilities
-            .contains(&Ability::Keyword(Keyword::Lifelink));
         if tap {
             self.tap(a.source);
         }
@@ -9364,16 +9465,11 @@ impl Game {
             self.trigger_on(Event::TappedForMana(a.source));
         }
         // CR 120.3a, 120.3f: its damage to its controller is life lost,
-        // and gained back if it has lifelink; CR 615.6: none, prevented.
-        let damage = if !self.unpreventable && self.you_have(p, ForYou::PreventAllDamage) {
-            0
-        } else {
-            self.replaced_damage(p, damage)
-        };
-        self.lose_life(p, damage);
-        if lifelink {
-            self.gain_life(p, damage);
-        }
+        // and gained back if it has lifelink; CR 615.6: none, prevented,
+        // by what prevents other damage to them (`deal`).
+        let source = chars[&a.source].clone();
+        let from = self.object_dealt_from(Some(a.source));
+        self.deal(Some(&source), from, p, &[(Target::Player(p), damage)]);
         if let Some(o) = a.sacrifices {
             self.put_in_graveyard(o);
         }
@@ -10918,7 +11014,8 @@ impl Game {
                         })
                         .collect();
                     let source = self.source_of(&at);
-                    let hit = self.deal(source.as_ref(), at.controller, &hits);
+                    let hit =
+                        self.deal(source.as_ref(), self.dealt_from(&at), at.controller, &hits);
                     let by = at.object.filter(|o| self.permanents.contains_key(o));
                     self.damage_triggers(hit, by, false, at.controller);
                 }
@@ -10933,7 +11030,8 @@ impl Game {
                         .map(|o| (Target::Object(o), n))
                         .collect();
                     let source = self.source_of(&at);
-                    let hit = self.deal(source.as_ref(), at.controller, &hits);
+                    let hit =
+                        self.deal(source.as_ref(), self.dealt_from(&at), at.controller, &hits);
                     let by = at.object.filter(|o| self.permanents.contains_key(o));
                     self.damage_triggers(hit, by, false, at.controller);
                 }
@@ -10964,7 +11062,8 @@ impl Game {
                             .map(|q| (Target::Player(q), n)),
                     );
                     let source = self.source_of(&at);
-                    let hit = self.deal(source.as_ref(), at.controller, &hits);
+                    let hit =
+                        self.deal(source.as_ref(), self.dealt_from(&at), at.controller, &hits);
                     let by = at.object.filter(|o| self.permanents.contains_key(o));
                     self.damage_triggers(hit, by, false, at.controller);
                 }
@@ -10991,7 +11090,8 @@ impl Game {
                         })
                         .collect();
                     let source = self.source_of(&at);
-                    let hit = self.deal(source.as_ref(), at.controller, &hits);
+                    let hit =
+                        self.deal(source.as_ref(), self.dealt_from(&at), at.controller, &hits);
                     let by = at.object.filter(|o| self.permanents.contains_key(o));
                     self.damage_triggers(hit, by, false, at.controller);
                 }
@@ -11011,7 +11111,8 @@ impl Game {
                     let to = self.dealt_to(&at, p, to);
                     let n = self.amount(&at, n);
                     if let Some(to) = to {
-                        let hit = self.deal(Some(&source), source.controller, &[(to, n)]);
+                        let dealer = self.object_dealt_from(self.named(&at, from));
+                        let hit = self.deal(Some(&source), dealer, source.controller, &[(to, n)]);
                         let by = self
                             .named(&at, from)
                             .filter(|o| self.permanents.contains_key(o));
@@ -11031,7 +11132,12 @@ impl Game {
                     let n = self.amount(&at, n);
                     if let Some(to) = to {
                         let source = self.source_of(&at);
-                        let hit = self.deal(source.as_ref(), at.controller, &[(to, n)]);
+                        let hit = self.deal(
+                            source.as_ref(),
+                            self.dealt_from(&at),
+                            at.controller,
+                            &[(to, n)],
+                        );
                         let by = at.object.filter(|o| self.permanents.contains_key(o));
                         self.damage_triggers(hit, by, false, at.controller);
                     }
@@ -11779,6 +11885,21 @@ impl Game {
                     };
                     return;
                 }
+                // CR 609.7a: chosen as the effect is created, as it
+                // resolves. With no legal source there is nothing to
+                // choose, and nothing to prevent.
+                Effect::PreventNextDamageFromChosen { of } => {
+                    let (sources, elsewhere) = self.damage_sources(&of);
+                    if sources.is_empty() && elsewhere.is_empty() {
+                        continue;
+                    }
+                    self.waiting = Waiting::ChooseDamageSource {
+                        player: p,
+                        of,
+                        resume,
+                    };
+                    return;
+                }
                 // CR 701.20a: seen by all, so a hidden card of it is named;
                 // CR 701.20e: looked at, seen by one, named the same.
                 Effect::RevealHand(w) | Effect::LookAtHand(w) => {
@@ -12472,6 +12593,29 @@ impl Game {
             .or_else(|| self.last_known.get(&o).map(|l| l.chars.clone()))
     }
 
+    /// Who deals a resolving instruction's damage: its permanent, as
+    /// `source_of` reads it, or else its card, a spell.
+    fn dealt_from(&self, at: &Resuming) -> DealtFrom {
+        match at.object {
+            Some(o) => self.object_dealt_from(Some(o)),
+            None => DealtFrom {
+                object: None,
+                card: Some(at.what.card()),
+            },
+        }
+    }
+
+    /// A permanent as a source of damage, as it is or last existed.
+    fn object_dealt_from(&self, object: Option<ObjectId>) -> DealtFrom {
+        let card = object.and_then(|o| {
+            self.permanents
+                .get(&o)
+                .map(|p| p.card)
+                .or_else(|| self.last_known.get(&o).map(|l| l.card))
+        });
+        DealtFrom { object, card }
+    }
+
     /// The one player or permanent `to` names, if it still can be dealt
     /// damage: a permanent gone is dealt none (CR 400.7).
     fn dealt_to(&self, at: &Resuming, p: PlayerId, to: DamageTo) -> Option<Target> {
@@ -12513,6 +12657,42 @@ impl Game {
         })
     }
 
+    /// The legal choices of a source of damage `of` matches (CR 609.7a):
+    /// the permanents, then the cards of the other objects a player may
+    /// choose: spells on the stack, the sources off the battlefield of
+    /// abilities on the stack, and what is in the command zone. The
+    /// other objects CR 609.7a names, those a target, a shield waiting
+    /// or a delayed trigger refers to off the battlefield, aren't listed:
+    /// a line choosing one diverges by name. One whose characteristics no one knows is among the others,
+    /// as it may match.
+    fn damage_sources(&self, of: &Filter) -> (Vec<ObjectId>, Vec<CardId>) {
+        let sources = self
+            .characteristics()
+            .into_iter()
+            .filter(|(_, c)| of.matches_card(c))
+            .map(|(o, _)| o)
+            .collect();
+        let off_battlefield = self.stack.iter().filter_map(|o| match *o {
+            StackObject::Spell { card, .. } => Some((card, None)),
+            StackObject::Trigger { source, object, .. }
+            | StackObject::Ability { source, object, .. } => {
+                // A permanent still there is among `sources`.
+                (!object.is_some_and(|o| self.permanents.contains_key(&o)))
+                    .then_some((source, object))
+            }
+        });
+        let commanders = self.command.iter().map(|c| (*c, None));
+        let elsewhere: BTreeSet<CardId> = off_battlefield
+            .chain(commanders)
+            .filter(|(card, object)| {
+                self.source_chars(*card, *object)
+                    .is_none_or(|c| of.matches_card(&c))
+            })
+            .map(|(card, _)| card)
+            .collect();
+        (sources, elsewhere.into_iter().collect())
+    }
+
     /// A spell's or ability's source, for what its quality is (CR
     /// 702.16b): the permanent, as it is now or last existed (CR 113.7a),
     /// or the card itself, a spell on the stack having its card's
@@ -12548,6 +12728,7 @@ impl Game {
     fn deal(
         &mut self,
         source: Option<&Chars>,
+        from: DealtFrom,
         controller: PlayerId,
         hits: &[(Target, u32)],
     ) -> Dealt {
@@ -12575,6 +12756,35 @@ impl Game {
                     (Target::Player(q), _) => self.you_have(*q, ForYou::PreventAllDamage),
                     _ => false,
                 };
+            // CR 609.7b, 615.9: a shield on the source chosen, if it still
+            // matches, used up only by damage it prevents.
+            let shield = match (to, from.object, source) {
+                (Target::Player(q), Some(id), Some(c)) if !self.unpreventable && *n > 0 => self
+                    .next_shields
+                    .iter()
+                    .position(|sh| sh.to == *q && sh.source == id && sh.of.matches_card(c)),
+                _ => None,
+            };
+            // CR 616.1e: with another prevention applying too, the player
+            // dealt the damage chooses which applies first, and so whether
+            // the shield is used up, which the engine doesn't ask.
+            if let (true, Some(_)) = (prevented, shield) {
+                self.unknowable
+                    .borrow_mut()
+                    .get_or_insert_with(|| Rejected::Refused {
+                        card: from
+                            .card
+                            .and_then(|c| self.face_name(c))
+                            .unwrap_or("a source")
+                            .to_string(),
+                        refusal: Unrunnable::new(
+                            "a next-damage shield beside another prevention",
+                            "its damage is prevented by a shield on it and by another \
+                             prevention effect, and the player dealt it chooses which applies",
+                        ),
+                    });
+            }
+            let prevented = prevented || shield.map(|k| self.next_shields.remove(k)).is_some();
             // Only a player or a permanent is dealt damage: an "up to one
             // target" left empty (CR 115.6) or a permanent gone is dealt
             // none, so lifelink and "deals damage" don't count it.
@@ -12583,6 +12793,13 @@ impl Game {
                 Target::Object(o) => self.permanents.contains_key(o),
                 Target::Spell(_) | Target::Ability(_) | Target::Card(_) | Target::Nothing => false,
             };
+            if prevented && *n > 0 && there {
+                self.prevented.push_back(Prevented {
+                    source: from.card,
+                    to: *to,
+                    amount: *n,
+                });
+            }
             if *n == 0 || prevented || !there {
                 continue;
             }
@@ -13234,6 +13451,7 @@ impl Game {
             | Waiting::PayLifeOr { at, .. }
             | Waiting::ChooseName { resume: at, .. }
             | Waiting::ChooseColor { resume: at, .. }
+            | Waiting::ChooseDamageSource { resume: at, .. }
             | Waiting::SearchNamed { resume: at, .. }
             | Waiting::Sacrifice {
                 then: AfterSacrifice::Resolving(at),
@@ -14622,14 +14840,26 @@ impl Game {
                         .iter()
                         .any(|sh| (sh.by && sh.of == *s) || (sh.to && *t == Target::Object(sh.of)))
             };
-            let hits: Vec<(Target, u32)> = assigned
+            let (hits, stopped): (Vec<_>, Vec<_>) = assigned
                 .iter()
-                .filter(|(x, t, _)| x == s && !shielded(t))
+                .filter(|(x, _, _)| x == s)
                 .map(|(_, t, n)| (*t, *n))
-                .collect();
+                .partition(|(t, _)| !shielded(t));
             let source = chars.get(s).cloned();
             let controller = source.as_ref().map_or(self.active, |c| c.controller);
-            let hit = self.deal(source.as_ref(), controller, &hits);
+            let from = self.object_dealt_from(Some(*s));
+            // As much as `deal` would have dealt (CR 614.1a).
+            for (to, n) in stopped {
+                let amount = self.replaced_damage(controller, n);
+                if amount > 0 {
+                    self.prevented.push_back(Prevented {
+                        source: from.card,
+                        to,
+                        amount,
+                    });
+                }
+            }
+            let hit = self.deal(source.as_ref(), from, controller, &hits);
             if hit.total > 0 {
                 dealt_by.push((*s, hit.total));
             }
@@ -15769,6 +15999,7 @@ impl Game {
                     self.damage_multipliers.clear();
                     self.unpreventable = false;
                     self.shields.clear();
+                    self.next_shields.clear();
                     self.exile_if_dies.clear();
                     self.cant_be_blocked.clear();
                     let ids: Vec<ObjectId> = self.permanents.keys().copied().collect();

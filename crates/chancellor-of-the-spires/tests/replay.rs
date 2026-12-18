@@ -173,6 +173,11 @@ fn glasswright() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Circle of Protection: Red",
+    "Jackal Pup",
+    "Cerulean Wisps",
+    "Fireborn Knight",
+    "Maze of Ith",
     "Tranquilize",
     "Gust Walker",
     "Burst of Energy",
@@ -6791,7 +6796,7 @@ fn a_counting_source_of_several_colors_tapped_before_a_return_is_refused() {
         &[],
     );
     let End::Stopped { stop, .. } = &r.end else {
-        panic!("{:?} {:#?}", r.end, r.trace)
+        panic!("{:?}", r.end)
     };
     assert!(
         matches!(stop, Stop::Refused { card, node, .. }
@@ -9669,4 +9674,330 @@ fn a_storm_trigger_that_copies_stops_as_it_resolves() {
         matches!(stop, Stop::Refused { card, node, .. } if card == "Brain Freeze" && node == "Storm"),
         "{stop:?}"
     );
+}
+
+const CIRCLE: &str = "activates an ability of [Circle of Protection: Red] ( The next time a red source of your choice would deal damage to you this turn, prevent that damage...).";
+
+/// alice's Circle of Protection: Red and Grizzly Bears against bob's Jackal
+/// Pup and Mogg Fanatic, then bob's third turn: `lines`, and alice
+/// concedes.
+fn circle(lines: &str) -> String {
+    format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Mountain].
+        bob casts [Jackal Pup].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice casts [Circle of Protection: Red].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Mountain].
+        bob casts [Mogg Fanatic].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Grizzly Bears].
+        Turn 3: bob
+        bob draws a card.
+        {lines}
+        Turn 4: alice
+        alice draws a card.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+        "
+    )
+}
+
+/// CR 609.7a, 615.6: alice chooses the attacking Jackal Pup as the
+/// Circle's ability resolves, and its 2 damage to her is prevented, as the
+/// log's line says. The shield was the Pup's alone and is used up: Mogg
+/// Fanatic's 1 damage after it is dealt.
+#[test]
+fn circle_of_protection_red_prevents_the_next_damage_from_the_source_chosen() {
+    let (_, r) = run(&circle(&format!(
+        "alice is being attacked by [Jackal Pup]
+        alice {CIRCLE}
+        alice chooses [Jackal Pup] as a damage source.
+        2 damage caused by [Jackal Pup] to alice is prevented.
+        bob activates an ability of [Mogg Fanatic] targeting alice ( Mogg Fanatic deals 1 damage to any target.)."
+    )));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(game.player(ALICE).life(), 19);
+    assert_eq!(game.prevented().len(), 1);
+}
+
+/// CR 609.7a: the Circle's choice is of a red source; alice's green
+/// Grizzly Bears isn't one, so the line naming it diverges.
+#[test]
+fn circle_of_protection_red_cant_choose_a_source_of_another_colour() {
+    let (_, r) = run(&circle(&format!(
+        "alice is being attacked by [Jackal Pup]
+        alice {CIRCLE}
+        alice chooses [Grizzly Bears] as a damage source."
+    )));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped { stop: Stop::Diverged(Divergence::DamageSource { card }), .. }
+                if card == "Grizzly Bears"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// CR 609.7a: a spell on the stack is a source the Circle may choose,
+/// which the engine refuses by name. The Circle's ability was activated in
+/// response, as only the Bolt still on the stack explains the choice.
+#[test]
+fn circle_of_protection_red_choosing_a_spell_is_refused() {
+    let (_, r) = run(&circle(&format!(
+        "bob plays [Mountain].
+        bob casts [Lightning Bolt] targeting alice.
+        alice {CIRCLE}
+        alice chooses [Lightning Bolt] as a damage source."
+    )));
+    let End::Stopped {
+        stop: Stop::Refused { node, .. },
+        ..
+    } = &r.end
+    else {
+        panic!("{:?}", r.end)
+    };
+    assert_eq!(node, "a damage source off the battlefield");
+}
+
+/// CR 609.7b, 615.9: the shield rechecks its source as the damage would
+/// be dealt. The Jackal Pup alice chose, turned blue by Cerulean Wisps
+/// before combat damage, is no red source then, and its damage is dealt.
+#[test]
+fn circle_of_protection_red_lets_through_a_source_no_longer_red() {
+    let (_, r) = run(&circle(&format!(
+        "alice is being attacked by [Jackal Pup]
+        alice {CIRCLE}
+        alice chooses [Jackal Pup] as a damage source.
+        alice casts [Cerulean Wisps] targeting [Jackal Pup]."
+    ))
+    .replace(
+        "alice plays [Forest].\n        alice casts [Grizzly Bears].",
+        "alice plays [Island].",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(game.player(ALICE).life(), 18);
+    assert!(game.prevented().is_empty());
+}
+
+/// CR 609.7a, 615.6, 702.4b: the shield on bob's double-striking Fireborn
+/// Knight prevents its first-strike damage and is used up by it, so its
+/// regular damage is dealt.
+#[test]
+fn circle_of_protection_red_s_shield_is_used_up_by_the_damage_it_prevents() {
+    let (_, r) = run(&format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice casts [Circle of Protection: Red].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 4: alice
+        alice draws a card.
+        Turn 4: bob
+        bob draws a card.
+        bob plays [Mountain].
+        bob casts [Fireborn Knight].
+        Turn 5: alice
+        alice draws a card.
+        Turn 5: bob
+        bob draws a card.
+        alice is being attacked by [Fireborn Knight]
+        alice {CIRCLE}
+        alice chooses [Fireborn Knight] as a damage source.
+        2 damage caused by [Fireborn Knight] to alice is prevented.
+        Turn 6: alice
+        alice draws a card.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+        "
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(game.player(ALICE).life(), 18);
+    assert_eq!(game.prevented().len(), 1);
+}
+
+/// CR 615.6: a line of damage prevented that the engine never prevented
+/// diverges: alice's Circle shields her from the Jackal Pup, not from Mogg
+/// Fanatic, whose damage is dealt.
+#[test]
+fn damage_the_log_shows_prevented_that_the_engine_dealt_diverges() {
+    let (_, r) = run(&circle(&format!(
+        "alice is being attacked by [Jackal Pup]
+        alice {CIRCLE}
+        alice chooses [Jackal Pup] as a damage source.
+        2 damage caused by [Jackal Pup] to alice is prevented.
+        bob activates an ability of [Mogg Fanatic] targeting alice ( Mogg Fanatic deals 1 damage to any target.).
+        1 damage caused by [Mogg Fanatic] to alice is prevented."
+    )));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped { stop: Stop::Diverged(Divergence::Unprevented { card }), .. }
+                if card == "Mogg Fanatic"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// CR 615.6: Maze of Ith's "Prevent all combat damage that would be dealt
+/// to and dealt by it this turn" stops the attacking Jackal Pup's damage to
+/// alice, which the log's line shows prevented.
+#[test]
+fn combat_damage_a_shield_prevents_is_the_damage_the_log_shows_prevented() {
+    let (_, r) = run(&circle(
+        "alice is being attacked by [Jackal Pup]
+        alice activates an ability of [Maze of Ith] targeting [Jackal Pup] ( Untap target attacking creature. Prevent all combat damage that would be dealt to and dealt by it this turn.).
+        2 damage caused by [Jackal Pup] to alice is prevented.",
+    )
+    .replace("alice plays [Forest].\n        alice casts [Grizzly Bears].", "alice plays [Maze of Ith]."));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(game.player(ALICE).life(), 20);
+    assert_eq!(game.prevented().len(), 1);
+}
+
+/// CR 609.7a: the shield is only the chosen source's damage to alice: Mogg
+/// Fanatic, chosen, deals its damage to bob all the same.
+#[test]
+fn circle_of_protection_red_shields_only_its_controller() {
+    let (_, r) = run(&circle(&format!(
+        "alice {CIRCLE}
+        alice chooses [Mogg Fanatic] as a damage source.
+        bob activates an ability of [Mogg Fanatic] targeting bob ( Mogg Fanatic deals 1 damage to any target.)."
+    )));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(game.player(BOB).life(), 19);
+    assert!(game.prevented().is_empty());
+}
+
+/// CR 609.7a: with no red source anywhere there is nothing to choose,
+/// and the log prints no choice.
+#[test]
+fn circle_of_protection_red_with_no_red_source_chooses_nothing() {
+    let (_, r) = run(&format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice casts [Circle of Protection: Red].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice {CIRCLE}
+        Turn 3: bob
+        bob draws a card.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+        "
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+}
+
+/// CR 616.1e: Solitary Confinement prevents all damage to alice, and her
+/// Circle's shield would prevent the Jackal Pup's too. Which applies, and
+/// so whether the shield is used up, is hers to choose, which the engine
+/// refuses by name.
+#[test]
+fn a_next_damage_shield_beside_another_prevention_is_refused() {
+    let trigger = "puts triggered ability from [Solitary Confinement] onto the stack \
+        (At the beginning of your upkeep, sacrifice Solitary Confinement unless you discard a card.).";
+    let (_, r) = run(&format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        Turn 1: bob
+        bob plays [Mountain].
+        bob casts [Jackal Pup].
+        Turn 2: alice
+        alice plays [Plains].
+        alice casts [Circle of Protection: Red].
+        Turn 2: bob
+        bob plays [Mountain].
+        Turn 3: alice
+        alice plays [Plains].
+        Turn 3: bob
+        bob plays [Mountain].
+        Turn 4: alice
+        alice plays [Plains].
+        alice casts [Solitary Confinement].
+        Turn 4: bob
+        alice is being attacked by [Jackal Pup]
+        alice {CIRCLE}
+        alice chooses [Jackal Pup] as a damage source.
+        2 damage caused by [Jackal Pup] to alice is prevented.
+        Turn 5: alice
+        alice {trigger}
+        alice discards [Plains].
+        alice skips their draw step.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    "
+    ));
+    let End::Stopped {
+        stop: Stop::Refused { node, .. },
+        ..
+    } = &r.end
+    else {
+        panic!("{:?}", r.end)
+    };
+    assert_eq!(node, "a next-damage shield beside another prevention");
 }

@@ -1150,8 +1150,8 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-18 305 of the 500 replay to
-the end and 79.00% of their lines are followed** (25,011 of 31,659), 3
-of them relying on a land the log never names (2 to the end) and 12 on a
+the end and 79.16% of their lines are followed** (25,061 of 31,659), 3
+of them relying on a land the log never names (2 to the end) and 13 on a
 card no one named in a graveyard having no ability there (4 to the end),
 and 331 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
@@ -2162,7 +2162,15 @@ number counted for each of them, each gaining or losing the difference
 (CR 119.5, 608.2h: Biorhythm's "Each player's life total becomes the
 number of creatures they control"); and "can't be blocked this turn" on
 one object, a restriction on its blockers until cleanup (CR 509.1b,
-514.2, 400.7: Creeping Tar Pit's "It can't be blocked this turn.").
+514.2, 400.7: Creeping Tar Pit's "It can't be blocked this turn.");
+and a source of damage chosen as an instruction resolves, the next damage
+it would deal its chooser this turn prevented if it still matches then,
+used up by what it prevents, while a source off the battlefield chosen,
+or a shield beside another prevention of the same damage, is refused by
+name, and the log's lines of damage prevented read against what the
+engine prevented (CR 609.7a, 609.7b, 615.6, 615.9, 616.1e: Circle of
+Protection: Red's "The next time a red source of your choice would deal
+damage to you this turn, prevent that damage.").
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting

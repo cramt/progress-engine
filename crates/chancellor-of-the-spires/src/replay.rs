@@ -221,6 +221,13 @@ pub enum Divergence {
     /// The log shows a replacement effect applied that the engine reads
     /// and never applied.
     Unreplaced { card: String },
+    /// The log shows damage from a source prevented that the engine dealt,
+    /// or never had dealt.
+    Unprevented { card: String },
+    /// The log names a source of damage chosen that is no legal choice in
+    /// the engine (CR 609.7a): gone from the stack, or not of the kind the
+    /// instruction says.
+    DamageSource { card: String },
     /// The engine applied a replacement effect that a log showing them
     /// never shows.
     UnloggedReplacement { card: String },
@@ -291,6 +298,8 @@ impl Divergence {
             | Divergence::UnloggedTrigger { card }
             | Divergence::Untriggered { card }
             | Divergence::Unreplaced { card }
+            | Divergence::Unprevented { card }
+            | Divergence::DamageSource { card }
             | Divergence::UnloggedReplacement { card }
             | Divergence::Countered { card }
             | Divergence::Sacrificed { card }
@@ -376,6 +385,7 @@ pub fn replay_searching(
         matched: BTreeSet::new(),
         consumed: BTreeSet::new(),
         replaced: BTreeSet::new(),
+        prevented: BTreeSet::new(),
         bottomed: (0, 0),
         created: (0, 0),
         shuffled: (0, 0),
@@ -533,6 +543,8 @@ impl Reasons {
                 Divergence::UnloggedTrigger { .. }
                     | Divergence::Untriggered { .. }
                     | Divergence::Unreplaced { .. }
+                    | Divergence::Unprevented { .. }
+                    | Divergence::DamageSource { .. }
                     | Divergence::UnloggedReplacement { .. }
                     | Divergence::Unlogged { .. }
                     | Divergence::UnloggedDiscard { .. }
@@ -605,6 +617,7 @@ struct Knew {
     matched: BTreeSet<u32>,
     consumed: BTreeSet<usize>,
     replaced: BTreeSet<usize>,
+    prevented: BTreeSet<usize>,
     bottomed: (u32, u32),
     created: (u32, u32),
     shuffled: (u32, u32),
@@ -757,6 +770,9 @@ struct Driver<'a> {
     /// The engine's replacement effects applied (`Game::replaced`) that a
     /// line has shown, by index.
     replaced: BTreeSet<usize>,
+    /// The engine's damage prevented (`Game::prevented`) that a line has
+    /// shown, by index.
+    prevented: BTreeSet<usize>,
     /// The turn, and how many cards the log has shown going to the bottom
     /// of a library by an instruction in it.
     bottomed: (u32, u32),
@@ -805,6 +821,7 @@ impl Driver<'_> {
             matched: self.matched.clone(),
             consumed: self.consumed.clone(),
             replaced: self.replaced.clone(),
+            prevented: self.prevented.clone(),
             bottomed: self.bottomed,
             created: self.created,
             shuffled: self.shuffled,
@@ -835,6 +852,7 @@ impl Driver<'_> {
         self.matched = knew.matched;
         self.consumed = knew.consumed;
         self.replaced = knew.replaced;
+        self.prevented = knew.prevented;
         self.bottomed = knew.bottomed;
         self.shuffled = knew.shuffled;
         self.created = knew.created;
@@ -3151,6 +3169,7 @@ impl Driver<'_> {
                                 | Decision::ChooseCreatureType { .. }
                                 | Decision::ChooseMana { .. }
                                 | Decision::ChooseColor { .. }
+                                | Decision::ChooseDamageSource { .. }
                                 | Decision::PayUnless { .. }
                                 | Decision::MayPayX { .. }
                                 | Decision::DiscardUnless { .. }
@@ -3703,6 +3722,27 @@ impl Driver<'_> {
                 }
                 self.did(i, "protects the battle (CR 310.9a)");
             }
+            // "2 damage caused by [Jackal Pup] to bob is prevented.": the
+            // engine's prevention of it, as the damage is dealt.
+            DamagePrevented { amount, source, to } => {
+                self.prevention(*amount, source.name(), to)?;
+                self.did(
+                    i,
+                    format!(
+                        "{amount} damage from {} prevented (CR 615.6)",
+                        source.name()
+                    ),
+                );
+            }
+            // A source chosen as an instruction resolves (CR 609.7a),
+            // answered there (`choose_damage_source`) once what is on the
+            // stack has resolved down to it.
+            ChoosesDamageSource { card, .. } => {
+                if !self.until_consumed(i)? {
+                    return Err(unfollowed(Some(card.name())));
+                }
+                return Ok(Next::Line(i + 1));
+            }
             // "bob investigates.", then "bob's [Deduce] creates a Clue
             // Token.": the action is that creation (CR 701.16a), whose
             // count the next line's `Creates` checks against the engine.
@@ -4147,6 +4187,12 @@ impl Driver<'_> {
                 player, options, ..
             } => self.choose_mana(player, options),
             Decision::ChooseColor { player, .. } => self.choose_color(player),
+            Decision::ChooseDamageSource {
+                player,
+                card,
+                sources,
+                elsewhere,
+            } => self.choose_damage_source(player, card, sources, elsewhere),
             Decision::Sacrifice { .. } => self.sacrifice(),
             Decision::ReturnToHand { .. } => self.return_to_hand(),
             Decision::PayCards { .. } => {
@@ -6507,6 +6553,85 @@ impl Driver<'_> {
         Ok(())
     }
 
+    /// The source of damage `p` chose (CR 609.7a): the one the line
+    /// "bob chooses [Jackal Pup] as a damage source." names, which every
+    /// log seen prints. Of several legal choices of that name, a permanent
+    /// first, the others a way back. One off the battlefield, `elsewhere`,
+    /// the engine refuses. A source of no line is a stop by name; one no legal
+    /// choice is called diverges, which resolving less first may explain
+    /// (a spell on the stack chosen).
+    fn choose_damage_source(
+        &mut self,
+        p: PlayerId,
+        card: CardId,
+        sources: Vec<ObjectId>,
+        elsewhere: Vec<CardId>,
+    ) -> Followed {
+        let said = self
+            .entries
+            .iter()
+            .enumerate()
+            .skip(self.at)
+            .take_while(|(k, e)| *k == self.at || !matches!(e.event, Event::TurnBegins(_)))
+            .find_map(|(k, e)| match &e.event {
+                Event::ChoosesDamageSource { player: q, card }
+                    if self.seat(*q) == p && !self.consumed.contains(&k) =>
+                {
+                    Some((k, card.name().to_string()))
+                }
+                _ => None,
+            });
+        let Some((k, name)) = said else {
+            return Err(Stop::Unfollowed {
+                event: "a source of damage chosen that no line names".into(),
+                card: Some(self.name_of(card)),
+            });
+        };
+        self.consumed.insert(k);
+        let called = Called::Name(name.clone());
+        let game = self.game();
+        // Every legal choice of that name, the permanents first, each
+        // other one a way back.
+        let answers: Vec<Answer> = sources
+            .into_iter()
+            .filter(|o| is_called(game, o, &called))
+            .map(Answer::DamageSource)
+            .chain(
+                elsewhere
+                    .into_iter()
+                    .filter(|c| game.card(*c).is_some_and(|t| t.is_called(&name)))
+                    .map(Answer::DamageSourceElsewhere),
+            )
+            .collect();
+        let Some((first, rest)) = answers.split_first() else {
+            return Err(Stop::Diverged(Divergence::DamageSource { card: name }));
+        };
+        if !rest.is_empty() {
+            let game = self.game().clone();
+            self.checkpoints.push(Checkpoint {
+                game,
+                entry: self.at,
+                trace: self.trace.len(),
+                resume: self.at,
+                others: rest
+                    .iter()
+                    .map(|a| {
+                        Retry::Answer(
+                            a.clone(),
+                            format!("chose another {name} as the damage source"),
+                        )
+                    })
+                    .collect(),
+                knew: self.knew(),
+                back: Back::Any,
+            });
+        }
+        self.act(first.clone())?;
+        let at = self.at;
+        self.did(at, format!("chose {name} as the damage source (CR 609.7a)"));
+        Ok(())
+    }
+
     /// Sort mana by the colour `p`'s next spell this turn asks most, then
     /// their spells this game.
     fn by_colour<T>(&mut self, p: PlayerId, items: &mut [T], mana: impl Fn(&T) -> ManaPool) {
@@ -7136,6 +7261,7 @@ impl Driver<'_> {
                 | Decision::ChooseCreatureType { .. }
                 | Decision::ChooseMana { .. }
                 | Decision::ChooseColor { .. }
+                | Decision::ChooseDamageSource { .. }
                 | Decision::PayUnless { .. }
                 | Decision::MayPayX { .. }
                 | Decision::DiscardUnless { .. }
@@ -7191,6 +7317,7 @@ impl Driver<'_> {
                 | Decision::ChooseCreatureType { .. }
                 | Decision::ChooseMana { .. }
                 | Decision::ChooseColor { .. }
+                | Decision::ChooseDamageSource { .. }
                 | Decision::PayUnless { .. }
                 | Decision::MayPayX { .. }
                 | Decision::DiscardUnless { .. }
@@ -7262,6 +7389,7 @@ impl Driver<'_> {
                         | Decision::ChooseName { .. }
                         | Decision::ChooseMana { .. }
                         | Decision::ChooseColor { .. }
+                        | Decision::ChooseDamageSource { .. }
                         | Decision::PayUnless { .. }
                         | Decision::MayPayX { .. }
                         | Decision::DiscardUnless { .. }
@@ -7285,6 +7413,88 @@ impl Driver<'_> {
                 );
             if !passing {
                 return Err(Stop::Diverged(Divergence::Unreplaced {
+                    card: name.to_string(),
+                }));
+            }
+            self.pass()?;
+        }
+    }
+
+    /// The log's line that `amount` damage from a source called `name` to
+    /// `to` was prevented: an amount the engine prevented that no line has
+    /// shown, the earliest, or the first the engine prevents as what is
+    /// on the stack resolves or the turn goes on through combat damage,
+    /// never past a declaration of attackers.
+    fn prevention(&mut self, amount: u32, name: &str, to: &log::Target) -> Followed {
+        let called = match to {
+            log::Target::Player(_) => None,
+            log::Target::Object(o) => Some(self.called(o)?),
+            _ => {
+                return Err(Stop::Unfollowed {
+                    event: "DamagePrevented to a target no bracket names".into(),
+                    card: Some(name.to_string()),
+                })
+            }
+        };
+        let player = match to {
+            log::Target::Player(q) => Some(self.seat(*q)),
+            _ => None,
+        };
+        let turn = self.game().turn();
+        loop {
+            let game = self.game.as_ref().expect("set up");
+            let found = game.prevented().iter().enumerate().find(|(k, r)| {
+                !self.prevented.contains(k)
+                    && r.amount == amount
+                    && r.source
+                        .and_then(|c| game.card(c))
+                        .is_some_and(|t| t.is_called(name))
+                    && match (r.to, player, &called) {
+                        (Target::Player(p), Some(q), _) => p == q,
+                        (Target::Object(o), None, Some(c)) => is_called(game, &o, c),
+                        _ => false,
+                    }
+            });
+            if let Some((k, _)) = found {
+                self.prevented.insert(k);
+                return Ok(());
+            }
+            let passing = game.turn() == turn
+                && matches!(
+                    game.decision(),
+                    Decision::Priority { .. }
+                        | Decision::Targets { .. }
+                        | Decision::Order { .. }
+                        | Decision::Blockers { .. }
+                        | Decision::Assign { .. }
+                        | Decision::May { .. }
+                        | Decision::ChooseName { .. }
+                        | Decision::ChooseMana { .. }
+                        | Decision::ChooseColor { .. }
+                        | Decision::ChooseDamageSource { .. }
+                        | Decision::PayUnless { .. }
+                        | Decision::MayPayX { .. }
+                        | Decision::DiscardUnless { .. }
+                        | Decision::SacrificeUnless { .. }
+                        | Decision::ReturnUnless { .. }
+                        | Decision::PayLifeOr { .. }
+                        | Decision::PutFromHand { .. }
+                        | Decision::Search { .. }
+                        | Decision::Reveal { .. }
+                        | Decision::ChooseAmong { .. }
+                        | Decision::ChooseMatching { .. }
+                        | Decision::SeparatePiles { .. }
+                        | Decision::ChoosePile { .. }
+                        | Decision::ExileFromHand { .. }
+                        | Decision::UntapUpTo { .. }
+                        | Decision::Arrange { .. }
+                        | Decision::PayOrEnterTapped { .. }
+                        | Decision::RevealOrEnterTapped { .. }
+                        | Decision::EnterAsCopy { .. }
+                        | Decision::LegendRule { .. }
+                );
+            if !passing {
+                return Err(Stop::Diverged(Divergence::Unprevented {
                     card: name.to_string(),
                 }));
             }
@@ -7364,6 +7574,7 @@ impl Driver<'_> {
                 | Decision::ChooseName { .. }
                 | Decision::ChooseMana { .. }
                 | Decision::ChooseColor { .. }
+                | Decision::ChooseDamageSource { .. }
                 | Decision::PayUnless { .. }
                 | Decision::MayPayX { .. }
                 | Decision::DiscardUnless { .. }
@@ -10078,6 +10289,7 @@ impl Driver<'_> {
                     | Decision::ChooseCreatureType { .. }
                     | Decision::ChooseMana { .. }
                     | Decision::ChooseColor { .. }
+                    | Decision::ChooseDamageSource { .. }
                     | Decision::PayUnless { .. }
                     | Decision::MayPayX { .. }
                     | Decision::PayLifeOr { .. }
