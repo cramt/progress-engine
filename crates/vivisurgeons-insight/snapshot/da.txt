@@ -42,7 +42,7 @@ type: Artifact
 cost: {5}
 > Whenever you're dealt damage, you may put that many charge counters on this artifact.
 > {2}, {T}, Remove four charge counters from this artifact: You gain 2 life and draw a card.
-= BROKE at "," after: whenever you're dealt damage
+= Triggered { trigger: When(DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Player(You)] }), effect: [May { who: You, then: [PutCounters { n: ThatMany, kind: "charge", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }], limits: [] }
 = Activated { cost: [Mana(Mana(["2"])), Tap, RemoveCounters { n: N(4), kind: "charge", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [GainLife { who: You, n: N(2) }, Draw { who: You, n: N(1) }], limits: [] }
 
 ## Anointer of Valor

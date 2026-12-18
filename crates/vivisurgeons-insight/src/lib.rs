@@ -9194,6 +9194,30 @@ mod round_nine_d {
     }
 
     #[test]
+    fn you_are_dealt_damage_by_a_source() {
+        // Sun Droplet, Swarmborn Giant ([dealt-damage-player]).
+        let a = trees_of(
+            "Artifact",
+            "Whenever you're dealt damage, put that many charge counters on this artifact.",
+        );
+        assert!(a.contains("When(DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source)") && a.contains("to: [Player(You)]"), "{a}");
+        let b = trees_of(
+            "Creature — Giant",
+            "When you're dealt combat damage, sacrifice this creature.",
+        );
+        assert!(
+            b.contains("DealsCombatDamageTo {") && b.contains("to: Player(You)"),
+            "{b}"
+        );
+        // Near miss: "noncombat" is no word this arm drops.
+        let c = trees_of(
+            "Artifact",
+            "Whenever you're dealt noncombat damage, put a charge counter on this artifact.",
+        );
+        assert!(!c.contains("When(DealsDamageTo"), "{c}");
+    }
+
+    #[test]
     fn a_permanent_tapped_for_mana_produces_something_else_instead() {
         // Nyxbloom Ancient, Infernal Darkness, Deep Water ([produces-instead]).
         let a = read_bound(

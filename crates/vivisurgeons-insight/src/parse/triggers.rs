@@ -241,6 +241,17 @@ fn player_predicate(p: &mut P, who: &Player) -> Option<Event> {
 
 pub(super) fn single_event(p: &mut P) -> Option<Event> {
     alt!(p;
+        // "Whenever you're dealt damage" (Sun Droplet): all damage is dealt
+        // by a source (CR 120.1), so it is "a source deals damage to you"
+        // ([dealt-damage-player]).
+        |p| {
+            p.one_of(&["you're dealt", "you are dealt"])?;
+            let combat = p.attempt(|p| p.word("combat")).is_some();
+            p.word("damage")?;
+            let what = Objects { quant: Quant::One, filter: Filter { kind: Some(Noun::Source), ..Filter::default() } };
+            let to = Recipient::Player(Player::You);
+            Some(if combat { Event::DealsCombatDamageTo { what, to } } else { Event::DealsDamageTo { what, to: vec![to] } })
+        },
         // "Whenever a creature you control attacking causes a triggered
         // ability of that creature to trigger" (Firebender Ascension): the
         // ability triggering is the event, its cause said as a gerund

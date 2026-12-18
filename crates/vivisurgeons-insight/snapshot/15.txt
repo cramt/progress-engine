@@ -450,7 +450,7 @@ cost: {B}{B}{B}{B}
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [LoseLife { who: You, n: LifeTotal(You) }] }])
 = Static([PlayerRestrict { who: You, rules: [NoLossForZeroLife] }])
 = Static([Replacement { event: GainsLife(You), instead: [Draw { who: You, n: ThatMany }] }])
-= BROKE at "," after: whenever you're dealt damage
+= Triggered { trigger: When(DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Player(You)] }), effect: [Sacrifice { who: You, what: Objects { quant: N(ThatMany), filter: Filter { alts: [[State(Nontoken)]], kind: Some(Permanent), posts: [], or: None } } }, If { order: Leading, cond: Cant(You), then: [LoseGame(You)] }], limits: [] }
 = Triggered { trigger: When(PutInto { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: AGraveyard, from: Battlefield }), effect: [LoseGame(You)], limits: [] }
 
 ## Metallic Mastery
