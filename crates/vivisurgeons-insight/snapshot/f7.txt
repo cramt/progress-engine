@@ -362,7 +362,7 @@ cost: {3}{W}
 > At the beginning of your end step, if a creature died under your control this turn, draw a card.
 > Whenever the Ring tempts you, if you chose a creature other than Faramir as your Ring-bearer, create a 1/1 white Human Soldier creature token.
 = Triggered { trigger: InterveningIf(At(EndStep(Yours)), DidThisTurn(Dies(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }))), effect: [Draw { who: You, n: N(1) }], limits: [] }
-= BROKE at "," after: whenever the ring tempts you
+= BROKE at "chose" after: whenever the ring tempts you , if you
 
 ## Filigree Familiar
 face: Filigree Familiar

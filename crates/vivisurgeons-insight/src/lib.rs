@@ -9566,6 +9566,22 @@ mod round_nine_d {
     }
 
     #[test]
+    fn whenever_the_ring_tempts_you() {
+        // Nazgûl ([ring-tempts]).
+        let a = trees_of(
+            "Creature",
+            "Whenever the Ring tempts you, put a +1/+1 counter on each Wraith you control.",
+        );
+        assert!(a.contains("trigger: When(RingTempts(You))"), "{a}");
+        // Near miss: another player tempted is not read.
+        let b = trees_of(
+            "Creature",
+            "Whenever the Ring tempts an opponent, put a +1/+1 counter on each Wraith you control.",
+        );
+        assert!(!b.contains("RingTempts"), "{b}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

@@ -341,6 +341,8 @@ pub(super) fn single_event(p: &mut P) -> Option<Event> {
             Some(if v.len() == 1 { v.remove(0) } else { Event::Or(v) })
         },
         |p| p.words("enchanted player is attacked").map(|_| Event::IsAttacked(Player::Enchanted)),
+        // "Whenever the Ring tempts you" ([ring-tempts]).
+        |p| p.words("the ring tempts you").map(|_| Event::RingTempts(Player::You)),
         |p| {
             p.word("the")?;
             let n = ordinal(p)?;

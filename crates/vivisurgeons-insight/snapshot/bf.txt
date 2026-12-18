@@ -630,7 +630,7 @@ cost: {2}{B}
 > A deck can have up to nine cards named Nazgûl.
 = Keywords([Keyword { name: "deathtouch", param: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("ring")], limits: [] }
-= BROKE at "," after: whenever the ring tempts you
+= Triggered { trigger: When(RingTempts(You)), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Each, filter: Filter { alts: [[Subtype("wraith")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
 = Static([DeckCanHave(Some(9))])
 
 ## Needle Storm

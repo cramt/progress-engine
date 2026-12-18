@@ -5017,6 +5017,10 @@ pub enum Event {
         who: Player,
         won: bool,
     },
+    /// "Whenever the Ring tempts you" (Nazgûl): the player chooses a
+    /// Ring-bearer as the Ring tempts them, each time, even with no
+    /// creature to choose (CR 701.54a, 701.54d) ([ring-tempts]).
+    RingTempts(Player),
     /// "When you unlock this door", "whenever you fully unlock a Room": a
     /// Room gets an unlocked designation (CR 709.5h, 709.5i).
     Unlocks {
