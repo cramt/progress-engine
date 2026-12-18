@@ -9194,6 +9194,22 @@ mod round_nine_d {
     }
 
     #[test]
+    fn you_have_completed_a_dungeon() {
+        // Nadaar, Selfless Paladin ([completed-dungeon]).
+        let a = trees_of(
+            "Creature — Dragon Knight",
+            "Other creatures you control get +1/+1 as long as you've completed a dungeon.",
+        );
+        assert!(a.contains("CompletedDungeon(You)"), "{a}");
+        // Near miss: one named dungeon is not any dungeon.
+        let b = trees_of(
+            "Creature — Zombie Wizard",
+            "When this creature enters, if you've completed Tomb of Annihilation, draw a card.",
+        );
+        assert!(!b.contains("CompletedDungeon"), "{b}");
+    }
+
+    #[test]
     fn a_player_has_the_initiative() {
         // Feywild Caretaker ([has-initiative]).
         let a = trees_of(

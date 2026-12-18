@@ -724,7 +724,7 @@ cost: {2}{W}
 > Other creatures you control get +1/+1 as long as you've completed a dungeon.
 = Keywords([Keyword { name: "vigilance", param: None }])
 = Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [Action { by: None, name: "venture into the dungeon", n: None }], limits: [] }
-= BROKE at "completed" after: other creatures you control get <pt> as long as you've
+= Static([AsLongAs { order: Trailing, cond: CompletedDungeon(You), then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: None }] }])
 
 ## Nemesis Phoenix
 face: Nemesis Phoenix

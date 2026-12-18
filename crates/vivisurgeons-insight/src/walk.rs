@@ -611,6 +611,9 @@ impl Walk for Condition {
             Condition::HasInitiative(f0) => {
                 Walk::walk(f0, v);
             }
+            Condition::CompletedDungeon(f0) => {
+                Walk::walk(f0, v);
+            }
             Condition::ZoneHasCards { zone, .. } => {
                 Walk::walk(zone, v);
             }

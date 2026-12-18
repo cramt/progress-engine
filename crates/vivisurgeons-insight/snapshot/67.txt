@@ -980,7 +980,7 @@ cost: {2}{W}
 > When this creature enters, you take the initiative.
 > At the beginning of each opponent's upkeep, untap a creature you control. If you've completed a dungeon, untap all creatures you control instead.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("initiative")], limits: [] }
-= BROKE at "completed" after: at the beginning of each opponent 's upkeep , untap a creature you control . if you've
+= Triggered { trigger: At(Upkeep(EachOpponent)), effect: [Untap(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }), Instead { cond: CompletedDungeon(You), then: [Untap(Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })] }], limits: [] }
 
 ## Wickerfolk Thresher
 face: Wickerfolk Thresher

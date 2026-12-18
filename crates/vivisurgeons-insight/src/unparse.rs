@@ -16733,6 +16733,12 @@ fn condition_said(o: &mut Out, c: &Condition) {
             o.verb("is", player_num(p));
             o.w("the monarch");
         }
+        Condition::CompletedDungeon(Player::You) => o.w("you've completed a dungeon"),
+        Condition::CompletedDungeon(p) => {
+            player(o, p);
+            o.verb("have", player_num(p));
+            o.w("completed a dungeon");
+        }
         Condition::HasInitiative(p) => {
             player(o, p);
             o.verb("have", player_num(p));

@@ -795,7 +795,7 @@ cost: {4}
 > {3}, {T}: Exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost. Activate only if you've completed a dungeon.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("initiative")], limits: [] }
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"]))), Instead { cond: HasInitiative(You), then: [AddMana(Symbols(Mana(["C", "C"])))] }], limits: [] }
-= BROKE at "completed" after: {3} , {T} : exile cards from the top of your library until you exile a nonland card . you may cast that card without paying its mana cost . activate only if you've
+= Activated { cost: [Mana(Mana(["3"])), Tap], effect: [With { bind: [/* exiled */ Objects { quant: One, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [], or: None } }], then: [UntilFound { who: You, verb: Exile, zone: TopOfLibrary(You), until: Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, May { who: You, then: [Cast { verb: Cast, what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, payment: Free, dur: Permanent }] }] }], limits: [OnlyIf(CompletedDungeon(You))] }
 
 ## Sawtusk Demolisher
 face: Sawtusk Demolisher

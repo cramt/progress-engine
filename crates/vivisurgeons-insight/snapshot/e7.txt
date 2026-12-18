@@ -352,7 +352,7 @@ face: Gloom Stalker
 type: Creature — Dwarf Ranger
 cost: {2}{W}
 > As long as you've completed a dungeon, this creature has double strike.
-= BROKE at "," after: as long as you've completed a dungeon
+= Static([AsLongAs { order: Leading, cond: CompletedDungeon(You), then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "double strike", param: None }], per: None }] }])
 
 ## Grenzo's Rebuttal
 face: Grenzo's Rebuttal

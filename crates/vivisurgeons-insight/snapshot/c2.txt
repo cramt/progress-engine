@@ -254,7 +254,7 @@ cost: {2}{U}
 > At the beginning of combat on your turn, if you've completed a dungeon, up to one target creature becomes a Bird with base power and toughness 1/1 and flying until end of turn.
 = Keywords([Keyword { name: "flying", param: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Action { by: None, name: "venture into the dungeon", n: None }], limits: [] }
-= BROKE at "completed" after: at the beginning of combat on your turn , if you've
+= BROKE at "until" after: at the beginning of combat on your turn , if you've completed a dungeon , up to one target creature becomes a bird with base power and toughness <pt> and flying
 
 ## Elemental Resonance
 face: Elemental Resonance

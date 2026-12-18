@@ -182,6 +182,8 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
         },
         |p| p.words("you have the city 's blessing").map(|_| Condition::CitysBlessing(Player::You)),
         |p| p.words("you're the monarch").map(|_| Condition::IsMonarch(Player::You)),
+        // [completed-dungeon].
+        |p| p.words("you've completed a dungeon").map(|_| Condition::CompletedDungeon(Player::You)),
         // [has-initiative].
         |p| { let who = player(p)?; p.one_of(&["have the initiative", "has the initiative"])?; Some(Condition::HasInitiative(who)) },
         |p| p.words("there is no monarch").map(|_| Condition::NoMonarch),

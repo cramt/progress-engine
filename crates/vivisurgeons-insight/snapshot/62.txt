@@ -41,7 +41,7 @@ cost: {2}{W}{B}
 > When Barrowin enters, venture into the dungeon. (Enter the first room or advance to the next room.)
 > Whenever Barrowin attacks, return up to one creature card with mana value 3 or less from your graveyard to the battlefield if you've completed a dungeon.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Action { by: None, name: "venture into the dungeon", n: None }], limits: [] }
-= BROKE at "completed" after: whenever ~ attacks , return up to one creature card with mana value 3 or less from your graveyard to the battlefield if you've
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [If { order: Trailing, cond: CompletedDungeon(You), then: [Move { what: Objects { quant: UpTo(N(1)), filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [With(Compare { stat: ManaValue, op: Le, value: N(3) }), In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }], limits: [] }
 
 ## Bastion Mastodon
 face: Bastion Mastodon

@@ -130,7 +130,7 @@ cost: {3}{R}
 > Whenever this creature attacks, exile the top card of your library. If you've completed a dungeon, you may play that card this turn without paying its mana cost. Otherwise, you may play that card this turn.
 = Keywords([Keyword { name: "trample", param: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("initiative")], limits: [] }
-= BROKE at "completed" after: whenever this creature attacks , exile the top card of your library . if you've
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [With { bind: [/* exiled */ Objects { quant: N(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } }], then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), If { order: Leading, cond: CompletedDungeon(You), then: [May { who: You, then: [Cast { verb: Play, what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, payment: Free, dur: ThisTurn }] }] }, Otherwise([May { who: You, then: [Cast { verb: Play, what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, payment: ManaCost, dur: ThisTurn }] }])] }], limits: [] }
 
 ## Charging War Boar
 face: Charging War Boar
@@ -1177,7 +1177,7 @@ cost: {3}{G}
 > {T}: Add {G}{G}. If you've completed a dungeon, add six {G} instead.
 = Keywords([Keyword { name: "vigilance", param: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("initiative")], limits: [] }
-= BROKE at "completed" after: {T} : add {G} {G} . if you've
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["G", "G"]))), Instead { cond: CompletedDungeon(You), then: [AddMana(AmountOf { mana: Mana(["G"]), n: N(6) })] }], limits: [] }
 
 ## Vannifar, Evolved Enigma
 face: Vannifar, Evolved Enigma

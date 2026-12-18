@@ -5859,6 +5859,9 @@ pub enum Condition {
     /// "if you have the initiative" (Feywild Caretaker): the player holds
     /// the designation (CR 726.1).
     HasInitiative(Player),
+    /// "if you've completed a dungeon" (Nadaar, Selfless Paladin): the
+    /// player completed one earlier this game (CR 309.7).
+    CompletedDungeon(Player),
     /// "there is no monarch": no player has the designation (CR 725.1).
     NoMonarch,
     /// "it's night", "it's day", and with `None` "it's neither day nor
