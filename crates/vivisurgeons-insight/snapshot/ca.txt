@@ -62,7 +62,7 @@ cost: {U}{B}
 > As long as there are five or more mana values among cards in your graveyard, this creature gets +2/+2 and has deathtouch.
 > When this creature dies, mill two cards, then draw a card.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "values" after: as long as there are five or more mana
+= Static([AsLongAs { order: Leading, cond: AmountIs { n: DifferentValuesAmong { stat: ManaValue, among: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } } }, op: Ge, value: N(5) }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), has: [Keyword { name: "deathtouch", param: None }], per: None }] }])
 = Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Mill { who: You, n: N(2) }, Draw { who: You, n: N(1) }], limits: [] }
 
 ## Aysen Abbey

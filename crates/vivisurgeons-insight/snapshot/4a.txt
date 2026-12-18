@@ -393,7 +393,7 @@ type: Sorcery
 cost: {4}{B}
 > This spell has flash as long as there are five or more mana values among cards in your graveyard.
 > Return target creature card from your graveyard to the battlefield.
-= BROKE at "values" after: this spell has flash as long as there are five or more mana
+= Static([AsLongAs { order: Trailing, cond: AmountIs { n: DifferentValuesAmong { stat: ManaValue, among: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } } }, op: Ge, value: N(5) }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "flash", param: None }], per: None }] }])
 = Spell([Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }])
 
 ## Gravity Sphere

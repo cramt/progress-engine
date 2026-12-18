@@ -840,7 +840,7 @@ cost: {2}{B}
 > At the beginning of your end step, if there are five or more mana values among cards in your graveyard, you may pay 2 life. If you do, draw a card.
 = Keywords([Keyword { name: "menace", param: None }, Keyword { name: "lifelink", param: None }])
 = Activated { cost: [Mana(Mana(["1"])), Sacrifice(Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], effect: [Surveil(N(1))], limits: [] }
-= BROKE at "values" after: at the beginning of your end step , if there are five or more mana
+= Triggered { trigger: InterveningIf(At(EndStep(Yours)), AmountIs { n: DifferentValuesAmong { stat: ManaValue, among: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } } }, op: Ge, value: N(5) }), effect: [May { who: You, then: [Pay { who: You, cost: [PayLife(N(2))] }] }, IfYouDo([Draw { who: You, n: N(1) }])], limits: [] }
 
 ## Saprazzan Skerry
 face: Saprazzan Skerry

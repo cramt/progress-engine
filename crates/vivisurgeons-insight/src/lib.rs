@@ -9238,6 +9238,19 @@ mod round_nine_d {
     }
 
     #[test]
+    fn five_or_more_mana_values_among() {
+        // Snooping Newsie ([different-values-among]).
+        let a = trees_of("Creature", "As long as there are five or more mana values among cards in your graveyard, this creature gets +2/+2.");
+        assert!(
+            a.contains("n: DifferentValuesAmong { stat: ManaValue"),
+            "{a}"
+        );
+        // Near miss: "mana value among" with a stat after it is no count.
+        let b = trees_of("Creature", "As long as there are five or more mana values greater than 2 among cards in your graveyard, this creature gets +2/+2.");
+        assert!(!b.contains("DifferentValuesAmong"), "{b}");
+    }
+
+    #[test]
     fn energy_equal_to_an_amount() {
         // Robobrain War Mind ([energy-equal-to]).
         let a = trees_of("Creature", "When this creature enters, you get an amount of {E} equal to the number of artifact creatures you control.");

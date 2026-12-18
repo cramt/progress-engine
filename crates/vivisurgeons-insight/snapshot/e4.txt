@@ -1038,7 +1038,7 @@ face: Tainted Indulgence
 type: Instant
 cost: {U}{B}
 > Draw two cards. Then discard a card unless there are five or more mana values among cards in your graveyard.
-= BROKE at "values" after: draw two cards . then discard a card unless there are five or more mana
+= Spell([Draw { who: You, n: N(2) }, If { order: Trailing, cond: Not(AmountIs { n: DifferentValuesAmong { stat: ManaValue, among: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } } }, op: Ge, value: N(5) }), then: [Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }])
 
 ## Tasigur's Cruelty
 face: Tasigur's Cruelty

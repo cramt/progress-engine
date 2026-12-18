@@ -17655,6 +17655,17 @@ fn amount_is(o: &mut Out, n: &Amount, op: Op, value: &Amount) {
             o.w("or more card types among");
             objects(o, x);
         }
+        // [different-values-among]: "there are five or more mana values
+        // among cards in your graveyard".
+        Amount::DifferentValuesAmong {
+            stat: Stat::ManaValue,
+            among,
+        } if op == Op::Ge => {
+            o.w("there are");
+            amount(o, value);
+            o.w("or more mana values among");
+            objects(o, among);
+        }
         // [different-names-among]
         Amount::DifferentNamesAmong(x) => {
             o.w("there are");

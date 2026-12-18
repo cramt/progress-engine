@@ -653,6 +653,17 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             let among = objects(p)?;
             Some(Condition::AmountIs { n: Amount::NumberOfCardTypes(Box::new(among)), op: Op::Ge, value: Amount::N(value) })
         },
+        // "there are five or more mana values among cards in your graveyard"
+        // (Gimbal, Gremlin Prodigy's kin): that many distinct mana values
+        // ([different-values-among]).
+        |p| {
+            p.words("there are")?;
+            let value = number(p)?;
+            p.words("or more mana values among")?;
+            let among = objects(p)?;
+            let n = Amount::DifferentValuesAmong { stat: Stat::ManaValue, among: Box::new(among) };
+            Some(Condition::AmountIs { n, op: Op::Ge, value: Amount::N(value) })
+        },
         // [different-names-among]: "there are nine or more lands with
         // different names among the basic, Sphere, and Locus lands you
         // control" (Monument to Perfection), the noun the type every

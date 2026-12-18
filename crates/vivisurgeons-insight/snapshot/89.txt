@@ -918,7 +918,7 @@ face: Sewer Crocodile
 type: Creature — Crocodile
 cost: {5}{U}
 > {3}{U}: This creature can't be blocked this turn. This ability costs {3} less to activate if there are five or more mana values among cards in your graveyard.
-= BROKE at "values" after: {3} {U} : this creature can't be blocked this turn . this ability costs {3} less to activate if there are five or more mana
+= Activated { cost: [Mana(Mana(["3", "U"]))], effect: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked, dur: ThisTurn }], limits: [CostChange { by: Mana(["3"]), less: true, per: None, cond: Some(AmountIs { n: DifferentValuesAmong { stat: ManaValue, among: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } } }, op: Ge, value: N(5) }) }] }
 
 ## Shaper Parasite
 face: Shaper Parasite
