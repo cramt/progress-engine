@@ -508,7 +508,7 @@ type: Artifact
 cost: {4}
 > If a source an opponent controls would deal damage to you, prevent 1 of that damage.
 > {2}, {T}, Sacrifice this artifact: You may sacrifice a creature. If you do, return that card to the battlefield under its owner's control with three +1/+1 counters on it and you become the monarch.
-= BROKE at "1" after: if a source an opponent controls would deal damage to you , prevent
+= Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [Controller(AnOpponent)], or: None } }, to: [Player(You)] }, instead: [PreventOfThatDamage(N(1))] }])
 = Activated { cost: [Mana(Mana(["2"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [With { bind: [/* sacrificed */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], then: [May { who: You, then: [Sacrifice { who: You, what: Objects { quant: Introduced(0) /* sacrificed */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }, IfYouDo([EntersWith { effect: Move { what: Objects { quant: Bound(0) /* sacrificed */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: Some(OwnerOf(Objects { quant: Bound(0) /* sacrificed */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), order: None }, n: N(3), kind: "+1/+1" }, Designation("monarch")])] }], limits: [] }
 
 ## Hired Giant

@@ -2668,6 +2668,8 @@ fn effect_more(p: &mut P) -> Option<Effect> {
             Some(Effect::NextTime { event: Box::new(event), dur, then })
         },
         |p| p.words("prevent that damage").map(|_| Effect::PreventThatDamage),
+        // [prevent-some-of-that-damage].
+        |p| { p.word("prevent")?; let n = amount(p)?; p.words("of that damage")?; Some(Effect::PreventOfThatDamage(n)) },
         // "meld them into Hanweir, the Writhing Township": the name, to the
         // sentence's end.
         |p| {

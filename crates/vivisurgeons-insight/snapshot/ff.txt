@@ -75,7 +75,7 @@ face: Battletide Alchemist
 type: Creature — Kithkin Cleric
 cost: {3}{W}{W}
 > If a source would deal damage to a player, you may prevent X of that damage, where X is the number of Clerics you control.
-= BROKE at "x" after: if a source would deal damage to a player , you may prevent
+= Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Player(APlayer)] }, instead: [May { who: You, then: [Where { then: [PreventOfThatDamage(X)], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("cleric")]], kind: None, posts: [Controller(You)], or: None } }) }] }] }])
 
 ## Beast Walkers
 face: Beast Walkers

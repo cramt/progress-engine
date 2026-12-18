@@ -972,7 +972,7 @@ face: Sphere of Law
 type: Enchantment
 cost: {3}{W}
 > If a red source would deal damage to you, prevent 2 of that damage.
-= BROKE at "2" after: if a red source would deal damage to you , prevent
+= Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [[Color(Red)]], kind: Some(Source), posts: [], or: None } }, to: [Player(You)] }, instead: [PreventOfThatDamage(N(2))] }])
 
 ## Spined Wurm
 face: Spined Wurm

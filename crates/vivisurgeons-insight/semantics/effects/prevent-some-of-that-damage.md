@@ -1,0 +1,7 @@
+# [prevent-some-of-that-damage]
+
+**Text:** "If a red source would deal damage to you, prevent 2 of that damage." (Sphere of Law and the four other Spheres), "If a source would deal damage to you, prevent 1 of that damage." (Urza's Armor, Orbs of Warding, Heart-Shaped Herb, Guardian Seraph, Protection of the Hekma, Sphere of Purity), "prevent X of that damage, where X is the number of creatures you control" (Shield of the Avatar), "you may prevent X of that damage, where X is …" (Battletide Alchemist)
+
+**Tree:** `Effect::PreventOfThatDamage(Amount)` as the `instead` of the damage replacement ([damage-would-be-dealt]), beside `PreventThatDamage`; the renderer adds no "instead" (unparse.rs `prevents`, which looks through a `May` or `Where`)
+
+**Status:** settled (b109): "Prevention effects use "prevent" to indicate what damage will not be dealt" (CR 615.1a); "prevent N of that damage" prevents that much of the event's damage and the rest is still dealt. A count more than the damage prevents it all. Near miss in `prevent_some_of_that_damage`: "prevent all of that damage" names no amount and is not read by this arm. Unread siblings that break elsewhere: "damage to you or a creature/permanent you control" (4 lines: the replacement's `recipients` stops at "or"), "prevent half that damage, rounded up/down" (Gisela, Blade of Goldnight, and one more), "would deal combat damage to you" (2), and two Auras' "Prevent X of that damage, where X is the amount of mana that player paid this way" (break at "that player paid").

@@ -606,6 +606,7 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::LosesAllCounters(_)
         | Effect::NextTime { .. }
         | Effect::PreventThatDamage
+        | Effect::PreventOfThatDamage(_)
         | Effect::ProducesInstead { .. }
         | Effect::OnSpend { .. }
         | Effect::DoubleX(_)

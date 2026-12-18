@@ -766,7 +766,7 @@ face: Sphere of Reason
 type: Enchantment
 cost: {3}{W}
 > If a blue source would deal damage to you, prevent 2 of that damage.
-= BROKE at "2" after: if a blue source would deal damage to you , prevent
+= Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [[Color(Blue)]], kind: Some(Source), posts: [], or: None } }, to: [Player(You)] }, instead: [PreventOfThatDamage(N(2))] }])
 
 ## Stadium Vendors
 face: Stadium Vendors

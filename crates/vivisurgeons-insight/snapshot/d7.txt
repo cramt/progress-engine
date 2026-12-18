@@ -1010,7 +1010,7 @@ face: Sphere of Duty
 type: Enchantment
 cost: {3}{W}
 > If a green source would deal damage to you, prevent 2 of that damage.
-= BROKE at "2" after: if a green source would deal damage to you , prevent
+= Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [[Color(Green)]], kind: Some(Source), posts: [], or: None } }, to: [Player(You)] }, instead: [PreventOfThatDamage(N(2))] }])
 
 ## Straw Soldiers
 face: Straw Soldiers

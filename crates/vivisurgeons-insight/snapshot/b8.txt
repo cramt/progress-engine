@@ -207,7 +207,7 @@ face: Daunting Defender
 type: Creature — Human Cleric
 cost: {4}{W}
 > If a source would deal damage to a Cleric creature you control, prevent 1 of that damage.
-= BROKE at "1" after: if a source would deal damage to a cleric creature you control , prevent
+= Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Objects(Objects { quant: One, filter: Filter { alts: [[Subtype("cleric"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } })] }, instead: [PreventOfThatDamage(N(1))] }])
 
 ## Disruption Protocol
 face: Disruption Protocol

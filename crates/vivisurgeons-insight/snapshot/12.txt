@@ -722,7 +722,7 @@ cost: {5}
 > You have hexproof. (You can't be the target of spells or abilities your opponents control.)
 > If a creature would deal damage to you, prevent 1 of that damage.
 = Static([YouHave([Keyword { name: "hexproof", param: None }])])
-= BROKE at "1" after: if a creature would deal damage to you , prevent
+= Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, to: [Player(You)] }, instead: [PreventOfThatDamage(N(1))] }])
 
 ## Pang Tong, "Young Phoenix"
 face: Pang Tong, "Young Phoenix"
@@ -806,7 +806,7 @@ face: Protection of the Hekma
 type: Enchantment
 cost: {4}{W}
 > If a source an opponent controls would deal damage to you, prevent 1 of that damage.
-= BROKE at "1" after: if a source an opponent controls would deal damage to you , prevent
+= Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [Controller(AnOpponent)], or: None } }, to: [Player(You)] }, instead: [PreventOfThatDamage(N(1))] }])
 
 ## Quandrix Pledgemage
 face: Quandrix Pledgemage

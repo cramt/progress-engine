@@ -735,7 +735,7 @@ face: Sphere of Purity
 type: Enchantment
 cost: {3}{W}
 > If an artifact would deal damage to you, prevent 1 of that damage.
-= BROKE at "1" after: if an artifact would deal damage to you , prevent
+= Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }, to: [Player(You)] }, instead: [PreventOfThatDamage(N(1))] }])
 
 ## Sphere of Resistance
 face: Sphere of Resistance

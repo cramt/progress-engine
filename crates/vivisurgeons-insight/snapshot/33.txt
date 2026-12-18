@@ -498,7 +498,7 @@ cost: {2}{W}{W}
 > Flying
 > If a source an opponent controls would deal damage to you, prevent 1 of that damage.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "1" after: if a source an opponent controls would deal damage to you , prevent
+= Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [Controller(AnOpponent)], or: None } }, to: [Player(You)] }, instead: [PreventOfThatDamage(N(1))] }])
 
 ## Guise of Fire
 face: Guise of Fire

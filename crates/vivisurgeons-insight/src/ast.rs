@@ -2878,6 +2878,9 @@ pub enum Effect {
     },
     /// "prevent that damage": the damage of the event the replacement watches.
     PreventThatDamage,
+    /// "prevent 1 of that damage" (Urza's Armor, the Spheres): that much of
+    /// the event's damage, the rest still dealt ([prevent-some-of-that-damage]).
+    PreventOfThatDamage(Amount),
     /// "meld them into Hanweir, the Writhing Township" (CR 701.42).
     Meld {
         what: Objects,

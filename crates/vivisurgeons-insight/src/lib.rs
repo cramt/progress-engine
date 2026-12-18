@@ -8904,7 +8904,7 @@ mod round_nine_d {
         assert!(!bare.contains("Reveals"), "{bare}");
     }
 
-    fn read_bound(type_line: &str, text: &str) -> String {
+    pub(super) fn read_bound(type_line: &str, text: &str) -> String {
         let face = Face {
             name: "Some Card",
             type_line,
@@ -9191,6 +9191,28 @@ mod round_nine_d {
             b.contains("Move { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))]"),
             "{b}"
         );
+    }
+
+    #[test]
+    fn prevent_some_of_that_damage() {
+        // The Spheres, Shield of the Avatar ([prevent-some-of-that-damage]).
+        let a = trees_of(
+            "Artifact",
+            "If a red source would deal damage to you, prevent 2 of that damage.",
+        );
+        assert!(a.contains("instead: [PreventOfThatDamage(N(2))]"), "{a}");
+        let b = trees_of(
+            "Artifact — Equipment",
+            "If a source would deal damage to equipped creature, prevent X of that damage, where X is the number of creatures you control.",
+        );
+        assert!(b.contains("PreventOfThatDamage(X)"), "{b}");
+        // Near miss: "all of that damage" is no amount; it is not read as
+        // some of it.
+        let c = trees_of(
+            "Artifact",
+            "If a red source would deal damage to you, prevent all of that damage.",
+        );
+        assert!(!c.contains("PreventOfThatDamage"), "{c}");
     }
 
     #[test]
@@ -10875,5 +10897,18 @@ mod round_b76 {
             "Target opponent looks at the top ten cards of your library and separates them into two face-down piles.",
         );
         assert!(!portal.contains("SeparatePiles"), "{portal}");
+    }
+}
+#[cfg(test)]
+mod scratch_b109 {
+    #[test]
+    fn probe() {
+        for t in std::fs::read_to_string("/pool/dev/progress-engine-insight/target/b109/probe.txt")
+            .unwrap()
+            .lines()
+        {
+            let (ty, text) = t.split_once(" :: ").unwrap();
+            eprintln!("{text}\n  {}", super::round_nine_d::read_bound(ty, text));
+        }
     }
 }

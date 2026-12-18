@@ -828,7 +828,7 @@ cost: {2}{W}
 > If a spell would deal damage to a permanent or player, prevent 1 damage that spell would deal to that permanent or player.
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "1" after: if a spell would deal damage to a permanent or player , prevent
+= BROKE at "damage" after: if a spell would deal damage to a permanent or player , prevent 1
 
 ## Pol Jamaar, Illusionist
 face: Pol Jamaar, Illusionist

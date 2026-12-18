@@ -722,7 +722,7 @@ type: Artifact — Equipment
 cost: {1}
 > If a source would deal damage to equipped creature, prevent X of that damage, where X is the number of creatures you control.
 > Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
-= BROKE at "x" after: if a source would deal damage to equipped creature , prevent
+= Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Objects(Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }, instead: [Where { then: [PreventOfThatDamage(X)], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }) }] }])
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["2"]))])) }])
 
 ## Skarrgan Firebird

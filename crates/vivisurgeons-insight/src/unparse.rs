@@ -13447,6 +13447,11 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             clauses(o, then, cx);
         }
         Effect::PreventThatDamage => o.w("prevent that damage"),
+        Effect::PreventOfThatDamage(n) => {
+            o.w("prevent");
+            amount(o, n);
+            o.w("of that damage");
+        }
         Effect::Meld {
             what,
             into,
@@ -13632,6 +13637,17 @@ fn did_option(o: &mut Out, cx: &Cx, verb: &str) {
 
 /// "If X would happen, Y instead": "instead" before or after Y, or unsaid
 /// where Y says "instead of"; an "If you do" after Y is still Y's.
+/// "prevent that damage", "you may prevent X of that damage, where X is …":
+/// a prevention, perhaps under a may or a where, says that it replaces the
+/// event itself, so the renderer adds no "instead".
+fn prevents(e: &Effect) -> bool {
+    match e {
+        Effect::PreventThatDamage | Effect::PreventOfThatDamage(_) => true,
+        Effect::May { then, .. } | Effect::Where { then, .. } => then.first().is_some_and(prevents),
+        _ => false,
+    }
+}
+
 fn replacement(o: &mut Out, would_words: Out, instead: &[Effect], cx: &Cx) {
     let split = instead
         .iter()
@@ -13681,7 +13697,7 @@ fn replacement(o: &mut Out, would_words: Out, instead: &[Effect], cx: &Cx) {
     if matches!(
         head.last(),
         Some(Effect::InsteadOf { .. }) | Some(Effect::ProducesInstead { .. })
-    ) || matches!(head.first(), Some(Effect::PreventThatDamage))
+    ) || head.first().is_some_and(prevents)
     {
         // Printed first: the clauses' own "instead" needs no other.
         forms.insert(

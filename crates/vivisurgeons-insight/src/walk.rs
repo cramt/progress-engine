@@ -1754,6 +1754,9 @@ impl Walk for Effect {
                     Walk::walk(x0, v);
                 }
             }
+            Effect::PreventOfThatDamage(f0) => {
+                Walk::walk(f0, v);
+            }
             Effect::Meld { what, .. } => {
                 Walk::walk(what, v);
             }

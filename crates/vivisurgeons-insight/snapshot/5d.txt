@@ -775,7 +775,7 @@ type: Artifact — Equipment
 cost: {2}
 > If a source would deal damage to equipped creature, prevent 2 of that damage.
 > Equip {1}
-= BROKE at "2" after: if a source would deal damage to equipped creature , prevent
+= Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Objects(Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }, instead: [PreventOfThatDamage(N(2))] }])
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["1"]))])) }])
 
 ## Simulacrum Synthesizer
