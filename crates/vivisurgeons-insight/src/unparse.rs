@@ -17387,7 +17387,16 @@ fn not_condition(o: &mut Out, c: &Condition) {
                     put_to(o, to, false, false, &None, false);
                     syn::this_way_or_not(o);
                 });
-                o.add(syn::dont_alone(full));
+                // "If you didn't put a card into your hand this way" (Adventure
+                // Awaits), as "you didn't cast it this way" ([didnt-put]).
+                let didnt = out(|o| {
+                    player(o, who);
+                    o.w("didn't put");
+                    objects(o, what);
+                    put_to(o, to, false, false, &None, false);
+                    o.w("this way");
+                });
+                syn::didnt_cast(o, didnt, syn::dont_alone(full));
             }
             e => {
                 o.w("not");

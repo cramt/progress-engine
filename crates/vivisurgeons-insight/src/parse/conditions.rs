@@ -493,10 +493,16 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
         // the put this ability offered didn't happen, whether the "if"
         // before failed or the option was declined.
         |p| {
-            p.words("you don't put")?;
+            // "If you didn't put a card into your hand this way" (Adventure
+            // Awaits): the same, said in the past with its "this way".
+            let past = p.one_of(&["you don't put", "you didn't put"])? == "you didn't put";
             let what = objects(p)?;
             let to = put_to(p)?.zone();
-            p.attempt(|p| p.words("this way"));
+            if past {
+                p.words("this way")?;
+            } else {
+                p.attempt(|p| p.words("this way"));
+            }
             Some(Condition::Not(Box::new(Condition::ThisWay(Box::new(Event::Puts { who: Player::You, what, to })))))
         },
         // "Sacrifice a creature. If you can't, sacrifice this artifact": the

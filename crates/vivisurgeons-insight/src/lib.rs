@@ -9238,6 +9238,19 @@ mod round_nine_d {
     }
 
     #[test]
+    fn didnt_put_this_way_is_dont_put() {
+        // Contagious Vorrac ([didnt-put]).
+        let a = trees_of("Creature", "When this creature enters, look at the top four cards of your library. You may reveal a land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. If you didn't put a card into your hand this way, draw a card.");
+        assert!(
+            a.contains("If { order: Leading, cond: Not(ThisWay(Puts { who: You"),
+            "{a}"
+        );
+        // Near miss: the past tense always says "this way".
+        let b = trees_of("Creature", "When this creature enters, look at the top four cards of your library. You may reveal a land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. If you didn't put a card into your hand, draw a card.");
+        assert!(!b.contains("Not(ThisWay(Puts"), "{b}");
+    }
+
+    #[test]
     fn double_its_power() {
         // Overclocked Electromancer ([double-its-power]).
         let a = trees_of(
