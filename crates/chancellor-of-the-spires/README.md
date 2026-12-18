@@ -1149,8 +1149,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-18 308 of the 500 replay to
-the end and 79.31% of their lines are followed** (25,109 of 31,659), 3
+Worked card by card from there, **on 2026-12-18 310 of the 500 replay to
+the end and 79.39% of their lines are followed** (25,135 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 13 on a
 card no one named in a graveyard having no ability there (5 to the end),
 and 338 games have no card the engine refuses before any game (from 21). The
@@ -2188,7 +2188,11 @@ does nothing once that card has left, and "return this card" in the same
 Lamplight Phoenix's "When this creature dies, you may exile it and
 collect evidence 4. If you do, return this card to the battlefield
 tapped.", whose evidence no line names, each set of cards that pays it a
-way back).
+way back); and an activated ability's "the sacrificed creature", the one
+permanent its cost sacrificed, read as it last existed and never acted
+on (CR 601.2h, 602.2b, 608.2h: Altar of Dementia's "Sacrifice a
+creature: Target player mills cards equal to the sacrificed creature's
+power.").
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting

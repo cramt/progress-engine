@@ -1208,9 +1208,22 @@ struct Resuming {
     /// The card name an instruction chose (CR 201.4), "that name". Boxed
     /// to keep `Resuming`, carried in several enums, small.
     name: Option<Box<str>>,
+    /// What was paid that its instructions read, boxed to keep
+    /// `Resuming` small.
+    paid: Option<Box<Paid>>,
+}
+
+/// What a resolving spell or ability was paid with that its instructions
+/// read.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Paid {
     /// The X chosen and paid for a "you may pay {X}. If you do" (CR
     /// 107.3f), which the instructions after it read.
-    paid_x: Option<u32>,
+    x: Option<u32>,
+    /// The one permanent an activated ability's cost sacrificed, "the
+    /// sacrificed creature" (CR 602.2b, 601.2h), read as it last existed
+    /// (CR 608.2h).
+    sacrificed: Option<ObjectId>,
 }
 
 /// What paying a sacrifice is part of.
@@ -2859,6 +2872,9 @@ pub struct Game {
     /// How many activated and triggered abilities have been put on the
     /// stack, each one's `seq`.
     abilities: u32,
+    /// The one permanent each activated ability's cost sacrificed, by the
+    /// ability's `seq`.
+    cost_sacrificed: OrdMap<u32, ObjectId>,
     /// Every delayed triggered ability created this game (CR 603.7a).
     delayed: Vector<Delayed>,
     /// The instructions of every ward trigger this game (CR 702.21a):
@@ -3245,6 +3261,7 @@ impl Game {
             wards: Vector::new(),
             countered: Vector::new(),
             last_known: OrdMap::new(),
+            cost_sacrificed: OrdMap::new(),
             bottomed: 0,
             left_this_turn: Vector::new(),
             cast_this_turn: Vector::new(),
@@ -6293,6 +6310,13 @@ impl Game {
                 {
                     return Err(Rejected::Illegal(answer));
                 }
+                // CR 601.2h: which it was, for an instruction that reads
+                // "the sacrificed creature".
+                if let (AfterSacrifice::Ability, [o]) = (&then, chosen.as_slice()) {
+                    if let Some(StackObject::Ability { seq, .. }) = self.stack.back() {
+                        self.cost_sacrificed.insert(*seq, *o);
+                    }
+                }
                 for o in chosen {
                     self.put_in_graveyard(*o);
                 }
@@ -6482,7 +6506,7 @@ impl Game {
                     Payment::Spend(spent) => {
                         let pool = &mut self.players[player.0 as usize].pool;
                         *pool = pool.minus(&spent);
-                        at.paid_x = Some(x);
+                        at.paid.get_or_insert_with(Default::default).x = Some(x);
                         at.next.push(0);
                         self.follow(at);
                     }
@@ -9700,6 +9724,7 @@ impl Game {
                         controller,
                         (None, None, None, None),
                         targets,
+                        None,
                     );
                 }
             }
@@ -9711,13 +9736,17 @@ impl Game {
                 controller,
                 targets,
                 x,
-                ..
-            }) => self.begin_resolving(
-                Instructions::Activated(source, printed, ability, x),
-                controller,
-                (object, None, None, None),
-                targets,
-            ),
+                seq,
+            }) => {
+                let sacrificed = self.cost_sacrificed.get(&seq).copied();
+                self.begin_resolving(
+                    Instructions::Activated(source, printed, ability, x),
+                    controller,
+                    (object, None, None, None),
+                    targets,
+                    sacrificed,
+                )
+            }
             Some(StackObject::Trigger {
                 source,
                 object,
@@ -9742,6 +9771,7 @@ impl Game {
                     controller,
                     (object, triggering, amount, player),
                     targets,
+                    None,
                 )
             }
             None => self.proceed(then),
@@ -9762,6 +9792,7 @@ impl Game {
             Option<PlayerId>,
         ),
         targets: Vec<Target>,
+        sacrificed: Option<ObjectId>,
     ) {
         let slots = self.program(what).targets.clone();
         let source = self.source_chars(what.card(), object);
@@ -9798,7 +9829,12 @@ impl Game {
             },
             held: OrdMap::new(),
             name: None,
-            paid_x: None,
+            paid: sacrificed.map(|o| {
+                Box::new(Paid {
+                    x: None,
+                    sacrificed: Some(o),
+                })
+            }),
         };
         // CR 115.6: a slot of "up to one" left empty is no target, so
         // one with no target chosen in any slot isn't targeted.
@@ -12652,7 +12688,7 @@ impl Game {
                     .count() as u32
             }
             lower::Amount::ThatMuch => at.amount.unwrap_or(0),
-            lower::Amount::PaidX => match at.paid_x {
+            lower::Amount::PaidX => match at.paid.as_ref().and_then(|p| p.x) {
                 Some(n) => n,
                 None => {
                     self.unknowable
@@ -12899,6 +12935,7 @@ impl Game {
         match on {
             Obj::Itself => at.object,
             Obj::Triggering => at.triggering,
+            Obj::Sacrificed => at.paid.as_ref().and_then(|p| p.sacrificed),
             Obj::Target(s) => match at.targets[s] {
                 Some(Target::Object(o)) => Some(o),
                 _ => None,

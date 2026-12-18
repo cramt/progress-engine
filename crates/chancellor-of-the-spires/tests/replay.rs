@@ -175,6 +175,7 @@ fn glasswright() -> CardText {
 const INDEXED: &[&str] = &[
     "Lamplight Phoenix",
     "Deep Analysis",
+    "Altar of Dementia",
     "Cremate",
     "Circle of Protection: Red",
     "Jackal Pup",
@@ -10416,6 +10417,72 @@ fn evidence_the_log_never_names_is_a_way_back() {
     );
     // Bob plays first, so alice is the second seat.
     assert_eq!(game.player(BOB).life(), 17, "{:#?}", r.trace);
+}
+
+const ALTAR: &str = "activates an ability of [Altar of Dementia] (Target player mills cards equal to the sacrificed creature's power.) targeting bob.";
+
+/// alice's Altar of Dementia and Grizzly Bears, then `lines` on her third
+/// turn, and bob concedes.
+fn altar(lines: &str) -> Replay {
+    let (_, r) = run(&format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Altar of Dementia].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Grizzly Bears].
+        {lines}
+        bob has conceded from the game.
+        "
+    ));
+    r
+}
+
+/// CR 602.2b, 601.2h, 608.2h: Altar of Dementia's cost sacrifices
+/// Grizzly Bears, and bob mills as many cards as its power as it last
+/// existed, 2.
+#[test]
+fn altar_of_dementia_mills_the_sacrificed_creatures_power() {
+    let r = altar(&format!("alice {ALTAR}\nbob mills [Island] and [Island]."));
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    let game = r.game.unwrap();
+    assert_eq!(on_battlefield(&game, "Grizzly Bears"), 0);
+    assert_eq!(game.player(BOB).graveyard().len(), 2);
+}
+
+/// A mill of other than the sacrificed creature's power is no reading of
+/// the log: three cards milled for a 2-power Bears diverges.
+#[test]
+fn altar_of_dementia_mills_no_more_than_that_power() {
+    let r = altar(&format!(
+        "alice {ALTAR}\nbob mills [Island], [Island], and [Island]."
+    ));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Diverged(_),
+                ..
+            }
+        ),
+        "{:?}",
+        r.end
+    );
 }
 
 /// CR 400.7e, 609.3: bob's Cremate exiles the Lamplight Phoenix from

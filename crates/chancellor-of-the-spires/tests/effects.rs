@@ -23462,3 +23462,24 @@ fn collect_evidence_outside_a_may_is_refused() {
     ));
     assert!(refused.is_none(), "{refused:?}");
 }
+
+/// CR 602.2b, 601.2h, 400.7: "Sacrifice a creature: …the sacrificed
+/// creature's power" reads the one permanent the cost sacrificed, as it
+/// last existed. An instruction acting on that permanent, gone, is
+/// refused rather than left to do nothing.
+#[test]
+fn the_sacrificed_creature_is_the_one_the_cost_sacrificed() {
+    let (refused, _) = Game::reads(&card("Altar of Dementia"));
+    assert!(refused.is_none(), "{refused:?}");
+    let with = |text: &str| CardText {
+        oracle: Oracle::OneFace(text.into()),
+        ..card("Altar of Dementia")
+    };
+    let (refused, dormant) =
+        Game::reads(&with("Sacrifice a creature: Tap the sacrificed creature."));
+    assert!(refused.is_none(), "{refused:?}");
+    assert_eq!(
+        dormant,
+        ["an activated ability: an instruction acting on the sacrificed permanent"]
+    );
+}

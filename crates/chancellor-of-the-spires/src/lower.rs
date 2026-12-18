@@ -3075,6 +3075,9 @@ pub enum Obj {
     /// The permanent a card an instruction found became: Fabled Passage's
     /// "untap that land", put onto the battlefield.
     Found(Slot),
+    /// The one permanent the activated ability's cost sacrificed, Altar
+    /// of Dementia's "the sacrificed creature" (CR 601.2h, 602.2b).
+    Sacrificed,
 }
 
 /// What an instruction acts on: one object, or each permanent a filter
@@ -4898,6 +4901,9 @@ struct Scope<'a> {
     /// this card" then returns from exile.
     own_death: bool,
     exiled_died: bool,
+    /// The `Let` binder an activated ability's cost sacrifices, "Sacrifice
+    /// a creature", which "the sacrificed creature" names.
+    sacrificed: Option<usize>,
 }
 
 impl<'a> Scope<'a> {
@@ -4939,6 +4945,7 @@ impl<'a> Scope<'a> {
             own_enters: false,
             own_death: false,
             exiled_died: false,
+            sacrificed: None,
         }
     }
 
@@ -5182,6 +5189,19 @@ impl<'a> Scope<'a> {
     }
 
     fn obj(&mut self, o: &Objects) -> Result<Obj, String> {
+        if let (Quant::Introduced(i) | Quant::Bound(i), Some(b)) = (&o.quant, self.sacrificed) {
+            let named = (*i as usize)
+                .checked_sub(self.withs.len())
+                .and_then(|i| self.bind.len().checked_sub(1 + i));
+            if named == Some(b)
+                && matches!(
+                    o.filter.posts.as_slice(),
+                    [] | [Post::Marked(i::Marked::Sacrificed)]
+                )
+            {
+                return Ok(Obj::Sacrificed);
+            }
+        }
         match o.quant {
             Quant::SelfRef if o.filter == i::Filter::default() => Ok(Obj::Itself),
             // Several, which `on` reads; no one object.
@@ -5290,7 +5310,15 @@ impl<'a> Scope<'a> {
             _ => {
                 return match self.made_by(o) {
                     Some(slot) => slot.map(On::Made),
-                    None => Ok(On::One(self.obj(o)?)),
+                    // The sacrificed permanent is gone: an instruction
+                    // acting on it would find nothing (CR 400.7), so only
+                    // what is read of it, as it last existed, lowers.
+                    None => match self.obj(o)? {
+                        Obj::Sacrificed => {
+                            Err("an instruction acting on the sacrificed permanent".into())
+                        }
+                        obj => Ok(On::One(obj)),
+                    },
                 };
             }
         };
@@ -5426,8 +5454,8 @@ impl<'a> Scope<'a> {
             }
             [i::Recipient::Objects(o)] => match self.obj(o)? {
                 Obj::Target(s) => Ok(DamageTo::Target(s)),
-                Obj::Itself | Obj::Triggering | Obj::Found(_) => {
-                    Err("damage to its own source or a card found".into())
+                Obj::Itself | Obj::Triggering | Obj::Found(_) | Obj::Sacrificed => {
+                    Err("damage to its own source, a card found or one sacrificed".into())
                 }
             },
             _ => Err("damage to several recipients".into()),
@@ -5473,6 +5501,9 @@ impl<'a> Scope<'a> {
                 who: self.who(who)?,
                 n: match k {
                     i::Amount::CountOf(_) | i::Amount::X => self.resolved_amount(k)?,
+                    // Altar of Dementia's "equal to the sacrificed
+                    // creature's power", as it last existed (CR 608.2h).
+                    i::Amount::PowerOf(o) => Amount::PowerOf(self.obj(o)?),
                     _ => Amount::N(n(k)?),
                 },
             },
@@ -8817,8 +8848,32 @@ pub fn activated(
             other => return Err(format!("an activated ability limited by {}", short(other))),
         }
     }
-    let cost = activation_cost(cost)?;
+    // "Sacrifice a creature: …the sacrificed creature's power": the cost
+    // names a `Let` binder, the one permanent sacrificed (CR 602.2b).
+    let mut sacrificed = None;
+    let cost: Vec<i::Cost> = cost
+        .iter()
+        .map(|c| match c {
+            i::Cost::Sacrifice(Objects {
+                quant: Quant::Introduced(k),
+                filter,
+            }) if *filter == i::Filter::default() => {
+                let b = bind
+                    .len()
+                    .checked_sub(1 + *k as usize)
+                    .ok_or("a sacrifice cost out of scope")?;
+                if bind[b].quant != Quant::One || sacrificed.is_some() {
+                    return Err(format!("a cost sacrificing {}", short(&bind[b].quant)));
+                }
+                sacrificed = Some(b);
+                Ok(i::Cost::Sacrifice(bind[b].clone()))
+            }
+            c => Ok(c.clone()),
+        })
+        .collect::<Result<_, String>>()?;
+    let cost = activation_cost(&cost)?;
     let mut scope = Scope::new(bind);
+    scope.sacrificed = sacrificed;
     scope.cost_x = cost.x > 0;
     let effects = scope.effects(effect)?;
     // Summoned Dromedary's "Return this card from your graveyard to your
