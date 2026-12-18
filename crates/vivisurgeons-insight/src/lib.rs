@@ -9194,6 +9194,33 @@ mod round_nine_d {
     }
 
     #[test]
+    fn you_have_more_than_an_opponent_or_each_opponent() {
+        // Glorious Enforcer, Akuta, Born of Ash ([has-more]).
+        let a = trees_of(
+            "Creature — Angel",
+            "At the beginning of each combat, if you have more life than an opponent, this creature gains double strike until end of turn.",
+        );
+        assert!(
+            a.contains("HasMore { who: You, what: Life, than: AnOpponent }"),
+            "{a}"
+        );
+        let b = trees_of(
+            "Creature — Spirit",
+            "At the beginning of your upkeep, if you have more cards in hand than each opponent, draw a card.",
+        );
+        assert!(
+            b.contains("HasMore { who: You, what: CardsInHand, than: EachOpponent }"),
+            "{b}"
+        );
+        // Near miss: "you have more" with no "than" compares nothing.
+        let c = trees_of(
+            "Creature — Spirit",
+            "At the beginning of your upkeep, if you have more cards in hand, draw a card.",
+        );
+        assert!(!c.contains("HasMore"), "{c}");
+    }
+
+    #[test]
     fn you_are_dealt_damage_by_a_source() {
         // Sun Droplet, Swarmborn Giant ([dealt-damage-player]).
         let a = trees_of(

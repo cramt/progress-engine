@@ -691,7 +691,7 @@ face: Okina Nightwatch
 type: Creature — Human Monk
 cost: {4}{G}
 > As long as you have more cards in hand than each opponent, this creature gets +3/+3.
-= BROKE at "in" after: as long as you have more cards
+= Static([AsLongAs { order: Leading, cond: HasMore { who: You, what: CardsInHand, than: EachOpponent }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(3), toughness: N(3), signed: true }), has: [], per: None }] }])
 
 ## Orochi Leafcaller
 face: Orochi Leafcaller

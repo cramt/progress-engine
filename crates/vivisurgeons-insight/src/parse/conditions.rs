@@ -398,14 +398,19 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             let what = holding(p)?;
             Some(Condition::PlayerHasFewerThan { who, n, what })
         },
-        // "an opponent has more life than you".
+        // "an opponent has more life than you", "you have more cards in hand
+        // than each opponent" (Akuta, Born of Ash) ([has-more]).
         |p| {
-            let who = alt!(p; that_player_or_controller, player_simple, |p| p.words("that opponent").map(|_| Player::That))?;
-            p.word("has")?;
+            let who = alt!(p;
+                |p| p.words("you have").map(|_| Player::You),
+                |p| { let w = alt!(p; that_player_or_controller, player_simple, |p| p.words("that opponent").map(|_| Player::That))?; p.word("has")?; Some(w) },
+            )?;
             p.word("more")?;
             let what = holding(p)?;
             p.word("than")?;
+            // "than each opponent": more than every one of them.
             let than = alt!(p; player_simple, |p| p.word("you").map(|_| Player::You),
+                |p| p.words("each opponent").map(|_| Player::EachOpponent),
                 |p| p.words("another of your opponents").map(|_| Player::AnotherOpponentThan(Box::new(who.clone()))))?;
             Some(Condition::HasMore { who, what, than })
         },

@@ -213,7 +213,7 @@ face: Descendant of Kiyomaro
 type: Creature — Human Soldier
 cost: {1}{W}{W}
 > As long as you have more cards in hand than each opponent, this creature gets +1/+2 and has "Whenever this creature deals combat damage, you gain 3 life."
-= BROKE at "in" after: as long as you have more cards
+= Static([AsLongAs { order: Leading, cond: HasMore { who: You, what: CardsInHand, than: EachOpponent }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(2), signed: true }), has: [], per: None }, HasAbility { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, ability: Triggered { trigger: When(DealsCombatDamage(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [GainLife { who: You, n: N(3) }], limits: [] } }] }])
 
 ## Dewdrop Spy
 face: Dewdrop Spy

@@ -102,7 +102,7 @@ cost: {2}{W}{W}
 > Flying, myriad
 > Whenever this creature deals combat damage to a player, draw a card if that player has more cards in hand than each other player. Then you create a Treasure token if that player controls more lands than each other player. Then you gain 3 life if that player has more life than each other player.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "myriad", param: None }])
-= BROKE at "each" after: whenever this creature deals combat damage to a player , draw a card if that player has more cards in hand than
+= BROKE at "other" after: whenever this creature deals combat damage to a player , draw a card if that player has more cards in hand than each
 
 ## Bewilder
 face: Bewilder

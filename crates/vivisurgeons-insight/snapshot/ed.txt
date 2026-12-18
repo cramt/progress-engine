@@ -322,7 +322,7 @@ face: Feudkiller's Verdict
 type: Kindred Sorcery — Giant
 cost: {4}{W}{W}
 > You gain 10 life. Then if you have more life than an opponent, create a 5/5 white Giant Warrior creature token.
-= BROKE at "more" after: you gain 10 life . then if you have
+= Spell([GainLife { who: You, n: N(10) }, If { order: Leading, cond: HasMore { who: You, what: Life, than: AnOpponent }, then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(5), toughness: N(5), signed: false }), colors: [White], types: ["giant", "warrior", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }])
 
 ## Field Creeper
 face: Field Creeper

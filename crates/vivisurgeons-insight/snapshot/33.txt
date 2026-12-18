@@ -1016,7 +1016,7 @@ face: Secretkeeper
 type: Creature — Spirit
 cost: {3}{U}
 > As long as you have more cards in hand than each opponent, this creature gets +2/+2 and has flying.
-= BROKE at "in" after: as long as you have more cards
+= Static([AsLongAs { order: Leading, cond: HasMore { who: You, what: CardsInHand, than: EachOpponent }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), has: [Keyword { name: "flying", param: None }], per: None }] }])
 
 ## Shadowmage Infiltrator
 face: Shadowmage Infiltrator

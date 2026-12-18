@@ -968,7 +968,7 @@ type: Creature — Dog
 cost: {G}
 > At the beginning of your upkeep, if a player has more life than each other player, the player with the most life gains control of this creature.
 > Cycling {2} ({2}, Discard this card: Draw a card.)
-= BROKE at "each" after: at the beginning of your upkeep , if a player has more life than
+= BROKE at "other" after: at the beginning of your upkeep , if a player has more life than each
 = Keywords([Keyword { name: "cycling", param: Some(Cost([Mana(Mana(["2"]))])) }])
 
 ## Wrench Mind

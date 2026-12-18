@@ -37,7 +37,7 @@ cost: {2}{B}{B}
 > Haste
 > At the beginning of your upkeep, if you have more cards in hand than each opponent, you may sacrifice a Swamp. If you do, return Akuta from your graveyard to the battlefield.
 = Keywords([Keyword { name: "haste", param: None }])
-= BROKE at "more" after: at the beginning of your upkeep , if you have
+= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), HasMore { who: You, what: CardsInHand, than: EachOpponent }), effect: [May { who: You, then: [Sacrifice { who: You, what: Objects { quant: One, filter: Filter { alts: [[Subtype("swamp")]], kind: None, posts: [], or: None } } }] }, IfYouDo([Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: Some(Graveyard(You)), to: Battlefield, tapped: false, transformed: false, under: None, order: None }])], limits: [] }
 
 ## Animal Boneyard
 face: Animal Boneyard

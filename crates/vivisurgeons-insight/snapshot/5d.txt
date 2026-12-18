@@ -886,7 +886,7 @@ type: Sorcery
 cost: {2}{W}
 > You gain 2 life. Then if you have more life than an opponent, draw a card.
 > Rebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)
-= BROKE at "more" after: you gain 2 life . then if you have
+= Spell([GainLife { who: You, n: N(2) }, If { order: Leading, cond: HasMore { who: You, what: Life, than: AnOpponent }, then: [Draw { who: You, n: N(1) }] }])
 = Keywords([Keyword { name: "rebound", param: None }])
 
 ## Sylvan Caryatid

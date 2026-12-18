@@ -272,7 +272,7 @@ face: Ghazbán Ogre
 type: Creature — Ogre
 cost: {G}
 > At the beginning of your upkeep, if a player has more life than each other player, the player with the most life gains control of this creature.
-= BROKE at "each" after: at the beginning of your upkeep , if a player has more life than
+= BROKE at "other" after: at the beginning of your upkeep , if a player has more life than each
 
 ## Ghirapur Orrery
 face: Ghirapur Orrery
