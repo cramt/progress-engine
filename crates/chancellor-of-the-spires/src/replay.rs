@@ -250,6 +250,10 @@ pub enum Divergence {
     /// The log puts a permanent on top of or on the bottom of a library
     /// with a spell the engine resolved without putting it there.
     PutInLibrary { card: String },
+    /// The log puts a card onto the battlefield attacking as its own
+    /// trigger resolves, and the engine resolved that trigger without
+    /// putting it there.
+    NotEnteredAttacking { card: String },
     /// The log sacrifices a permanent the player has none of to sacrifice
     /// to the instruction the engine is following.
     Sacrificed { card: String },
@@ -1517,28 +1521,47 @@ impl Driver<'_> {
                 "begun on the battlefield from the opening hand (CR 103.6a)",
             ),
             // A token the engine put onto the battlefield attacking, as the
-            // line before created it (CR 508.4).
+            // line before created it, or a card its own trigger puts there
+            // as it resolves (CR 508.4: Senu, Keen-Eyed Protector's "put it
+            // onto the battlefield attacking", from exile).
             PutsOntoBattlefield {
                 player,
                 card,
                 attacking: Some(log::Target::Player(q)),
             } => {
                 let (p, q) = (self.seat(*player), self.seat(*q));
-                let game = self.game();
-                let chars = game.characteristics();
-                let attacking = game.attacks().iter().any(|(a, d)| {
-                    *d == q
-                        && chars.get(a).is_some_and(|c| c.controller == p)
-                        && game
-                            .permanents()
-                            .get(a)
-                            .and_then(|x| game.card(x.card))
-                            .is_some_and(|t| t.name == card.name())
-                });
-                if !attacking {
-                    return Err(unfollowed(Some(card.name())));
+                let name = card.name();
+                if self.attacking_named(p, q, name) {
+                    self.did(i, format!("{name} entered attacking (CR 508.4)"));
+                    return Ok(Next::Line(i + 1));
                 }
-                self.did(i, format!("{} entered attacking (CR 508.4)", card.name()));
+                let own = match self.game().stack().back() {
+                    Some(StackObject::Trigger { source, seq, .. }) => {
+                        let (source, seq) = (*source, *seq);
+                        (self.name_of(source) == name).then_some(seq)
+                    }
+                    _ => None,
+                };
+                let Some(seq) = own else {
+                    return Err(unfollowed(Some(name)));
+                };
+                while self
+                    .game()
+                    .stack()
+                    .iter()
+                    .any(|o| matches!(o, StackObject::Trigger { seq: s, .. } if *s == seq))
+                {
+                    self.pass()?;
+                }
+                if !self.attacking_named(p, q, name) {
+                    return Err(Stop::Diverged(Divergence::NotEnteredAttacking {
+                        card: name.to_string(),
+                    }));
+                }
+                self.did(
+                    i,
+                    format!("{name} entered attacking as its trigger resolved (CR 508.4)"),
+                );
             }
             Reveals {
                 cards,
@@ -4536,6 +4559,21 @@ impl Driver<'_> {
     }
 
     /// The name a log gives a card: a two-faced card's by the face up.
+    /// Whether a permanent named `name` that `p` controls is attacking `q`.
+    fn attacking_named(&self, p: PlayerId, q: PlayerId, name: &str) -> bool {
+        let game = self.game.as_ref().expect("set up");
+        let chars = game.characteristics();
+        game.attacks().iter().any(|(a, d)| {
+            *d == q
+                && chars.get(a).is_some_and(|c| c.controller == p)
+                && game
+                    .permanents()
+                    .get(a)
+                    .and_then(|x| game.card(x.card))
+                    .is_some_and(|t| t.name == name)
+        })
+    }
+
     fn name_of(&self, c: CardId) -> String {
         let game = self.game.as_ref().expect("set up");
         game.face_name(c).map(str::to_string).unwrap_or_default()

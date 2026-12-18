@@ -344,6 +344,10 @@ const INDEXED: &[&str] = &[
     "Chaplain's Blessing",
     "Golgari Grave-Troll",
     "Memnite",
+    "Senu, Keen-Eyed Protector",
+    "Isamaru, Hound of Konda",
+    "Thalia's Lieutenant",
+    "Thalia, Guardian of Thraben",
 ];
 
 fn index() -> &'static IndexFile {
@@ -4704,6 +4708,126 @@ fn a_card_exiled_with_a_spell_before_its_bare_cast_pays_its_alternative_cost() {
             .count(),
         1
     );
+}
+
+/// CR 603.4, 508.4: Senu, Keen-Eyed Protector's "When a legendary
+/// creature you control attacks and isn't blocked, if this card is exiled,
+/// put it onto the battlefield attacking." from exile, where Force of
+/// Virtue's cost put it: the trigger line, then "puts [Senu] onto the
+/// battlefield attacking", which is that trigger resolving. Senu deals its
+/// 3 beside Isamaru's, both 2s under Force of Virtue's "Creatures you
+/// control get +1/+1."
+#[test]
+fn a_card_its_own_trigger_puts_onto_the_battlefield_attacking_enters_as_it_resolves() {
+    let (_, r) = run(&senu_attacks_from_exile(
+        "alice puts [Senu, Keen-Eyed Protector] onto the battlefield attacking bob",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Senu, Keen-Eyed Protector"), 1);
+    assert_eq!(game.player(BOB).life(), 14);
+}
+
+/// A card put onto the battlefield attacking that no trigger of its own
+/// put there stops by name: Grizzly Bears where Senu's trigger resolved.
+#[test]
+fn a_card_put_onto_the_battlefield_attacking_by_no_trigger_of_its_is_unfollowed() {
+    let (_, r) = run(&senu_attacks_from_exile(
+        "alice puts [Grizzly Bears] onto the battlefield attacking bob",
+    ));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Unfollowed { event, card: Some(card) },
+                ..
+            } if event == "PutsOntoBattlefield" && card == "Grizzly Bears"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// A card put onto the battlefield attacking as a trigger of its name
+/// resolves, where the engine's trigger put nothing there, is a
+/// divergence: Thalia's Lieutenant's "Whenever another Human you control
+/// enters, put a +1/+1 counter on this creature." for Thalia, then a line
+/// putting the Lieutenant, which stays home with its counter, onto the
+/// battlefield attacking.
+#[test]
+fn a_card_its_own_trigger_leaves_home_diverges_where_the_log_puts_it_attacking() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice casts [Thalia's Lieutenant].
+        alice puts a triggered ability from [Thalia's Lieutenant] onto the stack (When this creature enters, put a +1/+1 counter on each other Human you control.).
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice casts [Thalia, Guardian of Thraben].
+        alice puts a triggered ability from [Thalia's Lieutenant] onto the stack (Whenever another Human you control enters, put a +1/+1 counter on this creature.).
+        alice puts [Thalia's Lieutenant] onto the battlefield attacking bob
+        Turn 3: bob
+        bob draws a card.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Diverged(Divergence::NotEnteredAttacking { card }),
+                ..
+            } if card == "Thalia's Lieutenant"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// Isamaru, then Senu exiled for Force of Virtue in bob's turn, then
+/// Isamaru attacking unblocked, Senu's trigger and `put`.
+fn senu_attacks_from_exile(put: &str) -> String {
+    format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        alice casts [Isamaru, Hound of Konda].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        bob exiles [Senu, Keen-Eyed Protector] with with [Force of Virtue].
+        alice casts [Force of Virtue] by exiling a white card from your hand.
+        Turn 2: alice
+        alice draws a card.
+        bob is being attacked by [Isamaru, Hound of Konda]
+        alice puts a triggered ability from [Senu, Keen-Eyed Protector] onto the stack (When a legendary creature you control attacks and isn't blocked, if this card is exiled, put it onto...).
+        {put}
+        Turn 2: bob
+        bob draws a card.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    "
+    )
 }
 
 /// CR 118.9: Reverent Mantra's "You may exile a white card from your hand

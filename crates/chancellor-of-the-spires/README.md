@@ -1149,8 +1149,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-18 314 of the 500 replay to
-the end and 80.43% of their lines are followed** (25,463 of 31,659), 3
+Worked card by card from there, **on 2026-12-18 316 of the 500 replay to
+the end and 80.49% of their lines are followed** (25,482 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 14 on a
 card no one named in a graveyard having no ability there (6 to the end),
 and 340 games have no card the engine refuses before any game (from 21). The
@@ -2305,6 +2305,12 @@ shows a divergence at the next turn's line, a line for each (CR 614.1a,
 a spell that answers nothing cast once only the top of the stack has
 resolved, in response to the rest (CR 608.1: Cunning Nightbonder before
 a Mana Leak at the spell under it);
+a card put onto the battlefield attacking where the line before put its
+own trigger on the stack, that trigger resolved first, and a divergence
+if the engine's trigger put it nowhere (CR 603.4, 508.4: Senu,
+Keen-Eyed Protector's "When a legendary creature you control attacks
+and isn't blocked, if this card is exiled, put it onto the battlefield
+attacking.", whose 2 games replay to the end);
 a trigger to be ordered beside others that no line of the turn shows
 stopped as one the log doesn't have, as a lone one is, so a City of
 Brass tapped to pay beside another trigger is paid for otherwise;
