@@ -503,7 +503,7 @@ face: Healing Grace
 type: Instant
 cost: {W}
 > Prevent the next 3 damage that would be dealt to any target this turn by a source of your choice. You gain 3 life.
-= BROKE at "by" after: prevent the next 3 damage that would be dealt to any target this turn
+= Spell([Prevent { combat_only: false, n: Some(N(3)), to: Some([Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })]), by: Some(Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [ChosenBy(You)], or: None } }), dur: ThisTurn, then: [] }, GainLife { who: You, n: N(3) }])
 
 ## Highland Berserker
 face: Highland Berserker

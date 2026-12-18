@@ -9221,6 +9221,27 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_prevention_names_its_duration_between_recipient_and_source() {
+        // Heavy Fog, Scarecrow ([prevent-duration-first]).
+        let a = trees_of(
+            "Instant",
+            "Prevent all damage that would be dealt to you this turn by attacking creatures.",
+        );
+        assert!(
+            a.contains("to: Some([Player(You)]), by: Some(Objects { quant: Plural, filter: Filter { alts: [[State(Attacking), Type(\"creature\")]]")
+                && a.contains("dur: ThisTurn"),
+            "{a}"
+        );
+        // Near miss: with no recipient said, a "by" after the duration is
+        // not this arm's; the duration-first rule reads it.
+        let b = trees_of(
+            "Instant",
+            "Prevent all damage that would be dealt this turn by attacking creatures.",
+        );
+        assert!(b.contains("to: None, by: Some("), "{b}");
+    }
+
+    #[test]
     fn all_damage_to_one_recipient_is_redirected_to_another() {
         // Pariah, Protector of the Crown ([damage-redirected]).
         let a = trees_of(

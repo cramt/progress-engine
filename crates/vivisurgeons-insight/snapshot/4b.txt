@@ -42,7 +42,7 @@ face: Al-abara's Carpet
 type: Artifact
 cost: {5}
 > {5}, {T}: Prevent all damage that would be dealt to you this turn by attacking creatures without flying.
-= BROKE at "by" after: {5} , {T} : prevent all damage that would be dealt to you this turn
+= Activated { cost: [Mana(Mana(["5"])), Tap], effect: [Prevent { combat_only: false, n: None, to: Some([Player(You)]), by: Some(Objects { quant: Plural, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [WithoutKeyword("flying")], or: None } }), dur: ThisTurn, then: [] }], limits: [] }
 
 ## Archaeomender
 face: Archaeomender

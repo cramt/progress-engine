@@ -296,7 +296,7 @@ cost: {1}{G}
 > Cast this spell only during the declare attackers step and only if you've been attacked this step.
 > Prevent all damage that would be dealt to you this turn by attacking creatures.
 = Static([CastOnly([OnlyIf(InStep(DeclareAttackers(The))), OnlyIf(YouWereAttackedThisStep)])])
-= BROKE at "by" after: prevent all damage that would be dealt to you this turn
+= Spell([Prevent { combat_only: false, n: None, to: Some([Player(You)]), by: Some(Objects { quant: Plural, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }), dur: ThisTurn, then: [] }])
 
 ## Deeproot Wayfinder
 face: Deeproot Wayfinder
@@ -501,7 +501,7 @@ face: Judgment of Alexander
 type: Instant
 cost: {2}{W}
 > Prevent all damage that would be dealt to you this turn by sources your opponents control. Whenever damage from a creature is prevented this way, each commander creature you control deals damage equal to its power to that creature.
-= BROKE at "by" after: prevent all damage that would be dealt to you this turn
+= BROKE at "from" after: prevent all damage that would be dealt to you this turn by sources your opponents control . whenever damage
 
 ## Kabira Vindicator
 face: Kabira Vindicator

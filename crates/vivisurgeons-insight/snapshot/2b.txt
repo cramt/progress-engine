@@ -75,8 +75,8 @@ cost: {2}{W}{W}{W}
 > {1}{W}: Prevent all damage that would be dealt to another target creature this turn by sources of the color of your choice.
 > {5}{W}{W}: Prevent all damage that would be dealt to target player or planeswalker this turn by sources of the color of your choice.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }])
-= BROKE at "by" after: {1} {W} : prevent all damage that would be dealt to another target creature this turn
-= BROKE at "by" after: {5} {W} {W} : prevent all damage that would be dealt to target player or planeswalker this turn
+= BROKE at "color" after: {1} {W} : prevent all damage that would be dealt to another target creature this turn by sources of the
+= BROKE at "color" after: {5} {W} {W} : prevent all damage that would be dealt to target player or planeswalker this turn by sources of the
 
 ## Avatar of Will
 face: Avatar of Will
@@ -681,7 +681,7 @@ face: Protective Sphere
 type: Enchantment
 cost: {2}{W}
 > {1}, Pay 1 life: Prevent all damage that would be dealt to you this turn by a source of your choice that shares a color with the mana spent on this activation cost. (Colorless mana prevents no damage.)
-= BROKE at "by" after: {1} , pay 1 life : prevent all damage that would be dealt to you this turn
+= BROKE at "spent" after: {1} , pay 1 life : prevent all damage that would be dealt to you this turn by a source of your choice that shares a color with the mana
 
 ## Psemilla, Meletian Poet
 face: Psemilla, Meletian Poet

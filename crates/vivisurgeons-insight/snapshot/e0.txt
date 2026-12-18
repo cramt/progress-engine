@@ -443,7 +443,7 @@ cost: {1}{G}
 > Cast this spell only during the declare attackers step and only if you've been attacked this step.
 > Prevent all damage that would be dealt to you this turn by attacking creatures.
 = Static([CastOnly([OnlyIf(InStep(DeclareAttackers(The))), OnlyIf(YouWereAttackedThisStep)])])
-= BROKE at "by" after: prevent all damage that would be dealt to you this turn
+= Spell([Prevent { combat_only: false, n: None, to: Some([Player(You)]), by: Some(Objects { quant: Plural, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }), dur: ThisTurn, then: [] }])
 
 ## Hellkite Courser
 face: Hellkite Courser

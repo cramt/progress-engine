@@ -3354,6 +3354,15 @@ pub(super) fn prevent(p: &mut P) -> Option<Effect> {
     let dur = lead
         .or_else(|| p.attempt(duration))
         .unwrap_or(Duration::Permanent);
+    // "dealt to you this turn by attacking creatures" (Holy Day's kin):
+    // the duration between recipient and source ([prevent-duration-first]).
+    let by = match by {
+        None if to.is_some() && dur != Duration::Permanent => p.attempt(|p| {
+            p.word("by")?;
+            objects(p)
+        }),
+        by => by,
+    };
     Some(Effect::Prevent {
         combat_only,
         n,

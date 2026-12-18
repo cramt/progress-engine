@@ -847,7 +847,7 @@ face: Shieldmage Advocate
 type: Creature — Human Cleric
 cost: {2}{W}
 > {T}: Return target card from an opponent's graveyard to their hand. Prevent all damage that would be dealt to any target this turn by a source of your choice.
-= BROKE at "by" after: {T} : return target card from an opponent 's graveyard to their hand . prevent all damage that would be dealt to any target this turn
+= Activated { cost: [Tap], effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(AnOpponent))], or: None } }, from: None, to: Hand(That), tapped: false, transformed: false, under: None, order: None }, Prevent { combat_only: false, n: None, to: Some([Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })]), by: Some(Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [ChosenBy(You)], or: None } }), dur: ThisTurn, then: [] }], limits: [] }
 
 ## Shuri's Fabricator
 face: Shuri's Fabricator

@@ -194,7 +194,7 @@ face: Comeuppance
 type: Instant
 cost: {3}{W}
 > Prevent all damage that would be dealt to you and planeswalkers you control this turn by sources you don't control. If damage from a creature source is prevented this way, Comeuppance deals that much damage to that creature. If damage from a noncreature source is prevented this way, Comeuppance deals that much damage to the source's controller.
-= BROKE at "by" after: prevent all damage that would be dealt to you and planeswalkers you control this turn
+= BROKE at "from" after: prevent all damage that would be dealt to you and planeswalkers you control this turn by sources you don't control . if damage
 
 ## Confront the Unknown
 face: Confront the Unknown

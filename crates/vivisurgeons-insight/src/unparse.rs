@@ -10419,9 +10419,21 @@ fn prevent_dealt(
         if both(t, b).is_none() {
             o.w("damage that would be dealt to");
             recipients(o, t);
-            o.w("by");
-            objects(o, b);
-            dur(o, d);
+            let spelled = out(|o| {
+                o.w("by");
+                objects(o, b);
+                dur(o, d);
+            });
+            if *d == Duration::Permanent {
+                o.add(spelled);
+            } else {
+                let between = out(|o| {
+                    dur(o, d);
+                    o.w("by");
+                    objects(o, b);
+                });
+                syn::prevent_duration_first(o, spelled, between);
+            }
             return;
         }
     }

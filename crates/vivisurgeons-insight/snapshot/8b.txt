@@ -778,7 +778,7 @@ face: Samite Ministration
 type: Instant
 cost: {1}{W}
 > Prevent all damage that would be dealt to you this turn by a source of your choice. Whenever damage from a black or red source is prevented this way this turn, you gain that much life.
-= BROKE at "by" after: prevent all damage that would be dealt to you this turn
+= BROKE at "from" after: prevent all damage that would be dealt to you this turn by a source of your choice . whenever damage
 
 ## Scourge of the Throne
 face: Scourge of the Throne
