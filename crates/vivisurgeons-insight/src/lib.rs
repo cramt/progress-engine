@@ -9400,6 +9400,26 @@ mod round_nine_d {
     }
 
     #[test]
+    fn attach_to_another_is_other_than_where_it_was() {
+        // Kitsune Mystic, Crown of the Ages ([another-than-attached]).
+        let a = read_bound(
+            "Creature",
+            "{1}: Attach target Aura attached to a creature to another creature.",
+        );
+        assert!(
+            a.contains("to: Objects { quant: One, filter: Filter { alts: [[OtherThan(Objects { quant: Bound(0)"),
+            "{a}"
+        );
+        // Near miss: "another creature" after an Aura on a land shares no
+        // kind with the land, so it stays other than the card.
+        let b = read_bound(
+            "Creature",
+            "{1}: Attach target Aura attached to a land to another creature.",
+        );
+        assert!(b.contains("to: Objects { quant: Another"), "{b}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

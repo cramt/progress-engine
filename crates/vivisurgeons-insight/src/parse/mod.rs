@@ -3825,6 +3825,42 @@ impl Visitor for MeldListed {
     }
 }
 
+/// "{1}: Attach target Aura attached to a creature to another creature"
+/// (Kitsune Mystic, Crown of the Ages): "another" is other than the creature
+/// the Aura is on, as a spell's "another permanent of that type" is
+/// (Enchantment Alteration), not other than the card itself
+/// ([another-than-attached]). Only when the attached object's words say
+/// what it is attached to, and "another" shares that object's kind.
+struct AttachToAnother;
+
+impl Visitor for AttachToAnother {
+    fn enter(&mut self, _: &mut Objects) -> bool {
+        true
+    }
+    fn ability(&mut self, _: &mut Ability) -> bool {
+        true
+    }
+    fn effect(&mut self, e: &mut Effect) {
+        let Effect::Attach { what, to } = e else {
+            return;
+        };
+        if to.quant != Quant::Another {
+            return;
+        }
+        let Some(on) = what.filter.posts.iter().find_map(|p| match p {
+            Post::AttachedTo(x) => Some(x),
+            _ => None,
+        }) else {
+            return;
+        };
+        let like = kinds(&on.filter);
+        if like.is_empty() {
+            return;
+        }
+        other_than(to, &antecedent(), Some(&like));
+    }
+}
+
 /// A whole ability line, which must be consumed to the last token.
 /// One line of a face's text, `name` the face's printed name.
 pub fn parse_line(
@@ -3839,6 +3875,7 @@ pub fn parse_line(
     match ability(&mut p, spell) {
         Some(mut a) if p.at_end() => {
             a.walk(&mut OtherThanTheSource);
+            a.walk(&mut AttachToAnother);
             a.walk(&mut FromEachLibrary);
             a.walk(&mut SpellCastFrom);
             a.walk(&mut MaySubject);
