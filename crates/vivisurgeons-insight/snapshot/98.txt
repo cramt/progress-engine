@@ -39,7 +39,7 @@ face: Aura Barbs
 type: Instant — Arcane
 cost: {2}{R}
 > Each enchantment deals 2 damage to its controller, then each Aura attached to a creature deals 2 damage to the creature it's attached to.
-= BROKE at "a" after: each enchantment deals 2 damage to its controller , then each aura attached to
+= BROKE at "attached" after: each enchantment deals 2 damage to its controller , then each aura attached to a creature deals 2 damage to the creature it's
 
 ## Aven Eternal
 face: Aven Eternal

@@ -271,7 +271,7 @@ face: Crown of the Ages
 type: Artifact
 cost: {2}
 > {4}, {T}: Attach target Aura attached to a creature to another creature.
-= BROKE at "a" after: {4} , {T} : attach target aura attached to
+= Activated { cost: [Mana(Mana(["4"])), Tap], effect: [Attach { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("aura")]], kind: None, posts: [AttachedTo(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], or: None } }, to: Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Crush Contraband
 face: Crush Contraband

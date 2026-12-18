@@ -46,7 +46,7 @@ face: Baki's Curse
 type: Sorcery
 cost: {2}{U}{U}
 > Baki's Curse deals 2 damage to each creature for each Aura attached to that creature.
-= BROKE at "that" after: ~ deals 2 damage to each creature for each aura attached to
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("aura")]], kind: None, posts: [AttachedTo(Objects { quant: Itself, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], or: None } })), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }])
 
 ## Barbed Sextant
 face: Barbed Sextant

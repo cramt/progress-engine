@@ -971,7 +971,7 @@ cost: {G}
 > • Return target Aura attached to a creature to its owner's hand.
 > • Regenerate target green creature.
 > • Target creature gains trample until end of turn.
-= BROKE at "'s" after: choose one — • return target aura attached to a creature to its owner
+= Spell([Modal { choose: One, modes: [[Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("aura")]], kind: None, posts: [AttachedTo(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], [Regenerate(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Color(Green), Type("creature")]], kind: None, posts: [], or: None } })], [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "trample", param: None }], dur: UntilEndOfTurn }]] }])
 
 ## Shifting Grift
 face: Shifting Grift

@@ -60,7 +60,7 @@ cost: {1}{G}
 > Enchant creature
 > Enchanted creature has "Whenever this creature attacks, create a 1/1 green Squirrel creature token. Put a +1/+1 counter on that token for each Aura and Equipment attached to this creature other than Animal Friend."
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "this" after: enchanted creature has " whenever this creature attacks , create a <pt> green squirrel creature token . put a <pt> counter on that token for each aura and equipment attached to
+= BROKE at "." after: enchanted creature has " whenever this creature attacks , create a <pt> green squirrel creature token . put a <pt> counter on that token for each aura and equipment attached to this creature other than ~
 
 ## Anurid Murkdiver
 face: Anurid Murkdiver
@@ -854,7 +854,7 @@ face: Strip Bare
 type: Instant
 cost: {W}
 > Destroy all Auras and Equipment attached to target creature.
-= BROKE at "target" after: destroy all auras and equipment attached to
+= Spell([Destroy { what: Objects { quant: All, filter: Filter { alts: [[Subtype("aura")], [Subtype("equipment")]], kind: None, posts: [AttachedTo(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], or: None } }, no_regen: false }])
 
 ## Sunfire Torch
 face: Sunfire Torch

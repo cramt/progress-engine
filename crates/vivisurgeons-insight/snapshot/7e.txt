@@ -757,7 +757,7 @@ face: Savaen Elves
 type: Creature — Elf
 cost: {G}
 > {G}{G}, {T}: Destroy target Aura attached to a land.
-= BROKE at "a" after: {G} {G} , {T} : destroy target aura attached to
+= Activated { cost: [Mana(Mana(["G", "G"])), Tap], effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("aura")]], kind: None, posts: [AttachedTo(Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } })], or: None } }, no_regen: false }], limits: [] }
 
 ## Savage Thallid
 face: Savage Thallid

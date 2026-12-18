@@ -181,7 +181,7 @@ face: Devout Harpist
 type: Creature — Human
 cost: {W}
 > {T}: Destroy target Aura attached to a creature.
-= BROKE at "a" after: {T} : destroy target aura attached to
+= Activated { cost: [Tap], effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("aura")]], kind: None, posts: [AttachedTo(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], or: None } }, no_regen: false }], limits: [] }
 
 ## Dinosaur Egg
 face: Dinosaur Egg

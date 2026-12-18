@@ -932,7 +932,7 @@ face: Three Dog, Galaxy News DJ
 type: Legendary Creature — Human Bard
 cost: {1}{R}{W}
 > Whenever you attack, you may pay {2} and sacrifice an Aura attached to Three Dog. When you sacrifice an Aura this way, for each other attacking creature you control, create a token that's a copy of that Aura attached to that creature.
-= BROKE at "~" after: whenever you attack , you may pay {2} and sacrifice an aura attached to
+= BROKE at "that" after: whenever you attack , you may pay {2} and sacrifice an aura attached to ~ . when you sacrifice an aura this way , for each other attacking creature you control , create a token that's a copy of that aura attached to
 
 ## Thumbscrews
 face: Thumbscrews

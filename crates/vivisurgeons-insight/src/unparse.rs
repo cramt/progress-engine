@@ -770,6 +770,13 @@ mod syn {
         alt(o, vec![has, there]);
     }
 
+    /// Named rewrite [attached-to-object]: "Equipment attached to ~" is
+    /// "Equipment that's attached to ~"; English leaves the relative
+    /// pronoun and its verb out.
+    pub fn relative_left_out(o: &mut Out, full: Out) {
+        alt(o, vec![full, Out::default()]);
+    }
+
     /// Named rewrite [keyword-cost-its]: "Its flashback cost" is "the
     /// flashback cost", the cost of the keyword the sentence before gave.
     pub fn keyword_cost(o: &mut Out, keyword: &str) {
@@ -7066,7 +7073,8 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             syn::chosen_quality(o);
         }
         Post::AttachedTo(x) => {
-            that_is(o, n);
+            let full = out(|o| that_is(o, n));
+            syn::relative_left_out(o, full);
             o.w("attached to");
             objects(o, x);
         }

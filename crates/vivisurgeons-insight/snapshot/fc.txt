@@ -700,7 +700,7 @@ cost: {6}
 > {2}: Choose one —
 > • Destroy target Aura attached to a land.
 > • The next time target land would be destroyed this turn, remove all damage marked on it instead.
-= BROKE at "." after: {2} : choose one — • destroy target aura attached to a land
+= BROKE at "," after: {2} : choose one — • destroy target aura attached to a land . • the next time target land would be destroyed this turn
 
 ## Qumulox
 face: Qumulox
@@ -845,7 +845,7 @@ cost: {2}{B}{B}
 > Strive — This spell costs {2}{B} more to cast for each target beyond the first.
 > Exile any number of target creatures and all Auras attached to them.
 = Labelled { label: "strive", ability: Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["2", "B"]), less: false, per: Minus(NumberOfTargets(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), N(1)) }]) }
-= BROKE at "them" after: exile any number of target creatures and all auras attached to
+= Let { bind: [/* target */ Objects { quant: AnyNumberOfTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Exile(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Exile(Objects { quant: All, filter: Filter { alts: [[Subtype("aura")]], kind: None, posts: [AttachedTo(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } })]) }
 
 ## Sivitri, Dragon Master
 face: Sivitri, Dragon Master

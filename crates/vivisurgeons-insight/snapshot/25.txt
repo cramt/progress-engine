@@ -483,7 +483,7 @@ cost: {3}{U}{U}
 > {U}{U}, {T}: Destroy all Auras attached to Hakim.
 = Keywords([Keyword { name: "flying", param: None }])
 = BROKE at "." after: {U} {U} : return target aura card from your graveyard to the battlefield attached to ~ . activate only during your upkeep and only if ~ isn't enchanted
-= BROKE at "~" after: {U} {U} , {T} : destroy all auras attached to
+= Activated { cost: [Mana(Mana(["U", "U"])), Tap], effect: [Destroy { what: Objects { quant: All, filter: Filter { alts: [[Subtype("aura")]], kind: None, posts: [AttachedTo(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, no_regen: false }], limits: [] }
 
 ## Heartless Conscription
 face: Heartless Conscription

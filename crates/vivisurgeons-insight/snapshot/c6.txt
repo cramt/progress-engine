@@ -49,7 +49,7 @@ face: Armament Master
 type: Creature — Kor Soldier
 cost: {W}{W}
 > Other Kor creatures you control get +2/+2 for each Equipment attached to this creature.
-= BROKE at "this" after: other kor creatures you control get <pt> for each equipment attached to
+= Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Subtype("kor"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), has: [], per: Some(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("equipment")]], kind: None, posts: [AttachedTo(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } })) }])
 
 ## Assure // Assemble
 face: Assure

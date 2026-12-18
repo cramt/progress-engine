@@ -9238,6 +9238,27 @@ mod round_nine_d {
     }
 
     #[test]
+    fn attached_to_an_object_without_thats() {
+        // Kemba, Blastfire Bolt ([attached-to-object]).
+        let a = trees_of("Legendary Creature — Cat", "At the beginning of your upkeep, create a 2/2 white Cat creature token for each Equipment attached to Some Card.");
+        assert!(
+            a.contains("posts: [AttachedTo(Objects { quant: SelfRef"),
+            "{a}"
+        );
+        let b = read_bound("Instant", "Some Card deals 5 damage to target creature. Destroy all Equipment attached to that creature.");
+        assert!(
+            b.contains("posts: [AttachedTo(Objects { quant: Bound(0)"),
+            "{b}"
+        );
+        // Near misses: a Curse is attached to a player, and a copy "attached
+        // to that creature" enters attached.
+        let c = trees_of("Enchantment — Aura Curse", "At the beginning of enchanted player's upkeep, this Aura deals damage to that player equal to the number of Curses attached to them.");
+        assert!(!c.contains("AttachedTo("), "{c}");
+        let d = trees_of("Creature", "Whenever this creature attacks, create a token that's a copy of target Aura attached to target creature.");
+        assert!(!d.contains("AttachedTo("), "{d}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

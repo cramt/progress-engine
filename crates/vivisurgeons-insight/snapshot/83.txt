@@ -368,7 +368,7 @@ cost: {2}{W}{W}
 > Creatures you control that are enchanted or equipped have double strike.
 > At the beginning of each combat, you may attach target Aura or Equipment attached to a creature you control to target creature you control.
 = BROKE at "double" after: creatures you control that are enchanted or equipped have
-= BROKE at "a" after: at the beginning of each combat , you may attach target aura or equipment attached to
+= Triggered { trigger: At(Combat(Each)), effect: [May { who: You, then: [Attach { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("aura")], [Subtype("equipment")]], kind: None, posts: [AttachedTo(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })], or: None } }, to: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }] }], limits: [] }
 
 ## Halvar, God of Battle // Sword of the Realms
 face: Sword of the Realms

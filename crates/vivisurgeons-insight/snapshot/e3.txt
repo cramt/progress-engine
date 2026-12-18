@@ -261,7 +261,7 @@ face: End Hostilities
 type: Sorcery
 cost: {3}{W}{W}
 > Destroy all creatures and all permanents attached to creatures.
-= BROKE at "creatures" after: destroy all creatures and all permanents attached to
+= Spell([Destroy { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }, Destroy { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Permanent), posts: [AttachedTo(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], or: None } }, no_regen: false }])
 
 ## Erratic Visionary
 face: Erratic Visionary

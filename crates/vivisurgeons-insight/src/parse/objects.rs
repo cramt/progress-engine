@@ -1165,6 +1165,29 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             p.one_of(&["that's attached to", "that are attached to"])?;
             objects(p).map(|o| Post::AttachedTo(Box::new(o)))
         },
+        // "for each Equipment attached to ~" (Kemba), "Equipment attached to
+        // that creature": the same post with its relative clause left out
+        // ([attached-to-object]).
+        // Not "a copy of that Aura attached to that creature" (Three Dog):
+        // there the copy enters attached, which no filter says. Not
+        // "Curses attached to them": a Curse is attached to a player.
+        |p| {
+            let head = match p.t.get(p.i.wrapping_sub(1)) {
+                Some(Tok::Word(w)) => w.clone(),
+                _ => String::new(),
+            };
+            if head.starts_with("curse") || p.said_before(&["copy", "of"]) || p.said_before(&["copies", "of"]) {
+                return None;
+            }
+            p.words("attached to")?;
+            let o = objects(p)?;
+            // "attached to this creature other than ~" (Animal Friend): the
+            // "other than" is the Auras', which the inner object would take.
+            if o.filter.posts.iter().any(|q| matches!(q, Post::OtherThanObject(_))) {
+                return None;
+            }
+            Some(Post::AttachedTo(Box::new(o)))
+        },
         // "all permanents except for lands and tokens", "all creatures except
         // creatures chosen this way": none of those ([except-for]).
         |p| {

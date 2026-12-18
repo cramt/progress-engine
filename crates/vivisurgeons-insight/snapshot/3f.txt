@@ -382,7 +382,7 @@ type: Legendary Enchantment
 cost: {2}{R}
 > When Fires of Mount Doom enters, it deals 2 damage to target creature an opponent controls. Destroy all Equipment attached to that creature.
 > {2}{R}: Exile the top card of your library. You may play that card this turn. When you play a card this way, Fires of Mount Doom deals 2 damage to each player.
-= BROKE at "that" after: when ~ enters , it deals 2 damage to target creature an opponent controls . destroy all equipment attached to
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, Destroy { what: Objects { quant: All, filter: Filter { alts: [[Subtype("equipment")]], kind: None, posts: [AttachedTo(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], or: None } }, no_regen: false }], limits: [] } }
 = BROKE at "this" after: {2} {R} : exile the top card of your library . you may play that card this turn . when you play a card
 
 ## Flamebreak

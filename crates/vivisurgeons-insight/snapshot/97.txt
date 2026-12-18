@@ -722,7 +722,7 @@ cost: {2}{B}
 > Pay 2 life: Add two mana of any one color. Spend this mana only to cast Equipment spells or activate equip abilities. Activate only once each turn.
 > {T}, Sacrifice an Equipment attached to Ronin: Target creature gets -4/-4 until end of turn. Activate only as a sorcery.
 = BROKE at "equip" after: pay 2 life : add two mana of any one color . spend this mana only to cast equipment spells or activate
-= BROKE at "~" after: {T} , sacrifice an equipment attached to
+= Activated { cost: [Tap, Sacrifice(Objects { quant: One, filter: Filter { alts: [[Subtype("equipment")]], kind: None, posts: [AttachedTo(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } })], effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(-4), toughness: N(-4), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [SorcerySpeed] }
 
 ## Rune-Brand Juggler
 face: Rune-Brand Juggler

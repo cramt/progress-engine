@@ -837,7 +837,7 @@ face: Umbra Mystic
 type: Creature — Human Wizard
 cost: {2}{W}
 > Auras attached to permanents you control have umbra armor. (If an enchanted permanent you control would be destroyed, instead remove all damage from it and destroy an Aura attached to it.)
-= BROKE at "umbra" after: auras attached to permanents you control have
+= Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("aura")]], kind: None, posts: [AttachedTo(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } })], or: None } }, pt: None, has: [Keyword { name: "umbra armor", param: None }], per: None }])
 
 ## Urborg Drake
 face: Urborg Drake
