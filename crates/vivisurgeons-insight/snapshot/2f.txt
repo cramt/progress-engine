@@ -332,7 +332,7 @@ type: Legendary Creature — Human Noble
 cost: {3}{B}
 > Whenever Fire Lord Ozai attacks, you may sacrifice another creature. If you do, add an amount of {R} equal to the sacrificed creature's power. Until end of combat, you don't lose this mana as steps end.
 > {6}: Exile the top card of each opponent's library. Until end of turn, you may play one of those cards without paying its mana cost.
-= BROKE at "combat" after: whenever ~ attacks , you may sacrifice another creature . if you do , add an amount of {R} equal to the sacrificed creature 's power . until end of
+= BROKE at "end" after: whenever ~ attacks , you may sacrifice another creature . if you do , add an amount of {R} equal to the sacrificed creature 's power . until end of combat , you don't lose this mana as steps
 = Activated { cost: [Mana(Mana(["6"]))], effect: [With { bind: [/* exiled */ Objects { quant: NFromEach(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(EachOpponent))], or: None } }], then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: You, then: [Cast { verb: Play, what: Objects { quant: N(N(1)), filter: Filter { alts: [], kind: None, posts: [FromAmong(Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], or: None } }, payment: Free, dur: UntilEndOfTurn }] }] }], limits: [] }
 
 ## Firefist Adept

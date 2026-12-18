@@ -9753,6 +9753,7 @@ fn dur(o: &mut Out, d: &Duration) {
         Duration::UntilEndOfTurn => o.w("until end of turn"),
         Duration::ThisTurn => o.w("this turn"),
         Duration::ThisCombat => o.w("this combat"),
+        Duration::UntilEndOfCombat => o.w("until end of combat"),
         Duration::UntilYourNextTurn => o.w("until your next turn"),
         Duration::WhileSelfOnBattlefield => o.w("until ~ leaves the battlefield"),
         Duration::Permanent => {}

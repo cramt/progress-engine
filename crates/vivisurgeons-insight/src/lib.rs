@@ -9221,6 +9221,25 @@ mod round_nine_d {
     }
 
     #[test]
+    fn an_effect_lasts_until_end_of_combat() {
+        // Murk Dwellers, Jade Statue ([until-end-of-combat]).
+        let a = trees_of(
+            "Creature — Beast",
+            "Whenever this creature attacks and isn't blocked, it gets +2/+0 until end of combat.",
+        );
+        assert!(a.contains("dur: UntilEndOfCombat"), "{a}");
+        // Near miss: "at end of combat" is a delayed step, not a duration.
+        let b = trees_of(
+            "Instant",
+            "Destroy target blocking creature at end of combat.",
+        );
+        assert!(
+            !b.contains("UntilEndOfCombat") && b.contains("EndOfCombat"),
+            "{b}"
+        );
+    }
+
+    #[test]
     fn the_next_draw_this_turn_is_replaced() {
         // Words of Worship, Words of Wilding ([next-time-draw]).
         let a = trees_of(

@@ -6,6 +6,7 @@ use crate::lex::PtPart;
 pub(super) fn duration(p: &mut P) -> Option<Duration> {
     alt!(p;
         |p| p.words("until end of turn").map(|_| Duration::UntilEndOfTurn),
+        |p| p.words("until end of combat").map(|_| Duration::UntilEndOfCombat),
         |p| p.words("this turn").map(|_| Duration::ThisTurn),
         |p| p.words("until your next turn").map(|_| Duration::UntilYourNextTurn),
         |p| p.words("until the end of your next turn").map(|_| Duration::UntilEndOfYourNextTurn),

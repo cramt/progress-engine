@@ -113,7 +113,7 @@ type: Legendary Creature — Human Avatar
 cost: {3}{R}{R}{R}
 > Whenever a player attacks, add six {R}. Until end of combat, you don't lose this mana as steps end.
 > {R}{R}{R}: Target creature gets +3/+0 until end of turn.
-= BROKE at "combat" after: whenever a player attacks , add six {R} . until end of
+= BROKE at "end" after: whenever a player attacks , add six {R} . until end of combat , you don't lose this mana as steps
 = Activated { cost: [Mana(Mana(["R", "R", "R"]))], effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(3), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 
 ## Balan, Wandering Knight

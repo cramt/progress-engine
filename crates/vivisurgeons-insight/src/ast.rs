@@ -1923,6 +1923,9 @@ pub enum Duration {
     /// delayed trigger's "Whenever that creature deals combat damage to a
     /// player this combat" lasts.
     ThisCombat,
+    /// "until end of combat": to the end of this turn's combat phase, as
+    /// the end of combat step ends (CR 511.3) ([until-end-of-combat]).
+    UntilEndOfCombat,
     UntilYourNextTurn,
     /// "until ~ leaves the battlefield". "For as long as you control ~" is
     /// `ForAsLongAs(YouControl(SelfRef))`, not this: it also ends when

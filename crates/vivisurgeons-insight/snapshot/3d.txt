@@ -452,7 +452,7 @@ face: Johan
 type: Legendary Creature — Human Wizard
 cost: {3}{R}{G}{W}
 > At the beginning of combat on your turn, you may have Johan gain "Johan can't attack" until end of combat. If you do, attacking doesn't cause creatures you control to tap this combat if Johan is untapped.
-= BROKE at "combat" after: at the beginning of combat on your turn , you may have ~ gain " ~ can't attack " until end of
+= BROKE at "." after: at the beginning of combat on your turn , you may have ~ gain " ~ can't attack " until end of combat
 
 ## Juggernaut
 face: Juggernaut

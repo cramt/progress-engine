@@ -503,7 +503,7 @@ face: Jade Statue
 type: Artifact
 cost: {4}
 > {2}: This artifact becomes a 3/6 Golem artifact creature until end of combat. Activate only during combat.
-= BROKE at "combat" after: {2} : this artifact becomes a <pt> golem artifact creature until end of
+= Activated { cost: [Mana(Mana(["2"]))], effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(3), toughness: N(6), signed: false }), types: [Subtype("golem"), Type("artifact"), Type("creature")], gains: [], keeps: AllButSubtypesOfSet, dur: UntilEndOfCombat }], limits: [OnlyIf(DuringCombat)] }
 
 ## Jangling Automaton
 face: Jangling Automaton

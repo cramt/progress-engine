@@ -547,7 +547,7 @@ face: Murk Dwellers
 type: Creature — Zombie
 cost: {3}{B}
 > Whenever this creature attacks and isn't blocked, it gets +2/+0 until end of combat.
-= BROKE at "combat" after: whenever this creature attacks and isn't blocked , it gets <pt> until end of
+= Triggered { trigger: When(AttacksUnblocked { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, at: None }), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfCombat }], limits: [] }
 
 ## Myrkul's Edict
 face: Myrkul's Edict
