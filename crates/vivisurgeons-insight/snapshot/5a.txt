@@ -89,7 +89,7 @@ cost: {3}{R}
 > Disguise {1}{R} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)
 > When this creature is turned face up, you may choose new targets for any number of other spells and/or abilities.
 = Keywords([Keyword { name: "disguise", param: Some(Cost([Mana(Mana(["1", "R"]))])) }])
-= BROKE at "and/or" after: when this creature is turned face up , you may choose new targets for any number of other spells
+= Triggered { trigger: When(TurnedFaceUp(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [May { who: You, then: [ChooseNewTargets(Objects { quant: AnyNumber, filter: Filter { alts: [[State(Other)]], kind: Some(Spell), posts: [], or: Some(Filter { alts: [[State(Other)]], kind: Some(Ability), posts: [], or: None }) } })] }], limits: [] }
 
 ## Bonny Pall, Clearcutter
 face: Bonny Pall, Clearcutter

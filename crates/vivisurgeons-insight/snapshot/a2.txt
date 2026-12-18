@@ -936,5 +936,5 @@ cost: {3}{G}
 > Choose one —
 > • Continue the Pilgrimage — Sacrifice a creature. If you do, draw a card, then you may put a creature card and/or a land card from your hand onto the battlefield.
 > • Find Another Way — Return one or two target permanent cards from your graveyard to your hand.
-= BROKE at "and/or" after: choose one — • continue the pilgrimage — sacrifice a creature . if you do , draw a card , then you may put a creature card
+= BROKE at "a" after: choose one — • continue the pilgrimage — sacrifice a creature . if you do , draw a card , then you may put a creature card and/or
 

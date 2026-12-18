@@ -1043,7 +1043,7 @@ face: The Red Terror
 type: Legendary Creature — Tyranid
 cost: {3}{R}
 > Advanced Species — Whenever a red source you control deals damage to one or more permanents and/or players, put a +1/+1 counter on The Red Terror.
-= BROKE at "and/or" after: advanced species — whenever a red source you control deals damage to one or more permanents
+= Labelled { label: "advanced species", ability: Triggered { trigger: When(DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [[Color(Red)]], kind: Some(Source), posts: [Controller(You)], or: None } }, to: [Objects(Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: Some(Filter { alts: [], kind: Some(Player), posts: [], or: None }) } })] }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }
 
 ## The Shire
 face: The Shire

@@ -434,7 +434,7 @@ face: Green Sun's Twilight
 type: Sorcery
 cost: {X}{G}
 > Reveal the top X plus one cards of your library. Choose a creature card and/or a land card from among them. Put those cards into your hand and the rest on the bottom of your library in a random order. If X is 5 or more, instead put the chosen cards onto the battlefield or into your hand and the rest on the bottom of your library in a random order.
-= BROKE at "and/or" after: reveal the top x plus one cards of your library . choose a creature card
+= BROKE at "a" after: reveal the top x plus one cards of your library . choose a creature card and/or
 
 ## Hand of Justice
 face: Hand of Justice

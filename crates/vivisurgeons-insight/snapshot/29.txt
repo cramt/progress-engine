@@ -614,7 +614,7 @@ cost: {3}{G}
 > Sneak {2}{G}{G} (You may cast this spell for {2}{G}{G} if you also return an unblocked attacker you control to hand during the declare blockers step. He enters tapped and attacking.)
 > Whenever Michelangelo deals combat damage to a player, you may put a creature card and/or a land card from your hand onto the battlefield.
 = Keywords([Keyword { name: "sneak", param: Some(Cost([Mana(Mana(["2", "G", "G"]))])) }])
-= BROKE at "and/or" after: whenever ~ deals combat damage to a player , you may put a creature card
+= BROKE at "a" after: whenever ~ deals combat damage to a player , you may put a creature card and/or
 
 ## Miner's Guidewing
 face: Miner's Guidewing

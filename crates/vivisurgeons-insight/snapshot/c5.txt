@@ -451,7 +451,7 @@ face: In the Presence of Ages
 type: Instant
 cost: {2}{G}
 > Reveal the top four cards of your library. You may put a creature card and/or a land card from among them into your hand. Put the rest into your graveyard.
-= BROKE at "and/or" after: reveal the top four cards of your library . you may put a creature card
+= BROKE at "a" after: reveal the top four cards of your library . you may put a creature card and/or
 
 ## Intervene
 face: Intervene

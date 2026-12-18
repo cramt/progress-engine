@@ -434,7 +434,7 @@ type: Instant
 cost: {2}{U}{U}
 > Counter up to four target spells and/or abilities.
 > Untap up to four target artifacts and/or creatures.
-= BROKE at "abilities" after: counter up to four target spells and/or
+= Spell([Counter { what: Objects { quant: Target { n: N(4), up_to: true }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: Some(Filter { alts: [], kind: Some(Ability), posts: [], or: None }) } }, unless: None }])
 = Spell([Untap(Objects { quant: Target { n: N(4), up_to: true }, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [], or: None } })])
 
 ## Keeper of the Lens

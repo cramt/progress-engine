@@ -357,7 +357,7 @@ face: Gift of the Gargantuan
 type: Sorcery
 cost: {2}{G}
 > Look at the top four cards of your library. You may reveal a creature card and/or a land card from among them and put the revealed cards into your hand. Put the rest on the bottom of your library in any order.
-= BROKE at "and/or" after: look at the top four cards of your library . you may reveal a creature card
+= BROKE at "a" after: look at the top four cards of your library . you may reveal a creature card and/or
 
 ## Goblin Settler
 face: Goblin Settler

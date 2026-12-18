@@ -219,7 +219,7 @@ face: Descent into Madness
 type: Enchantment
 cost: {3}{B}{B}
 > At the beginning of your upkeep, put a despair counter on this enchantment, then each player exiles X permanents they control and/or cards from their hand, where X is the number of despair counters on this enchantment.
-= BROKE at "and/or" after: at the beginning of your upkeep , put a despair counter on this enchantment , then each player exiles x permanents they control
+= Triggered { trigger: At(Upkeep(Yours)), effect: [Where { then: [PutCounters { n: N(1), kind: "despair", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Performed { by: Each, effect: Exile(Objects { quant: N(X), filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(That)], or: Some(Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None }) } }) }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("despair"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }) }], limits: [] }
 
 ## Downdraft
 face: Downdraft
@@ -688,7 +688,7 @@ face: Reach the Horizon
 type: Sorcery
 cost: {3}{G}
 > Search your library for up to two basic land cards and/or Town cards with different names, put them onto the battlefield tapped, then shuffle.
-= BROKE at "them" after: search your library for up to two basic land cards and/or town cards with different names , put
+= Spell([With { bind: [/* found */ Objects { quant: UpTo(N(2)), filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: Some(Card), posts: [DifferentNames], or: Some(Filter { alts: [[Subtype("town")]], kind: Some(Card), posts: [DifferentNames], or: None }) } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }, Shuffle(You)] }])
 
 ## Rebellion of the Flamekin
 face: Rebellion of the Flamekin

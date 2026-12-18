@@ -818,7 +818,7 @@ cost: {4}{B/G}{B/G}
 > Trample
 > Whenever this creature enters or attacks, mill five cards. You may put a creature card and/or a land card from among them into your hand.
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "and/or" after: whenever this creature enters or attacks , mill five cards . you may put a creature card
+= BROKE at "a" after: whenever this creature enters or attacks , mill five cards . you may put a creature card and/or
 
 ## Smother
 face: Smother

@@ -1046,7 +1046,7 @@ face: Worldsoul's Rage
 type: Sorcery
 cost: {X}{R}{G}
 > Worldsoul's Rage deals X damage to any target. Put up to X land cards from your hand and/or graveyard onto the battlefield tapped.
-= BROKE at "and/or" after: ~ deals x damage to any target . put up to x land cards from your hand
+= BROKE at "onto" after: ~ deals x damage to any target . put up to x land cards from your hand and/or graveyard
 
 ## Zetalpa, Primal Dawn
 face: Zetalpa, Primal Dawn

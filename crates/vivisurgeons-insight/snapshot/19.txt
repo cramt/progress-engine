@@ -533,7 +533,7 @@ face: Invoke Calamity
 type: Instant
 cost: {1}{R}{R}{R}{R}
 > You may cast up to two instant and/or sorcery spells with total mana value 6 or less from your graveyard and/or hand without paying their mana costs. If those spells would be put into your graveyard, exile them instead. Exile Invoke Calamity.
-= BROKE at "and/or" after: you may cast up to two instant and/or sorcery spells with total mana value 6 or less from your graveyard
+= BROKE at "without" after: you may cast up to two instant and/or sorcery spells with total mana value 6 or less from your graveyard and/or hand
 
 ## Jace, the Perfected Mind
 face: Jace, the Perfected Mind

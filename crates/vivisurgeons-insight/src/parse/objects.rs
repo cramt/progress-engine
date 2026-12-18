@@ -715,6 +715,7 @@ pub(super) fn filter(p: &mut P) -> Option<Filter> {
     // "an instant card or a card with flash": an article said again starts
     // a noun phrase of its own, so what trails it is its alone.
     let mut article_again = false;
+    let mut listed_and_or = false;
     let or = match (&kind, or_kind) {
         // Its posts follow the kind word but hold of both: "creature or
         // token you control".
@@ -729,6 +730,18 @@ pub(super) fn filter(p: &mut P) -> Option<Filter> {
                 // ability, or triggered ability"; the comma needs a kind after it.
                 let comma = p.attempt(|p| p.tok(&Tok::Comma)).is_some();
                 let or = p.attempt(|p| p.word("or")).is_some();
+                // "up to two basic land cards and/or Gate cards" (Circuitous
+                // Route): plural kinds, so each object found may be either,
+                // as with "or" ([kinds-and-or]). "a creature card and/or a
+                // land card" is one of each, never this.
+                let and_or = !or
+                    && !comma
+                    && p.attempt(|p| {
+                        p.word("and/or")?;
+                        (!p.at("a") && !p.at("an")).then_some(())
+                    })
+                    .is_some();
+                let or = or || and_or;
                 if !or && !comma {
                     return None;
                 }
@@ -755,11 +768,15 @@ pub(super) fn filter(p: &mut P) -> Option<Filter> {
                 if matches!(f.kind, Some(Noun::Counter(_))) {
                     return None;
                 }
-                (f.kind.is_some() || bare_kind && !f.alts.is_empty() && !comma)
-                    .then_some((Box::new(f), again))
+                (f.kind.is_some() || bare_kind && !f.alts.is_empty() && !comma).then_some((
+                    Box::new(f),
+                    again,
+                    and_or,
+                ))
             })
-            .map(|(f, again)| {
+            .map(|(f, again, and_or)| {
                 article_again = again;
+                listed_and_or = and_or;
                 f
             }),
         // "up to three other target creatures from the battlefield and/or
@@ -782,7 +799,23 @@ pub(super) fn filter(p: &mut P) -> Option<Filter> {
     }
     if kind.is_some() {
         share_with_kinds(&groups, kind == Some(Noun::Card), &mut posts, &mut or);
-        if !article_again && posts.is_empty() {
+        // "artifact tokens and/or creature tokens you control with
+        // different names" (Battle for Bretagard), "other spells and/or
+        // abilities" (Boltbender): what is said before and after a plural
+        // "and/or" list is of the whole list ([kinds-and-or]).
+        if listed_and_or {
+            if let Some(second) = or.as_deref_mut() {
+                if posts.is_empty() && second.or.is_none() {
+                    posts.clone_from(&second.posts);
+                }
+                if groups.len() == 1
+                    && groups[0] == [Adj::State(State::Other)]
+                    && second.alts.is_empty()
+                {
+                    second.alts.clone_from(&groups);
+                }
+            }
+        } else if !article_again && posts.is_empty() {
             share_trailing(kind.as_ref(), &mut posts, &or);
         }
     }

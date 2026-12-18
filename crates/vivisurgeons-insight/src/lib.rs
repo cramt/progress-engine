@@ -9614,6 +9614,26 @@ mod round_nine_d {
     }
 
     #[test]
+    fn plural_kinds_and_or() {
+        // Circuitous Route, Battle for Bretagard, Boltbender ([kinds-and-or]).
+        let a = trees_of("Sorcery", "Search your library for up to two basic land cards and/or Gate cards, put them onto the battlefield tapped, then shuffle.");
+        assert!(a.contains("quant: UpTo(N(2)), filter: Filter { alts: [[Supertype(\"basic\"), Type(\"land\")]], kind: Some(Card), posts: [], or: Some(Filter { alts: [[Subtype(\"gate\")]], kind: Some(Card)"), "{a}");
+        let b = trees_of("Saga", "III — Choose any number of artifact tokens and/or creature tokens you control with different names. For each of them, create a token that's a copy of it.");
+        assert_eq!(
+            b.matches("posts: [Controller(You), DifferentNames]")
+                .count(),
+            2,
+            "{b}"
+        );
+        let c = trees_of("Creature", "When this creature is turned face up, you may choose new targets for any number of other spells and/or abilities.");
+        assert_eq!(c.matches("alts: [[State(Other)]]").count(), 2, "{c}");
+        // Near miss: "a land card and/or a Gate card" is one of each, never
+        // one card of either kind.
+        let d = trees_of("Sorcery", "Search your library for a basic land card and/or a Gate card, reveal them, put them into your hand, then shuffle.");
+        assert!(!d.contains("or: Some(Filter"), "{d}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

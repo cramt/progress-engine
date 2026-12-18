@@ -314,7 +314,7 @@ cost: {3}{R}{G}{W}
 > Trample, haste
 > Whenever Eivor deals combat damage to a player, you mill that many cards. You may put a Saga card and/or a land card from among them onto the battlefield.
 = Keywords([Keyword { name: "trample", param: None }, Keyword { name: "haste", param: None }])
-= BROKE at "and/or" after: whenever ~ deals combat damage to a player , you mill that many cards . you may put a saga card
+= BROKE at "a" after: whenever ~ deals combat damage to a player , you mill that many cards . you may put a saga card and/or
 
 ## Elite Cat Warrior
 face: Elite Cat Warrior
