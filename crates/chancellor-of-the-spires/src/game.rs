@@ -12428,8 +12428,14 @@ impl Game {
                     }
                 }
                 // CR 608.2b: the target as it is now; one gone is
-                // illegal, and does nothing.
-                Effect::IfTarget { target, filter, .. } => {
+                // illegal, and does nothing. A "was" reads one gone as it
+                // last existed (CR 608.2h).
+                Effect::IfTarget {
+                    target,
+                    filter,
+                    past,
+                    ..
+                } => {
                     let holds = match at.targets[target] {
                         Some(Target::Spell(c)) => self
                             .spell_chars(c)
@@ -12437,6 +12443,9 @@ impl Game {
                         Some(Target::Object(o)) => self
                             .characteristics()
                             .get(&o)
+                            .or(past
+                                .then(|| self.last_known.get(&o).map(|l| &l.chars))
+                                .flatten())
                             .is_some_and(|ch| filter.matches_card(ch)),
                         _ => false,
                     };
@@ -13017,6 +13026,9 @@ impl Game {
             }
             DamageTo::You => Some(Target::Player(p)),
             DamageTo::EventPlayer => at.player.map(Target::Player),
+            DamageTo::ControllerOf(o) => self
+                .now_or_last(at, o)
+                .map(|c| Target::Player(c.controller)),
             DamageTo::Target(s) => at.targets[s],
             DamageTo::Itself => at
                 .object

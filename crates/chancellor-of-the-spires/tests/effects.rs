@@ -158,6 +158,23 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             None,
         ),
+        // Choking Sands' shape with an "if" on a narrower land than it
+        // targets.
+        "Narrow Sands" => (
+            "Sorcery",
+            "{B}",
+            "Destroy target land. If that nonbasic land was a Desert, this spell deals 2 damage to the land's controller.",
+            vec![Color::Black],
+            None,
+        ),
+        // A "was" of a target spell, which may have left the stack.
+        "Hindsight Denial" => (
+            "Instant",
+            "{U}",
+            "Counter target spell. If it was red, you gain 2 life.",
+            vec![Color::Blue],
+            None,
+        ),
         "Melee Witness" => (
             "Creature — Human",
             "{B}",
@@ -12710,6 +12727,55 @@ fn azorius_charm_targets_a_blocker_but_no_creature_out_of_combat() {
     assert_eq!(game.player(THEM).library().front(), Some(&card));
 }
 
+/// CR 608.2h: Choking Sands' "Destroy target non-Swamp land. If that land
+/// was nonbasic, Choking Sands deals 2 damage to the land's controller."
+/// reads the destroyed land as it last existed: 2 damage to them for their
+/// Tundra, none for their Plains, and 2 for their Darksteel Citadel, which
+/// survives and is read as it is.
+#[test]
+fn choking_sands_reads_the_destroyed_land_as_it_last_existed() {
+    let mut game = deal_both(
+        &[("Swamp", 40), ("Choking Sands", 20)],
+        &[("Plains", 20), ("Tundra", 10), ("Darksteel Citadel", 10)],
+        &[("Swamp", 4), ("Choking Sands", 1)],
+        &[("Plains", 1), ("Tundra", 1), ("Darksteel Citadel", 1)],
+    );
+    play(&mut game, "Swamp");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Tundra");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Darksteel Citadel");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    let named = |game: &Game, name: &str| {
+        game.permanents()
+            .iter()
+            .find(|(_, p)| game.card(p.card).is_some_and(|t| t.name == name))
+            .map(|(id, _)| *id)
+            .unwrap()
+    };
+    // Darksteel Citadel is indestructible: still there, read as it is.
+    for (land, damage, stays) in [
+        ("Tundra", 2, false),
+        ("Plains", 0, false),
+        ("Darksteel Citadel", 2, true),
+    ] {
+        let mut game = game.clone();
+        let id = named(&game, land);
+        let life = game.player(THEM).life();
+        cast(&mut game, "Choking Sands", Some(vec![Target::Object(id)]));
+        resolve(&mut game);
+        assert_eq!(game.permanents().contains_key(&id), stays, "{land}");
+        assert_eq!(game.player(THEM).life(), life - damage, "{land}");
+    }
+}
+
 const GIANT: &str = "Bonecrusher Giant // Stomp";
 
 /// The Giant on my battlefield by turn three, Silver Knight (protection
@@ -22580,6 +22646,40 @@ fn an_anthem_over_attacking_or_blocking_creatures_reads_combat() {
     step(&mut game, Answer::Block(vec![(mine, theirs)]));
     assert_eq!(pt_of(&game, mine), pt(3, 2), "blocking");
     assert_eq!(pt_of(&game, theirs), pt(2, 1), "not mine");
+}
+
+/// "If that nonbasic land was a Desert" of a "target land": "that
+/// nonbasic land" says more than the target does, so it isn't read as the
+/// target and the card is refused.
+#[test]
+fn an_if_on_a_narrower_reference_than_its_target_is_refused() {
+    let refused = Game::runs(&card("Narrow Sands")).unwrap_err();
+    assert_eq!(
+        refused.node,
+        "a card bound as the ability was put on the stack"
+    );
+    Game::runs(&card("Choking Sands")).expect("its reference restates its target");
+}
+
+/// "If it was red", of a target spell: a spell countered has left
+/// the stack, and no last known spell is read here, so it is refused.
+#[test]
+fn an_if_on_what_a_target_spell_was_is_refused() {
+    let refused = Game::runs(&card("Hindsight Denial")).unwrap_err();
+    assert_eq!(refused.node, "If(Past) of other than a target permanent");
+}
+
+/// Ionize's "Counter target spell. Ionize deals 2 damage to that spell's
+/// controller.": the spell countered has left the stack, and its
+/// controller isn't read from there, so it is refused rather than deal
+/// none.
+#[test]
+fn damage_to_a_target_spells_controller_is_refused() {
+    let refused = Game::runs(&card("Ionize")).unwrap_err();
+    assert_eq!(
+        refused.node,
+        "damage to the controller of other than a target permanent"
+    );
 }
 
 /// CR 603.10a: a dies trigger sees what died as it last existed, which

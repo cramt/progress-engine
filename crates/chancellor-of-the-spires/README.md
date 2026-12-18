@@ -1149,11 +1149,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-18 311 of the 500 replay to
-the end and 79.43% of their lines are followed** (25,147 of 31,659), 3
+Worked card by card from there, **on 2026-12-18 313 of the 500 replay to
+the end and 79.62% of their lines are followed** (25,207 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 14 on a
 card no one named in a graveyard having no ability there (6 to the end),
-and 338 games have no card the engine refuses before any game (from 21). The
+and 339 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2200,7 +2200,14 @@ owner's library, the card drawn next (CR 508.1k, 509.1g, 511.3, 400.3,
 121.1: Azorius Charm's "Put target attacking or blocking creature on top
 of its owner's library."), while a dies trigger on an attacking or
 blocking creature is refused, since what died is known as it last
-existed and that doesn't keep whether it was in combat (CR 603.10a).
+existed and that doesn't keep whether it was in combat (CR 603.10a); and
+an "if" on what a target permanent "was", read as it last existed once
+an instruction before moved it, "that land" read as the target when its
+words only restate the target's, and damage to a target permanent's
+controller, as it is or last existed (CR 608.2h: Choking Sands' "Destroy
+target non-Swamp land. If that land was nonbasic, Choking Sands deals 2
+damage to the land's controller."), while a spell's controller, gone
+from the stack, is refused (Ionize).
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting

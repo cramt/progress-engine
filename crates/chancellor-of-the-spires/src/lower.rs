@@ -2804,10 +2804,13 @@ pub enum Effect {
     /// Pyroblast's "Counter target spell if it's blue": these instructions
     /// only if the target in the slot still matches the filter as they
     /// are followed, a spell by its card's characteristics and a
-    /// permanent by what the layers make it.
+    /// permanent by what the layers make it. With `past`, Choking Sands'
+    /// "If that land was nonbasic": a target permanent an instruction
+    /// before moved is read as it last existed (CR 608.2h).
     IfTarget {
         target: usize,
         filter: Filter,
+        past: bool,
         then: Vec<Effect>,
     },
     /// Void's "~ deals 3 damage instead if a nonland permanent left the
@@ -3213,6 +3216,9 @@ pub enum DamageTo {
     Attacked,
     /// "That player": the one the trigger event names.
     EventPlayer,
+    /// Choking Sands' "to the land's controller": the player who controls
+    /// the object, or did as it last existed (CR 608.2h).
+    ControllerOf(Obj),
     /// "To this creature", said of damage another object deals: the
     /// ability's source, if it is still on the battlefield (CR 400.7).
     Itself,
@@ -5008,6 +5014,35 @@ impl<'a> Scope<'a> {
         }
     }
 
+    /// Whether a reference's filter only restates its `Let` binder's:
+    /// Choking Sands' "that land" of a "target non-Swamp land", each word
+    /// of it in every alternative the binder has. A filter saying more
+    /// narrows what it names, and isn't this.
+    fn restates(&self, o: &Objects) -> bool {
+        if o.filter == i::Filter::default() {
+            return true;
+        }
+        let Some(b) = self.let_binder(o) else {
+            return false;
+        };
+        let bound = &self.bind[b].filter;
+        match o.filter.alts.as_slice() {
+            [said]
+                if o.filter.kind.is_none()
+                    && o.filter.posts.is_empty()
+                    && o.filter.or.is_none()
+                    && bound.or.is_none()
+                    && !bound.alts.is_empty() =>
+            {
+                bound
+                    .alts
+                    .iter()
+                    .all(|alt| said.iter().all(|adj| alt.contains(adj)))
+            }
+            _ => false,
+        }
+    }
+
     fn found(&self, i: u32) -> Option<Result<Slot, String>> {
         let i = i as usize;
         (i < self.withs.len()).then(|| {
@@ -5423,12 +5458,19 @@ impl<'a> Scope<'a> {
                 Who::Target(s) => Ok(DamageTo::Target(s)),
                 Who::You => Ok(DamageTo::You),
                 Who::EventPlayer => Ok(DamageTo::EventPlayer),
-                Who::Defending
-                | Who::ControllerOf(_)
-                | Who::SpellController(_)
-                | Who::Gifted
-                | Who::OwnerOfSource => {
-                    Err("damage to the defending player, a controller or an owner".into())
+                // A target permanent's, as it is or last existed. A
+                // spell's (Ionize's "that spell's controller") isn't read
+                // so once it leaves the stack, nor a found card's.
+                Who::ControllerOf(o) => match o {
+                    Obj::Target(s)
+                        if matches!(self.program.targets[s], TargetSpec::Permanent(_)) =>
+                    {
+                        Ok(DamageTo::ControllerOf(o))
+                    }
+                    _ => Err("damage to the controller of other than a target permanent".into()),
+                },
+                Who::Defending | Who::SpellController(_) | Who::Gifted | Who::OwnerOfSource => {
+                    Err("damage to the defending player, a spell's controller or an owner".into())
                 }
             },
             [i::Recipient::Or(alts)] => match alts.as_slice() {
@@ -7432,7 +7474,7 @@ impl<'a> Scope<'a> {
                 ..
             } if matches!(what.quant, Quant::Bound(k) | Quant::Introduced(k)
                     if self.found(k.into()).is_none())
-                && what.filter == i::Filter::default() =>
+                && self.restates(what) =>
             {
                 let Obj::Target(target) = self.obj(what)? else {
                     return Err(node());
@@ -7451,7 +7493,38 @@ impl<'a> Scope<'a> {
                 Effect::IfTarget {
                     target,
                     filter,
+                    past: false,
                     then: self.effects(then)?,
+                }
+            }
+            // "If that land was nonbasic", of a target permanent: as it is,
+            // or as it last existed if it has left (CR 608.2h). A spell
+            // gone from the stack has no such reading here.
+            i::Effect::If {
+                order,
+                cond: i::Condition::Past(was),
+                then,
+            } if matches!(**was, i::Condition::Is { .. }) => {
+                let now = i::Effect::If {
+                    order: *order,
+                    cond: (**was).clone(),
+                    then: then.clone(),
+                };
+                match self.effect(&now)?.as_slice() {
+                    [Effect::IfTarget {
+                        target,
+                        filter,
+                        past: false,
+                        then,
+                    }] if matches!(self.program.targets[*target], TargetSpec::Permanent(_)) => {
+                        Effect::IfTarget {
+                            target: *target,
+                            filter: filter.clone(),
+                            past: true,
+                            then: then.clone(),
+                        }
+                    }
+                    _ => return Err("If(Past) of other than a target permanent".into()),
                 }
             }
             i::Effect::If {
