@@ -598,6 +598,17 @@ pub(super) fn restriction_bare(p: &mut P) -> Option<Restriction> {
     alt!(p;
         // "they" for a plural subject (High Alert, Rolling Stones).
         |p| { p.words("can attack as though")?; p.one_of(&["it", "they"])?; p.words("didn't have defender").map(|_| Restriction::AttacksDespiteDefender) },
+        // "can be blocked as though they didn't have plainswalk" (Great
+        // Wall): a landwalk keyword only (CR 702.14).
+        |p| {
+            p.words("can be blocked as though")?;
+            p.one_of(&["it", "they"])?;
+            p.words("didn't have")?;
+            let k = p.peek_word()?.to_string();
+            (k.ends_with("walk") && k.len() > 4).then_some(())?;
+            p.bump();
+            Some(Restriction::BlockedDespite(k))
+        },
         |p| { p.words("can block only")?; filter(p).map(Restriction::CanBlockOnly) },
         |p| p.words("can't be blocked by more than one creature").map(|_| Restriction::CantBeBlockedByMoreThanOne),
         |p| { p.words("can't be blocked by")?; filter(p).map(Restriction::CantBeBlockedBy) },

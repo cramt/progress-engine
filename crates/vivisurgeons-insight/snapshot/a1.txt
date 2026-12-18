@@ -726,7 +726,7 @@ cost: {3}
 > {T}: The next spell of the chosen type you cast this turn can be cast as though it had flash.
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(CreatureType)] }])
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
-= BROKE at "be" after: {T} : the next spell of the chosen type you cast this turn can
+= BROKE at "cast" after: {T} : the next spell of the chosen type you cast this turn can be
 
 ## Queen's Bay Soldier
 face: Queen's Bay Soldier

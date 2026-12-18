@@ -9494,6 +9494,22 @@ mod round_nine_d {
     }
 
     #[test]
+    fn blocked_as_though_without_landwalk() {
+        // Great Wall ([blocked-despite-landwalk]).
+        let a = trees_of(
+            "Enchantment",
+            "Creatures with plainswalk can be blocked as though they didn't have plainswalk.",
+        );
+        assert!(a.contains("rule: BlockedDespite(\"plainswalk\")"), "{a}");
+        // Near miss: no landwalk, no such rule.
+        let b = trees_of(
+            "Enchantment",
+            "Creatures with flying can be blocked as though they didn't have flying.",
+        );
+        assert!(!b.contains("BlockedDespite"), "{b}");
+    }
+
+    #[test]
     fn mana_cost_reduced_by_generic_mana() {
         // Dream Devourer, Flash ([keyword-cost-reduced]).
         let a = trees_of("Creature", "Each nonland card in your hand without foretell has foretell. Its foretell cost is equal to its mana cost reduced by {2}.");

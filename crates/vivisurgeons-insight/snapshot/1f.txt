@@ -105,7 +105,7 @@ cost: {4}{G}{G}
 > Shroud (This creature can't be the target of spells or abilities.)
 > {G}: Until end of turn, Autumn Willow can be the target of spells and abilities controlled by target player as though it didn't have shroud.
 = Keywords([Keyword { name: "shroud", param: None }])
-= BROKE at "be" after: {G} : until end of turn , ~ can
+= BROKE at "the" after: {G} : until end of turn , ~ can be
 
 ## Avatar Roku, Firebender
 face: Avatar Roku, Firebender

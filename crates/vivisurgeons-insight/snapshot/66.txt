@@ -323,7 +323,7 @@ face: Deadfall
 type: Enchantment
 cost: {2}{G}
 > Creatures with forestwalk can be blocked as though they didn't have forestwalk.
-= BROKE at "though" after: creatures with forestwalk can be blocked as
+= Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("forestwalk")], or: None } }, rule: BlockedDespite("forestwalk") }])
 
 ## Deathgazer
 face: Deathgazer

@@ -1136,7 +1136,7 @@ cost: {3}{U}{U}{B}{B}
 > First strike
 > Creatures with swampwalk can be blocked as though they didn't have swampwalk.
 = Keywords([Keyword { name: "first strike", param: None }])
-= BROKE at "though" after: creatures with swampwalk can be blocked as
+= Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("swampwalk")], or: None } }, rule: BlockedDespite("swampwalk") }])
 
 ## Vampire Hounds
 face: Vampire Hounds

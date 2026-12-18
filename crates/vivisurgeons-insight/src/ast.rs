@@ -4462,6 +4462,10 @@ pub enum Declaration {
 pub enum Restriction {
     /// "can attack as though it didn't have defender".
     AttacksDespiteDefender,
+    /// "Creatures with plainswalk can be blocked as though they didn't have
+    /// plainswalk" (Great Wall): the landwalk keyword (CR 702.14) named
+    /// doesn't stop blocks ([blocked-despite-landwalk]).
+    BlockedDespite(String),
     /// "can't be the target of spells or abilities your opponents
     /// control", "can't be the targets of spells or abilities": no such
     /// spell or ability may choose it as a target (CR 115.1,

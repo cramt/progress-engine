@@ -806,7 +806,7 @@ face: Quagmire
 type: Enchantment
 cost: {2}{B}
 > Creatures with swampwalk can be blocked as though they didn't have swampwalk.
-= BROKE at "though" after: creatures with swampwalk can be blocked as
+= Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("swampwalk")], or: None } }, rule: BlockedDespite("swampwalk") }])
 
 ## Quagmire Druid
 face: Quagmire Druid

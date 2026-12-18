@@ -10127,6 +10127,12 @@ fn restriction(o: &mut Out, r: &Restriction, n: Num) {
             syn::it(o);
             o.w("didn't have defender");
         }
+        Restriction::BlockedDespite(k) => {
+            o.w("can be blocked as though");
+            syn::it(o);
+            o.w("didn't have");
+            o.w(k);
+        }
         Restriction::CantBlock => o.w("can't block"),
         Restriction::CantAttack => o.w("can't attack"),
         Restriction::CantAttackOrBlock => o.w("can't attack or block"),

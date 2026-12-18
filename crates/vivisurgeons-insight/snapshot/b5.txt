@@ -583,7 +583,7 @@ face: Ride the Avalanche
 type: Instant
 cost: {G}{U}
 > The next spell you cast this turn can be cast as though it had flash. When you next cast a spell this turn, put X +1/+1 counters on up to one target creature, where X is the mana value of that spell.
-= BROKE at "be" after: the next spell you cast this turn can
+= BROKE at "cast" after: the next spell you cast this turn can be
 
 ## Ripchain Razorkin
 face: Ripchain Razorkin

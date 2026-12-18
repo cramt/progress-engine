@@ -554,8 +554,8 @@ cost: {3}{G}{W}{W}
 > Creatures with plainswalk can be blocked as though they didn't have plainswalk.
 > Creatures with forestwalk can be blocked as though they didn't have forestwalk.
 = Keywords([Keyword { name: "first strike", param: None }])
-= BROKE at "though" after: creatures with plainswalk can be blocked as
-= BROKE at "though" after: creatures with forestwalk can be blocked as
+= Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("plainswalk")], or: None } }, rule: BlockedDespite("plainswalk") }])
+= Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("forestwalk")], or: None } }, rule: BlockedDespite("forestwalk") }])
 
 ## Loyal Guardian
 face: Loyal Guardian

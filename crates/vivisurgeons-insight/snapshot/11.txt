@@ -1058,7 +1058,7 @@ face: Undertow
 type: Enchantment
 cost: {2}{U}
 > Creatures with islandwalk can be blocked as though they didn't have islandwalk.
-= BROKE at "though" after: creatures with islandwalk can be blocked as
+= Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("islandwalk")], or: None } }, rule: BlockedDespite("islandwalk") }])
 
 ## Unearthly Blizzard
 face: Unearthly Blizzard

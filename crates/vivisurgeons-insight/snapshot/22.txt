@@ -387,7 +387,7 @@ face: Great Wall
 type: Enchantment
 cost: {2}{W}
 > Creatures with plainswalk can be blocked as though they didn't have plainswalk.
-= BROKE at "though" after: creatures with plainswalk can be blocked as
+= Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("plainswalk")], or: None } }, rule: BlockedDespite("plainswalk") }])
 
 ## Grixis Grimblade
 face: Grixis Grimblade

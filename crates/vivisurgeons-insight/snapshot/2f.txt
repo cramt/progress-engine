@@ -759,7 +759,7 @@ type: Instant
 cost: {U}
 > The next sorcery spell you cast this turn can be cast as though it had flash. (It can be cast any time you could cast an instant.)
 > Draw a card.
-= BROKE at "be" after: the next sorcery spell you cast this turn can
+= BROKE at "cast" after: the next sorcery spell you cast this turn can be
 = Spell([Draw { who: You, n: N(1) }])
 
 ## Quistis Trepe

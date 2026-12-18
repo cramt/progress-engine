@@ -301,7 +301,7 @@ type: Artifact
 > This artifact enters tapped. As it enters, choose a card type shared among two exiled cards used to craft it.
 > {T}: The next spell you cast this turn of the chosen type can be cast without paying its mana cost.
 = BROKE at "shared" after: this artifact enters tapped . as it enters , choose a card type
-= BROKE at "be" after: {T} : the next spell you cast this turn of the chosen type can
+= BROKE at "cast" after: {T} : the next spell you cast this turn of the chosen type can be
 
 ## Final Strike
 face: Final Strike

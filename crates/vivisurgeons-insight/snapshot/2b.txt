@@ -218,7 +218,7 @@ face: Crevasse
 type: Enchantment
 cost: {2}{R}
 > Creatures with mountainwalk can be blocked as though they didn't have mountainwalk.
-= BROKE at "though" after: creatures with mountainwalk can be blocked as
+= Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("mountainwalk")], or: None } }, rule: BlockedDespite("mountainwalk") }])
 
 ## Cry of Contrition
 face: Cry of Contrition

@@ -866,7 +866,7 @@ cost: {G}
 > This spell can't be countered.
 > The next creature spell you cast this turn can be cast as though it had flash. That spell can't be countered. That creature enters with an additional +1/+1 counter on it.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeCountered }])
-= BROKE at "be" after: the next creature spell you cast this turn can
+= BROKE at "cast" after: the next creature spell you cast this turn can be
 
 ## Scale of Chiss-Goria
 face: Scale of Chiss-Goria

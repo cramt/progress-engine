@@ -593,7 +593,7 @@ face: Radagast of Rhosgobel
 type: Legendary Creature — Avatar Wizard
 cost: {2}{G}{G}
 > The first creature spell you cast each turn costs {2} less to cast and can be cast as though it had flash.
-= BROKE at "be" after: the first creature spell you cast each turn costs {2} less to cast and can
+= BROKE at "cast" after: the first creature spell you cast each turn costs {2} less to cast and can be
 
 ## Red Sun's Twilight
 face: Red Sun's Twilight
