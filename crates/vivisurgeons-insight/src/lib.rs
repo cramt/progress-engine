@@ -9221,6 +9221,22 @@ mod round_nine_d {
     }
 
     #[test]
+    fn protection_from_a_player_names_the_player() {
+        // True-Name Nemesis ([protection-from-player]).
+        let a = trees_of(
+            "Creature",
+            "This creature has protection from the chosen player.",
+        );
+        assert!(a.contains("param: Some(Player(Chosen))"), "{a}");
+        // Near miss: "the chosen creatures" are objects, not a player.
+        let b = trees_of(
+            "Creature",
+            "This creature has protection from the chosen creatures.",
+        );
+        assert!(b.contains("param: Some(Objects("), "{b}");
+    }
+
+    #[test]
     fn each_opponent_who_does_took_the_offer() {
         // Tempting Contract ([who-does]).
         let a = trees_of(

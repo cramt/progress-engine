@@ -283,6 +283,10 @@ pub enum KeywordParam {
     ColorsNotIn(Palette),
     /// "protection from the color of your choice".
     Color(Palette),
+    /// "protection from that player", "… the chosen player": CR 702.16k,
+    /// from everything that player controls, and owns but no one else
+    /// controls ([protection-from-player]).
+    Player(Player),
     /// "Gift a card": what the promised opponent gets.
     Gift(Gift),
 

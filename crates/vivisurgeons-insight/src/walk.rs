@@ -2254,6 +2254,9 @@ impl Walk for KeywordParam {
             KeywordParam::Color(f0) => {
                 Walk::walk(f0, v);
             }
+            KeywordParam::Player(f0) => {
+                Walk::walk(f0, v);
+            }
             KeywordParam::Splice { onto, cost } => {
                 Walk::walk(onto, v);
                 for x0 in (cost).iter_mut() {

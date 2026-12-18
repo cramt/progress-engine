@@ -81,6 +81,15 @@ pub(super) fn keyword(p: &mut P) -> Option<Keyword> {
                 let each = vec![Color::White, Color::Blue, Color::Black, Color::Red, Color::Green];
                 return Some(Keyword { name: "protection".into(), param: Some(KeywordParam::Colors(each)) });
             }
+            // A player is no object: "protection from that player" is CR
+            // 702.16k's variant, about what the player controls and owns
+            // ([protection-from-player]).
+            if let Some(who) = p.attempt(|p| alt!(p;
+                |p| p.words("that player").map(|_| Player::That),
+                |p| p.words("the chosen player").map(|_| Player::Chosen),
+            )) {
+                return Some(Keyword { name: "protection".into(), param: Some(KeywordParam::Player(who)) });
+            }
             let o = alt!(p;
                 |p| p.word("everything").map(|_| Objects { quant: Quant::All, filter: Filter::default() }),
                 objects,

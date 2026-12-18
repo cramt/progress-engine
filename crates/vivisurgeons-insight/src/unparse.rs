@@ -3845,6 +3845,14 @@ fn keyword(o: &mut Out, k: &Keyword) {
                 _ => "from the color of your choice",
             });
         }
+        Some(KeywordParam::Player(who)) => {
+            o.w(&k.name);
+            o.w("from");
+            match who {
+                Player::Chosen => o.w("the chosen player"),
+                _ => player(o, who),
+            }
+        }
         Some(KeywordParam::Objects(x)) if k.name == "protection" => {
             o.w("protection from");
             let chosen = |post: Post| Filter {
