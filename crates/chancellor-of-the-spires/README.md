@@ -1160,7 +1160,7 @@ Worked card by card from there, **on 2026-12-19 322 of the 500 replay to
 the end and 82.09% of their lines are followed** (25,990 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (6 to the end),
-and 367 games have no card the engine refuses before any game (from 21). The
+and 370 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2328,7 +2328,11 @@ tapped for mana first by its controller at priority, the mana floating
 until the step ends, or left untapped to go back to (CR 605.3a, 106.4:
 Sanctum of Ugin's {C}, sacrificed for the Kozilek, Butcher of Truth cast
 with it after), and so is a land a trigger's "unless" returns (Rith's
-Grove's Forest, its {G} for the Armageddon after); mana made for a
+Grove's Forest, its {G} for the Armageddon after), and so is the one
+permanent of its name an ability is about to untap, untapped now, which
+the untap would leave as it was (Quirion Ranger's "Untap target
+creature." of Fyndhorn Elves, their {G} for the Uktabi Orangutan after);
+mana made for a
 sorcery-speed cast with only its maker's objects on the stack and no line
 acting before the cast, made once those resolve and the turn reaches the
 main phase (CR 117.1a: Gemstone Mine tapped after Windswept Heath's

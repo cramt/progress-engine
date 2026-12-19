@@ -11768,3 +11768,82 @@ fn mana_made_before_a_line_that_acts_is_made_there() {
     ");
     assert!(matches!(r.end, End::Stopped { .. }), "{:#?}", r.trace);
 }
+
+/// Turn 3's Quirion Ranger untaps the Llanowar Elves its line targets,
+/// the Forest it returns played again, then `turn3`; `turn2` is what
+/// alice casts after her second Forest.
+fn ranger_untaps(turn2: &str, turn3: &str) -> Replay {
+    run(&format!(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        alice casts [Llanowar Elves].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        {turn2}
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 3: alice
+        alice draws a card.
+        alice casts [Quirion Ranger].
+        alice returns [Forest] to its owner's hand with with [Quirion Ranger]'s ability.
+        alice activates an ability of [Quirion Ranger] targeting [Llanowar Elves] (Return a Forest you control to its owner's hand: Untap target creature.).
+        alice plays [Forest].
+        {turn3}
+        Turn 3: bob
+        bob draws a card.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    "
+    ))
+    .1
+}
+
+/// CR 605.3a, 106.4: Quirion Ranger's "Untap target creature." of an
+/// untapped Llanowar Elves would do nothing, so the Elves were tapped for
+/// mana first, which the log never shows, the {G} floating. With it, two
+/// Forests and the Elves again pay for two Grizzly Bears, one more mana
+/// than leaving the Elves untapped makes.
+#[test]
+fn a_permanent_an_untap_targets_is_tapped_for_mana_first() {
+    let r = ranger_untaps(
+        "",
+        "alice casts [Grizzly Bears].\n        alice casts [Grizzly Bears].",
+    );
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Grizzly Bears"), 2);
+}
+
+/// Of two Llanowar Elves, the line can't say which it untaps, so neither
+/// is tapped first: the third Grizzly Bears has one mana too few.
+#[test]
+fn an_untap_of_one_of_two_alike_taps_neither_first() {
+    let r = ranger_untaps(
+        "alice casts [Llanowar Elves].",
+        "alice casts [Grizzly Bears].\n        alice casts [Grizzly Bears].\n        alice casts [Grizzly Bears].",
+    );
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| format!("{t:?}").contains("activated Quirion Ranger's ability")),
+        "reached the Ranger: {:?} {:#?}",
+        r.end,
+        r.trace
+    );
+    assert!(
+        r.trace
+            .iter()
+            .all(|t| !format!("{t:?}").contains("before the ability untaps it")),
+        "{:#?}",
+        r.trace
+    );
+}

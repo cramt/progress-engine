@@ -4040,6 +4040,28 @@ impl Game {
             .is_some_and(|d| d.as_ref().is_ok_and(|d| d.cost.discard_hand))
     }
 
+    /// Whether the activation's effect is to untap its one target, and
+    /// nothing else: Quirion Ranger's "Untap target creature."
+    pub fn only_untaps_its_target(&self, a: &Activation) -> bool {
+        let Ability::Unread(n) = a.ability else {
+            return false;
+        };
+        self.permanents
+            .get(&a.source)
+            .and_then(|perm| self.known(perm.card))
+            .and_then(|k| k.runs.as_ref().ok())
+            .and_then(|r| r.activated.get(&n))
+            .is_some_and(|d| {
+                d.as_ref().is_ok_and(|d| {
+                    d.program.targets.len() == 1
+                        && matches!(
+                            d.program.effects.as_slice(),
+                            [Effect::Untap(lower::On::One(Obj::Target(0)))]
+                        )
+                })
+            })
+    }
+
     /// Whether a mana activation costs only its source's {T}: no mana,
     /// life, damage, counter, sacrifice or other permanent tapped. An
     /// intrinsic one, a basic land's (CR 305.6), is only that.

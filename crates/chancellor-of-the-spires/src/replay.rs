@@ -502,6 +502,10 @@ enum Back {
     /// died or lived, a trigger of it, a life total, or a play it leaves
     /// impossible.
     Combat,
+    /// A permanent tapped for mana that ends untapped either way (the
+    /// untap a line activates): only a trigger of its tapping, shown or
+    /// not, tells the two apart.
+    TappedTrigger,
 }
 
 /// What a way's stop is reason to go back for: the kinds of choice
@@ -535,6 +539,7 @@ impl Reasons {
             // another pile may have left none.
             Back::Cards => self.cards || self.unseen_in_graveyard,
             Back::Combat => self.unpayable || self.triggers,
+            Back::TappedTrigger => self.tapped_trigger,
         }
     }
 
@@ -2405,6 +2410,7 @@ impl Driver<'_> {
                     self.name_discarded_hand(i, p)?;
                 }
                 self.tap_what_a_return_uncounts(i, card.name())?;
+                self.tap_what_an_untap_targets(i, &activation, &a.targets)?;
                 self.act(Answer::Act(Action::Activate(activation)))?;
                 // An {X} in its cost: the X the line prints (CR 107.3a).
                 if let Decision::AnnounceX { .. } = self.game().decision() {
@@ -5805,6 +5811,107 @@ impl Driver<'_> {
                 ),
             );
         }
+        Ok(())
+    }
+
+    /// A permanent of the activator's the ability about to be activated
+    /// untaps, its one target, which the line names (Quirion Ranger's
+    /// "Untap target creature." of Fyndhorn Elves): tapped for mana first,
+    /// at priority (CR 605.3a), the mana floating until the step ends (CR
+    /// 106.4). The log never shows a mana ability, and untapped, the untap
+    /// would have done nothing. Only one of its name on the battlefield,
+    /// so the target is the one tapped. Left untapped instead, to go back
+    /// to.
+    fn tap_what_an_untap_targets(
+        &mut self,
+        i: usize,
+        activation: &Activation,
+        targets: &[log::Aim],
+    ) -> Followed {
+        let [log::Aim {
+            target: log::Target::Object(Object::Card(c)),
+            ..
+        }] = targets
+        else {
+            return Ok(());
+        };
+        if !self.game().only_untaps_its_target(activation) {
+            return Ok(());
+        }
+        let name = self.permanent_name(c)?;
+        let game = self.game.as_ref().expect("set up");
+        let Decision::Priority { player, actions } = game.decision() else {
+            return Ok(());
+        };
+        let called = Called::Name(name.clone());
+        let named: Vec<ObjectId> = game
+            .permanents()
+            .keys()
+            .filter(|o| is_called(game, o, &called))
+            .copied()
+            .collect();
+        let [o] = named.as_slice() else {
+            return Ok(());
+        };
+        let o = *o;
+        if game.permanents()[&o].tapped
+            || game.characteristics()[&o].controller != player
+            || self.kept_untapped.contains(&(i, o))
+        {
+            return Ok(());
+        }
+        let mut mana: Vec<ManaActivation> = actions
+            .iter()
+            .filter_map(|a| match a {
+                Action::Mana(m) if m.source == o && game.costs_only_its_tap(m) => Some(*m),
+                _ => None,
+            })
+            .collect();
+        if mana.is_empty() {
+            return Ok(());
+        }
+        self.by_colour(player, &mut mana, |m| m.adds);
+        // Tapped first, it ends untapped all the same and the mana is
+        // more, never less: left untapped is a way back only from a
+        // trigger of its tapping. Its colour is one from any play the
+        // mana leaves impossible.
+        let game = self.game().clone();
+        self.checkpoints.push(Checkpoint {
+            game: game.clone(),
+            entry: i,
+            trace: self.trace.len(),
+            resume: i,
+            others: vec![Retry::KeepUntapped(o)],
+            knew: self.knew(),
+            back: Back::TappedTrigger,
+        });
+        if mana.len() > 1 {
+            self.checkpoints.push(Checkpoint {
+                game,
+                entry: i,
+                trace: self.trace.len(),
+                resume: i,
+                others: mana[1..]
+                    .iter()
+                    .map(|m| {
+                        Retry::Answer(
+                            Answer::Act(Action::Mana(*m)),
+                            format!("tapped {name} for {} instead", m.adds),
+                        )
+                    })
+                    .collect(),
+                knew: self.knew(),
+                back: Back::Unplayable,
+            });
+        }
+        self.act(Answer::Act(Action::Mana(mana[0])))?;
+        self.did(
+            i,
+            format!(
+                "tapped {name} for {} before the ability untaps it, the mana floating",
+                mana[0].adds
+            ),
+        );
         Ok(())
     }
 
