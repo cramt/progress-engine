@@ -522,6 +522,10 @@ struct Runnable {
     opening: Option<Opening>,
     /// Cycling (CR 702.29a), by its index, and its cost and instruction.
     cycling: Option<(u16, Activated)>,
+    /// Embalm or eternalize (CR 702.128a, 702.129a), by its index: its
+    /// mana cost and its token copy, activated from its owner's graveyard
+    /// as a sorcery with the card exiled as part of the cost.
+    graveyard_copy: Option<(u16, Activated)>,
     /// Suspend (CR 702.62a): its time counters, cost and triggered
     /// abilities.
     suspend: Option<lower::Suspend>,
@@ -2670,6 +2674,11 @@ pub enum Action {
     /// A card's cycling from its owner's hand: "[Cost], Discard this card:
     /// Draw a card" (CR 702.29a).
     Cycle(CardId),
+    /// A card's embalm or eternalize from its owner's graveyard, as a
+    /// sorcery: "[Cost], Exile this card from your graveyard: Create a
+    /// token that's a copy of this card, except …" (CR 702.128a,
+    /// 702.129a, 602.5d).
+    CopyFromGraveyard(CardId),
     /// Begin casting a card from hand face down by its morph ability, at
     /// a creature's timing (CR 702.37c, 708.4). A hidden card is offered
     /// too: nothing in the game can tell which card is cast face down.
@@ -6966,6 +6975,24 @@ impl Game {
                     .map(Action::Cycle),
             );
         }
+        // CR 702.128a, 702.129a, 602.5d: embalm and eternalize from the
+        // graveyard as a sorcery, but of a card whose name is banned (CR
+        // 602.5).
+        if sorcery_speed {
+            let banned = self.banned_names(&self.characteristics());
+            actions.extend(
+                player
+                    .graveyard
+                    .iter()
+                    .filter(|c| {
+                        self.known(**c)
+                            .and_then(|k| k.runs.as_ref().ok())
+                            .is_some_and(|r| r.graveyard_copy.is_some())
+                            && self.face_name(**c).is_some_and(|n| !banned.contains(n))
+                    })
+                    .map(|c| Action::CopyFromGraveyard(*c)),
+            );
+        }
         let from_command = self
             .command
             .iter()
@@ -7734,6 +7761,15 @@ impl Game {
         }
     }
 
+    /// Whether the engine offers a card's embalm or eternalize from its
+    /// owner's graveyard (CR 702.128a, 702.129a), before any game.
+    pub fn copies_from_graveyard(text: &CardText) -> bool {
+        known(text.clone())
+            .runs
+            .as_ref()
+            .is_ok_and(|r| r.graveyard_copy.is_some())
+    }
+
     /// How many cards a card's buyback discards (CR 702.27a), before any
     /// game: `None` with no buyback, or one discarding none.
     pub fn buyback_discards(text: &CardText) -> Option<u32> {
@@ -8256,8 +8292,16 @@ impl Game {
                 };
                 (*n, f.other_than(*object))
             }),
-            // Cycling's cost discards, and sacrifices nothing (CR 702.29a).
+            // Cycling's cost discards, and sacrifices nothing (CR 702.29a);
+            // embalm's and eternalize's exile the card (CR 702.128a, 702.129a).
             None if runs.cycling.as_ref().is_some_and(|(k, _)| k == ability) => None,
+            None if runs
+                .graveyard_copy
+                .as_ref()
+                .is_some_and(|(k, _)| k == ability) =>
+            {
+                None
+            }
             _ => unreachable!("only an ability that runs is activated"),
         }
     }
@@ -8277,8 +8321,16 @@ impl Game {
         let runs = self.face_runs(*source, *printed);
         match runs.activated.get(ability) {
             Some(Ok(def)) => def.cost.return_others.clone(),
-            // Cycling's cost discards, and returns nothing (CR 702.29a).
+            // Cycling's cost discards, and returns nothing (CR 702.29a);
+            // embalm's and eternalize's exile the card (CR 702.128a, 702.129a).
             None if runs.cycling.as_ref().is_some_and(|(k, _)| k == ability) => None,
+            None if runs
+                .graveyard_copy
+                .as_ref()
+                .is_some_and(|(k, _)| k == ability) =>
+            {
+                None
+            }
             _ => unreachable!("only an ability that runs is activated"),
         }
     }
@@ -8595,6 +8647,28 @@ impl Game {
                     self.pay_ability(p, card, None, def.cost.mana);
                 }
             }
+            // CR 702.128a, 702.129a, 602.2a–b: on the stack, then its cost
+            // paid, the card exiled from its owner's graveyard first.
+            Action::CopyFromGraveyard(card) => {
+                let Some((n, def)) = self.runs_of(card).graveyard_copy.clone() else {
+                    unreachable!("only a card with embalm or eternalize is offered")
+                };
+                self.before_cast = Some(Box::new(self.clone()));
+                self.abilities += 1;
+                self.stack.push_back(StackObject::Ability {
+                    source: card,
+                    object: None,
+                    printed: Printed::Face(Side::Front),
+                    ability: n,
+                    controller: p,
+                    targets: Vec::new(),
+                    x: None,
+                    seq: self.abilities,
+                });
+                self.players[p.0 as usize].graveyard.keep(|c| *c != card);
+                self.put_in_exile(card);
+                self.pay_ability(p, card, None, def.cost.mana);
+            }
             Action::Activate(a) => {
                 let card = self.permanents[&a.source].card;
                 let Ability::Unread(n) = a.ability else {
@@ -8759,6 +8833,13 @@ impl Game {
         let cost = match runs.activated.get(&ability) {
             Some(Ok(def)) => def.cost.clone(),
             None if runs.cycling.as_ref().is_some_and(|(k, _)| *k == ability) => return,
+            None if runs
+                .graveyard_copy
+                .as_ref()
+                .is_some_and(|(k, _)| *k == ability) =>
+            {
+                return
+            }
             _ => unreachable!("only an ability that runs is activated"),
         };
         let Some(object) = object else {
@@ -10049,8 +10130,11 @@ impl Game {
             Instructions::Activated(c, side, n, _) => {
                 match self.face_runs(c, side).activated.get(&n) {
                     Some(Ok(def)) => &def.program,
-                    _ => match &self.face_runs(c, side).cycling {
-                        Some((k, def)) if *k == n => &def.program,
+                    _ => match (
+                        &self.face_runs(c, side).cycling,
+                        &self.face_runs(c, side).graveyard_copy,
+                    ) {
+                        (Some((k, def)), _) | (_, Some((k, def))) if *k == n => &def.program,
                         _ => &NONE,
                     },
                 }
@@ -11192,6 +11276,12 @@ impl Game {
                         }
                     }
                     self.entered();
+                }
+                Effect::CreateCopyOfCard(except) => {
+                    self.create_copy_of_card(&at, &except);
+                    if self.halted.is_some() {
+                        return;
+                    }
                 }
                 // CR 111.1, 707.2: each token has the copiable values of
                 // the object as it is now; one gone is no copy (CR 111.12).
@@ -15884,64 +15974,148 @@ impl Game {
         except: &[lower::Except],
         this: Option<&str>,
     ) -> Result<(), Unrunnable> {
-        let mut text = copied.text.clone();
-        for e in except {
-            match (e, this, &mut text.oracle) {
-                (lower::Except::HasThisAbility, Some(line), Oracle::OneFace(rules)) => {
-                    if !rules.is_empty() {
-                        rules.push('\n');
-                    }
-                    rules.push_str(line);
-                }
-                (lower::Except::Has(lines), _, Oracle::OneFace(rules)) => {
-                    for line in lines {
-                        if !rules.is_empty() {
-                            rules.push('\n');
-                        }
-                        rules.push_str(line);
-                    }
-                }
-                (lower::Except::AlsoIs(words), ..) => {
-                    text.type_line = also_is(&text.type_line, words).ok_or_else(|| {
-                        Unrunnable::new(
-                            "a copy that is also a subtype",
-                            format!(
-                                "{} can't gain a subtype none of its types has (CR 205.3d)",
-                                text.name
-                            ),
-                        )
-                    })?;
-                }
-                (lower::Except::Has(_), ..) => {
-                    return Err(Unrunnable::new(
-                        "a copy that has abilities",
-                        "the game can't add abilities to a copy of a face of two texts yet",
-                    ))
-                }
-                // CR 707.9a: "this ability" is the printed line of the
-                // ability making the copy; one whose line isn't known, or
-                // a face of two texts, can't keep it.
-                (lower::Except::HasThisAbility, ..) => {
-                    return Err(Unrunnable::new(
-                        "a copy that has this ability",
-                        "the game can't give a copy the ability that made it, whose text it doesn't know",
-                    ))
-                }
-            }
-        }
-        let values = if text == copied.text {
-            Arc::clone(copied)
-        } else {
-            known(text)
-        };
-        if let Err(r) = &values.runs {
-            return Err(r.clone());
-        }
+        let values = excepted(copied, except, this)?;
         self.copies.push_back(values);
         self.cards[card.0 as usize].copy = Some(CopyId(self.copies.len() as u32 - 1));
         Ok(())
     }
 
+    /// Embalm or eternalize resolving: a token copy of the ability's source
+    /// card, which its cost exiled, as that card's copiable values are
+    /// with the keyword's exceptions (CR 702.128a, 702.129a, 707.9b).
+    fn create_copy_of_card(&mut self, at: &Resuming, except: &[lower::Except]) {
+        let source = at.what.card();
+        let Some(copied) = self.known_arc(source).cloned() else {
+            unreachable!("only a known card's ability resolves")
+        };
+        let values = match excepted(&copied, except, None) {
+            Ok(v) => v,
+            Err(refusal) => {
+                self.halted = Some(Rejected::Refused {
+                    card: copied.text.name.clone(),
+                    refusal,
+                });
+                return;
+            }
+        };
+        self.entering.get_or_insert_with(Vec::new);
+        self.cards.push_back(CardEntry {
+            owner: at.controller,
+            commander: false,
+            made: Made::Token,
+            face: Face::One(values),
+            copy: None,
+        });
+        let card = CardId(self.cards.len() as u32 - 1);
+        self.arrive(card, at.controller, false);
+        self.created += 1;
+        self.entered();
+    }
+}
+
+/// `copied`'s copiable values with a copy effect's exceptions (CR 707.9):
+/// "except it has this ability" adds the line of the ability making the
+/// copy, `this`, to the copied rules text (CR 707.9a). Exceptions the
+/// engine can't make, or values with them it can't run, are the error.
+fn excepted(
+    copied: &Arc<Known>,
+    except: &[lower::Except],
+    this: Option<&str>,
+) -> Result<Arc<Known>, Unrunnable> {
+    let mut text = copied.text.clone();
+    // CR 707.9d: an exception that sets a characteristic doesn't copy
+    // a characteristic-defining ability that defines it, which the
+    // engine can't take out of a card's text. Any static setting colors
+    // is refused, one coloring other objects too.
+    let statics = match &copied.runs {
+        Ok(r) => r.lowered.statics.as_slice(),
+        Err(r) => return Err(r.clone()),
+    };
+    let defines = |pt: bool| {
+        statics.iter().flat_map(|s| &s.ops).any(|op| match op {
+            model::Op::DefinePt { .. } => pt,
+            model::Op::SetColors(_) => !pt,
+            _ => false,
+        })
+    };
+    for e in except {
+        let defined = match e {
+            lower::Except::Colors(_) => defines(false),
+            lower::Except::Pt(_) => defines(true),
+            _ => false,
+        };
+        if defined {
+            return Err(Unrunnable::new(
+                    "a copy that sets what a characteristic-defining ability defines",
+                    format!(
+                        "the game can't leave {}'s characteristic-defining ability out of a copy (CR 707.9d)",
+                        text.name
+                    ),
+                ));
+        }
+    }
+    for e in except {
+        match (e, this, &mut text.oracle) {
+            // A text that runs is one face's (`CardText::as_card`), so
+            // these are its own.
+            (lower::Except::Colors(colors), ..) => text.colors = colors.clone(),
+            (lower::Except::Pt(pt), ..) => text.pt = Some(*pt),
+            (lower::Except::NoManaCost, ..) => {
+                text.mana_cost = String::new();
+                text.mana_value = 0;
+            }
+            (lower::Except::HasThisAbility, Some(line), Oracle::OneFace(rules)) => {
+                if !rules.is_empty() {
+                    rules.push('\n');
+                }
+                rules.push_str(line);
+            }
+            (lower::Except::Has(lines), _, Oracle::OneFace(rules)) => {
+                for line in lines {
+                    if !rules.is_empty() {
+                        rules.push('\n');
+                    }
+                    rules.push_str(line);
+                }
+            }
+            (lower::Except::AlsoIs(words), ..) => {
+                text.type_line = also_is(&text.type_line, words).ok_or_else(|| {
+                    Unrunnable::new(
+                        "a copy that is also a subtype",
+                        format!(
+                            "{} can't gain a subtype none of its types has (CR 205.3d)",
+                            text.name
+                        ),
+                    )
+                })?;
+            }
+            (lower::Except::Has(_), ..) => {
+                return Err(Unrunnable::new(
+                    "a copy that has abilities",
+                    "the game can't add abilities to a copy of a face of two texts yet",
+                ))
+            }
+            // CR 707.9a: "this ability" is the printed line of the
+            // ability making the copy; one whose line isn't known, or
+            // a face of two texts, can't keep it.
+            (lower::Except::HasThisAbility, ..) => return Err(Unrunnable::new(
+                "a copy that has this ability",
+                "the game can't give a copy the ability that made it, whose text it doesn't know",
+            )),
+        }
+    }
+    let values = if text == copied.text {
+        Arc::clone(copied)
+    } else {
+        known(text)
+    };
+    if let Err(r) = &values.runs {
+        return Err(r.clone());
+    }
+    Ok(values)
+}
+
+impl Game {
     /// A permanent becomes a copy where it is (CR 707.4), its layer 1
     /// values the copy's from now on (CR 613.2a). Copiable values the
     /// engine can't run, which an exception's line could make of a copy
@@ -17502,16 +17676,63 @@ fn says_madness(text: &str) -> bool {
 }
 
 /// Abilities that work only from a hand or a graveyard, which nothing
-/// offers yet (CR 702.29a, 702.29e, 702.53a; eternalize, embalm, unearth,
-/// scavenge and plot, CR 702.129a, 702.128a, 702.84a, 702.97a, 702.170a),
+/// offers yet (CR 702.29a, 702.29e, 702.53a; unearth, scavenge and plot,
+/// CR 702.84a, 702.97a, 702.170a),
 /// and flashback whose cost the engine can't pay (CR 702.34a).
 fn hand_keyword(k: &i::Keyword) -> bool {
     let name = k.name.to_lowercase();
     name.ends_with("cycling")
         || matches!(
             name.as_str(),
-            "transmute" | "flashback" | "eternalize" | "embalm" | "unearth" | "scavenge" | "plot"
+            "transmute" | "flashback" | "unearth" | "scavenge" | "plot"
         )
+}
+
+/// Embalm's and eternalize's ability (CR 702.128a, 702.129a), less the
+/// exile from the graveyard its cost begins with, which the action pays:
+/// `None` for another keyword, the error for a cost other than mana with
+/// no {X}.
+fn graveyard_copy(k: &i::Keyword) -> Option<Result<Activated, String>> {
+    let name = k.name.to_lowercase();
+    let zombie = lower::Except::AlsoIs(vec![lower::TypeWord::Subtype("Zombie".into())]);
+    let except = match name.as_str() {
+        "embalm" => vec![
+            lower::Except::Colors(vec![Color::White]),
+            lower::Except::NoManaCost,
+            zombie,
+        ],
+        "eternalize" => vec![
+            lower::Except::Colors(vec![Color::Black]),
+            lower::Except::Pt(model::pt(4, 4)),
+            lower::Except::NoManaCost,
+            zombie,
+        ],
+        _ => return None,
+    };
+    let cost = match k.param.as_ref() {
+        Some(i::KeywordParam::Cost(c)) => match c.as_slice() {
+            [i::Cost::Mana(m)] if !m.0.iter().any(|s| s == "X") => ManaCost::from_symbols(m).ok(),
+            _ => None,
+        },
+        _ => None,
+    };
+    let Some(cost) = cost else {
+        return Some(Err(format!("{name}: a cost other than mana")));
+    };
+    Some(Ok(Activated {
+        cost: lower::ActivationCost {
+            mana: Some(cost),
+            ..Default::default()
+        },
+        program: lower::Program {
+            targets: Vec::new(),
+            effects: vec![Effect::CreateCopyOfCard(except)],
+        },
+        limits: lower::ActivationLimits {
+            sorcery_speed: true,
+            ..Default::default()
+        },
+    }))
 }
 
 /// "Cycling {2}": its mana cost, if that is all its cost is, and how many
@@ -17552,6 +17773,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         opening: None,
         for_you: BTreeMap::new(),
         cycling: None,
+        graveyard_copy: None,
         suspend: None,
         plot: None,
         cost_changes: BTreeMap::new(),
@@ -17713,6 +17935,15 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                             }
                             Ok(_) => runs.dormant.push(format!("a second cycling: {}", k.name)),
                             Err(node) => runs.dormant.push(format!("typecycling: {node}")),
+                        }
+                    } else if let Some(copy) = graveyard_copy(k) {
+                        // One the engine can't pay for, or a second, is
+                        // carried and never offered by its bare name.
+                        match copy {
+                            Ok(def) if runs.graveyard_copy.is_none() => {
+                                runs.graveyard_copy = Some((n, def))
+                            }
+                            _ => runs.dormant.push(k.name.to_lowercase()),
                         }
                     } else if let Some(suspend) = lower::suspend(k) {
                         runs.suspend = Some(suspend.map_err(|node| {

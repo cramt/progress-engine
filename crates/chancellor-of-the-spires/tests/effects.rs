@@ -122,6 +122,24 @@ fn invented(name: &str) -> Option<CardText> {
     let (type_line, mana_cost, oracle, colors, power) = match name {
         // Kolaghan's Command and Atarka's Command for one mana, so a test
         // casts them on its first turn.
+        // Eternalize on a characteristic-defining ability's power and
+        // toughness, which the copy's 4/4 leaves out (CR 707.9d); no
+        // printed card has both.
+        "Eternal Lhurgoyf" => (
+            "Creature — Lhurgoyf",
+            "{1}{G}",
+            "Eternal Lhurgoyf's power is equal to the number of card types among cards in all graveyards and its toughness is equal to that number plus 1.\nEternalize {G}",
+            vec![Color::Green],
+            Some(pt(0, 1)),
+        ),
+        // Embalm for a cost with an {X}, which no printed card has.
+        "Embalmed Hound" => (
+            "Creature — Dog",
+            "{W}",
+            "Embalm {X}{W}",
+            vec![Color::White],
+            Some(pt(1, 1)),
+        ),
         // Squee's return from the graveyard, priced: a "may pay" around
         // the instruction that says where the ability works.
         "Priced Squee" => (
@@ -10316,6 +10334,12 @@ fn a_hidden_card_in_a_graveyard_presumed_inert_goes_on() {
         game.clone().reveal(hidden[0], card("Anger")),
         Err(Unnameable::WorksInGraveyard(_))
     ));
+    // Eternalize works there only as it is activated, which no one did
+    // while the card was hidden (CR 702.129a).
+    assert_eq!(
+        game.clone().reveal(hidden[0], card("Fanatic of Rhonas")),
+        Ok(())
+    );
     assert_eq!(game.clone().reveal(hidden[0], card("Island")), Ok(()));
     // Accumulated Knowledge counts the cards of its name in all graveyards,
     // and can't count one it can't see.
@@ -24404,4 +24428,205 @@ fn a_cast_from_the_hand_of_a_kind_of_spell_is_refused() {
         refused.node, "a spell cast from a hand of a kind",
         "{refused:?}"
     );
+}
+
+/// My creature `name`, cast on my second turn and killed by their Doom
+/// Blade on theirs, in my graveyard; and my next main phase.
+fn bladed(game: &mut Game, land: &str, name: &str) -> CardId {
+    play(game, land);
+    pass_until(game, THEM, Step::PrecombatMain);
+    play_as(game, THEM, "Swamp");
+    pass_until(game, ME, Step::PrecombatMain);
+    play(game, land);
+    let c = in_hand(game, ME, name).expect("dealt");
+    cast(game, name, None);
+    resolve(game);
+    let on = creature(game, name).expect("entered");
+    pass_until(game, THEM, Step::PrecombatMain);
+    play_as(game, THEM, "Swamp");
+    cast_as(game, THEM, "Doom Blade", Some(vec![Target::Object(on)]));
+    resolve(game);
+    assert!(game.player(ME).graveyard().contains(&c));
+    pass_until(game, ME, Step::PrecombatMain);
+    c
+}
+
+fn offers(game: &Game, a: &Action) -> bool {
+    matches!(game.decision(), Decision::Priority { actions, .. } if actions.contains(a))
+}
+
+/// The permanent of this name that isn't the card `not`: a token copy.
+fn token_named(game: &Game, name: &str, not: CardId) -> ObjectId {
+    *game
+        .permanents()
+        .iter()
+        .find(|(_, p)| p.card != not && game.card(p.card).is_some_and(|t| t.name == name))
+        .map(|(id, _)| id)
+        .expect("a token of the name")
+}
+
+/// CR 702.129a, 707.9b, 202.3a, 602.5d: Fanatic of Rhonas's "Eternalize
+/// {2}{G}{G}" works only from my graveyard and as a sorcery: not in my
+/// upkeep, then in my main phase, the card exiled as its cost is paid.
+/// Its token is a copy of the card but black, 4/4, with no mana cost and
+/// a Zombie besides its Snake Druid.
+#[test]
+fn eternalize_exiles_the_card_for_a_black_4_4_zombie_copy() {
+    let mut game = deal_both(
+        &[("Forest", 30), ("Fanatic of Rhonas", 30)],
+        &[("Swamp", 30), ("Doom Blade", 30)],
+        &[("Forest", 4), ("Fanatic of Rhonas", 1)],
+        &[("Swamp", 2), ("Doom Blade", 1)],
+    );
+    let fanatic = bladed(&mut game, "Forest", "Fanatic of Rhonas");
+    let eternalize = Action::CopyFromGraveyard(fanatic);
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    pass_until(&mut game, THEM, Step::Upkeep);
+    pass_until(&mut game, ME, Step::Upkeep);
+    assert!(!offers(&game, &eternalize), "not in my upkeep");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Forest");
+    assert!(offers(&game, &eternalize), "in my main phase");
+    let d = step(&mut game, Answer::Act(eternalize));
+    assert!(game.exile().contains(&fanatic), "exiled as the cost");
+    assert!(!game.player(ME).graveyard().contains(&fanatic));
+    let Decision::Pay { owed, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(*owed, cost("{2}{G}{G}"));
+    pay_all(&mut game, d);
+    assert!(
+        creature(&game, "Fanatic of Rhonas").is_none(),
+        "on the stack"
+    );
+    resolve(&mut game);
+    let token = token_named(&game, "Fanatic of Rhonas", fanatic);
+    let chars = &game.characteristics()[&token];
+    assert_eq!(chars.pt, Some(pt(4, 4)));
+    assert_eq!(chars.colors, [Color::Black].into_iter().collect());
+    assert_eq!(chars.mana_value, 0);
+    let subtypes: Vec<String> = chars.subtypes.iter().map(|t| format!("{t:?}")).collect();
+    for t in ["Zombie", "Snake", "Druid"] {
+        assert!(
+            subtypes.iter().any(|s| s.contains(t)),
+            "{t} in {subtypes:?}"
+        );
+    }
+    assert!(game.exile().contains(&fanatic), "the card stays exiled");
+}
+
+/// CR 702.128a, 707.9b: Sacred Cat's "Embalm {W}" makes a white copy with
+/// no mana cost, a Zombie Cat, its printed 1/1 and lifelink kept.
+#[test]
+fn embalm_makes_a_white_zombie_copy_with_its_own_size() {
+    let mut game = deal_both(
+        &[("Plains", 30), ("Sacred Cat", 30)],
+        &[("Swamp", 30), ("Doom Blade", 30)],
+        &[("Plains", 3), ("Sacred Cat", 1)],
+        &[("Swamp", 2), ("Doom Blade", 1)],
+    );
+    let cat = bladed(&mut game, "Plains", "Sacred Cat");
+    let d = step(&mut game, Answer::Act(Action::CopyFromGraveyard(cat)));
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    let token = token_named(&game, "Sacred Cat", cat);
+    let chars = &game.characteristics()[&token];
+    assert_eq!(chars.pt, Some(pt(1, 1)));
+    assert_eq!(chars.colors, [Color::White].into_iter().collect());
+    assert_eq!(chars.mana_value, 0);
+    assert!(chars.has(chancellor_of_the_spires::model::Keyword::Lifelink));
+    let subtypes: Vec<String> = chars.subtypes.iter().map(|t| format!("{t:?}")).collect();
+    assert!(
+        subtypes.iter().any(|s| s.contains("Zombie")),
+        "{subtypes:?}"
+    );
+    assert!(subtypes.iter().any(|s| s.contains("Cat")), "{subtypes:?}");
+}
+
+/// CR 602.5, 702.128a: Pithing Needle naming Sacred Cat stops its embalm
+/// in the graveyard; naming another card doesn't.
+#[test]
+fn pithing_needle_bans_embalm() {
+    for (name, banned) in [("Sacred Cat", true), ("Grizzly Bears", false)] {
+        let mut game = deal_both(
+            &[("Plains", 30), ("Sacred Cat", 15), ("Pithing Needle", 15)],
+            &[("Swamp", 30), ("Doom Blade", 30)],
+            &[("Plains", 3), ("Sacred Cat", 1), ("Pithing Needle", 1)],
+            &[("Swamp", 2), ("Doom Blade", 1)],
+        );
+        let cat = bladed(&mut game, "Plains", "Sacred Cat");
+        cast(&mut game, "Pithing Needle", None);
+        let Decision::ChooseName { .. } = resolve(&mut game) else {
+            panic!("{:?}", game.decision())
+        };
+        step(&mut game, Answer::Name(Box::new(card(name))));
+        play(&mut game, "Plains");
+        assert_eq!(
+            offers(&game, &Action::CopyFromGraveyard(cat)),
+            !banned,
+            "{name}"
+        );
+    }
+}
+
+/// CR 707.9d: eternalize's 4/4 doesn't copy a characteristic-defining
+/// ability that defines power and toughness, which the engine can't take
+/// out of the card's text, so the copy is refused by name.
+#[test]
+fn eternalize_on_a_characteristic_defining_power_is_refused() {
+    let lhurgoyf = invented("Eternal Lhurgoyf").unwrap();
+    let blade = card("Doom Blade");
+    let mut game = (0..500)
+        .map(|seed| {
+            Game::start(Setup {
+                format: Format::Constructed,
+                decks: vec![
+                    DeckCards {
+                        library: (0..30)
+                            .map(|_| card("Forest"))
+                            .chain((0..30).map(|_| lhurgoyf.clone()))
+                            .collect(),
+                        ..deck(&[])
+                    },
+                    deck(&[("Swamp", 30), ("Doom Blade", 30)]),
+                ],
+                mulligans: false,
+                seed,
+            })
+            .unwrap()
+        })
+        .find(|g| {
+            named(g, g.player(ME).hand(), "Forest") >= 3
+                && named(g, g.player(ME).hand(), "Eternal Lhurgoyf") >= 1
+                && named(g, g.player(THEM).hand(), "Swamp") >= 2
+                && named(g, g.player(THEM).hand(), &blade.name) >= 1
+        })
+        .expect("a seed deals them");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let goyf = bladed(&mut game, "Forest", "Eternal Lhurgoyf");
+    let d = step(&mut game, Answer::Act(Action::CopyFromGraveyard(goyf)));
+    pay_all(&mut game, d);
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Eternal Lhurgoyf");
+            assert_eq!(
+                refusal.node,
+                "a copy that sets what a characteristic-defining ability defines"
+            );
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// Embalm for a cost the engine can't pay, an {X}, is carried and never
+/// offered, by its bare name, which a replay's line refuses by.
+#[test]
+fn embalm_for_an_x_is_carried_and_never_offered() {
+    let hound = invented("Embalmed Hound").unwrap();
+    assert!(!Game::copies_from_graveyard(&hound));
+    assert_eq!(Game::dormant_of(&hound), vec!["embalm".to_string()]);
+    assert!(Game::copies_from_graveyard(&card("Sacred Cat")));
 }

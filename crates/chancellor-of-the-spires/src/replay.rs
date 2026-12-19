@@ -2267,6 +2267,17 @@ impl Driver<'_> {
                 let did = self.companion(i, p, name)?;
                 self.did(i, did);
             }
+            // "(Eternalize {2GG})": embalm or eternalize from the
+            // activator's graveyard, which the engine offers.
+            Activates(a) if self.copies_from_graveyard(a) => {
+                let p = self.seat(a.player);
+                let Object::Card(card) = &a.card else {
+                    unreachable!("only a card's line copies from a graveyard")
+                };
+                let name = card.name().to_string();
+                let did = self.copy_from_graveyard(i, p, &name)?;
+                self.did(i, did);
+            }
             Activates(a) => {
                 let Object::Card(card) = &a.card else {
                     return Err(unfollowed(None));
@@ -5807,6 +5818,58 @@ impl Driver<'_> {
         let paid = self.aim_and_pay(i, &[], name)?;
         Ok(format!(
             "put the companion {name} into their hand for {{3}} (CR 116.2g), {paid}"
+        ))
+    }
+
+    /// Whether an activation's line is embalm's or eternalize's, of a card
+    /// whose ability the engine offers.
+    fn copies_from_graveyard(&mut self, a: &log::Activation) -> bool {
+        let Object::Card(card) = &a.card else {
+            return false;
+        };
+        let said = a.ability.trim_start().to_lowercase();
+        (said.starts_with("embalm ") || said.starts_with("eternalize "))
+            && self
+                .text(card.name())
+                .is_ok_and(|t| Game::copies_from_graveyard(&t))
+    }
+
+    /// Embalm or eternalize `name` from `p`'s graveyard (CR 702.128a,
+    /// 702.129a): offered in their main phase with the stack empty, within
+    /// this turn, its cost paid as an ability's.
+    fn copy_from_graveyard(&mut self, i: usize, p: PlayerId, name: &str) -> Result<String, Stop> {
+        let text = self.text(name)?;
+        let game = self.game();
+        let named = game
+            .player(p)
+            .graveyard()
+            .iter()
+            .copied()
+            .find(|c| game.card(*c).is_some_and(|t| t.name == text.name));
+        let Some(card) = named else {
+            return Err(Stop::Diverged(Divergence::NeverOffered {
+                what: format!("{name}'s ability from a graveyard"),
+            }));
+        };
+        let turn = self.game().turn();
+        loop {
+            let game = self.game();
+            if game.turn() != turn {
+                return Err(Stop::Diverged(Divergence::NeverOffered {
+                    what: format!("{name}'s ability from a graveyard"),
+                }));
+            }
+            if let Decision::Priority { player, actions } = game.decision() {
+                if player == p && actions.contains(&Action::CopyFromGraveyard(card)) {
+                    break;
+                }
+            }
+            self.pass()?;
+        }
+        self.act(Answer::Act(Action::CopyFromGraveyard(card)))?;
+        let paid = self.aim_and_pay(i, &[], name)?;
+        Ok(format!(
+            "exiled {name} from the graveyard for its token copy (CR 702.128a, 702.129a), {paid}"
         ))
     }
 

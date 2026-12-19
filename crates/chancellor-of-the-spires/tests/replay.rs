@@ -173,6 +173,8 @@ fn glasswright() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Sacred Cat",
+    "Doom Blade",
     "Snuff Out",
     "Stone Rain",
     "Dust Bowl",
@@ -8580,21 +8582,42 @@ fn a_cast_with_buyback_and_x_announces_both() {
     assert_eq!(fanning, 1);
 }
 
-/// An ability the engine carries and never offers, Fanatic of Rhonas's
-/// eternalize (CR 702.129a), is refused by name as the log activates it,
-/// not searched for over earlier choices; one it runs, its mana ability,
-/// isn't refused.
+/// An ability the engine carries and never offers, an embalm for an {X}
+/// (CR 702.128a), is refused by name as the log activates it, not searched
+/// for over earlier choices; one it runs, Fanatic of Rhonas's mana
+/// ability, isn't refused.
 #[test]
 fn an_ability_never_offered_is_refused_by_name() {
-    let (_, r) = run("
+    let hound = CardText {
+        name: "Embalmed Hound".into(),
+        type_line: "Creature — Dog".into(),
+        mana_cost: "{W}".into(),
+        oracle: Oracle::OneFace("Embalm {X}{W}".into()),
+        mana_value: 1,
+        colors: vec![Color::White],
+        pt: Some(pt(1, 1)),
+        defense: None,
+        identity: vec![Color::White],
+    };
+    let (_, r) = run_with(
+        "
         alice chooses to play first.
         Turn 1: alice
-        alice plays [Forest].
-        alice activates an ability of [Fanatic of Rhonas] (Eternalize {2GG})
-    ");
+        alice plays [Plains].
+        alice activates an ability of [Embalmed Hound] (Embalm {XW})
+    ",
+        &mut |n| {
+            if n == "Embalmed Hound" {
+                Some(hound.clone())
+            } else {
+                cards(n)
+            }
+        },
+        &[],
+    );
     assert_eq!(
         r.end.stop().map(Stop::kind),
-        Some("refused: keyword eternalize".to_string())
+        Some("refused: keyword embalm".to_string())
     );
     let (_, r) = run("
         alice chooses to play first.
@@ -11175,4 +11198,90 @@ fn a_split_card_cast_with_a_resolving_spell_is_judged_as_the_half_cast() {
     ");
     assert_eq!(r.end, End::Finished, "{:?}", r.trace);
     assert_eq!(r.game.expect("set up").player(BOB).life(), 16);
+}
+
+/// Sacred Cat cast, then Doom Bladed into alice's graveyard, and the lines
+/// of her next turn, `then`.
+fn embalmed(then: &str) -> String {
+    format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        alice casts [Sacred Cat].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Swamp].
+        bob casts [Doom Blade] targeting [Sacred Cat].
+        Turn 3: alice
+        alice draws a card.
+        {then}
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    "
+    )
+}
+
+/// CR 702.128a: "exiles [Sacred Cat] with [Sacred Cat]", then "activates
+/// an ability of [Sacred Cat] (Embalm {W})", is the embalm from alice's
+/// graveyard, and "creates a Sacred Cat" its token as it resolves.
+#[test]
+fn an_embalm_line_exiles_the_card_from_the_graveyard_for_its_token() {
+    let (_, r) = run(&embalmed(
+        "alice exiles [Sacred Cat] with [Sacred Cat].
+        alice activates an ability of [Sacred Cat] (Embalm {W})
+        alice's [Sacred Cat] creates a Sacred Cat.",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Sacred Cat"), 1);
+    assert!(game.player(ALICE).graveyard().is_empty());
+    assert_eq!(game.exile().len(), 1);
+}
+
+/// An embalm line of a card no graveyard holds was never offered: Sacred
+/// Cat's, played as the line after the Cat's cast, still on the battlefield.
+#[test]
+fn an_embalm_line_of_a_card_in_no_graveyard_diverges() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        alice casts [Sacred Cat].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice exiles [Sacred Cat] with [Sacred Cat].
+        alice activates an ability of [Sacred Cat] (Embalm {W})
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Diverged(Divergence::NeverOffered { what })
+                    | Stop::GaveUp(Divergence::NeverOffered { what }),
+                ..
+            } if what == "Sacred Cat's ability from a graveyard"
+        ),
+        "{:?}",
+        r.end
+    );
 }

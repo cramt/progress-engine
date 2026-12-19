@@ -2111,6 +2111,15 @@ pub enum Except {
     /// abilities, in the copying ability's own words, added to the copy's
     /// rules text (CR 707.9a).
     Has(Vec<String>),
+    /// Embalm's "except it's white", eternalize's "it's black": the copy's
+    /// colors are these alone (CR 707.9b).
+    Colors(Vec<Color>),
+    /// Eternalize's "it's 4/4": the copy's printed power and toughness
+    /// (CR 707.9b).
+    Pt(Pt),
+    /// "It has no mana cost" (CR 707.9b), so its mana value is 0 (CR
+    /// 202.3a).
+    NoManaCost,
 }
 
 /// A word a copy's type line gains.
@@ -2576,6 +2585,11 @@ pub enum Effect {
         tapped: bool,
         into: Slot,
     },
+    /// Embalm's and eternalize's "Create a token that's a copy of this
+    /// card, except …" (CR 702.128a, 702.129a): one token, its
+    /// controller's, with the copiable values of the ability's source card
+    /// wherever it now is, and the exceptions (CR 707.9b).
+    CreateCopyOfCard(Vec<Except>),
     /// "That artifact deals damage equal to its mana value to this
     /// creature" (Goblin Tinkerer): the source is a target permanent, as it
     /// is now or last existed (CR 120.2b, 608.2h).

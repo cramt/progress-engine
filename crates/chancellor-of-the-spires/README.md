@@ -1149,8 +1149,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-18 316 of the 500 replay to
-the end and 80.53% of their lines are followed** (25,494 of 31,659), 3
+Worked card by card from there, **on 2026-12-19 317 of the 500 replay to
+the end and 80.67% of their lines are followed** (25,538 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 14 on a
 card no one named in a graveyard having no ability there (6 to the end),
 and 340 games have no card the engine refuses before any game (from 21). The
@@ -2233,7 +2233,14 @@ begin to be cast, a split card by the half cast, cast as the instruction
 resolves, which then goes on resolving with no player getting priority
 (CR 608.2g, 118.9, 709.3a: Electrodominance, whose 2 games go on past
 Crashing Footfalls, to a block the log prints twice and a stun counter),
-while the same cast of a kind of spell is refused.
+while the same cast of a kind of spell is refused; and embalm and
+eternalize from their owner's graveyard as a sorcery, the card exiled as
+the cost is paid and the token a copy of it, white or black and 4/4, with
+no mana cost and a Zombie besides its other types (CR 702.128a, 702.129a,
+707.9b: Fanatic of Rhonas's "Eternalize {2}{G}{G}", whose 2 games go on,
+one to the end and one to its winner line, where the search runs out
+among eight creatures of its name), while a copy whose exception sets
+what a characteristic-defining ability defines is refused (CR 707.9d).
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting
@@ -2317,6 +2324,8 @@ if the engine's trigger put it nowhere (CR 603.4, 508.4: Senu,
 Keen-Eyed Protector's "When a legendary creature you control attacks
 and isn't blocked, if this card is exiled, put it onto the battlefield
 attacking.", whose 2 games replay to the end);
+"activates an ability of [X] (Eternalize {2GG})", X a card of that name
+in its player's graveyard, a divergence if there is none;
 "casts [X] without paying its mana cost with [Y]", Y its player's spell
 on top of the stack, the card of the hand Y's instruction casts as it
 resolves, only the next cast line read for it, and none cast when the
