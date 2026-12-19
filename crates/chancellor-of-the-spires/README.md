@@ -1156,11 +1156,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-19 325 of the 500 replay to
-the end and 82.60% of their lines are followed** (26,150 of 31,659), 3
+Worked card by card from there, **on 2026-12-19 326 of the 500 replay to
+the end and 82.78% of their lines are followed** (26,207 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (6 to the end),
-and 375 games have no card the engine refuses before any game (from 21). The
+and 377 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2349,7 +2349,13 @@ offered there and only there, for mana alone and at its timing, "this
 card" no object once it has left (CR 113.6m, 400.7: Eternal Dragon's
 "{3}{W}{W}: Return this card from your graveyard to your hand. Activate
 only during your upkeep."), and "Activate only during your upkeep" (CR
-602.5, 503.1).
+602.5, 503.1); and a counter whose spell's card goes on top of its
+owner's library, into their hand or into exile instead of their
+graveyard, flashback's exile still applied after it and a commander put
+into a hand or library refused (CR 701.6a, 614.15, 702.34a, 903.9b:
+Memory Lapse's "Counter target spell. If that spell is countered this
+way, put it on top of its owner's library instead of into that player's
+graveyard.", Remand, Dissipate).
 And
 the replay's inferences: a permanent its own trigger may sacrifice,
 tapped for mana first by its controller at priority, the mana floating

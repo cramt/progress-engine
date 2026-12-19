@@ -26898,3 +26898,163 @@ fn a_vehicles_crew_is_carried_and_never_offered() {
         .iter()
         .any(|a| matches!(a, Action::Activate(x) if x.source == copter)));
 }
+
+/// Their Grizzly Bears cast in their third turn, and my `counter`
+/// targeting it in response, resolved.
+fn their_bears_countered_by(counter: &str) -> (Game, CardId) {
+    let mut game = deal_both(
+        &[("Island", 40), (counter, 20)],
+        &[("Forest", 40), ("Grizzly Bears", 20)],
+        &[("Island", 3), (counter, 1)],
+        &[("Forest", 3), ("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Island");
+    for _ in 0..2 {
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Forest");
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        play(&mut game, "Island");
+    }
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    let bears = in_hand(&game, THEM, "Grizzly Bears").unwrap();
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    // They pass priority to me with the Bears on the stack.
+    step(&mut game, Answer::Act(Action::Pass));
+    cast(&mut game, counter, Some(vec![Target::Spell(bears)]));
+    resolve(&mut game);
+    assert!(!game
+        .stack()
+        .iter()
+        .any(|o| matches!(o, StackObject::Spell { card, .. } if *card == bears)));
+    (game, bears)
+}
+
+/// CR 701.6a, 614.1a: Memory Lapse's "Counter target spell. If that spell
+/// is countered this way, put it on top of its owner's library instead of
+/// into that player's graveyard." puts their Bears on top of their
+/// library, the card they draw next (CR 121.1); Remand's "into its
+/// owner's hand", and Dissipate's "exile it", likewise.
+#[test]
+fn a_counter_puts_its_spell_where_it_says_instead_of_the_graveyard() {
+    let (game, bears) = their_bears_countered_by("Memory Lapse");
+    assert_eq!(game.player(THEM).library().front(), Some(&bears));
+    assert!(!game.player(THEM).graveyard().contains(&bears));
+    let (game, bears) = their_bears_countered_by("Remand");
+    assert!(game.player(THEM).hand().contains(&bears));
+    assert!(!game.player(THEM).graveyard().contains(&bears));
+    let (game, bears) = their_bears_countered_by("Dissipate");
+    assert!(game.exile().contains(&bears));
+    assert!(!game.player(THEM).graveyard().contains(&bears));
+    let (game, bears) = their_bears_countered_by("Counterspell");
+    assert!(game.player(THEM).graveyard().contains(&bears));
+}
+
+/// CR 702.34a, 616.1: a spell cast with flashback is exiled wherever else
+/// it would leave the stack for, so Memory Lapse countering their Think
+/// Twice cast from their graveyard exiles it rather than putting it on top
+/// of their library.
+#[test]
+fn a_flashback_spell_countered_by_memory_lapse_is_exiled() {
+    let mut game = deal_both(
+        &[("Island", 40), ("Memory Lapse", 20)],
+        &[("Island", 40), ("Think Twice", 20)],
+        &[("Island", 3), ("Memory Lapse", 1)],
+        &[("Island", 3), ("Think Twice", 1)],
+    );
+    play(&mut game, "Island");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Island");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    let twice = in_hand(&game, THEM, "Think Twice").unwrap();
+    cast_as(&mut game, THEM, "Think Twice", None);
+    resolve(&mut game);
+    assert!(game.player(THEM).graveyard().contains(&twice));
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Island");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let flashback = *actions
+        .iter()
+        .find(|a| matches!(a, Action::CastAlternative(c, _) if *c == twice))
+        .expect("flashback offered");
+    let d = step(&mut game, Answer::Act(flashback));
+    pay_all(&mut game, d);
+    step(&mut game, Answer::Act(Action::Pass));
+    cast(&mut game, "Memory Lapse", Some(vec![Target::Spell(twice)]));
+    resolve(&mut game);
+    assert!(game.exile().contains(&twice));
+    assert_ne!(game.player(THEM).library().front(), Some(&twice));
+}
+
+/// Hinder's "on your choice of the top or bottom of its owner's library"
+/// is a choice the engine doesn't ask, so it is refused by name.
+#[test]
+fn a_counter_putting_its_spell_on_a_chosen_end_is_refused() {
+    let (refused, _) = Game::reads(&card("Hinder"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "a countered card put into another zone instead"
+    );
+}
+
+/// CR 903.9b: their commander, Isamaru, Hound of Konda, countered by my
+/// Memory Lapse, would go on top of their library, which its owner may
+/// replace by the command zone, a choice the game doesn't ask: refused by
+/// name. Dissipate's exile goes on, the commander's move recorded (CR
+/// 903.9a).
+#[test]
+fn a_commander_countered_into_a_library_is_refused() {
+    for (counter, refused) in [("Memory Lapse", true), ("Dissipate", false)] {
+        let mut game = (0..500)
+            .find_map(|seed| {
+                let game = Game::start(Setup {
+                    format: Format::Commander,
+                    decks: vec![
+                        deck(&[("Island", 40), (counter, 20)]),
+                        DeckCards {
+                            commander: vec![card("Isamaru, Hound of Konda")],
+                            ..deck(&[("Plains", 60)])
+                        },
+                    ],
+                    mulligans: false,
+                    seed,
+                })
+                .ok()?;
+                let hand = game.player(ME).hand().clone();
+                (named(&game, &hand, "Island") >= 3 && named(&game, &hand, counter) >= 1)
+                    .then_some(game)
+            })
+            .expect("a seed deals it");
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        play(&mut game, "Island");
+        for _ in 0..2 {
+            pass_until(&mut game, THEM, Step::PrecombatMain);
+            play_as(&mut game, THEM, "Plains");
+            pass_until(&mut game, ME, Step::PrecombatMain);
+            play(&mut game, "Island");
+        }
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        let isamaru = game.command()[0];
+        let d = step(&mut game, Answer::Act(Action::Cast(isamaru)));
+        pay_all(&mut game, d);
+        step(&mut game, Answer::Act(Action::Pass));
+        cast(&mut game, counter, Some(vec![Target::Spell(isamaru)]));
+        step(&mut game, Answer::Act(Action::Pass));
+        let r = game.step(Answer::Act(Action::Pass));
+        match (refused, r) {
+            (true, Err(Rejected::Refused { refusal, .. })) => assert_eq!(
+                refusal.node, "a commander countered into a hand or library",
+                "{counter}"
+            ),
+            (false, Ok(_)) => assert!(game.exile().contains(&isamaru), "{counter}"),
+            (_, other) => panic!("{counter}: {other:?}"),
+        }
+    }
+}

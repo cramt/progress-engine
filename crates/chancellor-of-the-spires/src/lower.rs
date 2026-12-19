@@ -2368,6 +2368,67 @@ pub enum End {
     Bottom,
 }
 
+/// Where a countered spell's card goes in place of its owner's graveyard
+/// (CR 701.6a, 614.1a).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Countered {
+    /// Memory Lapse's "on top of its owner's library".
+    LibraryTop,
+    /// Remand's "into its owner's hand".
+    OwnersHand,
+    /// Dissipate's "exile it".
+    Exile,
+}
+
+/// What "if that spell is countered this way, put it … instead of into
+/// that player's graveyard" says of the spell countered just before:
+/// where its card goes in place of the graveyard the counter would put it
+/// into, and the objects the words name, each to be that spell.
+fn countered_instead<'a>(
+    countered: &'a Objects,
+    then: &'a [i::Effect],
+) -> Result<(Countered, [&'a Objects; 3]), String> {
+    let that = |o: &Objects| {
+        o.filter.alts.is_empty() && o.filter.posts.is_empty() && o.filter.or.is_none()
+    };
+    let [i::Effect::InsteadOf { then: instead, of }] = then else {
+        return Err("an \"if countered this way\" other than an instead".into());
+    };
+    let i::Effect::Move {
+        what: from,
+        from: None,
+        to: i::Zone::Graveyard(_) | i::Zone::OwnersGraveyard,
+        tapped: false,
+        transformed: false,
+        under: None,
+        order: None,
+    } = &**of
+    else {
+        return Err("a countered card put elsewhere instead of other than a graveyard".into());
+    };
+    let (what, to) = match &**instead {
+        i::Effect::Move {
+            what,
+            from: None,
+            to,
+            tapped: false,
+            transformed: false,
+            under: None,
+            order: None,
+        } => match to {
+            i::Zone::OwnersLibraryTop => (what, Countered::LibraryTop),
+            i::Zone::OwnersHand => (what, Countered::OwnersHand),
+            _ => return Err("a countered card put into another zone instead".into()),
+        },
+        i::Effect::Exile(what) => (what, Countered::Exile),
+        _ => return Err("a countered card moved otherwise instead".into()),
+    };
+    if !(that(countered) && that(what) && that(from)) {
+        return Err("a countered card other than the spell countered".into());
+    }
+    Ok((to, [countered, what, from]))
+}
+
 /// One instruction of a spell or an ability, as it resolves (CR 608.2c).
 /// Each names what it acts on through the ability's own [`Who`] and
 /// [`Obj`], never a guess: a target by its slot, chosen as the ability
@@ -2706,6 +2767,14 @@ pub enum Effect {
     /// "Counter target spell", "counter target activated or triggered
     /// ability" (CR 701.6a): the spell or ability in this target slot.
     Counter(usize),
+    /// Memory Lapse's "Counter target spell. If that spell is countered
+    /// this way, put it on top of its owner's library instead": the spell
+    /// in this target slot countered (CR 701.6a), its card put `to` in
+    /// place of its owner's graveyard (CR 614.1a).
+    CounterInstead {
+        slot: usize,
+        to: Countered,
+    },
     /// "Create a 0/1 green Plant creature token", "create X … tokens,
     /// where X is the number of creatures you control": `n` tokens with
     /// this text, its controller's, `n` counted as it is followed (CR
@@ -8632,6 +8701,44 @@ impl<'a> Scope<'a> {
                         who: who.clone(),
                         then: all,
                     })?);
+                    k += 2;
+                    continue;
+                }
+            }
+            // Memory Lapse's "Counter target spell. If that spell is
+            // countered this way, put it on top of its owner's library
+            // instead of into that player's graveyard.": one counter whose
+            // card goes elsewhere than the graveyard it would (CR 701.6a,
+            // 614.1a, 608.2c).
+            if let (
+                i::Effect::Counter { unless: None, .. },
+                Some(i::Effect::If {
+                    cond: i::Condition::ThisWay(event),
+                    then,
+                    ..
+                }),
+            ) = (&effects[k], effects.get(k + 1))
+            {
+                if let i::Event::Countered(countered) = &**event {
+                    let (to, named) = countered_instead(countered, then)?;
+                    let [Effect::Counter(slot)] = self.effect(&effects[k])?[..] else {
+                        return Err(
+                            "a counter whose card goes elsewhere, of other than one spell".into(),
+                        );
+                    };
+                    if !matches!(self.program.targets[slot], TargetSpec::Spell(_)) {
+                        return Err(
+                            "a counter whose card goes elsewhere, of other than a spell".into()
+                        );
+                    }
+                    // "that spell" and "it" are the spell the counter
+                    // targets, never another object a binder names.
+                    for o in named {
+                        if self.obj(o)? != Obj::Target(slot) {
+                            return Err("a countered card other than the spell countered".into());
+                        }
+                    }
+                    out.push(Effect::CounterInstead { slot, to });
                     k += 2;
                     continue;
                 }

@@ -10349,7 +10349,35 @@ impl Game {
         self.put_in_exile(card);
     }
 
+    /// The spell of `c` removed from the stack by `by`'s counter, unless it
+    /// can't be countered (CR 701.6a, 101.2): how it was cast, for where
+    /// its card goes next.
+    fn counter_spell(&mut self, c: CardId, by: CardId) -> Option<Via> {
+        let k = self.stack.iter().position(|x| {
+            matches!(x, StackObject::Spell { card, controller, .. }
+                if *card == c && !self.uncounterable(c, *controller))
+        })?;
+        let StackObject::Spell { via, .. } = self.stack.remove(k) else {
+            unreachable!("found a spell")
+        };
+        self.countered.push_back((c, by));
+        Some(via)
+    }
+
     fn off_the_stack(&mut self, card: CardId, via: Via, resolved: Option<PlayerId>) {
+        self.off_the_stack_to(card, via, resolved, None)
+    }
+
+    /// As `off_the_stack`, a countered card put `instead` where the
+    /// counter's own words say rather than its owner's graveyard (CR
+    /// 614.1a).
+    fn off_the_stack_to(
+        &mut self,
+        card: CardId,
+        via: Via,
+        resolved: Option<PlayerId>,
+        instead: Option<lower::Countered>,
+    ) {
         let adventure = self.side_up(card) == Side::Back
             && self
                 .two_faces(card)
@@ -10381,14 +10409,18 @@ impl Game {
             | Via::Escape(..) => false,
         };
         // CR 702.34a: flashback's exile applies wherever else it would
-        // go, its hand too.
-        if exiled {
+        // go, its hand too. A counter's library or hand is a
+        // self-replacement, applied first (CR 614.15), and flashback's
+        // then applies to that event: the card ends in exile.
+        let owner = self.owner(card);
+        if exiled || instead == Some(lower::Countered::Exile) {
             self.put_in_exile(card);
-        } else if bought && resolved.is_some() {
-            let owner = self.owner(card);
+        } else if bought && resolved.is_some() || instead == Some(lower::Countered::OwnersHand) {
             self.players[owner.0 as usize].hand.push_back(card);
+        } else if instead == Some(lower::Countered::LibraryTop) {
+            // The top, which a draw takes first (CR 121.1).
+            self.players[owner.0 as usize].library.push_front(card);
         } else {
-            let owner = self.owner(card);
             self.put_into_graveyard(owner, card, Left::Elsewhere);
         }
     }
@@ -12076,17 +12108,42 @@ impl Game {
                 }
                 // CR 701.6a: a countered spell goes to its owner's
                 // graveyard; an ability only leaves the stack.
+                // CR 701.6a, 614.1a: Memory Lapse's card put elsewhere
+                // than the graveyard it would go to.
+                Effect::CounterInstead { slot, to } => {
+                    if let Some(Target::Spell(c)) = at.targets[slot] {
+                        // CR 903.9b: a commander put into a hand or library
+                        // its owner may put into the command zone instead,
+                        // a choice the game doesn't ask.
+                        let into_hand_or_library = matches!(
+                            to,
+                            lower::Countered::LibraryTop | lower::Countered::OwnersHand
+                        );
+                        if into_hand_or_library && self.cards[c.0 as usize].commander {
+                            self.unknowable
+                                .borrow_mut()
+                                .get_or_insert_with(|| Rejected::Refused {
+                                    card: self
+                                        .face_name(at.what.card())
+                                        .unwrap_or("an instruction")
+                                        .to_string(),
+                                    refusal: Unrunnable::new(
+                                        "a commander countered into a hand or library",
+                                        "puts a countered commander into its owner's hand or \
+                                         library, which its owner may replace",
+                                    ),
+                                });
+                            continue;
+                        }
+                        if let Some(via) = self.counter_spell(c, at.what.card()) {
+                            self.off_the_stack_to(c, via, None, Some(to));
+                        }
+                    }
+                }
                 Effect::Counter(slot) => match at.targets[slot] {
                     Some(Target::Spell(c)) => {
-                        let on_stack = self.stack.iter().position(|x| {
-                            matches!(x, StackObject::Spell { card, controller, .. }
-                                if *card == c && !self.uncounterable(c, *controller))
-                        });
-                        if let Some(k) = on_stack {
-                            if let StackObject::Spell { via, .. } = self.stack.remove(k) {
-                                self.off_the_stack(c, via, None);
-                                self.countered.push_back((c, at.what.card()));
-                            }
+                        if let Some(via) = self.counter_spell(c, at.what.card()) {
+                            self.off_the_stack(c, via, None);
                         }
                     }
                     Some(Target::Ability(n)) => {
