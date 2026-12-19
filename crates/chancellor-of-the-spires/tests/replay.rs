@@ -404,6 +404,7 @@ const INDEXED: &[&str] = &[
     "Opt",
     "Coffin Purge",
     "Battle Screech",
+    "Fateful Absence",
     "Underworld Breach",
     "Brain Freeze",
     "Misdirection",
@@ -9322,6 +9323,136 @@ fn a_cost_taps_first_what_no_later_line_of_the_turn_names() {
     );
     let game = r.game.expect("set up");
     assert_eq!(game.player(BOB).life(), 18);
+}
+
+/// A game where alice's Fateful Absence destroys bob's Grizzly Bears, and
+/// the log says under whose control the Clue is.
+fn fateful_absence(under: &str, investigates: bool) -> Replay {
+    let lines = format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Grizzly Bears].
+        Turn 3: alice
+        alice draws a card.
+        alice casts [Fateful Absence] targeting [Grizzly Bears].
+        bob investigates.
+        bob's [Fateful Absence] creates a Clue Token under {under}'s control.
+        Turn 3: bob
+        bob draws a card.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    "
+    );
+    let lines = if investigates {
+        lines
+    } else {
+        lines.replace("bob investigates.\n", "")
+    };
+    run(&lines).1
+}
+
+/// CR 701.16a, 111.2: Fateful Absence's "Its controller investigates."
+/// follows "bob investigates." and the line after it, which names the
+/// spell as bob's and the Clue as under bob's control: the engine's Clue
+/// is bob's.
+#[test]
+fn an_investigate_by_a_targets_controller_follows_its_clue_line() {
+    let r = fateful_absence("bob", true);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+}
+
+/// A token the log creates "under alice's control" that the engine made
+/// under bob's diverges, rather than pass as created; with the
+/// investigate line before it, that line doesn't follow either.
+#[test]
+fn a_token_under_another_players_control_diverges() {
+    let r = fateful_absence("alice", true);
+    assert_eq!(
+        r.end.stop().map(Stop::kind),
+        Some("unfollowed: Investigates".to_string()),
+        "{:?}",
+        r.end
+    );
+    let r = fateful_absence("alice", false);
+    assert_eq!(
+        r.end.stop().map(Stop::kind),
+        Some("diverged: TokenController".to_string()),
+        "{:?}",
+        r.end
+    );
+}
+
+/// The newest Clue is the one a creation line names: alice's own Clue
+/// from bob's Fateful Absence doesn't stand in for the one alice's second
+/// Fateful Absence made for bob, which a line says is under alice's
+/// control.
+#[test]
+fn an_earlier_token_doesnt_stand_in_for_one_under_another_players_control() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        alice casts [Savannah Lions].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Grizzly Bears].
+        Turn 3: alice
+        alice draws a card.
+        alice casts [Fateful Absence] targeting [Grizzly Bears].
+        bob investigates.
+        bob's [Fateful Absence] creates a Clue Token under bob's control.
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Plains].
+        bob casts [Grizzly Bears].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 4: bob
+        bob draws a card.
+        bob plays [Plains].
+        bob casts [Fateful Absence] targeting [Savannah Lions].
+        alice investigates.
+        alice's [Fateful Absence] creates a Clue Token under alice's control.
+        Turn 5: alice
+        alice draws a card.
+        alice casts [Fateful Absence] targeting [Grizzly Bears].
+        alice's [Fateful Absence] creates a Clue Token under alice's control.
+        Turn 5: bob
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    let End::Stopped { entry, stop } = &r.end else {
+        panic!("{:?}", r.trace)
+    };
+    assert_eq!(stop.kind(), "diverged: TokenController", "{:?}", r.end);
+    assert!(*entry > 30, "the last creation line: {entry}");
 }
 
 /// "casts [Skeletal Scrying]. (X is 1)." with no line naming the card its

@@ -1156,8 +1156,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-19 332 of the 500 replay to
-the end and 83.53% of their lines are followed** (26,444 of 31,659), 3
+Worked card by card from there, **on 2026-12-19 333 of the 500 replay to
+the end and 83.69% of their lines are followed** (26,497 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
 and 378 games have no card the engine refuses before any game (from 21). The
@@ -2368,9 +2368,14 @@ Battle Screech's "Flashback—Tap three untapped white creatures you
 control.", Opposition); and a trigger on a player losing life, however
 they lose it, "that much" its amount, once for the combat damage dealt
 at once (CR 119.3, 120.3a, 510.2, 603.2c: Bloodthirsty Conqueror's
-"Whenever an opponent loses life, you gain that much life.").
+"Whenever an opponent loses life, you gain that much life."); and a
+keyword action by a target permanent's controller, read as it last
+existed (CR 701.16a, 608.2h: Fateful Absence's "Destroy target creature
+or planeswalker. Its controller investigates.").
 And
-the replay's inferences: the permanents a cost taps, which no line
+the replay's inferences: tokens a line creates "under [a player]'s
+control", the newest of that name, checked to be that player's (Fateful
+Absence's Clue); the permanents a cost taps, which no line
 names, first those no later line of the turn names, each other choice
 a way back, and more ways than 128 stopped by name (Battle Screech's
 Birds, the Elite Vanguard that attacks after left untapped); a

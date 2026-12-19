@@ -7762,6 +7762,51 @@ impl<'a> Scope<'a> {
                     who: self.who(by)?,
                     of: self.obj(what)?,
                 },
+                // Fateful Absence's "Its controller investigates": the
+                // Clue is theirs (CR 701.16a, 111.2), its controller read
+                // as it last existed once destroyed (CR 608.2h).
+                i::Effect::Action {
+                    by: None,
+                    name,
+                    n: None,
+                } if name == "investigate" && matches!(by, i::Player::ControllerOf(_)) => {
+                    let who = self.who(by)?;
+                    // Only a target permanent's controller is read as it
+                    // last existed; a spell's would make no Clue.
+                    let permanent = match who {
+                        Who::ControllerOf(Obj::Target(t)) => {
+                            matches!(self.program.targets[t], TargetSpec::Permanent(_))
+                        }
+                        _ => false,
+                    };
+                    if !permanent {
+                        return Err(
+                            "a keyword action by the controller of other than a target permanent"
+                                .into(),
+                        );
+                    }
+                    let lowered = self.effect(effect)?;
+                    let [one] = <[Effect; 1]>::try_from(lowered)
+                        .map_err(|_| "investigate as more than one instruction")?;
+                    match one {
+                        Effect::Create {
+                            n,
+                            token,
+                            size,
+                            tapped,
+                            attacking,
+                            ..
+                        } => Effect::Create {
+                            who,
+                            n,
+                            token,
+                            size,
+                            tapped,
+                            attacking,
+                        },
+                        other => unreachable!("investigate lowers to a Clue: {other:?}"),
+                    }
+                }
                 // A keyword action lowers as its controller's: another
                 // player's Clue (CR 701.16a) would be made for the wrong
                 // one.

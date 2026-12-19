@@ -244,6 +244,9 @@ pub enum Divergence {
     Scry { log: usize, engine: usize },
     /// The log's "(X is 12.)" isn't the X the engine's spell has.
     X { log: u32, engine: u32 },
+    /// Tokens the log creates "under [a player]'s control" that the engine
+    /// has fewer of under that player's.
+    TokenController { token: String },
     /// The log counters a spell the engine let leave the stack otherwise,
     /// or countered with another card.
     Countered { card: String },
@@ -3587,7 +3590,9 @@ impl Driver<'_> {
             }
             // Tokens a resolving instruction created, which the engine
             // must have created this turn.
-            Creates { count, what, .. } => {
+            Creates {
+                count, what, under, ..
+            } => {
                 let turn = self.game().turn();
                 let seen = if self.created.0 == turn {
                     self.created.1
@@ -3603,6 +3608,37 @@ impl Driver<'_> {
                         event: "Creates".into(),
                         card: Some(what.clone()),
                     });
+                }
+                // "creates a Clue Token under Rakura's control", "three
+                // Elephant Tokens": the newest of that name, those this line
+                // created, are that player's (CR 111.2); a permanent's id
+                // is its timestamp's (`State::tick`).
+                if let Some(q) = under {
+                    let p = self.seat(*q);
+                    let one = if *count > 1 {
+                        what.strip_suffix('s').unwrap_or(what)
+                    } else {
+                        what.as_str()
+                    };
+                    let game = self.game();
+                    let chars = game.characteristics();
+                    let mut named: Vec<ObjectId> = game
+                        .permanents()
+                        .iter()
+                        .filter(|(_, perm)| game.card(perm.card).is_some_and(|t| t.name == one))
+                        .map(|(o, _)| *o)
+                        .collect();
+                    named.sort_unstable_by(|a, b| b.cmp(a));
+                    let newest = &named[..named.len().min(*count as usize)];
+                    if newest.len() < *count as usize
+                        || !newest
+                            .iter()
+                            .all(|o| chars.get(o).is_some_and(|c| c.controller == p))
+                    {
+                        return Err(Stop::Diverged(Divergence::TokenController {
+                            token: what.clone(),
+                        }));
+                    }
                 }
                 self.created = (turn, seen);
                 self.did(i, format!("{count} {what} created (CR 111.1)"));
@@ -3923,8 +3959,14 @@ impl Driver<'_> {
             // can't match.
             Investigates(player) => {
                 let clue_next = self.entries.get(i + 1).is_some_and(|e| {
-                    matches!(&e.event, Creates { player: q, count: 1, what, under: None, .. }
-                        if q == player && what == "Clue Token")
+                    // Fateful Absence's names the investigating player as
+                    // the one creating it, and whose it is: "Rakura's
+                    // [Fateful Absence] creates a Clue Token under Rakura's
+                    // control."
+                    matches!(&e.event, Creates { player: q, count: 1, what, under, .. }
+                        if what == "Clue Token"
+                            && q == player
+                            && under.as_ref().is_none_or(|u| u == player))
                 });
                 if !clue_next {
                     return Err(unfollowed(None));

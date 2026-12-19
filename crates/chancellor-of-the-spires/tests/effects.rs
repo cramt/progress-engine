@@ -27493,3 +27493,46 @@ fn a_life_loss_trigger_is_once_for_combat_damage_dealt_at_once() {
     resolve(&mut game);
     assert_eq!(game.player(ME).life(), 22, "that much, 3");
 }
+
+/// CR 701.16a, 608.2h, 111.2: Fateful Absence's "Destroy target creature
+/// or planeswalker. Its controller investigates." makes the Clue for the
+/// destroyed creature's controller, read as it last existed: theirs, not
+/// its caster's.
+#[test]
+fn its_controller_investigates_for_the_destroyed_creatures_controller() {
+    let mut game = deal_both(
+        &[("Plains", 40), ("Fateful Absence", 20)],
+        &[("Forest", 40), ("Grizzly Bears", 20)],
+        &[("Plains", 2), ("Fateful Absence", 1)],
+        &[("Forest", 2), ("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Plains");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Plains");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    cast(
+        &mut game,
+        "Fateful Absence",
+        Some(vec![Target::Object(bears)]),
+    );
+    resolve(&mut game);
+    assert!(creature(&game, "Grizzly Bears").is_none());
+    let chars = game.characteristics();
+    let clues: Vec<PlayerId> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| {
+            game.card(p.card)
+                .is_some_and(|t| t.name.starts_with("Clue"))
+        })
+        .map(|(o, _)| chars[o].controller)
+        .collect();
+    assert_eq!(clues, vec![THEM]);
+}
