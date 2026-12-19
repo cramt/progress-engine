@@ -4206,11 +4206,6 @@ impl Game {
             if let Some(source) = linked {
                 self.exiled_with.insert(c, source);
             }
-            // CR 903.9a: a commander put into exile may go to the command
-            // zone.
-            if self.cards[c.0 as usize].commander {
-                self.commanders_moved.push_back(c);
-            }
         }
     }
 
@@ -4222,6 +4217,8 @@ impl Game {
     /// Its "from your library" triggers only from its owner's library.
     fn put_into_graveyard(&mut self, owner: PlayerId, card: CardId, from: Left) {
         self.players[owner.0 as usize].graveyard.push_back(card);
+        // CR 903.9a: from anywhere, a countered spell's card too.
+        self.commander_moved(card);
         let stamp = self.battlefield.stamp();
         self.graveyard_stamps.insert(card, stamp);
         // A hidden card is presumed or refused in the graveyard between
@@ -4276,9 +4273,19 @@ impl Game {
         }
     }
 
+    /// CR 903.9a: a commander put into a graveyard or exile, which its
+    /// owner may put into the command zone the next time state-based
+    /// actions are checked.
+    fn commander_moved(&mut self, card: CardId) {
+        if self.cards[card.0 as usize].commander {
+            self.commanders_moved.push_back(card);
+        }
+    }
+
     /// Put a card into exile, a new object linked to none and plotted by
     /// nothing earlier (CR 400.7).
     fn put_in_exile(&mut self, card: CardId) {
+        self.commander_moved(card);
         let stamp = self.battlefield.stamp();
         self.exile_stamps.insert(card, stamp);
         self.exiled_with.remove(&card);
@@ -6907,10 +6914,6 @@ impl Game {
                     self.put_in_exile(c);
                     if let Some(source) = linked {
                         self.exiled_with.insert(c, source);
-                    }
-                    // CR 903.9a.
-                    if self.cards[c.0 as usize].commander {
-                        self.commanders_moved.push_back(c);
                     }
                 }
                 // CR 701.24a.
@@ -10903,11 +10906,6 @@ impl Game {
                         if let Some(source) = linked {
                             self.exiled_with.insert(c, source);
                         }
-                        // CR 903.9a: a commander put into exile may go to
-                        // the command zone.
-                        if self.cards[c.0 as usize].commander {
-                            self.commanders_moved.push_back(c);
-                        }
                     }
                 }
                 Effect::ExileFromHand(whose) => {
@@ -11042,11 +11040,6 @@ impl Game {
                             }
                             self.put_in_exile(c);
                             exiled.push(c);
-                            // CR 903.9a: a commander put into exile may go
-                            // to the command zone.
-                            if self.cards[c.0 as usize].commander {
-                                self.commanders_moved.push_back(c);
-                            }
                         }
                     }
                     if let Some(into) = into {
@@ -17433,6 +17426,12 @@ impl Game {
                 if let Some(legends) = self.legends() {
                     return legends;
                 }
+                // CR 903.9a: one that has left the graveyard or exile it
+                // was put into since is no longer offered.
+                let players = &self.players;
+                let exile = &self.exile;
+                self.commanders_moved
+                    .keep(|c| exile.contains(c) || players.iter().any(|p| p.graveyard.contains(c)));
                 return match self.commanders_moved.front() {
                     Some(c) => Checked::Commander(*c),
                     None => checked,
@@ -17719,9 +17718,6 @@ impl Game {
                 self.players[owner.0 as usize].library.push_back(perm.card)
             }
             Zone::Library(End::Top) => self.players[owner.0 as usize].library.push_front(perm.card),
-        }
-        if to != Zone::Hand && self.cards[perm.card.0 as usize].commander {
-            self.commanders_moved.push_back(perm.card);
         }
         if to == Zone::Graveyard {
             if let Some(stamp) = self.graveyard_stamps.get(&perm.card) {

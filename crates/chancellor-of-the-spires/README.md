@@ -2277,7 +2277,10 @@ no object chosen twice, the instruction acting on each legal target and
 damage dealt to them all at once (CR 115.3, 120.2b, 608.2b: Volcanic
 Salvo's "each of up to two target creatures and/or planeswalkers",
 Choking Tethers' "Tap up to four target creatures."), while several
-target cards in a graveyard are refused.
+target cards in a graveyard are refused;
+and a commander put into a graveyard or exile from anywhere, a countered
+spell's card too, offered the command zone at the next check while it is
+still there (CR 903.9a).
 And
 the replay's inferences: a permanent its own trigger may sacrifice,
 tapped for mana first by its controller at priority, the mana floating

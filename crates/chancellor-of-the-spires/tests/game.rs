@@ -1039,8 +1039,12 @@ fn loam_coverage() {
             }
             if pay(&mut game) {
                 resolve_stack(&mut game);
+                // A resolved instant or sorcery commander goes to my
+                // graveyard, and from there the pilot puts it into the
+                // command zone (CR 903.9a).
                 done = permanent(&game, target).is_some()
-                    || game.player(ME).graveyard().contains(&target);
+                    || game.player(ME).graveyard().contains(&target)
+                    || game.command().contains(&target);
                 break;
             }
         }
@@ -1835,4 +1839,162 @@ fn a_commander_exiled_from_a_graveyard_by_a_target_may_go_to_the_command_zone() 
     assert!(game.exile().contains(&rograkh));
     game.step(Answer::CommandZone(true)).unwrap();
     assert!(game.command().contains(&rograkh));
+}
+
+/// CR 903.9a, 701.6a: Rograkh, Son of Rohgahh, cast from the command zone,
+/// is countered by their Counterspell and put into my graveyard, and I'm
+/// asked whether it goes back to the command zone.
+#[test]
+fn a_countered_commander_may_go_to_the_command_zone() {
+    let counterspell = card("Counterspell");
+    let me = || DeckCards {
+        hidden: 0,
+        companion: None,
+        commander: vec![card("Rograkh, Son of Rohgahh")],
+        library: copies(&CardText::basic("Swamp"), 30),
+    };
+    let them = || DeckCards {
+        hidden: 0,
+        companion: None,
+        commander: Vec::new(),
+        library: [
+            copies(&CardText::basic("Island"), 20),
+            copies(&counterspell, 10),
+        ]
+        .concat(),
+    };
+    let seed = (0..)
+        .find(|s| {
+            let game = Game::new(vec![me(), them()], *s);
+            let islands = game
+                .player(THEM)
+                .hand()
+                .iter()
+                .filter(|c| game.card(**c).unwrap().name == "Island")
+                .count();
+            in_hand(&game, THEM, "Counterspell").is_some() && islands >= 2
+        })
+        .unwrap();
+    let mut game = Game::new(vec![me(), them()], seed);
+    let rograkh = game.command()[0];
+    for _ in 0..2 {
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        let island = in_hand(&game, THEM, "Island").expect("an Island");
+        act(&mut game, Action::PlayLand(island));
+        pass_until(&mut game, ME, Step::Upkeep);
+    }
+    my_next_main(&mut game);
+    act(&mut game, Action::Cast(rograkh));
+    assert!(pay(&mut game));
+    // I pass with it on the stack; they counter it.
+    let d = act(&mut game, Action::Pass);
+    assert_eq!(priority(&d).0, THEM);
+    let counter = in_hand(&game, THEM, "Counterspell").unwrap();
+    let d = act(&mut game, Action::Cast(counter));
+    let Decision::Targets { slots, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(slots[0], vec![Target::Spell(rograkh)]);
+    let d = game
+        .step(Answer::Targets(vec![Target::Spell(rograkh)]))
+        .unwrap();
+    assert!(matches!(d, Decision::Pay { .. }), "{d:?}");
+    assert!(pay(&mut game));
+    act(&mut game, Action::Pass);
+    let d = act(&mut game, Action::Pass);
+    assert_eq!(
+        d,
+        Decision::ReturnCommander {
+            player: ME,
+            card: rograkh
+        }
+    );
+    assert!(game.player(ME).graveyard().contains(&rograkh));
+    game.step(Answer::CommandZone(true)).unwrap();
+    assert!(game.command().contains(&rograkh));
+    assert!(!game.player(ME).graveyard().contains(&rograkh));
+}
+
+/// CR 903.9a: a commander that dies and is declined the command zone,
+/// then exiled and returned to the battlefield by its own dies trigger in
+/// one resolution, is in neither a graveyard nor exile when state-based
+/// actions are next checked, and isn't offered the command zone again.
+#[test]
+fn a_commander_returned_from_exile_before_the_check_isnt_offered_again() {
+    let phoenix = CardText {
+        oracle: deck::Oracle::OneFace(
+            "When this creature dies, you may exile it. If you do, return it to the battlefield tapped."
+                .into(),
+        ),
+        type_line: "Legendary Creature — Phoenix".into(),
+        ..card("Rograkh, Son of Rohgahh")
+    };
+    let bolt = card("Lightning Bolt");
+    let deck = || DeckCards {
+        hidden: 0,
+        companion: None,
+        commander: vec![phoenix.clone()],
+        library: [copies(&CardText::basic("Mountain"), 25), copies(&bolt, 5)].concat(),
+    };
+    let seed = (0..)
+        .find(|s| {
+            let game = Game::new(vec![deck(), forests(20)], *s);
+            let swamps = game
+                .player(ME)
+                .hand()
+                .iter()
+                .filter(|c| game.card(**c).unwrap().name == "Mountain")
+                .count();
+            in_hand(&game, ME, "Lightning Bolt").is_some() && swamps >= 1
+        })
+        .unwrap();
+    let mut game = Game::new(vec![deck(), forests(20)], seed);
+    let commander = game.command()[0];
+    assert!(
+        game.refusal(commander).is_none(),
+        "{:?}",
+        game.refusal(commander)
+    );
+    let drop_swamp = |game: &mut Game| {
+        let swamp = in_hand(game, ME, "Mountain").expect("a Mountain");
+        act(game, Action::PlayLand(swamp));
+    };
+    my_next_main(&mut game);
+    drop_swamp(&mut game);
+    act(&mut game, Action::Cast(commander));
+    assert!(pay(&mut game));
+    resolve_stack(&mut game);
+    let id = permanent(&game, commander).expect("on the battlefield");
+    let bolt = in_hand(&game, ME, "Lightning Bolt").unwrap();
+    let d = act(&mut game, Action::Cast(bolt));
+    assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+    game.step(Answer::Targets(vec![Target::Object(id)]))
+        .unwrap();
+    assert!(pay(&mut game));
+    act(&mut game, Action::Pass);
+    let d = act(&mut game, Action::Pass);
+    assert_eq!(
+        d,
+        Decision::ReturnCommander {
+            player: ME,
+            card: commander
+        }
+    );
+    let mut d = game.step(Answer::CommandZone(false)).unwrap();
+    // Its dies trigger: exile it, and return it.
+    for _ in 0..20 {
+        d = match d {
+            Decision::May { .. } => game.step(Answer::May(true)).unwrap(),
+            Decision::ReturnCommander { .. } => panic!(
+                "offered again: {d:?}, exiled {}, on the battlefield {}, stack {:?}",
+                game.exile().contains(&commander),
+                permanent(&game, commander).is_some(),
+                game.stack()
+            ),
+            Decision::Priority { .. } if game.stack().is_empty() => break,
+            _ => game.step(Answer::Act(Action::Pass)).unwrap(),
+        };
+    }
+    assert!(permanent(&game, commander).is_some(), "returned");
+    assert!(!game.command().contains(&commander));
 }
