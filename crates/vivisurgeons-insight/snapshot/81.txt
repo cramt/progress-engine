@@ -949,7 +949,7 @@ cost: {B}
 > As long as an opponent has eight or more cards in their graveyard, this creature gets +2/+1 and has deathtouch.
 = Keywords([Keyword { name: "flash", param: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfOrAnother(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), filter: Filter { alts: [[Subtype("rogue")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Mill { who: EachOpponent, n: N(2) }], limits: [] }
-= Static([AsLongAs { order: Leading, cond: PlayerHas { who: AnOpponent, at_least: 8, what: CardsInGraveyard }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(1), signed: true }), has: [Keyword { name: "deathtouch", param: None }], per: None }] }])
+= Static([AsLongAs { order: Leading, cond: PlayerHas { who: AnOpponent, op: Ge, n: 8, what: CardsInGraveyard }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(1), signed: true }), has: [Keyword { name: "deathtouch", param: None }], per: None }] }])
 
 ## Threats Around Every Corner
 face: Threats Around Every Corner

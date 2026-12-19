@@ -312,7 +312,7 @@ cost: {W}
 > Target permanent you control gains protection from the color of your choice until end of turn.
 > Fateful hour — If you have 5 or less life, instead you and each permanent you control gain protection from the color of your choice until end of turn.
 = Spell([Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "protection", param: Some(Color(ChoiceOf(You))) }], dur: UntilEndOfTurn }])
-= Labelled { label: "fateful hour", ability: Spell([Instead { cond: LifeAtMost(5), then: [PlayerGains { who: You, keywords: [Keyword { name: "protection", param: Some(Color(ChoiceOf(You))) }], dur: UntilEndOfTurn }, Modify { what: Objects { quant: Each, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "protection", param: Some(Color(ChoiceOf(You))) }], dur: UntilEndOfTurn }] }]) }
+= Labelled { label: "fateful hour", ability: Spell([Instead { cond: PlayerHas { who: You, op: Le, n: 5, what: Life }, then: [PlayerGains { who: You, keywords: [Keyword { name: "protection", param: Some(Color(ChoiceOf(You))) }], dur: UntilEndOfTurn }, Modify { what: Objects { quant: Each, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "protection", param: Some(Color(ChoiceOf(You))) }], dur: UntilEndOfTurn }] }]) }
 
 ## Fen Stalker
 face: Fen Stalker

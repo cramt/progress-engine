@@ -954,7 +954,7 @@ cost: {8}
 > Your maximum hand size is ten.
 > At the beginning of your end step, if you have fewer than ten cards in hand, draw cards equal to the difference.
 = Static([MaxHandSizeIs { who: You, n: 10 }])
-= Triggered { trigger: InterveningIf(At(EndStep(Yours)), PlayerHasFewerThan { who: You, n: 10, what: CardsInHand }), effect: [Draw { who: You, n: TheDifference }], limits: [] }
+= Triggered { trigger: InterveningIf(At(EndStep(Yours)), PlayerHas { who: You, op: Lt, n: 10, what: CardsInHand }), effect: [Draw { who: You, n: TheDifference }], limits: [] }
 
 ## Thrashing Brontodon
 face: Thrashing Brontodon

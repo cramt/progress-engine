@@ -500,7 +500,7 @@ cost: {U}
 > Flying
 > This creature gets +4/+4 as long as an opponent has ten or more cards in their graveyard.
 = Keywords([Keyword { name: "flying", param: None }])
-= Static([AsLongAs { order: Trailing, cond: PlayerHas { who: AnOpponent, at_least: 10, what: CardsInGraveyard }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(4), toughness: N(4), signed: true }), has: [], per: None }] }])
+= Static([AsLongAs { order: Trailing, cond: PlayerHas { who: AnOpponent, op: Ge, n: 10, what: CardsInGraveyard }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(4), toughness: N(4), signed: true }), has: [], per: None }] }])
 
 ## Jeering Homunculus
 face: Jeering Homunculus

@@ -5826,22 +5826,25 @@ pub enum Condition {
     /// names (Unstable Glyphbridge's "an opponent casts a spell during
     /// their turn").
     TheirTurn,
-    LifeAtLeast(u32),
-    LifeAtMost(u32),
-    CardsInHandAtMost(u32),
     Is {
         what: Objects,
         filter: Filter,
     },
     WasKicked,
-    Threshold(Amount, Box<Objects>),
     YouAttackedThisTurn,
     Opponent(Box<Condition>),
-    OpponentsAtLeast(u32),
     PlayerControls(Player, Objects),
+    /// How many of something a player has, against a number: "you have
+    /// 10 or more life", "an opponent has 10 or less life", "you have
+    /// exactly seven cards in hand" (Magus of the Library, [has-exactly]),
+    /// "you have no cards in hand" (at most none, [no-cards-in-hand]).
+    /// "Fewer than seven" is `Lt`, not six or fewer, because "the
+    /// difference" after it is counted from the number said
+    /// ([the-difference]).
     PlayerHas {
         who: Player,
-        at_least: u32,
+        op: Op,
+        n: u32,
         what: Holding,
     },
     /// "if you cast it": the object cast, the card or the object a trigger
@@ -5975,28 +5978,6 @@ pub enum Condition {
     /// "it was a creature", "it had counters on it": the condition as it
     /// held when the event happened, not as it holds now.
     Past(Box<Condition>),
-    /// "you have exactly 1 life" (Near-Death Experience), "you have
-    /// exactly seven cards in hand" (Magus of the Library): neither more nor
-    /// fewer ([has-exactly]).
-    PlayerHasExactly {
-        who: Player,
-        n: u32,
-        what: Holding,
-    },
-    /// "an opponent has 10 or less life".
-    PlayerHasAtMost {
-        who: Player,
-        at_most: u32,
-        what: Holding,
-    },
-    /// "you have fewer than seven cards in hand": strictly fewer, kept
-    /// apart from "six or fewer" because "the difference" after it is
-    /// counted from the number said ([the-difference]).
-    PlayerHasFewerThan {
-        who: Player,
-        n: u32,
-        what: Holding,
-    },
     /// "it has mana value 2 or less".
     Has {
         what: Objects,

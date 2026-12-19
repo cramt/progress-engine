@@ -249,7 +249,7 @@ cost: {5}{U}{B}
 > At the beginning of your end step, if you have fewer than eight cards in hand, draw cards equal to the difference.
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Subtype("villain")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), has: [], per: None }])
 = Static([MaxHandSizeIs { who: You, n: 8 }])
-= Triggered { trigger: InterveningIf(At(EndStep(Yours)), PlayerHasFewerThan { who: You, n: 8, what: CardsInHand }), effect: [Draw { who: You, n: TheDifference }], limits: [] }
+= Triggered { trigger: InterveningIf(At(EndStep(Yours)), PlayerHas { who: You, op: Lt, n: 8, what: CardsInHand }), effect: [Draw { who: You, n: TheDifference }], limits: [] }
 
 ## Dungeon Delver
 face: Dungeon Delver
@@ -426,7 +426,7 @@ type: Instant
 cost: {5}{U}{U}
 > This spell costs {3} less to cast if an opponent has seven or more cards in their graveyard.
 > Draw four cards.
-= Static([If { order: Trailing, cond: PlayerHas { who: AnOpponent, at_least: 7, what: CardsInGraveyard }, then: [CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["3"]), less: true, per: None }] }])
+= Static([If { order: Trailing, cond: PlayerHas { who: AnOpponent, op: Ge, n: 7, what: CardsInGraveyard }, then: [CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["3"]), less: true, per: None }] }])
 = Spell([Draw { who: You, n: N(4) }])
 
 ## Jace's Mindseeker

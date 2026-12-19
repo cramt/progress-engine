@@ -369,7 +369,7 @@ face: Guul Draz Vampire
 type: Creature — Vampire Rogue
 cost: {B}
 > As long as an opponent has 10 or less life, this creature gets +2/+1 and has intimidate. (It can't be blocked except by artifact creatures and/or creatures that share a color with it.)
-= Static([AsLongAs { order: Leading, cond: PlayerHasAtMost { who: AnOpponent, at_most: 10, what: Life }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(1), signed: true }), has: [Keyword { name: "intimidate", param: None }], per: None }] }])
+= Static([AsLongAs { order: Leading, cond: PlayerHas { who: AnOpponent, op: Le, n: 10, what: Life }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(1), signed: true }), has: [Keyword { name: "intimidate", param: None }], per: None }] }])
 
 ## Halana and Alena, Partners
 face: Halana and Alena, Partners

@@ -743,7 +743,7 @@ cost: {B}{B}
 > This creature has haste as long as an opponent has 10 or less life.
 > Landfall — Whenever a land you control enters, you may return this card from your graveyard to the battlefield.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBlock }])
-= Static([AsLongAs { order: Trailing, cond: PlayerHasAtMost { who: AnOpponent, at_most: 10, what: Life }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "haste", param: None }], per: None }] }])
+= Static([AsLongAs { order: Trailing, cond: PlayerHas { who: AnOpponent, op: Le, n: 10, what: Life }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "haste", param: None }], per: None }] }])
 = Labelled { label: "landfall", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }], limits: [] } }
 
 ## Bloodsoaked Champion
@@ -869,7 +869,7 @@ face: Bountiful Promenade
 type: Land
 > This land enters tapped unless you have two or more opponents.
 > {T}: Add {G} or {W}.
-= Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: PlayerHas { who: You, at_least: 2, what: Opponents } }])
+= Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: PlayerHas { who: You, op: Ge, n: 2, what: Opponents } }])
 = Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["W"]))]))], limits: [] }
 
 ## Brainstorm
@@ -4395,7 +4395,7 @@ cost: {8}{C}{C}
 > When you cast this spell, if you have fewer than seven cards in hand, draw cards equal to the difference.
 > Menace
 > Discard a card with mana value X: Counter target spell with mana value X.
-= Triggered { trigger: InterveningIf(When(Casts { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), PlayerHasFewerThan { who: You, n: 7, what: CardsInHand }), effect: [Draw { who: You, n: TheDifference }], limits: [] }
+= Triggered { trigger: InterveningIf(When(Casts { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), PlayerHas { who: You, op: Lt, n: 7, what: CardsInHand }), effect: [Draw { who: You, n: TheDifference }], limits: [] }
 = Keywords([Keyword { name: "menace", param: None }])
 = Activated { cost: [Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [With(Compare { stat: ManaValue, op: Eq, value: X })], or: None } })], effect: [Counter { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Spell), posts: [With(Compare { stat: ManaValue, op: Eq, value: X })], or: None } }, unless: None }], limits: [] }
 
@@ -5281,7 +5281,7 @@ cost: {5}{U}
 > When this enchantment enters, draw three cards.
 > As long as you have seven or more cards in hand, you may pay {0} rather than pay cycling costs.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Draw { who: You, n: N(3) }], limits: [] }
-= Static([AsLongAs { order: Leading, cond: PlayerHas { who: You, at_least: 7, what: CardsInHand }, then: [KeywordCostPaying { keyword: "cycling", cost: [Mana(Mana(["0"]))], first: None }] }])
+= Static([AsLongAs { order: Leading, cond: PlayerHas { who: You, op: Ge, n: 7, what: CardsInHand }, then: [KeywordCostPaying { keyword: "cycling", cost: [Mana(Mana(["0"]))], first: None }] }])
 
 ## Nexus Mentality
 face: Nexus Mentality
@@ -6219,7 +6219,7 @@ face: Rejuvenating Springs
 type: Land
 > This land enters tapped unless you have two or more opponents.
 > {T}: Add {G} or {U}.
-= Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: PlayerHas { who: You, at_least: 2, what: Opponents } }])
+= Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: PlayerHas { who: You, op: Ge, n: 2, what: Opponents } }])
 = Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["U"]))]))], limits: [] }
 
 ## Relic of Progenitus
@@ -6550,7 +6550,7 @@ face: Search for Azcanta
 type: Legendary Enchantment
 cost: {1}{U}
 > At the beginning of your upkeep, surveil 1. Then if you have seven or more cards in your graveyard, you may transform Search for Azcanta. (Look at the top card of your library. You may put that card into your graveyard.)
-= Triggered { trigger: At(Upkeep(Yours)), effect: [Surveil(N(1)), If { order: Leading, cond: PlayerHas { who: You, at_least: 7, what: CardsInGraveyard }, then: [May { who: You, then: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }], limits: [] }
+= Triggered { trigger: At(Upkeep(Yours)), effect: [Surveil(N(1)), If { order: Leading, cond: PlayerHas { who: You, op: Ge, n: 7, what: CardsInGraveyard }, then: [May { who: You, then: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }], limits: [] }
 
 ## Search for Azcanta // Azcanta, the Sunken Ruin
 face: Azcanta, the Sunken Ruin
@@ -8356,7 +8356,7 @@ face: Training Center
 type: Land
 > This land enters tapped unless you have two or more opponents.
 > {T}: Add {U} or {R}.
-= Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: PlayerHas { who: You, at_least: 2, what: Opponents } }])
+= Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: PlayerHas { who: You, op: Ge, n: 2, what: Opponents } }])
 = Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["U"])), Symbols(Mana(["R"]))]))], limits: [] }
 
 ## Transcendent Envoy
@@ -8676,7 +8676,7 @@ face: Undergrowth Stadium
 type: Land
 > This land enters tapped unless you have two or more opponents.
 > {T}: Add {B} or {G}.
-= Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: PlayerHas { who: You, at_least: 2, what: Opponents } }])
+= Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: PlayerHas { who: You, op: Ge, n: 2, what: Opponents } }])
 = Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["G"]))]))], limits: [] }
 
 ## Unfathomable Truths
@@ -8890,8 +8890,8 @@ cost: {1}{U}
 > This creature can't block unless you have four or more cards in hand.
 > {T}: Each player mills a card.
 = Keywords([Keyword { name: "flying", param: None }])
-= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: Unless(CantAttack, PlayerHas { who: DefendingPlayer, at_least: 7, what: CardsInGraveyard }) }])
-= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: Unless(CantBlock, PlayerHas { who: You, at_least: 4, what: CardsInHand }) }])
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: Unless(CantAttack, PlayerHas { who: DefendingPlayer, op: Ge, n: 7, what: CardsInGraveyard }) }])
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: Unless(CantBlock, PlayerHas { who: You, op: Ge, n: 4, what: CardsInHand }) }])
 = Activated { cost: [Tap], effect: [Mill { who: Each, n: N(1) }], limits: [] }
 
 ## Vastlands Scavenger // Bind to Life
@@ -8915,7 +8915,7 @@ face: Vault of Champions
 type: Land
 > This land enters tapped unless you have two or more opponents.
 > {T}: Add {W} or {B}.
-= Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: PlayerHas { who: You, at_least: 2, what: Opponents } }])
+= Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: PlayerHas { who: You, op: Ge, n: 2, what: Opponents } }])
 = Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["B"]))]))], limits: [] }
 
 ## Vega, the Watcher

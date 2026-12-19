@@ -11228,7 +11228,12 @@ fn mark_blind(effects: &mut [Effect], slot: Slot) {
 /// it asks something the engine doesn't check.
 fn check(cond: &i::Condition) -> Option<Check> {
     match cond {
-        i::Condition::LifeAtMost(n) => Some(Check::YourLife(Cmp::AtMost, *n)),
+        i::Condition::PlayerHas {
+            who: i::Player::You,
+            op: i::Op::Le,
+            n,
+            what: i::Holding::Life,
+        } => Some(Check::YourLife(Cmp::AtMost, *n)),
         i::Condition::CastFrom {
             what,
             zone: i::Zone::AGraveyard,

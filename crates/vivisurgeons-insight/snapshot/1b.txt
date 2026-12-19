@@ -867,7 +867,7 @@ face: Test of Endurance
 type: Enchantment
 cost: {2}{W}{W}
 > At the beginning of your upkeep, if you have 50 or more life, you win the game.
-= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), PlayerHas { who: You, at_least: 50, what: Life }), effect: [WinGame(You)], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), PlayerHas { who: You, op: Ge, n: 50, what: Life }), effect: [WinGame(You)], limits: [] }
 
 ## The Lion-Turtle
 face: The Lion-Turtle

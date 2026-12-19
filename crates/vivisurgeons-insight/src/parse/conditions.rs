@@ -385,17 +385,16 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             p.words("this turn")?;
             Some(Condition::DidThisTurn(Box::new(e)))
         },
-        // Hellbent: "you have no cards in hand" is at most zero.
-        |p| p.words("you have no cards in hand").map(|_| Condition::CardsInHandAtMost(0)),
+        // Hellbent: "you have no cards in hand" is at most zero, and so is
         // "if that player has no cards in hand" (Ghirapur Orrery), "unless a
-        // player has no cards in hand" (Lupine Prototype): hellbent's test of
-        // another player, at most zero ([no-cards-in-hand]).
+        // player has no cards in hand" (Lupine Prototype), hellbent's test of
+        // another player ([no-cards-in-hand]).
         |p| {
-            let who = player_simple(p)?;
-            p.words("has no cards in hand")?;
-            Some(Condition::PlayerHasAtMost { who, at_most: 0, what: Holding::CardsInHand })
-        },
-        |p| { p.words("you have")?; let n = number(p)?; p.words("or fewer cards in hand")?; Some(Condition::CardsInHandAtMost(n)) },        // "an opponent has 10 or less life": "you have" reads as its own.
+            let who = alt!(p; |p| p.word("you").map(|_| Player::You), player_simple)?;
+            p.one_of(&["have", "has"])?;
+            p.words("no cards in hand")?;
+            Some(Condition::PlayerHas { who, op: Op::Le, n: 0, what: Holding::CardsInHand })
+        },        // "an opponent has 10 or less life": "you have" reads as its own.
         // "if you have exactly thirteen cards in your hand"
         // (Triskaidekaphile) ([has-exactly]).
         |p| {
@@ -404,15 +403,15 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             p.word("exactly")?;
             let n = number(p)?;
             let what = holding(p)?;
-            Some(Condition::PlayerHasExactly { who, n, what })
+            Some(Condition::PlayerHas { who, op: Op::Eq, n, what })
         },
         |p| {
-            let who = player_simple(p)?;
-            p.word("has")?;
-            let at_most = number(p)?;
+            let who = alt!(p; |p| p.word("you").map(|_| Player::You), player_simple)?;
+            p.one_of(&["have", "has"])?;
+            let n = number(p)?;
             p.one_of(&["or less", "or fewer"])?;
             let what = holding(p)?;
-            Some(Condition::PlayerHasAtMost { who, at_most, what })
+            Some(Condition::PlayerHas { who, op: Op::Le, n, what })
         },
         // "if you have fewer than seven cards in hand".
         |p| {
@@ -421,7 +420,7 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             p.words("fewer than")?;
             let n = number(p)?;
             let what = holding(p)?;
-            Some(Condition::PlayerHasFewerThan { who, n, what })
+            Some(Condition::PlayerHas { who, op: Op::Lt, n, what })
         },
         // "an opponent has more life than you", "you have more cards in hand
         // than each opponent" (Akuta, Born of Ash) ([has-more]).
@@ -730,10 +729,10 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
         |p| {
             let who = alt!(p; |p| p.word("you").map(|_| Player::You), player_simple)?;
             p.one_of(&["have", "has"])?;
-            let at_least = number(p)?;
+            let n = number(p)?;
             p.words("or more")?;
             let what = holding(p)?;
-            Some(Condition::PlayerHas { who, at_least, what })
+            Some(Condition::PlayerHas { who, op: Op::Ge, n, what })
         },
         |p| {
             let who = alt!(p; player_simple, |p| p.word("you").map(|_| Player::You))?;
@@ -769,7 +768,6 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             Some(Condition::Not(Box::new(Condition::TheirTurn)))
         },
         |p| p.words("it's an opponent 's turn").map(|_| Condition::OpponentsTurn),
-        |p| { p.words("you have")?; let n = number(p)?; p.words("or more life")?; Some(Condition::LifeAtLeast(n)) },
         |p| {
             p.words("you have at least")?;
             let n = number(p)?;
@@ -790,7 +788,6 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             let value = Amount::Plus(Box::new(Amount::MinimumDeckSize), n);
             Some(Condition::AmountIs { n: Amount::CountOf(Box::new(cards)), op: Op::Ge, value })
         },
-        |p| { p.words("you have")?; let n = number(p)?; p.words("or less life")?; Some(Condition::LifeAtMost(n)) },
         // "When ~ enters, if he was kicked" (Josu Vess): the card, as "it".
         |p| { p.one_of(&["this spell was kicked", "~ was kicked", "it was kicked", "he was kicked", "she was kicked"]).map(|_| Condition::WasKicked) },
         // "If this creature was kicked, it enters with …": "this <any

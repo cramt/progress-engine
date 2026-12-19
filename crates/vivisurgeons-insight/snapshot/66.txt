@@ -18,7 +18,7 @@ type: Land
 > {T}: Add {B}.
 > {2}{B}, {T}: Transform this land. Activate only if a player has one or fewer cards in hand and only as a sorcery.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["B"])))], limits: [] }
-= Activated { cost: [Mana(Mana(["2", "B"])), Tap], effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [OnlyIf(PlayerHasAtMost { who: APlayer, at_most: 1, what: CardsInHand }), SorcerySpeed] }
+= Activated { cost: [Mana(Mana(["2", "B"])), Tap], effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [OnlyIf(PlayerHas { who: APlayer, op: Le, n: 1, what: CardsInHand }), SorcerySpeed] }
 
 ## Admonition Angel
 face: Admonition Angel

@@ -744,7 +744,7 @@ face: Scroll of Origins
 type: Artifact
 cost: {2}
 > {2}, {T}: Draw a card if you have seven or more cards in hand.
-= Activated { cost: [Mana(Mana(["2"])), Tap], effect: [If { order: Trailing, cond: PlayerHas { who: You, at_least: 7, what: CardsInHand }, then: [Draw { who: You, n: N(1) }] }], limits: [] }
+= Activated { cost: [Mana(Mana(["2"])), Tap], effect: [If { order: Trailing, cond: PlayerHas { who: You, op: Ge, n: 7, what: CardsInHand }, then: [Draw { who: You, n: N(1) }] }], limits: [] }
 
 ## Sen Triplets
 face: Sen Triplets

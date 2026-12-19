@@ -148,7 +148,7 @@ face: Brink of Madness
 type: Enchantment
 cost: {2}{B}{B}
 > At the beginning of your upkeep, if you have no cards in hand, sacrifice this enchantment and target opponent discards their hand.
-= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), CardsInHandAtMost(0)), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, DiscardHand(TargetOpponent)], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), PlayerHas { who: You, op: Le, n: 0, what: CardsInHand }), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, DiscardHand(TargetOpponent)], limits: [] }
 
 ## Brought Back
 face: Brought Back

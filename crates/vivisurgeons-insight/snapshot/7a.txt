@@ -568,7 +568,7 @@ face: Lupine Prototype
 type: Artifact Creature — Wolf Construct
 cost: {2}
 > This creature can't attack or block unless a player has no cards in hand.
-= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: Unless(CantAttackOrBlock, PlayerHasAtMost { who: APlayer, at_most: 0, what: CardsInHand }) }])
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: Unless(CantAttackOrBlock, PlayerHas { who: APlayer, op: Le, n: 0, what: CardsInHand }) }])
 
 ## Maddening Imp
 face: Maddening Imp

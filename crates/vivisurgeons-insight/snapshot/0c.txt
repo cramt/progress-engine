@@ -799,7 +799,7 @@ type: Land
 > {T}: Add {C}. ({C} represents colorless mana.)
 > {2}{C}, {T}: Draw a card. Activate only if you have no cards in hand.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Mana(Mana(["2", "C"])), Tap], effect: [Draw { who: You, n: N(1) }], limits: [OnlyIf(CardsInHandAtMost(0))] }
+= Activated { cost: [Mana(Mana(["2", "C"])), Tap], effect: [Draw { who: You, n: N(1) }], limits: [OnlyIf(PlayerHas { who: You, op: Le, n: 0, what: CardsInHand })] }
 
 ## Seed the Land
 face: Seed the Land

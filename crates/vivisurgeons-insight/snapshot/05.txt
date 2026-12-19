@@ -503,7 +503,7 @@ cost: {2}{B}
 > At the beginning of your end step, if you have exactly 13 life, you may pay {4}{B}{B}. If you do, transform Jerren.
 = Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Dies(Objects { quant: Another, filter: Filter { alts: [[State(Nontoken), Subtype("human")]], kind: None, posts: [Controller(You)], or: None } })])), effect: [LoseLife { who: You, n: N(1) }, Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["human", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 = Activated { cost: [Mana(Mana(["2"]))], effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("human")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "lifelink", param: None }], dur: UntilEndOfTurn }], limits: [] }
-= Triggered { trigger: InterveningIf(At(EndStep(Yours)), PlayerHasExactly { who: You, n: 13, what: Life }), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["4", "B", "B"]))] }] }, IfYouDo([Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])], limits: [] }
+= Triggered { trigger: InterveningIf(At(EndStep(Yours)), PlayerHas { who: You, op: Eq, n: 13, what: Life }), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["4", "B", "B"]))] }] }, IfYouDo([Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])], limits: [] }
 
 ## Jerren, Corrupted Bishop // Ormendahl, the Corrupter
 face: Ormendahl, the Corrupter
@@ -994,7 +994,7 @@ face: Undergrowth Stadium
 type: Land
 > This land enters tapped unless you have two or more opponents.
 > {T}: Add {B} or {G}.
-= Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: PlayerHas { who: You, at_least: 2, what: Opponents } }])
+= Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: PlayerHas { who: You, op: Ge, n: 2, what: Opponents } }])
 = Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["G"]))]))], limits: [] }
 
 ## Vindictive Warden

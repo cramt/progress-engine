@@ -443,7 +443,7 @@ cost: {1}{B}{R}
 > Whenever Neheb deals combat damage to a player, each player discards a card.
 = Keywords([Keyword { name: "first strike", param: None }])
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Subtype("minotaur")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "first strike", param: None }], per: None }])
-= Static([AsLongAs { order: Leading, cond: CardsInHandAtMost(1), then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("minotaur")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), has: [], per: None }] }])
+= Static([AsLongAs { order: Leading, cond: PlayerHas { who: You, op: Le, n: 1, what: CardsInHand }, then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("minotaur")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), has: [], per: None }] }])
 = Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Discard { who: Each, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }], limits: [] }
 
 ## Omen of the Hunt

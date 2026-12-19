@@ -407,7 +407,7 @@ struct Collect {
     modals: Vec<(usize, Vec<usize>, usize)>,
 }
 
-const EXISTENTIAL: [&str; 20] = [
+const EXISTENTIAL: [&str; 16] = [
     // "If you revealed a Dragon card or controlled a Dragon as you cast
     // this spell" (Silumgar's Scorn): what was so as it was cast is a
     // description, never an object a later "that spell" names.
@@ -417,16 +417,12 @@ const EXISTENTIAL: [&str; 20] = [
     "PlayerControls",
     "ControlsMore",
     "AmountIs",
-    "Threshold",
     "DidThisTurn",
     "DidThisGame",
     "ThereAre",
     "HasMore",
     "Total",
     "PlayerHas",
-    "PlayerHasAtMost",
-    "PlayerHasExactly",
-    "PlayerHasFewerThan",
     "ZoneHasCards",
     "NthSpellThisTurn",
     "AttackedWithThisTurn",

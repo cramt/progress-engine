@@ -661,7 +661,7 @@ cost: {3}{U}{U}
 > Warp {1}{U}
 = Keywords([Keyword { name: "flying", param: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Draw { who: You, n: N(1) }], limits: [] }
-= Static([AsLongAs { order: Leading, cond: CardsInHandAtMost(1), then: [Replacement { event: DrawsOneOrMore(You), instead: [Draw { who: You, n: Plus(ThatMany, 1) }] }] }])
+= Static([AsLongAs { order: Leading, cond: PlayerHas { who: You, op: Le, n: 1, what: CardsInHand }, then: [Replacement { event: DrawsOneOrMore(You), instead: [Draw { who: You, n: Plus(ThatMany, 1) }] }] }])
 = Keywords([Keyword { name: "warp", param: Some(Cost([Mana(Mana(["1", "U"]))])) }])
 
 ## Razing Snidd

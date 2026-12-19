@@ -979,7 +979,7 @@ cost: {3}{W}{B}
 > Vigilance
 > Corrupted — When this creature enters, if an opponent has three or more poison counters, destroy target creature or planeswalker an opponent controls.
 = Keywords([Keyword { name: "vigilance", param: None }])
-= Labelled { label: "corrupted", ability: Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), PlayerHas { who: AnOpponent, at_least: 3, what: Counters("poison") }), effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [Controller(AnOpponent)], or: None } }, no_regen: false }], limits: [] } }
+= Labelled { label: "corrupted", ability: Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), PlayerHas { who: AnOpponent, op: Ge, n: 3, what: Counters("poison") }), effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [Controller(AnOpponent)], or: None } }, no_regen: false }], limits: [] } }
 
 ## Vulshok Splitter
 face: Vulshok Splitter

@@ -604,7 +604,7 @@ face: Naktamun Lorespinner
 type: Creature — Jackal Wizard
 cost: {2}{R}
 > At the beginning of your upkeep, if a player has one or fewer cards in hand, this creature becomes prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)
-= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), PlayerHasAtMost { who: APlayer, at_most: 1, what: CardsInHand }), effect: [BecomesPrepared(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), PlayerHas { who: APlayer, op: Le, n: 1, what: CardsInHand }), effect: [BecomesPrepared(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Naktamun Lorespinner // Wheel of Fortune
 face: Wheel of Fortune

@@ -429,7 +429,7 @@ cost: {1}{W}
 > Create two 1/1 white Human creature tokens.
 > Fateful hour — If you have 5 or less life, create five of those tokens instead.
 = Spell([Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["human", "creature"], keywords: [], abilities: [], named: None, attacking: None } }])
-= Labelled { label: "fateful hour", ability: Spell([Instead { cond: LifeAtMost(5), then: [Create { who: You, n: N(5), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["human", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }]) }
+= Labelled { label: "fateful hour", ability: Spell([Instead { cond: PlayerHas { who: You, op: Le, n: 5, what: Life }, then: [Create { who: You, n: N(5), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["human", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }]) }
 
 ## Ghastly Demise
 face: Ghastly Demise
@@ -939,7 +939,7 @@ face: Thumbscrews
 type: Artifact
 cost: {2}
 > At the beginning of your upkeep, if you have five or more cards in hand, this artifact deals 1 damage to target opponent or planeswalker.
-= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), PlayerHas { who: You, at_least: 5, what: CardsInHand }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Or([Player(TargetOpponent), Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } })])] }], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), PlayerHas { who: You, op: Ge, n: 5, what: CardsInHand }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Or([Player(TargetOpponent), Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } })])] }], limits: [] }
 
 ## Tinybones, Bauble Burglar
 face: Tinybones, Bauble Burglar

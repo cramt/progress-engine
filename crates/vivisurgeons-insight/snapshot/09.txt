@@ -19,7 +19,7 @@ cost: {4}{W}{W}
 > Flying
 > Corrupted — As long as an opponent has three or more poison counters, this creature has double strike.
 = Keywords([Keyword { name: "flying", param: None }])
-= Labelled { label: "corrupted", ability: Static([AsLongAs { order: Leading, cond: PlayerHas { who: AnOpponent, at_least: 3, what: Counters("poison") }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "double strike", param: None }], per: None }] }]) }
+= Labelled { label: "corrupted", ability: Static([AsLongAs { order: Leading, cond: PlayerHas { who: AnOpponent, op: Ge, n: 3, what: Counters("poison") }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "double strike", param: None }], per: None }] }]) }
 
 ## Archon of Sun's Grace
 face: Archon of Sun's Grace
@@ -120,7 +120,7 @@ cost: {3}{R}
 > Cackling Flames deals 3 damage to any target.
 > Hellbent — Cackling Flames deals 5 damage instead if you have no cards in hand.
 = Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
-= Labelled { label: "hellbent", ability: Spell([Instead { cond: CardsInHandAtMost(0), then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(5), to: [Same] }] }]) }
+= Labelled { label: "hellbent", ability: Spell([Instead { cond: PlayerHas { who: You, op: Le, n: 0, what: CardsInHand }, then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(5), to: [Same] }] }]) }
 
 ## Cacophony Scamp
 face: Cacophony Scamp

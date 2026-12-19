@@ -458,7 +458,7 @@ cost: {U}{R}
 > I, II — Investigate.
 > III — This Saga deals 1 damage to each opponent. Then if an opponent has 0 or less life, draw seven cards. Otherwise, exile this Saga and you may cast it this turn.
 = Chapter { chapters: [1, 2], effect: [Action { by: None, name: "investigate", n: None }] }
-= Chapter { chapters: [3], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(EachOpponent)] }, If { order: Leading, cond: PlayerHasAtMost { who: AnOpponent, at_most: 0, what: Life }, then: [Draw { who: You, n: N(7) }] }, Otherwise([Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: You, then: [Cast { verb: Cast, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, payment: ManaCost, dur: ThisTurn }] }])] }
+= Chapter { chapters: [3], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(EachOpponent)] }, If { order: Leading, cond: PlayerHas { who: AnOpponent, op: Le, n: 0, what: Life }, then: [Draw { who: You, n: N(7) }] }, Otherwise([Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: You, then: [Cast { verb: Cast, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, payment: ManaCost, dur: ThisTurn }] }])] }
 
 ## Hedron Alignment
 face: Hedron Alignment

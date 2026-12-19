@@ -879,7 +879,7 @@ face: Sea of Clouds
 type: Land
 > This land enters tapped unless you have two or more opponents.
 > {T}: Add {W} or {U}.
-= Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: PlayerHas { who: You, at_least: 2, what: Opponents } }])
+= Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: PlayerHas { who: You, op: Ge, n: 2, what: Opponents } }])
 = Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["U"]))]))], limits: [] }
 
 ## Selfless Cathar

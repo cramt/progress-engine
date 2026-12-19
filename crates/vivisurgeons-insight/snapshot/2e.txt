@@ -406,7 +406,7 @@ face: Gavony Ironwright
 type: Creature — Human Soldier
 cost: {2}{W}
 > Fateful hour — As long as you have 5 or less life, other creatures you control get +1/+4.
-= Labelled { label: "fateful hour", ability: Static([AsLongAs { order: Leading, cond: LifeAtMost(5), then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(4), signed: true }), has: [], per: None }] }]) }
+= Labelled { label: "fateful hour", ability: Static([AsLongAs { order: Leading, cond: PlayerHas { who: You, op: Le, n: 5, what: Life }, then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(4), signed: true }), has: [], per: None }] }]) }
 
 ## General Jarkeld
 face: General Jarkeld

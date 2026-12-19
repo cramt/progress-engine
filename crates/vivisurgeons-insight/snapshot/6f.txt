@@ -238,7 +238,7 @@ cost: {1}{U}
 > Defender
 > As long as an opponent has eight or more cards in their graveyard, this creature can attack as though it didn't have defender and it can't be blocked.
 = Keywords([Keyword { name: "defender", param: None }])
-= Static([AsLongAs { order: Leading, cond: PlayerHas { who: AnOpponent, at_least: 8, what: CardsInGraveyard }, then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: AttacksDespiteDefender }, Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }] }])
+= Static([AsLongAs { order: Leading, cond: PlayerHas { who: AnOpponent, op: Ge, n: 8, what: CardsInGraveyard }, then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: AttacksDespiteDefender }, Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }] }])
 
 ## Explosive Singularity
 face: Explosive Singularity
@@ -779,7 +779,7 @@ face: Razor Pendulum
 type: Artifact
 cost: {4}
 > At the beginning of each player's end step, if that player has 5 or less life, this artifact deals 2 damage to that player.
-= Triggered { trigger: InterveningIf(At(EndStep(Each)), PlayerHasAtMost { who: That, at_most: 5, what: Life }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(That)] }], limits: [] }
+= Triggered { trigger: InterveningIf(At(EndStep(Each)), PlayerHas { who: That, op: Le, n: 5, what: Life }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(That)] }], limits: [] }
 
 ## Regicide
 face: Regicide

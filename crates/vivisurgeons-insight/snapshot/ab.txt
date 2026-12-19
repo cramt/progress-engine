@@ -349,7 +349,7 @@ face: Ebony Owl Netsuke
 type: Artifact
 cost: {2}
 > At the beginning of each opponent's upkeep, if that player has seven or more cards in hand, this artifact deals 4 damage to that player.
-= Triggered { trigger: InterveningIf(At(Upkeep(EachOpponent)), PlayerHas { who: That, at_least: 7, what: CardsInHand }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Player(That)] }], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(EachOpponent)), PlayerHas { who: That, op: Ge, n: 7, what: CardsInHand }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Player(That)] }], limits: [] }
 
 ## Eidolon of Philosophy
 face: Eidolon of Philosophy

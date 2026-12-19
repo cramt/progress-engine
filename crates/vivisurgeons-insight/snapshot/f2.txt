@@ -471,7 +471,7 @@ cost: {6}{U}{U}
 > When Krang enters, if you have fewer than four cards in hand, draw cards equal to the difference.
 > Krang gets +1/+0 for each other artifact you control.
 = Keywords([Keyword { name: "affinity", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } })) }])
-= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), PlayerHasFewerThan { who: You, n: 4, what: CardsInHand }), effect: [Draw { who: You, n: TheDifference }], limits: [] }
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), PlayerHas { who: You, op: Lt, n: 4, what: CardsInHand }), effect: [Draw { who: You, n: TheDifference }], limits: [] }
 = Static([Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), has: [], per: Some(CountOf(Objects { quant: Plural, filter: Filter { alts: [[State(Other), Type("artifact")]], kind: None, posts: [Controller(You)], or: None } })) }])
 
 ## Krenko, Mob Boss

@@ -16470,22 +16470,6 @@ fn condition_said(o: &mut Out, c: &Condition) {
         Condition::NotYourTurn => o.w("it's not your turn"),
         Condition::OpponentsTurn => o.w("it's an opponent's turn"),
         Condition::TheirTurn => o.w("it's their turn"),
-        Condition::LifeAtLeast(n) => {
-            o.w("you have");
-            syn::number(o, *n);
-            o.w("or more life");
-        }
-        Condition::LifeAtMost(n) => {
-            o.w("you have");
-            syn::number(o, *n);
-            o.w("or less life");
-        }
-        Condition::CardsInHandAtMost(0) => o.w("you have no cards in hand"),
-        Condition::CardsInHandAtMost(n) => {
-            o.w("you have");
-            syn::number(o, *n);
-            o.w("or fewer cards in hand");
-        }
         // "this artifact is tapped" and "… remains tapped" ([remains-tapped]).
         Condition::Is { what, filter: f }
             if !is_bare_antecedent(what)
@@ -16579,11 +16563,6 @@ fn condition_said(o: &mut Out, c: &Condition) {
             syn::cast_self(o);
             o.w("was kicked");
         }
-        Condition::Threshold(n, x) => {
-            amount(o, n);
-            o.w("or more");
-            objects(o, x);
-        }
         Condition::YouAttackedThisTurn => o.w("you attacked this turn"),
         Condition::Opponent(c) => match &**c {
             Condition::YouControl(x) => {
@@ -16592,11 +16571,6 @@ fn condition_said(o: &mut Out, c: &Condition) {
             }
             c => condition(o, c),
         },
-        Condition::OpponentsAtLeast(n) => {
-            o.w("you have");
-            syn::number(o, *n);
-            o.w("or more opponents");
-        }
         Condition::ControlsNone(p, x) => {
             player(o, p);
             o.verb("control", player_num(p));
@@ -16613,32 +16587,6 @@ fn condition_said(o: &mut Out, c: &Condition) {
             player(o, p);
             o.verb("control", player_num(p));
             objects(o, x);
-        }
-        Condition::PlayerHas {
-            who,
-            at_least,
-            what,
-        } => {
-            player(o, who);
-            o.verb("have", player_num(who));
-            syn::number(o, *at_least);
-            o.w("or more");
-            // "cards in their graveyard": the zone is the subject's own.
-            match what {
-                Holding::Life => o.w("life"),
-                Holding::CardsInHand => {
-                    o.w("cards in");
-                    syn::own(o, who);
-                    o.w("hand");
-                }
-                Holding::CardsInGraveyard => {
-                    o.w("cards in");
-                    o.w(if *who == Player::You { "your" } else { "their" });
-                    o.w("graveyard");
-                }
-                Holding::Opponents => o.w("opponents"),
-                Holding::Counters(k) => counters_held(o, k),
-            }
         }
         Condition::YouCastIt(what) => {
             o.w("you cast");
@@ -17239,41 +17187,51 @@ fn condition_said(o: &mut Out, c: &Condition) {
         Condition::EvidenceCollected => o.w("evidence was collected"),
         Condition::Past(c) => past(o, c),
         // [no-cards-in-hand]
-        Condition::PlayerHasAtMost {
+        Condition::PlayerHas {
             who,
-            at_most: 0,
+            op: Op::Le,
+            n: 0,
             what: Holding::CardsInHand,
         } => {
             player(o, who);
             o.verb("have", player_num(who));
             o.w("no cards in hand");
         }
-        Condition::PlayerHasAtMost { who, at_most, what } => {
+        Condition::PlayerHas { who, op, n, what } => {
             player(o, who);
             o.verb("have", player_num(who));
-            syn::number(o, *at_most);
             // Life is a mass noun, cards are counted.
-            match what {
-                Holding::Life => o.w("or less life"),
-                Holding::CardsInHand => {
-                    o.w("or fewer cards in");
-                    syn::own(o, who);
-                    o.w("hand");
+            let fewer = if *what == Holding::Life {
+                "less"
+            } else {
+                "fewer"
+            };
+            match op {
+                Op::Ge => syn::number(o, *n),
+                Op::Le => syn::number(o, *n),
+                Op::Eq => {
+                    o.w("exactly");
+                    syn::number(o, *n);
                 }
-                Holding::CardsInGraveyard => o.w("or fewer cards in their graveyard"),
-                Holding::Opponents => o.w("or fewer opponents"),
-                Holding::Counters(k) => {
-                    o.w("or fewer");
-                    counters_held(o, k);
+                Op::Lt => {
+                    o.w(fewer);
+                    o.w("than");
+                    syn::number(o, *n);
+                }
+                Op::Gt => {
+                    o.w("more than");
+                    syn::number(o, *n);
                 }
             }
-        }
-        // [has-exactly]
-        Condition::PlayerHasExactly { who, n, what } => {
-            player(o, who);
-            o.verb("have", player_num(who));
-            o.w("exactly");
-            syn::number(o, *n);
+            match op {
+                Op::Ge => o.w("or more"),
+                Op::Le => {
+                    o.w("or");
+                    o.w(fewer);
+                }
+                Op::Eq | Op::Lt | Op::Gt => {}
+            }
+            // "cards in their graveyard": the zone is the subject's own.
             match what {
                 Holding::Life => o.w("life"),
                 Holding::CardsInHand => {
@@ -17281,24 +17239,11 @@ fn condition_said(o: &mut Out, c: &Condition) {
                     syn::own(o, who);
                     o.w("hand");
                 }
-                Holding::CardsInGraveyard => o.w("cards in their graveyard"),
-                Holding::Opponents => o.w("opponents"),
-                Holding::Counters(k) => counters_held(o, k),
-            }
-        }
-        Condition::PlayerHasFewerThan { who, n, what } => {
-            player(o, who);
-            o.verb("have", player_num(who));
-            o.w("fewer than");
-            syn::number(o, *n);
-            match what {
-                Holding::Life => o.w("life"),
-                Holding::CardsInHand => {
+                Holding::CardsInGraveyard => {
                     o.w("cards in");
-                    syn::own(o, who);
-                    o.w("hand");
+                    o.w(if *who == Player::You { "your" } else { "their" });
+                    o.w("graveyard");
                 }
-                Holding::CardsInGraveyard => o.w("cards in their graveyard"),
                 Holding::Opponents => o.w("opponents"),
                 Holding::Counters(k) => counters_held(o, k),
             }

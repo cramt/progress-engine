@@ -173,7 +173,7 @@ face: Convalescent Care
 type: Enchantment
 cost: {1}{W}{W}
 > At the beginning of your upkeep, if you have 5 or less life, you gain 3 life and draw a card.
-= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), LifeAtMost(5)), effect: [GainLife { who: You, n: N(3) }, Draw { who: You, n: N(1) }], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), PlayerHas { who: You, op: Le, n: 5, what: Life }), effect: [GainLife { who: You, n: N(3) }, Draw { who: You, n: N(1) }], limits: [] }
 
 ## Copy Land
 face: Copy Land

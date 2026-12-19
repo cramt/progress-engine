@@ -753,7 +753,7 @@ cost: {B}
 > Whenever an opponent discards a card, you may put a quest counter on this enchantment.
 > At the beginning of each opponent's upkeep, if that player has no cards in hand and this enchantment has two or more quest counters on it, you may have that player lose 5 life.
 = Triggered { trigger: When(Discards { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }), effect: [May { who: You, then: [PutCounters { n: N(1), kind: "quest", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }], limits: [] }
-= Triggered { trigger: InterveningIf(At(Upkeep(EachOpponent)), And([PlayerHasAtMost { who: That, at_most: 0, what: CardsInHand }, AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("quest"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), op: Ge, value: N(2) }])), effect: [May { who: You, then: [LoseLife { who: That, n: N(5) }] }], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(EachOpponent)), And([PlayerHas { who: That, op: Le, n: 0, what: CardsInHand }, AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("quest"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), op: Ge, value: N(2) }])), effect: [May { who: You, then: [LoseLife { who: That, n: N(5) }] }], limits: [] }
 
 ## Racers' Scoreboard
 face: Racers' Scoreboard

@@ -173,7 +173,7 @@ face: Deathmask Nezumi
 type: Creature — Rat Shaman
 cost: {2}{B}
 > As long as you have seven or more cards in hand, this creature gets +2/+1 and has fear. (It can't be blocked except by artifact creatures and/or black creatures.)
-= Static([AsLongAs { order: Leading, cond: PlayerHas { who: You, at_least: 7, what: CardsInHand }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(1), signed: true }), has: [Keyword { name: "fear", param: None }], per: None }] }])
+= Static([AsLongAs { order: Leading, cond: PlayerHas { who: You, op: Ge, n: 7, what: CardsInHand }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(1), signed: true }), has: [Keyword { name: "fear", param: None }], per: None }] }])
 
 ## Demonic Embrace
 face: Demonic Embrace

@@ -411,7 +411,7 @@ cost: {B}{B}
 > This creature has haste as long as an opponent has 10 or less life.
 > Landfall — Whenever a land you control enters, you may return this card from your graveyard to the battlefield.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBlock }])
-= Static([AsLongAs { order: Trailing, cond: PlayerHasAtMost { who: AnOpponent, at_most: 10, what: Life }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "haste", param: None }], per: None }] }])
+= Static([AsLongAs { order: Trailing, cond: PlayerHas { who: AnOpponent, op: Le, n: 10, what: Life }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "haste", param: None }], per: None }] }])
 = Labelled { label: "landfall", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }], limits: [] } }
 
 ## Bloodstained Mire
@@ -3314,7 +3314,7 @@ cost: {3}{U}{U}
 > Warp {1}{U}
 = Keywords([Keyword { name: "flying", param: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Draw { who: You, n: N(1) }], limits: [] }
-= Static([AsLongAs { order: Leading, cond: CardsInHandAtMost(1), then: [Replacement { event: DrawsOneOrMore(You), instead: [Draw { who: You, n: Plus(ThatMany, 1) }] }] }])
+= Static([AsLongAs { order: Leading, cond: PlayerHas { who: You, op: Le, n: 1, what: CardsInHand }, then: [Replacement { event: DrawsOneOrMore(You), instead: [Draw { who: You, n: Plus(ThatMany, 1) }] }] }])
 = Keywords([Keyword { name: "warp", param: Some(Cost([Mana(Mana(["1", "U"]))])) }])
 
 ## Ragavan, Nimble Pilferer

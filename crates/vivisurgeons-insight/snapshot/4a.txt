@@ -554,7 +554,7 @@ face: Lavaborn Muse
 type: Creature — Spirit
 cost: {3}{R}
 > At the beginning of each opponent's upkeep, if that player has two or fewer cards in hand, this creature deals 3 damage to that player.
-= Triggered { trigger: InterveningIf(At(Upkeep(EachOpponent)), PlayerHasAtMost { who: That, at_most: 2, what: CardsInHand }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Player(That)] }], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(EachOpponent)), PlayerHas { who: That, op: Le, n: 2, what: CardsInHand }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Player(That)] }], limits: [] }
 
 ## Leonardo, Worldly Warrior
 face: Leonardo, Worldly Warrior
@@ -831,7 +831,7 @@ face: Reaper of Night
 type: Creature — Specter
 cost: {5}{B}{B}
 > Whenever this creature attacks, if defending player has two or fewer cards in hand, it gains flying until end of turn.
-= Triggered { trigger: InterveningIf(When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), PlayerHasAtMost { who: DefendingPlayer, at_most: 2, what: CardsInHand }), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "flying", param: None }], dur: UntilEndOfTurn }], limits: [] }
+= Triggered { trigger: InterveningIf(When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), PlayerHas { who: DefendingPlayer, op: Le, n: 2, what: CardsInHand }), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "flying", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Reaper of Night // Harvest Fear
 face: Harvest Fear

@@ -754,7 +754,7 @@ cost: {W}
 > Lifelink (Damage dealt by this creature also causes you to gain that much life.)
 > As long as you have 30 or more life, this creature gets +5/+5 and has flying.
 = Keywords([Keyword { name: "lifelink", param: None }])
-= Static([AsLongAs { order: Leading, cond: PlayerHas { who: You, at_least: 30, what: Life }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(5), toughness: N(5), signed: true }), has: [Keyword { name: "flying", param: None }], per: None }] }])
+= Static([AsLongAs { order: Leading, cond: PlayerHas { who: You, op: Ge, n: 30, what: Life }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(5), toughness: N(5), signed: true }), has: [Keyword { name: "flying", param: None }], per: None }] }])
 
 ## Sharpened Pitchfork
 face: Sharpened Pitchfork

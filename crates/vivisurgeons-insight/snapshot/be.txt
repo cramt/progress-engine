@@ -1113,7 +1113,7 @@ face: Vampire Lacerator
 type: Creature — Vampire Warrior
 cost: {B}
 > At the beginning of your upkeep, you lose 1 life unless an opponent has 10 or less life.
-= Triggered { trigger: At(Upkeep(Yours)), effect: [If { order: Trailing, cond: Not(PlayerHasAtMost { who: AnOpponent, at_most: 10, what: Life }), then: [LoseLife { who: You, n: N(1) }] }], limits: [] }
+= Triggered { trigger: At(Upkeep(Yours)), effect: [If { order: Trailing, cond: Not(PlayerHas { who: AnOpponent, op: Le, n: 10, what: Life }), then: [LoseLife { who: You, n: N(1) }] }], limits: [] }
 
 ## Vial of Poison
 face: Vial of Poison

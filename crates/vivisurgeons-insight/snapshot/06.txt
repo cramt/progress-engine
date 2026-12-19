@@ -129,7 +129,7 @@ cost: {2}{B}
 > Flying
 > Corrupted — As long as an opponent has three or more poison counters, this creature has deathtouch and lifelink.
 = Keywords([Keyword { name: "flying", param: None }])
-= Labelled { label: "corrupted", ability: Static([AsLongAs { order: Leading, cond: PlayerHas { who: AnOpponent, at_least: 3, what: Counters("poison") }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "deathtouch", param: None }, Keyword { name: "lifelink", param: None }], per: None }] }]) }
+= Labelled { label: "corrupted", ability: Static([AsLongAs { order: Leading, cond: PlayerHas { who: AnOpponent, op: Ge, n: 3, what: Counters("poison") }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "deathtouch", param: None }, Keyword { name: "lifelink", param: None }], per: None }] }]) }
 
 ## Boon-Bringer Valkyrie
 face: Boon-Bringer Valkyrie
@@ -449,7 +449,7 @@ cost: {4}{W}{W}
 > At the beginning of your upkeep, if you have 40 or more life, you win the game.
 = Keywords([Keyword { name: "vigilance", param: None }])
 = Keywords([Keyword { name: "lifelink", param: None }])
-= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), PlayerHas { who: You, at_least: 40, what: Life }), effect: [WinGame(You)], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), PlayerHas { who: You, op: Ge, n: 40, what: Life }), effect: [WinGame(You)], limits: [] }
 
 ## Festering Newt
 face: Festering Newt
@@ -1028,7 +1028,7 @@ cost: {3}{B}
 > This creature gets +3/+0 as long as an opponent has eight or more cards in their graveyard.
 > Whenever this creature attacks or blocks, each player mills a card.
 = Keywords([Keyword { name: "menace", param: None }])
-= Static([AsLongAs { order: Trailing, cond: PlayerHas { who: AnOpponent, at_least: 8, what: CardsInGraveyard }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(3), toughness: N(0), signed: true }), has: [], per: None }] }])
+= Static([AsLongAs { order: Trailing, cond: PlayerHas { who: AnOpponent, op: Ge, n: 8, what: CardsInGraveyard }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(3), toughness: N(0), signed: true }), has: [], per: None }] }])
 = Triggered { trigger: When(Or([Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Blocks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [Mill { who: Each, n: N(1) }], limits: [] }
 
 ## The Deck of Many Things

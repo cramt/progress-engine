@@ -102,7 +102,7 @@ cost: {2}{B}
 > Menace (This creature can't be blocked except by two or more creatures.)
 > This creature gets +3/+0 as long as an opponent has eight or more cards in their graveyard.
 = Keywords([Keyword { name: "menace", param: None }])
-= Static([AsLongAs { order: Trailing, cond: PlayerHas { who: AnOpponent, at_least: 8, what: CardsInGraveyard }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(3), toughness: N(0), signed: true }), has: [], per: None }] }])
+= Static([AsLongAs { order: Trailing, cond: PlayerHas { who: AnOpponent, op: Ge, n: 8, what: CardsInGraveyard }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(3), toughness: N(0), signed: true }), has: [], per: None }] }])
 
 ## Blackbloom Rogue // Blackbloom Bog
 face: Blackbloom Bog

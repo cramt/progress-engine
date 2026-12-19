@@ -395,7 +395,7 @@ face: Ivory Crane Netsuke
 type: Artifact
 cost: {2}
 > At the beginning of your upkeep, if you have seven or more cards in hand, you gain 4 life.
-= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), PlayerHas { who: You, at_least: 7, what: CardsInHand }), effect: [GainLife { who: You, n: N(4) }], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), PlayerHas { who: You, op: Ge, n: 7, what: CardsInHand }), effect: [GainLife { who: You, n: N(4) }], limits: [] }
 
 ## Jaded Response
 face: Jaded Response
@@ -860,7 +860,7 @@ face: Thresher Lizard
 type: Creature — Lizard
 cost: {2}{R}
 > This creature gets +1/+2 as long as you have one or fewer cards in hand.
-= Static([AsLongAs { order: Trailing, cond: CardsInHandAtMost(1), then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(2), signed: true }), has: [], per: None }] }])
+= Static([AsLongAs { order: Trailing, cond: PlayerHas { who: You, op: Le, n: 1, what: CardsInHand }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(2), signed: true }), has: [], per: None }] }])
 
 ## Thriving Rhino
 face: Thriving Rhino

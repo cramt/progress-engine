@@ -7726,7 +7726,7 @@ mod round_nine_d {
             "At the beginning of each player's upkeep, if that player has no cards in hand, that player draws three cards.",
         );
         assert!(
-            s.contains("PlayerHasAtMost { who: That, at_most: 0, what: CardsInHand }"),
+            s.contains("PlayerHas { who: That, op: Le, n: 0, what: CardsInHand }"),
             "{s}"
         );
         // Near miss: another zone with "has no cards" is not this arm.
@@ -9773,7 +9773,7 @@ mod round_nine_d {
             "At the beginning of your upkeep, if you have exactly 1 life, you win the game.",
         );
         assert!(
-            a.contains("PlayerHasExactly { who: You, n: 1, what: Life }"),
+            a.contains("PlayerHas { who: You, op: Eq, n: 1, what: Life }"),
             "{a}"
         );
         let b = trees_of(
@@ -9781,12 +9781,12 @@ mod round_nine_d {
             "{T}: Draw a card. Activate only if you have exactly seven cards in hand.",
         );
         assert!(
-            b.contains("PlayerHasExactly { who: You, n: 7, what: CardsInHand }"),
+            b.contains("PlayerHas { who: You, op: Eq, n: 7, what: CardsInHand }"),
             "{b}"
         );
         // Near miss: "exactly" with no number said is no count.
         let c = trees_of("Enchantment", "At the beginning of your upkeep, if you have exactly as much life as an opponent, you win the game.");
-        assert!(!c.contains("PlayerHasExactly"), "{c}");
+        assert!(!c.contains("PlayerHas {"), "{c}");
     }
 
     #[test]
@@ -10307,7 +10307,7 @@ mod round_nine_d {
             "As long as an opponent has three or more poison counters, this creature has double strike.",
         );
         assert!(
-            a.contains("PlayerHas { who: AnOpponent, at_least: 3, what: Counters(\"poison\") }"),
+            a.contains("PlayerHas { who: AnOpponent, op: Ge, n: 3, what: Counters(\"poison\") }"),
             "{a}"
         );
         // Near miss: counters of no kind are nothing a player is said to

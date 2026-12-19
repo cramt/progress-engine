@@ -730,7 +730,7 @@ type: Artifact Creature — Golem
 cost: {3}
 > This creature can't attack or block unless an opponent has eight or more cards in their graveyard.
 > {2}, {T}: Target player mills two cards. (They put the top two cards of their library into their graveyard.)
-= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: Unless(CantAttackOrBlock, PlayerHas { who: AnOpponent, at_least: 8, what: CardsInGraveyard }) }])
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: Unless(CantAttackOrBlock, PlayerHas { who: AnOpponent, op: Ge, n: 8, what: CardsInGraveyard }) }])
 = Activated { cost: [Mana(Mana(["2"])), Tap], effect: [Mill { who: Target, n: N(2) }], limits: [] }
 
 ## Reservoir Kraken
@@ -1050,7 +1050,7 @@ face: Veiled Crocodile
 type: Enchantment
 cost: {2}{U}
 > When a player has no cards in hand, if this permanent is an enchantment, it becomes a 4/4 Crocodile creature.
-= Triggered { trigger: InterveningIf(State(PlayerHasAtMost { who: APlayer, at_most: 0, what: CardsInHand }), Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[Type("enchantment")]], kind: None, posts: [], or: None } }), effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(4), toughness: N(4), signed: false }), types: [Subtype("crocodile"), Type("creature")], gains: [], keeps: Supertypes, dur: Permanent }], limits: [] }
+= Triggered { trigger: InterveningIf(State(PlayerHas { who: APlayer, op: Le, n: 0, what: CardsInHand }), Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[Type("enchantment")]], kind: None, posts: [], or: None } }), effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(4), toughness: N(4), signed: false }), types: [Subtype("crocodile"), Type("creature")], gains: [], keeps: Supertypes, dur: Permanent }], limits: [] }
 
 ## Vendetta
 face: Vendetta

@@ -487,10 +487,6 @@ impl Walk for Condition {
                 Walk::walk(what, v);
                 Walk::walk(filter, v);
             }
-            Condition::Threshold(f0, f1) => {
-                Walk::walk(f0, v);
-                Walk::walk(&mut **f1, v);
-            }
             Condition::Opponent(f0) => {
                 Walk::walk(&mut **f0, v);
             }
@@ -593,15 +589,6 @@ impl Walk for Condition {
             }
             Condition::Past(f0) => {
                 Walk::walk(&mut **f0, v);
-            }
-            Condition::PlayerHasExactly { who, .. } => {
-                Walk::walk(who, v);
-            }
-            Condition::PlayerHasAtMost { who, .. } => {
-                Walk::walk(who, v);
-            }
-            Condition::PlayerHasFewerThan { who, .. } => {
-                Walk::walk(who, v);
             }
             Condition::Has { what, cmp } => {
                 Walk::walk(what, v);

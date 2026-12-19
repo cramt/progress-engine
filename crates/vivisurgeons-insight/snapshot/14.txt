@@ -212,7 +212,7 @@ cost: {W/B}{W/B}{W/B}{W/B}{W/B}
 > Flying, lifelink
 > This creature gets +4/+4 as long as you have 25 or more life.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "lifelink", param: None }])
-= Static([AsLongAs { order: Trailing, cond: PlayerHas { who: You, at_least: 25, what: Life }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(4), toughness: N(4), signed: true }), has: [], per: None }] }])
+= Static([AsLongAs { order: Trailing, cond: PlayerHas { who: You, op: Ge, n: 25, what: Life }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(4), toughness: N(4), signed: true }), has: [], per: None }] }])
 
 ## Doubling Cube
 face: Doubling Cube
@@ -683,7 +683,7 @@ cost: {1}{W}
 > At the beginning of your upkeep, you lose 1 life and create a 1/1 colorless Phyrexian Mite artifact creature token with toxic 1 and "This token can't block."
 > Corrupted — As long as an opponent has three or more poison counters, creatures you control with toxic have lifelink.
 = Triggered { trigger: At(Upkeep(Yours)), effect: [LoseLife { who: You, n: N(1) }, Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Colorless], types: ["phyrexian", "mite", "artifact", "creature"], keywords: [Keyword { name: "toxic", param: Some(N(N(1))) }], abilities: [Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBlock }])], named: None, attacking: None } }], limits: [] }
-= Labelled { label: "corrupted", ability: Static([AsLongAs { order: Leading, cond: PlayerHas { who: AnOpponent, at_least: 3, what: Counters("poison") }, then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), WithKeyword("toxic")], or: None } }, pt: None, has: [Keyword { name: "lifelink", param: None }], per: None }] }]) }
+= Labelled { label: "corrupted", ability: Static([AsLongAs { order: Leading, cond: PlayerHas { who: AnOpponent, op: Ge, n: 3, what: Counters("poison") }, then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), WithKeyword("toxic")], or: None } }, pt: None, has: [Keyword { name: "lifelink", param: None }], per: None }] }]) }
 
 ## Skyshroud Troll
 face: Skyshroud Troll

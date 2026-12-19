@@ -58,7 +58,7 @@ cost: {2}{W}
 > This creature gets +2/+2 as long as you have 25 or more life.
 = Keywords([Keyword { name: "flying", param: None }])
 = Static([Replacement { event: GainsLife(You), instead: [GainLife { who: You, n: Plus(ThatMany, 1) }] }])
-= Static([AsLongAs { order: Trailing, cond: PlayerHas { who: You, at_least: 25, what: Life }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), has: [], per: None }] }])
+= Static([AsLongAs { order: Trailing, cond: PlayerHas { who: You, op: Ge, n: 25, what: Life }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), has: [], per: None }] }])
 
 ## Angel of the Ruins
 face: Angel of the Ruins
@@ -592,7 +592,7 @@ cost: {3}{U}{U}
 > Whenever Iymrith deals combat damage to a player, draw a card. Then if you have fewer than three cards in hand, draw cards equal to the difference.
 = Keywords([Keyword { name: "flying", param: None }])
 = Static([AsLongAs { order: Trailing, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Untapped)]], kind: None, posts: [], or: None } }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "ward", param: Some(Cost([Mana(Mana(["4"]))])) }], per: None }] }])
-= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Draw { who: You, n: N(1) }, If { order: Leading, cond: PlayerHasFewerThan { who: You, n: 3, what: CardsInHand }, then: [Draw { who: You, n: TheDifference }] }], limits: [] }
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Draw { who: You, n: N(1) }, If { order: Leading, cond: PlayerHas { who: You, op: Lt, n: 3, what: CardsInHand }, then: [Draw { who: You, n: TheDifference }] }], limits: [] }
 
 ## Jungle Barrier
 face: Jungle Barrier

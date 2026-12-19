@@ -966,7 +966,7 @@ cost: {1}{W}{W}
 > {T}: Create a 1/1 white Human creature token.
 > Fateful hour — As long as you have 5 or less life, other creatures you control get +2/+2.
 = Activated { cost: [Tap], effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["human", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
-= Labelled { label: "fateful hour", ability: Static([AsLongAs { order: Leading, cond: LifeAtMost(5), then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), has: [], per: None }] }]) }
+= Labelled { label: "fateful hour", ability: Static([AsLongAs { order: Leading, cond: PlayerHas { who: You, op: Le, n: 5, what: Life }, then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), has: [], per: None }] }]) }
 
 ## Thunderbolt
 face: Thunderbolt

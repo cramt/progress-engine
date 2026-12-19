@@ -67,7 +67,7 @@ cost: {1}{B}
 > {1}{B}, Pay 2 life: Draw a card.
 > At the beginning of your upkeep, if you have 5 or less life, you may transform Arguel's Blood Fast.
 = Activated { cost: [Mana(Mana(["1", "B"])), PayLife(N(2))], effect: [Draw { who: You, n: N(1) }], limits: [] }
-= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), LifeAtMost(5)), effect: [May { who: You, then: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), PlayerHas { who: You, op: Le, n: 5, what: Life }), effect: [May { who: You, then: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
 
 ## Arguel's Blood Fast // Temple of Aclazotz
 face: Temple of Aclazotz
@@ -668,7 +668,7 @@ cost: {2}{U}
 > Enchanted creature has "You have no maximum hand size" and "Whenever this creature attacks, if you have ten or more cards in hand, it gets +10/+10 until end of turn."
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Draw { who: You, n: N(2) }], limits: [] }
-= Static([HasAbility { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, ability: Static([NoMaxHandSize(You)]) }, HasAbility { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, ability: Triggered { trigger: InterveningIf(When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), PlayerHas { who: You, at_least: 10, what: CardsInHand }), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(10), toughness: N(10), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] } }])
+= Static([HasAbility { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, ability: Static([NoMaxHandSize(You)]) }, HasAbility { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, ability: Triggered { trigger: InterveningIf(When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), PlayerHas { who: You, op: Ge, n: 10, what: CardsInHand }), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(10), toughness: N(10), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] } }])
 
 ## Nightshade Assassin
 face: Nightshade Assassin
@@ -878,7 +878,7 @@ face: Second Chance
 type: Enchantment
 cost: {2}{U}
 > At the beginning of your upkeep, if you have 5 or less life, sacrifice this enchantment and take an extra turn after this one.
-= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), LifeAtMost(5)), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, ExtraTurn { who: You, n: N(1), after: ThisOne }], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), PlayerHas { who: You, op: Le, n: 5, what: Life }), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, ExtraTurn { who: You, n: N(1), after: ThisOne }], limits: [] }
 
 ## Selesnya Eulogist
 face: Selesnya Eulogist

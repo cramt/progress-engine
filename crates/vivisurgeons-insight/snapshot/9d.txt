@@ -936,7 +936,7 @@ face: Search for Azcanta
 type: Legendary Enchantment
 cost: {1}{U}
 > At the beginning of your upkeep, surveil 1. Then if you have seven or more cards in your graveyard, you may transform Search for Azcanta. (Look at the top card of your library. You may put that card into your graveyard.)
-= Triggered { trigger: At(Upkeep(Yours)), effect: [Surveil(N(1)), If { order: Leading, cond: PlayerHas { who: You, at_least: 7, what: CardsInGraveyard }, then: [May { who: You, then: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }], limits: [] }
+= Triggered { trigger: At(Upkeep(Yours)), effect: [Surveil(N(1)), If { order: Leading, cond: PlayerHas { who: You, op: Ge, n: 7, what: CardsInGraveyard }, then: [May { who: You, then: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }], limits: [] }
 
 ## Search for Azcanta // Azcanta, the Sunken Ruin
 face: Azcanta, the Sunken Ruin

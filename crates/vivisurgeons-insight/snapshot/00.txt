@@ -801,7 +801,7 @@ face: Shrieking Affliction
 type: Enchantment
 cost: {B}
 > At the beginning of each opponent's upkeep, if that player has one or fewer cards in hand, they lose 3 life.
-= Triggered { trigger: InterveningIf(At(Upkeep(EachOpponent)), PlayerHasAtMost { who: That, at_most: 1, what: CardsInHand }), effect: [LoseLife { who: That, n: N(3) }], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(EachOpponent)), PlayerHas { who: That, op: Le, n: 1, what: CardsInHand }), effect: [LoseLife { who: That, n: N(3) }], limits: [] }
 
 ## Sick and Tired
 face: Sick and Tired
@@ -833,7 +833,7 @@ cost: {W}
 > {3}{W}, {T}: Tap target creature.
 > Corrupted — {W}, {T}: Tap target creature. Activate only if an opponent has three or more poison counters.
 = Activated { cost: [Mana(Mana(["3", "W"])), Tap], effect: [Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [] }
-= Labelled { label: "corrupted", ability: Activated { cost: [Mana(Mana(["W"])), Tap], effect: [Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [OnlyIf(PlayerHas { who: AnOpponent, at_least: 3, what: Counters("poison") })] } }
+= Labelled { label: "corrupted", ability: Activated { cost: [Mana(Mana(["W"])), Tap], effect: [Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [OnlyIf(PlayerHas { who: AnOpponent, op: Ge, n: 3, what: Counters("poison") })] } }
 
 ## Singer of Swift Rivers
 face: Singer of Swift Rivers
