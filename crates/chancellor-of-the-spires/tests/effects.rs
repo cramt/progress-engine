@@ -27966,3 +27966,87 @@ fn a_granted_toxic_is_refused() {
     let (refused, _) = Game::reads(&card("Skrelv, Defector Mite"));
     assert!(refused.is_none(), "{refused:?}");
 }
+
+/// CR 613.1f, 613.7, 702.12b: Spectacular Pileup's "All creatures and
+/// Vehicles lose indestructible until end of turn, then destroy all
+/// creatures and Vehicles." destroys their Darksteel Myr, indestructible
+/// no longer, and Smuggler's Copter, a Vehicle no one crewed, which is no
+/// creature; their Sol Ring, an artifact neither, stays.
+#[test]
+fn spectacular_pileup_destroys_indestructible_creatures_and_vehicles() {
+    const PILEUP: &str = "Spectacular Pileup";
+    let mut game = deal_both(
+        &[("Plains", 40), (PILEUP, 20)],
+        &[
+            ("Plains", 30),
+            ("Darksteel Myr", 10),
+            ("Smuggler's Copter", 10),
+            ("Sol Ring", 10),
+        ],
+        &[("Plains", 5), (PILEUP, 1)],
+        &[
+            ("Plains", 2),
+            ("Darksteel Myr", 1),
+            ("Smuggler's Copter", 1),
+            ("Sol Ring", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    cast_as(&mut game, THEM, "Sol Ring", None);
+    resolve(&mut game);
+    for _ in 0..4 {
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        play(&mut game, "Plains");
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        for name in ["Plains", "Darksteel Myr", "Smuggler's Copter"] {
+            let cast_it = in_hand(&game, THEM, name).is_some()
+                && creature(&game, name).is_none()
+                && (name == "Plains" || game.spendable(THEM).is_empty());
+            if name == "Plains" {
+                if in_hand(&game, THEM, name).is_some() {
+                    play_as(&mut game, THEM, name);
+                }
+            } else if cast_it {
+                let c = in_hand(&game, THEM, name).unwrap();
+                let d = step(&mut game, Answer::Act(Action::Cast(c)));
+                if matches!(d, Decision::Pay { ref actions, .. } if actions.iter().any(|a| matches!(a, Payment::Spend(_) | Payment::Mana(_))))
+                {
+                    let mut d = d;
+                    while let Decision::Pay { actions, .. } = d {
+                        let pay = actions
+                            .iter()
+                            .find(|a| matches!(a, Payment::Spend(_)))
+                            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+                            .copied();
+                        match pay {
+                            Some(p) => d = step(&mut game, Answer::Pay(p)),
+                            None => {
+                                step(&mut game, Answer::Pay(Payment::Cancel));
+                                break;
+                            }
+                        }
+                    }
+                    if !game.stack().is_empty() {
+                        resolve(&mut game);
+                    }
+                } else {
+                    step(&mut game, Answer::Pay(Payment::Cancel));
+                }
+            }
+        }
+    }
+    let myr = creature(&game, "Darksteel Myr").expect("theirs");
+    let copter = creature(&game, "Smuggler's Copter").expect("theirs");
+    assert!(creature(&game, "Sol Ring").is_some());
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    cast(&mut game, PILEUP, None);
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&myr), "indestructible lost");
+    assert!(!game.permanents().contains_key(&copter), "a Vehicle");
+    assert!(
+        creature(&game, "Sol Ring").is_some(),
+        "no creature or Vehicle"
+    );
+}

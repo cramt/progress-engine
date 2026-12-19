@@ -1157,7 +1157,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-19 334 of the 500 replay to
-the end and 84.11% of their lines are followed** (26,629 of 31,659), 3
+the end and 84.15% of their lines are followed** (26,642 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
 and 380 games have no card the engine refuses before any game (from 21). The
@@ -2387,7 +2387,13 @@ counter from it. If you do, …"); and toxic printed on a creature,
 its combat damage to a player giving that many poison counters, and ten
 of them losing the game, a granted toxic refused since a set of
 abilities can't hold two of one N (CR 702.164a–c, 122.1f, 704.5c:
-Skrelv, Defector Mite's "Toxic 1").
+Skrelv, Defector Mite's "Toxic 1"); and keywords lost until end of
+turn in layer 6, and a filter of creatures or a subtype said alone of
+another kind (CR 613.1f, 613.7, 205.3: Spectacular Pileup's "All
+creatures and Vehicles lose indestructible until end of turn, then
+destroy all creatures and Vehicles."), an artifact's or enchantment's
+type its own beside a creature type (CR 205.3g–h: Bound in Silence's
+"Kindred Enchantment — Rebel Aura").
 And
 the replay's inferences: a line of poison counters on a player after
 the attacking player's attack, the turn gone on through combat damage

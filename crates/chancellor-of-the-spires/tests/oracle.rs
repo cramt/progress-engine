@@ -530,19 +530,20 @@ fn skyknight_squire_flies_from_its_third_counter() {
 
 #[test]
 fn a_line_the_engine_cant_lower_is_refused_by_name() {
-    // "For each Aura and Equipment attached to it" counts either of two
-    // subtypes, a filter with alternatives the count doesn't lower.
-    const CHAMPION_OF_THE_FLAME: Card = card(
-        "Champion of the Flame",
+    // "For each red creature and green artifact you control" counts
+    // either of two alternatives of two words each, a filter the count
+    // doesn't lower.
+    const HUE_CHAMPION: Card = card(
+        "Test Hue Champion",
         "Creature — Human Warrior",
-        "Trample\nThis creature gets +2/+2 for each Aura and Equipment attached to it.",
+        "Trample\nThis creature gets +1/+1 for each red creature and green artifact you control.",
         2,
         &[Color::Red],
         Some(pt(1, 1)),
     );
-    let refusal = lower::card(&CHAMPION_OF_THE_FLAME)
+    let refusal = lower::card(&HUE_CHAMPION)
         .err()
-        .expect("a count of either of two subtypes isn't lowered yet");
+        .expect("a count of either of two two-word alternatives isn't lowered yet");
     assert!(refusal.to_string().contains("no lowering"), "{refusal}");
 }
 
@@ -830,4 +831,31 @@ fn favorable_winds_pumps_only_a_creature_with_flying() {
     enter(&mut s, &FAVORABLE_WINDS);
     assert_eq!(characteristics(&s)[&birds].pt, Some(pt(1, 2)));
     assert_eq!(characteristics(&s)[&bears].pt, Some(pt(2, 2)));
+}
+
+/// CR 205.3g–h, 205.3m: an artifact's or enchantment's type is its own on
+/// a card that is a creature or kindred too, and the creature type beside
+/// it a creature type: Bound in Silence's "Kindred Enchantment — Rebel
+/// Aura", Lizard Blades's "Artifact Creature — Equipment Lizard".
+#[test]
+fn an_artifact_or_enchantment_type_beside_a_creature_type_is_its_own() {
+    for (type_line, other, creature) in [
+        ("Kindred Enchantment — Rebel Aura", "Aura", "Rebel"),
+        (
+            "Artifact Creature — Equipment Lizard",
+            "Equipment",
+            "Lizard",
+        ),
+    ] {
+        let probe = card("Probe", type_line, "", 3, &[Color::White], Some(pt(1, 1)));
+        let subtypes = lower::card(&probe).expect("lowers").chars.subtypes;
+        assert!(
+            subtypes.contains(&Subtype::Other(other.into())),
+            "{subtypes:?}"
+        );
+        assert!(
+            subtypes.contains(&Subtype::Creature(creature.into())),
+            "{subtypes:?}"
+        );
+    }
 }

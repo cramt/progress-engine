@@ -946,6 +946,27 @@ pub fn resolution(effect: &i::Effect) -> Result<Resolution, Refusal> {
                 counters: vec![],
             })
         }
+        // Spectacular Pileup's "All creatures and Vehicles lose
+        // indestructible until end of turn": each keyword removed in
+        // layer 6 (CR 613.1f), after any granted before it by timestamp
+        // (CR 613.7), as a static's "loses flying" is.
+        i::Effect::LoseKeywords { keywords, .. } => {
+            let mut ops = Vec::new();
+            for k in keywords {
+                for k in keyword(k).ok_or_else(refuse)? {
+                    // CR 702.11e: losing hexproof loses each "hexproof
+                    // from", which the layers carry unread.
+                    if k == Keyword::Hexproof {
+                        return Err(refuse());
+                    }
+                    ops.push(Op::Lose(Ability::Keyword(k)));
+                }
+            }
+            Ok(Resolution {
+                ops,
+                counters: vec![],
+            })
+        }
         // "This land becomes a 2/2 Assembly-Worker artifact creature
         // until end of turn. It's still a land.": it keeps every prior
         // card type and subtype (CR 205.1b), and a colour it is given
@@ -1171,6 +1192,24 @@ fn creature_subtype(word: &str, types: &BTreeSet<CardType>) -> Option<Prop> {
     sure.then(|| Prop::Subtype(subtype(word, types)))
 }
 
+/// "Creatures and Vehicles": a subtype said alone that is no creature or
+/// land type, an artifact's, enchantment's or spell's, read as the type
+/// line of a card of it reads it (`subtype`).
+fn other_subtype(word: &str, types: &BTreeSet<CardType>) -> Option<Prop> {
+    (types.is_empty() && other_kind_of_subtype(word)).then(|| Prop::Subtype(subtype(word, types)))
+}
+
+/// A subtype of no creature or land, an artifact's, enchantment's,
+/// spell's, planeswalker's or battle's (CR 205.3g–k): the lists share no
+/// word with the creature and land types.
+fn other_kind_of_subtype(word: &str) -> bool {
+    let vocab = vivisurgeons_insight::vocab::vocab();
+    let w = word.to_lowercase();
+    vocab.subtypes.contains(&w)
+        && !vocab.creature_types.contains(&w)
+        && !vocab.land_types.contains(&w)
+}
+
 /// A subtype is a land type on a land, a creature type on a creature or
 /// kindred (CR 205.3d), and otherwise kept as written.
 fn subtype(word: &str, types: &BTreeSet<CardType>) -> Subtype {
@@ -1187,6 +1226,11 @@ fn subtype(word: &str, types: &BTreeSet<CardType>) -> Subtype {
         || said_alone(|v| &v.land_types)
     {
         Subtype::OtherLand(word)
+    } else if other_kind_of_subtype(&word) {
+        // CR 205.3g–h: "Kindred Enchantment — Rebel Aura", "Artifact
+        // Creature — Equipment Lizard": an artifact's or enchantment's
+        // type is its own whatever else the card is.
+        Subtype::Other(word)
     } else if types.contains(&CardType::Creature)
         || types.contains(&CardType::Kindred)
         // "another Human you control": a creature type said alone is a
@@ -2139,7 +2183,9 @@ fn objects(o: &Objects) -> Result<Filter, String> {
                     [Adj::Type(t)] => card_type(t).map(Prop::Type),
                     [Adj::Supertype(t)] => supertype(t).map(Prop::Supertype),
                     [Adj::Color(c)] => color_prop(c),
-                    [Adj::Subtype(t)] => creature_subtype(t, &types),
+                    [Adj::Subtype(t)] => {
+                        creature_subtype(t, &types).or_else(|| other_subtype(t, &types))
+                    }
                     _ => None,
                 }
             })
@@ -7051,6 +7097,11 @@ impl<'a> Scope<'a> {
                 }
             }
             i::Effect::Modify {
+                what,
+                dur: i::Duration::UntilEndOfTurn,
+                ..
+            }
+            | i::Effect::LoseKeywords {
                 what,
                 dur: i::Duration::UntilEndOfTurn,
                 ..
