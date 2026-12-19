@@ -7895,10 +7895,36 @@ impl Driver<'_> {
         let fast = text.type_line.contains("Instant")
             || text.rules_text().lines().any(|l| l.starts_with("Flash"));
         let turn = self.game().turn();
+        // What `p` alone has on the stack resolves first, as a
+        // sorcery-speed cast asks it empty (CR 117.1a), when no line
+        // between this one and the cast acts: Windswept Heath's ability
+        // activated in the upkeep, Gemstone Mine tapped after it for the
+        // Anurid Brushhopper the next line casts. With another player's
+        // object there, or a line acting first, the mana may have been
+        // made in answer to it, where it is.
+        let quiet = |e: &Entry| {
+            matches!(
+                e.event,
+                Event::Chat { .. } | Event::Watching { .. } | Event::RemovesCounters { .. }
+            )
+        };
+        let settled = self
+            .entries
+            .iter()
+            .skip(self.at + 1)
+            .take_while(|e| !matches!(&e.event, Event::Casts(c) if self.seat(c.player) == p))
+            .all(quiet);
+        let own = |game: &Game| {
+            game.stack().iter().all(|o| match o {
+                StackObject::Spell { controller, .. }
+                | StackObject::Trigger { controller, .. }
+                | StackObject::Ability { controller, .. } => *controller == p,
+            })
+        };
         while !fast
             && self.game().active() == p
             && self.game().turn() == turn
-            && self.game().stack().is_empty()
+            && (self.game().stack().is_empty() || (settled && own(self.game())))
             && !self.game().step_now().is_main()
         {
             self.pass()?;

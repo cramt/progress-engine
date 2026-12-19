@@ -272,6 +272,8 @@ const INDEXED: &[&str] = &[
     "Living Wish",
     "Rith's Grove",
     "City of Brass",
+    "Gemstone Mine",
+    "Windswept Heath",
     "Cruelclaw's Heist",
     "Gravecrawler",
     "Marang River Prowler",
@@ -417,6 +419,13 @@ fn cards(name: &str) -> Option<CardText> {
             "Test Ritual",
             "Sorcery",
             "{2}{W}",
+            "You gain 1 life.",
+            &[Color::White],
+        )),
+        "Test Rite" => Some(face(
+            "Test Rite",
+            "Sorcery",
+            "{1}{W}",
             "You gain 1 life.",
             &[Color::White],
         )),
@@ -11683,4 +11692,79 @@ fn a_land_returned_for_an_unless_whose_tap_no_line_shows_is_left_untapped() {
     assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
     let game = r.game.expect("set up");
     assert_eq!(game.player(ALICE).life(), 20, "never tapped");
+}
+
+/// CR 117.1a, 106.4: Windswept Heath's ability activated in alice's
+/// upkeep and Gemstone Mine tapped after it, for the Test Rite ({1}{W})
+/// the next line casts: her own ability resolves and the turn goes on to
+/// her main phase before the Mine is tapped, or its mana would be gone
+/// before she could cast a sorcery.
+#[test]
+fn mana_made_after_an_own_ability_for_a_sorcery_is_made_in_the_main_phase() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Gemstone Mine].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Windswept Heath].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice activates an ability of [Windswept Heath] ( Search your library for a Forest or Plains card, put it onto the battlefield, then shuffle.).
+        alice removes a mining counter from [Gemstone Mine].
+        alice casts [Test Rite].
+        bob has conceded from the game.
+    ");
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+}
+
+/// Heath's ability, then bob's Test Trick in alice's upkeep: with another
+/// player's spell on the stack the Mine's mana may have been made in
+/// answer to it, so it is made there, and gone by the main phase.
+#[test]
+fn mana_made_with_anothers_spell_on_the_stack_is_made_there() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Gemstone Mine].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Windswept Heath].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice activates an ability of [Windswept Heath] ( Search your library for a Forest or Plains card, put it onto the battlefield, then shuffle.).
+        bob casts [Test Trick].
+        alice removes a mining counter from [Gemstone Mine].
+        alice casts [Test Rite].
+        bob has conceded from the game.
+    ");
+    assert!(matches!(r.end, End::Stopped { .. }), "{:#?}", r.trace);
+}
+
+/// The same with bob's Test Trick after the Mine's line, before the cast:
+/// the mana may have been made before it, where it is.
+#[test]
+fn mana_made_before_a_line_that_acts_is_made_there() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Gemstone Mine].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Windswept Heath].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice activates an ability of [Windswept Heath] ( Search your library for a Forest or Plains card, put it onto the battlefield, then shuffle.).
+        alice removes a mining counter from [Gemstone Mine].
+        bob casts [Test Trick].
+        alice casts [Test Rite].
+        bob has conceded from the game.
+    ");
+    assert!(matches!(r.end, End::Stopped { .. }), "{:#?}", r.trace);
 }
