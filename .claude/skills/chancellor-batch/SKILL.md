@@ -103,7 +103,12 @@ Forty-five threads in a row then found the tree dirty and stopped.
      - **a divergence masked by a refusal**: a way stopped at a refusal of
        a card no one named in a graveyard, and every way past it diverged.
        The refusal stops the game, but the divergence is just as wrong if
-       that way isn't the game's. Fix it as a divergence.
+       that way isn't the game's. Fix it as a divergence, unless you show
+       from the log that every way past the refusal made a choice the log
+       contradicts (batch 101's 897965174: the only ways past took all of
+       Fact or Fiction's cards, and that hand was too big at the next
+       cleanup). Then add `masked <game> <the choice, the line that
+       contradicts it>`.
      - **gives up going back**: the gate has already replayed the game
        going back 64 times as often as the replay does. It fails only if
        that still doesn't get past the line. Force the finds the game

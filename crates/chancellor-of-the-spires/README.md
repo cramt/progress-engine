@@ -996,7 +996,9 @@ longer replayed. A game that newly gives up is replayed again going back
 file is the batch's, one `<kind> <game> <why>` a line: `refusal` lets a
 game that now stops at a refusal follow fewer lines (a silent guess made a
 refusal), `gave-up` a give-up shown to be the search by forcing the finds,
-and `presumed` a new presumption read and found safe. `--allow` may be
+`presumed` a new presumption read and found safe, and `masked` a masked
+divergence shown from the log to be a wrong way's, every way past the
+refusal having made a choice the log contradicts. `--allow` may be
 given more than once, and the gate allows what any of the files allows.
 
 **Of 1,061 games replayed, 85 replay to the end** (82 to the log's winner

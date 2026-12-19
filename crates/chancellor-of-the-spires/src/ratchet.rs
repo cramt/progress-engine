@@ -167,6 +167,13 @@ pub enum Allow {
     /// A game that newly relies on a card no one named in a graveyard
     /// having no ability there.
     Presumed,
+    /// A divergence newly behind a refusal of a card no one named in a
+    /// graveyard, which the batch showed is a wrong way's, not the game's:
+    /// every way past the refusal made a choice the log then contradicts
+    /// (game 897965174: only taking all five of Fact or Fiction's cards
+    /// leaves none hidden for Accumulated Knowledge, and that hand is too
+    /// big at the next cleanup).
+    Masked,
 }
 
 impl Allow {
@@ -175,6 +182,7 @@ impl Allow {
             Allow::Refusal => "refusal",
             Allow::GaveUp => "gave-up",
             Allow::Presumed => "presumed",
+            Allow::Masked => "masked",
         }
     }
 }
@@ -185,7 +193,8 @@ pub struct Allowed(BTreeMap<(u64, Allow), String>);
 
 impl Allowed {
     /// `#` comments and blank lines aside, each line is `<kind> <game>
-    /// <why>`, kind `refusal`, `gave-up` or `presumed`, and the why said.
+    /// <why>`, kind `refusal`, `gave-up`, `presumed` or `masked`, and the
+    /// why said.
     pub fn parse(text: &str) -> Result<Self, String> {
         let mut out = BTreeMap::new();
         for (n, line) in text.lines().enumerate() {
@@ -199,7 +208,8 @@ impl Allowed {
                 Some("refusal") => Allow::Refusal,
                 Some("gave-up") => Allow::GaveUp,
                 Some("presumed") => Allow::Presumed,
-                _ => return Err(bad("not refusal, gave-up or presumed")),
+                Some("masked") => Allow::Masked,
+                _ => return Err(bad("not refusal, gave-up, presumed or masked")),
             };
             let game: u64 = words
                 .next()
@@ -260,6 +270,7 @@ impl Breach {
         match self {
             Breach::GivesUp { .. } => Some(Allow::GaveUp),
             Breach::Presumes { .. } => Some(Allow::Presumed),
+            Breach::Masked { .. } => Some(Allow::Masked),
             // Only a game that now stops at a refusal followed its lost
             // lines by a guess.
             Breach::Fewer { now, .. } if now.stop() == Some(StopKind::Refused) => {
@@ -486,6 +497,14 @@ mod tests {
         let v = check(&before, &after, &Allowed::default());
         assert_eq!(v.breaches.len(), 1, "{:?}", v.breaches);
         assert!(matches!(v.breaches[0], Breach::Masked { game: 2, .. }));
+        // Allowed only for that game, with its reason.
+        let other = Allowed::parse("masked 1 not this one").unwrap();
+        assert_eq!(check(&before, &after, &other).breaches.len(), 1);
+        let allowed = Allowed::parse("masked 2 every way past took the whole pile").unwrap();
+        let v = check(&before, &after, &allowed);
+        assert!(v.breaches.is_empty(), "{:?}", v.breaches);
+        assert_eq!(v.allowed.len(), 1);
+        assert!(Allowed::parse("masked 2").is_err(), "no reason given");
     }
 
     #[test]
