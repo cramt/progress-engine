@@ -1849,7 +1849,7 @@ fn fixed(p: &IPt) -> Option<Pt> {
 /// "enchanted" are refused.
 pub fn you_control(o: &Objects) -> Result<YouControl, String> {
     let count = match o.quant {
-        Quant::One => Count::AtLeast(1),
+        Quant::One | Quant::Another => Count::AtLeast(1),
         Quant::AtLeast(i::Amount::N(n)) => Count::AtLeast(n),
         Quant::AtMost(i::Amount::N(n)) => Count::AtMost(n),
         ref q => return Err(format!("a condition on {}", short(q))),
@@ -1878,6 +1878,14 @@ pub fn you_control(o: &Objects) -> Result<YouControl, String> {
         .any(|p| matches!(p, Pred::Itself | Pred::AttachedTo))
     {
         return Err("a condition relative to its source".into());
+    }
+    // Dreamcaller Siren's "if you control another Pirate": one other than
+    // the source, read from it.
+    let mut any_of = any_of;
+    if o.quant == Quant::Another {
+        for f in &mut any_of {
+            f.0.push(Pred::Other);
+        }
     }
     Ok(YouControl { any_of, count })
 }
@@ -7760,10 +7768,18 @@ impl<'a> Scope<'a> {
                 cond: i::Condition::YouControl(o),
                 then,
                 ..
-            } => Effect::IfControl {
-                control: you_control(o)?,
-                then: self.effects(then)?,
-            },
+            } => {
+                let control = you_control(o)?;
+                // Read with no source (`Game`'s `IfControl`), so "another"
+                // can't be.
+                if control.any_of.iter().any(|f| f.0.contains(&Pred::Other)) {
+                    return Err("an instruction's condition on another permanent".into());
+                }
+                Effect::IfControl {
+                    control,
+                    then: self.effects(then)?,
+                }
+            }
             // "If an instant or sorcery card is revealed this way": the
             // card the reveal before bound, if it matches.
             i::Effect::If {

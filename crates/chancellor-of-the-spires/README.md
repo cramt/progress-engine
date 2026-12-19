@@ -1156,8 +1156,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-19 321 of the 500 replay to
-the end and 81.80% of their lines are followed** (25,896 of 31,659), 3
+Worked card by card from there, **on 2026-12-19 322 of the 500 replay to
+the end and 82.09% of their lines are followed** (25,990 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (6 to the end),
 and 367 games have no card the engine refuses before any game (from 21). The
@@ -2317,7 +2317,11 @@ away in layer 6 by timestamp (CR 613.1f, 613.7: Sky Tether's "Enchanted
 creature has defender and loses flying."); and a permanent's own "can
 block only" some attackers, each block it is in checked against them
 (CR 509.1b: Cloud Pirates's and Dreamcaller Siren's "This creature can
-block only creatures with flying.").
+block only creatures with flying."); and "if you control another" of a
+kind, one other than the source it is read from, refused in an
+instruction, which has none (CR 603.4: Dreamcaller Siren's "When this
+creature enters, if you control another Pirate, tap up to two target
+nonland permanents.").
 And
 the replay's inferences: a permanent its own trigger may sacrifice,
 tapped for mana first by its controller at priority, the mana floating

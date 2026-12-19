@@ -209,6 +209,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Blue],
             None,
         ),
+        // An instruction's "if you control another Pirate", which no
+        // source reads.
+        "Test Plunder" => (
+            "Sorcery",
+            "{U}",
+            "Draw a card. If you control another Pirate, draw a card.",
+            vec![Color::Blue],
+            None,
+        ),
         // A "can't cast spells this turn" of mine, at instant speed.
         "Test Hush" => (
             "Instant",
@@ -26166,4 +26175,73 @@ fn cloud_pirates_blocks_only_a_flier() {
     step(&mut game, Answer::Block(vec![(pirates, hawk)]));
     through_combat(&mut game);
     assert_eq!(game.player(THEM).life(), 18, "the Lions unblocked");
+}
+
+/// CR 603.4: Dreamcaller Siren's "When this creature enters, if you
+/// control another Pirate, tap up to two target nonland permanents."
+/// doesn't trigger beside no Pirate but itself, and a second Siren does,
+/// beside the first and Cloud Pirates.
+#[test]
+fn dreamcaller_siren_taps_only_beside_another_pirate() {
+    let mut game = deal_both(
+        &[("Plains", 30), ("Savannah Lions", 30)],
+        &[
+            ("Island", 40),
+            ("Dreamcaller Siren", 10),
+            ("Cloud Pirates", 10),
+        ],
+        &[("Plains", 1), ("Savannah Lions", 1)],
+        &[
+            ("Island", 4),
+            ("Dreamcaller Siren", 2),
+            ("Cloud Pirates", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    let lions = creature(&game, "Savannah Lions").unwrap();
+    for _ in 0..3 {
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Island");
+        pass_until(&mut game, ME, Step::PrecombatMain);
+    }
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    cast_as(&mut game, THEM, "Dreamcaller Siren", None);
+    let d = resolve(&mut game);
+    assert!(
+        matches!(d, Decision::Priority { .. }),
+        "no other Pirate: {d:?}"
+    );
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    cast_as(&mut game, THEM, "Cloud Pirates", None);
+    resolve(&mut game);
+    cast_as(&mut game, THEM, "Dreamcaller Siren", None);
+    let d = resolve(&mut game);
+    let Decision::Targets { player, .. } = &d else {
+        panic!("beside other Pirates: {d:?}")
+    };
+    assert_eq!(*player, THEM);
+    step(
+        &mut game,
+        Answer::Targets(vec![Target::Object(lions), Target::Nothing]),
+    );
+    resolve(&mut game);
+    assert!(game.permanents()[&lions].tapped);
+}
+
+/// An instruction's "if you control another Pirate" is read with no source
+/// to be other than, so it is refused, where Dreamcaller Siren's trigger
+/// reads it from the Siren.
+#[test]
+fn an_instructions_condition_on_another_is_refused() {
+    let refused = Game::runs(&card("Test Plunder")).unwrap_err();
+    assert!(
+        refused.to_string().contains("condition on another"),
+        "{refused}"
+    );
+    Game::runs(&card("Dreamcaller Siren")).expect("its trigger's another runs");
 }
