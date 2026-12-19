@@ -1155,7 +1155,7 @@ Worked card by card from there, **on 2026-12-19 318 of the 500 replay to
 the end and 80.77% of their lines are followed** (25,570 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 14 on a
 card no one named in a graveyard having no ability there (6 to the end),
-and 346 games have no card the engine refuses before any game (from 21). The
+and 353 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2257,7 +2257,12 @@ loyalty, a "+X" cost and a card transforming into a planeswalker are
 refused, and no creature attacks one yet (CR 506.3); the log's "puts two
 loyalty counters on" a planeswalker before the line activating its
 ability is that ability's cost, checked against the cost of the one the
-engine activates.
+engine activates; and a spell's change to its own cost, on the stack
+while its condition holds as its total cost is determined (CR 113.6d,
+601.2f: Hagra Mauling's "This spell costs {1} less to cast if an
+opponent controls no basic lands.", any one opponent still in the game),
+which leaves 7 more games with no card refused before any game, while
+an increase, one for each, and any other condition are refused.
 And
 the replay's inferences: a permanent its own trigger may sacrifice,
 tapped for mana first by its controller at priority, the mana floating

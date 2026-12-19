@@ -10546,6 +10546,76 @@ pub struct CostChange {
     pub uncounterable: bool,
 }
 
+/// Hagra Mauling's "This spell costs {1} less to cast if an opponent
+/// controls no basic lands": a change to its own total cost (CR 601.2f),
+/// which functions on the stack (CR 113.6d), while its condition holds.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OwnCostChange {
+    /// Generic mana less: a reduction takes only from the generic
+    /// component (CR 118.7a).
+    pub generic: u32,
+    pub when: OwnCostIf,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum OwnCostIf {
+    /// "If an opponent controls no basic lands": some opponent of its
+    /// caster controls no permanent the filter matches.
+    OpponentControlsNone(Filter),
+}
+
+/// A spell's change to its own cost, as `OwnCostChange`, or `None` for any
+/// other static.
+pub fn own_cost_change(parts: &[i::Static]) -> Option<Result<OwnCostChange, String>> {
+    let [i::Static::If { cond, then, .. }] = parts else {
+        return None;
+    };
+    let [i::Static::CostChange {
+        what,
+        by,
+        less,
+        per,
+    }] = then.as_slice()
+    else {
+        return None;
+    };
+    if what.quant != Quant::SelfRef {
+        return None;
+    }
+    Some((|| {
+        if per.is_some() {
+            return Err("a spell's own cost change for each".into());
+        }
+        if !less {
+            return Err("a spell's own cost increase".into());
+        }
+        let generic =
+            by.0.iter()
+                .map(|s| s.parse::<u32>().ok())
+                .sum::<Option<u32>>()
+                .ok_or("a cost change of coloured mana")?;
+        let when = match cond {
+            i::Condition::ControlsNone(i::Player::AnOpponent, o) => {
+                let f = objects(&Objects {
+                    quant: Quant::All,
+                    filter: o.filter.clone(),
+                })?;
+                // Read per player, so a filter that says whose, or reads a
+                // source, would read something else.
+                if f.0
+                    .iter()
+                    .any(|p| !matches!(p, Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_)))
+                {
+                    return Err("a spell's own cost change if an opponent controls none of a relative filter".into());
+                }
+                OwnCostIf::OpponentControlsNone(f)
+            }
+            other => return Err(format!("a spell's own cost change if {}", short(other))),
+        };
+        Ok(OwnCostChange { generic, when })
+    })())
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CastBy {
     Anyone,

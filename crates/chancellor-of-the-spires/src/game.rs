@@ -554,6 +554,8 @@ struct Runnable {
     /// Statics that change what spells cost (CR 601.2f), by index, so
     /// each works only while the permanent has it.
     cost_changes: BTreeMap<u16, lower::CostChange>,
+    /// Its changes to its own cost as a spell (CR 113.6d).
+    own_cost_changes: BTreeMap<u16, lower::OwnCostChange>,
     /// Statics that restrict attacking its controller or make it cost
     /// (CR 508.1c, 508.1h), by index, so each works only while the
     /// permanent has it.
@@ -9475,9 +9477,39 @@ impl Game {
                 }
             }
         }
+        // CR 113.6d: its own, on the stack, but a face-down spell's, which
+        // has no text (CR 708.2).
+        let face_down = self.stack.iter().any(
+            |o| matches!(o, StackObject::Spell { card: c, via: Via::FaceDown, .. } if *c == card),
+        );
+        let own = self
+            .known(card)
+            .and_then(|k| k.runs.as_ref().ok())
+            .filter(|_| !face_down);
+        for change in own.iter().flat_map(|r| r.own_cost_changes.values()) {
+            if self.own_cost_holds(&change.when, p, &all) {
+                less += change.generic;
+            }
+        }
         ManaCost {
             generic: (cost.generic + more).saturating_sub(less),
             shards: cost.shards,
+        }
+    }
+
+    /// Whether a spell's own cost change's condition holds for its caster
+    /// `p` as its total cost is determined (CR 601.2f).
+    fn own_cost_holds(
+        &self,
+        when: &lower::OwnCostIf,
+        p: PlayerId,
+        all: &BTreeMap<ObjectId, Chars>,
+    ) -> bool {
+        match when {
+            lower::OwnCostIf::OpponentControlsNone(f) => (0..self.players.len())
+                .map(|q| PlayerId(q as u8))
+                .filter(|q| *q != p && !self.player(*q).left)
+                .any(|q| !all.values().any(|c| c.controller == q && f.matches_card(c))),
         }
     }
 
@@ -17955,6 +17987,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         suspend: None,
         plot: None,
         cost_changes: BTreeMap::new(),
+        own_cost_changes: BTreeMap::new(),
         attack_rules: BTreeMap::new(),
         combat_rules: BTreeMap::new(),
         evasions: BTreeMap::new(),
@@ -18427,6 +18460,17 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         )
                     })?;
                 runs.attack_rules.insert(n, rule);
+            }
+            i::Ability::Static(parts) if lower::own_cost_change(parts).is_some() => {
+                let change = lower::own_cost_change(parts)
+                    .expect("a cost change")
+                    .map_err(|node| {
+                        Unrunnable::new(
+                            node.clone(),
+                            format!("the game can't run its cost change: {node}"),
+                        )
+                    })?;
+                runs.own_cost_changes.insert(n, change);
             }
             i::Ability::Static(parts) if lower::cost_change(parts).is_some() => {
                 let change = lower::cost_change(parts)

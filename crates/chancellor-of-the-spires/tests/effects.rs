@@ -171,6 +171,24 @@ fn invented(name: &str) -> Option<CardText> {
     let (type_line, mana_cost, oracle, colors, power) = match name {
         // Kolaghan's Command and Atarka's Command for one mana, so a test
         // casts them on its first turn.
+        // Its own cost change beside morph, which a face-down spell
+        // hasn't (CR 708.2).
+        "Test Morph Mauler" => (
+            "Creature — Beast",
+            "{3}{B}",
+            "This spell costs {1} less to cast if an opponent controls no basic lands.\nMorph {2}{B}",
+            vec![Color::Black],
+            Some(pt(3, 3)),
+        ),
+        // Hagra Mauling's own cost change on a spell that needs no
+        // target, for two mana.
+        "Test Mauling" => (
+            "Instant",
+            "{1}{B}",
+            "This spell costs {1} less to cast if an opponent controls no basic lands.\nDraw a card.",
+            vec![Color::Black],
+            None,
+        ),
         // Eternalize on a characteristic-defining ability's power and
         // toughness, which the copy's 4/4 leaves out (CR 707.9d); no
         // printed card has both.
@@ -24928,4 +24946,104 @@ fn damage_removes_loyalty_and_a_minus_x_at_its_last_counter_leaves_it_dead() {
             .count(),
         2
     );
+}
+
+/// CR 113.6d, 601.2f: Hagra Mauling's "This spell costs {1} less to cast
+/// if an opponent controls no basic lands" changes its own cost on the
+/// stack: {B} while they control none, my Swamp aside, and {1}{B} once
+/// they have played an Island.
+#[test]
+fn a_spell_costs_less_while_an_opponent_controls_no_basic_lands() {
+    let mut game = deal_both(
+        &[("Swamp", 40), ("Test Mauling", 20)],
+        &[("Island", 60)],
+        &[("Swamp", 2), ("Test Mauling", 2)],
+        &[("Island", 1)],
+    );
+    play(&mut game, "Swamp");
+    let c = in_hand(&game, ME, "Test Mauling").unwrap();
+    let d = step(&mut game.clone(), Answer::Act(Action::Cast(c)));
+    let Decision::Pay { owed, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(owed.to_string(), "{B}");
+    cast_card(&mut game, c, None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let islands = game
+        .permanents()
+        .values()
+        .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Island"))
+        .count();
+    assert_eq!(islands, 1, "they played one");
+    play(&mut game, "Swamp");
+    let c = in_hand(&game, ME, "Test Mauling").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cast(c)));
+    let Decision::Pay { owed, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(owed.to_string(), "{1}{B}");
+}
+
+/// "An opponent" is any one of them still in the game (CR 102.2, 800.4a):
+/// with a third player who has no basic land, Test Mauling costs {B}
+/// though one opponent has an Island; with that third player gone,
+/// drawn from an empty library, it costs {1}{B}.
+#[test]
+fn an_opponent_with_no_basic_land_is_any_one_still_in_the_game() {
+    const THIRD: PlayerId = PlayerId(2);
+    for (third, owed, gone) in [(60, "{B}", false), (7, "{1}{B}", true)] {
+        let mut game = (0..500)
+            .map(|seed| {
+                Game::start(Setup {
+                    format: Format::Constructed,
+                    decks: vec![
+                        deck(&[("Swamp", 30), ("Test Mauling", 30)]),
+                        deck(&[("Island", 60)]),
+                        deck(&[("Island", third)]),
+                    ],
+                    mulligans: false,
+                    seed,
+                })
+                .unwrap()
+            })
+            .find(|g| {
+                named(g, g.player(ME).hand(), "Swamp") >= 2
+                    && named(g, g.player(ME).hand(), "Test Mauling") >= 1
+            })
+            .expect("a seed deals two Swamps and Test Mauling");
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        play(&mut game, "Swamp");
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Island");
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        play(&mut game, "Swamp");
+        assert_eq!(game.player(THIRD).has_left(), gone);
+        let c = in_hand(&game, ME, "Test Mauling").unwrap();
+        let d = step(&mut game, Answer::Act(Action::Cast(c)));
+        let Decision::Pay { owed: o, .. } = &d else {
+            panic!("{d:?}")
+        };
+        assert_eq!(o.to_string(), owed, "third player gone: {gone}");
+    }
+}
+
+/// CR 708.2, 702.37c: a spell cast face down has no text, so Test Morph
+/// Mauler's own reduction doesn't make its {3} {2}.
+#[test]
+fn a_face_down_spell_has_no_cost_change_of_its_own() {
+    let mut game = deal(
+        &[("Swamp", 30), ("Test Morph Mauler", 30)],
+        &[("Island", 60)],
+        &[("Swamp", 1), ("Test Morph Mauler", 1)],
+    );
+    play(&mut game, "Swamp");
+    let c = in_hand(&game, ME, "Test Morph Mauler").unwrap();
+    let d = step(&mut game, Answer::Act(Action::CastFaceDown(c)));
+    let Decision::Pay { owed, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(owed.to_string(), "{3}");
 }
