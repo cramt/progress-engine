@@ -555,7 +555,7 @@ cost: {3}{B}{B}
 > −8: Target opponent gets an emblem with "Whenever a player draws a card, you lose 2 life."
 = Loyalty { change: N(1), effect: [Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }] }
 = Loyalty { change: N(-3), effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }] }
-= Loyalty { change: N(-8), effect: [EmblemFor { who: TargetOpponent, abilities: [Triggered { trigger: When(Draws(APlayer)), effect: [LoseLife { who: You, n: N(2) }], limits: [] }] }] }
+= Loyalty { change: N(-8), effect: [Emblem { who: TargetOpponent, abilities: [Triggered { trigger: When(Draws(APlayer)), effect: [LoseLife { who: You, n: N(2) }], limits: [] }] }] }
 
 ## Omen of the Forge
 face: Omen of the Forge

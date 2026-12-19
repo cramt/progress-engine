@@ -12029,15 +12029,6 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             o.w(". if you do,");
             clauses(o, then, &Cx::default());
         }
-        Effect::Emblem(v) => {
-            o.w("you get an emblem with");
-            for (i, a) in v.iter().enumerate() {
-                if i > 0 {
-                    o.w("and");
-                }
-                quoted(o, a);
-            }
-        }
         // Named rewrite [x-turned-face-up]: "When this creature is turned
         // face up, all creatures get -X/-X" says the X of the cost paid to
         // turn it face up without saying "where X is".
@@ -13809,7 +13800,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 }
             }
         }
-        Effect::EmblemFor { who, abilities } => {
+        Effect::Emblem { who, abilities } => {
             player(o, who);
             o.verb("get", player_num(who));
             o.w("an emblem with");

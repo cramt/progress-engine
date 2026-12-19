@@ -532,7 +532,7 @@ cost: {3}{U}{U}
 > −8: You get an emblem with "Whenever an opponent casts their first spell each turn, counter that spell."
 = Loyalty { change: N(1), effect: [Scry(N(1)), Draw { who: You, n: N(1) }] }
 = Loyalty { change: N(-2), effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }] }
-= Loyalty { change: N(-8), effect: [Emblem([Let { bind: [/* trigger */ Objects { quant: NthEachTurn { n: 1, of: That }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }], ability: Triggered { trigger: When(Casts { who: AnOpponent, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Counter { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, unless: None }], limits: [] } }])] }
+= Loyalty { change: N(-8), effect: [Emblem { who: You, abilities: [Let { bind: [/* trigger */ Objects { quant: NthEachTurn { n: 1, of: That }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }], ability: Triggered { trigger: When(Casts { who: AnOpponent, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Counter { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, unless: None }], limits: [] } }] }] }
 
 ## Jurin, Leading the Charge
 face: Jurin, Leading the Charge
@@ -1044,7 +1044,7 @@ cost: {1}{G}{W}{U}
 > −7: Draw three cards. You get an emblem with "You may cast spells from your hand without paying their mana costs."
 = BROKE at "of" after: N(1) : choose up to two target creatures . until your next turn , whenever either
 = Let { bind: [/* target */ Objects { quant: Target { n: N(2), up_to: true }, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [], or: None } }], ability: Loyalty { change: N(-2), effect: [Tap(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Restrict { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntapNext, dur: Permanent }] } }
-= Loyalty { change: N(-7), effect: [Draw { who: You, n: N(3) }, Emblem([Static([CastPaying { what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, zone: Some(Hand(You)), cost: [], rather: true }])])] }
+= Loyalty { change: N(-7), effect: [Draw { who: You, n: N(3) }, Emblem { who: You, abilities: [Static([CastPaying { what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, zone: Some(Hand(You)), cost: [], rather: true }])] }] }
 
 ## Territorial Bruntar
 face: Territorial Bruntar

@@ -891,7 +891,7 @@ cost: {2}{W}{B}
 > −6: You get an emblem with "At the beginning of each opponent's upkeep, that player sacrifices a creature of their choice."
 = Loyalty { change: N(1), effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [Keyword { name: "lifelink", param: None }], dur: UntilYourNextTurn }] }
 = Loyalty { change: N(-2), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Black], types: ["vampire", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [], named: None, attacking: None } }] }
-= Loyalty { change: N(-6), effect: [Emblem([Triggered { trigger: At(Upkeep(EachOpponent)), effect: [Sacrifice { who: That, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }], limits: [] }])] }
+= Loyalty { change: N(-6), effect: [Emblem { who: You, abilities: [Triggered { trigger: At(Upkeep(EachOpponent)), effect: [Sacrifice { who: That, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }], limits: [] }] }] }
 
 ## Sparring Mummy
 face: Sparring Mummy

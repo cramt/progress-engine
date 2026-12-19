@@ -1132,7 +1132,7 @@ cost: {2}{B}{G}
 > −9: You get an emblem with "Whenever a creature you control deals combat damage to a player, that player loses the game."
 = Loyalty { change: N(2), effect: [May { who: You, then: [Sacrifice { who: You, what: Objects { quant: Another, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } } }] }, IfYouDo([GainLife { who: You, n: N(1) }, Draw { who: You, n: N(1) }])] }
 = Loyalty { change: N(-3), effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [With(Compare { stat: ManaValue, op: Le, value: N(3) })], or: None } }, no_regen: false }] }
-= Loyalty { change: N(-9), effect: [Emblem([Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })), effect: [LoseGame(That)], limits: [] }])] }
+= Loyalty { change: N(-9), effect: [Emblem { who: You, abilities: [Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })), effect: [LoseGame(That)], limits: [] }] }] }
 
 ## War Balloon
 face: War Balloon

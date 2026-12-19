@@ -509,7 +509,7 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::EntersTapped(_)
         | Effect::Choose(_)
         | Effect::GetEnergy(_)
-        | Effect::Emblem(_)
+        | Effect::Emblem { .. }
         | Effect::Vote(_)
         | Effect::Simultaneously(_)
         | Effect::StartingWith { .. }
@@ -593,7 +593,6 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::ControlPlayerNextTurn(_)
         | Effect::BecomesSized { .. }
         | Effect::KeywordCostIs { .. }
-        | Effect::EmblemFor { .. }
         | Effect::ForEachCardType(_)
         | Effect::FlipCoin
         | Effect::Clash(_)

@@ -643,7 +643,7 @@ cost: {3}{R}{R}
 > −6: You get an emblem with "At the beginning of your draw step, draw two additional cards" and "At the beginning of your end step, discard your hand."
 = BROKE at "<pt>" after: N(1) : until end of turn , ~ becomes a legendary
 = Loyalty { change: N(-3), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }] }
-= Loyalty { change: N(-6), effect: [Emblem([Triggered { trigger: At(DrawStep(Yours)), effect: [Draw { who: You, n: Additional(N(2)) }], limits: [] }, Triggered { trigger: At(EndStep(Yours)), effect: [DiscardHand(You)], limits: [] }])] }
+= Loyalty { change: N(-6), effect: [Emblem { who: You, abilities: [Triggered { trigger: At(DrawStep(Yours)), effect: [Draw { who: You, n: Additional(N(2)) }], limits: [] }, Triggered { trigger: At(EndStep(Yours)), effect: [DiscardHand(You)], limits: [] }] }] }
 
 ## Scorch Spitter
 face: Scorch Spitter

@@ -1763,7 +1763,7 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             p.words("you get an emblem with")?;
             let mut v = vec![quoted(p)?];
             while let Some(a) = p.attempt(|p| { p.word("and")?; quoted(p) }) { v.push(a); }
-            Some(Effect::Emblem(v))
+            Some(Effect::Emblem { who: Player::You, abilities: v })
         },
         |p| { let what = objects(p)?; p.verb("enter")?; p.word("tapped")?; Some(Effect::EntersTapped(what)) },
         // "… into your hand and the rest on the bottom of your library": the
@@ -2655,7 +2655,7 @@ fn effect_more(p: &mut P) -> Option<Effect> {
             Some(Effect::KeywordCostIs { keyword, cost })
         },
         // "Each opponent gets an emblem with …"; "you get an emblem" is
-        // `Emblem`'s.
+        // the rule above's.
         |p| {
             let who = player(p)?;
             if who == Player::You { return None; }
@@ -2663,7 +2663,7 @@ fn effect_more(p: &mut P) -> Option<Effect> {
             p.words("an emblem with")?;
             let mut v = vec![quoted(p)?];
             while let Some(a) = p.attempt(|p| { p.word("and")?; quoted(p) }) { v.push(a); }
-            Some(Effect::EmblemFor { who, abilities: v })
+            Some(Effect::Emblem { who, abilities: v })
         },
         |p| p.words("flip a coin").map(|_| Effect::FlipCoin),
         |p| { p.words("clash with")?; player(p).map(Effect::Clash) },

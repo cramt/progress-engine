@@ -1063,7 +1063,7 @@ cost: {10}
 > Those Who Came Before — This spell costs {1} less to cast for each historic card in your graveyard. (Artifacts, legendaries, and Sagas are historic.)
 > Exile any number of historic cards from your graveyard with total mana value 30 or greater: You get an emblem with "Creatures you control have base power and toughness 9/9."
 = Labelled { label: "those who came before", ability: Static([CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1"]), less: true, per: Some(Objects { quant: Plural, filter: Filter { alts: [[State(Historic)]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }) }]) }
-= Activated { cost: [Exile(Objects { quant: AnyNumber, filter: Filter { alts: [[State(Historic)]], kind: Some(Card), posts: [In(Graveyard(You)), Total(Compare { stat: ManaValue, op: Ge, value: N(30) })], or: None } })], effect: [Emblem([Static([BasePt { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Pt { power: N(9), toughness: N(9), signed: false } }])])], limits: [] }
+= Activated { cost: [Exile(Objects { quant: AnyNumber, filter: Filter { alts: [[State(Historic)]], kind: Some(Card), posts: [In(Graveyard(You)), Total(Compare { stat: ManaValue, op: Ge, value: N(30) })], or: None } })], effect: [Emblem { who: You, abilities: [Static([BasePt { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Pt { power: N(9), toughness: N(9), signed: false } }])] }], limits: [] }
 
 ## The Super Hero Civil War
 face: The Super Hero Civil War

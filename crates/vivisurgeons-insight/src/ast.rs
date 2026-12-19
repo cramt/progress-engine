@@ -2275,7 +2275,12 @@ pub enum Effect {
     /// amount of {E} equal to …": energy counters, however many
     /// the amount says (CR 107.14).
     GetEnergy(Amount),
-    Emblem(Vec<Ability>),
+    /// "you get an emblem with …", "each opponent gets an emblem with …"
+    /// (CR 114.1).
+    Emblem {
+        who: Player,
+        abilities: Vec<Ability>,
+    },
     /// "each player votes for death or taxes" (CR 701.38): each player chooses
     /// one of these words, which have no rules meaning (CR 701.38b). Said
     /// inside `Performed`, whose player votes.
@@ -2873,11 +2878,6 @@ pub enum Effect {
         token: Token,
         to: Objects,
         name: Option<String>,
-    },
-    /// "Each opponent gets an emblem with …".
-    EmblemFor {
-        who: Player,
-        abilities: Vec<Ability>,
     },
     /// "For each card type, …": once per card type (CR 205.2a), with "that
     /// type" bound to it.

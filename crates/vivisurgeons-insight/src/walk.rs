@@ -1179,8 +1179,9 @@ impl Walk for Effect {
             Effect::GetEnergy(f0) => {
                 Walk::walk(f0, v);
             }
-            Effect::Emblem(f0) => {
-                for x0 in (f0).iter_mut() {
+            Effect::Emblem { who, abilities } => {
+                Walk::walk(who, v);
+                for x0 in (abilities).iter_mut() {
                     Walk::walk(x0, v);
                 }
             }
@@ -1711,12 +1712,6 @@ impl Walk for Effect {
                 Walk::walk(n, v);
                 Walk::walk(token, v);
                 Walk::walk(to, v);
-            }
-            Effect::EmblemFor { who, abilities } => {
-                Walk::walk(who, v);
-                for x0 in (abilities).iter_mut() {
-                    Walk::walk(x0, v);
-                }
             }
             Effect::ForEachCardType(f0) => {
                 for x0 in (f0).iter_mut() {
