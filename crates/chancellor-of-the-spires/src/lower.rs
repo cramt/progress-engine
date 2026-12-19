@@ -2636,6 +2636,9 @@ pub enum Effect {
     /// "Damage can't be prevented this turn" (Stomp): until cleanup (CR
     /// 514.2), prevention effects prevent no damage (CR 615.12).
     DamageCantBePreventedThisTurn,
+    /// "Defending player can't cast spells this turn": the player casts
+    /// no spell until cleanup, by any permission (CR 101.2, 514.2).
+    CantCastThisTurn(Who),
     /// "If that creature would die this turn, exile it instead" (Magma
     /// Spray): a replacement effect (CR 614.1a) on the object as it is now
     /// (CR 400.7), until cleanup (CR 514.2), putting it into exile where it
@@ -6073,6 +6076,29 @@ impl<'a> Scope<'a> {
             i::Effect::BecomesPrepared(what) if itself(what) => Effect::BecomesPrepared,
             i::Effect::DamageCantBePrevented(i::Duration::ThisTurn) => {
                 Effect::DamageCantBePreventedThisTurn
+            }
+            // Xantid Swarm's "defending player can't cast spells this
+            // turn": every spell, however it would be cast (CR 101.2).
+            i::Effect::PlayerRestrict {
+                who,
+                rule: i::PlayerRule::CantCast(o),
+                dur: i::Duration::ThisTurn,
+            } if o.quant == Quant::Plural
+                && o.filter
+                    == (i::Filter {
+                        kind: Some(i::Noun::Spell),
+                        ..i::Filter::default()
+                    }) =>
+            {
+                // Its controller's, or that player's, of an object whose
+                // controller a spell target wouldn't give: only these.
+                Effect::CantCastThisTurn(match who {
+                    i::Player::DefendingPlayer => Who::Defending,
+                    i::Player::You | i::Player::Target | i::Player::TargetOpponent => {
+                        self.who(who)?
+                    }
+                    other => return Err(format!("a cast restriction of Player::{}", short(other))),
+                })
             }
             i::Effect::EntersAttacking(m)
                 if self.in_exile

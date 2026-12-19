@@ -191,6 +191,31 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             None,
         ),
+        // Xantid Swarm's restriction on a blocker's trigger, whose
+        // "defending player" the engine reads only of an attacker.
+        "Test Blocking Swarm" => (
+            "Creature — Insect",
+            "{G}",
+            "Whenever this creature blocks, defending player can't cast spells this turn.",
+            vec![Color::Green],
+            Some(pt(0, 1)),
+        ),
+        // A "can't cast spells this turn" of mine, at instant speed.
+        "Test Hush" => (
+            "Instant",
+            "{R}",
+            "You can't cast spells this turn.",
+            vec![Color::Red],
+            None,
+        ),
+        // The same of a target player.
+        "Test Gag" => (
+            "Instant",
+            "{R}",
+            "Target player can't cast spells this turn.",
+            vec![Color::Red],
+            None,
+        ),
         // Volcanic Salvo's word "target" naming two, and Choking
         // Tethers' naming four, each for one mana.
         "Test Volley" => (
@@ -25565,4 +25590,274 @@ fn a_nontraditional_card_from_outside_the_game_is_refused() {
         panic!("{brought:?}")
     };
     assert_eq!(refusal.node, "a nontraditional card from outside the game");
+}
+
+/// My Xantid Swarm on the battlefield and their Mountain, my next turn's
+/// attack declared with the Swarm, its trigger on the stack.
+fn xantid_swarm_attacking() -> (Game, CardId) {
+    let mut game = deal_both(
+        &[("Forest", 40), ("Xantid Swarm", 20)],
+        &[("Mountain", 30), ("Lightning Bolt", 30)],
+        &[("Forest", 1), ("Xantid Swarm", 1)],
+        &[("Mountain", 2), ("Lightning Bolt", 2)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Xantid Swarm", None);
+    resolve(&mut game);
+    for _ in 0..2 {
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Mountain");
+        pass_until(&mut game, ME, Step::PrecombatMain);
+    }
+    let bolt = in_hand(&game, THEM, "Lightning Bolt").expect("dealt");
+    let swarm = creature(&game, "Xantid Swarm").unwrap();
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(swarm, THEM)]));
+    (game, bolt)
+}
+
+fn offered_bolt(game: &Game, bolt: CardId) -> bool {
+    match game.decision() {
+        Decision::Priority {
+            player: THEM,
+            actions,
+        } => actions.contains(&Action::Cast(bolt)),
+        d => panic!("their priority, not {d:?}"),
+    }
+}
+
+/// CR 101.2, 514.2: Xantid Swarm's "Whenever this creature attacks,
+/// defending player can't cast spells this turn.": they may Bolt in
+/// answer to the trigger, not once it has resolved, and may again in
+/// their own turn.
+#[test]
+fn xantid_swarm_stops_the_defending_player_casting_spells_this_turn() {
+    let (mut game, bolt) = xantid_swarm_attacking();
+    step(&mut game, Answer::Act(Action::Pass));
+    assert!(offered_bolt(&game, bolt), "the trigger hasn't resolved");
+    step(&mut game, Answer::Act(Action::Pass));
+    step(&mut game, Answer::Act(Action::Pass));
+    assert!(!offered_bolt(&game, bolt), "can't cast spells this turn");
+    pass_until(&mut game, THEM, Step::Upkeep);
+    let Decision::Priority { player, actions } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(player, THEM);
+    assert!(actions.contains(&Action::Cast(bolt)), "ended at cleanup");
+}
+
+/// The Swarm Bolted in answer to its trigger still names the player it
+/// was attacking: they can't cast their second Bolt.
+#[test]
+fn xantid_swarm_gone_before_its_trigger_resolves_still_restricts() {
+    let (mut game, bolt) = xantid_swarm_attacking();
+    step(&mut game, Answer::Act(Action::Pass));
+    let swarm = creature(&game, "Xantid Swarm").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cast(bolt)));
+    assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+    let mut d = step(&mut game, Answer::Targets(vec![Target::Object(swarm)]));
+    while let Decision::Pay { actions, .. } = d {
+        let pay = *actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .expect("a Mountain");
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    resolve(&mut game);
+    assert!(creature(&game, "Xantid Swarm").is_none(), "Bolted");
+    resolve(&mut game);
+    assert!(game.stack().is_empty());
+    let second = game
+        .player(THEM)
+        .hand()
+        .iter()
+        .copied()
+        .find(|c| *c != bolt && game.card(*c).is_some_and(|t| t.name == "Lightning Bolt"));
+    let second = second.expect("dealt two");
+    step(&mut game, Answer::Act(Action::Pass));
+    assert!(!offered_bolt(&game, second), "the player it was attacking");
+}
+
+/// A blocker attacks no one, so the "defending player" its trigger names
+/// is one the engine doesn't read: refused by name, never skipped.
+#[test]
+fn a_defending_player_of_a_creature_not_attacking_is_refused() {
+    let mut game = deal_both(
+        &[("Forest", 40), ("Test Blocking Swarm", 20)],
+        &[("Mountain", 30), ("Jackal Pup", 30)],
+        &[("Forest", 1), ("Test Blocking Swarm", 1)],
+        &[("Mountain", 1), ("Jackal Pup", 1)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Test Blocking Swarm", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(&mut game, THEM, "Jackal Pup", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    let bears = creature(&game, "Jackal Pup").unwrap();
+    let swarm = creature(&game, "Test Blocking Swarm").unwrap();
+    let mut d = game.decision();
+    for _ in 0..50 {
+        if matches!(d, Decision::Attackers { .. }) {
+            break;
+        }
+        d = step(&mut game, Answer::Act(Action::Pass));
+    }
+    step(&mut game, Answer::Attack(vec![(bears, ME)]));
+    let mut d = game.decision();
+    for _ in 0..50 {
+        if matches!(d, Decision::Blockers { .. }) {
+            break;
+        }
+        d = step(&mut game, Answer::Act(Action::Pass));
+    }
+    step(&mut game, Answer::Block(vec![(swarm, bears)]));
+    let mut refused = None;
+    for _ in 0..4 {
+        match game.step(Answer::Act(Action::Pass)) {
+            Ok(_) => {}
+            Err(r) => {
+                refused = Some(r);
+                break;
+            }
+        }
+    }
+    let Some(Rejected::Refused { refusal, .. }) = refused else {
+        panic!("{refused:?}")
+    };
+    assert_eq!(refusal.node, "a defending player of a source not attacking");
+}
+
+/// CR 101.2: Test Hush's "You can't cast spells this turn." resolved above
+/// my Electrodominance, its "You may cast a spell with mana value X or
+/// less from your hand without paying its mana cost." can't cast Isamaru:
+/// refused by name rather than cast.
+#[test]
+fn a_spell_cast_as_an_instruction_resolves_by_a_player_who_cant_is_refused() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Electrodominance", 10),
+            (ISAMARU, 10),
+            ("Test Hush", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 4),
+            ("Electrodominance", 1),
+            (ISAMARU, 1),
+            ("Test Hush", 1),
+        ],
+    );
+    for _ in 0..3 {
+        play(&mut game, "Mountain");
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Mountain");
+    let electro = in_hand(&game, ME, "Electrodominance").unwrap();
+    step(&mut game, Answer::Act(Action::Cast(electro)));
+    step(&mut game, Answer::X(1));
+    let d = step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    pay_all(&mut game, d);
+    cast(&mut game, "Test Hush", None);
+    resolve(&mut game);
+    let d = resolve(&mut game);
+    let Decision::CastFromHand { legal, .. } = d else {
+        panic!("{d:?}")
+    };
+    let isamaru = in_hand(&game, ME, ISAMARU).unwrap();
+    assert!(legal.contains(&isamaru));
+    let cast = game.step(Answer::Pick(Some(isamaru)));
+    let Err(Rejected::Refused { refusal, .. }) = cast else {
+        panic!("{cast:?}")
+    };
+    assert_eq!(
+        refusal.node,
+        "a spell cast by a player who can't cast spells"
+    );
+}
+
+/// Only "can't cast spells" is every spell: a restriction to some of them
+/// is refused, never read as all.
+#[test]
+fn a_cast_restriction_to_some_spells_is_refused() {
+    let with = |text: &str| CardText {
+        oracle: Oracle::OneFace(text.into()),
+        ..card("Test Hush")
+    };
+    let (refused, _) = Game::reads(&with("You can't cast spells this turn."));
+    assert!(refused.is_none(), "{refused:?}");
+    for text in [
+        "You can't cast creature spells this turn.",
+        "Target player can't cast noncreature spells this turn.",
+    ] {
+        let (refused, _) = Game::reads(&with(text));
+        assert!(refused.is_some(), "{text}");
+    }
+}
+
+/// CR 116.2f: a card is suspended only by a player who could begin to cast
+/// it, so after my Test Hush's "You can't cast spells this turn." Rift
+/// Bolt is neither cast nor suspended.
+#[test]
+fn a_player_who_cant_cast_spells_cant_suspend() {
+    let mut game = deal(
+        &[("Mountain", 30), ("Rift Bolt", 15), ("Test Hush", 15)],
+        &[("Swamp", 60)],
+        &[("Mountain", 2), ("Rift Bolt", 1), ("Test Hush", 1)],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    let bolt = in_hand(&game, ME, "Rift Bolt").unwrap();
+    let offered = |game: &Game| match game.decision() {
+        Decision::Priority {
+            player: ME,
+            actions,
+        } => actions.contains(&Action::Suspend(bolt)) || actions.contains(&Action::Cast(bolt)),
+        d => panic!("{d:?}"),
+    };
+    assert!(offered(&game));
+    cast(&mut game, "Test Hush", None);
+    resolve(&mut game);
+    assert!(!offered(&game));
+}
+
+/// Test Gag's "Target player can't cast spells this turn." at them: their
+/// Bolt is offered in answer to it, not once it has resolved.
+#[test]
+fn a_target_player_cant_cast_spells_this_turn() {
+    let mut game = deal_both(
+        &[("Mountain", 40), ("Test Gag", 20)],
+        &[("Mountain", 30), ("Lightning Bolt", 30)],
+        &[("Mountain", 1), ("Test Gag", 1)],
+        &[("Mountain", 1), ("Lightning Bolt", 1)],
+    );
+    play(&mut game, "Mountain");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let bolt = in_hand(&game, THEM, "Lightning Bolt").unwrap();
+    cast(&mut game, "Test Gag", Some(vec![Target::Player(THEM)]));
+    step(&mut game, Answer::Act(Action::Pass));
+    assert!(offered_bolt(&game, bolt));
+    step(&mut game, Answer::Act(Action::Pass));
+    step(&mut game, Answer::Act(Action::Pass));
+    assert!(!offered_bolt(&game, bolt));
+}
+
+/// Render Silent's "Counter target spell. Its controller can't cast spells
+/// this turn.": the controller of a countered spell isn't one the
+/// restriction reads yet, so it is refused rather than skipped.
+#[test]
+fn a_cast_restriction_of_a_spells_controller_is_refused() {
+    let (refused, _) = Game::reads(&card("Render Silent"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "a cast restriction of Player::ControllerOf"
+    );
 }

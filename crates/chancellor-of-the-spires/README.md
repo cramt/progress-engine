@@ -1154,10 +1154,10 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-19 321 of the 500 replay to
-the end and 81.40% of their lines are followed** (25,770 of 31,659), 3
-of them relying on a land the log never names (2 to the end) and 16 on a
+the end and 81.65% of their lines are followed** (25,849 of 31,659), 3
+of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (6 to the end),
-and 366 games have no card the engine refuses before any game (from 21). The
+and 367 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2294,13 +2294,23 @@ companion if it is the one named, refused by name in a Commander game
 "Exile ~" exiling it as it finishes resolving (CR 400.11b, 608.2m: Living
 Wish's "You may reveal a creature or land card you own from outside the
 game and put it into your hand. Exile Living Wish.", which the replay
-reads from the bare "chooses" line next after it).
+reads from the bare "chooses" line next after it); and a player who
+can't cast spells this turn offered no cast and no suspend until cleanup,
+an instruction casting for them refused by name (CR 101.2, 116.2f,
+514.2: Xantid Swarm's "Whenever this creature attacks, defending player
+can't cast spells this turn.", the defending player the one it attacked,
+CR 508.5).
 And
 the replay's inferences: a permanent its own trigger may sacrifice,
 tapped for mana first by its controller at priority, the mana floating
 until the step ends, or left untapped to go back to (CR 605.3a, 106.4:
 Sanctum of Ugin's {C}, sacrificed for the Kozilek, Butcher of Truth cast
-with it after); a spell or ability the log removes for its
+with it after), and so is a land a trigger's "unless" returns (Rith's
+Grove's Forest, its {G} for the Armageddon after); mana made for a
+sorcery-speed cast with only its maker's objects on the stack and no line
+acting before the cast, made once those resolve and the turn reaches the
+main phase (CR 117.1a: Gemstone Mine tapped after Windswept Heath's
+ability in the upkeep); a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting
 what came after it in response (CR 608.2b: Reverent Mantra above the
 second of two Mogg Fanatic abilities); a card exiled with a spell on the

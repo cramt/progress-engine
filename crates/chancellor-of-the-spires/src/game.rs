@@ -2993,6 +2993,9 @@ pub struct Game {
     /// "Damage can't be prevented this turn": the prevention effects apply
     /// and prevent nothing (CR 615.12), until cleanup (CR 514.2).
     unpreventable: bool,
+    /// "Defending player can't cast spells this turn": the players who
+    /// cast nothing until cleanup, whatever lets them (CR 101.2, 514.2).
+    cant_cast: OrdSet<PlayerId>,
     /// Prevention shields until the turn ends (CR 615.1a, 514.2): the
     /// combat damage dealt to an object, or by it, or all damage dealt to
     /// it.
@@ -3341,6 +3344,7 @@ impl Game {
             until_end_of_turn: Vec::new(),
             damage_multipliers: Vec::new(),
             unpreventable: false,
+            cant_cast: OrdSet::new(),
             shields: Vec::new(),
             next_shields: Vec::new(),
             prevented: Vector::new(),
@@ -7503,6 +7507,23 @@ impl Game {
         }
         actions.extend(self.mana_activations(p).into_iter().map(Action::Mana));
         actions.extend(self.activations(p).into_iter().map(Action::Activate));
+        // CR 101.2: "can't cast spells" beats every permission to, and
+        // suspending a card asks that it could be cast (CR 116.2f).
+        if self.cant_cast.contains(&p) {
+            actions.retain(|a| {
+                !matches!(
+                    a,
+                    Action::Suspend(_)
+                        | Action::Cast(_)
+                        | Action::CastBack(_)
+                        | Action::CastAlternative(..)
+                        | Action::CastFaceDown(_)
+                        | Action::CastPlotted(_)
+                        | Action::CastPermitted(..)
+                        | Action::CastEscape(..)
+                )
+            });
+        }
         actions
     }
 
@@ -9287,6 +9308,15 @@ impl Game {
             card: entry.text.name.clone(),
             refusal,
         };
+        // An instruction that casts a spell of a player who can't (CR
+        // 101.2) would leave it where it is, which the engine doesn't do
+        // for every such instruction yet.
+        if self.cant_cast.contains(&p) {
+            return Err(refused(Unrunnable::new(
+                "a spell cast by a player who can't cast spells",
+                "an instruction casts a spell of a player who can't cast spells this turn",
+            )));
+        }
         let runs = entry.runs.as_ref().map_err(|r| refused(r.clone()))?;
         // CR 107.1b: a total power read of a creature with no power the
         // layers give (an animated land without one) is no number.
@@ -11971,6 +12001,33 @@ impl Game {
                 }),
                 Effect::MultiplyDamageThisTurn { by } => self.damage_multipliers.push((p, by)),
                 Effect::DamageCantBePreventedThisTurn => self.unpreventable = true,
+                // CR 608.2b: a target player who is an illegal target is
+                // spared. CR 508.5: the defending player is the one the
+                // source attacks, or attacked before it left combat; a
+                // source that attacked no one names none the engine knows.
+                Effect::CantCastThisTurn(w) => match match w {
+                    Who::Defending => at.object.and_then(|o| self.defending(o)),
+                    w => who(w),
+                } {
+                    Some(q) => {
+                        self.cant_cast.insert(q);
+                    }
+                    None if w == Who::Defending => {
+                        self.halted = Some(Rejected::Refused {
+                            card: self
+                                .face_name(at.what.card())
+                                .unwrap_or("an instruction")
+                                .to_string(),
+                            refusal: Unrunnable::new(
+                                "a defending player of a source not attacking",
+                                "names the defending player of a source that attacked no \
+                                 one this combat (CR 508.5)",
+                            ),
+                        });
+                        return;
+                    }
+                    None => {}
+                },
                 // CR 608.2b: a target gone is left alone; the object, as it
                 // is now, is the one the effect watches (CR 400.7).
                 Effect::ExileIfDiesThisTurn(of) => {
@@ -17281,6 +17338,7 @@ impl Game {
                     self.battlefield.end(&ended);
                     self.damage_multipliers.clear();
                     self.unpreventable = false;
+                    self.cant_cast.clear();
                     self.shields.clear();
                     self.next_shields.clear();
                     self.exile_if_dies.clear();
