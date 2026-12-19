@@ -1235,6 +1235,9 @@ struct Resuming {
     /// What was paid that its instructions read, boxed to keep
     /// `Resuming` small.
     paid: Option<Box<Paid>>,
+    /// A spell's own "Exile ~" was followed: it goes to exile as it
+    /// finishes resolving, not to its owner's graveyard.
+    exiles_itself: bool,
 }
 
 /// What a resolving spell or ability was paid with that its instructions
@@ -2011,6 +2014,13 @@ enum Waiting {
         filter: CardFilter,
         resume: Resuming,
     },
+    /// CR 400.11b: `player` brings a card `filter` matches from outside
+    /// the game into their hand, or none.
+    FromOutside {
+        player: PlayerId,
+        filter: CardFilter,
+        resume: Resuming,
+    },
     /// CR 105.4, 608.2d: `player` chooses the colour the objects `on`
     /// gain protection from.
     ChooseColor {
@@ -2520,6 +2530,15 @@ pub enum Decision {
         card: CardId,
         filter: CardFilter,
     },
+    /// CR 400.11b, 108.3: for `card`'s instruction, a card `filter`
+    /// matches that `player` owns from outside the game, put into their
+    /// hand, answered `Answer::FromOutside`. Which cards a player has
+    /// outside the game is theirs to know, as a library's order is.
+    FromOutside {
+        player: PlayerId,
+        card: CardId,
+        filter: CardFilter,
+    },
     /// CR 105.4: choose one of the five colours for `card`'s instruction,
     /// answered `Answer::Color`.
     ChooseColor {
@@ -2836,6 +2855,10 @@ pub enum Answer {
     Copy(Option<ObjectId>),
     /// CR 201.4: the card named, as the Oracle card reference has it.
     Name(Box<CardText>),
+    /// To `Decision::FromOutside`: the card brought into the game, as the
+    /// Oracle card reference has it, `None` if they own no such card
+    /// outside it.
+    FromOutside(Option<Box<CardText>>),
     /// CR 106.3: the mana added.
     Mana(ManaPool),
     /// CR 105.4: the colour chosen.
@@ -5087,6 +5110,15 @@ impl Game {
                 card: resume.what.card(),
                 filter: filter.clone(),
             },
+            Waiting::FromOutside {
+                player,
+                filter,
+                resume,
+            } => Decision::FromOutside {
+                player: *player,
+                card: resume.what.card(),
+                filter: filter.clone(),
+            },
             Waiting::ChooseColor { player, resume, .. } => Decision::ChooseColor {
                 player: *player,
                 card: resume.what.card(),
@@ -6814,6 +6846,84 @@ impl Game {
                 Answer::Mana(mana),
             ) if options.contains(mana) => {
                 self.players[player.0 as usize].pool.add_all(mana);
+                self.follow(resume);
+            }
+            (
+                Waiting::FromOutside {
+                    player,
+                    filter,
+                    resume,
+                },
+                Answer::FromOutside(text),
+            ) => {
+                if let Some(text) = text {
+                    // CR 903.11a: in a Commander game, not a card of a
+                    // name their starting deck had or they own in the
+                    // game, which a deck of hidden cards doesn't say.
+                    if self.players[player.0 as usize].identity.is_some() {
+                        return Err(Rejected::Refused {
+                            card: text.name.clone(),
+                            refusal: Unrunnable::new(
+                                "a card from outside a Commander game",
+                                "a card brought into a Commander game can't share a name with \
+                                 one its player's starting deck had or one they own in the \
+                                 game (CR 903.11a), which the engine doesn't know of every card",
+                            ),
+                        });
+                    }
+                    // CR 108.5, 309.2d: a nontraditional card, a plane's
+                    // or a scheme's, stays outside the game.
+                    const NONTRADITIONAL: [&str; 6] = [
+                        "Plane",
+                        "Phenomenon",
+                        "Scheme",
+                        "Vanguard",
+                        "Conspiracy",
+                        "Dungeon",
+                    ];
+                    if text
+                        .type_line
+                        .split(|c: char| !c.is_alphabetic())
+                        .any(|w| NONTRADITIONAL.contains(&w))
+                    {
+                        return Err(Rejected::Refused {
+                            card: text.name.clone(),
+                            refusal: Unrunnable::new(
+                                "a nontraditional card from outside the game",
+                                "a nontraditional card isn't brought into the game from \
+                                 outside it (CR 108.5)",
+                            ),
+                        });
+                    }
+                    // A card in a hand has its front's characteristics, or
+                    // its halves' together (CR 712.8a, 709.4).
+                    if !lower::printed(text).is_ok_and(|c| filter.matches(&c)) {
+                        return Err(Rejected::Illegal(answer));
+                    }
+                    // Their companion is outside the game until it is put
+                    // into their hand (CR 702.139c), so a wish for it
+                    // brings that card.
+                    let companion = self.players[player.0 as usize]
+                        .companion
+                        .filter(|c| self.face_name(*c) == Some(text.name.as_str()));
+                    let card = match companion {
+                        Some(c) => {
+                            self.players[player.0 as usize].companion = None;
+                            c
+                        }
+                        None => {
+                            self.cards.push_back(CardEntry {
+                                owner: player,
+                                commander: false,
+                                made: Made::Card,
+                                face: Face::of((**text).clone()),
+                                copy: None,
+                            });
+                            CardId(self.cards.len() as u32 - 1)
+                        }
+                    };
+                    self.players[player.0 as usize].hand.push_back(card);
+                }
                 self.follow(resume);
             }
             (Waiting::ChooseName { filter, resume, .. }, Answer::Name(text)) => {
@@ -9871,6 +9981,21 @@ impl Game {
     /// was cast for flashback (CR 702.34a), or, `resolved` with its
     /// controller, as an Adventure: exiled, and that player may cast it
     /// from there (CR 715.3d).
+    /// CR 608.2m, 608.2n: a spell whose own instruction exiled it goes on
+    /// resolving, and is in exile at the end of it rather than put into
+    /// its owner's graveyard, its card's characteristics again (CR
+    /// 709.4, 712.8a). Neither buyback's return nor an adventure's exile
+    /// applies, since it has already left the stack.
+    fn off_the_stack_exiled(&mut self, card: CardId) {
+        self.turn_to_card(card);
+        self.hasty.remove(&card);
+        self.evoked.remove(&card);
+        self.kicked.remove(&card);
+        self.divided.remove(&card);
+        self.bought_back.remove(&card);
+        self.put_in_exile(card);
+    }
+
     fn off_the_stack(&mut self, card: CardId, via: Via, resolved: Option<PlayerId>) {
         let adventure = self.side_up(card) == Side::Back
             && self
@@ -10247,6 +10372,7 @@ impl Game {
                     sacrificed: Some(o),
                 })
             }),
+            exiles_itself: false,
         };
         // CR 115.6: a slot of "up to one" left empty is no target, so
         // one with no target chosen in any slot isn't targeted.
@@ -10352,7 +10478,11 @@ impl Game {
         }
         let resolved = !fizzled;
         if let Instructions::Spell { card, via, .. } = at.what {
-            self.off_the_stack(card, via, resolved.then_some(at.controller));
+            if at.exiles_itself {
+                self.off_the_stack_exiled(card);
+            } else {
+                self.off_the_stack(card, via, resolved.then_some(at.controller));
+            }
         }
         self.give_priority(self.active, 0);
     }
@@ -12545,6 +12675,15 @@ impl Game {
                     };
                     return;
                 }
+                Effect::ExileItself => at.exiles_itself = true,
+                Effect::FromOutside(filter) => {
+                    self.waiting = Waiting::FromOutside {
+                        player: p,
+                        filter,
+                        resume,
+                    };
+                    return;
+                }
                 Effect::SearchNamed { whose: w, up_to } => {
                     let Some(q) = who(w) else { continue };
                     let Some(name) = at.name.clone() else {
@@ -14366,6 +14505,7 @@ impl Game {
             | Waiting::ReturnUnless { at, .. }
             | Waiting::PayLifeOr { at, .. }
             | Waiting::ChooseName { resume: at, .. }
+            | Waiting::FromOutside { resume: at, .. }
             | Waiting::ChooseColor { resume: at, .. }
             | Waiting::ChooseDamageSource { resume: at, .. }
             | Waiting::CollectEvidence { resume: at, .. }

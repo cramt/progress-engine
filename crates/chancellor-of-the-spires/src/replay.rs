@@ -2672,6 +2672,19 @@ impl Driver<'_> {
                 }
                 self.did(i, format!("chose {w} (CR 105.4)"));
             }
+            // A card brought from outside the game as a wish resolves, as
+            // the engine asks (`bring_from_outside`), which reads this line
+            // ahead. A line no wish consumes isn't followed.
+            Chooses {
+                choice: log::Choice::Word(w),
+                by: None,
+                ..
+            } if self.text(w).is_ok() => {
+                if !self.until_consumed(i)? {
+                    return Err(unfollowed(Some(w)));
+                }
+                self.did(i, format!("chose {w} from outside the game (CR 400.11b)"));
+            }
             // The card named for a resolving instruction (CR 201.4), named
             // as the engine asks (`choose_name`), which reads this line
             // ahead.
@@ -3304,6 +3317,7 @@ impl Driver<'_> {
                                 Decision::Priority { .. } => !game.stack().is_empty(),
                                 Decision::May { .. }
                                 | Decision::ChooseName { .. }
+                                | Decision::FromOutside { .. }
                                 | Decision::ChooseCreatureType { .. }
                                 | Decision::ChooseMana { .. }
                                 | Decision::ChooseColor { .. }
@@ -4303,6 +4317,7 @@ impl Driver<'_> {
             } => self.search(player, &filter, enters, known, hidden),
             Decision::May { card, .. } => self.may(card),
             Decision::ChooseName { player, card, .. } => self.choose_name(player, card),
+            Decision::FromOutside { player, card, .. } => self.bring_from_outside(player, card),
             Decision::SearchNamed { .. } => self.search_named(),
             Decision::ChooseCreatureType { player, card } => self.choose_type(player, card),
             Decision::PayUnless {
@@ -7867,6 +7882,50 @@ impl Driver<'_> {
         Ok(())
     }
 
+    /// The card a wish brings from outside the game: the log's bare
+    /// "chooses Deranged Hermit." line of that player's, the next line not
+    /// yet followed, as the wish resolves. The log names no source on it,
+    /// and Satyr Wayfinder's and Grisly Salvage's choices print the same
+    /// way, so a line any later is never taken for the wish's. Without
+    /// one naming a card, the card is unlogged, and the "may" before it
+    /// the way back. A card the wish can't bring is the engine's to
+    /// reject.
+    fn bring_from_outside(&mut self, player: PlayerId, card: CardId) -> Followed {
+        let by = self.name_of(card);
+        let next = self
+            .entries
+            .iter()
+            .enumerate()
+            .skip(self.at)
+            // The line being followed comes after the wish resolved, so
+            // it is the wish's own only if it is that line.
+            .find(|(k, e)| {
+                !self.consumed.contains(k)
+                    && !matches!(e.event, Event::Chat { .. } | Event::Watching { .. })
+            });
+        let said = next.and_then(|(k, e)| match &e.event {
+            Event::Chooses {
+                player: q,
+                choice: log::Choice::Word(w),
+                by: None,
+            } if self.seat(*q) == player => Some((k, w.clone())),
+            _ => None,
+        });
+        let text = said.as_ref().and_then(|(_, w)| self.text(w).ok());
+        let (Some((k, name)), Some(text)) = (said, text) else {
+            return Err(Stop::Diverged(Divergence::Unlogged {
+                what: format!("the card {by} brought from outside the game"),
+            }));
+        };
+        self.consumed.insert(k);
+        self.act(Answer::FromOutside(Some(Box::new(text))))?;
+        self.did(
+            k,
+            format!("brought {name} into the game from outside it with {by}"),
+        );
+        Ok(())
+    }
+
     /// A search for cards of a name chosen in a player's graveyard, hand
     /// and library, each exiled (Unmoored Ego's), which the log never
     /// shows but by the cards drawn for those of the hand: so many of the
@@ -7975,6 +8034,7 @@ impl Driver<'_> {
                 | Decision::EnterAsCopy { .. }
                 | Decision::May { .. }
                 | Decision::ChooseName { .. }
+                | Decision::FromOutside { .. }
                 | Decision::ChooseCreatureType { .. }
                 | Decision::ChooseMana { .. }
                 | Decision::ChooseColor { .. }
@@ -8034,6 +8094,7 @@ impl Driver<'_> {
                 | Decision::EnterAsCopy { .. }
                 | Decision::May { .. }
                 | Decision::ChooseName { .. }
+                | Decision::FromOutside { .. }
                 | Decision::ChooseCreatureType { .. }
                 | Decision::ChooseMana { .. }
                 | Decision::ChooseColor { .. }
@@ -8110,6 +8171,7 @@ impl Driver<'_> {
                         | Decision::Assign { .. }
                         | Decision::May { .. }
                         | Decision::ChooseName { .. }
+                        | Decision::FromOutside { .. }
                         | Decision::ChooseMana { .. }
                         | Decision::ChooseColor { .. }
                         | Decision::ChooseDamageSource { .. }
@@ -8195,6 +8257,7 @@ impl Driver<'_> {
                         | Decision::Assign { .. }
                         | Decision::May { .. }
                         | Decision::ChooseName { .. }
+                        | Decision::FromOutside { .. }
                         | Decision::ChooseMana { .. }
                         | Decision::ChooseColor { .. }
                         | Decision::ChooseDamageSource { .. }
@@ -8301,6 +8364,7 @@ impl Driver<'_> {
                 | Decision::Assign { .. }
                 | Decision::May { .. }
                 | Decision::ChooseName { .. }
+                | Decision::FromOutside { .. }
                 | Decision::ChooseMana { .. }
                 | Decision::ChooseColor { .. }
                 | Decision::ChooseDamageSource { .. }
@@ -11023,6 +11087,7 @@ impl Driver<'_> {
                     Decision::Priority { .. } => !game.stack().is_empty(),
                     Decision::May { .. }
                     | Decision::ChooseName { .. }
+                    | Decision::FromOutside { .. }
                     | Decision::ChooseCreatureType { .. }
                     | Decision::ChooseMana { .. }
                     | Decision::ChooseColor { .. }

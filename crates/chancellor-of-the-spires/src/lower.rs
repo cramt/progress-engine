@@ -2979,6 +2979,14 @@ pub enum Effect {
     /// Oracle card reference the filter matches (CR 201.4, 201.4a), for
     /// the instructions after to read.
     ChooseName(CardFilter),
+    /// A wish's "reveal a creature or land card you own from outside the
+    /// game and put it into your hand": the controller brings a card the
+    /// filter matches into the game, into their hand, or none if they own
+    /// none (CR 400.11b, 108.3).
+    FromOutside(CardFilter),
+    /// A spell's "Exile ~" (Living Wish's): it is exiled as it finishes
+    /// resolving, not put into its owner's graveyard (CR 608.2m, 608.2n).
+    ExileItself,
     /// "Target creature you control gains protection from the color of
     /// your choice until end of turn": as it resolves, the controller
     /// chooses one of the five colours (CR 105.4, 608.2d), and the set fixed
@@ -6029,6 +6037,9 @@ impl<'a> Scope<'a> {
                 self.exiled_died = true;
                 Effect::ExileDied
             }
+            // A spell's "Exile ~": the card, which is resolving (CR
+            // 608.2m), exiled rather than put into a graveyard.
+            i::Effect::Exile(what) if self.spell && itself(what) => Effect::ExileItself,
             i::Effect::Exile(what) => {
                 self.exiles += 1;
                 let on = self.on(what)?;
@@ -7922,6 +7933,53 @@ impl<'a> Scope<'a> {
                 self.withs.pop();
                 out.extend(lowered?);
                 return Ok(out);
+            }
+            // A wish: "reveal a creature or land card you own from outside
+            // the game and put it into your hand". The card is one the
+            // player brings in (CR 400.11b), owned by them (CR 108.3), and
+            // revealed as it comes, so the reveal shows the engine nothing
+            // its name doesn't. Anything else done with it is refused.
+            [o] if o.quant == Quant::One
+                && o.filter.kind == Some(i::Noun::Card)
+                && o.filter.posts.len() == 2
+                && o.filter.posts.contains(&Post::Owner(i::Player::You))
+                && o.filter.posts.contains(&Post::In(i::Zone::OutsideTheGame)) =>
+            {
+                let revealed = |q: &Quant| matches!(q, Quant::Introduced(0) | Quant::Bound(0));
+                let [i::Effect::Reveal {
+                    who: i::Player::You,
+                    what: shown,
+                }, i::Effect::Move {
+                    what: moved,
+                    from: None,
+                    to: i::Zone::Hand(i::Player::You),
+                    tapped: false,
+                    transformed: false,
+                    under: None,
+                    order: None,
+                }] = then
+                else {
+                    return Err(
+                        "a card from outside the game other than revealed into your hand".into(),
+                    );
+                };
+                if !revealed(&shown.quant)
+                    || shown.filter != i::Filter::default()
+                    || !revealed(&moved.quant)
+                    || moved.filter != i::Filter::default()
+                {
+                    return Err(
+                        "a card from outside the game other than revealed into your hand".into(),
+                    );
+                }
+                let filter = card_filter(&Objects {
+                    quant: Quant::One,
+                    filter: i::Filter {
+                        posts: Vec::new(),
+                        ..o.filter.clone()
+                    },
+                })?;
+                return Ok(vec![Effect::FromOutside(filter)]);
             }
             // "Search your library for a basic land card": the card the
             // search finds, which it describes.

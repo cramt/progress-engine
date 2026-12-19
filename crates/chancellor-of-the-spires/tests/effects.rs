@@ -14008,25 +14008,6 @@ fn a_madness_spell_with_no_legal_target_goes_to_the_graveyard() {
     assert!(!game.exile().contains(&card));
 }
 
-/// CR 400.11, 400.11a: Living Wish's card "you own from outside the game"
-/// is one no search of a library finds, and the engine holds no cards
-/// outside the game (a sideboard's), so the spell is refused by name
-/// rather than resolving to nothing. Demonic Tutor's search of the
-/// library still runs.
-#[test]
-fn a_card_from_outside_the_game_is_refused() {
-    let game = deal(
-        &[("Forest", 30), ("Living Wish", 15), ("Demonic Tutor", 15)],
-        &[("Forest", 60)],
-        &[("Living Wish", 1), ("Demonic Tutor", 1)],
-    );
-    let wish = in_hand(&game, ME, "Living Wish").unwrap();
-    let refusal = game.refusal(wish).expect("refused");
-    assert_eq!(refusal.node, "With a card no instruction finds");
-    let tutor = in_hand(&game, ME, "Demonic Tutor").unwrap();
-    assert_eq!(game.refusal(tutor), None);
-}
-
 /// CR 608.2d, 701.20a, 401.4: Commune with Dinosaurs looks at the top five,
 /// and "You may reveal a Dinosaur or land card from among them and put it
 /// into your hand" is a choice of up to one card the filter matches, that
@@ -25430,4 +25411,158 @@ fn cards_exiled_from_the_top_moved_as_found_cards_are_refused() {
         refused.expect("refused").node,
         "cards in exile moved as found cards"
     );
+}
+
+/// Living Wish cast on my second turn, its "may" taken: what it brings
+/// from outside the game is asked of me.
+fn living_wish_asking(companion: Option<&str>) -> (Game, CardId) {
+    living_wish_in(Format::Constructed, companion)
+}
+
+fn living_wish_in(format: Format, companion: Option<&str>) -> (Game, CardId) {
+    let mut wishing = deck(&[("Forest", 40), ("Living Wish", 20)]);
+    wishing.companion = companion.map(card);
+    let mut them = deck(&[("Mountain", 60)]);
+    if format == Format::Commander {
+        wishing.commander = vec![card("Omnath, Locus of Mana")];
+        them.commander = vec![card("Krenko, Mob Boss")];
+    }
+    let mut game = (0..500)
+        .find_map(|seed| {
+            let game = Game::start(Setup {
+                format,
+                decks: vec![wishing.clone(), them.clone()],
+                mulligans: false,
+                seed,
+            })
+            .unwrap();
+            let hand = game.player(ME).hand();
+            (named(&game, hand, "Forest") >= 2 && named(&game, hand, "Living Wish") >= 1)
+                .then_some(game)
+        })
+        .expect("a seed deals two Forests and Living Wish");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    let wish = in_hand(&game, ME, "Living Wish").expect("dealt");
+    cast_card(&mut game, wish, None);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::May { .. }), "{d:?}");
+    let d = step(&mut game, Answer::May(true));
+    assert!(
+        matches!(d, Decision::FromOutside { player: ME, card, .. } if card == wish),
+        "{d:?}"
+    );
+    (game, wish)
+}
+
+/// CR 400.11b, 108.3: Living Wish's "You may reveal a creature or land
+/// card you own from outside the game and put it into your hand." brings
+/// Grizzly Bears into my hand, a card I own, and Living Wish is exiled.
+/// An instant isn't one it can bring.
+#[test]
+fn living_wish_brings_a_creature_card_from_outside_the_game_into_my_hand() {
+    let (mut game, wish) = living_wish_asking(None);
+    let before = game.player(ME).hand().len();
+    let bolt = game.step(Answer::FromOutside(Some(Box::new(card("Lightning Bolt")))));
+    assert!(matches!(bolt, Err(Rejected::Illegal(_))), "{bolt:?}");
+    step(
+        &mut game,
+        Answer::FromOutside(Some(Box::new(card("Grizzly Bears")))),
+    );
+    let hand = game.player(ME).hand();
+    assert_eq!(hand.len(), before + 1);
+    let bears = in_hand(&game, ME, "Grizzly Bears").expect("brought into my hand");
+    assert_eq!(game.owner(bears), ME);
+    assert!(game.exile().contains(&wish), "Exile Living Wish.");
+    assert!(!game.player(ME).graveyard().contains(&wish));
+}
+
+/// CR 400.11b: a land card is one too, and owning none brings nothing.
+#[test]
+fn living_wish_brings_a_land_or_nothing() {
+    let (mut game, _) = living_wish_asking(None);
+    let forests = named(&game, game.player(ME).hand(), "Forest");
+    step(
+        &mut game,
+        Answer::FromOutside(Some(Box::new(card("Forest")))),
+    );
+    assert_eq!(named(&game, game.player(ME).hand(), "Forest"), forests + 1);
+    let (mut game, wish) = living_wish_asking(None);
+    let before = game.player(ME).hand().clone();
+    step(&mut game, Answer::FromOutside(None));
+    assert_eq!(game.player(ME).hand(), &before);
+    assert!(game.exile().contains(&wish));
+}
+
+/// CR 702.139c: my companion is outside the game until it is put into my
+/// hand, so Living Wish's wish for Lurrus of the Dream-Den brings that
+/// card, and no second Lurrus; it is no longer my companion.
+#[test]
+fn a_wish_for_my_companion_brings_the_companion() {
+    let (mut game, _) = living_wish_asking(Some("Lurrus of the Dream-Den"));
+    let lurrus = game.player(ME).companion().expect("revealed");
+    step(
+        &mut game,
+        Answer::FromOutside(Some(Box::new(card("Lurrus of the Dream-Den")))),
+    );
+    assert!(game.player(ME).hand().contains(&lurrus));
+    assert_eq!(
+        named(&game, game.player(ME).hand(), "Lurrus of the Dream-Den"),
+        1
+    );
+    assert!(game.player(ME).companion().is_none());
+}
+
+/// A card from outside the game put anywhere but its bringer's hand, or
+/// not revealed as it comes, is refused by name.
+#[test]
+fn a_card_from_outside_the_game_other_than_revealed_into_a_hand_is_refused() {
+    let with = |text: &str| CardText {
+        oracle: Oracle::OneFace(text.into()),
+        ..card("Living Wish")
+    };
+    for text in [
+        "You may reveal a creature card you own from outside the game and put it onto the battlefield.",
+        "You may reveal a creature card you own from outside the game and put it on top of your library.",
+    ] {
+        let (refused, _) = Game::reads(&with(text));
+        assert_eq!(
+            refused.expect(text).node,
+            "a card from outside the game other than revealed into your hand",
+            "{text}"
+        );
+    }
+}
+
+/// CR 903.11a: in a Commander game the card can't share a name with one
+/// the player's starting deck had or they own, which a deck of hidden
+/// cards doesn't say, so the card is refused by name; none is still none.
+#[test]
+fn a_card_from_outside_a_commander_game_is_refused() {
+    let (mut game, _) = living_wish_in(Format::Commander, None);
+    let bears = game.step(Answer::FromOutside(Some(Box::new(card("Grizzly Bears")))));
+    let Err(Rejected::Refused { refusal, .. }) = bears else {
+        panic!("{bears:?}")
+    };
+    assert_eq!(refusal.node, "a card from outside a Commander game");
+    step(&mut game, Answer::FromOutside(None));
+}
+
+/// CR 108.5: a nontraditional card stays outside the game, so Glittering
+/// Wish's "multicolored card" naming a plane is refused, not brought.
+#[test]
+fn a_nontraditional_card_from_outside_the_game_is_refused() {
+    let (mut game, _) = living_wish_asking(None);
+    let plane = CardText {
+        name: "Test Plane".into(),
+        type_line: "Plane — Dominaria".into(),
+        ..card("Grizzly Bears")
+    };
+    let brought = game.step(Answer::FromOutside(Some(Box::new(plane))));
+    let Err(Rejected::Refused { refusal, .. }) = brought else {
+        panic!("{brought:?}")
+    };
+    assert_eq!(refusal.node, "a nontraditional card from outside the game");
 }

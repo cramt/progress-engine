@@ -269,6 +269,7 @@ const INDEXED: &[&str] = &[
     "Aether Vial",
     "Leyline of Sanctity",
     "Lightning Bolt",
+    "Living Wish",
     "Cruelclaw's Heist",
     "Gravecrawler",
     "Marang River Prowler",
@@ -11505,4 +11506,118 @@ fn a_land_whose_trigger_doesnt_sacrifice_it_is_left_untapped() {
     assert_eq!(r.end, End::Finished, "{:?}", r.trace);
     let game = r.game.expect("set up");
     assert_eq!(on_battlefield(&game, "Test Sanctum"), 1);
+}
+
+/// alice's Living Wish, cast on her second turn, its card the bare
+/// "chooses" line after it, and that card cast on her third.
+fn living_wish(chosen: &str, cast: &str) -> Replay {
+    run(&format!(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Forest].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Forest].
+        alice casts [Living Wish].
+        {chosen}
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice plays [Forest].
+        {cast}
+        bob has conceded from the game.
+    "
+    ))
+    .1
+}
+
+/// CR 400.11b: "alice chooses Grizzly Bears." names the card Living Wish
+/// brings from outside the game into her hand, which she casts; the wish
+/// is exiled.
+#[test]
+fn a_wish_brings_the_card_its_chooses_line_names() {
+    let r = living_wish(
+        "alice chooses Grizzly Bears.",
+        "alice casts [Grizzly Bears].",
+    );
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    let game = r.game.expect("set up");
+    assert!(game.stack().iter().any(|o| matches!(o,
+        StackObject::Spell { card, .. } if game.card(*card).is_some_and(|t| t.name == "Grizzly Bears"))));
+    assert!(game
+        .exile()
+        .iter()
+        .any(|c| game.card(*c).is_some_and(|t| t.name == "Living Wish")));
+}
+
+/// A card the wish can't bring, Lightning Bolt for "a creature or land
+/// card", isn't taken from the line: the line is never followed.
+#[test]
+fn a_wish_doesnt_bring_a_card_its_filter_refuses() {
+    let r = living_wish("alice chooses Lightning Bolt.", "");
+    assert!(matches!(r.end, End::Stopped { .. }), "{:#?}", r.trace);
+}
+
+/// With no "chooses" line, nothing is brought: the "may" is declined.
+#[test]
+fn a_wish_no_line_names_a_card_for_brings_none() {
+    let r = living_wish("", "");
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    let game = r.game.expect("set up");
+    let alice = game.active();
+    assert!(!game
+        .player(alice)
+        .hand()
+        .iter()
+        .any(|c| game.card(*c).is_some_and(|t| t.name == "Grizzly Bears")));
+}
+
+/// Satyr Wayfinder's and Grisly Salvage's choices print as the same bare
+/// "chooses" line, so one after another line isn't the wish's: Living
+/// Wish cast on alice's third turn brings nothing, Test Trick is cast,
+/// and the "chooses" line after it is never followed.
+#[test]
+fn a_wish_doesnt_take_a_chooses_line_after_another_line() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Forest].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Forest].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice plays [Forest].
+        alice casts [Living Wish].
+        alice casts [Test Trick].
+        alice chooses Grizzly Bears.
+        bob has conceded from the game.
+    ");
+    let End::Stopped { stop, .. } = &r.end else {
+        panic!("{:#?}", r.trace)
+    };
+    assert!(matches!(stop, Stop::Unfollowed { .. }), "{stop:?}");
+    let game = r.game.expect("set up");
+    let alice = game.active();
+    assert!(!game
+        .player(alice)
+        .hand()
+        .iter()
+        .any(|c| game.card(*c).is_some_and(|t| t.name == "Grizzly Bears")));
+}
+
+/// A colour chosen next, not a card, is no card the wish brings: its
+/// "may" is declined, and the colour line is left unfollowed, never
+/// read as a card the replay has no data for.
+#[test]
+fn a_wish_followed_by_a_colour_choice_brings_none() {
+    let r = living_wish("alice chooses white.", "");
+    let End::Stopped { stop, .. } = &r.end else {
+        panic!("{:#?}", r.trace)
+    };
+    assert!(matches!(stop, Stop::Unfollowed { .. }), "{stop:?}");
 }

@@ -1153,11 +1153,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-19 320 of the 500 replay to
-the end and 81.18% of their lines are followed** (25,700 of 31,659), 3
-of them relying on a land the log never names (2 to the end) and 15 on a
+Worked card by card from there, **on 2026-12-19 321 of the 500 replay to
+the end and 81.40% of their lines are followed** (25,770 of 31,659), 3
+of them relying on a land the log never names (2 to the end) and 16 on a
 card no one named in a graveyard having no ability there (6 to the end),
-and 362 games have no card the engine refuses before any game (from 21). The
+and 366 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2287,7 +2287,14 @@ exiled face up, one of them chosen from those still in exile, and that
 one playable until the end of your next turn (CR 406.3, 400.7, 611.2a:
 Feldon, Ronom Excavator's "Whenever Feldon is dealt damage, exile that
 many cards from the top of your library. Choose one of them. Until the
-end of your next turn, you may play that card.").
+end of your next turn, you may play that card."); and a card a player
+owns from outside the game brought into their hand, the player's
+companion if it is the one named, refused by name in a Commander game
+(CR 903.11a) and for a nontraditional card (CR 108.5), with a spell's own
+"Exile ~" exiling it as it finishes resolving (CR 400.11b, 608.2m: Living
+Wish's "You may reveal a creature or land card you own from outside the
+game and put it into your hand. Exile Living Wish.", which the replay
+reads from the bare "chooses" line next after it).
 And
 the replay's inferences: a permanent its own trigger may sacrifice,
 tapped for mana first by its controller at priority, the mana floating
