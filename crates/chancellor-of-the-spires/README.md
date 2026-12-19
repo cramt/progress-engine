@@ -463,7 +463,7 @@ non-mana activated ability
 the engine can't run (a limit, another cost, another effect) is
 carried and never offered, so the card plays and the ability doesn't.
 
-**53 of Loam's 90 distinct cards are played or cast and resolved, 42 of
+**54 of Loam's 90 distinct cards are played or cast and resolved, 43 of
 them with every ability running** (the basics, Birds of Paradise, Elvish
 Mystic, Command Tower, Karplusan Forest, Yavimaya, Cradle of Growth, the
 fetchlands Misty Rainforest, Prismatic Vista, Scalding Tarn and Wooded
@@ -493,12 +493,14 @@ mana value ("an instant or sorcery card with mana value 2 or less"), 40,
 2026-12-09, and Blast Zone, since an instruction's "each nonland
 permanent" is the battlefield's, 41, 2026-12-11, and Exotic Orchard,
 since mana can be of a type another land could produce, 42,
-2026-12-19), and Glint-Horn
+2026-12-19, and Malevolent Rumble, since a token can have a quoted
+ability ("Create a 0/1 colorless Eldrazi Spawn creature token with
+"Sacrifice this token: Add {C}.""), 43, 2026-12-20), and Glint-Horn
 Buccaneer since a trigger can wait for a discard, its activated ability
 carried, 46, 2026-11-29, 48, 2026-12-03, 49, 2026-12-07, 50, 2026-12-09,
 and Wrenn and Six and Wrenn and Seven, since a planeswalker enters with its
 loyalty, their loyalty abilities carried, 52, 2026-12-19, 53 the same
-day:
+day, 54, 2026-12-20:
 `cargo test -p chancellor-of-the-spires --test game loam_coverage --
 --nocapture` plays each in a game of its own and prints the rest by the
 node refused. The most refused: discarding more than a card, moving cards
@@ -1156,8 +1158,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-19 336 of the 500 replay to
-the end and 84.44% of their lines are followed** (26,734 of 31,659), 3
+Worked card by card from there, **on 2026-12-20 336 of the 500 replay to
+the end and 84.48% of their lines are followed** (26,744 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
 and 384 games have no card the engine refuses before any game (from 21). The
@@ -2421,7 +2423,14 @@ card of your library. Until the end of your next turn, you may play
 that card. • Target creature gets +2/+0 until end of turn.", one of
 whose 2 games goes to the end, and Reckless Impulse's "Exile the top two
 cards of your library. Until the end of your next turn, you may play
-those cards.").
+those cards."); and a token's quoted abilities and its keywords with a
+number its text, said in Insight's words and read again, refused where
+they don't read back as the trees they were said from, and an
+instruction making a token whose text doesn't run refused, not its card
+(CR 111.3, 702.164a: Mirrex's "{3}, {T}: Create a 1/1 colorless
+Phyrexian Mite artifact creature token with toxic 1 and "This token
+can't block."", whose 2 games go on to Terror of the Peaks and Jadar,
+Ghoulcaller of Nephalia).
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

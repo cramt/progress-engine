@@ -464,6 +464,9 @@ fn simplest(game: &mut Game) -> bool {
         Decision::Attackers { .. } => Answer::Attack(vec![]),
         Decision::Blockers { .. } => Answer::Block(vec![]),
         Decision::UntapUpTo { .. } => Answer::Untap(vec![]),
+        // Malevolent Rumble's "You may put a permanent card from among
+        // them into your hand": none, as a search finds nothing above.
+        Decision::ChooseMatching { .. } => Answer::Finds(vec![]),
         _ => return false,
     };
     game.step(answer).unwrap_or_else(|e| panic!("{e}"));
@@ -1079,7 +1082,7 @@ fn loam_coverage() {
     }
     assert_eq!(cards.len(), 90);
     // The README's number: a change that moves it updates it there.
-    assert_eq!((runs.len(), whole.len()), (53, 42));
+    assert_eq!((runs.len(), whole.len()), (54, 43));
 }
 
 fn hidden(n: usize) -> DeckCards {

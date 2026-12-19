@@ -9484,15 +9484,14 @@ fn predefined_token(t: &i::Token, named: &str) -> Result<crate::deck::CardText, 
 }
 
 /// A token's text, as a card's (CR 111.3): its name its subtypes and
-/// "Token" (CR 111.4), its keywords its rules text, or a predefined
-/// token's (`predefined_token`). One with abilities other than keywords
-/// isn't read yet.
+/// "Token" (CR 111.4), its keywords and abilities its rules text, or a
+/// predefined token's (`predefined_token`).
 fn token_text(t: &i::Token) -> Result<crate::deck::CardText, String> {
     if let Some(named) = &t.named {
         return predefined_token(t, named);
     }
-    if !t.abilities.is_empty() || t.attacking.is_some() {
-        return Err("a token with abilities or attacking".into());
+    if t.attacking.is_some() {
+        return Err("a token created attacking".into());
     }
     let mut types = Vec::new();
     let mut supertypes = Vec::new();
@@ -9506,19 +9505,46 @@ fn token_text(t: &i::Token) -> Result<crate::deck::CardText, String> {
             subtypes.push(capitalised(w));
         }
     }
-    let mut keywords = Vec::new();
-    for k in &t.keywords {
-        if k.param.is_some() {
-            return Err(format!("a token with keyword {}", k.name));
-        }
-        keywords.push(k.name.clone());
+    let (bare, said): (Vec<&i::Keyword>, Vec<&i::Keyword>) =
+        t.keywords.iter().partition(|k| k.param.is_none());
+    let upper = |s: &str| -> String {
+        let mut c = s.chars();
+        c.next()
+            .map(|f| f.to_uppercase().chain(c).collect())
+            // zero: an empty line capitalised is still empty
+            .unwrap_or_default()
+    };
+    let mut lines = Vec::new();
+    if !bare.is_empty() {
+        lines.push(upper(
+            &bare
+                .iter()
+                .map(|k| k.name.as_str())
+                .collect::<Vec<_>>()
+                .join(", "),
+        ));
     }
-    let rules = keywords.join(", ");
-    let mut c = rules.chars();
-    let rules = c
-        .next()
-        .map(|f| f.to_uppercase().chain(c).collect())
-        .unwrap_or_default();
+    // CR 111.3: the effect that creates the token says its abilities, and
+    // they are its text. A keyword with a number or a cost (Mirrex's Mite's
+    // "toxic 1") and a quoted ability ("This token can't block.") are said
+    // in Insight's own words, a line each, and the token's text is read
+    // again from those. A line that doesn't read back as the tree it was
+    // said from is refused, so the token never has an ability the effect
+    // didn't give it.
+    let mut said_from = Vec::new();
+    if !bare.is_empty() {
+        said_from.push(i::Ability::Keywords(
+            bare.iter().map(|k| (*k).clone()).collect(),
+        ));
+    }
+    for k in said {
+        said_from.push(i::Ability::Keywords(vec![k.clone()]));
+    }
+    said_from.extend(t.abilities.iter().cloned());
+    for a in &said_from[usize::from(!bare.is_empty())..] {
+        lines.push(upper(&vivisurgeons_insight::unparse::ability(a).text()));
+    }
+    let rules = lines.join("\n");
     let pt = match &t.pt {
         None => None,
         Some(p) => Some(fixed(p).filter(|_| !p.signed).ok_or("a token's power")?),
@@ -9534,7 +9560,7 @@ fn token_text(t: &i::Token) -> Result<crate::deck::CardText, String> {
             .collect::<Result<Vec<_>, _>>()?,
     };
     let front: Vec<String> = supertypes.into_iter().chain(types).collect();
-    Ok(crate::deck::CardText {
+    let text = crate::deck::CardText {
         name: format!("{} Token", subtypes.join(" ")),
         type_line: if subtypes.is_empty() {
             front.join(" ")
@@ -9549,7 +9575,32 @@ fn token_text(t: &i::Token) -> Result<crate::deck::CardText, String> {
         identity: colors.clone(),
         colors,
         pt,
-    })
+    };
+    if said_from.len() > usize::from(!bare.is_empty()) {
+        let crate::deck::Oracle::OneFace(rules) = &text.oracle else {
+            unreachable!("made one-faced above")
+        };
+        let face = Face {
+            name: &text.name,
+            type_line: &text.type_line,
+            text: rules,
+        };
+        let read: Vec<_> = read_face(&face, &text.name)
+            .into_iter()
+            .map(|l| l.parsed.ok())
+            .collect();
+        let expected: Vec<_> = said_from.into_iter().map(Some).collect();
+        if read != expected {
+            return Err("a token's ability that doesn't read back as said".into());
+        }
+        // A token that can't run couldn't enter: the instruction that
+        // makes it is refused, so an activated ability that makes one is
+        // carried unread, as it was before its token's abilities were read.
+        if let Some(node) = crate::game::token_refused(&text) {
+            return Err(format!("a token whose text doesn't run: {node}"));
+        }
+    }
+    Ok(text)
 }
 
 /// "target spell with mana value 2", "target noncreature spell": by the

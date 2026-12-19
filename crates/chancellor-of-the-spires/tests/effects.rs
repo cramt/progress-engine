@@ -28805,3 +28805,93 @@ fn a_modal_activated_ability_with_a_mode_targeting_the_stack_targets_it() {
     let adept = in_hand(&game, ME, "Test Stifling Adept").expect("in hand");
     assert!(game.activation_targets_the_stack(adept));
 }
+
+/// CR 111.3, 702.164a: Mirrex's "{3}, {T}: Create a 1/1 colorless
+/// Phyrexian Mite artifact creature token with toxic 1 and "This token
+/// can't block."" makes a Mite that has both: toxic 1, and no place among
+/// my blockers when their Bears attack, where my Ornithopter has one.
+#[test]
+fn mirrex_makes_a_mite_with_toxic_that_cant_block() {
+    let mut game = deal_both(
+        &[("Wastes", 40), ("Mirrex", 10), ("Ornithopter", 10)],
+        &[("Forest", 40), ("Grizzly Bears", 20)],
+        &[("Mirrex", 1), ("Wastes", 3), ("Ornithopter", 1)],
+        &[("Forest", 2), ("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Mirrex");
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    for _ in 0..3 {
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        if game
+            .player(THEM)
+            .hand()
+            .iter()
+            .any(|c| game.card(*c).is_some_and(|t| t.name == "Forest"))
+        {
+            play_as(&mut game, THEM, "Forest");
+        }
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        play(&mut game, "Wastes");
+    }
+    let mirrex = creature(&game, "Mirrex").unwrap();
+    let d = activate(&mut game, mirrex);
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    let mite = creature(&game, "Phyrexian Mite Token").expect("a Mite is made");
+    let chars = &game.characteristics()[&mite];
+    assert!(chars.has(chancellor_of_the_spires::model::Keyword::Toxic(1)));
+    let ornithopter = creature(&game, "Ornithopter").unwrap();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(bears, ME)]));
+    let blockers = loop {
+        match game.decision() {
+            Decision::Blockers { player, can, .. } => {
+                assert_eq!(player, ME);
+                break can;
+            }
+            _ => step(&mut game, Answer::Act(Action::Pass)),
+        };
+    };
+    assert_eq!(blockers, vec![ornithopter], "the Mite can't block");
+}
+
+/// CR 111.3: a token's quoted ability is read again from Insight's words
+/// for it, and one that doesn't read back as the tree it was said from is
+/// refused by name, never given that other reading: Rekindling Phoenix's
+/// Elemental, whose "return target card named Rekindling Phoenix" names
+/// the card that made it, which in the token's own text Insight can't say
+/// (its words for it, "named ~", don't parse). Mirrex's Mite reads back.
+#[test]
+fn a_token_ability_that_reads_back_differently_is_refused() {
+    let (refused, _) = Game::reads(&card("Rekindling Phoenix"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "a token's ability that doesn't read back as said"
+    );
+    let (refused, _) = Game::reads(&card("Mirrex"));
+    assert!(refused.is_none(), "{refused:?}");
+}
+
+/// CR 111.3: a token that can't run couldn't enter, so the ability that
+/// makes it is refused, not the card: Realm of Koh's "{3}{B}, {T}:
+/// Create a 1/1 colorless Spirit creature token with "This token can't
+/// block or be blocked by non-Spirit creatures."", a static of two parts
+/// the engine can't run yet, is carried unread, and the land plays.
+#[test]
+fn a_token_that_cant_run_refuses_only_the_ability_making_it() {
+    let (refused, dormant) = Game::reads(&card("Realm of Koh"));
+    assert!(refused.is_none(), "{refused:?}");
+    assert!(
+        dormant
+            .iter()
+            .any(|d| d.contains("a token whose text doesn't run")),
+        "{dormant:?}"
+    );
+}

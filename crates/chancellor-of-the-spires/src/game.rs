@@ -294,6 +294,17 @@ enum Morph {
     Other,
 }
 
+/// Why a token's text doesn't run, if it doesn't: what `lower` asks of a
+/// token given abilities, so the ability that creates it is refused
+/// rather than the card.
+pub(crate) fn token_refused(text: &CardText) -> Option<String> {
+    known(text.clone())
+        .runs
+        .as_ref()
+        .err()
+        .map(|u| u.node.clone())
+}
+
 /// What the engine makes of a card's text, read once per text: a game
 /// learns the same cards over and over, and Insight's parse is the cost.
 #[comemo::memoize]
