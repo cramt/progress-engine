@@ -1431,6 +1431,56 @@ fn two_faced(name: &str) -> Option<CardText> {
                 )
             },
         ),
+        "Concealing Curtains // Revealing Eye" => (
+            TwoFaced::Transforming,
+            face(
+                "Concealing Curtains",
+                "Creature — Wall",
+                "{B}",
+                "Defender\n{2}{B}: Transform this creature. Activate only as a sorcery.",
+                1,
+                Some(Color::Black),
+                Some(pt(0, 4)),
+            ),
+            face(
+                "Revealing Eye",
+                "Creature — Eye Horror",
+                "",
+                "Menace\nWhen this creature transforms into Revealing Eye, target opponent \
+                 reveals their hand. You may choose a nonland card from it. If you do, that \
+                 player discards that card, then draws a card.",
+                1,
+                Some(Color::Black),
+                Some(pt(3, 4)),
+            ),
+        ),
+        "Katilda, Dawnhart Martyr // Katilda's Rising Dawn" => (
+            TwoFaced::Transforming,
+            face(
+                "Katilda, Dawnhart Martyr",
+                "Legendary Creature — Spirit Warlock",
+                "{1}{W}{W}",
+                "Flying, lifelink, protection from Vampires\nKatilda's power and toughness \
+                 are each equal to the number of permanents you control that are Spirits \
+                 and/or enchantments.\nDisturb {3}{W}{W} (You may cast this card from your \
+                 graveyard transformed for its disturb cost.)",
+                3,
+                Some(Color::White),
+                Some(pt(0, 0)),
+            ),
+            face(
+                "Katilda's Rising Dawn",
+                "Legendary Enchantment — Aura",
+                "",
+                "Enchant creature\nEnchanted creature has flying, lifelink, and protection \
+                 from Vampires, and it gets +X/+X, where X is the number of permanents you \
+                 control that are Spirits and/or enchantments.\nIf Katilda's Rising Dawn \
+                 would be put into a graveyard from anywhere, exile it instead.",
+                3,
+                Some(Color::White),
+                None,
+            ),
+        ),
         "Invasion of Ixalan // Belligerent Regisaur" => (
             TwoFaced::Transforming,
             CardText {
@@ -24948,6 +24998,66 @@ fn a_card_transforming_into_a_planeswalker_is_refused() {
     assert_eq!(
         refused.expect("refused").node,
         "its back face: Planeswalker"
+    );
+}
+
+/// CR 712.8a, 712.8d, 701.27a: a transforming card has only its front
+/// face's characteristics until it transforms, so a back face the engine
+/// can't run is refused as the card would transform, not before.
+/// Concealing Curtains runs as a 0/4 Wall; its "{2}{B}: Transform this
+/// creature. Activate only as a sorcery." stops the game by name, the
+/// game as it was before the step.
+#[test]
+fn a_back_face_the_engine_cant_run_is_refused_as_it_transforms() {
+    const CURTAINS: &str = "Concealing Curtains // Revealing Eye";
+    let (refused, dormant) = Game::reads(&card(CURTAINS));
+    assert!(refused.is_none(), "{refused:?}");
+    assert_eq!(
+        dormant,
+        vec![
+            "its back face, refused as it transforms: the game can't run its triggered \
+             ability: Effect::With after RevealHand"
+        ]
+    );
+    let mut game = deal(
+        &[("Swamp", 30), (CURTAINS, 30)],
+        &[("Island", 60)],
+        &[("Swamp", 3), (CURTAINS, 1)],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, CURTAINS, None);
+    resolve(&mut game);
+    let id = creature(&game, CURTAINS).expect("on the battlefield");
+    let card_id = game.permanents()[&id].card;
+    assert_eq!(game.characteristics()[&id].pt, Some(pt(0, 4)));
+    for _ in 0..2 {
+        my_next_main(&mut game);
+        play(&mut game, "Swamp");
+    }
+    let d = activate(&mut game, id);
+    pay_all(&mut game, d);
+    step(&mut game, Answer::Act(Action::Pass));
+    let (name, refusal) = match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => (card, refusal),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(name, "Concealing Curtains");
+    assert_eq!(refusal.node, "its back face: Effect::With after RevealHand");
+    assert_eq!(game.side_up(card_id), Side::Front);
+}
+
+/// CR 702.146a: disturb casts its card transformed from a graveyard,
+/// which the engine doesn't yet, so it is carried and never offered;
+/// Katilda, Dawnhart Martyr runs as its front face.
+#[test]
+fn disturb_is_carried_and_never_offered() {
+    let (refused, dormant) =
+        Game::reads(&card("Katilda, Dawnhart Martyr // Katilda's Rising Dawn"));
+    assert!(refused.is_none(), "{refused:?}");
+    assert_eq!(dormant[0], "disturb");
+    assert!(
+        dormant[1].starts_with("its back face, refused as it transforms: "),
+        "{dormant:?}"
     );
 }
 

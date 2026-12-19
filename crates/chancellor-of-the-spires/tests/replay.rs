@@ -128,6 +128,35 @@ fn delver() -> CardText {
     .unwrap()
 }
 
+/// A transforming card with disturb (CR 702.146a), as Scryfall has it.
+fn katilda() -> CardText {
+    CardText::two_faced(
+        "Katilda, Dawnhart Martyr // Katilda's Rising Dawn".into(),
+        TwoFaced::Transforming,
+        CardText {
+            pt: Some(pt(0, 0)),
+            ..face(
+                "Katilda, Dawnhart Martyr",
+                "Legendary Creature — Spirit Warlock",
+                "{1}{W}{W}",
+                "Flying, lifelink, protection from Vampires\nKatilda's power and toughness are each equal to the number of permanents you control that are Spirits and/or enchantments.\nDisturb {3}{W}{W} (You may cast this card from your graveyard transformed for its disturb cost.)",
+                &[Color::White],
+            )
+        },
+        CardText {
+            mana_value: 3,
+            ..face(
+                "Katilda's Rising Dawn",
+                "Legendary Enchantment — Aura",
+                "",
+                "Enchant creature\nEnchanted creature has flying, lifelink, and protection from Vampires, and it gets +X/+X, where X is the number of permanents you control that are Spirits and/or enchantments.\nIf Katilda's Rising Dawn would be put into a graveyard from anywhere, exile it instead.",
+                &[Color::White],
+            )
+        },
+    )
+    .unwrap()
+}
+
 /// An adventurer card, likewise.
 fn scalding_viper() -> CardText {
     CardText::two_faced(
@@ -434,6 +463,7 @@ fn cards(name: &str) -> Option<CardText> {
         "Pelakka Predation" | "Pelakka Caverns" => Some(pelakka()),
         "Scalding Viper" | "Steam Clean" => Some(scalding_viper()),
         "Delver of Secrets" | "Insectile Aberration" => Some(delver()),
+        "Katilda, Dawnhart Martyr" | "Katilda's Rising Dawn" => Some(katilda()),
         "Goblin Glasswright" | "Craft with Pride" => Some(glasswright()),
         "Fire" | "Ice" | "Fire // Ice" => Some(fire_ice()),
         n if INDEXED.contains(&n) => Some(deck::card(n, index()).unwrap()),
@@ -11974,4 +12004,76 @@ fn a_line_crewing_a_vehicle_is_refused_by_name() {
         r.end,
         r.trace
     );
+}
+
+/// CR 702.146a, 712.11a: disturb casts its card transformed from a
+/// graveyard, which the engine carries and never offers, so a line casting
+/// Katilda's Rising Dawn with it stops by name, and a second Katilda cast
+/// by her front face plays until then.
+#[test]
+fn a_card_cast_with_disturb_is_unfollowed() {
+    let (_, r) = run(
+        "
+        bob chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: bob
+        bob skips their draw step.
+        bob plays [Forest].
+        Turn 1: alice
+        alice draws a card.
+        alice discards [Katilda, Dawnhart Martyr].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Grizzly Bears].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 4: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice casts [Katilda, Dawnhart Martyr].
+        Turn 5: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 5: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 6: bob
+        bob draws a card.
+        Turn 6: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice casts [Katilda's Rising Dawn] by paying {3WW} with disturb from the graveyard targeting [Grizzly Bears].
+        ",
+    );
+    let End::Stopped { stop, entry } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    assert!(
+        matches!(stop, Stop::Unfollowed { event, .. } if event == "Casts other than from hand for its mana cost"),
+        "{stop:?}"
+    );
+    assert!(
+        matches!(stop, Stop::Unfollowed { card: Some(c), .. } if c == "Katilda's Rising Dawn"),
+        "{stop:?}"
+    );
+    assert!(*entry > 30, "{entry} {:#?}", r.trace);
+    let game = r.game.unwrap();
+    const KATILDA: &str = "Katilda, Dawnhart Martyr // Katilda's Rising Dawn";
+    // Bob plays first, so alice is the second seat.
+    let alice = PlayerId(1);
+    let graveyard: Vec<CardId> = game.player(alice).graveyard().iter().copied().collect();
+    assert_eq!(names(&game, &graveyard), [KATILDA]);
+    assert_eq!(on_battlefield(&game, KATILDA), 1);
 }

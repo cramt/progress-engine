@@ -157,16 +157,16 @@ impl Face {
                 let layout = text.layout().expect("two faces");
                 let back = known(back);
                 let front = match (&back.runs, layout) {
-                    // A card whose front transforms into a back the
-                    // engine can't run is refused whole, or the back
-                    // would be up with nothing run of it.
-                    (Err(why), TwoFaced::Transforming) => Arc::new(Known::refused(
-                        front,
-                        Unrunnable::new(
-                            format!("its back face: {}", why.node),
-                            format!("it transforms into a face the engine can't run: {why}"),
-                        ),
-                    )),
+                    // A transforming card has only its front face's
+                    // characteristics until its back is up (CR 712.8a,
+                    // 712.8d). The engine turns the back up only by
+                    // transforming it: it never casts one transformed
+                    // (CR 712.11a: disturb is dormant, a Siege's "cast
+                    // transformed" refused) nor puts one onto the
+                    // battlefield transformed (CR 712.14a: no lowering of
+                    // `Effect::Move` reads it). So a back the engine can't
+                    // run is refused as it would transform (`transform`),
+                    // not before.
                     // The loyalty a planeswalker face turned up has is
                     // read only from the face that enters (CR 306.5b),
                     // which no transforming card's path is tested for.
@@ -4623,7 +4623,8 @@ impl Game {
     /// it, as `refusal` would once it is known, and the abilities it
     /// carries that nothing offers (`dormant`).
     /// A card with two faces is refused if either face is, its front's
-    /// refusal first.
+    /// refusal first, but a transforming card's back face, refused only
+    /// as it would transform.
     pub fn reads(text: &CardText) -> (Option<Unrunnable>, Vec<String>) {
         let (faces, cast_back) = match Face::of(text.clone()) {
             Face::Two(two, _) => (
@@ -4632,18 +4633,25 @@ impl Game {
             ),
             face => (vec![Arc::clone(face.up().expect("known"))], true),
         };
-        // A transforming card's back face is never cast or played, only
-        // turned up (CR 712.11, 701.27a): it need only run.
+        // The engine turns a transforming card's back face up only by
+        // transforming it (CR 701.27a, `Face::of`), and one it can't run
+        // is refused as it would (`transform`): carried, like an ability
+        // nothing offers.
         let refused = faces.iter().enumerate().find_map(|(k, known)| match k {
             0 => Game::face_refusal(known),
             _ if cast_back => Game::face_refusal(known),
-            _ => known.runs.as_ref().err().cloned(),
+            _ => None,
         });
-        let dormant = faces
+        let mut dormant: Vec<String> = faces
             .iter()
             .filter_map(|k| k.runs.as_ref().ok())
             .flat_map(|r| r.dormant.iter().cloned())
             .collect();
+        if !cast_back {
+            if let Some(Err(why)) = faces.get(1).map(|k| &k.runs) {
+                dormant.push(format!("its back face, refused as it transforms: {why}"));
+            }
+        }
         (refused, dormant)
     }
 
@@ -17313,6 +17321,18 @@ impl Game {
         if type_words(face).any(|w| w == "Instant" || w == "Sorcery") {
             return;
         }
+        // A face the engine can't run (`Face::of`) would be up with
+        // nothing of it run.
+        if let Err(why) = &two.face(to).runs {
+            self.halted.get_or_insert(Rejected::Refused {
+                card: two.front.text.name.clone(),
+                refusal: Unrunnable::new(
+                    format!("its back face: {}", why.node),
+                    format!("it transforms into a face the engine can't run: {why}"),
+                ),
+            });
+            return;
+        }
         self.turn_up(card, to);
         let controller = self.battlefield.objects[&id].printed.controller;
         let runs = self.runs_of(card);
@@ -18413,14 +18433,15 @@ fn says_madness(text: &str) -> bool {
 
 /// Abilities that work only from a hand or a graveyard, which nothing
 /// offers yet (CR 702.29a, 702.29e, 702.53a; unearth, scavenge and plot,
-/// CR 702.84a, 702.97a, 702.170a),
-/// and flashback whose cost the engine can't pay (CR 702.34a).
+/// CR 702.84a, 702.97a, 702.170a), disturb, which casts a card
+/// transformed from a graveyard (CR 702.146a, 712.11a), and flashback
+/// whose cost the engine can't pay (CR 702.34a).
 fn hand_keyword(k: &i::Keyword) -> bool {
     let name = k.name.to_lowercase();
     name.ends_with("cycling")
         || matches!(
             name.as_str(),
-            "transmute" | "flashback" | "unearth" | "scavenge" | "plot"
+            "transmute" | "flashback" | "unearth" | "scavenge" | "plot" | "disturb"
         )
 }
 
