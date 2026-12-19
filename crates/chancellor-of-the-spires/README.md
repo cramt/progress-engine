@@ -1157,10 +1157,10 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-19 335 of the 500 replay to
-the end and 84.35% of their lines are followed** (26,703 of 31,659), 3
+the end and 84.35% of their lines are followed** (26,705 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
-and 382 games have no card the engine refuses before any game (from 21). The
+and 384 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2401,7 +2401,16 @@ targets can't be chosen not offered and the ability removed with none,
 enters, choose one — • You draw a card and you lose 1 life. • This
 creature deals 2 damage to any target and you gain 2 life.", one of
 whose 2 games goes to the end, past Scheming Silvertongue's second
-Sign in Blood).
+Sign in Blood); and a static +X/+0 counted from the counters of a kind
+on its own permanent as layer 7c is reached, a characteristic-defining
+ability counting its own counters refused, and "whenever one or more
+creatures die" triggering once each event, the creatures sacrificed
+together for one cost, "unless" or instruction, and the legend rule's,
+each one event (CR 613.4c, 603.2c, 603.10a, 704.3: Chainsaw's "Whenever
+one or more creatures die, put a rev counter on this Equipment." and
+"Equipped creature gets +X/+0, where X is the number of rev counters on
+this Equipment.", whose 2 games go on to Goblin Engineer and Breya's
+Apprentice).
 And
 the replay's inferences: a modal trigger's mode, the text of the next
 line of its player's from a card of that name being one of the

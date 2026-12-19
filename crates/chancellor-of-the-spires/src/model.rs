@@ -615,6 +615,9 @@ pub enum DefinedCount {
     /// controller, however many of its cards are hidden, the number being
     /// public (CR 402.3).
     YourHand,
+    /// Chainsaw's "the number of rev counters on this Equipment": the
+    /// counters of the kind on the ability's own object (CR 122.1).
+    CountersOnSource(Counter),
 }
 
 impl DefinedCount {
@@ -624,6 +627,7 @@ impl DefinedCount {
             DefinedCount::Permanents(_)
                 | DefinedCount::AttachedToSource(_)
                 | DefinedCount::YourHand
+                | DefinedCount::CountersOnSource(_)
         )
     }
 }

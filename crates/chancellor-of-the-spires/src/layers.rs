@@ -564,6 +564,17 @@ impl Run<'_> {
                     .expect("the game sets every player's hand size as it reads the layers")
                     as usize
             }
+            DefinedCount::CountersOnSource(kind) => {
+                let Some(o) = self.state.objects.get(&source) else {
+                    unreachable!(
+                        "only a permanent's static counts counters on itself: a \
+                         characteristic-defining one is refused, and so is a graveyard \
+                         static's bonus for each"
+                    )
+                };
+                // zero: a permanent with no counter of the kind has none of them
+                o.counters.get(kind).copied().unwrap_or(0) as usize
+            }
             DefinedCount::GraveyardCardTypes => self
                 .state
                 .graveyard_cards

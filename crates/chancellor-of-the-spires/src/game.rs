@@ -3135,6 +3135,10 @@ pub struct Game {
     /// state-based actions (CR 704.3), or `None` outside one: a dies
     /// trigger of each looks back at the others (CR 603.10a).
     together: Option<Vec<ObjectId>>,
+    /// Those of `together` put into a graveyard, which died (CR 700.4),
+    /// in the order they did: a trigger on "one or more" dying fires on
+    /// the first its filter matches.
+    died_together: Vec<ObjectId>,
     /// The life each player has lost so far in combat damage being dealt,
     /// or `None` outside it: one event of all of it (CR 510.2, 119.3).
     lost_together: Option<BTreeMap<PlayerId, u32>>,
@@ -3480,6 +3484,7 @@ impl Game {
             bottomed: 0,
             left_this_turn: Vector::new(),
             together: None,
+            died_together: Vec::new(),
             lost_together: None,
             cast_this_turn: Vector::new(),
             halted: None,
@@ -6465,9 +6470,12 @@ impl Game {
                 },
                 Answer::Keep(kept),
             ) if among.contains(kept) => {
+                // CR 704.3: the rest go at once, one event.
+                let began = self.begin_together();
                 for id in among.iter().filter(|id| *id != kept) {
                     self.put_in_graveyard(*id);
                 }
+                self.end_together(began);
                 self.give_priority(then, passes);
             }
             (
@@ -6905,9 +6913,12 @@ impl Game {
                         self.cost_sacrificed.insert(*seq, *o);
                     }
                 }
+                // Sacrificed together, one event (CR 603.2c).
+                let began = self.begin_together();
                 for o in chosen {
                     self.put_in_graveyard(*o);
                 }
+                self.end_together(began);
                 match then {
                     AfterSacrifice::SpellRest => self.cards_or_return(player, spell),
                     AfterSacrifice::Ability => self.return_for_ability(player, spell),
@@ -7168,9 +7179,11 @@ impl Game {
                 if chosen.is_empty() {
                     at.next.push(0);
                 } else {
+                    let began = self.begin_together();
                     for o in chosen {
                         self.put_in_graveyard(*o);
                     }
+                    self.end_together(began);
                     *at.next.last_mut().expect("a cursor") += 1;
                 }
                 self.follow(at);
@@ -12347,13 +12360,17 @@ impl Game {
                     }
                 }
                 // CR 701.21a: only a permanent its controller controls.
+                // One instruction's sacrifices are one event (CR 603.2c):
+                // "sacrifice them" of the tokens one instruction made.
                 Effect::Sacrifice(on) => {
                     let chars = self.characteristics();
+                    let began = self.begin_together();
                     for o in self.objects_on(&at, &on) {
                         if chars[&o].controller == p {
                             self.put_in_graveyard(o);
                         }
                     }
+                    self.end_together(began);
                 }
                 // CR 701.21a: the player sacrifices their own.
                 Effect::SacrificeChosen { who: w, n, filter } => {
@@ -15587,23 +15604,37 @@ impl Game {
                             .then_some((Some(*id), None))
                             .into_iter()
                             .collect(),
-                        (TriggerEvent::Dies(f), Event::Died(id)) => {
-                            let l = &self.last_known[id];
-                            f.matches(&Seen {
-                                id: *id,
-                                chars: &l.chars,
-                                source: *src,
-                                source_chars: chars,
-                                source_attached_to: self.battlefield.objects[src].attached_to,
-                                source_chosen: self.battlefield.objects[src].chosen_type.as_ref(),
-                                token: l.token,
-                                attacking: false,
-                                blocking: false,
-                                source_defending: self.defending(*src),
-                            })
-                            .then_some((None, None))
-                            .into_iter()
-                            .collect()
+                        (TriggerEvent::Dies(f), Event::Died(id))
+                        | (TriggerEvent::DiesAtOnce(f), Event::Died(id)) => {
+                            let dead = |y: ObjectId| {
+                                let l = &self.last_known[&y];
+                                f.matches(&Seen {
+                                    id: y,
+                                    chars: &l.chars,
+                                    source: *src,
+                                    source_chars: chars,
+                                    source_attached_to: self.battlefield.objects[src].attached_to,
+                                    source_chosen: self.battlefield.objects[src]
+                                        .chosen_type
+                                        .as_ref(),
+                                    token: l.token,
+                                    attacking: false,
+                                    blocking: false,
+                                    source_defending: self.defending(*src),
+                                })
+                            };
+                            // CR 603.2c: "one or more" fires once for the
+                            // event, on the first of it the filter matches.
+                            let once = !matches!(e, TriggerEvent::DiesAtOnce(_))
+                                || self
+                                    .died_together
+                                    .iter()
+                                    .find(|y| dead(**y))
+                                    .is_none_or(|y| y == id);
+                            (dead(*id) && once)
+                                .then_some((None, None))
+                                .into_iter()
+                                .collect()
                         }
                         (TriggerEvent::Begins { step, whose }, Event::Begins(s)) => {
                             let mine = chars.controller == self.active;
@@ -15910,8 +15941,9 @@ impl Game {
                     .then(|| &self.printed(l.card, l.printed).runs);
                 let Some(Ok(runs)) = runs else { continue };
                 for (n, t) in &runs.triggered {
-                    let Some(f) = t.event.parts().into_iter().find_map(|e| match e {
-                        TriggerEvent::Dies(f) => Some(f),
+                    let Some((f, at_once)) = t.event.parts().into_iter().find_map(|e| match e {
+                        TriggerEvent::Dies(f) => Some((f, false)),
+                        TriggerEvent::DiesAtOnce(f) => Some((f, true)),
                         _ => None,
                     }) else {
                         continue;
@@ -15959,9 +15991,26 @@ impl Game {
                         });
                         continue;
                     }
+                    // CR 603.2c: "one or more" fires once for the event,
+                    // on the first of it the filter matches.
+                    let once = !at_once
+                        || self
+                            .died_together
+                            .iter()
+                            .find(|y| {
+                                let d = &self.last_known[*y];
+                                f.matches(&Seen {
+                                    id: **y,
+                                    chars: &d.chars,
+                                    token: d.token,
+                                    ..seen
+                                })
+                            })
+                            .is_none_or(|y| y == id);
                     // CR 603.4: its intervening "if" read as it triggers,
                     // from the source as it last existed.
-                    if f.matches(&seen)
+                    if once
+                        && f.matches(&seen)
                         && t.condition
                             .as_ref()
                             .is_none_or(|c| self.intervening(c, x, &l.chars, None, &all))
@@ -18829,12 +18878,14 @@ impl Game {
             return false;
         }
         self.together = Some(Vec::new());
+        self.died_together.clear();
         true
     }
 
     fn end_together(&mut self, began: bool) {
         if began {
             self.together = None;
+            self.died_together.clear();
         }
     }
 
@@ -18956,6 +19007,9 @@ impl Game {
             t.push(id);
         }
         if to == Zone::Graveyard {
+            if self.together.is_some() {
+                self.died_together.push(id);
+            }
             self.trigger_on(Event::Died(id));
         }
         self.return_exiled_until(id);

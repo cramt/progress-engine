@@ -1402,7 +1402,15 @@ fn defines_pt(parts: &[i::Static]) -> Option<Result<Op, String>> {
         _ => return None,
     };
     Some((|| {
-        let define = |a: &i::Amount, plus: i32| defined(a).map(|count| Defined { count, plus });
+        // A characteristic-defining ability works in every zone (CR
+        // 604.3), and the engine keeps no counters on a card off the
+        // battlefield, so one counting its own counters is refused.
+        let define = |a: &i::Amount, plus: i32| match defined(a)? {
+            DefinedCount::CountersOnSource(_) => {
+                Err("a characteristic-defining ability counting counters on itself".to_string())
+            }
+            count => Ok(Defined { count, plus }),
+        };
         Ok(Op::DefinePt {
             power: power.map(|a| define(a, 0)).transpose()?,
             toughness: toughness.map(|(a, k)| define(a, k)).transpose()?,
@@ -1468,6 +1476,10 @@ fn defined(a: &i::Amount) -> Result<DefinedCount, String> {
         {
             Ok(DefinedCount::YourHand)
         }
+        // Chainsaw's "the number of rev counters on this Equipment".
+        i::Amount::CountOf(o) if counters_on_itself(o).is_some() => Ok(
+            DefinedCount::CountersOnSource(counters_on_itself(o).expect("matched in the guard")?),
+        ),
         i::Amount::CountOf(o) => Ok(DefinedCount::Permanents(counted(o)?)),
         other => Err(format!("a power or toughness of {}", short(other))),
     }
@@ -1813,7 +1825,7 @@ fn static_part<'a>(
         // Katilda's Rising Dawn's "it gets +X/+X, where X is the number of
         // permanents you control that are Spirits and/or enchantments":
         // +1/+1 once for each thing counted, as the layers reach 7c, the
-        // same as "for each" (CR 613.4c).
+        // same as "for each" (CR 613.4c); Chainsaw's "+X/+0", +1/+0.
         i::Static::Where { inner, x } => {
             let i::Static::Modify {
                 what,
@@ -1824,9 +1836,12 @@ fn static_part<'a>(
             else {
                 return Err(unlowered());
             };
-            if !(p.signed && p.power == PtPart::X && p.toughness == PtPart::X && has.is_empty())
-                || !matches!(x, i::Amount::CountOf(_))
-            {
+            let each = match (&p.power, &p.toughness) {
+                (PtPart::X, PtPart::X) => pt(1, 1),
+                (PtPart::X, PtPart::N(0)) => pt(1, 0),
+                _ => return Err(unlowered()),
+            };
+            if !(p.signed && has.is_empty()) || !matches!(x, i::Amount::CountOf(_)) {
                 return Err(unlowered());
             }
             let count = defined(x)?;
@@ -1835,13 +1850,7 @@ fn static_part<'a>(
                     return Err("a bonus for each permanent with a power".into());
                 }
             }
-            (
-                what,
-                vec![Op::ModifyPtPer {
-                    each: pt(1, 1),
-                    count,
-                }],
-            )
+            (what, vec![Op::ModifyPtPer { each, count }])
         }
         i::Static::BasePt { what, pt: p } => {
             let p = fixed(p).filter(|_| !p.signed).ok_or_else(unlowered)?;
@@ -3743,6 +3752,10 @@ pub enum TriggerEvent {
     /// enters": a permanent the filter matches, read from the trigger's
     /// source, enters the battlefield (CR 603.6a).
     Enters(Filter),
+    /// Chainsaw's "Whenever one or more creatures die": once for each
+    /// event in which permanents the filter matches die, however many
+    /// (CR 603.2c, 700.4).
+    DiesAtOnce(Filter),
     /// "Whenever this creature attacks": a creature the filter matches is
     /// declared as an attacker (CR 508.3a).
     Attacks(Filter),
@@ -4319,6 +4332,7 @@ pub fn triggered(
             matches!(
                 e,
                 TriggerEvent::Dies(_)
+                    | TriggerEvent::DiesAtOnce(_)
                     | TriggerEvent::CyclesItself
                     | TriggerEvent::CastsItself
                     | TriggerEvent::PutIntoGraveyardItself(_)
@@ -4674,6 +4688,13 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             i::Player::AnOpponent | i::Player::EachOpponent => CastBy::Opponents,
             _ => return Err(format!("Trigger::When(Event::{})", short(e))),
         }),
+        // "One or more creatures die": the event, once however many.
+        i::Event::Dies(what) if what.quant == Quant::AtLeast(i::Amount::N(1)) => {
+            TriggerEvent::DiesAtOnce(dying(&Objects {
+                quant: Quant::One,
+                filter: what.filter.clone(),
+            })?)
+        }
         i::Event::Dies(what) => TriggerEvent::Dies(dying(what)?),
         // "Whenever another artifact you control is put into a graveyard
         // from the battlefield": it dies (CR 700.4).

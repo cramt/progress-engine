@@ -180,6 +180,40 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             Some(pt(3, 3)),
         ),
+        // Chainsaw's rev counters and the bonus they give, for one mana.
+        "Test Rev Saw" => (
+            "Artifact — Equipment",
+            "{1}",
+            "Whenever one or more creatures die, put a rev counter on this Equipment.\n\
+             Equipped creature gets +X/+0, where X is the number of rev counters on this Equipment.\n\
+             Equip {1}",
+            vec![],
+            None,
+        ),
+        // A destruction of artifacts and creatures at once.
+        "Test Vengeance" => (
+            "Sorcery",
+            "{1}",
+            "Destroy all artifacts and creatures.",
+            vec![],
+            None,
+        ),
+        // Tokens one instruction makes, sacrificed together later.
+        "Test Brief Swarm" => (
+            "Sorcery",
+            "{1}",
+            "Create two tokens that are copies of target creature you control. Sacrifice them at the beginning of the next end step.",
+            vec![Color::Red],
+            None,
+        ),
+        // A cost sacrificing several at once.
+        "Test Altar" => (
+            "Artifact",
+            "{1}",
+            "Sacrifice two creatures: You gain 1 life.",
+            vec![],
+            None,
+        ),
         // Dread Presence's modal trigger, for one mana.
         "Test Dread Imp" => (
             "Creature — Imp",
@@ -28193,4 +28227,316 @@ fn a_modal_trigger_with_a_mode_the_engine_cant_run_is_refused() {
     let (refused, _) = Game::reads(&card("Test Twin Imp"));
     let refused = refused.expect("refused");
     assert!(refused.node.contains("choosing"), "{refused:?}");
+}
+
+/// CR 603.2c, 613.4c: Chainsaw's "Whenever one or more creatures die, put
+/// a rev counter on this Equipment." triggers once for Pyroclasm's two
+/// Grizzly Bears dying at once, and again for one Lightning Bolt kills
+/// alone; "Equipped creature gets +X/+0, where X is the number of rev
+/// counters on this Equipment." then gives my Bears +2/+0.
+#[test]
+fn one_or_more_creatures_dying_triggers_once_an_event_and_counts_counters() {
+    let mut game = deal_both(
+        &[
+            ("Mountain", 20),
+            ("Forest", 10),
+            ("Test Rev Saw", 10),
+            ("Pyroclasm", 10),
+            ("Lightning Bolt", 10),
+            ("Grizzly Bears", 10),
+        ],
+        &[("Forest", 30), ("Grizzly Bears", 30)],
+        &[
+            ("Mountain", 2),
+            ("Forest", 1),
+            ("Test Rev Saw", 1),
+            ("Pyroclasm", 1),
+            ("Lightning Bolt", 1),
+            ("Grizzly Bears", 1),
+        ],
+        &[("Forest", 3), ("Grizzly Bears", 3)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Test Rev Saw", None);
+    resolve(&mut game);
+    let saw = creature(&game, "Test Rev Saw").unwrap();
+    let rev = Counter::Named("rev".into());
+    // Their two Bears, on their second and third turns.
+    for lands in 1..=3 {
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Forest");
+        if lands >= 2 {
+            cast_as(&mut game, THEM, "Grizzly Bears", None);
+            resolve(&mut game);
+        }
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        if lands == 1 {
+            play(&mut game, "Mountain");
+        } else if lands == 2 {
+            play(&mut game, "Forest");
+        }
+    }
+    let theirs = |game: &Game| {
+        game.permanents()
+            .values()
+            .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Grizzly Bears"))
+            .count()
+    };
+    assert_eq!(theirs(&game), 2);
+    cast(&mut game, "Pyroclasm", None);
+    let d = resolve(&mut game);
+    assert_eq!(theirs(&game), 0);
+    let triggers = game
+        .stack()
+        .iter()
+        .filter(|o| matches!(o, StackObject::Trigger { .. }))
+        .count();
+    assert_eq!(triggers, 1, "{d:?} {:?}", game.stack());
+    resolve(&mut game);
+    assert_eq!(game.counters_on(saw, &rev), 1);
+
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(bears)]),
+    );
+    resolve(&mut game);
+    resolve(&mut game);
+    assert_eq!(game.counters_on(saw, &rev), 2);
+
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let mine = creature(&game, "Grizzly Bears").unwrap();
+    my_next_main(&mut game);
+    let [equip] = equips(&game, saw)[..] else {
+        panic!("equip is offered")
+    };
+    let mut d = step(&mut game, Answer::Act(Action::Activate(equip)));
+    if matches!(d, Decision::Targets { .. }) {
+        d = step(&mut game, Answer::Targets(vec![Target::Object(mine)]));
+    }
+    while let Decision::Pay { actions, .. } = d {
+        d = step(&mut game, Answer::Pay(actions[0]));
+    }
+    resolve(&mut game);
+    assert_eq!(game.attached_to(saw), Some(mine));
+    assert_eq!(pt_of(&game, mine), pt(4, 2));
+}
+
+/// CR 603.2c, 701.21a: creatures sacrificed together, for Test
+/// Altar's "Sacrifice two creatures" cost or Phyrexian Dreadnought's
+/// "unless you sacrifice any number of creatures with total power 12 or
+/// greater" paid with Grizzly Bears and itself, die in one event: Test Rev
+/// Saw's "Whenever one or more creatures die" triggers once.
+#[test]
+fn creatures_sacrificed_together_trigger_one_or_more_dying_once() {
+    for altar in [true, false] {
+        let other = if altar {
+            "Test Altar"
+        } else {
+            "Phyrexian Dreadnought"
+        };
+        let mut game = deal(
+            &[
+                ("Forest", 30),
+                ("Test Rev Saw", 10),
+                ("Grizzly Bears", 10),
+                (other, 10),
+            ],
+            &[("Mountain", 60)],
+            &[
+                ("Forest", 3),
+                ("Test Rev Saw", 1),
+                ("Grizzly Bears", 2),
+                (other, 1),
+            ],
+        );
+        play(&mut game, "Forest");
+        cast(&mut game, "Test Rev Saw", None);
+        resolve(&mut game);
+        let saw = creature(&game, "Test Rev Saw").unwrap();
+        my_next_main(&mut game);
+        play(&mut game, "Forest");
+        cast(&mut game, "Grizzly Bears", None);
+        resolve(&mut game);
+        let bears = creature(&game, "Grizzly Bears").unwrap();
+        my_next_main(&mut game);
+        play(&mut game, "Forest");
+        let sacrificed = if altar {
+            cast(&mut game, "Grizzly Bears", None);
+            resolve(&mut game);
+            cast(&mut game, "Test Altar", None);
+            resolve(&mut game);
+            let both: Vec<ObjectId> = game
+                .permanents()
+                .iter()
+                .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Grizzly Bears"))
+                .map(|(id, _)| *id)
+                .collect();
+            let altar = creature(&game, "Test Altar").unwrap();
+            let Decision::Priority { actions, .. } = game.decision() else {
+                panic!("{:?}", game.decision())
+            };
+            let activate = actions
+                .iter()
+                .find_map(|a| match a {
+                    Action::Activate(x) if x.source == altar => Some(*x),
+                    _ => None,
+                })
+                .expect("the altar's ability");
+            let mut d = step(&mut game, Answer::Act(Action::Activate(activate)));
+            while !matches!(d, Decision::Priority { .. }) {
+                d = match d {
+                    Decision::Sacrifice { .. } => step(&mut game, Answer::Sacrifice(both.clone())),
+                    Decision::Pay { actions, .. } => step(&mut game, Answer::Pay(actions[0])),
+                    d => panic!("{d:?}"),
+                };
+            }
+            both
+        } else {
+            cast(&mut game, "Phyrexian Dreadnought", None);
+            resolve(&mut game);
+            let dreadnought = creature(&game, "Phyrexian Dreadnought").unwrap();
+            let Decision::SacrificeUnless { .. } = resolve(&mut game) else {
+                panic!("{:?}", game.decision())
+            };
+            step(&mut game, Answer::Sacrifice(vec![bears, dreadnought]));
+            vec![bears, dreadnought]
+        };
+        assert!(sacrificed
+            .iter()
+            .all(|o| !game.permanents().contains_key(o)));
+        let triggers = game
+            .stack()
+            .iter()
+            .filter(|o| {
+                matches!(o, StackObject::Trigger { source, .. }
+                if game.card(*source).is_some_and(|t| t.name == "Test Rev Saw"))
+            })
+            .count();
+        assert_eq!(triggers, 1, "{other}: {:?}", game.stack());
+        while !game.stack().is_empty() {
+            resolve(&mut game);
+        }
+        let rev = Counter::Named("rev".into());
+        assert_eq!(game.counters_on(saw, &rev), 1, "{other}");
+    }
+}
+
+/// CR 603.10a, 603.2c: Test Rev Saw destroyed beside two Grizzly Bears by
+/// "Destroy all artifacts and creatures." looks back at them dying with
+/// it, and triggers once.
+#[test]
+fn one_or_more_dying_looks_back_from_a_source_that_left_with_them() {
+    let mut game = deal(
+        &[
+            ("Forest", 30),
+            ("Test Rev Saw", 10),
+            ("Grizzly Bears", 10),
+            ("Test Vengeance", 10),
+        ],
+        &[("Mountain", 60)],
+        &[
+            ("Forest", 3),
+            ("Test Rev Saw", 1),
+            ("Grizzly Bears", 2),
+            ("Test Vengeance", 1),
+        ],
+    );
+    // The Saw cast last, a newer object than the Bears, so it leaves the
+    // battlefield first and sees them die only looking back.
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Rev Saw", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    cast(&mut game, "Test Vengeance", None);
+    resolve(&mut game);
+    assert_eq!(creature(&game, "Test Rev Saw"), None);
+    let triggers = game
+        .stack()
+        .iter()
+        .filter(|o| {
+            matches!(o, StackObject::Trigger { source, .. }
+            if game.card(*source).is_some_and(|t| t.name == "Test Rev Saw"))
+        })
+        .count();
+    assert_eq!(triggers, 1, "{:?}", game.stack());
+}
+
+/// CR 603.2c, 603.7c: "Sacrifice them at the beginning of the next end
+/// step" of the two token copies of Goblin Piker one instruction made
+/// sacrifices them in one event: Test Rev Saw's "Whenever one or more creatures die" triggers
+/// once.
+#[test]
+fn tokens_sacrificed_by_one_instruction_trigger_one_or_more_dying_once() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Goblin Piker", 10),
+            ("Test Rev Saw", 10),
+            ("Test Brief Swarm", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 3),
+            ("Goblin Piker", 1),
+            ("Test Rev Saw", 1),
+            ("Test Brief Swarm", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Goblin Piker", None);
+    resolve(&mut game);
+    let piker = creature(&game, "Goblin Piker").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Test Rev Saw", None);
+    resolve(&mut game);
+    let saw = creature(&game, "Test Rev Saw").unwrap();
+    cast(
+        &mut game,
+        "Test Brief Swarm",
+        Some(vec![Target::Object(piker)]),
+    );
+    resolve(&mut game);
+    let pikers = |game: &Game| {
+        game.permanents()
+            .values()
+            .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Goblin Piker"))
+            .count()
+    };
+    assert_eq!(pikers(&game), 3, "the Piker and two copies");
+    while pikers(&game) > 1 {
+        match game.decision() {
+            Decision::Attackers { .. } => step(&mut game, Answer::Attack(vec![])),
+            _ => step(&mut game, Answer::Act(Action::Pass)),
+        };
+    }
+    let triggers = game
+        .stack()
+        .iter()
+        .filter(|o| {
+            matches!(o, StackObject::Trigger { source, .. }
+            if game.card(*source).is_some_and(|t| t.name == "Test Rev Saw"))
+        })
+        .count();
+    assert_eq!(triggers, 1, "{:?}", game.stack());
+    resolve(&mut game);
+    assert_eq!(game.counters_on(saw, &Counter::Named("rev".into())), 1);
 }
