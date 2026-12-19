@@ -1157,10 +1157,10 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-19 334 of the 500 replay to
-the end and 83.99% of their lines are followed** (26,591 of 31,659), 3
+the end and 84.11% of their lines are followed** (26,629 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
-and 379 games have no card the engine refuses before any game (from 21). The
+and 380 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2383,9 +2383,16 @@ counters on it" read of the source as it is or last existed (CR 609.3,
 spell, remove an ice counter from this creature. Then if it has no ice
 counters on it, transform it."), a "may" removing them offered only with
 them there (CR 608.2d: Lattice-Blade Mantis's "you may remove an oil
-counter from it. If you do, …").
+counter from it. If you do, …"); and toxic printed on a creature,
+its combat damage to a player giving that many poison counters, and ten
+of them losing the game, a granted toxic refused since a set of
+abilities can't hold two of one N (CR 702.164a–c, 122.1f, 704.5c:
+Skrelv, Defector Mite's "Toxic 1").
 And
-the replay's inferences: a line removing counters from a permanent
+the replay's inferences: a line of poison counters on a player after
+the attacking player's attack, the turn gone on through combat damage
+until the engine has them, and no more than the turn's lines show
+(Skrelv's toxic); a line removing counters from a permanent
 whose own ability on top of the stack removes that kind, that ability
 resolving whole, the count checked against the engine's (Thing in the
 Ice's ice counter); tokens a line creates "under [a player]'s

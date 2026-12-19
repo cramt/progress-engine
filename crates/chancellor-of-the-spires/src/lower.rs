@@ -482,6 +482,12 @@ impl Lowered {
             },
             i::Ability::Keywords(keywords) => {
                 for k in keywords {
+                    if let Some(n) = printed_toxic(&k) {
+                        self.chars
+                            .abilities
+                            .insert(Ability::Keyword(Keyword::Toxic(n)));
+                        continue;
+                    }
                     match keyword(&k) {
                         Some(ks) => {
                             for k in ks {
@@ -1220,6 +1226,19 @@ fn protection_from_a_color<'e>(e: &'e i::Effect, palette: &i::Palette) -> Option
             }] if name.eq_ignore_ascii_case("protection") && p == palette => Some(what),
             _ => None,
         },
+        _ => None,
+    }
+}
+
+/// A card's own "Toxic 1" (CR 702.164a), read only where it is printed:
+/// `keyword` reads what effects grant too, and a granted toxic is refused
+/// (`Keyword::Toxic`).
+fn printed_toxic(k: &i::Keyword) -> Option<u32> {
+    if !k.name.eq_ignore_ascii_case("toxic") {
+        return None;
+    }
+    match k.param.as_ref()? {
+        i::KeywordParam::N(i::Amount::N(n)) if *n > 0 => Some(*n),
         _ => None,
     }
 }

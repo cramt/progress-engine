@@ -117,6 +117,12 @@ pub enum Keyword {
     /// enchants would be destroyed, instead all damage marked on that
     /// permanent is removed and the Aura is destroyed.
     UmbraArmor,
+    /// "Toxic 1" (CR 702.164a): combat damage it deals to a player gives
+    /// them that many poison counters (CR 702.164c). Only one printed on
+    /// the object is read; a toxic an effect grants is refused, since a
+    /// second instance of the same N would be lost in a set of abilities
+    /// and the total toxic value with it (CR 702.164b).
+    Toxic(u32),
 }
 
 /// What a ward asks of the player whose spell or ability targeted.

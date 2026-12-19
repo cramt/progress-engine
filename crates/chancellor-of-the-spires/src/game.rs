@@ -920,6 +920,8 @@ pub struct Player {
     last_turn: Option<u32>,
     /// Whether they have lost life this turn (CR 119.3).
     lost_life: bool,
+    /// Their poison counters (CR 122.1f).
+    poison: u32,
     /// The life they have gained this turn, each gain as much as it was
     /// after what replaced it (CR 119.3, 614.1a).
     gained_life: u32,
@@ -944,6 +946,9 @@ pub struct Player {
 impl Player {
     pub fn life(&self) -> i32 {
         self.life
+    }
+    pub fn poison(&self) -> u32 {
+        self.poison
     }
     pub fn library(&self) -> &Vector<CardId> {
         &self.library
@@ -3396,6 +3401,7 @@ impl Game {
                 turn_began: None,
                 last_turn: None,
                 lost_life: false,
+                poison: 0,
                 gained_life: 0,
                 citys_blessing: false,
                 drawn: Vector::new(),
@@ -16867,7 +16873,24 @@ impl Game {
                 *dealt.entry(o).or_insert(0) += n;
                 damaged_by.push((o, *s, n));
             }
+            // CR 702.164c: combat damage to a player from a creature
+            // with toxic gives them its total toxic value in poison
+            // counters (CR 702.164b), beside the damage's other results.
+            // `deal` reads a source with no characteristics as having no
+            // keyword, lifelink nor this.
+            // zero: no characteristics, no toxic ability to add up.
+            let toxic: u32 = source.as_ref().map_or(0, |c| {
+                c.abilities
+                    .iter()
+                    .map(|a| match a {
+                        Ability::Keyword(Keyword::Toxic(n)) => *n,
+                        // zero: an ability that isn't toxic adds nothing to its total.
+                        _ => 0,
+                    })
+                    .sum()
+            });
             for q in hit.players {
+                self.players[q.0 as usize].poison += toxic;
                 hit_players.push((*s, controller, q));
             }
         }
@@ -18392,8 +18415,9 @@ impl Game {
                 .map(|p| PlayerId(p as u8))
                 .filter(|p| {
                     let player = self.player(*p);
-                    // CR 704.5a, 704.5b.
-                    !player.left && (player.life <= 0 || player.drew_from_empty)
+                    // CR 704.5a, 704.5b, 704.5c.
+                    !player.left
+                        && (player.life <= 0 || player.drew_from_empty || player.poison >= 10)
                 })
                 .collect();
             // CR 704.5f: toughness 0 or less puts a creature into its

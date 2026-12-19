@@ -256,6 +256,7 @@ fn glasswright() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Skrelv, Defector Mite",
     "Lattice-Blade Mantis",
     "Eternal Dragon",
     "Sacred Cat",
@@ -490,6 +491,16 @@ fn cards(name: &str) -> Option<CardText> {
             "You gain 1 life.",
             &[Color::White],
         )),
+        "Test Toxic Mite" => Some(CardText {
+            pt: Some(pt(1, 1)),
+            ..face(
+                "Test Toxic Mite",
+                "Creature — Phyrexian Mite",
+                "{W}",
+                "Toxic 2",
+                &[Color::White],
+            )
+        }),
         "Test Rite" => Some(face(
             "Test Rite",
             "Sorcery",
@@ -12682,4 +12693,84 @@ fn a_counter_removed_after_a_may_is_followed() {
         .unwrap();
     assert_eq!(game.counters_on(*id, &Counter::named("oil")), 1);
     assert!(!mantis.tapped);
+}
+
+/// A poison counter line after an attack is the toxic creature's combat
+/// damage (CR 702.164c): Skrelv, Defector Mite's "Toxic 1" unblocked, the
+/// turn going on through combat damage to it, and a second turn's line
+/// one more than the first's. A line of two where the engine gave one, and
+/// a line with no attack before it, are divergences.
+#[test]
+fn a_poison_counter_line_is_toxic_combat_damage() {
+    let attack = "bob is being attacked by [Skrelv, Defector Mite]";
+    let one = "alice puts a poison counter on bob.";
+    for (turn2, turn3, poison) in [
+        (vec![attack, one], vec![], Ok(1)),
+        (vec![attack, one], vec![attack, one], Ok(2)),
+        (
+            vec![attack, "alice puts two poison counters on bob."],
+            vec![],
+            Err("2 poison counters"),
+        ),
+        (
+            vec![one],
+            vec![],
+            Err("but from the attacking player's combat damage"),
+        ),
+    ] {
+        poison_case(SKRELV, turn2, turn3, poison);
+    }
+    // Toxic 2's two where the turn's one line shows one.
+    poison_case(
+        "Test Toxic Mite",
+        vec!["bob is being attacked by [Test Toxic Mite]", one],
+        vec![],
+        Err("no more than 1 poison counters"),
+    );
+}
+
+const SKRELV: &str = "Skrelv, Defector Mite";
+
+/// A game of `mite` cast on alice's first turn, these lines on her
+/// second and third, and bob's poison, or the divergence it stops at.
+fn poison_case(mite: &str, turn2: Vec<&str>, turn3: Vec<&str>, poison: Result<u32, &str>) {
+    let lines = |l: &[&str]| l.join("\n");
+    let (_, r) = run(&format!(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Plains].
+        alice casts [{mite}].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        {}
+        alice plays [Plains].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        {}
+        bob has conceded from the game.
+    ",
+        lines(&turn2),
+        lines(&turn3)
+    ));
+    match poison {
+        Ok(n) => {
+            assert_eq!(r.end, End::Finished, "{turn2:?} {turn3:?}: {:#?}", r.trace);
+            let game = r.game.unwrap();
+            assert_eq!(game.player(PlayerId(1)).poison(), n);
+        }
+        Err(said) => assert!(
+            matches!(
+                &r.end,
+                End::Stopped {
+                    stop: Stop::Diverged(Divergence::NeverOffered { what }),
+                    ..
+                } if what.contains(said)
+            ),
+            "{turn2:?} {turn3:?}: {:#?}",
+            r.end
+        ),
+    }
 }

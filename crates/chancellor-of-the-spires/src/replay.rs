@@ -3314,6 +3314,17 @@ impl Driver<'_> {
                     format!("{n} put on the bottom by the instruction (CR 401.4)"),
                 );
             }
+            // Poison counters on a player: the toxic creatures' combat
+            // damage this turn, which the log prints after the attack
+            // and before any line of the turn's second main phase.
+            PutsCounters { player, counters }
+                if !counters.is_empty()
+                    && counters
+                        .iter()
+                        .all(|c| matches!(c.on, log::Target::Player(_))) =>
+            {
+                self.poison_line(i, *player, counters)?;
+            }
             // What a resolving spell or ability did: checked once what is
             // on the stack this turn resolves, against the permanent of
             // that name with the most of those counters.
@@ -10512,6 +10523,89 @@ impl Driver<'_> {
                 ),
             }));
         }
+        Ok(())
+    }
+
+    /// Line `i`, "P1 puts a poison counter on P2.": each player named
+    /// has as many more poison counters as the line puts than the lines
+    /// before it showed, once the combat damage of `by`'s attack this turn
+    /// is dealt (CR 702.164c, 510.2). The turn goes on through its combat
+    /// until they do, and never past it: poison the engine never gave, or
+    /// more than this turn's lines show, is a divergence. A line of
+    /// counters of another kind on a player is no line the engine follows.
+    fn poison_line(&mut self, i: usize, by: log::Player, counters: &[log::Counted]) -> Followed {
+        let mut wanted: BTreeMap<PlayerId, u32> = BTreeMap::new();
+        for c in counters {
+            let log::Target::Player(q) = &c.on else {
+                unreachable!("only lines of counters on players")
+            };
+            if c.kind != "poison" {
+                return Err(Stop::Unfollowed {
+                    event: format!("{} counters on a player", c.kind),
+                    card: None,
+                });
+            }
+            *wanted.entry(self.seat(*q)).or_default() += c.count;
+        }
+        // The poison each line shows on `p`.
+        let shown = |e: &Entry, p: PlayerId| -> u32 {
+            let Event::PutsCounters { counters, .. } = &e.event else {
+                // zero: a line putting no counters shows no poison.
+                return 0;
+            };
+            counters
+                .iter()
+                .filter(|c| c.kind == "poison")
+                .filter(|c| matches!(c.on, log::Target::Player(q) if self.seat(q) == p))
+                .map(|c| c.count)
+                .sum()
+        };
+        // What the lines before showed, all followed in order, and what
+        // those after it this turn will.
+        let mut most: BTreeMap<PlayerId, u32> = BTreeMap::new();
+        for (p, n) in wanted.iter_mut() {
+            *n += self.entries[..i].iter().map(|e| shown(e, *p)).sum::<u32>();
+            let after: u32 = self.entries[i + 1..]
+                .iter()
+                .take_while(|e| !matches!(e.event, Event::TurnBegins(_)))
+                .map(|e| shown(e, *p))
+                .sum();
+            most.insert(*p, *n + after);
+        }
+        let diverged = |what: String| Err(Stop::Diverged(Divergence::NeverOffered { what }));
+        let by = self.seat(by);
+        let game = self.game();
+        if by != game.active() || game.attacks().is_empty() {
+            return diverged(
+                "poison counters but from the attacking player's combat damage".into(),
+            );
+        }
+        let turn = game.turn();
+        while let Some((q, n)) = wanted
+            .iter()
+            .find(|(q, n)| self.game().player(**q).poison() < **n)
+            .map(|(q, n)| (*q, *n))
+        {
+            let game = self.game();
+            if game.turn() != turn || game.step_now() >= Step::EndOfCombat {
+                return diverged(format!(
+                    "{n} poison counters on player {} (it has {})",
+                    q.0,
+                    game.player(q).poison()
+                ));
+            }
+            self.pass()?;
+        }
+        for (q, n) in &most {
+            let has = self.game().player(*q).poison();
+            if has > *n {
+                return diverged(format!(
+                    "no more than {n} poison counters on player {} this turn (it has {has})",
+                    q.0
+                ));
+            }
+        }
+        self.did(i, "the poison counters are on them");
         Ok(())
     }
 

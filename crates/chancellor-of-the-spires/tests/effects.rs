@@ -180,6 +180,22 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             Some(pt(3, 3)),
         ),
+        // Toxic enough to win with one hit (CR 704.5c).
+        "Test Plague Mite" => (
+            "Creature — Phyrexian Mite",
+            "{W}",
+            "Toxic 10",
+            vec![Color::White],
+            Some(pt(1, 1)),
+        ),
+        // A toxic an effect grants, which the engine refuses.
+        "Test Plague Banner" => (
+            "Enchantment",
+            "{W}",
+            "Creatures you control have toxic 1.",
+            vec![Color::White],
+            None,
+        ),
         // Bloodthirsty Conqueror's trigger, for one mana.
         "Test Blood Leech" => (
             "Creature — Vampire",
@@ -27900,4 +27916,53 @@ fn a_may_removing_a_counter_is_offered_only_with_one_there() {
     let d = resolve(&mut game);
     assert!(!matches!(d, Decision::May { .. }), "{d:?}");
     assert!(game.permanents()[&mantis].tapped, "no counter to remove");
+}
+
+/// CR 702.164c, 120.3a, 122.1f: Skrelv, Defector Mite's "Toxic 1"
+/// unblocked gives them a poison counter beside the 1 damage; and a
+/// creature with toxic 10 gives ten, and they lose the game (CR 704.5c).
+#[test]
+fn toxic_combat_damage_gives_poison_counters() {
+    for (name, poison, life) in [
+        ("Skrelv, Defector Mite", 1, 19),
+        ("Test Plague Mite", 10, 19),
+    ] {
+        let mut game = deal(
+            &[("Plains", 40), (name, 20)],
+            &[("Forest", 60)],
+            &[("Plains", 1), (name, 1)],
+        );
+        play(&mut game, "Plains");
+        cast(&mut game, name, None);
+        resolve(&mut game);
+        let mite = creature(&game, name).unwrap();
+        my_next_main(&mut game);
+        to_attackers(&mut game);
+        step(&mut game, Answer::Attack(vec![(mite, THEM)]));
+        while game.step_now() <= Step::EndOfCombat {
+            match game.decision() {
+                Decision::Over(_) => break,
+                Decision::Blockers { .. } => step(&mut game, Answer::Block(vec![])),
+                _ => step(&mut game, Answer::Act(Action::Pass)),
+            };
+        }
+        assert_eq!(game.player(THEM).poison(), poison, "{name}");
+        assert_eq!(game.player(THEM).life(), life, "{name}");
+        if poison >= 10 {
+            assert_eq!(game.decision(), Decision::Over(Outcome::Won(ME)), "{name}");
+        } else {
+            assert!(!matches!(game.decision(), Decision::Over(_)), "{name}");
+        }
+    }
+}
+
+/// CR 702.164b: a toxic an effect grants is refused, as any keyword with
+/// a number granted is, since the engine can't count two instances of
+/// toxic 1 on one creature; Skrelv, Defector Mite's printed one runs.
+#[test]
+fn a_granted_toxic_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Plague Banner"));
+    assert!(refused.is_some());
+    let (refused, _) = Game::reads(&card("Skrelv, Defector Mite"));
+    assert!(refused.is_none(), "{refused:?}");
 }
