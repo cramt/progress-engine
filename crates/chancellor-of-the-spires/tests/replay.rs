@@ -342,6 +342,7 @@ const INDEXED: &[&str] = &[
     "Dread Wanderer",
     "Wonder",
     "Quirion Ranger",
+    "Chromatic Sphere",
     "Wirewood Symbiote",
     "Gaea's Cradle",
     "Masticore",
@@ -11846,4 +11847,84 @@ fn an_untap_of_one_of_two_alike_taps_neither_first() {
         "{:#?}",
         r.trace
     );
+}
+
+/// A Chromatic Sphere `caster` casts in their first turn, and alice's
+/// draw with it in her second, which no line before activates; `later` is
+/// a line after it.
+fn sphere_draws(caster: &str, later: &str) -> Replay {
+    let (alices, bobs) = match caster {
+        "alice" => ("alice casts [Chromatic Sphere].", ""),
+        _ => ("", "bob casts [Chromatic Sphere]."),
+    };
+    run(&format!(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        {alices}
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Island].
+        {bobs}
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice draws a card with [Chromatic Sphere]'s ability.
+        alice casts [Grizzly Bears].
+        {later}
+        bob has conceded from the game.
+    "
+    ))
+    .1
+}
+
+/// CR 605.1a, 405.1: Chromatic Sphere's "{1}, {T}, Sacrifice this
+/// artifact: Add one mana of any color. Draw a card." is no mana ability,
+/// but was on MTGO when older logs were played, so they draw with it and
+/// no line activates it. When its mana was spent no line says, so the
+/// replay stops there by name, not as a divergence.
+#[test]
+fn a_draw_by_a_former_mana_ability_no_line_activates_stops_by_name() {
+    let r = sphere_draws("alice", "");
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Unfollowed { event, card: Some(c) },
+                ..
+            } if event.contains("a mana ability when the log was played") && c == "Chromatic Sphere"
+        ),
+        "{:?} {:#?}",
+        r.end,
+        r.trace
+    );
+}
+
+/// The draw diverges with the Sphere bob's, which alice can't activate,
+/// and in a log that shows the Sphere activated, played once it was no
+/// mana ability.
+#[test]
+fn a_draw_by_a_sphere_its_drawer_cant_have_activated_diverges() {
+    for r in [
+        sphere_draws("bob", ""),
+        sphere_draws(
+            "alice",
+            "alice activates an ability of [Chromatic Sphere] (Add one mana of any color. Draw a card.).",
+        ),
+    ] {
+        assert!(
+            matches!(
+                &r.end,
+                End::Stopped {
+                    stop: Stop::Diverged(Divergence::Draw),
+                    ..
+                }
+            ),
+            "{:?} {:#?}",
+            r.end,
+            r.trace
+        );
+    }
 }

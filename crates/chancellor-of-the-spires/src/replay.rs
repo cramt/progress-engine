@@ -8656,6 +8656,11 @@ impl Driver<'_> {
     fn drawn_by(&mut self, p: PlayerId, name: &str, count: u32) -> Followed {
         let source = self.permanent_name(&log::Card::new(name))?;
         let named = |game: &Game, c: &CardId| game.card(*c).is_some_and(|t| t.name == source);
+        // Whether a line of the game activates an ability of it (`theirs`).
+        let logged = self.entries.iter().any(|e| {
+            matches!(&e.event, Event::Activates(a)
+                if matches!(&a.card, Object::Card(c) if c.name() == name))
+        });
         let game = self.game();
         if game.resolving().is_some_and(|c| named(game, &c)) {
             return Ok(());
@@ -8693,6 +8698,24 @@ impl Driver<'_> {
             // after a choice it asked for first, a scry before the draw.
             if game.last_resolved().is_some_and(|c| named(game, &c)) {
                 return Ok(());
+            }
+            // An ability that adds mana and draws was a mana ability on
+            // MTGO when older logs were played, so they never show it
+            // activated, where CR 605.1a now makes it none and it goes on
+            // the stack (CR 405.1). When and for what its mana was spent,
+            // no line says. A log that shows it activated anywhere was
+            // played after, and a draw with none on the stack diverges.
+            let theirs = !logged
+                && game.permanents().iter().any(|(o, perm)| {
+                    game.characteristics()[o].controller == p
+                        && named(game, &perm.card)
+                        && game.adds_mana_and_draws(*o)
+                });
+            if theirs {
+                return Err(Stop::Unfollowed {
+                    event: "a draw by an ability no line activates, a mana ability when the log was played".into(),
+                    card: Some(source),
+                });
             }
             return Err(Stop::Diverged(Divergence::Draw));
         }

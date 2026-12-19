@@ -640,6 +640,20 @@ pub fn mana_ability(a: &i::Ability) -> Option<Result<ManaAbility, String>> {
     if !effect.iter().any(adds_mana) {
         return None;
     }
+    // CR 605.1a: one whose effect moves a card to or from a library isn't
+    // a mana ability (Chromatic Sphere's "Draw a card."), and is activated
+    // and resolves as any other.
+    if effect.iter().any(|e| {
+        matches!(
+            e,
+            i::Effect::Draw { .. }
+                | i::Effect::Mill { .. }
+                | i::Effect::Surveil(_)
+                | i::Effect::Search { .. }
+        )
+    }) {
+        return None;
+    }
     Some(lower_mana_ability(cost, effect, limits))
 }
 

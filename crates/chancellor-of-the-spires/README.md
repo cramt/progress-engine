@@ -1156,11 +1156,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-19 322 of the 500 replay to
-the end and 82.09% of their lines are followed** (25,990 of 31,659), 3
+Worked card by card from there, **on 2026-12-19 323 of the 500 replay to
+the end and 82.25% of their lines are followed** (26,041 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (6 to the end),
-and 370 games have no card the engine refuses before any game (from 21). The
+and 372 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2321,7 +2321,10 @@ block only creatures with flying."); and "if you control another" of a
 kind, one other than the source it is read from, refused in an
 instruction, which has none (CR 603.4: Dreamcaller Siren's "When this
 creature enters, if you control another Pirate, tap up to two target
-nonland permanents.").
+nonland permanents."); and an ability that adds mana and draws, mills,
+surveils or searches as no mana ability, activated onto the stack and
+adding its mana as it resolves (CR 605.1a: Chromatic Sphere's "{1}, {T},
+Sacrifice this artifact: Add one mana of any color. Draw a card.").
 And
 the replay's inferences: a permanent its own trigger may sacrifice,
 tapped for mana first by its controller at priority, the mana floating
@@ -2332,6 +2335,9 @@ Grove's Forest, its {G} for the Armageddon after), and so is the one
 permanent of its name an ability is about to untap, untapped now, which
 the untap would leave as it was (Quirion Ranger's "Untap target
 creature." of Fyndhorn Elves, their {G} for the Uktabi Orangutan after);
+a draw by an ability that adds mana and draws in a log that never shows
+it activated, a mana ability on MTGO when the log was played, stopped
+by name, as when its mana was spent no line says (Chromatic Sphere);
 mana made for a
 sorcery-speed cast with only its maker's objects on the stack and no line
 acting before the cast, made once those resolve and the turn reaches the

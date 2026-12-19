@@ -26245,3 +26245,57 @@ fn an_instructions_condition_on_another_is_refused() {
     );
     Game::runs(&card("Dreamcaller Siren")).expect("its trigger's another runs");
 }
+
+/// CR 605.1a, 405.1: Chromatic Sphere's "{1}, {T}, Sacrifice this
+/// artifact: Add one mana of any color. Draw a card." moves a card from
+/// a library, so it isn't a mana ability: it goes on the stack, and as it
+/// resolves adds the color chosen and draws.
+#[test]
+fn chromatic_sphere_is_no_mana_ability_and_resolves_from_the_stack() {
+    let mut game = deal(
+        &[("Island", 30), ("Chromatic Sphere", 30)],
+        &[("Mountain", 60)],
+        &[("Island", 2), ("Chromatic Sphere", 1)],
+    );
+    play(&mut game, "Island");
+    cast(&mut game, "Chromatic Sphere", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    let sphere = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| {
+            game.card(p.card)
+                .is_some_and(|t| t.name == "Chromatic Sphere")
+        })
+        .map(|(id, _)| *id)
+        .unwrap();
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!()
+    };
+    assert!(
+        !actions
+            .iter()
+            .any(|a| matches!(a, Action::Mana(m) if m.source == sphere)),
+        "not a mana ability"
+    );
+    let hand = game.player(ME).hand().len();
+    let d = activate(&mut game, sphere);
+    pay_all(&mut game, d);
+    assert_eq!(game.stack().len(), 1, "on the stack");
+    assert!(game.player(ME).pool().is_empty());
+    assert!(
+        !game.permanents().contains_key(&sphere),
+        "sacrificed as a cost (CR 602.2b, 601.2h), before it resolves"
+    );
+    step(&mut game, Answer::Act(Action::Pass));
+    let Decision::ChooseMana { options, .. } = step(&mut game, Answer::Act(Action::Pass)) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(options.len(), 5);
+    step(&mut game, Answer::Mana(options[3]));
+    assert_eq!(game.player(ME).pool().to_string(), "{R}");
+    assert_eq!(game.player(ME).hand().len(), hand + 1, "it drew");
+    assert!(!game.permanents().contains_key(&sphere), "sacrificed");
+}

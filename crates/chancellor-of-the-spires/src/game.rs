@@ -4062,6 +4062,29 @@ impl Game {
             })
     }
 
+    /// Whether the permanent has an activated ability that adds mana and
+    /// draws and would be a mana ability but for the draw, which CR 605.1a
+    /// makes none (Chromatic Sphere's "Add one mana of any color. Draw a
+    /// card."): no target and no loyalty cost.
+    pub fn adds_mana_and_draws(&self, o: ObjectId) -> bool {
+        self.permanents
+            .get(&o)
+            .and_then(|perm| self.known(perm.card))
+            .and_then(|k| k.runs.as_ref().ok())
+            .is_some_and(|r| {
+                r.activated.values().any(|d| {
+                    d.as_ref().is_ok_and(|d| {
+                        let e = &d.program.effects;
+                        d.program.targets.is_empty()
+                            && d.cost.loyalty.is_none()
+                            && e.iter()
+                                .any(|e| matches!(e, Effect::AddMana(_) | Effect::AddManaOf(_)))
+                            && e.iter().any(|e| matches!(e, Effect::Draw { .. }))
+                    })
+                })
+            })
+    }
+
     /// Whether a mana activation costs only its source's {T}: no mana,
     /// life, damage, counter, sacrifice or other permanent tapped. An
     /// intrinsic one, a basic land's (CR 305.6), is only that.
