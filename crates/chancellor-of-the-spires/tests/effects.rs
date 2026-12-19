@@ -26508,3 +26508,39 @@ fn an_auras_bonus_where_x_counts_permanents_that_are_one_kind_or_another() {
         )));
     assert!(game.characteristics()[&bears].has(chancellor_of_the_spires::model::Keyword::Flying));
 }
+
+/// CR 702.122a, 301.7a, 208.3: Smuggler's Copter's "Crew 1" is carried
+/// and never offered, so the Vehicle stays an artifact and no creature,
+/// with no power or toughness, where crewing it would make it one.
+#[test]
+fn a_vehicles_crew_is_carried_and_never_offered() {
+    let mut game = deal(
+        &[("Plains", 30), ("Smuggler's Copter", 30)],
+        &[("Island", 60)],
+        &[("Plains", 2), ("Smuggler's Copter", 1)],
+    );
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Smuggler's Copter", None);
+    resolve(&mut game);
+    let (copter, _) = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| {
+            game.card(p.card)
+                .is_some_and(|t| t.name == "Smuggler's Copter")
+        })
+        .map(|(id, p)| (*id, p.card))
+        .unwrap();
+    let chars = &game.characteristics()[&copter];
+    assert!(chars.is(CardType::Artifact));
+    assert!(!chars.is(CardType::Creature));
+    assert!(chars.pt.is_none(), "CR 208.3: a noncreature has none");
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    assert!(!actions
+        .iter()
+        .any(|a| matches!(a, Action::Activate(x) if x.source == copter)));
+}

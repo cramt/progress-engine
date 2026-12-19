@@ -18831,6 +18831,13 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         if cost.is_none() {
                             runs.dormant.push("morph: a cost other than mana".into());
                         }
+                    } else if k.name.eq_ignore_ascii_case("crew") {
+                        // CR 702.122a: crew, an activated ability, carried
+                        // and never offered. A Vehicle no one crews is no
+                        // creature, as it would be, with no power or
+                        // toughness (CR 301.7a, 208.3), and a line crewing one
+                        // is refused by name (the replay reads `dormant`).
+                        runs.dormant.push("crew".into());
                     } else if hand_keyword(k) {
                         runs.dormant.push(k.name.to_lowercase());
                     } else if !before_the_game(k) {

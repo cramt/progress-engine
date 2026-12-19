@@ -1156,11 +1156,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-19 323 of the 500 replay to
-the end and 82.30% of their lines are followed** (26,054 of 31,659), 3
+Worked card by card from there, **on 2026-12-19 324 of the 500 replay to
+the end and 82.32% of their lines are followed** (26,062 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (6 to the end),
-and 373 games have no card the engine refuses before any game (from 21). The
+and 374 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2336,7 +2336,10 @@ from Demons and from Dragons"); "+X/+X, where X is" a count, the bonus
 once for each thing counted (CR 613.4c); and a count of "permanents you
 control that are" a creature type or a card type (Katilda's Rising
 Dawn's "Spirits and/or enchantments", whose card still waits on disturb
-and its "exile it instead").
+and its "exile it instead"); and a Vehicle's crew carried and never
+offered, the Vehicle no creature unless something else makes it one,
+and a line crewing it refused by name (CR 702.122a: Smuggler's Copter's
+"Crew 1").
 And
 the replay's inferences: a permanent its own trigger may sacrifice,
 tapped for mana first by its controller at priority, the mana floating

@@ -343,6 +343,7 @@ const INDEXED: &[&str] = &[
     "Wonder",
     "Quirion Ranger",
     "Chromatic Sphere",
+    "Smuggler's Copter",
     "Wirewood Symbiote",
     "Gaea's Cradle",
     "Masticore",
@@ -11927,4 +11928,50 @@ fn a_draw_by_a_sphere_its_drawer_cant_have_activated_diverges() {
             r.trace
         );
     }
+}
+
+/// CR 702.122a: a Vehicle's crew, which the engine carries and never
+/// offers, lets the Vehicle be cast, and is refused by name at the line
+/// that crews it.
+#[test]
+fn a_line_crewing_a_vehicle_is_refused_by_name() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice casts [Smuggler's Copter].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 3: alice
+        alice draws a card.
+        alice activates an ability of [Smuggler's Copter] (Crew 1)
+        bob has conceded from the game.
+    ");
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| format!("{t:?}").contains("cast Smuggler's Copter")),
+        "the Vehicle is cast, its crew carried: {:#?}",
+        r.trace
+    );
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Refused { card, node, .. },
+                ..
+            } if card == "Smuggler's Copter" && node == "keyword crew"
+        ),
+        "{:?} {:#?}",
+        r.end,
+        r.trace
+    );
 }
