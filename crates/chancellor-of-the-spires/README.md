@@ -2314,7 +2314,10 @@ refused by name as it is activated when one of those lands adds mana
 by an ability the engine doesn't read as a mana ability (Crumbling
 Vestige's enters trigger); and a static's "loses" of a keyword, taken
 away in layer 6 by timestamp (CR 613.1f, 613.7: Sky Tether's "Enchanted
-creature has defender and loses flying.").
+creature has defender and loses flying."); and a permanent's own "can
+block only" some attackers, each block it is in checked against them
+(CR 509.1b: Cloud Pirates's and Dreamcaller Siren's "This creature can
+block only creatures with flying.").
 And
 the replay's inferences: a permanent its own trigger may sacrifice,
 tapped for mana first by its controller at priority, the mana floating

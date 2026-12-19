@@ -11286,6 +11286,27 @@ pub fn evasion(parts: &[i::Static]) -> Option<Result<Evasion, String>> {
     })
 }
 
+/// Dreamcaller Siren's "This creature can block only creatures with
+/// flying": a restriction on its own permanent's blocking (CR 509.1b),
+/// the attackers it may block. On other permanents it stays the general
+/// refusal of a restriction.
+pub fn blocks_only(parts: &[i::Static]) -> Option<Result<Filter, String>> {
+    let [i::Static::Restrict {
+        what,
+        rule: i::Restriction::CanBlockOnly(f),
+    }] = parts
+    else {
+        return None;
+    };
+    if !(what.quant == Quant::SelfRef && what.filter == i::Filter::default()) {
+        return None;
+    }
+    Some(objects(&Objects {
+        quant: Quant::Plural,
+        filter: f.clone(),
+    }))
+}
+
 /// Whether a static is its own permanent's "attacks each combat if able",
 /// a requirement on each declaration of attackers (CR 508.1d). On another
 /// permanent it is not, and stays the general refusal of a restriction.

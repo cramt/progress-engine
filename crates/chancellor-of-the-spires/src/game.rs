@@ -575,6 +575,9 @@ struct Runnable {
     /// Statics restricting how the permanent itself may be blocked (CR
     /// 509.1b), by index.
     evasions: BTreeMap<u16, lower::Evasion>,
+    /// Statics saying what the permanent itself may block (CR 509.1b):
+    /// only attackers the filter matches, by index.
+    blocks_only: BTreeMap<u16, Filter>,
     /// The indices of its "attacks each combat if able" (CR 508.1d).
     must_attack: BTreeSet<u16>,
     /// The indices of its "doesn't untap during your untap step" (CR
@@ -15903,6 +15906,7 @@ impl Game {
             });
             (!walked || by.is_empty())
                 && self.evades_none(chars, *a, &by)
+                && by.iter().all(|b| self.may_block(chars, *b, *a))
                 && (!menace || by.is_empty() || by.len() >= 2)
                 // CR 702.16f.
                 && by.iter().all(|b| !chars[a].protected_from(&chars[b]))
@@ -15914,6 +15918,38 @@ impl Game {
                     || by
                         .iter()
                         .all(|b| chars[b].has(Keyword::Flying) || chars[b].has(Keyword::Reach)))
+        })
+    }
+
+    /// CR 509.1b: blocker `b` blocking attacker `a` disobeys none of the
+    /// statics of its own it still has that say what it may block
+    /// (Dreamcaller Siren's "can block only creatures with flying").
+    fn may_block(&self, chars: &BTreeMap<ObjectId, Chars>, b: ObjectId, a: ObjectId) -> bool {
+        let Some(runs) = self
+            .known(self.permanents[&b].card)
+            .and_then(|k| k.runs.as_ref().ok())
+        else {
+            // zero: a face-down blocker has no abilities (CR 708.2), and
+            // only a card that runs enters (`runs_of`).
+            return true;
+        };
+        let source = &self.battlefield.objects[&b];
+        chars[&b].abilities.iter().all(|ab| {
+            let Ability::Unread(n) = ab else { return true };
+            runs.blocks_only.get(n).is_none_or(|f| {
+                f.matches(&Seen {
+                    id: a,
+                    chars: &chars[&a],
+                    source: b,
+                    source_chars: &chars[&b],
+                    source_attached_to: source.attached_to,
+                    source_chosen: source.chosen_type.as_ref(),
+                    token: self.battlefield.objects[&a].token,
+                    attacking: true,
+                    blocking: false,
+                    source_defending: self.defending(b),
+                })
+            })
         })
     }
 
@@ -18437,6 +18473,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         attack_rules: BTreeMap::new(),
         combat_rules: BTreeMap::new(),
         evasions: BTreeMap::new(),
+        blocks_only: BTreeMap::new(),
         must_attack: BTreeSet::new(),
         doesnt_untap: BTreeSet::new(),
         bans_named: BTreeSet::new(),
@@ -18843,6 +18880,17 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         )
                     })?;
                 runs.combat_rules.insert(n, rule);
+            }
+            i::Ability::Static(parts) if lower::blocks_only(parts).is_some() => {
+                let only = lower::blocks_only(parts)
+                    .expect("a blocking restriction")
+                    .map_err(|node| {
+                        Unrunnable::new(
+                            node.clone(),
+                            format!("the game can't run its blocking restriction: {node}"),
+                        )
+                    })?;
+                runs.blocks_only.insert(n, only);
             }
             i::Ability::Static(parts) if lower::evasion(parts).is_some() => {
                 let rule = lower::evasion(parts).expect("an evasion").map_err(|node| {

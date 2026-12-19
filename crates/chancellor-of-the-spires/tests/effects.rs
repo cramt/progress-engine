@@ -26124,3 +26124,46 @@ fn a_static_losing_hexproof_is_refused() {
     assert!(refused.to_string().contains("losing hexproof"), "{refused}");
     Game::runs(&card("Sky Tether")).expect("losing flying runs");
 }
+
+/// CR 509.1b: Cloud Pirates's "This creature can block only creatures
+/// with flying." blocks Suntail Hawk and not Savannah Lions.
+#[test]
+fn cloud_pirates_blocks_only_a_flier() {
+    let mut game = deal_both(
+        &[("Plains", 30), ("Savannah Lions", 15), ("Suntail Hawk", 15)],
+        &[("Island", 40), ("Cloud Pirates", 20)],
+        &[("Plains", 2), ("Savannah Lions", 1), ("Suntail Hawk", 1)],
+        &[("Island", 1), ("Cloud Pirates", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    let lions = creature(&game, "Savannah Lions").unwrap();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    cast_as(&mut game, THEM, "Cloud Pirates", None);
+    resolve(&mut game);
+    let pirates = creature(&game, "Cloud Pirates").unwrap();
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Plains");
+    cast(&mut game, "Suntail Hawk", None);
+    resolve(&mut game);
+    let hawk = creature(&game, "Suntail Hawk").unwrap();
+    my_next_main(&mut game);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(lions, THEM), (hawk, THEM)]));
+    let blockers = loop {
+        match game.decision() {
+            Decision::Blockers { can, .. } => break can,
+            _ => step(&mut game, Answer::Act(Action::Pass)),
+        };
+    };
+    assert_eq!(blockers, vec![pirates]);
+    assert!(
+        game.step(Answer::Block(vec![(pirates, lions)])).is_err(),
+        "the Lions don't fly"
+    );
+    step(&mut game, Answer::Block(vec![(pirates, hawk)]));
+    through_combat(&mut game);
+    assert_eq!(game.player(THEM).life(), 18, "the Lions unblocked");
+}
