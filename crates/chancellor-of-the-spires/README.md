@@ -1156,11 +1156,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-19 331 of the 500 replay to
-the end and 83.48% of their lines are followed** (26,428 of 31,659), 3
+Worked card by card from there, **on 2026-12-19 332 of the 500 replay to
+the end and 83.53% of their lines are followed** (26,444 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
-and 377 games have no card the engine refuses before any game (from 21). The
+and 378 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2365,7 +2365,10 @@ which may not tap what the cost then must, summoning sickness no bar
 without a {T} (CR 602.2b, 601.2g–h, 118.3, 302.6: Cryptbreaker's "Tap
 three untapped Zombies you control: You draw a card and lose 1 life.",
 Battle Screech's "Flashback—Tap three untapped white creatures you
-control.", Opposition).
+control.", Opposition); and a trigger on a player losing life, however
+they lose it, "that much" its amount, once for the combat damage dealt
+at once (CR 119.3, 120.3a, 510.2, 603.2c: Bloodthirsty Conqueror's
+"Whenever an opponent loses life, you gain that much life.").
 And
 the replay's inferences: the permanents a cost taps, which no line
 names, first those no later line of the turn names, each other choice

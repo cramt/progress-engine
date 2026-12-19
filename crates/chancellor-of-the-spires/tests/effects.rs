@@ -180,6 +180,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             Some(pt(3, 3)),
         ),
+        // Bloodthirsty Conqueror's trigger, for one mana.
+        "Test Blood Leech" => (
+            "Creature — Vampire",
+            "{B}",
+            "Whenever an opponent loses life, you gain that much life.",
+            vec![Color::Black],
+            Some(pt(1, 1)),
+        ),
         // An ability from a graveyard whose cost is more than mana, which
         // the engine doesn't offer.
         "Test Grave Climber" => (
@@ -27416,4 +27424,72 @@ fn mana_for_a_cost_doesnt_tap_what_the_cost_then_taps() {
     step(&mut game, Answer::Tap(legal));
     resolve(&mut game);
     assert_eq!(game.player(ME).life(), life + 2);
+}
+
+/// CR 119.3, 510.2, 603.2c: Bloodthirsty Conqueror's "Whenever an opponent
+/// loses life, you gain that much life." triggers once for the combat
+/// damage two attackers deal at once, for the total, 2; a Lightning Bolt
+/// its controller takes is no opponent's loss, and one at the opponent
+/// gains 3.
+#[test]
+fn a_life_loss_trigger_is_once_for_combat_damage_dealt_at_once() {
+    let mut game = deal(
+        &[
+            ("Swamp", 8),
+            ("Mountain", 16),
+            ("Test Blood Leech", 8),
+            ("Raging Goblin", 8),
+            ("Lightning Bolt", 20),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Swamp", 1),
+            ("Mountain", 2),
+            ("Test Blood Leech", 1),
+            ("Raging Goblin", 1),
+            ("Lightning Bolt", 2),
+        ],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Test Blood Leech", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Raging Goblin", None);
+    resolve(&mut game);
+    let leech = creature(&game, "Test Blood Leech").unwrap();
+    let goblin = creature(&game, "Raging Goblin").unwrap();
+    to_attackers(&mut game);
+    step(
+        &mut game,
+        Answer::Attack(vec![(leech, THEM), (goblin, THEM)]),
+    );
+    while !(game.step_now() == Step::CombatDamage
+        && matches!(game.decision(), Decision::Priority { .. }))
+    {
+        match game.decision() {
+            Decision::Blockers { .. } => step(&mut game, Answer::Block(vec![])),
+            _ => step(&mut game, Answer::Act(Action::Pass)),
+        };
+    }
+    assert_eq!(game.player(THEM).life(), 18);
+    assert_eq!(game.stack().len(), 1, "one trigger: {:?}", game.stack());
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 22);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Lightning Bolt", Some(vec![Target::Player(ME)]));
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 19);
+    assert!(game.stack().is_empty(), "my own loss: {:?}", game.stack());
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Player(THEM)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 15);
+    assert_eq!(game.stack().len(), 1, "their loss: {:?}", game.stack());
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 22, "that much, 3");
 }

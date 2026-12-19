@@ -1404,6 +1404,8 @@ enum Event {
     TurnedFaceUp(ObjectId),
     /// A permanent transformed (CR 701.27a).
     Transformed(ObjectId),
+    /// A player lost life, `amount` of it at once (CR 119.3).
+    LostLife { player: PlayerId, amount: u32 },
     /// A source this player controls dealt damage to that player, a spell
     /// or a permanent (CR 120.3).
     PlayerDamaged {
@@ -3079,6 +3081,9 @@ pub struct Game {
     /// state-based actions (CR 704.3), or `None` outside one: a dies
     /// trigger of each looks back at the others (CR 603.10a).
     together: Option<Vec<ObjectId>>,
+    /// The life each player has lost so far in combat damage being dealt,
+    /// or `None` outside it: one event of all of it (CR 510.2, 119.3).
+    lost_together: Option<BTreeMap<PlayerId, u32>>,
     /// Each spell cast this turn, by its caster, with its characteristics
     /// as it became cast (CR 601.2i).
     cast_this_turn: Vector<(PlayerId, Chars)>,
@@ -3416,6 +3421,7 @@ impl Game {
             bottomed: 0,
             left_this_turn: Vector::new(),
             together: None,
+            lost_together: None,
             cast_this_turn: Vector::new(),
             halted: None,
             unknowable: Default::default(),
@@ -15510,6 +15516,14 @@ impl Game {
                                 };
                             matches.then_some((None, None)).into_iter().collect()
                         }
+                        (TriggerEvent::LosesLife(by), Event::LostLife { player, amount }) => {
+                            let lost = match by {
+                                lower::CastBy::Anyone => true,
+                                lower::CastBy::You => *player == chars.controller,
+                                lower::CastBy::Opponents => *player != chars.controller,
+                            };
+                            lost.then_some((None, Some(*amount))).into_iter().collect()
+                        }
                         (TriggerEvent::Draws { by, nth }, Event::Drew(q)) => {
                             let drew = match by {
                                 lower::CastBy::Anyone => true,
@@ -15612,6 +15626,7 @@ impl Game {
                     Event::Begins(_) => Some(EventPlayer::Is(self.active)),
                     Event::Cast { controller, .. } => Some(EventPlayer::Is(*controller)),
                     Event::Drew(q) => Some(EventPlayer::Is(*q)),
+                    Event::LostLife { player, .. } => Some(EventPlayer::Is(*player)),
                     Event::Discarded { player, .. } => Some(EventPlayer::Is(*player)),
                     Event::DamagedPlayer { player, .. } => Some(EventPlayer::Is(*player)),
                     Event::BecameTarget { controller, .. } => Some(EventPlayer::Is(*controller)),
@@ -16722,6 +16737,7 @@ impl Game {
         let mut hit_players: Vec<(ObjectId, PlayerId, PlayerId)> = Vec::new();
         let mut dealt_by: Vec<(ObjectId, u32)> = Vec::new();
         let mut damaged_by: Vec<(ObjectId, ObjectId, u32)> = Vec::new();
+        self.lost_together = Some(BTreeMap::new());
         for s in &sources {
             // CR 615.6: damage a shield prevents is never dealt; CR
             // 615.12: none, while damage can't be prevented.
@@ -16779,6 +16795,13 @@ impl Game {
         }
         for (source, amount) in dealt_by {
             self.trigger_on(Event::DealtBy { source, amount });
+        }
+        let lost = self
+            .lost_together
+            .take()
+            .expect("opened as the combat damage was dealt");
+        for (player, amount) in lost {
+            self.trigger_on(Event::LostLife { player, amount });
         }
         for (s, controller, player) in hit_players {
             self.trigger_on(Event::DamagedPlayer {
@@ -18468,6 +18491,13 @@ impl Game {
             let player = &mut self.players[q.0 as usize];
             player.life -= n as i32;
             player.lost_life = true;
+            match self.lost_together.as_mut() {
+                Some(lost) => *lost.entry(q).or_insert(0) += n,
+                None => self.trigger_on(Event::LostLife {
+                    player: q,
+                    amount: n,
+                }),
+            }
         }
     }
 

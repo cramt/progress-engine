@@ -3724,6 +3724,11 @@ pub enum TriggerEvent {
     /// second card each turn": only the draw that is that player's `nth`
     /// this turn (CR 121.1, 500.1).
     Draws { by: CastBy, nth: Option<u32> },
+    /// "Whenever an opponent loses life": a player `by` names, relative to
+    /// its controller, loses life, the amount the event's, "that much"
+    /// (CR 119.3, 120.3a); once for combat damage dealt at once, its total
+    /// (CR 510.2).
+    LosesLife(CastBy),
     /// "Whenever this creature is dealt damage": a permanent the filter
     /// matches is dealt damage, the amount the event's (CR 120.3).
     DealtDamage(Filter),
@@ -4235,7 +4240,8 @@ pub fn triggered(
         .all(|e| **e == TriggerEvent::Enters(Filter(vec![Pred::Itself])));
     scope.amount = matches!(
         event,
-        TriggerEvent::DealtDamage(_)
+        TriggerEvent::LosesLife(_)
+            | TriggerEvent::DealtDamage(_)
             | TriggerEvent::DealsDamage(_)
             | TriggerEvent::DamagedBySource(_)
     );
@@ -4518,6 +4524,12 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
                 _ => None,
             },
         },
+        i::Event::LosesLife(who) => TriggerEvent::LosesLife(match who {
+            i::Player::You => CastBy::You,
+            i::Player::APlayer | i::Player::Each => CastBy::Anyone,
+            i::Player::AnOpponent | i::Player::EachOpponent => CastBy::Opponents,
+            _ => return Err(format!("Trigger::When(Event::{})", short(e))),
+        }),
         i::Event::Dies(what) => TriggerEvent::Dies(dying(what)?),
         // "Whenever another artifact you control is put into a graveyard
         // from the battlefield": it dies (CR 700.4).
