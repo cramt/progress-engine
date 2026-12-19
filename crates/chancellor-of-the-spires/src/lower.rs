@@ -9478,6 +9478,12 @@ pub struct ActivationCost {
     /// hand": that many permanents the filter matches, of the activator's,
     /// returned as it is activated (CR 602.2b, 601.2h).
     pub return_others: Option<(u32, Filter)>,
+    /// Cryptbreaker's "Tap three untapped Zombies you control": that many
+    /// untapped permanents the filter matches, of the activator's, the
+    /// source among them if it matches, tapped as it is activated (CR
+    /// 602.2b, 118.3, 701.26a). No {T} in it, so summoning sickness
+    /// doesn't stop it (CR 302.6).
+    pub tap_others: Option<(u32, Filter)>,
     /// How many {X} its mana cost has, each paid with the X announced as
     /// it is activated, the same X for each (CR 107.3a, 107.3i). Pernicious
     /// Deed's "{X}" is 1, Blast Zone's "{X}{X}" 2.
@@ -9841,6 +9847,9 @@ fn activation_cost(cost: &[i::Cost]) -> Result<ActivationCost, String> {
             {
                 paid.cards = Some(ability_cards_paid(PaidWith::ExileFromGraveyard, o)?)
             }
+            i::Cost::TapUntapped(o) if paid.tap_others.is_none() => {
+                paid.tap_others = Some(permanents_tapped(o)?)
+            }
             i::Cost::RemoveCounters {
                 n: i::Amount::N(n),
                 kind,
@@ -9865,6 +9874,18 @@ fn activation_cost(cost: &[i::Cost]) -> Result<ActivationCost, String> {
         > 1
     {
         return Err("an activation cost moving itself two ways".into());
+    }
+    // The permanents it taps could be the source it taps, or ones it then
+    // moves, and which is paid first isn't modelled.
+    if paid.tap_others.is_some()
+        && (paid.tap
+            || paid.sacrifice
+            || paid.return_itself
+            || paid.exile_itself
+            || paid.sacrifice_others.is_some()
+            || paid.return_others.is_some())
+    {
+        return Err("an activation cost tapping permanents and another of them".into());
     }
     // One permanent could be both what a cost returns and what it
     // sacrifices, or the source returned twice, and which is paid first
@@ -10007,6 +10028,10 @@ pub struct OtherCosts {
     pub returned: Option<Returned>,
     /// The cards it exiles from the hand or the graveyard (CR 601.2h).
     pub cards: Option<CardsPaid<CardCount>>,
+    /// Battle Screech's flashback "Tap three untapped white creatures you
+    /// control": that many untapped permanents the filter matches, of the
+    /// caster's (CR 601.2h, 118.3, 701.26a).
+    pub tapped: Option<(u32, Filter)>,
 }
 
 /// Permanents a spell's cost returns to their owner's hand (CR 601.2h).
@@ -10147,10 +10172,50 @@ fn spell_cost_x(cost: &[i::Cost]) -> Result<(crate::mana::ManaCost, OtherCosts),
             {
                 other.cards = Some(cards_paid(PaidWith::ExileFromGraveyard, o, &[])?);
             }
+            i::Cost::TapUntapped(o) if other.tapped.is_none() => {
+                other.tapped = Some(permanents_tapped(o)?);
+            }
             other => return Err(format!("a spell's cost of {}", short(other))),
         }
     }
+    // The permanents it taps could be ones it sacrifices or returns, and
+    // which is paid first isn't modelled.
+    if other.tapped.is_some() && (other.sacrifice.is_some() || other.returned.is_some()) {
+        return Err("a spell's cost tapping permanents and moving permanents".into());
+    }
     Ok((mana.unwrap_or_default(), other))
+}
+
+/// "Tap three untapped white creatures you control": how many permanents
+/// a cost taps, and which of the payer's, by what they are; "untapped" is
+/// every one's, since only those can be tapped (CR 118.3, 701.26a), and
+/// read as the cost is paid (`Game::tappable`).
+fn permanents_tapped(o: &Objects) -> Result<(u32, Filter), String> {
+    if !matches!(
+        o.filter.posts.as_slice(),
+        [Post::Controller(i::Player::You)]
+    ) {
+        return Err("a cost tapping permanents not said to be yours".into());
+    }
+    let mut filter = o.filter.clone();
+    if filter.alts.is_empty() {
+        return Err("a cost tapping permanents not said to be untapped".into());
+    }
+    for alt in &mut filter.alts {
+        let before = alt.len();
+        alt.retain(|a| *a != i::Adj::State(i::State::Untapped));
+        if alt.len() == before {
+            return Err("a cost tapping permanents not said to be untapped".into());
+        }
+    }
+    let (n, f) = permanents_paid(&Objects {
+        quant: o.quant.clone(),
+        filter,
+    })?;
+    if n == 0 {
+        return Err("a cost tapping no permanents".into());
+    }
+    Ok((n, f))
 }
 
 /// "Two Mountains", "two Islands you control": how many permanents a cost
@@ -10788,12 +10853,18 @@ impl OtherCosts {
                 (a, b) => Some(a.clone().or_else(|| b.clone())),
             }
         }
-        Some(OtherCosts {
+        let both = OtherCosts {
             life: self.life + more.life,
             sacrifice: one(&self.sacrifice, &more.sacrifice)?,
             returned: one(&self.returned, &more.returned)?,
             cards: one(&self.cards, &more.cards)?,
-        })
+            tapped: one(&self.tapped, &more.tapped)?,
+        };
+        // As `spell_cost_x` refuses within one cost.
+        if both.tapped.is_some() && (both.sacrifice.is_some() || both.returned.is_some()) {
+            return None;
+        }
+        Some(both)
     }
 }
 

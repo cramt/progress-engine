@@ -1156,8 +1156,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-19 328 of the 500 replay to
-the end and 82.97% of their lines are followed** (26,268 of 31,659), 3
+Worked card by card from there, **on 2026-12-19 331 of the 500 replay to
+the end and 83.48% of their lines are followed** (26,428 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
 and 377 games have no card the engine refuses before any game (from 21). The
@@ -2359,9 +2359,19 @@ graveyard.", Remand, Dissipate); and an alternative cost's X of cards,
 announced as it is cast with no mana for it, the X its text reads (CR
 107.3a, 107.3i: Flash of Insight's "Flashback—{1}{U}, Exile X blue cards
 from your graveyard.", the line before its cast "from the graveyard"
-naming the cards).
+naming the cards); and a cost tapping untapped permanents of yours a
+filter matches, for an activated ability or a spell, after its mana,
+which may not tap what the cost then must, summoning sickness no bar
+without a {T} (CR 602.2b, 601.2g–h, 118.3, 302.6: Cryptbreaker's "Tap
+three untapped Zombies you control: You draw a card and lose 1 life.",
+Battle Screech's "Flashback—Tap three untapped white creatures you
+control.", Opposition).
 And
-the replay's inferences: a permanent its own trigger may sacrifice,
+the replay's inferences: the permanents a cost taps, which no line
+names, first those no later line of the turn names, each other choice
+a way back, and more ways than 128 stopped by name (Battle Screech's
+Birds, the Elite Vanguard that attacks after left untapped); a
+permanent its own trigger may sacrifice,
 tapped for mana first by its controller at priority, the mana floating
 until the step ends, or left untapped to go back to (CR 605.3a, 106.4:
 Sanctum of Ugin's {C}, sacrificed for the Kozilek, Butcher of Truth cast

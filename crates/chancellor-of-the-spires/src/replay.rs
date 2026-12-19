@@ -2439,6 +2439,7 @@ impl Driver<'_> {
                     | Decision::Pay { .. }
                     | Decision::PayCards { .. }
                     | Decision::Sacrifice { .. }
+                    | Decision::TapForCost { .. }
                     | Decision::ReturnToHand { .. } => {
                         format!(", {}", self.aim_and_pay(i, &a.targets, card.name())?)
                     }
@@ -4380,6 +4381,7 @@ impl Driver<'_> {
                 ..
             } => self.collect_evidence(card, n, known, hidden),
             Decision::Sacrifice { .. } => self.sacrifice(),
+            Decision::TapForCost { .. } => self.tap_for_cost(),
             Decision::ReturnToHand { .. } => self.return_to_hand(),
             Decision::PayCards { .. } => {
                 let at = self.at;
@@ -5439,6 +5441,10 @@ impl Driver<'_> {
         if let Decision::PayCards { .. } = self.game().decision() {
             self.pay_cards(i)?;
         }
+        // What a cost taps, with no mana to pay before it.
+        if let Decision::TapForCost { .. } = self.game().decision() {
+            self.tap_for_cost()?;
+        }
         // An ability's sacrifice with no mana to pay before it.
         if let Decision::Sacrifice { .. } = self.game().decision() {
             self.sacrifice()?;
@@ -5474,6 +5480,9 @@ impl Driver<'_> {
         }
         pay_with(self.game(), first)?;
         // The rest of its cost, which the log doesn't show either.
+        if let Decision::TapForCost { .. } = self.game().decision() {
+            self.tap_for_cost()?;
+        }
         if let Decision::Sacrifice { .. } = self.game().decision() {
             self.sacrifice()?;
         }
@@ -7118,6 +7127,85 @@ impl Driver<'_> {
         self.act(Answer::Sacrifice(choices[0].clone()))?;
         let at = self.at;
         self.did(at, format!("sacrificed {} {why}", described[0]));
+        Ok(())
+    }
+
+    /// The permanents a cost taps (CR 601.2h, 602.2b, 701.26a), which
+    /// the log never names: first those no later line of this turn names
+    /// as a permanent (an attack, a block, an activation), then those
+    /// named latest, each other choice kept as a way back resumed at the
+    /// next line. More ways than `TAP_CHOICES` stop by name rather than
+    /// drop any.
+    fn tap_for_cost(&mut self) -> Followed {
+        let game = self.game.as_ref().expect("set up");
+        let Decision::TapForCost {
+            count,
+            legal,
+            spell,
+            ..
+        } = game.decision()
+        else {
+            unreachable!("waiting on a tap for a cost")
+        };
+        // A face-down permanent's card may be one no one has seen: it has
+        // no name a later line could give it (CR 708.2a).
+        let name = |o: &ObjectId| game.card(game.permanents()[o].card).map(|t| t.name.clone());
+        let called = |o: &ObjectId| name(o).unwrap_or_else(|| "a face-down permanent".into());
+        let turn = self.entries[self.at].turn;
+        let mut later: BTreeMap<String, usize> = BTreeMap::new();
+        for (k, e) in self.entries[self.at + 1..]
+            .iter()
+            .take_while(|e| e.turn == turn)
+            .enumerate()
+        {
+            for c in e.event.permanents_named() {
+                later.entry(c.name().to_string()).or_insert(k);
+            }
+        }
+        let mut ranked = legal.clone();
+        ranked.sort_by_key(|o| match name(o).and_then(|n| later.get(&n)) {
+            None => (0, 0),
+            Some(k) => (1, usize::MAX - k),
+        });
+        let count = count as usize;
+        if ways(ranked.len(), count) > TAP_CHOICES {
+            return Err(Stop::Unfollowed {
+                event: "a cost tapping permanents with more ways than the replay tries".into(),
+                card: game.card(spell).map(|t| t.name.clone()),
+            });
+        }
+        let choices = combinations(&ranked, count);
+        let described: Vec<String> = choices
+            .iter()
+            .map(|c| c.iter().map(called).collect::<Vec<_>>().join(" and "))
+            .collect();
+        let Some(first) = choices.first().cloned() else {
+            return Err(Stop::Diverged(Divergence::NeverOffered {
+                what: "a cost tapping permanents".into(),
+            }));
+        };
+        let others: Vec<Retry> = choices
+            .iter()
+            .zip(&described)
+            .skip(1)
+            .map(|(c, d)| Retry::Answer(Answer::Tap(c.clone()), format!("tapped {d} instead")))
+            .collect();
+        if !others.is_empty() {
+            let game = self.game().clone();
+            let at = self.at;
+            self.checkpoints.push(Checkpoint {
+                game,
+                entry: at,
+                trace: self.trace.len(),
+                resume: at + 1,
+                others,
+                knew: self.knew(),
+                back: Back::Any,
+            });
+        }
+        self.act(Answer::Tap(first))?;
+        let at = self.at;
+        self.did(at, format!("tapped {} to pay (CR 701.26a)", described[0]));
         Ok(())
     }
 
@@ -12575,6 +12663,19 @@ enum Kind {
 /// How a cast line says a card was cast for its escape cost, the cards
 /// that cost exiled on the line before (CR 702.138a).
 const ESCAPED: &str = "from the graveyard for its escape cost";
+
+/// The most ways a cost's tapped permanents are tried: Battle Screech's
+/// three of nine white creatures is 84.
+const TAP_CHOICES: usize = 128;
+
+/// How many ways there are to take `k` of `n`, saturating.
+fn ways(n: usize, k: usize) -> usize {
+    if k > n {
+        return 0;
+    }
+    let k = k.min(n - k);
+    (0..k).fold(1usize, |acc, i| acc.saturating_mul(n - i) / (i + 1))
+}
 
 /// How a line's spell is cast: for its mana cost, from a hand, or for an
 /// alternative cost from the zone it allows (CR 118.9).

@@ -27163,3 +27163,257 @@ fn a_commander_countered_into_a_library_is_refused() {
         }
     }
 }
+
+/// The activations of `name`'s abilities offered now whose cost taps
+/// other permanents.
+fn tap_activations_of(game: &Game, name: &str) -> Vec<Activation> {
+    activations_of(game, name)
+        .into_iter()
+        .filter(|a| {
+            let mut g = game.clone();
+            matches!(
+                g.step(Answer::Act(Action::Activate(*a))),
+                Ok(Decision::TapForCost { .. })
+            )
+        })
+        .collect()
+}
+
+/// The activations of `name`'s abilities offered now.
+fn activations_of(game: &Game, name: &str) -> Vec<Activation> {
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    actions
+        .iter()
+        .filter_map(|a| match a {
+            Action::Activate(act)
+                if game
+                    .card(game.permanents()[&act.source].card)
+                    .is_some_and(|t| t.name == name) =>
+            {
+                Some(*act)
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// CR 602.2b, 118.3: Cryptbreaker's "Tap three untapped Zombies you
+/// control: You draw a card and lose 1 life." isn't offered over two
+/// Zombies and an untapped Llanowar Elves, which is no Zombie; with a
+/// third it is, it taps those three and never the Elves, and its
+/// controller draws and loses 1 life.
+#[test]
+fn cryptbreaker_taps_three_untapped_zombies_for_its_ability() {
+    let mut game = deal(
+        &[
+            ("Forest", 10),
+            ("Swamp", 20),
+            ("Llanowar Elves", 10),
+            ("Cryptbreaker", 10),
+            ("Gravecrawler", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Forest", 1),
+            ("Swamp", 2),
+            ("Llanowar Elves", 1),
+            ("Cryptbreaker", 1),
+            ("Gravecrawler", 2),
+        ],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Llanowar Elves", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Cryptbreaker", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Gravecrawler", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let elves = creature(&game, "Llanowar Elves").unwrap();
+    assert!(!game.permanents()[&elves].tapped);
+    assert!(
+        tap_activations_of(&game, "Cryptbreaker").is_empty(),
+        "two Zombies and an untapped Elf"
+    );
+    cast(&mut game, "Gravecrawler", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    assert!(!game.permanents()[&elves].tapped);
+    let acts = tap_activations_of(&game, "Cryptbreaker");
+    assert_eq!(acts.len(), 1);
+    let hand = game.player(ME).hand().len();
+    let life = game.player(ME).life();
+    let d = step(&mut game, Answer::Act(Action::Activate(acts[0])));
+    let Decision::TapForCost { count, legal, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(count, 3);
+    assert_eq!(legal.len(), 3);
+    assert!(!legal.contains(&elves), "no Zombie");
+    assert!(
+        game.step(Answer::Tap(legal[..2].to_vec())).is_err(),
+        "three, not two"
+    );
+    step(&mut game, Answer::Tap(legal.clone()));
+    assert!(legal.iter().all(|o| game.permanents()[o].tapped));
+    assert!(!game.permanents()[&elves].tapped);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).hand().len(), hand + 1);
+    assert_eq!(game.player(ME).life(), life - 1);
+    assert!(
+        tap_activations_of(&game, "Cryptbreaker").is_empty(),
+        "all tapped"
+    );
+}
+
+/// CR 702.34a, 601.2h, 118.3, 302.6: Battle Screech's "Flashback—Tap three
+/// untapped white creatures you control." is paid with the two Birds it
+/// just made and the Savannah Lions, no mana, and makes two Birds more;
+/// with the Lions tapped first it isn't offered over two Birds.
+#[test]
+fn battle_screechs_flashback_taps_three_untapped_white_creatures() {
+    for lions_tapped in [false, true] {
+        let mut game = deal(
+            &[
+                ("Plains", 30),
+                ("Savannah Lions", 10),
+                ("Battle Screech", 10),
+            ],
+            &[("Island", 60)],
+            &[("Plains", 4), ("Savannah Lions", 1), ("Battle Screech", 1)],
+        );
+        play(&mut game, "Plains");
+        cast(&mut game, "Savannah Lions", None);
+        resolve(&mut game);
+        for _ in 0..3 {
+            my_next_main(&mut game);
+            play(&mut game, "Plains");
+        }
+        let lions = creature(&game, "Savannah Lions").unwrap();
+        if lions_tapped {
+            to_attackers(&mut game);
+            step(&mut game, Answer::Attack(vec![(lions, THEM)]));
+            through_combat(&mut game);
+            pass_until(&mut game, ME, Step::PostcombatMain);
+            assert!(game.permanents()[&lions].tapped);
+        }
+        let screech = in_hand(&game, ME, "Battle Screech").unwrap();
+        cast_card(&mut game, screech, None);
+        resolve(&mut game);
+        let birds = |g: &Game| {
+            g.permanents()
+                .values()
+                .filter(|p| g.card(p.card).is_some_and(|t| t.name == "Bird Token"))
+                .count()
+        };
+        assert_eq!(birds(&game), 2);
+        assert!(game.player(ME).graveyard().contains(&screech));
+        let Decision::Priority { actions, .. } = game.decision() else {
+            panic!("{:?}", game.decision())
+        };
+        let flashback = actions.iter().find_map(|a| match a {
+            Action::CastAlternative(c, n) if *c == screech => Some(*n),
+            _ => None,
+        });
+        if lions_tapped {
+            assert_eq!(flashback, None, "two untapped white creatures");
+            continue;
+        }
+        let n = flashback.expect("its flashback is offered");
+        let mut d = step(&mut game, Answer::Act(Action::CastAlternative(screech, n)));
+        if let Decision::Pay { .. } = d {
+            d = pay_all(&mut game, d);
+        }
+        let Decision::TapForCost { count, legal, .. } = d else {
+            panic!("{d:?}")
+        };
+        assert_eq!(count, 3);
+        assert_eq!(legal.len(), 3);
+        assert!(legal.contains(&lions));
+        step(&mut game, Answer::Tap(legal.clone()));
+        resolve(&mut game);
+        assert_eq!(birds(&game), 4);
+        assert!(game.exile().contains(&screech));
+    }
+}
+
+/// CR 601.2g, 118.3: Volrath's Gardens's "{2}, Tap an untapped creature you
+/// control: You gain 2 life." makes its mana first, so with the Llanowar
+/// Elves tapped for some of it the Birds of Paradise aren't offered for
+/// the rest, which would leave no creature to tap; a Forest pays it, and
+/// the Birds are tapped for the cost.
+#[test]
+fn mana_for_a_cost_doesnt_tap_what_the_cost_then_taps() {
+    let mut game = deal(
+        &[
+            ("Forest", 30),
+            ("Llanowar Elves", 10),
+            ("Birds of Paradise", 10),
+            ("Volrath's Gardens", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Forest", 3),
+            ("Llanowar Elves", 1),
+            ("Birds of Paradise", 1),
+            ("Volrath's Gardens", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Llanowar Elves", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Birds of Paradise", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Volrath's Gardens", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let elves = creature(&game, "Llanowar Elves").unwrap();
+    let birds = creature(&game, "Birds of Paradise").unwrap();
+    let acts = activations_of(&game, "Volrath's Gardens");
+    assert_eq!(acts.len(), 1);
+    let life = game.player(ME).life();
+    let d = step(&mut game, Answer::Act(Action::Activate(acts[0])));
+    let Decision::Pay { actions, .. } = &d else {
+        panic!("{d:?}")
+    };
+    let by = |actions: &[Payment], o| {
+        actions
+            .iter()
+            .find(|a| matches!(a, Payment::Mana(m) if m.source == o))
+            .copied()
+    };
+    assert!(by(actions, birds).is_some(), "either creature, alone");
+    let elves_mana = by(actions, elves).expect("the Elves' mana");
+    let mut d = step(&mut game, Answer::Pay(elves_mana));
+    // Each way the rest is paid, its {G} spent or a Forest tapped.
+    while let Decision::Pay { actions, .. } = &d {
+        assert!(
+            by(actions, birds).is_none(),
+            "the Birds are the cost's last creature"
+        );
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a way to pay");
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    let Decision::TapForCost { count, legal, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!((count, legal.clone()), (1, vec![birds]));
+    step(&mut game, Answer::Tap(legal));
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), life + 2);
+}

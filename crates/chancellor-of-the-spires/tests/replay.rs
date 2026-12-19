@@ -403,6 +403,7 @@ const INDEXED: &[&str] = &[
     "Flash of Insight",
     "Opt",
     "Coffin Purge",
+    "Battle Screech",
     "Underworld Breach",
     "Brain Freeze",
     "Misdirection",
@@ -9261,6 +9262,66 @@ fn an_exile_line_before_a_flashback_that_exiles_nothing_is_no_cost() {
         "{:?}",
         r.end
     );
+}
+
+/// CR 702.34a, 701.26a: Battle Screech's "Flashback—Tap three untapped
+/// white creatures you control." never says which it tapped; the Elite
+/// Vanguard a later line of the turn attacks with is left untapped, the
+/// Savannah Lions and the two Birds tapped, at the first try.
+#[test]
+fn a_cost_taps_first_what_no_later_line_of_the_turn_names() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        alice casts [Savannah Lions].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice casts [Elite Vanguard].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice casts [Battle Screech].
+        alice's [Battle Screech] creates two Bird Tokens.
+        alice casts [Battle Screech] from the graveyard.
+        alice's [Battle Screech] creates two Bird Tokens.
+        bob is being attacked by [Elite Vanguard]
+        Turn 4: bob
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let tapped: Vec<&str> = r
+        .trace
+        .iter()
+        .filter(|t| t.did.starts_with("tapped ") || t.did.contains(" instead"))
+        .map(|t| t.did.as_str())
+        .collect();
+    assert_eq!(
+        tapped,
+        ["tapped Savannah Lions and Bird Token and Bird Token to pay (CR 701.26a)"],
+        "{:?}",
+        r.trace
+    );
+    let game = r.game.expect("set up");
+    assert_eq!(game.player(BOB).life(), 18);
 }
 
 /// "casts [Skeletal Scrying]. (X is 1)." with no line naming the card its

@@ -1271,6 +1271,17 @@ struct Paid {
     sacrificed: Option<ObjectId>,
 }
 
+/// What tapping permanents for a cost is part of.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum AfterTap {
+    /// A spell's cost, its sacrifices, cards and returns still to pay (CR
+    /// 601.2h).
+    Spell,
+    /// An activated ability's cost, its sacrifices and returns still to
+    /// pay (CR 602.2b).
+    Ability,
+}
+
 /// What paying a sacrifice is part of.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum AfterSacrifice {
@@ -1930,6 +1941,16 @@ enum Waiting {
         filter: Filter,
         then: AfterSacrifice,
     },
+    /// CR 601.2h, 602.2b: `player` taps `count` untapped permanents
+    /// `filter` matches to pay for `spell`, the mana paid, or for the
+    /// activated ability of `spell` on top of the stack.
+    TapForCost {
+        player: PlayerId,
+        spell: CardId,
+        count: u32,
+        filter: Filter,
+        then: AfterTap,
+    },
     /// CR 601.2h: `player` returns the permanents `returned` says to
     /// their owner's hand to pay for `spell`: Gush's cost, or sneak's. Or,
     /// with `then` resolving, as `spell`'s instruction says (CR 608.2d).
@@ -2430,6 +2451,15 @@ pub enum Decision {
         legal: Vec<ObjectId>,
         cost: bool,
     },
+    /// CR 601.2h, 602.2b, 701.26a: tap exactly `count` of `legal`, the
+    /// untapped permanents `player` controls that the cost names, to pay
+    /// for `spell` or its ability, answered `Answer::Tap`.
+    TapForCost {
+        player: PlayerId,
+        spell: CardId,
+        count: u32,
+        legal: Vec<ObjectId>,
+    },
     /// CR 602.2b, 601.2h: discard (or exile from the graveyard, as `how`
     /// says) exactly `count` of `legal`, the cards of `player`'s the cost
     /// of `source`'s ability names, answered `Answer::Choose`; `unsure`
@@ -2869,6 +2899,8 @@ pub enum Answer {
     Sacrifice(Vec<ObjectId>),
     /// The permanents returned to their owner's hand to pay a cost.
     ReturnToHand(Vec<ObjectId>),
+    /// The permanents tapped to pay a cost (CR 701.26a).
+    Tap(Vec<ObjectId>),
     /// The permanents chosen to untap (CR 701.26b).
     Untap(Vec<ObjectId>),
     /// A creature type, as the Oracle text names it: "Beast" (CR 205.3m).
@@ -5152,6 +5184,18 @@ impl Game {
                 legal: self.sacrificable(*player, filter),
                 cost: !matches!(then, AfterSacrifice::Resolving(_)),
             },
+            Waiting::TapForCost {
+                player,
+                spell,
+                count,
+                filter,
+                ..
+            } => Decision::TapForCost {
+                player: *player,
+                spell: *spell,
+                count: *count,
+                legal: self.tappable(*player, filter),
+            },
             Waiting::ReturnToHand {
                 player,
                 spell,
@@ -5595,7 +5639,7 @@ impl Game {
                     // priority again (CR 117.3c).
                     (Payment::Spend(spent), Paying::Ability) => {
                         self.spend_toward(player, spell, paying, spent);
-                        self.sacrifice_for_ability(player, spell);
+                        self.tap_for_ability(player, spell);
                     }
                     // CR 702.37e, 116.3: turned face up without the stack, and
                     // its controller gets priority again.
@@ -5651,17 +5695,19 @@ impl Game {
                         // mana in any order.
                         let other = self.other_costs(spell);
                         self.lose_life(player, other.life);
-                        match other.sacrifice {
+                        match other.tapped {
+                            Some((count, filter))
+                                if self.tap_short(player, spell, count, &filter) => {}
                             Some((count, filter)) => {
-                                self.waiting = Waiting::Sacrifice {
+                                self.waiting = Waiting::TapForCost {
                                     player,
                                     spell,
                                     count,
                                     filter,
-                                    then: AfterSacrifice::SpellRest,
+                                    then: AfterTap::Spell,
                                 }
                             }
-                            None => self.cards_or_return(player, spell),
+                            None => self.sacrifice_or_rest(player, spell),
                         }
                     }
                     (Payment::Cancel, _) => {
@@ -6736,6 +6782,32 @@ impl Game {
                     AfterSacrifice::SpellRest => self.cards_or_return(player, spell),
                     AfterSacrifice::Ability => self.return_for_ability(player, spell),
                     AfterSacrifice::Resolving(resume) => self.follow(resume),
+                }
+            }
+            (
+                Waiting::TapForCost {
+                    player,
+                    spell,
+                    count,
+                    filter,
+                    then,
+                },
+                Answer::Tap(chosen),
+            ) => {
+                let legal = self.tappable(player, &filter);
+                let distinct: BTreeSet<&ObjectId> = chosen.iter().collect();
+                if chosen.len() != count as usize
+                    || distinct.len() != chosen.len()
+                    || !chosen.iter().all(|o| legal.contains(o))
+                {
+                    return Err(Rejected::Illegal(answer));
+                }
+                for o in chosen {
+                    self.tap(*o);
+                }
+                match then {
+                    AfterTap::Spell => self.sacrifice_or_rest(player, spell),
+                    AfterTap::Ability => self.sacrifice_for_ability(player, spell),
                 }
             }
             (
@@ -7943,6 +8015,12 @@ impl Game {
                     .return_others
                     .as_ref()
                     .is_some_and(|(n, f)| self.sacrificable(p, f).len() < *n as usize);
+                // CR 118.3: a tapped permanent can't be tapped to pay.
+                let tap_short = def
+                    .cost
+                    .tap_others
+                    .as_ref()
+                    .is_some_and(|(n, f)| self.tappable(p, f).len() < *n as usize);
                 let sacrifice_short = def.cost.sacrifice_others.as_ref().is_some_and(|(n, f)| {
                     let legal = self.sacrificable(p, &f.other_than(id));
                     let legal = legal
@@ -7959,6 +8037,7 @@ impl Game {
                     || disloyal
                     || sacrifice_short
                     || return_short
+                    || tap_short
                     || def.cost.life > 0 && player.life < def.cost.life as i32
                     || def.limits.once_per_turn && self.used.contains(&(id, *k))
                     || def.limits.power_up && self.powered_up.contains(&(id, *k))
@@ -8783,7 +8862,31 @@ impl Game {
                 });
             }
         }
+        // CR 601.2g, 118.3: mana is made before the rest is paid, so a
+        // mana ability may not tap what the cost then must: Volrath's
+        // Gardens's creature, its {2} paid by the Birds of Paradise.
+        if let Some((count, filter)) = self.taps_owed(spell, paying) {
+            let legal = self.tappable(p, &filter);
+            out.retain(|pay| {
+                let Payment::Mana(m) = pay else { return true };
+                let used = legal
+                    .iter()
+                    .filter(|o| (m.taps_source && **o == m.source) || m.taps.ids().contains(o))
+                    .count();
+                legal.len() - used >= count as usize
+            });
+        }
         out
+    }
+
+    /// The permanents the rest of a spell's or ability's cost taps, once
+    /// its mana is paid.
+    fn taps_owed(&self, spell: CardId, paying: Paying) -> Option<(u32, Filter)> {
+        match paying {
+            Paying::Spell { .. } => self.other_costs(spell).tapped,
+            Paying::Ability => self.ability_taps(),
+            Paying::FaceUp(_) | Paying::Suspend | Paying::Plot | Paying::Companion => None,
+        }
     }
 
     /// The mana that may pay what is owed: with "mana of any type can be
@@ -8858,6 +8961,36 @@ impl Game {
                 None
             }
             // One from a graveyard costs mana alone (`lower::activated`).
+            None if runs.graveyard_abilities.contains_key(ability) => None,
+            _ => unreachable!("only an ability that runs is activated"),
+        }
+    }
+
+    /// What the activated ability on top of the stack, being activated,
+    /// taps besides its source (CR 602.2b).
+    fn ability_taps(&self) -> Option<(u32, Filter)> {
+        let Some(StackObject::Ability {
+            source,
+            printed,
+            ability,
+            ..
+        }) = self.stack.back()
+        else {
+            unreachable!("an ability being activated is on top of the stack")
+        };
+        let runs = self.face_runs(*source, *printed);
+        match runs.activated.get(ability) {
+            Some(Ok(def)) => def.cost.tap_others.clone(),
+            // Cycling's, embalm's, eternalize's and a graveyard ability's
+            // costs tap nothing (`lower::activated`).
+            None if runs.cycling.as_ref().is_some_and(|(k, _)| k == ability) => None,
+            None if runs
+                .graveyard_copy
+                .as_ref()
+                .is_some_and(|(k, _)| k == ability) =>
+            {
+                None
+            }
             None if runs.graveyard_abilities.contains_key(ability) => None,
             _ => unreachable!("only an ability that runs is activated"),
         }
@@ -9494,8 +9627,74 @@ impl Game {
                     paying: Paying::Ability,
                 }
             }
+            None => self.tap_for_ability(p, card),
+        }
+    }
+
+    /// The permanents an activated ability's cost taps, once its mana is
+    /// paid, so a creature tapped for that mana can't be one of them (CR
+    /// 601.2g–h, 602.2b, 118.3).
+    fn tap_for_ability(&mut self, p: PlayerId, card: CardId) {
+        match self.ability_taps() {
+            Some((count, filter)) if self.tap_short(p, card, count, &filter) => {}
+            Some((count, filter)) => {
+                self.waiting = Waiting::TapForCost {
+                    player: p,
+                    spell: card,
+                    count,
+                    filter,
+                    then: AfterTap::Ability,
+                }
+            }
             None => self.sacrifice_for_ability(p, card),
         }
+    }
+
+    /// A spell's sacrifices, once its mana is paid and what it taps
+    /// tapped, then its cards and returns (CR 601.2h).
+    fn sacrifice_or_rest(&mut self, player: PlayerId, spell: CardId) {
+        match self.other_costs(spell).sacrifice {
+            Some((count, filter)) => {
+                self.waiting = Waiting::Sacrifice {
+                    player,
+                    spell,
+                    count,
+                    filter,
+                    then: AfterSacrifice::SpellRest,
+                }
+            }
+            None => self.cards_or_return(player, spell),
+        }
+    }
+
+    /// Whether `p` has fewer untapped permanents than a cost of `spell`'s
+    /// taps, refused by name if so: CR 601.2h's unpayable cost would undo
+    /// the cast (CR 733.1), which the engine doesn't do. `payments_toward`
+    /// keeps the mana from tapping them, so only a change between the
+    /// offer and the payment reaches this.
+    fn tap_short(&mut self, p: PlayerId, spell: CardId, count: u32, filter: &Filter) -> bool {
+        if self.tappable(p, filter).len() >= count as usize {
+            return false;
+        }
+        let card = self.face_name(spell).unwrap_or("a spell").to_string();
+        self.halted.get_or_insert(Rejected::Refused {
+            card,
+            refusal: Unrunnable::new(
+                "a cost tapping more permanents than are untapped",
+                "a cost taps more untapped permanents than its payer has once its mana is \
+                 made, and the game doesn't undo a cast or an activation",
+            ),
+        });
+        true
+    }
+
+    /// The untapped permanents `p` controls that `filter` matches, read
+    /// without a source: those a cost could tap (CR 118.3, 701.26a).
+    fn tappable(&self, p: PlayerId, filter: &Filter) -> Vec<ObjectId> {
+        self.sacrificable(p, filter)
+            .into_iter()
+            .filter(|o| !self.permanents[o].tapped)
+            .collect()
     }
 
     /// The permanents an activated ability's cost sacrifices, last, so a
@@ -10303,6 +10502,10 @@ impl Game {
     /// in the hand maybe one, the card cast `c` not (CR 601.2a).
     fn other_payable(&self, p: PlayerId, c: CardId, other: &lower::OtherCosts) -> bool {
         self.player(p).life >= other.life as i32
+            && other
+                .tapped
+                .as_ref()
+                .is_none_or(|(k, f)| self.tappable(p, f).len() >= *k as usize)
             && other
                 .sacrifice
                 .as_ref()
