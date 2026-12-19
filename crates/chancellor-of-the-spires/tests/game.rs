@@ -1748,3 +1748,91 @@ fn a_commander_shuffled_from_a_graveyard_into_a_library_is_refused() {
         other => panic!("{other:?}"),
     }
 }
+
+/// CR 903.9a: Rograkh, Son of Rohgahh dies to Night of Souls' Betrayal
+/// and I leave it in my graveyard. Raven Eagle's "exile up to one target
+/// card from a graveyard" exiles it there, and I'm asked again whether it
+/// goes to the command zone.
+#[test]
+fn a_commander_exiled_from_a_graveyard_by_a_target_may_go_to_the_command_zone() {
+    let night = card("Night of Souls' Betrayal");
+    let eagle = card("Raven Eagle");
+    let deck = || DeckCards {
+        hidden: 0,
+        companion: None,
+        commander: vec![card("Rograkh, Son of Rohgahh")],
+        library: [
+            copies(&CardText::basic("Swamp"), 25),
+            copies(&night, 3),
+            copies(&eagle, 3),
+        ]
+        .concat(),
+    };
+    let seed = (0..)
+        .find(|s| {
+            let game = Game::new(vec![deck(), forests(20)], *s);
+            let swamps = game
+                .player(ME)
+                .hand()
+                .iter()
+                .filter(|c| game.card(**c).unwrap().name == "Swamp")
+                .count();
+            in_hand(&game, ME, "Night of Souls' Betrayal").is_some()
+                && in_hand(&game, ME, "Raven Eagle").is_some()
+                && swamps >= 5
+        })
+        .unwrap();
+    let mut game = Game::new(vec![deck(), forests(20)], seed);
+    let rograkh = game.command()[0];
+    let drop_swamp = |game: &mut Game| {
+        let swamp = in_hand(game, ME, "Swamp").expect("a Swamp");
+        act(game, Action::PlayLand(swamp));
+    };
+    my_next_main(&mut game);
+    drop_swamp(&mut game);
+    act(&mut game, Action::Cast(rograkh));
+    assert!(pay(&mut game));
+    resolve_stack(&mut game);
+    for _ in 0..3 {
+        my_next_main(&mut game);
+        drop_swamp(&mut game);
+    }
+    let night = in_hand(&game, ME, "Night of Souls' Betrayal").unwrap();
+    cast(&mut game, night);
+    act(&mut game, Action::Pass);
+    let d = act(&mut game, Action::Pass);
+    assert_eq!(
+        d,
+        Decision::ReturnCommander {
+            player: ME,
+            card: rograkh
+        }
+    );
+    game.step(Answer::CommandZone(false)).unwrap();
+    assert!(game.player(ME).graveyard().contains(&rograkh));
+
+    my_next_main(&mut game);
+    drop_swamp(&mut game);
+    let eagle = in_hand(&game, ME, "Raven Eagle").unwrap();
+    cast(&mut game, eagle);
+    act(&mut game, Action::Pass);
+    let d = act(&mut game, Action::Pass);
+    let Decision::Targets { slots, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert!(slots[0].contains(&Target::Card(rograkh)));
+    game.step(Answer::Targets(vec![Target::Card(rograkh)]))
+        .unwrap();
+    act(&mut game, Action::Pass);
+    let d = act(&mut game, Action::Pass);
+    assert_eq!(
+        d,
+        Decision::ReturnCommander {
+            player: ME,
+            card: rograkh
+        }
+    );
+    assert!(game.exile().contains(&rograkh));
+    game.step(Answer::CommandZone(true)).unwrap();
+    assert!(game.command().contains(&rograkh));
+}

@@ -11042,6 +11042,11 @@ impl Game {
                             }
                             self.put_in_exile(c);
                             exiled.push(c);
+                            // CR 903.9a: a commander put into exile may go
+                            // to the command zone.
+                            if self.cards[c.0 as usize].commander {
+                                self.commanders_moved.push_back(c);
+                            }
                         }
                     }
                     if let Some(into) = into {
