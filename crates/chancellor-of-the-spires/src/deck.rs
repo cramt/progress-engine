@@ -27,6 +27,10 @@ pub struct CardText {
     /// A battle's printed defense (CR 310.4a), the defense counters it
     /// enters with (CR 310.4b).
     pub defense: Option<u32>,
+    /// A planeswalker's printed loyalty (CR 306.5a), the loyalty counters
+    /// it enters with (CR 306.5b). `None` for one printed "X", which no
+    /// number is.
+    pub loyalty: Option<u32>,
     /// Its colour identity (CR 903.4), which a commander gives its deck.
     pub identity: Vec<Color>,
 }
@@ -232,6 +236,7 @@ impl CardText {
             colors: Vec::new(),
             pt: None,
             defense: None,
+            loyalty: None,
             identity: Vec::new(),
         }
     }
@@ -310,6 +315,8 @@ pub fn text(card: &Card) -> CardText {
         |f: &chip_scryfall::index::Face| Some(pt(printed(&f.power)?, printed(&f.toughness)?));
     let defense_of =
         |f: &chip_scryfall::index::Face| f.defense.as_deref().and_then(|s| s.parse::<u32>().ok());
+    let loyalty_of =
+        |f: &chip_scryfall::index::Face| f.loyalty.as_deref().and_then(|s| s.parse::<u32>().ok());
     let one = |oracle| CardText {
         name: card.name.clone(),
         type_line: card.type_line.clone(),
@@ -319,6 +326,7 @@ pub fn text(card: &Card) -> CardText {
         colors: colors(&card.colors),
         pt: card.faces.first().and_then(pt_of),
         defense: card.faces.first().and_then(defense_of),
+        loyalty: card.faces.first().and_then(loyalty_of),
         identity: identity.clone(),
     };
     let [front, back] = card.faces.as_slice() else {
@@ -385,6 +393,7 @@ pub fn text(card: &Card) -> CardText {
         colors,
         pt: pt_of(f),
         defense: defense_of(f),
+        loyalty: loyalty_of(f),
         identity: identity.clone(),
     };
     let back = match layout {
@@ -413,6 +422,7 @@ pub fn text(card: &Card) -> CardText {
             colors: colors(&card.colors),
             pt: None,
             defense: None,
+            loyalty: None,
             ..two
         },
         _ => two,

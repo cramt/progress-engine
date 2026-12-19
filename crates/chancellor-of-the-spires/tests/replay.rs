@@ -27,7 +27,30 @@ fn bears() -> CardText {
         colors: vec![Color::Green],
         pt: Some(pt(2, 2)),
         defense: None,
+        loyalty: None,
         identity: vec![Color::Green],
+    }
+}
+
+/// A planeswalker no printed card is, for {W} so a log casts it on its
+/// first turn, with loyalty 1: fewer than its +2 puts on it.
+fn walker() -> CardText {
+    CardText {
+        name: "Test Walker".into(),
+        type_line: "Legendary Planeswalker — Test".into(),
+        mana_cost: "{W}".into(),
+        oracle: Oracle::OneFace(
+            "+2: Test Walker deals 1 damage to any target.\n\
+             −X: Exile each permanent with mana value X or less that's one or more colors.\n\
+             0: You gain 2 life."
+                .into(),
+        ),
+        mana_value: 1,
+        colors: vec![Color::White],
+        pt: None,
+        defense: None,
+        loyalty: Some(1),
+        identity: vec![Color::White],
     }
 }
 
@@ -42,6 +65,7 @@ fn face(name: &str, type_line: &str, cost: &str, text: &str, colors: &[Color]) -
         colors: colors.to_vec(),
         pt: None,
         defense: None,
+        loyalty: None,
         identity: colors.to_vec(),
     }
 }
@@ -366,6 +390,7 @@ fn cards(name: &str) -> Option<CardText> {
     match name {
         "Forest" | "Island" | "Plains" => Some(CardText::basic(name)),
         "Grizzly Bears" => Some(bears()),
+        "Test Walker" => Some(walker()),
         "Pelakka Predation" | "Pelakka Caverns" => Some(pelakka()),
         "Scalding Viper" | "Steam Clean" => Some(scalding_viper()),
         "Delver of Secrets" | "Insectile Aberration" => Some(delver()),
@@ -7010,6 +7035,7 @@ fn siege(name: &str) -> Option<CardText> {
             TwoFaced::Transforming,
             CardText {
                 defense: Some(4),
+                loyalty: None,
                 ..face("Test Siege", "Battle — Siege", "{G}", "", &[Color::Green])
             },
             CardText {
@@ -8597,6 +8623,7 @@ fn an_ability_never_offered_is_refused_by_name() {
         colors: vec![Color::White],
         pt: Some(pt(1, 1)),
         defense: None,
+        loyalty: None,
         identity: vec![Color::White],
     };
     let (_, r) = run_with(
@@ -11284,4 +11311,107 @@ fn an_embalm_line_of_a_card_in_no_graveyard_diverges() {
         "{:?}",
         r.end
     );
+}
+
+/// Test Walker cast on alice's first turn, then `then`, the lines of its
+/// loyalty ability.
+fn walked(then: &str) -> String {
+    format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        alice casts [Test Walker].
+        {then}
+        Turn 1: bob
+        bob draws a card.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    "
+    )
+}
+
+/// CR 306.5b, 606.4: "puts two loyalty counters on [Test Walker]" before
+/// the line activating its +2 is that ability's cost, put on the one it
+/// entered with as it is activated, not counters already there.
+#[test]
+fn a_loyalty_counter_line_is_the_cost_of_the_ability_the_next_line_activates() {
+    let (_, r) = run(&walked(
+        "alice puts two loyalty counters on [Test Walker].
+        alice activates an ability of [Test Walker] targeting bob (Test Walker deals 1 damage to any target.).",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(game.player(BOB).life(), 19);
+    let walker = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Test Walker"))
+        .map(|(id, _)| *id)
+        .expect("on the battlefield");
+    assert_eq!(game.counters_on(walker, &Counter::loyalty()), 3);
+}
+
+/// CR 107.3a: a −X's cost the log prints, if at all, as "removes a
+/// loyalty counter" before its "(X is 1.)": its one counter, after which
+/// it is put into its owner's graveyard (CR 704.5i) before its ability
+/// resolves.
+#[test]
+fn a_minus_x_loyalty_ability_is_activated_for_the_x_its_line_prints() {
+    const MINUS_X: &str = "alice activates an ability of [Test Walker] (Exile each permanent with mana value X or less that's one or more colors.)(X is 1.)";
+    for then in [
+        MINUS_X.to_string(),
+        format!("alice removes a loyalty counter from [Test Walker].\n{MINUS_X}"),
+    ] {
+        let (_, r) = run(&walked(&then));
+        assert_eq!(r.end, End::Finished, "{then}: {:?}", r.trace);
+        let game = r.game.expect("set up");
+        assert_eq!(on_battlefield(&game, "Test Walker"), 0);
+        assert_eq!(game.player(ALICE).graveyard().len(), 1, "dead at 0 loyalty");
+    }
+}
+
+/// A +2 activated after a line putting one loyalty counter on it, or
+/// after no counters line at all, or a −X for 1 after two removed, isn't
+/// the ability the log shows paid for: the engine never offered that
+/// activation.
+#[test]
+fn a_loyalty_ability_whose_cost_isnt_the_one_shown_diverges() {
+    for then in [
+        "alice puts a loyalty counter on [Test Walker].
+        alice activates an ability of [Test Walker] targeting bob (Test Walker deals 1 damage to any target.).",
+        "alice activates an ability of [Test Walker] targeting bob (Test Walker deals 1 damage to any target.).",
+        "alice removes two loyalty counters from [Test Walker].
+        alice activates an ability of [Test Walker] (Exile each permanent with mana value X or less that's one or more colors.)(X is 1.)",
+    ] {
+        let (_, r) = run(&walked(then));
+        assert!(
+            matches!(
+                &r.end,
+                End::Stopped {
+                    stop: Stop::Diverged(Divergence::NeverOffered { what })
+                        | Stop::GaveUp(Divergence::NeverOffered { what }),
+                    ..
+                } if what == "activate Test Walker for the loyalty cost the log shows paid"
+            ),
+            "{then}: {:?}",
+            r.end
+        );
+    }
+}
+
+/// A 0 loyalty ability's cost puts no counters, and the log prints no
+/// line for it: Jace, the Mind Sculptor's "0: Draw three cards …" is its
+/// activation alone.
+#[test]
+fn a_zero_loyalty_ability_has_no_counters_line() {
+    let (_, r) = run(&walked(
+        "alice activates an ability of [Test Walker] (You gain 2 life.).",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert_eq!(r.game.expect("set up").player(ALICE).life(), 22);
 }

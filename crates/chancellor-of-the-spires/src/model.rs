@@ -804,6 +804,11 @@ impl Counter {
         };
         Counter::Keyword(keyword)
     }
+
+    /// A planeswalker's loyalty is the loyalty counters on it (CR 306.5c).
+    pub fn loyalty() -> Counter {
+        Counter::named("loyalty")
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]

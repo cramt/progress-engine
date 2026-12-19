@@ -167,6 +167,21 @@ impl Face {
                             format!("it transforms into a face the engine can't run: {why}"),
                         ),
                     )),
+                    // The loyalty a planeswalker face turned up has is
+                    // read only from the face that enters (CR 306.5b),
+                    // which no transforming card's path is tested for.
+                    (Ok(runs), TwoFaced::Transforming)
+                        if runs.lowered.chars.is(CardType::Planeswalker) =>
+                    {
+                        Arc::new(Known::refused(
+                            front,
+                            Unrunnable::new(
+                                "its back face: Planeswalker",
+                                "it transforms into a planeswalker, whose loyalty the \
+                                 engine doesn't give a face turned up yet",
+                            ),
+                        ))
+                    }
                     _ => known(front),
                 };
                 // A split card's halves together are no card the engine
@@ -1608,12 +1623,14 @@ enum Waiting {
     },
     /// CR 602.2b, 601.2b, 107.3a: `player` activating `card`'s ability
     /// from `object` announces the X for the `symbols` {X} in its cost,
-    /// before its targets are chosen and `cards` and `owed` paid.
+    /// before its targets are chosen and `cards` and `owed` paid; for a
+    /// "−X" loyalty cost, at most `at_most` (CR 606.6).
     AnnounceX {
         player: PlayerId,
         card: CardId,
         object: ObjectId,
         symbols: u32,
+        at_most: Option<u32>,
         slots: Vec<TargetSpec>,
         cards: Option<lower::CardsPaid>,
         owed: Option<ManaCost>,
@@ -3028,6 +3045,9 @@ pub struct Game {
     /// The abilities limited to once each turn activated this turn, by
     /// their permanent and index (CR 602.5b).
     used: OrdSet<(ObjectId, u16)>,
+    /// The permanents a loyalty ability of was activated this turn (CR
+    /// 606.3), each of its object (CR 400.7).
+    loyal: OrdSet<ObjectId>,
     /// The power-up abilities activated this game, each of its object (CR
     /// 702.193a), which a permanent that enters again is a new one of
     /// (CR 400.7).
@@ -3325,6 +3345,7 @@ impl Game {
             created: 0,
             discarded: 0,
             used: OrdSet::new(),
+            loyal: OrdSet::new(),
             powered_up: OrdSet::new(),
             exile: Vector::new(),
             exile_stamps: OrdMap::new(),
@@ -3976,6 +3997,30 @@ impl Game {
             .and_then(|k| k.runs.as_ref().ok())
             .and_then(|r| r.activated.get(&n))
             .is_some_and(|d| d.as_ref().is_ok_and(|d| d.cost.discard_hand))
+    }
+
+    /// The loyalty costs of the loyalty abilities of a card of this text
+    /// the engine runs (CR 606.2, 606.4).
+    pub fn loyalty_costs(text: &CardText) -> Vec<lower::LoyaltyCost> {
+        match &known(text.clone()).runs {
+            Ok(runs) => runs
+                .activated
+                .values()
+                .filter_map(|a| a.as_ref().ok()?.cost.loyalty)
+                .collect(),
+            Err(_) => Vec::new(),
+        }
+    }
+
+    /// The loyalty cost of the ability an activation activates, if it is
+    /// a loyalty ability (CR 606.2, 606.4).
+    pub fn loyalty_cost(&self, a: &Activation) -> Option<lower::LoyaltyCost> {
+        let Ability::Unread(n) = a.ability else {
+            return None;
+        };
+        let perm = self.permanents.get(&a.source)?;
+        let runs = self.known(perm.card)?.runs.as_ref().ok()?;
+        runs.activated.get(&n)?.as_ref().ok()?.cost.loyalty
     }
 
     /// How many cards an instruction that chose none of them discarded
@@ -6096,6 +6141,7 @@ impl Game {
                     card,
                     object,
                     symbols,
+                    at_most,
                     slots,
                     cards,
                     owed,
@@ -6105,6 +6151,9 @@ impl Game {
                 let Some(more) = x.checked_mul(symbols) else {
                     return Err(Rejected::Illegal(answer));
                 };
+                if at_most.is_some_and(|most| *x > most) {
+                    return Err(Rejected::Illegal(answer));
+                }
                 let source = self.source_chars(card, Some(object));
                 if !self.x_leaves_targets(&slots, player, source.as_ref(), Some(object), *x) {
                     return Err(Rejected::Illegal(answer));
@@ -7510,6 +7559,19 @@ impl Game {
                     .remove_counters
                     .as_ref()
                     .is_some_and(|(kind, n)| self.counters_on(id, kind) < *n);
+                // CR 606.3: in a main phase of its controller's turn with
+                // the stack empty, once each turn of all its loyalty
+                // abilities; CR 606.6: a negative cost only with as many
+                // loyalty counters on it.
+                let disloyal = match def.cost.loyalty {
+                    None => false,
+                    Some(cost) => {
+                        !(p == self.active && self.step.is_main() && self.stack.is_empty())
+                            || self.loyal.contains(&id)
+                            || matches!(cost, lower::LoyaltyCost::Remove(n)
+                                if self.counters_on(id, &Counter::loyalty()) < n)
+                    }
+                };
                 // CR 118.3: the source sacrificed for itself is still here,
                 // and one returned to its owner's hand as a cost first
                 // (Recurring Nightmare under Opalescence) isn't.
@@ -7531,6 +7593,7 @@ impl Game {
                 if def.cost.tap && (perm.tapped || sick)
                     || cards_short
                     || counters_short
+                    || disloyal
                     || sacrifice_short
                     || return_short
                     || def.cost.life > 0 && player.life < def.cost.life as i32
@@ -8702,6 +8765,9 @@ impl Game {
                     self.powered_up.insert((a.source, n));
                 }
                 self.before_cast = Some(Box::new(self.clone()));
+                if cost.loyalty.is_some() {
+                    self.loyal.insert(a.source);
+                }
                 // CR 602.2a: on the stack first, then its targets chosen
                 // and its costs paid (CR 602.2b, 601.2c, 601.2h).
                 let printed = self.printed_up(card);
@@ -8716,12 +8782,16 @@ impl Game {
                     x: None,
                     seq: self.abilities,
                 });
-                if cost.x > 0 {
+                // CR 606.6: "−X" removes at most what is on it.
+                let at_most = (cost.loyalty == Some(lower::LoyaltyCost::RemoveX))
+                    .then(|| self.counters_on(a.source, &Counter::loyalty()));
+                if cost.x > 0 || at_most.is_some() {
                     self.waiting = Waiting::AnnounceX {
                         player: p,
                         card,
                         object: a.source,
                         symbols: cost.x,
+                        at_most,
                         slots,
                         cards: cost.cards,
                         owed: cost.mana,
@@ -8853,6 +8923,25 @@ impl Game {
         if let Some((kind, n)) = &cost.remove_counters {
             self.battlefield.remove_counters(object, kind, *n);
         }
+        // CR 606.4.
+        match cost.loyalty {
+            Some(lower::LoyaltyCost::Put(n)) => {
+                self.battlefield.put_counters(object, Counter::loyalty(), n)
+            }
+            Some(lower::LoyaltyCost::Remove(n)) => {
+                self.battlefield
+                    .remove_counters(object, &Counter::loyalty(), n)
+            }
+            Some(lower::LoyaltyCost::RemoveX) => {
+                let Some(StackObject::Ability { x: Some(x), .. }) = self.stack.back() else {
+                    unreachable!("a −X cost is paid once its X is announced")
+                };
+                let x = *x;
+                self.battlefield
+                    .remove_counters(object, &Counter::loyalty(), x)
+            }
+            None => {}
+        }
         if cost.sacrifice {
             // CR 701.21a.
             self.put_in_graveyard(object);
@@ -8981,14 +9070,6 @@ impl Game {
     /// card's abilities.
     fn spell_refusal(runs: &Runnable) -> Result<(), Unrunnable> {
         let chars = &runs.lowered.chars;
-        // CR 306.5b: it enters with counters the card index doesn't
-        // keep, and leaves without them (CR 704.5i).
-        if chars.is(CardType::Planeswalker) {
-            return Err(Unrunnable::new(
-                "Planeswalker",
-                "a planeswalker enters with counters",
-            ));
-        }
         // CR 310.9a: any other battle's protector is chosen by rules no
         // battle the engine runs needs yet.
         if chars.is(CardType::Battle) && !is_siege(chars) {
@@ -13445,7 +13526,6 @@ impl Game {
                     self.lose_life(*q, *n);
                     dealt.players.insert(*q);
                 }
-                // CR 120.3e.
                 Target::Object(o) => {
                     // CR 120.3h: damage to a battle removes that many
                     // defense counters.
@@ -13453,9 +13533,20 @@ impl Game {
                         self.battlefield
                             .remove_counters(*o, &Counter::named("defense"), *n);
                     }
+                    // CR 120.3c: to a planeswalker, that many loyalty
+                    // counters.
+                    if now.get(o).is_some_and(|c| c.is(CardType::Planeswalker)) {
+                        self.battlefield
+                            .remove_counters(*o, &Counter::loyalty(), *n);
+                    }
+                    // CR 120.3e: marked only on a creature, so a planeswalker
+                    // that becomes one later in the turn has none.
+                    let creature = now.get(o).is_some_and(|c| c.is(CardType::Creature));
                     if let Some(perm) = self.permanents.get_mut(o) {
-                        perm.damage += n;
-                        perm.deathtouched |= has(Keyword::Deathtouch);
+                        if creature {
+                            perm.damage += n;
+                            perm.deathtouched |= has(Keyword::Deathtouch);
+                        }
                         *dealt.objects.entry(*o).or_insert(0) += n;
                     }
                 }
@@ -15073,9 +15164,10 @@ impl Game {
     /// one defender at a time, so the most requirements obeyable is each
     /// such creature attacking some player it may attack at no cost; one
     /// only a cost lets attack isn't required to (its controller "is not
-    /// required to pay that cost"). Battles aren't offered as defenders
-    /// (`defenders` is players), so one free to attack only a battle is
-    /// wrongly let stay home.
+    /// required to pay that cost"). Battles and planeswalkers aren't
+    /// offered as defenders (`defenders` is players, CR 506.3), so one free
+    /// to attack only a battle is wrongly let stay home; a replayed line
+    /// attacking either is unfollowed by name.
     fn must_attack_now(&self, can: &[ObjectId], defenders: &[PlayerId]) -> Vec<ObjectId> {
         let all = self.characteristics();
         can.iter()
@@ -16277,6 +16369,16 @@ impl Game {
                 return;
             }
         };
+        let loyalty = match self.printed_loyalty(card, &chars) {
+            Ok(n) => n,
+            Err(refusal) => {
+                self.halted = Some(Rejected::Refused {
+                    card: self.face_name(card).unwrap_or("a planeswalker").to_string(),
+                    refusal,
+                });
+                return;
+            }
+        };
         let token = self.cards[card.0 as usize].made == Made::Token;
         let tapped = tapped || self.tapped_by_others(&chars, &statics, token);
         let id = if token {
@@ -16346,6 +16448,7 @@ impl Game {
             })
             .chain(extra)
             .chain(protector.map(|(_, defense)| (Counter::named("defense"), defense)))
+            .chain(loyalty.map(|n| (Counter::loyalty(), n)))
             .collect();
         for (c, n) in counters {
             self.battlefield.put_counters(id, c, n);
@@ -16451,6 +16554,21 @@ impl Game {
                 ),
             });
         None
+    }
+
+    /// The loyalty counters a planeswalker enters with, its printed
+    /// loyalty (CR 306.5b), or `None` for any other permanent. One printed
+    /// "X", or a token copy whose text carries none, is refused by name.
+    fn printed_loyalty(&self, card: CardId, chars: &Chars) -> Result<Option<u32>, Unrunnable> {
+        if !chars.is(CardType::Planeswalker) {
+            return Ok(None);
+        }
+        self.known(card)
+            .and_then(|k| k.text.loyalty)
+            .map(Some)
+            .ok_or_else(|| {
+                Unrunnable::new("Planeswalker", "a planeswalker with no printed loyalty")
+            })
     }
 
     /// A battle's protector and the defense counters it enters with, or
@@ -16711,6 +16829,7 @@ impl Game {
         self.created = 0;
         self.discarded = 0;
         self.used = OrdSet::new();
+        self.loyal = OrdSet::new();
         self.active = p;
         let player = &mut self.players[p.0 as usize];
         player.last_turn = player.turn_began;
@@ -17096,9 +17215,14 @@ impl Game {
             // it (CR 704.5g, 704.5h), which indestructible and umbra
             // armor stop (`destroy`).
             let chars = self.characteristics();
+            // CR 704.5i: a planeswalker with loyalty 0 goes there too.
             let dying: Vec<ObjectId> = chars
                 .iter()
-                .filter(|(_, c)| c.pt.is_some_and(|p| p.toughness <= 0))
+                .filter(|(id, c)| {
+                    c.pt.is_some_and(|p| p.toughness <= 0)
+                        || c.is(CardType::Planeswalker)
+                            && self.counters_on(**id, &Counter::loyalty()) == 0
+                })
                 .map(|(id, _)| *id)
                 .chain(self.illegal_auras())
                 .collect();
@@ -17859,6 +17983,21 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                     ))
                 }
             },
+            // CR 606.2: an activated ability with a loyalty symbol in its
+            // cost; one the engine can't run is carried and refused as it
+            // is activated, as any activated ability is.
+            i::Ability::Loyalty { change, effect } => {
+                let def = lower::loyalty(bind, change, effect).map_err(|node| {
+                    Unrunnable::new(
+                        node.clone(),
+                        format!("the game can't run its loyalty ability: {node}"),
+                    )
+                });
+                if let Err(r) = &def {
+                    runs.dormant.push(format!("a loyalty ability: {}", r.node));
+                }
+                runs.activated.insert(n, def);
+            }
             // CR 702.193a: "Power-up — [Cost]: [Effect]" is that ability,
             // activated only once and costing less the turn its permanent
             // entered.

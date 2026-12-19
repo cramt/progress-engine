@@ -2384,6 +2384,7 @@ impl Driver<'_> {
                 self.resolve_what_its_cost_exiles(i, card.name())?;
                 self.aim_alike(i, &a.targets)?;
                 let activation = self.activation(p, card.name(), &said, paid, on_stack)?;
+                self.loyalty_paid(i, card.name(), &activation, a.x)?;
                 if self.game().discards_hand(&activation) {
                     self.name_discarded_hand(i, p)?;
                 }
@@ -2698,6 +2699,16 @@ impl Driver<'_> {
                 let p = self.seat(*player);
                 let did = self.remove_time_counter(p, counters)?;
                 self.did(i, did);
+            }
+            // A +N loyalty ability's cost, which the log prints before the
+            // line activating it (CR 606.4): that line checks it is the
+            // cost of the ability the engine activates. A −N's is taken off
+            // as the next arm's are.
+            PutsCounters { player, counters } if self.pays_loyalty(i, *player, counters) => {
+                self.did(
+                    i,
+                    "the loyalty cost of the ability the next line activates (CR 606.4)",
+                );
             }
             // Counters taken off to pay for the ability the next line
             // activates of the card they are on (Triskelion's), taken off
@@ -5643,6 +5654,73 @@ impl Driver<'_> {
                 matches!(&e.event, Event::RemovesCounters { player: q, counters }
                     if *q == player && stun_counter(counters) == Some(name))
             })
+    }
+
+    /// Whether line `i`, loyalty counters put on a card, is the cost of
+    /// the loyalty ability the next line has `player` activate of it: one
+    /// of its loyalty abilities puts that many.
+    fn pays_loyalty(&self, i: usize, player: log::Player, counters: &[log::Counted]) -> bool {
+        let Some((name, n)) = loyalty_line(counters) else {
+            return false;
+        };
+        let next = self.entries[i + 1..]
+            .iter()
+            .find(|e| !matches!(e.event, Event::Chat { .. } | Event::Watching { .. }));
+        let activates = next.is_some_and(|e| {
+            matches!(&e.event, Event::Activates(a)
+                if a.player == player
+                    && matches!(&a.card, Object::Card(c) if c.name() == name))
+        });
+        // The card's text, not a permanent's: a permanent spell of its
+        // name resolves first as the next line is followed. A card with
+        // loyalty abilities to activate was named as it was cast or put
+        // onto the battlefield.
+        let Some(Some(text)) = self.named.get(name).filter(|_| activates) else {
+            return false;
+        };
+        Game::loyalty_costs(text).contains(&lower::LoyaltyCost::Put(n))
+    }
+
+    /// The loyalty ability line `i` activates of `name` costs what the
+    /// line before it, chat aside, shows paid (CR 606.4): "puts two
+    /// loyalty counters on" a +2. With no such line, only a cost the log
+    /// never prints, a 0 or a −X's (announced as "X is 2"), is the
+    /// engine's.
+    fn loyalty_paid(
+        &self,
+        i: usize,
+        name: &str,
+        activation: &Activation,
+        x: Option<u32>,
+    ) -> Result<(), Stop> {
+        let Some(cost) = self.game.as_ref().expect("set up").loyalty_cost(activation) else {
+            return Ok(());
+        };
+        let shown = (0..i)
+            .rev()
+            .map(|j| &self.entries[j].event)
+            .find(|e| !matches!(e, Event::Chat { .. } | Event::Watching { .. }))
+            .and_then(|e| match e {
+                Event::PutsCounters { counters, .. } => loyalty_line(counters)
+                    .filter(|(on, _)| *on == name)
+                    .map(|(_, n)| lower::LoyaltyCost::Put(n)),
+                Event::RemovesCounters { counters, .. } => loyalty_line(counters)
+                    .filter(|(on, _)| *on == name)
+                    .map(|(_, n)| lower::LoyaltyCost::Remove(n)),
+                _ => None,
+            });
+        let agrees = match (shown, cost) {
+            (Some(shown), cost) if shown == cost => true,
+            (Some(lower::LoyaltyCost::Remove(n)), lower::LoyaltyCost::RemoveX) => x == Some(n),
+            (None, lower::LoyaltyCost::Put(0) | lower::LoyaltyCost::RemoveX) => true,
+            _ => false,
+        };
+        if agrees {
+            return Ok(());
+        }
+        Err(Stop::Diverged(Divergence::NeverOffered {
+            what: format!("activate {name} for the loyalty cost the log shows paid"),
+        }))
     }
 
     /// Whether the line after `i`, chat aside, activates an ability of
@@ -12057,6 +12135,18 @@ fn split_halves_once(names: Vec<String>) -> Vec<String> {
 }
 
 /// A counter as the log names its kind: "+1/+1", "-0/-1", or a name.
+/// A line of loyalty counters put on or removed from one card: its name,
+/// and how many.
+fn loyalty_line(counters: &[log::Counted]) -> Option<(&str, u32)> {
+    let [counted] = counters else {
+        return None;
+    };
+    let log::Target::Object(Object::Card(c)) = &counted.on else {
+        return None;
+    };
+    (counter_kind(&counted.kind) == Counter::loyalty()).then_some((c.name(), counted.count))
+}
+
 fn counter_kind(kind: &str) -> Counter {
     Counter::named(kind)
 }

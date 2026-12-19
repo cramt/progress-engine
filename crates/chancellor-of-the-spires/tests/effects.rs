@@ -9,7 +9,7 @@ use std::sync::OnceLock;
 use chancellor_of_the_spires::deck::{self, CardText, DeckCards, Oracle, Side, TwoFaced};
 use chancellor_of_the_spires::game::*;
 use chancellor_of_the_spires::lower::HandChoice;
-use chancellor_of_the_spires::model::{pt, CardType, Color, Counter, ObjectId, PlayerId};
+use chancellor_of_the_spires::model::{pt, Ability, CardType, Color, Counter, ObjectId, PlayerId};
 use chip_scryfall::index::IndexFile;
 
 const ME: PlayerId = PlayerId(0);
@@ -52,6 +52,9 @@ fn looked_up(name: &str) -> CardText {
     if let Some(c) = battle(name) {
         return c;
     }
+    if let Some(c) = planeswalker(name) {
+        return c;
+    }
     two_faced(name).unwrap_or_else(|| deck::card(name, index()).unwrap_or_else(|e| panic!("{e}")))
 }
 
@@ -69,6 +72,7 @@ fn unreadable() -> CardText {
         colors: Vec::new(),
         pt: None,
         defense: None,
+        loyalty: None,
         identity: Vec::new(),
     }
 }
@@ -87,6 +91,7 @@ fn drum_elf() -> CardText {
         colors: vec![Color::Green],
         pt: Some(pt(1, 1)),
         defense: None,
+        loyalty: None,
         identity: vec![Color::Green],
     }
 }
@@ -108,6 +113,50 @@ fn battle(name: &str) -> Option<CardText> {
         colors: vec![Color::Red],
         pt: None,
         defense: Some(4),
+        loyalty: None,
+        identity: vec![Color::Red],
+    })
+}
+
+/// A planeswalker no printed card is, for {R} so a test casts it on its
+/// first turn: loyalty 3, a +1, a −X and a −4.
+const WALKER: &str = "Test Walker";
+
+/// Planeswalkers whose loyalty abilities or printed loyalty the engine
+/// refuses: a "+X", and a loyalty printed "X".
+fn odd_walker(name: &str) -> Option<CardText> {
+    let (oracle, loyalty) = match name {
+        "Test Plus-X Walker" => ("+X: Draw a card.\n−1: Draw a card.", Some(3)),
+        "Test X Walker" => ("+1: Draw a card.", None),
+        _ => return None,
+    };
+    Some(CardText {
+        oracle: Oracle::OneFace(oracle.into()),
+        loyalty,
+        name: name.into(),
+        ..planeswalker(WALKER).expect("Test Walker")
+    })
+}
+
+fn planeswalker(name: &str) -> Option<CardText> {
+    if let Some(c) = odd_walker(name) {
+        return Some(c);
+    }
+    (name == WALKER).then(|| CardText {
+        name: name.into(),
+        type_line: "Legendary Planeswalker — Test".into(),
+        mana_cost: "{R}".into(),
+        oracle: Oracle::OneFace(
+            "+1: Test Walker deals 1 damage to any target.\n\
+             −X: Exile each permanent with mana value X or less that's one or more colors.\n\
+             −4: Draw a card."
+                .into(),
+        ),
+        mana_value: 1,
+        colors: vec![Color::Red],
+        pt: None,
+        defense: None,
+        loyalty: Some(3),
         identity: vec![Color::Red],
     })
 }
@@ -1099,6 +1148,7 @@ fn invented(name: &str) -> Option<CardText> {
         colors: colors.clone(),
         pt: power,
         defense: None,
+        loyalty: None,
         identity: colors,
     })
 }
@@ -1145,6 +1195,7 @@ fn two_faced(name: &str) -> Option<CardText> {
         colors: Vec::from_iter(color),
         pt,
         defense: None,
+        loyalty: None,
         identity: Vec::from_iter(color),
     };
     let (layout, front, back) = match name {
@@ -1233,10 +1284,37 @@ fn two_faced(name: &str) -> Option<CardText> {
                 Some(pt(3, 2)),
             ),
         ),
+        // A creature that transforms into a planeswalker, as Kytheon,
+        // Hero of Akros does, with no text of its own to run.
+        "Test Squire // Test Knight-Walker" => (
+            TwoFaced::Transforming,
+            face(
+                "Test Squire",
+                "Legendary Creature — Human Soldier",
+                "{W}",
+                "",
+                1,
+                Some(Color::White),
+                Some(pt(1, 1)),
+            ),
+            CardText {
+                loyalty: Some(3),
+                ..face(
+                    "Test Knight-Walker",
+                    "Legendary Planeswalker — Test",
+                    "",
+                    "+1: Draw a card.",
+                    1,
+                    Some(Color::White),
+                    None,
+                )
+            },
+        ),
         "Invasion of Ixalan // Belligerent Regisaur" => (
             TwoFaced::Transforming,
             CardText {
                 defense: Some(4),
+                loyalty: None,
                 ..face(
                     "Invasion of Ixalan",
                     "Battle — Siege",
@@ -21339,6 +21417,7 @@ fn a_division_among_any_number_of_any_targets_is_refused() {
         colors: vec![Color::White, Color::Red, Color::Green],
         pt: None,
         defense: None,
+        loyalty: None,
         identity: vec![Color::White, Color::Red, Color::Green],
     };
     let (refused, _) = Game::reads(&justice);
@@ -24629,4 +24708,224 @@ fn embalm_for_an_x_is_carried_and_never_offered() {
     assert!(!Game::copies_from_graveyard(&hound));
     assert_eq!(Game::dormant_of(&hound), vec!["embalm".to_string()]);
     assert!(Game::copies_from_graveyard(&card("Sacred Cat")));
+}
+
+/// The loyalty abilities `walker` offers now, by the cost their text
+/// starts with: "+1", "−X", "−4".
+fn loyalty_offered(game: &Game, walker: ObjectId) -> Vec<(String, Action)> {
+    let Decision::Priority { actions, .. } = game.decision() else {
+        return Vec::new();
+    };
+    let card = game.permanents()[&walker].card;
+    actions
+        .iter()
+        .filter_map(|a| match a {
+            Action::Activate(x) if x.source == walker => {
+                let Ability::Unread(n) = x.ability else {
+                    return None;
+                };
+                let text = game.ability_text(card, n)?;
+                Some((text.split_once(':')?.0.to_string(), *a))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+fn loyalty_ability(game: &Game, walker: ObjectId, cost: &str) -> Action {
+    loyalty_offered(game, walker)
+        .into_iter()
+        .find(|(c, _)| c == cost)
+        .unwrap_or_else(|| panic!("{cost} not offered"))
+        .1
+}
+
+fn costs(game: &Game, walker: ObjectId) -> Vec<String> {
+    loyalty_offered(game, walker)
+        .into_iter()
+        .map(|(c, _)| c)
+        .collect()
+}
+
+/// CR 306.5b: a planeswalker enters with its printed loyalty in loyalty
+/// counters. CR 606.3: its loyalty abilities are activated in its
+/// controller's main phase with the stack empty, one of them a turn;
+/// CR 606.4: a +1 puts a counter on it as it is activated. CR 606.6: its
+/// −4 isn't offered with three on it.
+#[test]
+fn a_planeswalker_enters_with_its_loyalty_and_activates_one_loyalty_ability_a_turn() {
+    let mut game = deal(
+        &[("Mountain", 25), (WALKER, 20), ("Lightning Bolt", 15)],
+        &[("Island", 60)],
+        &[("Mountain", 2), (WALKER, 2), ("Lightning Bolt", 1)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, WALKER, None);
+    resolve(&mut game);
+    let walker = creature(&game, WALKER).expect("entered");
+    assert_eq!(game.counters_on(walker, &Counter::loyalty()), 3);
+    assert_eq!(costs(&game, walker), vec!["+1", "−X"]);
+    let plus = loyalty_ability(&game, walker, "+1");
+    let d = step(&mut game, Answer::Act(plus));
+    assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+    step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    assert_eq!(game.counters_on(walker, &Counter::loyalty()), 4);
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 19);
+    assert!(costs(&game, walker).is_empty(), "one a turn");
+    // My upkeep: not my main phase.
+    pass_until(&mut game, ME, Step::Upkeep);
+    assert!(costs(&game, walker).is_empty(), "my upkeep");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    assert_eq!(costs(&game, walker), vec!["+1", "−X", "−4"]);
+    // A spell on the stack, none of them.
+    play(&mut game, "Mountain");
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Player(THEM)]),
+    );
+    assert!(costs(&game, walker).is_empty(), "the stack isn't empty");
+    resolve(&mut game);
+    // CR 606.4: the −4 takes all four off, and it dies (CR 704.5i).
+    let hand = game.player(ME).hand().len();
+    let minus = loyalty_ability(&game, walker, "−4");
+    step(&mut game, Answer::Act(minus));
+    assert!(!game.permanents().contains_key(&walker));
+    resolve(&mut game);
+    assert_eq!(game.player(ME).hand().len(), hand + 1);
+    // In their main phase, with priority and the stack empty, a new one
+    // of mine offers nothing: it isn't my turn.
+    cast(&mut game, WALKER, None);
+    resolve(&mut game);
+    let walker = creature(&game, WALKER).expect("entered");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    step(&mut game, Answer::Act(Action::Pass));
+    assert!(
+        matches!(game.decision(), Decision::Priority { player: ME, .. }),
+        "{:?}",
+        game.decision()
+    );
+    assert_eq!(game.step_now(), Step::PrecombatMain);
+    assert!(costs(&game, walker).is_empty(), "their turn");
+}
+
+/// CR 306.5b: a planeswalker enters with its printed loyalty; one printed
+/// "X" has none the engine can give it, and is refused by name as it
+/// would enter. A "+X" is carried and never offered. CR 306.5a: Ugin, the
+/// Spirit Dragon's printed loyalty is the card index's 7.
+#[test]
+fn a_planeswalker_with_no_printed_loyalty_or_a_plus_x_is_refused_by_name() {
+    assert_eq!(card("Ugin, the Spirit Dragon").loyalty, Some(7));
+    let (refused, dormant) = Game::reads(&card("Test Plus-X Walker"));
+    assert!(refused.is_none(), "{refused:?}");
+    assert_eq!(dormant, vec!["a loyalty ability: a loyalty cost of +X"]);
+    let mut game = deal(
+        &[("Mountain", 30), ("Test X Walker", 30)],
+        &[("Island", 60)],
+        &[("Mountain", 1), ("Test X Walker", 1)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Test X Walker", None);
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Test X Walker");
+            assert_eq!(refusal.node, "Planeswalker");
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// A card that transforms into a planeswalker is refused whole: the
+/// loyalty a face turned up enters with is read from no transforming
+/// path yet.
+#[test]
+fn a_card_transforming_into_a_planeswalker_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Squire // Test Knight-Walker"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "its back face: Planeswalker"
+    );
+}
+
+/// CR 120.3c: damage dealt to a planeswalker removes that many loyalty
+/// counters. CR 606.6, 107.3a: a −X announces X, at most the loyalty on
+/// it. CR 704.5i: at 0 loyalty it is put into its owner's graveyard, and
+/// its ability resolves without it (CR 113.7a): "each permanent with mana
+/// value X or less that's one or more colors" exiles Goblin Guide but not
+/// Memnite, which is colorless (CR 105.2c), nor a Mountain.
+#[test]
+fn damage_removes_loyalty_and_a_minus_x_at_its_last_counter_leaves_it_dead() {
+    let mut game = deal(
+        &[
+            ("Mountain", 25),
+            (WALKER, 5),
+            ("Lightning Bolt", 10),
+            ("Goblin Guide", 10),
+            ("Memnite", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Mountain", 2),
+            (WALKER, 1),
+            ("Lightning Bolt", 1),
+            ("Goblin Guide", 1),
+            ("Memnite", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, WALKER, None);
+    resolve(&mut game);
+    let walker = creature(&game, WALKER).expect("entered");
+    let plus = loyalty_ability(&game, walker, "+1");
+    step(&mut game, Answer::Act(plus));
+    step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(walker)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.counters_on(walker, &Counter::loyalty()), 1);
+    // CR 120.3e: no damage marked, as on a creature.
+    assert_eq!(game.permanents()[&walker].damage, 0);
+    cast(&mut game, "Goblin Guide", None);
+    resolve(&mut game);
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let guide = creature(&game, "Goblin Guide").expect("entered");
+    let memnite = creature(&game, "Memnite").expect("entered");
+    let minus = loyalty_ability(&game, walker, "−X");
+    let d = step(&mut game, Answer::Act(minus));
+    assert!(matches!(d, Decision::AnnounceX { .. }), "{d:?}");
+    assert!(matches!(
+        game.clone().step(Answer::X(2)),
+        Err(Rejected::Illegal(_))
+    ));
+    step(&mut game, Answer::X(1));
+    assert!(
+        !game.permanents().contains_key(&walker),
+        "dead at 0 loyalty before the ability resolves"
+    );
+    let card = game
+        .player(ME)
+        .graveyard()
+        .iter()
+        .copied()
+        .find(|c| game.card(*c).is_some_and(|t| t.name == WALKER));
+    assert!(card.is_some(), "in my graveyard");
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&guide), "red, mana value 1");
+    assert!(game.permanents().contains_key(&memnite), "colorless");
+    assert_eq!(
+        game.permanents()
+            .values()
+            .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Mountain"))
+            .count(),
+        2
+    );
 }

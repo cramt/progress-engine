@@ -12,7 +12,7 @@ use std::fmt;
 use vivisurgeons_insight::ast::{
     self as i, Adj, Characteristic, Lost, Objects, Post, Quant, TypeSet,
 };
-use vivisurgeons_insight::lex::{Pt as IPt, PtPart};
+use vivisurgeons_insight::lex::{Pt as IPt, PtPart, Signed};
 use vivisurgeons_insight::{read_face, Face};
 
 use crate::model::*;
@@ -2039,6 +2039,9 @@ fn objects(o: &Objects) -> Result<Filter, String> {
             // "each Locus on the battlefield": a filter over permanents
             // reads the battlefield already.
             Post::In(i::Zone::Battlefield) => continue,
+            // "That's one or more colors": an object of one or more of the
+            // five, not one with none (CR 105.2, 105.2c).
+            Post::OneOrMoreColors => Pred::IsNot(Prop::Colorless),
             Post::OfChosenType => Pred::OfChosenType,
             // Kaheera's "creature you control that's a Cat, Elemental,
             // Nightmare, Dinosaur, or Beast": any one of them, each a
@@ -8666,6 +8669,7 @@ fn predefined_token(t: &i::Token, named: &str) -> Result<crate::deck::CardText, 
         oracle: crate::deck::Oracle::OneFace((*text).to_string()),
         mana_value: 0,
         defense: None,
+        loyalty: None,
         identity: Vec::new(),
         colors: Vec::new(),
         pt: None,
@@ -8734,6 +8738,7 @@ fn token_text(t: &i::Token) -> Result<crate::deck::CardText, String> {
         oracle: crate::deck::Oracle::OneFace(rules),
         mana_value: 0,
         defense: None,
+        loyalty: None,
         identity: colors.clone(),
         colors,
         pt,
@@ -8870,7 +8875,9 @@ pub fn counter(kind: &i::CounterKind) -> Option<Counter> {
 /// one of them put on a permanent would do nothing here, where it should
 /// protect it (shield, CR 122.1c), exile it (finality, 122.1h), grant a
 /// keyword the layers don't name (decayed, exalted, 122.1b) or be its
-/// loyalty (122.1e). A hone counter's +1/+0 the layers give (122.1j); rad
+/// loyalty (122.1e), which only a loyalty ability's cost puts on or takes
+/// off yet, so the replay reads a line of loyalty counters as that cost
+/// alone. A hone counter's +1/+0 the layers give (122.1j); rad
 /// and poison counters mean something only on a player (122.1f, 122.1i).
 const COUNTERS_WITH_RULES: &[&str] = &["shield", "finality", "decayed", "exalted", "loyalty"];
 
@@ -8930,6 +8937,22 @@ pub struct ActivationCost {
     /// Bomat Courier's "Discard your hand": every card in it (CR 701.9a),
     /// which an empty hand pays too, by the card's ruling.
     pub discard_hand: bool,
+    /// A loyalty ability's (CR 606.4).
+    pub loyalty: Option<LoyaltyCost>,
+}
+
+/// A loyalty ability's cost: loyalty counters put on its permanent or
+/// removed from it (CR 606.4). An ability with one is a loyalty ability
+/// (CR 606.2), activated only as CR 606.3 allows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LoyaltyCost {
+    /// "+2", and "0", which puts none.
+    Put(u32),
+    /// "−2": it can't be activated with fewer on it (CR 606.6).
+    Remove(u32),
+    /// "−X": X announced as it is activated (CR 107.3a), at most the
+    /// loyalty counters on it (CR 606.6).
+    RemoveX,
 }
 
 /// Cards a cost moves out of a zone of its payer's: `count` of those
@@ -9021,6 +9044,32 @@ pub fn activated(
     effect: &[i::Effect],
     limits: &[i::Limit],
 ) -> Result<Activated, String> {
+    activated_with(bind, cost, effect, limits, None)
+}
+
+/// A loyalty ability, "+2: …" or "−X: …": an activated ability whose cost
+/// is loyalty counters (CR 606.2, 606.4).
+pub fn loyalty(
+    bind: &[Objects],
+    change: &Signed,
+    effect: &[i::Effect],
+) -> Result<Activated, String> {
+    let cost = match change {
+        Signed::N(n) if *n >= 0 => LoyaltyCost::Put(n.unsigned_abs()),
+        Signed::N(n) => LoyaltyCost::Remove(n.unsigned_abs()),
+        Signed::MinusX => LoyaltyCost::RemoveX,
+        Signed::PlusX => return Err("a loyalty cost of +X".into()),
+    };
+    activated_with(bind, &[], effect, &[], Some(cost))
+}
+
+fn activated_with(
+    bind: &[Objects],
+    cost: &[i::Cost],
+    effect: &[i::Effect],
+    limits: &[i::Limit],
+    loyalty: Option<LoyaltyCost>,
+) -> Result<Activated, String> {
     let mut limited = ActivationLimits::default();
     for l in limits {
         match l {
@@ -9054,10 +9103,12 @@ pub fn activated(
             c => Ok(c.clone()),
         })
         .collect::<Result<_, String>>()?;
-    let cost = activation_cost(&cost)?;
+    let mut cost = activation_cost(&cost)?;
+    cost.loyalty = loyalty;
     let mut scope = Scope::new(bind);
     scope.sacrificed = sacrificed;
-    scope.cost_x = cost.x > 0;
+    // CR 107.3a: an X in its cost, "{X}" or "−X", is announced.
+    scope.cost_x = cost.x > 0 || loyalty == Some(LoyaltyCost::RemoveX);
     let effects = scope.effects(effect)?;
     // Summoned Dromedary's "Return this card from your graveyard to your
     // hand": it functions only there (CR 113.6m), where nothing offers an

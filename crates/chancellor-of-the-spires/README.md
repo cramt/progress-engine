@@ -463,7 +463,7 @@ non-mana activated ability
 the engine can't run (a limit, another cost, another effect) is
 carried and never offered, so the card plays and the ability doesn't.
 
-**50 of Loam's 90 distinct cards are played or cast and resolved, 41 of
+**52 of Loam's 90 distinct cards are played or cast and resolved, 41 of
 them with every ability running** (the basics, Birds of Paradise, Elvish
 Mystic, Command Tower, Karplusan Forest, Yavimaya, Cradle of Growth, the
 fetchlands Misty Rainforest, Prismatic Vista, Scalding Tarn and Wooded
@@ -493,7 +493,9 @@ mana value ("an instant or sorcery card with mana value 2 or less"), 40,
 2026-12-09, and Blast Zone, since an instruction's "each nonland
 permanent" is the battlefield's, 41, 2026-12-11), and Glint-Horn
 Buccaneer since a trigger can wait for a discard, its activated ability
-carried, 46, 2026-11-29, 48, 2026-12-03, 49, 2026-12-07, 50, 2026-12-09:
+carried, 46, 2026-11-29, 48, 2026-12-03, 49, 2026-12-07, 50, 2026-12-09,
+and Wrenn and Six and Wrenn and Seven, since a planeswalker enters with its
+loyalty, their loyalty abilities carried, 52, 2026-12-19:
 `cargo test -p chancellor-of-the-spires --test game loam_coverage --
 --nocapture` plays each in a game of its own and prints the rest by the
 node refused. The most refused: discarding more than a card, moving cards
@@ -1149,11 +1151,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-19 317 of the 500 replay to
-the end and 80.67% of their lines are followed** (25,538 of 31,659), 3
+Worked card by card from there, **on 2026-12-19 318 of the 500 replay to
+the end and 80.77% of their lines are followed** (25,570 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 14 on a
 card no one named in a graveyard having no ability there (6 to the end),
-and 340 games have no card the engine refuses before any game (from 21). The
+and 346 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2240,7 +2242,22 @@ no mana cost and a Zombie besides its other types (CR 702.128a, 702.129a,
 707.9b: Fanatic of Rhonas's "Eternalize {2}{G}{G}", whose 2 games go on,
 one to the end and one to its winner line, where the search runs out
 among eight creatures of its name), while a copy whose exception sets
-what a characteristic-defining ability defines is refused (CR 707.9d).
+what a characteristic-defining ability defines is refused (CR 707.9d);
+and planeswalkers, which enter with their printed loyalty in loyalty
+counters and activate one loyalty ability a turn, in their controller's
+main phase with the stack empty, for loyalty counters put on or taken
+off, a −X's X at most what is on it, damage to one removing that many
+and one at 0 loyalty put into its owner's graveyard (CR 306.5b, 606.3,
+606.4, 606.6, 120.3c, 704.5i: Ugin, the Spirit Dragon's "+2: Ugin deals
+3 damage to any target.", whose 2 games go on, one to the end and one to
+Kozilek, Butcher of Truth, and Elspeth, Sun's Champion and Ob Nixilis
+Reignited, whose games go on too), and "each permanent … that's one or
+more colors" (CR 105.2c), while a planeswalker printed with an X
+loyalty, a "+X" cost and a card transforming into a planeswalker are
+refused, and no creature attacks one yet (CR 506.3); the log's "puts two
+loyalty counters on" a planeswalker before the line activating its
+ability is that ability's cost, checked against the cost of the one the
+engine activates.
 And
 the replay's inferences: a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting
