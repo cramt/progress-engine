@@ -180,6 +180,48 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             Some(pt(3, 3)),
         ),
+        // Dread Presence's modal trigger, for one mana.
+        "Test Dread Imp" => (
+            "Creature — Imp",
+            "{B}",
+            "Whenever a Swamp you control enters, choose one —\n\
+             • You draw a card and you lose 1 life.\n\
+             • This creature deals 2 damage to any target and you gain 2 life.",
+            vec![Color::Black],
+            Some(pt(1, 1)),
+        ),
+        // A modal trigger each of whose modes targets what a deck of
+        // lands and this creature never has.
+        "Test Breaker Imp" => (
+            "Creature — Imp",
+            "{B}",
+            "Whenever a Swamp you control enters, choose one —\n\
+             • Destroy target artifact.\n\
+             • Destroy target enchantment.",
+            vec![Color::Black],
+            Some(pt(1, 1)),
+        ),
+        // A modal trigger choosing two of its modes.
+        "Test Twin Imp" => (
+            "Creature — Imp",
+            "{B}",
+            "Whenever a Swamp you control enters, choose two —\n\
+             • You gain 1 life.\n\
+             • You draw a card.\n\
+             • You lose 1 life.",
+            vec![Color::Black],
+            Some(pt(1, 1)),
+        ),
+        // A modal trigger one of whose modes the engine can't run.
+        "Test Hush Imp" => (
+            "Creature — Imp",
+            "{B}",
+            "Whenever a Swamp you control enters, choose one —\n\
+             • You gain 1 life.\n\
+             • Players can't gain life this turn.",
+            vec![Color::Black],
+            Some(pt(1, 1)),
+        ),
         // Toxic enough to win with one hit (CR 704.5c).
         "Test Plague Mite" => (
             "Creature — Phyrexian Mite",
@@ -28049,4 +28091,106 @@ fn spectacular_pileup_destroys_indestructible_creatures_and_vehicles() {
         creature(&game, "Sol Ring").is_some(),
         "no creature or Vehicle"
     );
+}
+
+/// An Imp of `name` cast from my opening hand, then my next turn's Swamp
+/// played: its "Whenever a Swamp you control enters" trigger waiting.
+fn imp_then_a_swamp(name: &str) -> (Game, Decision) {
+    let mut game = deal(
+        &[("Swamp", 40), (name, 20)],
+        &[("Island", 60)],
+        &[("Swamp", 2), (name, 1)],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, name, None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let swamp = in_hand(&game, ME, "Swamp").expect("a second Swamp");
+    let d = step(&mut game, Answer::Act(Action::PlayLand(swamp)));
+    (game, d)
+}
+
+/// CR 603.3c, 700.2b: Dread Presence's "choose one —" is announced as the
+/// trigger goes on the stack, before its targets: "This creature deals 2
+/// damage to any target and you gain 2 life." aimed at them takes them to
+/// 18 and me to 22; "You draw a card and you lose 1 life." draws one.
+#[test]
+fn a_modal_trigger_s_mode_is_chosen_as_it_goes_on_the_stack() {
+    let (mut game, d) = imp_then_a_swamp("Test Dread Imp");
+    let Decision::TriggerMode { player, modes, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!((player, modes), (ME, vec![0, 1]));
+    assert!(game.clone().step(Answer::Mode(mode(1))).is_err());
+    let Decision::Targets { slots, .. } = step(&mut game, Answer::TriggerMode(1)) else {
+        panic!("{:?}", game.decision())
+    };
+    assert!(slots[0].contains(&Target::Player(THEM)), "{slots:?}");
+    step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    resolve(&mut game);
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    assert_eq!(game.player(THEM).life(), 18);
+    assert_eq!(game.player(ME).life(), 22);
+
+    let (mut game, _) = imp_then_a_swamp("Test Dread Imp");
+    let hand = game.player(ME).hand().len();
+    let d = step(&mut game, Answer::TriggerMode(0));
+    assert!(matches!(d, Decision::Priority { .. }), "{d:?}");
+    resolve(&mut game);
+    assert_eq!(game.player(ME).hand().len(), hand + 1);
+    assert_eq!(game.player(ME).life(), 19);
+    assert_eq!(game.player(THEM).life(), 20);
+}
+
+/// CR 603.3c: a mode whose target can't be chosen can't be chosen, and
+/// with none the trigger is removed from the stack: with no artifact or
+/// enchantment on the battlefield, neither "Destroy target artifact." nor
+/// "Destroy target enchantment." can be; with their Sol Ring out, only
+/// the first is offered, and destroys it.
+#[test]
+fn a_modal_trigger_offers_only_modes_with_targets_and_with_none_is_removed() {
+    let (refused, _) = Game::reads(&card("Test Breaker Imp"));
+    assert!(refused.is_none(), "{refused:?}");
+    let (game, d) = imp_then_a_swamp("Test Breaker Imp");
+    assert!(matches!(d, Decision::Priority { .. }), "{d:?}");
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+
+    let mut game = deal_both(
+        &[("Swamp", 40), ("Test Breaker Imp", 20)],
+        &[("Island", 40), ("Sol Ring", 20)],
+        &[("Swamp", 2), ("Test Breaker Imp", 1)],
+        &[("Island", 1), ("Sol Ring", 1)],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Test Breaker Imp", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    cast_as(&mut game, THEM, "Sol Ring", None);
+    resolve(&mut game);
+    let ring = creature(&game, "Sol Ring").expect("their Sol Ring");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let swamp = in_hand(&game, ME, "Swamp").expect("a second Swamp");
+    let d = step(&mut game, Answer::Act(Action::PlayLand(swamp)));
+    let Decision::TriggerMode { modes, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(modes, vec![0]);
+    assert!(game.clone().step(Answer::TriggerMode(1)).is_err());
+    step(&mut game, Answer::TriggerMode(0));
+    step(&mut game, Answer::Targets(vec![Target::Object(ring)]));
+    resolve(&mut game);
+    assert_eq!(creature(&game, "Sol Ring"), None);
+}
+
+/// A mode the engine can't run refuses the whole ability by its node: what
+/// it does could decide where the ability works. So does a modal trigger
+/// choosing other than one mode.
+#[test]
+fn a_modal_trigger_with_a_mode_the_engine_cant_run_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Hush Imp"));
+    assert!(refused.is_some());
+    let (refused, _) = Game::reads(&card("Test Twin Imp"));
+    let refused = refused.expect("refused");
+    assert!(refused.node.contains("choosing"), "{refused:?}");
 }

@@ -529,6 +529,18 @@ fn cards(name: &str) -> Option<CardText> {
             "You gain 1 life.",
             &[Color::White],
         )),
+        "Test Dread Imp" => Some(CardText {
+            pt: Some(pt(1, 1)),
+            ..face(
+                "Test Dread Imp",
+                "Creature — Imp",
+                "{B}",
+                "Whenever a Swamp you control enters, choose one —\n\
+                 • You draw a card and you lose 1 life.\n\
+                 • This creature deals 2 damage to any target and you gain 2 life.",
+                &[Color::Black],
+            )
+        }),
         "Pelakka Predation" | "Pelakka Caverns" => Some(pelakka()),
         "Scalding Viper" | "Steam Clean" => Some(scalding_viper()),
         "Delver of Secrets" | "Insectile Aberration" => Some(delver()),
@@ -12795,6 +12807,115 @@ fn poison_case(mite: &str, turn2: Vec<&str>, turn3: Vec<&str>, poison: Result<u3
             r.end
         ),
     }
+}
+
+/// Test Dread Imp, Dread Presence's trigger for {B}, cast on alice's first
+/// turn, and `trigger` the lines of its trigger as her second Swamp enters.
+fn dread_imp(trigger: &str) -> Replay {
+    let lines = format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        alice casts [Test Dread Imp].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Plains].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Swamp].
+        {trigger}
+        Turn 2: bob
+        bob draws a card.
+        alice has conceded from the game.
+    "
+    );
+    run(&lines).1
+}
+
+/// CR 603.3c: the mode of a modal trigger is the line's text, one of the
+/// ability's bullets: its 2 damage aimed at bob, or its draw.
+#[test]
+fn a_modal_trigger_s_mode_is_read_from_its_line() {
+    let r = dread_imp(
+        "alice puts a triggered ability from [Test Dread Imp] onto the stack (This creature deals 2 damage to any target and you gain 2 life.) targeting bob.",
+    );
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.unwrap();
+    assert_eq!(game.player(BOB).life(), 18);
+    assert_eq!(game.player(ALICE).life(), 22);
+
+    let r = dread_imp(
+        "alice puts a triggered ability from [Test Dread Imp] onto the stack (You draw a card and you lose 1 life.).
+        alice draws a card with [Test Dread Imp].",
+    );
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert_eq!(r.game.unwrap().player(ALICE).life(), 19);
+}
+
+/// A line whose text is the whole ability, no one of its bullets, says no
+/// mode: the replay stops at the mode unsaid rather than take the first,
+/// or a later line's.
+#[test]
+fn a_modal_trigger_s_line_saying_no_mode_stops() {
+    let r = dread_imp(
+        "alice puts a triggered ability from [Test Dread Imp] onto the stack (Whenever a Swamp you control enters, choose one ...).
+        alice puts a triggered ability from [Test Dread Imp] onto the stack (You draw a card and you lose 1 life.).",
+    );
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Unfollowed {
+            event: "the mode of a modal triggered ability no line says".into(),
+            card: Some("Test Dread Imp".into()),
+        }),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// CR 603.3c, 603.3b: two Test Dread Imps' triggers on one Swamp, each
+/// with the mode of its own line, in the order the lines show: the draw,
+/// then the 2 damage at bob, which resolves first.
+#[test]
+fn two_modal_triggers_of_one_name_take_a_mode_each_from_their_own_lines() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        alice casts [Test Dread Imp].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Plains].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Swamp].
+        alice puts a triggered ability from [Test Dread Imp] onto the stack (You draw a card and you lose 1 life.).
+        alice draws a card with [Test Dread Imp].
+        alice casts [Test Dread Imp].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Plains].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Swamp].
+        alice puts a triggered ability from [Test Dread Imp] onto the stack (You draw a card and you lose 1 life.).
+        alice puts a triggered ability from [Test Dread Imp] onto the stack (This creature deals 2 damage to any target and you gain 2 life.) targeting bob.
+        alice draws a card with [Test Dread Imp].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Plains].
+        alice has conceded from the game.
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.unwrap();
+    assert_eq!(game.player(BOB).life(), 18);
+    assert_eq!(game.player(ALICE).life(), 20 - 1 - 1 + 2);
 }
 
 /// CR 722.3c: a spell named as a card of its own, Test Trick, cast while

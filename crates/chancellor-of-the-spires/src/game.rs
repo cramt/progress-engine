@@ -658,8 +658,8 @@ impl Runnable {
         for p in self.spell.iter().flat_map(SpellText::programs) {
             walk(&p.effects, &mut out);
         }
-        for t in self.triggered.values() {
-            walk(&t.program.effects, &mut out);
+        for p in self.triggered.values().flat_map(lower::Triggered::programs) {
+            walk(&p.effects, &mut out);
         }
         for a in self.activated.values().flatten() {
             walk(&a.program.effects, &mut out);
@@ -1170,6 +1170,11 @@ enum Instructions {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TriggerOf {
     Printed(Printed, u16),
+    /// A modal one a card prints, as `Printed`, with the mode its
+    /// controller chose as it was put on the stack, by its index among
+    /// the bullets (CR 603.3c, 700.2b). A modal ability is `Printed` only
+    /// while it waits to go on the stack.
+    Moded(Printed, u16, u8),
     Delayed(u32),
     /// A suspended card's in exile (CR 702.62a): `false` its upkeep's
     /// "remove a time counter", `true` "when the last is removed".
@@ -1177,6 +1182,17 @@ pub enum TriggerOf {
     /// Ward's (CR 702.21a), its instructions `Game::wards`' at this
     /// place: the permanent's, made as it became a target.
     Ward(u32),
+}
+
+impl TriggerOf {
+    /// The face it is printed on and its index among that face's unread
+    /// abilities, whatever mode it has; `None` for one no card prints.
+    fn printed(self) -> Option<(Printed, u16)> {
+        match self {
+            TriggerOf::Printed(p, n) | TriggerOf::Moded(p, n, _) => Some((p, n)),
+            TriggerOf::Delayed(_) | TriggerOf::Suspend(_) | TriggerOf::Ward(_) => None,
+        }
+    }
 }
 
 /// A delayed triggered ability (CR 603.7a): whose, and what it waits for,
@@ -1619,6 +1635,13 @@ enum Waiting {
         card: CardId,
         base: ManaCost,
         from_command: bool,
+    },
+    /// CR 603.3c, 700.2b: the controller of modal triggered ability
+    /// `pending` announces its mode as it is put on the stack, then
+    /// priority goes to `then`.
+    TriggerMode {
+        pending: Pending,
+        then: PlayerId,
     },
     /// CR 601.2b, 107.3a: `player` casting `card` for its mana cost, so
     /// far `base`, announces the X for the `symbols` {X} in it; or for an
@@ -2178,6 +2201,17 @@ pub enum Decision {
         player: PlayerId,
         card: CardId,
         modes: Vec<Modes>,
+    },
+    /// CR 603.3c, 700.2b: `player` puts `card`'s modal triggered ability
+    /// `ability` on the stack and chooses one of `modes`, by their indexes
+    /// among its bullets, answered `Answer::TriggerMode`: those whose
+    /// targets can all be chosen, and those the engine can't run, refused
+    /// as they are chosen.
+    TriggerMode {
+        player: PlayerId,
+        card: CardId,
+        ability: TriggerOf,
+        modes: Vec<u8>,
     },
     /// CR 601.2b, 702.174a: `player` casting `card` announces whether
     /// they promise its gift, and to which of `opponents`, answered
@@ -2875,6 +2909,9 @@ pub enum Answer {
     X(u32),
     /// CR 700.2a: the modes chosen.
     Mode(Modes),
+    /// CR 603.3c: the mode of a modal triggered ability, by its index
+    /// among its bullets.
+    TriggerMode(u8),
     /// CR 601.2c: one target per slot.
     Targets(Vec<Target>),
     /// CR 603.3b.
@@ -4229,14 +4266,15 @@ impl Game {
         let Some(StackObject::Trigger {
             source,
             object: Some(o),
-            ability: TriggerOf::Printed(printed, n),
+            ability,
             ..
         }) = self.stack.back()
         else {
             return None;
         };
-        let runs = self.printed(*source, *printed).runs.as_ref().ok()?;
-        sacrifices_itself(&runs.triggered.get(n)?.program.effects).then_some(*o)
+        ability.printed()?;
+        let program = self.program(Instructions::Triggered(*source, *ability));
+        sacrifices_itself(&program.effects).then_some(*o)
     }
 
     /// Whether the triggered ability on top of the stack asks, as it
@@ -4247,14 +4285,15 @@ impl Game {
         let Some(StackObject::Trigger {
             source,
             controller,
-            ability: TriggerOf::Printed(printed, n),
+            ability,
             ..
         }) = self.stack.back()
         else {
             return None;
         };
-        let runs = self.printed(*source, *printed).runs.as_ref().ok()?;
-        let returns = runs.triggered.get(n)?.program.effects.iter().any(|e| {
+        ability.printed()?;
+        let program = self.program(Instructions::Triggered(*source, *ability));
+        let returns = program.effects.iter().any(|e| {
             matches!(
                 e,
                 Effect::Unless {
@@ -4329,7 +4368,12 @@ impl Game {
         }
         self.known(c)
             .and_then(|k| k.runs.as_ref().ok())
-            .is_some_and(|r| r.triggered.values().any(|t| reveals(&t.program.effects)))
+            .is_some_and(|r| {
+                r.triggered
+                    .values()
+                    .flat_map(lower::Triggered::programs)
+                    .any(|p| reveals(&p.effects))
+            })
     }
 
     /// Whether a triggered ability of the card may search for a card it
@@ -4345,12 +4389,15 @@ impl Game {
         self.known(c)
             .and_then(|k| k.runs.as_ref().ok())
             .is_some_and(|r| {
-                r.triggered.values().any(|t| {
-                    t.program.effects.iter().any(|e| match e {
-                        Effect::May(_, then) => reveals(then),
-                        _ => false,
+                r.triggered
+                    .values()
+                    .flat_map(lower::Triggered::programs)
+                    .any(|p| {
+                        p.effects.iter().any(|e| match e {
+                            Effect::May(_, then) => reveals(then),
+                            _ => false,
+                        })
                     })
-                })
             })
     }
 
@@ -4781,9 +4828,7 @@ impl Game {
     /// abilities from another. None for one no line prints (a delayed
     /// trigger's, suspend's, ward's).
     pub fn trigger_texts(&self, c: CardId, ability: TriggerOf) -> Option<(&str, Vec<&str>)> {
-        let TriggerOf::Printed(printed, n) = ability else {
-            return None;
-        };
+        let (printed, n) = ability.printed()?;
         let runs = self.printed(c, printed).runs.as_ref().ok()?;
         let text = &runs.lowered.unread_text;
         let all = runs
@@ -5167,6 +5212,12 @@ impl Game {
                 player: *player,
                 card: *card,
                 modes: self.choosable_modes(*player, *card),
+            },
+            Waiting::TriggerMode { pending, .. } => Decision::TriggerMode {
+                player: pending.controller,
+                card: pending.source,
+                ability: pending.ability,
+                modes: self.choosable_trigger_modes(pending),
             },
             Waiting::AnnounceX { player, card, .. }
             | Waiting::SpellX { player, card, .. }
@@ -6464,6 +6515,22 @@ impl Game {
                     }
                     _ => return Err(Rejected::Illegal(answer)),
                 }
+            }
+            (Waiting::TriggerMode { pending, then }, Answer::TriggerMode(k)) => {
+                if !self.choosable_trigger_modes(&pending).contains(k) {
+                    return Err(Rejected::Illegal(answer));
+                }
+                let TriggerOf::Printed(side, n) = pending.ability else {
+                    unreachable!("only a printed trigger waits on its mode")
+                };
+                // Back in front of the others, to be put on the stack with
+                // its mode's targets.
+                self.pending.push_front(Pending {
+                    ability: TriggerOf::Moded(side, n, *k),
+                    ordered: true,
+                    ..pending
+                });
+                self.give_priority(then, 0);
             }
             (
                 Waiting::Mode {
@@ -10200,6 +10267,36 @@ impl Game {
             .collect()
     }
 
+    /// CR 603.3c, 700.2b: the modes of modal triggered ability `t` its
+    /// controller can choose as it goes on the stack, those whose every
+    /// target slot has a legal choice.
+    fn choosable_trigger_modes(&self, t: &Pending) -> Vec<u8> {
+        let TriggerOf::Printed(side, n) = t.ability else {
+            return Vec::new();
+        };
+        let Some(modes) = &self.face_runs(t.source, side).triggered[&n].modes else {
+            return Vec::new();
+        };
+        let source = self.source_chars(t.source, t.object);
+        modes
+            .iter()
+            .filter(|(_, program)| {
+                program.targets.iter().all(|s| {
+                    !self
+                        .legal_targets(
+                            s,
+                            t.controller,
+                            source.as_ref(),
+                            t.object,
+                            TargetX::Set(None),
+                        )
+                        .is_empty()
+                })
+            })
+            .map(|(k, _)| *k)
+            .collect()
+    }
+
     /// CR 601.2c–f: the spell on top of the stack, whose cost before cost
     /// changes is `base`, has its targets chosen, then its total cost paid.
     fn choose_targets(&mut self, p: PlayerId, card: CardId, base: ManaCost, from_command: bool) {
@@ -11137,7 +11234,10 @@ impl Game {
         }
         // CR 603.4: an intervening "if" checked again as it resolves, from
         // its source as it is now or last existed.
-        if let Instructions::Triggered(card, TriggerOf::Printed(side, n)) = what {
+        if let Some((card, (side, n))) = match what {
+            Instructions::Triggered(card, t) => t.printed().map(|p| (card, p)),
+            _ => None,
+        } {
             if let Some(c) = self.face_runs(card, side).triggered[&n].condition.clone() {
                 let all = self.characteristics();
                 // CR 113.6b: read of the card in exile, where it functions.
@@ -11186,6 +11286,11 @@ impl Game {
                 .unwrap_or(&NONE),
             Instructions::Triggered(c, TriggerOf::Printed(side, n)) => {
                 &self.face_runs(c, side).triggered[&n].program
+            }
+            Instructions::Triggered(c, TriggerOf::Moded(side, n, k)) => {
+                self.face_runs(c, side).triggered[&n]
+                    .mode(k)
+                    .expect("a mode put on the stack is one of its modes")
             }
             Instructions::Triggered(_, TriggerOf::Delayed(k)) => &self.delayed[k as usize].program,
             Instructions::Triggered(_, TriggerOf::Ward(k)) => &self.wards[k as usize].0,
@@ -13829,11 +13934,9 @@ impl Game {
                 // ability was put on the stack.
                 Effect::Transform => {
                     let side = match at.what {
-                        Instructions::Activated(_, printed, ..)
-                        | Instructions::Triggered(_, TriggerOf::Printed(printed, _)) => {
-                            Some(printed)
-                        }
-                        _ => None,
+                        Instructions::Activated(_, printed, ..) => Some(printed),
+                        Instructions::Triggered(_, t) => t.printed().map(|(p, _)| p),
+                        Instructions::Spell { .. } => None,
                     };
                     if let Some(id) = at.object.filter(|id| {
                         self.permanents.get(id).is_some_and(|perm| {
@@ -13849,9 +13952,13 @@ impl Game {
                     let me = at.object.filter(|id| self.permanents.contains_key(id));
                     let copied = self.object(&at, of).and_then(|o| self.copiable(o));
                     if let (Some(id), Some(copied)) = (me, copied) {
-                        let this = match at.what {
-                            Instructions::Activated(c, printed, n, _)
-                            | Instructions::Triggered(c, TriggerOf::Printed(printed, n)) => self
+                        let printed = match at.what {
+                            Instructions::Activated(c, printed, n, _) => Some((c, printed, n)),
+                            Instructions::Triggered(c, t) => t.printed().map(|(p, n)| (c, p, n)),
+                            Instructions::Spell { .. } => None,
+                        };
+                        let this = match printed {
+                            Some((c, printed, n)) => self
                                 .printed(c, printed)
                                 .runs
                                 .as_ref()
@@ -15128,6 +15235,24 @@ impl Game {
                     .position(|t| *t == first)
                     .expect("pending");
                 self.pending.remove(at);
+                // CR 603.3c, 700.2b: a modal one's mode is announced first,
+                // one whose targets can't be chosen can't be; with none
+                // it is removed from the stack.
+                if let TriggerOf::Printed(side, n) = first.ability {
+                    if self.face_runs(first.source, side).triggered[&n]
+                        .modes
+                        .is_some()
+                    {
+                        if self.choosable_trigger_modes(&first).is_empty() {
+                            continue;
+                        }
+                        self.waiting = Waiting::TriggerMode {
+                            pending: first,
+                            then,
+                        };
+                        return Put::Waiting;
+                    }
+                }
                 let slots = self
                     .program(Instructions::Triggered(first.source, first.ability))
                     .targets
@@ -18790,7 +18915,7 @@ impl Game {
             // 700.4); the engine's return of the card is tested only on a
             // creature, so a noncreature's still refuses.
             let returns = |t: &lower::Triggered| {
-                t.program.effects.iter().any(|e| {
+                t.programs().flat_map(|p| &p.effects).any(|e| {
                     matches!(
                         e,
                         Effect::ReturnDied {

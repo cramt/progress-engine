@@ -3948,6 +3948,11 @@ pub struct Triggered {
     /// event must happen in. Part of the trigger event (CR 603.2), checked
     /// as it happens and never again, unlike an intervening "if" (CR 603.4).
     pub during: Option<During>,
+    /// A modal one's "choose one —" (CR 700.2b): each mode by its index
+    /// among the bullets, its instructions lowered apart with targets of
+    /// their own. `program` is then empty: the mode chosen as it goes on
+    /// the stack is what it follows (CR 603.3c).
+    pub modes: Option<Vec<(u8, Program)>>,
 }
 
 /// Whose turn a trigger event says it happens in.
@@ -3970,7 +3975,9 @@ impl Triggered {
     /// never on the battlefield.
     pub fn from_graveyard(&self) -> bool {
         self.condition == Some(Intervening::InGraveyard)
-            || moves_itself_from_graveyard(&self.program.effects)
+            || self
+                .programs()
+                .any(|p| moves_itself_from_graveyard(&p.effects))
             || self
                 .event
                 .parts()
@@ -3984,6 +3991,22 @@ impl Triggered {
     /// this card is exiled").
     pub fn from_exile(&self) -> bool {
         self.condition == Some(Intervening::Exiled)
+    }
+
+    /// Every instruction list it could follow: its one, or each mode the
+    /// engine runs.
+    pub fn programs(&self) -> impl Iterator<Item = &Program> {
+        std::iter::once(&self.program).chain(self.modes.iter().flatten().map(|(_, p)| p))
+    }
+
+    /// The instructions of mode `k` of a modal one; `None` if it isn't
+    /// modal or has no such mode.
+    pub fn mode(&self, k: u8) -> Option<&Program> {
+        self.modes
+            .as_ref()?
+            .iter()
+            .find(|(m, _)| *m == k)
+            .map(|(_, p)| p)
     }
 }
 
@@ -4193,6 +4216,36 @@ pub fn triggered(
 ) -> Result<Triggered, String> {
     if let Some(l) = limits.first() {
         return Err(format!("a triggered ability limited by {}", short(l)));
+    }
+    // Dread Presence's "Whenever a Swamp you control enters, choose one
+    // —": each mode lowered as the trigger's whole instructions would be,
+    // in the scope its event gives them; the event, from no instructions
+    // at all. Only "choose one": the engine holds a trigger's mode as one
+    // index. A mode it can't lower refuses the whole ability, since what
+    // that mode does (return its card from a graveyard, say) can decide
+    // where the ability works (`Triggered::from_graveyard`).
+    if let [i::Effect::Modal { choose, modes }] = effect {
+        if !matches!(choose, i::Choose::One) {
+            return Err(format!(
+                "a modal triggered ability choosing {}",
+                short(choose)
+            ));
+        }
+        if modes.len() > 16 {
+            return Err("a modal triggered ability of more than 16 modes".into());
+        }
+        let mut base = triggered(bind, trigger, &[], limits)?;
+        base.modes = Some(
+            modes
+                .iter()
+                .enumerate()
+                .map(|(k, m)| {
+                    let k = u8::try_from(k).expect("at most 16 modes");
+                    Ok((k, triggered(bind, trigger, m, limits)?.program))
+                })
+                .collect::<Result<_, String>>()?,
+        );
+        return Ok(base);
     }
     let past =
         matches!(trigger, i::Trigger::InterveningIf(_, c) if matches!(**c, i::Condition::Past(_)));
@@ -4420,6 +4473,7 @@ pub fn triggered(
         program: scope.program,
         condition,
         during,
+        modes: None,
     };
     // One that works from its owner's graveyard is looked for there only
     // as a step begins (`Game::begin_step`'s graveyard scan) or as its own
@@ -5014,6 +5068,7 @@ pub fn keyword_trigger(k: &i::Keyword) -> Option<Triggered> {
             },
             condition: None,
             during: None,
+            modes: None,
         });
     }
     if k.name.eq_ignore_ascii_case("cumulative upkeep") {
@@ -5049,6 +5104,7 @@ pub fn keyword_trigger(k: &i::Keyword) -> Option<Triggered> {
             },
             condition: Some(Intervening::OnBattlefield),
             during: None,
+            modes: None,
         });
     }
     if k.name.eq_ignore_ascii_case("echo") {
@@ -5073,6 +5129,7 @@ pub fn keyword_trigger(k: &i::Keyword) -> Option<Triggered> {
             },
             condition: Some(Intervening::ArrivedSinceLastUpkeep),
             during: None,
+            modes: None,
         });
     }
     // CR 702.86a: "Whenever this creature attacks, defending player
@@ -5093,6 +5150,7 @@ pub fn keyword_trigger(k: &i::Keyword) -> Option<Triggered> {
             },
             condition: None,
             during: None,
+            modes: None,
         });
     }
     if k.param.is_some() {
@@ -5113,6 +5171,7 @@ pub fn keyword_trigger(k: &i::Keyword) -> Option<Triggered> {
         },
         condition: Some(Intervening::HadNo(counter)),
         during: None,
+        modes: None,
     };
     let plus_one = vec![Op::ModifyPt(pt(1, 1))];
     match k.name.to_lowercase().as_str() {
@@ -5130,6 +5189,7 @@ pub fn keyword_trigger(k: &i::Keyword) -> Option<Triggered> {
             },
             condition: None,
             during: None,
+            modes: None,
         }),
         // CR 702.39a: "Whenever this creature attacks, you may choose to
         // have target creature defending player controls block this
@@ -5154,6 +5214,7 @@ pub fn keyword_trigger(k: &i::Keyword) -> Option<Triggered> {
             },
             condition: None,
             during: None,
+            modes: None,
         }),
         "training" => Some(Triggered {
             event: TriggerEvent::Trains,
@@ -5167,6 +5228,7 @@ pub fn keyword_trigger(k: &i::Keyword) -> Option<Triggered> {
             },
             condition: None,
             during: None,
+            modes: None,
         }),
         "prowess" => Some(Triggered {
             event: TriggerEvent::Casts {
@@ -5186,6 +5248,7 @@ pub fn keyword_trigger(k: &i::Keyword) -> Option<Triggered> {
             },
             condition: None,
             during: None,
+            modes: None,
         }),
         _ => None,
     }
@@ -10584,6 +10647,7 @@ pub fn evoke(k: &i::Keyword) -> Option<Result<(Alternative, Triggered), String>>
                 },
                 condition: Some(Intervening::Evoked),
                 during: None,
+                modes: None,
             },
         )
     }))
@@ -10701,6 +10765,7 @@ pub fn madness(k: &i::Keyword) -> Option<Result<(Alternative, Triggered), String
                 },
                 condition: None,
                 during: None,
+                modes: None,
             },
         )
     }))

@@ -3049,6 +3049,7 @@ impl Driver<'_> {
                             | Decision::Reveal { .. }
                             | Decision::Targets { .. }
                             | Decision::Order { .. }
+                            | Decision::TriggerMode { .. }
                             | Decision::PayUnless { .. }
                             | Decision::MayPayX { .. } => true,
                             _ => false,
@@ -3095,6 +3096,7 @@ impl Driver<'_> {
                             | Decision::CollectEvidence { .. }
                             | Decision::Targets { .. }
                             | Decision::Order { .. }
+                            | Decision::TriggerMode { .. }
                             | Decision::PayUnless { .. }
                             | Decision::MayPayX { .. } => true,
                             _ => false,
@@ -3390,6 +3392,7 @@ impl Driver<'_> {
                                 | Decision::Reveal { .. }
                                 | Decision::Targets { .. }
                                 | Decision::Order { .. }
+                                | Decision::TriggerMode { .. }
                                 | Decision::Search { .. }
                                 | Decision::PayOrEnterTapped { .. }
                                 | Decision::RevealOrEnterTapped { .. }
@@ -4200,6 +4203,59 @@ impl Driver<'_> {
                     })?;
                 let chosen = self.aim(&aims, &slots, &word, &theirs, &name)?;
                 self.act(Answer::Targets(chosen))
+            }
+            // CR 603.3c: the mode the line putting it on the stack says,
+            // quoted after "choosing" or as its text, by the bullets of
+            // the ability's own Oracle line. Its line is the one being
+            // followed, of its player's from a card of that name: each
+            // trigger's line is followed before the next is put on the
+            // stack (two Dread Presences' on one Swamp, in the order their
+            // lines show). Asked as another line is followed, or that line
+            // saying none of them, the replay stops by name, never taking
+            // a later line's mode.
+            Decision::TriggerMode {
+                player,
+                card,
+                ability,
+                modes,
+            } => {
+                let name = self.name_of(card);
+                let Some(text) = self
+                    .game()
+                    .trigger_texts(card, ability)
+                    .map(|(this, _)| this.to_string())
+                else {
+                    return Err(Stop::Unfollowed {
+                        event: "a modal triggered ability no Oracle line prints".into(),
+                        card: Some(name),
+                    });
+                };
+                let line = match self.entries.get(self.at).map(|e| &e.event) {
+                    Some(Event::Trigger(t))
+                        if self.seat(t.player) == player
+                            && source_name(t) == Some(name.as_str()) =>
+                    {
+                        Some(t)
+                    }
+                    _ => None,
+                };
+                let k = line
+                    .and_then(|t| match (t.modes.as_slice(), &t.ability) {
+                        ([one], _) => bullet_said(&text, one),
+                        ([], Some(said)) => bullet_said(&text, said),
+                        _ => None,
+                    })
+                    .ok_or_else(|| Stop::Unfollowed {
+                        event: "the mode of a modal triggered ability no line says".into(),
+                        card: Some(name.clone()),
+                    })?;
+                let offered = u8::try_from(k).ok().filter(|k| modes.contains(k));
+                let Some(k) = offered else {
+                    return Err(Stop::Diverged(Divergence::NeverOffered {
+                        what: format!("mode {} of {name}'s triggered ability", k + 1),
+                    }));
+                };
+                self.act(Answer::TriggerMode(k))
             }
             Decision::Order { triggers, .. } => {
                 // The order the log shows them go on the stack.
@@ -8666,6 +8722,7 @@ impl Driver<'_> {
                     Decision::Priority { .. }
                         | Decision::Targets { .. }
                         | Decision::Order { .. }
+                        | Decision::TriggerMode { .. }
                         | Decision::Blockers { .. }
                         | Decision::Assign { .. }
                         | Decision::May { .. }
@@ -8752,6 +8809,7 @@ impl Driver<'_> {
                     Decision::Priority { .. }
                         | Decision::Targets { .. }
                         | Decision::Order { .. }
+                        | Decision::TriggerMode { .. }
                         | Decision::Blockers { .. }
                         | Decision::Assign { .. }
                         | Decision::May { .. }
@@ -8858,6 +8916,7 @@ impl Driver<'_> {
                 // the creature whose trigger this is.
                 Decision::Targets { .. }
                 | Decision::Order { .. }
+                | Decision::TriggerMode { .. }
                 | Decision::Attackers { .. }
                 | Decision::Blockers { .. }
                 | Decision::Assign { .. }
@@ -10042,26 +10101,7 @@ impl Driver<'_> {
     /// modes (CR 700.2d).
     fn mode_said(&mut self, i: usize, cast: &log::Cast, name: &str) -> Result<Option<Modes>, Stop> {
         let text = self.text(name)?.rules_text();
-        let bullets: Vec<String> = text
-            .lines()
-            .filter_map(|l| l.trim().strip_prefix('•'))
-            .map(|m| digits(m.trim()))
-            .collect();
-        let which = |said: &str| -> Option<usize> {
-            let said = digits(said.trim());
-            let mut matching =
-                bullets
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, m)| match said.strip_suffix("...") {
-                        Some(cut) => m.starts_with(cut.trim_end()),
-                        None => **m == said,
-                    });
-            match (matching.next(), matching.next()) {
-                (Some((k, _)), None) => Some(k),
-                _ => None,
-            }
-        };
+        let which = |said: &str| bullet_said(&text, said);
         // A "Chosen mode:" line after the cast that says none of its modes
         // is another object's, left to be followed on its own.
         let after: Vec<usize> = self.entries[i + 1..]
@@ -11825,6 +11865,7 @@ impl Driver<'_> {
                     | Decision::Arrange { .. }
                     | Decision::Targets { .. }
                     | Decision::Order { .. }
+                    | Decision::TriggerMode { .. }
                     | Decision::Search { .. }
                     | Decision::DiscardToEnter { .. }
                     | Decision::DiscardUnless { .. }
@@ -13279,6 +13320,26 @@ fn taps_what(a: &ManaActivation, b: &ManaActivation) -> bool {
     };
     let b = tapped(b);
     tapped(a).iter().any(|o| b.contains(o))
+}
+
+/// The index of the one "•" line of `text` that `said` is, its numbers
+/// as digits: whole, or cut short with "..." and beginning exactly one.
+/// `None` if it is none of them, or begins more than one.
+fn bullet_said(text: &str, said: &str) -> Option<usize> {
+    let said = digits(said.trim());
+    let mut matching = text
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix('•'))
+        .map(|m| digits(m.trim()))
+        .enumerate()
+        .filter(|(_, m)| match said.strip_suffix("...") {
+            Some(cut) => m.starts_with(cut.trim_end()),
+            None => *m == said,
+        });
+    match (matching.next(), matching.next()) {
+        (Some((k, _)), None) => Some(k),
+        _ => None,
+    }
 }
 
 /// A mode's text as the log prints it: numbers as digits ("Draw 2 cards,

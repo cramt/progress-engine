@@ -1156,11 +1156,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-19 334 of the 500 replay to
-the end and 84.15% of their lines are followed** (26,642 of 31,659), 3
+Worked card by card from there, **on 2026-12-19 335 of the 500 replay to
+the end and 84.35% of their lines are followed** (26,703 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
-and 380 games have no card the engine refuses before any game (from 21). The
+and 382 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2393,14 +2393,25 @@ another kind (CR 613.1f, 613.7, 205.3: Spectacular Pileup's "All
 creatures and Vehicles lose indestructible until end of turn, then
 destroy all creatures and Vehicles."), an artifact's or enchantment's
 type its own beside a creature type (CR 205.3g–h: Bound in Silence's
-"Kindred Enchantment — Rebel Aura").
+"Kindred Enchantment — Rebel Aura"); and a modal triggered ability's
+mode chosen as it is put on the stack, before its targets, a mode whose
+targets can't be chosen not offered and the ability removed with none,
+"choose one" only and refused whole for a mode the engine can't run
+(CR 603.3c, 700.2b: Dread Presence's "Whenever a Swamp you control
+enters, choose one — • You draw a card and you lose 1 life. • This
+creature deals 2 damage to any target and you gain 2 life.", one of
+whose 2 games goes to the end, past Scheming Silvertongue's second
+Sign in Blood).
 And
-the replay's inferences: a spell cast by a name that is a prepared
-permanent's prepare spell, a card of its own too, cast as that
-permanent's copy, and going back, from the hand, when what follows says
-so (a hand of another size, a "prepares" line a permanent prepared
-already couldn't have: CR 722.3a, 722.3c: Scheming Silvertongue's Sign
-in Blood, "Target player draws two cards and loses 2 life."); a line of poison counters on a player after
+the replay's inferences: a modal trigger's mode, the text of the next
+line of its player's from a card of that name being one of the
+ability's bullets, a line saying none of them a stop (Dread Presence);
+a spell cast by a name that is a prepared permanent's prepare spell, a
+card of its own too, cast as that permanent's copy, and going back, from
+the hand, when what follows says so (a hand of another size, a
+"prepares" line a permanent prepared already couldn't have: CR 722.3a,
+722.3c: Scheming Silvertongue's Sign in Blood, "Target player draws two
+cards and loses 2 life."); a line of poison counters on a player after
 the attacking player's attack, the turn gone on through combat damage
 until the engine has them, and no more than the turn's lines show
 (Skrelv's toxic); a line removing counters from a permanent
