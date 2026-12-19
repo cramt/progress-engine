@@ -270,6 +270,8 @@ const INDEXED: &[&str] = &[
     "Leyline of Sanctity",
     "Lightning Bolt",
     "Living Wish",
+    "Rith's Grove",
+    "City of Brass",
     "Cruelclaw's Heist",
     "Gravecrawler",
     "Marang River Prowler",
@@ -411,6 +413,13 @@ fn cards(name: &str) -> Option<CardText> {
             ..face("Test Gizmo", "Artifact", "{0}", "", &[])
         }),
         "Test Trick" => Some(face("Test Trick", "Instant", "{1}", "You gain 1 life.", &[])),
+        "Test Ritual" => Some(face(
+            "Test Ritual",
+            "Sorcery",
+            "{2}{W}",
+            "You gain 1 life.",
+            &[Color::White],
+        )),
         "Pelakka Predation" | "Pelakka Caverns" => Some(pelakka()),
         "Scalding Viper" | "Steam Clean" => Some(scalding_viper()),
         "Delver of Secrets" | "Insectile Aberration" => Some(delver()),
@@ -11620,4 +11629,58 @@ fn a_wish_followed_by_a_colour_choice_brings_none() {
         panic!("{:#?}", r.trace)
     };
     assert!(matches!(stop, Stop::Unfollowed { .. }), "{stop:?}");
+}
+
+/// CR 605.3a, 106.4: the Forest Rith's Grove's "sacrifice it unless you
+/// return a non-Lair land you control to its owner's hand" returns was
+/// tapped for mana first, at priority, its {G} floating for the Test
+/// Ritual ({2}{W}) the next line casts with the Plains and the Grove.
+#[test]
+fn a_land_returned_for_an_unless_is_tapped_for_mana_first() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Forest].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Plains].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice plays [Rith's Grove].
+        alice puts triggered ability from [Rith's Grove] onto the stack (When Rith's Grove enters, sacrifice it unless you return a non-Lair land you control to its owner's hand.).
+        [Forest] is returned to alice's hand from the battlefield.
+        alice casts [Test Ritual].
+        bob has conceded from the game.
+    ");
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    assert!(
+        r.trace.iter().any(|t| t
+            .did
+            .starts_with("tapped Forest for {G} before it is returned")),
+        "{:#?}",
+        r.trace
+    );
+}
+
+/// City of Brass tapped first would have triggered, which no line shows:
+/// left untapped instead, it is returned, and the game follows.
+#[test]
+fn a_land_returned_for_an_unless_whose_tap_no_line_shows_is_left_untapped() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [City of Brass].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Rith's Grove].
+        alice puts triggered ability from [Rith's Grove] onto the stack (When Rith's Grove enters, sacrifice it unless you return a non-Lair land you control to its owner's hand.).
+        [City of Brass] is returned to alice's hand from the battlefield.
+        bob has conceded from the game.
+    ");
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(game.player(ALICE).life(), 20, "never tapped");
 }

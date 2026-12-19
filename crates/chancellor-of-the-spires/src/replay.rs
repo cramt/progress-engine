@@ -4081,6 +4081,7 @@ impl Driver<'_> {
                     }
                 }
                 self.tap_what_a_trigger_sacrifices()?;
+                self.tap_what_a_trigger_returns()?;
                 self.act(Answer::Act(Action::Pass))
             }
             Decision::Targets {
@@ -5598,6 +5599,102 @@ impl Driver<'_> {
             i,
             format!(
                 "tapped {name} for {} before its ability sacrifices it, the mana floating",
+                mana[0].adds
+            ),
+        );
+        Ok(())
+    }
+
+    /// A land the triggered ability about to resolve has its controller
+    /// return for an "unless", the line after naming it (Rith's Grove's
+    /// Forest): tapped for mana first, at priority (CR 605.3a), the mana
+    /// floating until the step ends (CR 106.4), for what a later line casts
+    /// (Armageddon, its fourth mana the Forest's). The log never shows a
+    /// mana ability, and returned untapped it would have made nothing. Left
+    /// untapped instead, to go back to: a land a later line needs
+    /// untapped, or whose tapping would have triggered unseen.
+    fn tap_what_a_trigger_returns(&mut self) -> Followed {
+        let i = self.at;
+        let game = self.game();
+        let Some(returner) = game.top_returns_unless() else {
+            return Ok(());
+        };
+        // Only the returner's own lands, which only they can tap: with
+        // another player to act, none of `actions` is one of them.
+        let Decision::Priority { actions, .. } = game.decision() else {
+            return Ok(());
+        };
+        let said = self
+            .entries
+            .iter()
+            .enumerate()
+            .skip(i)
+            .take_while(|(k, e)| *k == i || !matches!(e.event, Event::TurnBegins(_)))
+            .find_map(|(k, e)| match &e.event {
+                Event::ReturnedToHand {
+                    card,
+                    owner,
+                    from: log::Zone::Battlefield,
+                } if self.seat(*owner) == returner && !self.consumed.contains(&k) => {
+                    Some(card.name().to_string())
+                }
+                _ => None,
+            });
+        let Some(name) = said else {
+            return Ok(());
+        };
+        let game = self.game.as_ref().expect("set up");
+        let named: Vec<ObjectId> = game
+            .permanents()
+            .iter()
+            .filter(|(o, p)| {
+                game.characteristics()[*o].controller == returner
+                    && game.face_name(p.card) == Some(name.as_str())
+            })
+            .map(|(o, _)| *o)
+            .collect();
+        let kept = &self.kept_untapped;
+        let Some(&o) = named.iter().find(|o| !kept.contains(&(i, **o))) else {
+            return Ok(());
+        };
+        // A land whose tapping triggers is tapped too: the log shows the
+        // trigger if it was, and leaving it untapped is the way back.
+        let game = self.game.as_ref().expect("set up");
+        let mut mana: Vec<ManaActivation> = actions
+            .iter()
+            .filter_map(|a| match a {
+                Action::Mana(m) if m.source == o && game.costs_only_its_tap(m) => Some(*m),
+                _ => None,
+            })
+            .collect();
+        if mana.is_empty() {
+            return Ok(());
+        }
+        self.by_colour(returner, &mut mana, |m| m.adds);
+        let game = self.game().clone();
+        self.checkpoints.push(Checkpoint {
+            game,
+            entry: i,
+            trace: self.trace.len(),
+            resume: i,
+            others: mana[1..]
+                .iter()
+                .map(|m| {
+                    Retry::Answer(
+                        Answer::Act(Action::Mana(*m)),
+                        format!("tapped {name} for {} instead", m.adds),
+                    )
+                })
+                .chain(std::iter::once(Retry::KeepUntapped(o)))
+                .collect(),
+            knew: self.knew(),
+            back: Back::Any,
+        });
+        self.act(Answer::Act(Action::Mana(mana[0])))?;
+        self.did(
+            i,
+            format!(
+                "tapped {name} for {} before it is returned for an \"unless\", the mana floating",
                 mana[0].adds
             ),
         );

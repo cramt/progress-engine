@@ -4068,6 +4068,34 @@ impl Game {
         sacrifices_itself(&runs.triggered.get(n)?.program.effects).then_some(*o)
     }
 
+    /// Whether the triggered ability on top of the stack asks, as it
+    /// resolves, for permanents returned to hand to pay an "unless" (Rith's
+    /// Grove's "sacrifice it unless you return a non-Lair land you control
+    /// to its owner's hand"), and of which player (CR 118.12a).
+    pub fn top_returns_unless(&self) -> Option<PlayerId> {
+        let Some(StackObject::Trigger {
+            source,
+            controller,
+            ability: TriggerOf::Printed(printed, n),
+            ..
+        }) = self.stack.back()
+        else {
+            return None;
+        };
+        let runs = self.printed(*source, *printed).runs.as_ref().ok()?;
+        let returns = runs.triggered.get(n)?.program.effects.iter().any(|e| {
+            matches!(
+                e,
+                Effect::Unless {
+                    who: Who::You,
+                    cost: lower::UnlessCost::Return(_),
+                    ..
+                }
+            )
+        });
+        returns.then_some(*controller)
+    }
+
     /// The loyalty costs of the loyalty abilities of a card of this text
     /// the engine runs (CR 606.2, 606.4).
     pub fn loyalty_costs(text: &CardText) -> Vec<lower::LoyaltyCost> {
