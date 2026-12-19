@@ -217,6 +217,31 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Katilda's Rising Dawn's protection from a creature type, printed.
+        "Test Vampire Ward" => (
+            "Creature — Human Knight",
+            "{W}",
+            "Protection from Vampires",
+            vec![Color::White],
+            Some(pt(2, 2)),
+        ),
+        "Test Spirit" => ("Creature — Spirit", "{W}", "", vec![Color::White], Some(pt(1, 1))),
+        "Test Vampire" => (
+            "Creature — Vampire",
+            "{R}",
+            "",
+            vec![Color::Red],
+            Some(pt(1, 1)),
+        ),
+        // Katilda's Rising Dawn's static, for one mana and without its
+        // replacement.
+        "Test Dawn" => (
+            "Enchantment — Aura",
+            "{W}",
+            "Enchant creature\nEnchanted creature has flying, lifelink, and protection from Vampires, and it gets +X/+X, where X is the number of permanents you control that are Spirits and/or enchantments.",
+            vec![Color::White],
+            None,
+        ),
         // An instruction's "if you control another Pirate", which no
         // source reads.
         "Test Plunder" => (
@@ -26379,4 +26404,107 @@ fn empyrial_armor_counts_its_controllers_hand() {
 #[test]
 fn a_count_of_some_cards_in_hand_is_refused() {
     assert!(Game::runs(&card("Test Picky Crawler")).is_err());
+}
+
+/// CR 702.16a, 702.16f, 205.3m: "Protection from Vampires": a Vampire
+/// can't block it, and a creature of another type, Grizzly Bears, can.
+#[test]
+fn protection_from_a_creature_type_stops_only_its_blocks() {
+    let mut game = deal_both(
+        &[("Plains", 40), ("Test Vampire Ward", 20)],
+        &[
+            ("Mountain", 20),
+            ("Forest", 20),
+            ("Test Vampire", 10),
+            ("Grizzly Bears", 10),
+        ],
+        &[("Plains", 1), ("Test Vampire Ward", 1)],
+        &[
+            ("Mountain", 1),
+            ("Forest", 1),
+            ("Test Vampire", 1),
+            ("Grizzly Bears", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Test Vampire Ward", None);
+    resolve(&mut game);
+    let ward = creature(&game, "Test Vampire Ward").unwrap();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(&mut game, THEM, "Test Vampire", None);
+    resolve(&mut game);
+    let vampire = creature(&game, "Test Vampire").unwrap();
+    my_next_main(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    my_next_main(&mut game);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(ward, THEM)]));
+    loop {
+        if let Decision::Blockers { .. } = game.decision() {
+            break;
+        }
+        step(&mut game, Answer::Act(Action::Pass));
+    }
+    assert!(game.step(Answer::Block(vec![(vampire, ward)])).is_err());
+    assert!(game.step(Answer::Block(vec![(bears, ward)])).is_ok());
+}
+
+/// CR 613.4c, 613.1f, 702.16a: Katilda's Rising Dawn's "Enchanted
+/// creature has flying, lifelink, and protection from Vampires, and it
+/// gets +X/+X, where X is the number of permanents you control that are
+/// Spirits and/or enchantments." counts the Aura, an enchantment, and a
+/// Spirit, and not the Grizzly Bears it enchants, a Bear, or the lands: a
+/// 4/4 with flying and protection from Vampires.
+#[test]
+fn an_auras_bonus_where_x_counts_permanents_that_are_one_kind_or_another() {
+    let mut game = deal(
+        &[
+            ("Forest", 20),
+            ("Plains", 20),
+            ("Grizzly Bears", 10),
+            ("Test Dawn", 10),
+            ("Test Spirit", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Forest", 1),
+            ("Plains", 2),
+            ("Grizzly Bears", 1),
+            ("Test Dawn", 1),
+            ("Test Spirit", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    assert_eq!(pt_of(&game, bears), pt(2, 2));
+    my_next_main(&mut game);
+    cast(&mut game, "Test Dawn", Some(vec![Target::Object(bears)]));
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, bears), pt(3, 3));
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Test Spirit", None);
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, bears), pt(4, 4));
+    assert!(game.characteristics()[&bears]
+        .abilities
+        .iter()
+        .any(|a| matches!(
+            a,
+            chancellor_of_the_spires::model::Ability::Keyword(
+                chancellor_of_the_spires::model::Keyword::Protection(
+                    chancellor_of_the_spires::model::Quality::CreatureType(_)
+                )
+            )
+        )));
+    assert!(game.characteristics()[&bears].has(chancellor_of_the_spires::model::Keyword::Flying));
 }

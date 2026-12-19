@@ -2329,7 +2329,14 @@ a count of the cards in your hand, its controller's, however many of
 them are hidden, the number being public (CR 402.3, 604.3, 613.4c:
 Psychosis Crawler's "Psychosis Crawler's power and toughness are each
 equal to the number of cards in your hand.", and Empyrial Armor's
-"Enchanted creature gets +1/+1 for each card in your hand.").
+"Enchanted creature gets +1/+1 for each card in your hand."); and
+protection from a creature type, printed or granted, a source of that
+type its quality (CR 702.16a, 205.3m: Baneslayer Angel's "protection
+from Demons and from Dragons"); "+X/+X, where X is" a count, the bonus
+once for each thing counted (CR 613.4c); and a count of "permanents you
+control that are" a creature type or a card type (Katilda's Rising
+Dawn's "Spirits and/or enchantments", whose card still waits on disturb
+and its "exile it instead").
 And
 the replay's inferences: a permanent its own trigger may sacrifice,
 tapped for mana first by its controller at priority, the mana floating

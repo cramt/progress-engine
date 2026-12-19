@@ -141,6 +141,9 @@ pub enum Quality {
     Multicolored,
     /// "Protection from everything" (CR 702.16j).
     Everything,
+    /// "Protection from Vampires": an object of that creature type (CR
+    /// 702.16a, 205.3m).
+    CreatureType(CreatureType),
 }
 
 impl Quality {
@@ -150,7 +153,50 @@ impl Quality {
             Quality::Color(c) => source.colors.contains(&c),
             Quality::Multicolored => source.colors.len() >= 2,
             Quality::Everything => true,
+            Quality::CreatureType(t) => source
+                .subtypes
+                .iter()
+                .any(|s| matches!(s, Subtype::Creature(n) if n.eq_ignore_ascii_case(t.name()))),
         }
+    }
+}
+
+/// One of the creature types (CR 205.3m), by its place in Insight's list
+/// of them in alphabetical order, so a keyword naming one is a value
+/// that copies: "protection from Vampires". Only a type on the list has
+/// one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct CreatureType(u16);
+
+impl CreatureType {
+    fn all() -> &'static [String] {
+        static ALL: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+        ALL.get_or_init(|| {
+            let mut all: Vec<String> = vivisurgeons_insight::vocab::vocab()
+                .creature_types
+                .iter()
+                .cloned()
+                .collect();
+            all.sort();
+            all
+        })
+    }
+
+    /// The creature type a word names, in any case: none for a word that
+    /// isn't one, and none for Time Lord, two words long (CR 205.3m),
+    /// which a type line's subtypes, split at each space, never match.
+    pub fn named(word: &str) -> Option<CreatureType> {
+        let word = word.to_lowercase();
+        if word.contains(' ') {
+            return None;
+        }
+        let k = Self::all().binary_search(&word).ok()?;
+        u16::try_from(k).ok().map(CreatureType)
+    }
+
+    /// Its name, lowercased.
+    pub fn name(self) -> &'static str {
+        &Self::all()[self.0 as usize]
     }
 }
 

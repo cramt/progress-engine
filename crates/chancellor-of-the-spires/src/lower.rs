@@ -1226,6 +1226,25 @@ fn keyword(k: &i::Keyword) -> Option<Vec<Keyword>> {
             {
                 Some(vec![Keyword::Protection(Quality::Everything)])
             }
+            // "Protection from Vampires", "from Demons and from Dragons":
+            // each a creature type alone (CR 702.16a, 702.16g).
+            i::KeywordParam::Objects(o)
+                if o.quant == Quant::Plural
+                    && o.filter.kind.is_none()
+                    && o.filter.posts.is_empty()
+                    && o.filter.or.is_none()
+                    && !o.filter.alts.is_empty() =>
+            {
+                o.filter
+                    .alts
+                    .iter()
+                    .map(|alt| match alt.as_slice() {
+                        [Adj::Subtype(t)] => CreatureType::named(t)
+                            .map(|t| Keyword::Protection(Quality::CreatureType(t))),
+                        _ => None,
+                    })
+                    .collect()
+            }
             _ => None,
         };
     }
@@ -1710,6 +1729,39 @@ fn static_part<'a>(
             }
             (what, ops)
         }
+        // Katilda's Rising Dawn's "it gets +X/+X, where X is the number of
+        // permanents you control that are Spirits and/or enchantments":
+        // +1/+1 once for each thing counted, as the layers reach 7c, the
+        // same as "for each" (CR 613.4c).
+        i::Static::Where { inner, x } => {
+            let i::Static::Modify {
+                what,
+                pt: Some(p),
+                has,
+                per: None,
+            } = &**inner
+            else {
+                return Err(unlowered());
+            };
+            if !(p.signed && p.power == PtPart::X && p.toughness == PtPart::X && has.is_empty())
+                || !matches!(x, i::Amount::CountOf(_))
+            {
+                return Err(unlowered());
+            }
+            let count = defined(x)?;
+            if let DefinedCount::Permanents(f) = &count {
+                if f.0.iter().any(|p| matches!(p, Pred::Power(..))) {
+                    return Err("a bonus for each permanent with a power".into());
+                }
+            }
+            (
+                what,
+                vec![Op::ModifyPtPer {
+                    each: pt(1, 1),
+                    count,
+                }],
+            )
+        }
         i::Static::BasePt { what, pt: p } => {
             let p = fixed(p).filter(|_| !p.signed).ok_or_else(unlowered)?;
             (what, vec![Op::SetBasePt(PtValue::Fixed(p))])
@@ -1904,6 +1956,14 @@ pub fn you_control(o: &Objects) -> Result<YouControl, String> {
 /// ability's source, so "other" and "you" are relative to it.
 pub fn counted(o: &Objects) -> Result<Filter, String> {
     match o.quant {
+        // "The number of permanents you control that are …": any
+        // permanent, by whatever else the filter says.
+        Quant::Plural | Quant::All | Quant::Each if o.filter.kind == Some(i::Noun::Permanent) => {
+            objects(&Objects {
+                quant: o.quant.clone(),
+                filter: of_permanents(&o.filter).ok_or("counting a kind of object")?,
+            })
+        }
         Quant::Plural | Quant::All | Quant::Each => objects(o),
         _ => Err(format!("counting {}", short(&o.quant))),
     }
@@ -2127,7 +2187,9 @@ fn objects(o: &Objects) -> Result<Filter, String> {
             Post::OfChosenType => Pred::OfChosenType,
             // Kaheera's "creature you control that's a Cat, Elemental,
             // Nightmare, Dinosaur, or Beast": any one of them, each a
-            // single subtype, said after the noun.
+            // single subtype, said after the noun; or a card type among
+            // them, Katilda's "permanents you control that are Spirits
+            // and/or enchantments".
             Post::ThatIs(that)
                 if !that.alts.is_empty()
                     && that.kind.is_none()
@@ -2139,6 +2201,7 @@ fn objects(o: &Objects) -> Result<Filter, String> {
                     .iter()
                     .map(|alt| match alt.as_slice() {
                         [Adj::Subtype(t)] => creature_subtype(t, &types),
+                        [Adj::Type(t)] => card_type(t).map(Prop::Type),
                         _ => None,
                     })
                     .collect();
