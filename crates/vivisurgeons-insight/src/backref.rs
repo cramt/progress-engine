@@ -1313,10 +1313,7 @@ fn compat(r: &Objects, e: &Ev) -> bool {
             return false;
         }
     }
-    if !rs.is_empty() && !es.is_empty() && rs.is_disjoint(&es) {
-        return false;
-    }
-    true
+    rs.is_empty() || es.is_empty() || !rs.is_disjoint(&es)
 }
 
 /// "That permanent or player", "that creature": a reference whose words
