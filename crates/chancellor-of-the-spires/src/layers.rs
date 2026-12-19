@@ -546,6 +546,24 @@ impl Run<'_> {
                     .filter(|(owner, c)| *owner == you && f.matches_card(c))
                     .count()
             }
+            DefinedCount::YourHand => {
+                let you = match (
+                    self.now.get(&source),
+                    self.state.graveyard_sources.get(&source),
+                ) {
+                    (Some(c), _) => c.controller,
+                    (None, Some(g)) => g.printed.controller,
+                    (None, None) => {
+                        unreachable!("a static's source is a permanent or a graveyard card")
+                    }
+                };
+                *self
+                    .state
+                    .hands
+                    .get(&you)
+                    .expect("the game sets every player's hand size as it reads the layers")
+                    as usize
+            }
             DefinedCount::GraveyardCardTypes => self
                 .state
                 .graveyard_cards

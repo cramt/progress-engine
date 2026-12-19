@@ -559,13 +559,19 @@ pub enum DefinedCount {
     /// "The number of card types among cards in all graveyards" (CR
     /// 205.2a).
     GraveyardCardTypes,
+    /// "The number of cards in your hand": the hand of the ability's
+    /// controller, however many of its cards are hidden, the number being
+    /// public (CR 402.3).
+    YourHand,
 }
 
 impl DefinedCount {
     pub fn reads_graveyards(&self) -> bool {
         !matches!(
             self,
-            DefinedCount::Permanents(_) | DefinedCount::AttachedToSource(_)
+            DefinedCount::Permanents(_)
+                | DefinedCount::AttachedToSource(_)
+                | DefinedCount::YourHand
         )
     }
 }
@@ -863,6 +869,10 @@ pub struct State {
     /// How many cards each player's graveyard holds, for a condition that
     /// counts them; the game sets it as it reads the layers.
     pub graveyards: OrdMap<PlayerId, u32>,
+    /// How many cards each player's hand holds, which every player may
+    /// know (CR 402.3), for a static that counts them; the game sets it
+    /// too.
+    pub hands: OrdMap<PlayerId, u32>,
     /// Each player's life less their starting life total (CR 103.4), for
     /// a condition that reads it; the game sets it too.
     pub life_above_start: OrdMap<PlayerId, i64>,

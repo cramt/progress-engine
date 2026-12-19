@@ -4419,6 +4419,15 @@ impl Game {
             .enumerate()
             .map(|(q, p)| (PlayerId(q as u8), p.graveyard.len() as u32))
             .collect();
+        // Always, not only while a static reads it: a permanent that
+        // would enter (`entering`) adds its own static after this state
+        // is built, and may count a hand (Psychosis Crawler).
+        state.hands = self
+            .players
+            .iter()
+            .enumerate()
+            .map(|(q, p)| (PlayerId(q as u8), p.hand.len() as u32))
+            .collect();
         state.life_above_start = self
             .players
             .iter()

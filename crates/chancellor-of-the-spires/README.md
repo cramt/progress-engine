@@ -1157,10 +1157,10 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-19 323 of the 500 replay to
-the end and 82.25% of their lines are followed** (26,041 of 31,659), 3
+the end and 82.30% of their lines are followed** (26,054 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (6 to the end),
-and 372 games have no card the engine refuses before any game (from 21). The
+and 373 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2324,7 +2324,12 @@ creature enters, if you control another Pirate, tap up to two target
 nonland permanents."); and an ability that adds mana and draws, mills,
 surveils or searches as no mana ability, activated onto the stack and
 adding its mana as it resolves (CR 605.1a: Chromatic Sphere's "{1}, {T},
-Sacrifice this artifact: Add one mana of any color. Draw a card.").
+Sacrifice this artifact: Add one mana of any color. Draw a card."); and
+a count of the cards in your hand, its controller's, however many of
+them are hidden, the number being public (CR 402.3, 604.3, 613.4c:
+Psychosis Crawler's "Psychosis Crawler's power and toughness are each
+equal to the number of cards in your hand.", and Empyrial Armor's
+"Enchanted creature gets +1/+1 for each card in your hand.").
 And
 the replay's inferences: a permanent its own trigger may sacrifice,
 tapped for mana first by its controller at priority, the mana floating

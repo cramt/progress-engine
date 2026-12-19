@@ -209,6 +209,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Blue],
             None,
         ),
+        // Psychosis Crawler's count, of only some of the hand's cards.
+        "Test Picky Crawler" => (
+            "Artifact Creature — Phyrexian Horror",
+            "{2}",
+            "Test Picky Crawler's power and toughness are each equal to the number of creature cards in your hand.",
+            vec![],
+            None,
+        ),
         // An instruction's "if you control another Pirate", which no
         // source reads.
         "Test Plunder" => (
@@ -26298,4 +26306,77 @@ fn chromatic_sphere_is_no_mana_ability_and_resolves_from_the_stack() {
     assert_eq!(game.player(ME).pool().to_string(), "{R}");
     assert_eq!(game.player(ME).hand().len(), hand + 1, "it drew");
     assert!(!game.permanents().contains_key(&sphere), "sacrificed");
+}
+
+/// CR 604.3, 613.4a, 402.3: Psychosis Crawler's "Psychosis Crawler's
+/// power and toughness are each equal to the number of cards in your
+/// hand." counts the hand however many of its cards are hidden, the
+/// number being public, and again as it changes: one more after the draw.
+#[test]
+fn psychosis_crawler_is_as_big_as_its_controllers_hand() {
+    let mut game = deal(
+        &[("Island", 40), ("Psychosis Crawler", 20)],
+        &[("Island", 60)],
+        &[("Island", 5), ("Psychosis Crawler", 1)],
+    );
+    play(&mut game, "Island");
+    for _ in 0..4 {
+        my_next_main(&mut game);
+        play(&mut game, "Island");
+    }
+    cast(&mut game, "Psychosis Crawler", None);
+    resolve(&mut game);
+    let crawler = creature(&game, "Psychosis Crawler").unwrap();
+    let n = game.player(ME).hand().len() as i32;
+    assert!(n > 0);
+    assert_eq!(pt_of(&game, crawler), pt(n, n));
+    my_next_main(&mut game);
+    assert_eq!(game.player(ME).hand().len() as i32, n + 1, "it drew");
+    assert_eq!(pt_of(&game, crawler), pt(n + 1, n + 1));
+}
+
+/// CR 613.4c, 402.3: Empyrial Armor's "Enchanted creature gets +1/+1 for
+/// each card in your hand." counts its controller's hand in layer 7c: the
+/// Grizzly Bears it enchants is 2/2 and that many more.
+#[test]
+fn empyrial_armor_counts_its_controllers_hand() {
+    let mut game = deal(
+        &[
+            ("Plains", 20),
+            ("Forest", 10),
+            ("Grizzly Bears", 15),
+            ("Empyrial Armor", 15),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Plains", 2),
+            ("Forest", 1),
+            ("Grizzly Bears", 1),
+            ("Empyrial Armor", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(
+        &mut game,
+        "Empyrial Armor",
+        Some(vec![Target::Object(bears)]),
+    );
+    resolve(&mut game);
+    let n = game.player(ME).hand().len() as i32;
+    assert!(n > 0);
+    assert_eq!(pt_of(&game, bears), pt(2 + n, 2 + n));
+}
+
+/// A count of only some of a hand's cards ("creature cards") would read
+/// what the hidden ones are, so it isn't the hand's size, and is refused.
+#[test]
+fn a_count_of_some_cards_in_hand_is_refused() {
+    assert!(Game::runs(&card("Test Picky Crawler")).is_err());
 }

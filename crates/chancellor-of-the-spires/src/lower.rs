@@ -1358,6 +1358,16 @@ fn defined(a: &i::Amount) -> Result<DefinedCount, String> {
         {
             Ok(DefinedCount::YourGraveyardCards(card_preds(o)?))
         }
+        // Psychosis Crawler's "the number of cards in your hand".
+        i::Amount::CountOf(o)
+            if matches!(o.quant, Quant::Plural | Quant::All)
+                && o.filter.kind == Some(i::Noun::Card)
+                && o.filter.alts.is_empty()
+                && o.filter.or.is_none()
+                && o.filter.posts == [Post::In(i::Zone::Hand(i::Player::You))] =>
+        {
+            Ok(DefinedCount::YourHand)
+        }
         i::Amount::CountOf(o) => Ok(DefinedCount::Permanents(counted(o)?)),
         other => Err(format!("a power or toughness of {}", short(other))),
     }
