@@ -392,6 +392,8 @@ const INDEXED: &[&str] = &[
     "Fireblast",
     "Survival of the Fittest",
     "Rishadan Port",
+    "Terrarion",
+    "Implement of Improvement",
     "Psychatog",
     "Rift Bolt",
     "Search for Tomorrow",
@@ -538,6 +540,56 @@ fn cards(name: &str) -> Option<CardText> {
                 "Whenever a Swamp you control enters, choose one —\n\
                  • You draw a card and you lose 1 life.\n\
                  • This creature deals 2 damage to any target and you gain 2 life.",
+                &[Color::Black],
+            )
+        }),
+        // Terrarion's trigger beside a mana ability that sacrifices
+        // nothing.
+        "Test Gilded Bauble" => Some(face(
+            "Test Gilded Bauble",
+            "Artifact",
+            "{1}",
+            "{T}: Add {C}.\n\
+             When this artifact is put into a graveyard from the battlefield, draw a card.",
+            &[],
+        )),
+        // Terrarion's mana ability beside a trigger on something else.
+        "Test Petal Charm" => Some(face(
+            "Test Petal Charm",
+            "Artifact",
+            "{1}",
+            "{T}, Sacrifice this artifact: Add {C}.\n\
+             Whenever you cast an instant spell, draw a card.",
+            &[],
+        )),
+        // Terrarion's mana ability beside a trigger on another artifact.
+        "Test Grim Bauble" => Some(face(
+            "Test Grim Bauble",
+            "Artifact",
+            "{1}",
+            "{T}, Sacrifice this artifact: Add {C}.\n\
+             Whenever another artifact you control is put into a graveyard from the battlefield, draw a card.",
+            &[],
+        )),
+        // Terrarion, and a second trigger on something else.
+        "Test Twin Terrarion" => Some(face(
+            "Test Twin Terrarion",
+            "Artifact",
+            "{1}",
+            "{T}, Sacrifice this artifact: Add {C}.\n\
+             When this artifact is put into a graveyard from the battlefield, draw a card.\n\
+             Whenever you cast an instant spell, draw a card.",
+            &[],
+        )),
+        "Test Choosy Imp" => Some(CardText {
+            pt: Some(pt(1, 1)),
+            ..face(
+                "Test Choosy Imp",
+                "Creature — Imp",
+                "{B}",
+                "{T}: Choose one —\n\
+                 • You gain 2 life.\n\
+                 • You lose 1 life.",
                 &[Color::Black],
             )
         }),
@@ -13003,4 +13055,172 @@ fn a_spell_named_as_a_prepared_copy_is_cast_from_hand_when_what_follows_says_so(
     let game = r.game.expect("set up");
     assert_eq!(game.prepared(ALICE).len(), 1);
     assert_eq!(game.player(ALICE).hand().len(), 7);
+}
+
+/// Test Choosy Imp, a modal "{T}: Choose one —" for {B}, cast on alice's
+/// first turn, and `activation` the line activating it on her second.
+fn choosy_imp(activation: &str) -> Replay {
+    let lines = format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        alice casts [Test Choosy Imp].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Plains].
+        Turn 2: alice
+        alice draws a card.
+        {activation}
+        Turn 2: bob
+        bob draws a card.
+        alice has conceded from the game.
+    "
+    );
+    run(&lines).1
+}
+
+/// CR 602.2b, 601.2b: the mode of a modal activated ability is the one its
+/// line quotes after "choosing", or, quoting none, its text: "You lose 1
+/// life." takes alice to 19, "You gain 2 life." to 22.
+#[test]
+fn a_modal_activated_ability_s_mode_is_read_from_its_line() {
+    let r = choosy_imp(
+        "alice activates an ability of [Test Choosy Imp] (Choose one ) choosing \"You lose 1 life.\".",
+    );
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert_eq!(r.game.unwrap().player(ALICE).life(), 19);
+
+    let r = choosy_imp("alice activates an ability of [Test Choosy Imp] (You gain 2 life.)");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert_eq!(r.game.unwrap().player(ALICE).life(), 22);
+}
+
+/// A line saying none of the ability's bullets says no mode: the replay
+/// stops by name rather than take the first.
+#[test]
+fn a_modal_activated_ability_s_line_saying_no_mode_stops() {
+    let r = choosy_imp("alice activates an ability of [Test Choosy Imp] (Choose one ...)");
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Unfollowed {
+            event: "the mode of a modal activated ability no line says".into(),
+            card: Some("Test Choosy Imp".into()),
+        }),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// `name`, cast on alice's first turn, and on her second the line of its
+/// "When this artifact is put into a graveyard from the battlefield"
+/// trigger with no line putting it there.
+fn graveyard_trigger_unexplained(name: &str) -> Replay {
+    trigger_unexplained(
+        name,
+        "When this artifact is put into a graveyard from the battlefield, draw a card.",
+    )
+}
+
+/// As `graveyard_trigger_unexplained`, of the trigger with text `said`.
+fn trigger_unexplained(name: &str, said: &str) -> Replay {
+    let lines = format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        alice casts [{name}].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Plains].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice puts a triggered ability from [{name}] onto the stack ({said}).
+        alice draws a card with [{name}].
+        Turn 2: bob
+        bob draws a card.
+        alice has conceded from the game.
+    "
+    );
+    run(&lines).1
+}
+
+/// CR 605.3b: Terrarion's "{2}, {T}, Sacrifice this artifact: Add two mana
+/// in any combination of colors." is a mana ability no line shows, so its
+/// graveyard trigger's line with Terrarion still on the battlefield stops
+/// by name. Implement of Improvement's "{W}, Sacrifice this artifact: You
+/// gain 2 life." is no mana ability and would print a line, so the same
+/// line diverges; so does it of an artifact whose mana ability sacrifices
+/// nothing, of one whose mana ability sacrifices it but whose trigger
+/// isn't on going to a graveyard, or is on another's, of the trigger of
+/// such a card the line reads as its other one, and of bob's Terrarion
+/// for alice's line.
+#[test]
+fn a_graveyard_trigger_of_a_permanent_its_own_mana_ability_sacrifices_stops_by_name() {
+    let r = graveyard_trigger_unexplained("Terrarion");
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Unfollowed {
+            event: "a trigger of a permanent its own mana ability may have sacrificed, no line \
+                    activating it"
+                .into(),
+            card: Some("Terrarion".into()),
+        }),
+        "{:?}",
+        r.trace
+    );
+    for r in [
+        graveyard_trigger_unexplained("Implement of Improvement"),
+        graveyard_trigger_unexplained("Test Gilded Bauble"),
+        trigger_unexplained(
+            "Test Petal Charm",
+            "Whenever you cast an instant spell, draw a card.",
+        ),
+        trigger_unexplained(
+            "Test Grim Bauble",
+            "Whenever another artifact you control is put into a graveyard from the battlefield, draw a card.",
+        ),
+        trigger_unexplained(
+            "Test Twin Terrarion",
+            "Whenever you cast an instant spell, draw a card.",
+        ),
+        run("
+            alice chooses to play first.
+            alice begins the game with seven cards in hand.
+            bob begins the game with seven cards in hand.
+            Turn 1: alice
+            alice skips their draw step.
+            alice plays [Plains].
+            Turn 1: bob
+            bob draws a card.
+            bob plays [Plains].
+            bob casts [Terrarion].
+            Turn 2: alice
+            alice draws a card.
+            alice plays [Plains].
+            alice puts a triggered ability from [Terrarion] onto the stack (When this artifact is put into a graveyard from the battlefield, draw a card.).
+            alice draws a card with [Terrarion].
+            Turn 2: bob
+            bob draws a card.
+            alice has conceded from the game.
+        ")
+        .1,
+    ] {
+        assert!(
+            matches!(
+                r.end.stop(),
+                Some(Stop::Diverged(Divergence::Untriggered { .. }))
+            ),
+            "{:?} {:?}",
+            r.end,
+            r.trace
+        );
+    }
 }

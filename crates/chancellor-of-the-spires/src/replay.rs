@@ -527,6 +527,11 @@ struct Reasons {
 /// the engine has none of that name left on the stack.
 const RESOLVED_NOT_REMOVED: &str = "RemovedForNoTargets of one the engine resolved";
 
+/// The stop of a trigger line of a permanent its own mana ability may have
+/// sacrificed unlogged (`Driver::trigger`).
+const SACRIFICED_FOR_MANA: &str =
+    "a trigger of a permanent its own mana ability may have sacrificed, no line activating it";
+
 impl Reasons {
     /// Whether a choice of this kind could have caused the stop.
     fn cause(self, b: Back) -> bool {
@@ -2444,6 +2449,12 @@ impl Driver<'_> {
                 self.tap_what_a_return_uncounts(i, card.name())?;
                 self.tap_what_an_untap_targets(i, &activation, &a.targets)?;
                 self.act(Answer::Act(Action::Activate(activation)))?;
+                // CR 602.2b, 601.2b: a modal one's mode, the one the line
+                // quotes after "choosing" or prints as its text, by the
+                // bullets of the ability's own Oracle line.
+                if let Decision::AbilityMode { modes, .. } = self.game().decision() {
+                    self.ability_mode(&activation, a, &modes, card.name())?;
+                }
                 // An {X} in its cost: the X the line prints (CR 107.3a).
                 if let Decision::AnnounceX { .. } = self.game().decision() {
                     let Some(x) = a.x else {
@@ -3725,7 +3736,8 @@ impl Driver<'_> {
                 // Sheltered by Ghosts aimed at one of two Champions of the
                 // Parish, the tapped one, as the other blocks after.
                 self.aim_alike(i, &t.targets)?;
-                self.trigger(c.name(), t.ability.as_deref())?;
+                let p = self.seat(t.player);
+                self.trigger(p, c.name(), t.ability.as_deref())?;
                 self.did(
                     i,
                     format!("put {}'s triggered ability on the stack", c.name()),
@@ -4593,6 +4605,7 @@ impl Driver<'_> {
             | Decision::Kicker { .. }
             | Decision::Buyback { .. }
             | Decision::AnnounceX { .. }
+            | Decision::AbilityMode { .. }
             | Decision::Mode { .. }
             | Decision::Mulligan { .. }
             | Decision::Bottom { .. }
@@ -8873,7 +8886,7 @@ impl Driver<'_> {
     /// The log shows a triggered ability going on the stack: the engine's
     /// own, from a card of that name, put there as the rules have it,
     /// resolving what is on the stack first if that is what triggers it.
-    fn trigger(&mut self, name: &str, said: Option<&str>) -> Followed {
+    fn trigger(&mut self, p: PlayerId, name: &str, said: Option<&str>) -> Followed {
         let text = self.text(name)?;
         let turn = self.game().turn();
         loop {
@@ -8963,6 +8976,30 @@ impl Driver<'_> {
                         .map(|c| CardId(c as u32))
                         .filter(|c| game.card(*c).is_some_and(|t| t.name == text.name))
                         .find_map(|c| game.refusal(c));
+                    if refused.is_none() {
+                        // Its own mana ability sacrificing it, which no
+                        // line shows (CR 605.3b), for mana no line spends:
+                        // Terrarion's "When this artifact is put into a
+                        // graveyard from the battlefield" read by the line,
+                        // its player's Terrarion still on the battlefield.
+                        // When and for what, the replay can't tell, so it
+                        // stops by name.
+                        let chars = game.characteristics();
+                        let sacrificed = game.permanents().iter().any(|(o, perm)| {
+                            game.card(perm.card).is_some_and(|t| t.name == text.name)
+                                && chars[o].controller == p
+                                && game
+                                    .sacrificed_for_mana_triggers(*o)
+                                    .into_iter()
+                                    .any(|t| reads_as(game, perm.card, t, said))
+                        });
+                        if sacrificed {
+                            return Err(Stop::Unfollowed {
+                                event: SACRIFICED_FOR_MANA.into(),
+                                card: Some(name.to_string()),
+                            });
+                        }
+                    }
                     return Err(match refused {
                         Some(r) => Stop::Refused {
                             card: name.to_string(),
@@ -10090,6 +10127,46 @@ impl Driver<'_> {
         } else {
             paid
         })
+    }
+
+    /// The mode of modal activated ability `activation`, of the card
+    /// called `name`, that its line `a` says: the one text it quotes after
+    /// "choosing", or, quoting none, its text, which must be one of the
+    /// ability's bullets. A line saying none of them, or a mode the engine
+    /// doesn't offer, stops the replay by name.
+    fn ability_mode(
+        &mut self,
+        activation: &Activation,
+        a: &log::Activation,
+        modes: &[u8],
+        name: &str,
+    ) -> Followed {
+        let game = self.game();
+        let Ability::Unread(n) = activation.ability else {
+            unreachable!("only an unread ability is activated")
+        };
+        let card = game.permanents()[&activation.source].card;
+        let Some(text) = game.ability_text(card, n).map(str::to_string) else {
+            return Err(Stop::Unfollowed {
+                event: "a modal activated ability no Oracle line prints".into(),
+                card: Some(name.to_string()),
+            });
+        };
+        let k = match a.modes.as_slice() {
+            [one] => bullet_said(&text, one),
+            [] => bullet_said(&text, &a.ability),
+            _ => None,
+        }
+        .ok_or_else(|| Stop::Unfollowed {
+            event: "the mode of a modal activated ability no line says".into(),
+            card: Some(name.to_string()),
+        })?;
+        let Some(k) = u8::try_from(k).ok().filter(|k| modes.contains(k)) else {
+            return Err(Stop::Diverged(Divergence::NeverOffered {
+                what: format!("mode {} of {name}'s activated ability", k + 1),
+            }));
+        };
+        self.act(Answer::AbilityMode(k))
     }
 
     /// The modes of the card called `name` the log says were chosen, by

@@ -256,6 +256,72 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             Some(pt(1, 1)),
         ),
+        // A modal activated ability each of whose modes targets what a
+        // deck of lands and this creature never has.
+        "Test Breaker Adept" => (
+            "Creature — Human Wizard",
+            "{B}",
+            "{B}: Choose one —\n\
+             • Destroy target artifact.\n\
+             • Destroy target enchantment.",
+            vec![Color::Black],
+            Some(pt(1, 1)),
+        ),
+        // A modal activated ability choosing two of its modes.
+        "Test Twin Adept" => (
+            "Creature — Human Wizard",
+            "{B}",
+            "{B}: Choose two —\n\
+             • You gain 1 life.\n\
+             • You draw a card.\n\
+             • You lose 1 life.",
+            vec![Color::Black],
+            Some(pt(1, 1)),
+        ),
+        // A modal activated ability one of whose modes the engine can't
+        // run.
+        "Test Hush Adept" => (
+            "Creature — Human Wizard",
+            "{B}",
+            "{B}: Choose one —\n\
+             • You gain 1 life.\n\
+             • Players can't gain life this turn.",
+            vec![Color::Black],
+            Some(pt(1, 1)),
+        ),
+        // A modal activated ability, one of whose modes makes a token
+        // with a keyword the engine can't run.
+        "Test Maker Adept" => (
+            "Creature — Human Wizard",
+            "{B}",
+            "{B}: Choose one —\n\
+             • Create a 1/1 white Soldier creature token with banding.\n\
+             • You gain 1 life.",
+            vec![Color::Black],
+            Some(pt(1, 1)),
+        ),
+        // A modal activated ability one of whose modes works only from a
+        // graveyard (CR 113.6m).
+        "Test Grave Adept" => (
+            "Creature — Human Wizard",
+            "{B}",
+            "{B}: Choose one —\n\
+             • You gain 1 life.\n\
+             • Return this card from your graveyard to your hand.",
+            vec![Color::Black],
+            Some(pt(1, 1)),
+        ),
+        // A modal activated ability, one of whose modes targets an
+        // ability on the stack.
+        "Test Stifling Adept" => (
+            "Creature — Human Wizard",
+            "{B}",
+            "{B}: Choose one —\n\
+             • Counter target activated or triggered ability.\n\
+             • You gain 1 life.",
+            vec![Color::Black],
+            Some(pt(1, 1)),
+        ),
         // Toxic enough to win with one hit (CR 704.5c).
         "Test Plague Mite" => (
             "Creature — Phyrexian Mite",
@@ -28539,4 +28605,203 @@ fn tokens_sacrificed_by_one_instruction_trigger_one_or_more_dying_once() {
     assert_eq!(triggers, 1, "{:?}", game.stack());
     resolve(&mut game);
     assert_eq!(game.counters_on(saw, &Counter::Named("rev".into())), 1);
+}
+
+/// Breya's Apprentice cast on my third turn, its Thopter made, and my next
+/// main phase: its "{T}, Sacrifice an artifact: Choose one —" untapped.
+fn apprentice_ready() -> (Game, chancellor_of_the_spires::model::ObjectId) {
+    let mut game = deal(
+        &[("Mountain", 40), ("Breya's Apprentice", 20)],
+        &[("Forest", 60)],
+        &[("Mountain", 3), ("Breya's Apprentice", 1)],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Breya's Apprentice", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    let apprentice = creature(&game, "Breya's Apprentice").expect("cast");
+    assert!(
+        creature(&game, "Thopter Token").is_some(),
+        "its Thopter made"
+    );
+    my_next_main(&mut game);
+    (game, apprentice)
+}
+
+/// CR 602.2b, 601.2b, 700.2a: Breya's Apprentice's "{T}, Sacrifice an
+/// artifact: Choose one — • Exile the top card of your library. Until the
+/// end of your next turn, you may play that card. • Target creature gets
+/// +2/+0 until end of turn." announces its mode as it is activated, before
+/// its targets: the first exiles my top card, which I may then play; the
+/// second aims its +2/+0 at the 2/3 Apprentice, a 4/3 till the turn ends.
+#[test]
+fn a_modal_activated_ability_s_mode_is_announced_as_it_is_activated() {
+    let (mut game, apprentice) = apprentice_ready();
+    let top = *game.player(ME).library().front().expect("a library");
+    let d = activate(&mut game, apprentice);
+    let Decision::AbilityMode { player, modes, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!((player, modes), (ME, vec![0, 1]));
+    assert!(game.clone().step(Answer::TriggerMode(0)).is_err());
+    assert!(game.clone().step(Answer::AbilityMode(2)).is_err());
+    let d = step(&mut game, Answer::AbilityMode(0));
+    let Decision::Sacrifice { legal, .. } = d else {
+        panic!("{d:?}")
+    };
+    let thopter = creature(&game, "Thopter Token").expect("its Thopter");
+    // An artifact creature itself, the Apprentice is one too.
+    let mut legal = legal;
+    legal.sort();
+    let mut both = vec![apprentice, thopter];
+    both.sort();
+    assert_eq!(legal, both);
+    step(&mut game, Answer::Sacrifice(vec![thopter]));
+    resolve(&mut game);
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    assert!(game.exile().contains(&top), "its top card exiled");
+    assert_eq!(game.may_play(ME).collect::<Vec<_>>(), vec![top]);
+
+    let (mut game, apprentice) = apprentice_ready();
+    activate(&mut game, apprentice);
+    let Decision::Targets { slots, .. } = step(&mut game, Answer::AbilityMode(1)) else {
+        panic!("{:?}", game.decision())
+    };
+    assert!(slots[0].contains(&Target::Object(apprentice)), "{slots:?}");
+    step(&mut game, Answer::Targets(vec![Target::Object(apprentice)]));
+    let thopter = creature(&game, "Thopter Token").expect("its Thopter");
+    step(&mut game, Answer::Sacrifice(vec![thopter]));
+    resolve(&mut game);
+    assert_eq!(game.characteristics()[&apprentice].pt, Some(pt(4, 3)));
+    assert_eq!(game.may_play(ME).count(), 0);
+}
+
+/// CR 602.2b, 700.2a: a mode whose target can't be chosen can't be
+/// announced, and with none the ability isn't offered: with no artifact or
+/// enchantment out, "{B}: Choose one — • Destroy target artifact. •
+/// Destroy target enchantment." isn't; with their Sol Ring, only the first
+/// mode is, and destroys it.
+#[test]
+fn a_modal_activated_ability_offers_only_modes_with_targets() {
+    let (refused, _) = Game::reads(&card("Test Breaker Adept"));
+    assert!(refused.is_none(), "{refused:?}");
+    let mut game = deal_both(
+        &[("Swamp", 40), ("Test Breaker Adept", 20)],
+        &[("Island", 40), ("Sol Ring", 20)],
+        &[("Swamp", 2), ("Test Breaker Adept", 1)],
+        &[("Island", 1), ("Sol Ring", 1)],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Test Breaker Adept", None);
+    resolve(&mut game);
+    let adept = creature(&game, "Test Breaker Adept").expect("cast");
+    let offered = |game: &Game| {
+        matches!(game.decision(), Decision::Priority { actions, .. }
+            if actions.iter().any(|a| matches!(a, Action::Activate(x) if x.source == adept)))
+    };
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Swamp");
+    assert!(!offered(&game), "nothing to destroy");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Sol Ring", None);
+    resolve(&mut game);
+    let ring = creature(&game, "Sol Ring").expect("their Sol Ring");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    assert!(offered(&game), "their Sol Ring to destroy");
+    let Decision::AbilityMode { modes, .. } = activate(&mut game, adept) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(modes, vec![0]);
+    assert!(game.clone().step(Answer::AbilityMode(1)).is_err());
+    step(&mut game, Answer::AbilityMode(0));
+    let mut d = step(&mut game, Answer::Targets(vec![Target::Object(ring)]));
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a way to pay");
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    resolve(&mut game);
+    assert_eq!(creature(&game, "Sol Ring"), None);
+}
+
+/// A modal activated ability choosing more than one mode, or with a mode
+/// the engine can't run, is refused by name as a whole, never offered with
+/// the modes it could run.
+#[test]
+fn a_modal_activated_ability_choosing_two_or_with_a_mode_unrun_is_refused() {
+    for (name, node) in [
+        ("Test Twin Adept", "a modal activated ability choosing"),
+        ("Test Hush Adept", ""),
+        (
+            "Test Grave Adept",
+            "a modal activated ability with a mode from a graveyard",
+        ),
+    ] {
+        let (_, carried) = Game::reads(&card(name));
+        let carried = carried.join("; ");
+        assert!(
+            carried.contains("an activated ability") && carried.contains(node),
+            "{name}: {carried}"
+        );
+    }
+}
+
+/// CR 611.2a: Reckless Impulse's "Exile the top two cards of your library.
+/// Until the end of your next turn, you may play those cards.": both
+/// cards exiled may be played.
+#[test]
+fn reckless_impulse_lets_both_cards_it_exiled_be_played() {
+    let mut game = deal(
+        &[("Mountain", 40), ("Reckless Impulse", 20)],
+        &[("Forest", 60)],
+        &[("Mountain", 2), ("Reckless Impulse", 1)],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    let two: Vec<CardId> = game.player(ME).library().iter().take(2).copied().collect();
+    cast(&mut game, "Reckless Impulse", None);
+    resolve(&mut game);
+    for c in &two {
+        assert!(game.exile().contains(c), "exiled");
+    }
+    let mut playable: Vec<CardId> = game.may_play(ME).collect();
+    playable.sort();
+    let mut two = two;
+    two.sort();
+    assert_eq!(playable, two);
+}
+
+/// A token one mode of a modal activated ability creates must run too, or
+/// it couldn't enter: the card is refused for it.
+#[test]
+fn a_modal_activated_ability_s_token_that_cant_run_refuses_its_card() {
+    let (refused, _) = Game::reads(&card("Test Maker Adept"));
+    let refused = refused.expect("refused");
+    assert!(refused.node.starts_with("a token"), "{refused:?}");
+}
+
+/// A mode of a modal activated ability targeting an ability on the stack
+/// makes its activation one that targets the stack, as Stifle's would.
+#[test]
+fn a_modal_activated_ability_with_a_mode_targeting_the_stack_targets_it() {
+    let (refused, _) = Game::reads(&card("Test Stifling Adept"));
+    assert!(refused.is_none(), "{refused:?}");
+    let game = deal(
+        &[("Swamp", 40), ("Test Stifling Adept", 20)],
+        &[("Island", 60)],
+        &[("Test Stifling Adept", 1)],
+    );
+    let adept = in_hand(&game, ME, "Test Stifling Adept").expect("in hand");
+    assert!(game.activation_targets_the_stack(adept));
 }

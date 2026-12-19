@@ -661,8 +661,13 @@ impl Runnable {
         for p in self.triggered.values().flat_map(lower::Triggered::programs) {
             walk(&p.effects, &mut out);
         }
-        for a in self.activated.values().flatten() {
-            walk(&a.program.effects, &mut out);
+        for p in self
+            .activated
+            .values()
+            .flatten()
+            .flat_map(lower::Activated::programs)
+        {
+            walk(&p.effects, &mut out);
         }
         for a in self.graveyard_abilities.values() {
             walk(&a.program.effects, &mut out);
@@ -1100,6 +1105,10 @@ pub enum StackObject {
         /// whatever X another activation of it had (CR 107.3a, 107.3k);
         /// `None` with no {X} in its cost.
         x: Option<u32>,
+        /// A modal one's mode, by its index among its bullets, announced
+        /// as it was activated (CR 602.2b, 601.2b, 700.2a); `None` for one
+        /// that isn't modal, or before its mode is announced.
+        mode: Option<u8>,
         /// As a trigger's: which ability on the stack this is.
         seq: u32,
     },
@@ -1156,9 +1165,10 @@ enum Instructions {
         mode: Modes,
         x: Option<u32>,
     },
-    /// An activated ability, of the text it is printed on, and the X
-    /// announced for an {X} in its cost (CR 107.3a).
-    Activated(CardId, Printed, u16, Option<u32>),
+    /// An activated ability, of the text it is printed on, the X
+    /// announced for an {X} in its cost (CR 107.3a), and a modal one's
+    /// mode (CR 700.2a).
+    Activated(CardId, Printed, u16, Option<u32>, Option<u8>),
     Triggered(CardId, TriggerOf),
 }
 
@@ -1232,7 +1242,7 @@ impl Instructions {
     /// The X a cost set for it (CR 107.3a); a triggered ability has none.
     fn x(self) -> TargetX {
         match self {
-            Instructions::Spell { x, .. } | Instructions::Activated(.., x) => TargetX::Set(x),
+            Instructions::Spell { x, .. } | Instructions::Activated(.., x, _) => TargetX::Set(x),
             Instructions::Triggered(..) => TargetX::Set(None),
         }
     }
@@ -1635,6 +1645,15 @@ enum Waiting {
         card: CardId,
         base: ManaCost,
         from_command: bool,
+    },
+    /// CR 602.2b, 601.2b, 700.2a: `player` activating modal ability on
+    /// top of the stack, of `card` from `object`, announces its mode, then
+    /// its X and targets, then pays `cost`.
+    AbilityMode {
+        player: PlayerId,
+        card: CardId,
+        object: ObjectId,
+        cost: lower::ActivationCost,
     },
     /// CR 603.3c, 700.2b: the controller of modal triggered ability
     /// `pending` announces its mode as it is put on the stack, then
@@ -2201,6 +2220,15 @@ pub enum Decision {
         player: PlayerId,
         card: CardId,
         modes: Vec<Modes>,
+    },
+    /// CR 602.2b, 601.2b, 700.2a: `player` activating `card`'s modal
+    /// ability, on top of the stack, announces one of `modes`, by their
+    /// indexes among its bullets, answered `Answer::AbilityMode`: those
+    /// whose targets can all be chosen.
+    AbilityMode {
+        player: PlayerId,
+        card: CardId,
+        modes: Vec<u8>,
     },
     /// CR 603.3c, 700.2b: `player` puts `card`'s modal triggered ability
     /// `ability` on the stack and chooses one of `modes`, by their indexes
@@ -2912,6 +2940,9 @@ pub enum Answer {
     /// CR 603.3c: the mode of a modal triggered ability, by its index
     /// among its bullets.
     TriggerMode(u8),
+    /// CR 602.2b, 601.2b: the mode of a modal activated ability, by its
+    /// index among its bullets.
+    AbilityMode(u8),
     /// CR 601.2c: one target per slot.
     Targets(Vec<Target>),
     /// CR 603.3b.
@@ -4084,8 +4115,9 @@ impl Game {
                 printed,
                 ability,
                 x,
+                mode,
                 ..
-            }) => Instructions::Activated(*source, *printed, *ability, *x),
+            }) => Instructions::Activated(*source, *printed, *ability, *x, *mode),
             Some(StackObject::Trigger {
                 source, ability, ..
             }) => Instructions::Triggered(*source, *ability),
@@ -4135,7 +4167,8 @@ impl Game {
                 r.activated
                     .values()
                     .flatten()
-                    .any(|a| a.program.targets.iter().any(on_the_stack))
+                    .flat_map(lower::Activated::programs)
+                    .any(|p| p.targets.iter().any(on_the_stack))
             })
     }
 
@@ -4247,10 +4280,11 @@ impl Game {
                 printed,
                 ability,
                 x,
+                mode,
                 object,
                 ..
             } => (
-                Instructions::Activated(*source, *printed, *ability, *x),
+                Instructions::Activated(*source, *printed, *ability, *x, *mode),
                 (*object)?,
             ),
             StackObject::Trigger {
@@ -5217,6 +5251,16 @@ impl Game {
                 player: *player,
                 card: *card,
                 modes: self.choosable_modes(*player, *card),
+            },
+            Waiting::AbilityMode {
+                player,
+                card,
+                object,
+                ..
+            } => Decision::AbilityMode {
+                player: *player,
+                card: *card,
+                modes: self.choosable_ability_modes(*player, *object),
             },
             Waiting::TriggerMode { pending, .. } => Decision::TriggerMode {
                 player: pending.controller,
@@ -6523,6 +6567,40 @@ impl Game {
                     }
                     _ => return Err(Rejected::Illegal(answer)),
                 }
+            }
+            (
+                Waiting::AbilityMode {
+                    player,
+                    card,
+                    object,
+                    cost,
+                },
+                Answer::AbilityMode(k),
+            ) => {
+                if !self.choosable_ability_modes(player, object).contains(k) {
+                    return Err(Rejected::Illegal(answer));
+                }
+                let Some(StackObject::Ability {
+                    source,
+                    printed,
+                    ability,
+                    mode,
+                    ..
+                }) = self.stack.back_mut()
+                else {
+                    unreachable!("an ability being activated is on top of the stack")
+                };
+                *mode = Some(*k);
+                let (source, printed, ability) = (*source, *printed, *ability);
+                let Some(Ok(def)) = self.face_runs(source, printed).activated.get(&ability) else {
+                    unreachable!("only an ability that runs is activated")
+                };
+                let slots = def
+                    .mode(*k)
+                    .expect("an offered mode is one of its modes")
+                    .targets
+                    .clone();
+                self.ability_announced(player, card, object, cost, slots);
             }
             (Waiting::TriggerMode { pending, then }, Answer::TriggerMode(k)) => {
                 if !self.choosable_trigger_modes(&pending).contains(k) {
@@ -8196,12 +8274,22 @@ impl Game {
                 {
                     continue;
                 }
-                // CR 602.2b, 601.2c: a target slot nothing can fill.
+                // CR 602.2b, 601.2c: a target slot nothing can fill, in
+                // its one program or in every mode of a modal one (CR
+                // 700.2a).
                 let source = Some(&chars);
-                if def.program.targets.iter().any(|t| {
-                    self.legal_targets(t, p, source, Some(id), TargetX::Unannounced)
-                        .is_empty()
-                }) {
+                let fillable = |program: &lower::Program| {
+                    program.targets.iter().all(|t| {
+                        !self
+                            .legal_targets(t, p, source, Some(id), TargetX::Unannounced)
+                            .is_empty()
+                    })
+                };
+                let offered = match &def.modes {
+                    Some(modes) => modes.iter().any(|(_, m)| fillable(m)),
+                    None => fillable(&def.program),
+                };
+                if !offered {
                     continue;
                 }
                 out.push(Activation {
@@ -8234,6 +8322,41 @@ impl Game {
             }
         }
         out
+    }
+
+    /// The triggered abilities of a permanent with a mana ability whose
+    /// cost sacrifices it that trigger on its own going to a graveyard
+    /// from the battlefield (Terrarion's "{2}, {T}, Sacrifice this
+    /// artifact: Add two mana in any combination of colors." and "When
+    /// this artifact is put into a graveyard from the battlefield, draw a
+    /// card."): those a log can show with the mana ability that put it
+    /// there unlogged, as no mana ability goes on the stack (CR 605.3b).
+    /// None for one with no such mana ability.
+    pub fn sacrificed_for_mana_triggers(&self, id: ObjectId) -> Vec<TriggerOf> {
+        let Some(perm) = self.permanents.get(&id) else {
+            return Vec::new();
+        };
+        let Some(Ok(r)) = self.known(perm.card).map(|k| &k.runs) else {
+            return Vec::new();
+        };
+        if !r
+            .mana
+            .values()
+            .any(|m| m.sacrifice == Some(m::Sacrifice::Itself))
+        {
+            return Vec::new();
+        }
+        let printed = self.printed_up(perm.card);
+        r.triggered
+            .iter()
+            .filter(|(_, t)| {
+                t.event
+                    .parts()
+                    .iter()
+                    .any(|e| matches!(e, TriggerEvent::Dies(f) if f.0.as_slice() == [Pred::Itself]))
+            })
+            .map(|(n, _)| TriggerOf::Printed(printed, *n))
+            .collect()
     }
 
     /// Whether a permanent has a triggered ability that triggers on its
@@ -9488,6 +9611,7 @@ impl Game {
                     controller: p,
                     targets: Vec::new(),
                     x: None,
+                    mode: None,
                     seq: self.abilities,
                 });
                 if def.cost.x > 0 {
@@ -9518,6 +9642,7 @@ impl Game {
                     controller: p,
                     targets: Vec::new(),
                     x: None,
+                    mode: None,
                     seq: self.abilities,
                 });
                 self.players[p.0 as usize].graveyard.keep(|c| *c != card);
@@ -9545,6 +9670,7 @@ impl Game {
                     controller: p,
                     targets: Vec::new(),
                     x: None,
+                    mode: None,
                     seq: self.abilities,
                 });
                 self.pay_ability(p, card, None, def.cost.mana);
@@ -9575,6 +9701,7 @@ impl Game {
                 }
                 let slots = def.program.targets.clone();
                 let limits = def.limits.clone();
+                let modal = def.modes.is_some();
                 if limits.once_per_turn {
                     self.used.insert((a.source, n));
                 }
@@ -9597,28 +9724,88 @@ impl Game {
                     controller: p,
                     targets: Vec::new(),
                     x: None,
+                    mode: None,
                     seq: self.abilities,
                 });
-                // CR 606.6: "−X" removes at most what is on it.
-                let at_most = (cost.loyalty == Some(lower::LoyaltyCost::RemoveX))
-                    .then(|| self.counters_on(a.source, &Counter::loyalty()));
-                if cost.x > 0 || at_most.is_some() {
-                    self.waiting = Waiting::AnnounceX {
+                // CR 602.2b, 601.2b: a modal one's mode is announced
+                // first, and its targets are that mode's.
+                if modal {
+                    self.waiting = Waiting::AbilityMode {
                         player: p,
                         card,
                         object: a.source,
-                        symbols: cost.x,
-                        at_most,
-                        slots,
-                        cards: cost.cards,
-                        owed: cost.mana,
+                        cost,
                     };
                 } else {
-                    self.ability_targets(p, card, a.source, slots, cost.cards, cost.mana);
+                    self.ability_announced(p, card, a.source, cost, slots);
                 }
             }
         }
         Ok(())
+    }
+
+    /// The activated ability on top of the stack, its mode announced if
+    /// it has one, announces its X if its cost has one, then its targets
+    /// are chosen (CR 602.2b, 601.2b–c).
+    fn ability_announced(
+        &mut self,
+        p: PlayerId,
+        card: CardId,
+        object: ObjectId,
+        cost: lower::ActivationCost,
+        slots: Vec<TargetSpec>,
+    ) {
+        // CR 606.6: "−X" removes at most what is on it.
+        let at_most = (cost.loyalty == Some(lower::LoyaltyCost::RemoveX))
+            .then(|| self.counters_on(object, &Counter::loyalty()));
+        if cost.x > 0 || at_most.is_some() {
+            self.waiting = Waiting::AnnounceX {
+                player: p,
+                card,
+                object,
+                symbols: cost.x,
+                at_most,
+                slots,
+                cards: cost.cards,
+                owed: cost.mana,
+            };
+        } else {
+            self.ability_targets(p, card, object, slots, cost.cards, cost.mana);
+        }
+    }
+
+    /// CR 602.2b, 601.2b, 700.2a: the modes of the modal activated ability
+    /// on top of the stack, being activated from `object`, its controller
+    /// can announce: those whose every target slot has a legal choice.
+    fn choosable_ability_modes(&self, p: PlayerId, object: ObjectId) -> Vec<u8> {
+        let Some(StackObject::Ability {
+            source,
+            printed,
+            ability,
+            ..
+        }) = self.stack.back()
+        else {
+            unreachable!("an ability being activated is on top of the stack")
+        };
+        let Some(Ok(def)) = self.face_runs(*source, *printed).activated.get(ability) else {
+            unreachable!("only an ability that runs is activated")
+        };
+        let Some(modes) = &def.modes else {
+            unreachable!("only a modal ability announces a mode")
+        };
+        let chars = self.characteristics();
+        let source = chars.get(&object);
+        modes
+            .iter()
+            .filter(|(_, program)| {
+                program.targets.iter().all(|t| {
+                    !self
+                        .legal_targets(t, p, source, Some(object), TargetX::Unannounced)
+                        .is_empty()
+                })
+            })
+            .map(|(k, _)| *k)
+            .collect()
     }
 
     /// An activated ability's targets chosen, if it has any (CR 602.2b,
@@ -11121,6 +11308,7 @@ impl Game {
                 controller,
                 targets,
                 x,
+                mode,
                 seq,
             }) => {
                 // CR 400.7: the card it was activated from left its
@@ -11137,7 +11325,7 @@ impl Game {
                 }
                 let sacrificed = self.cost_sacrificed.get(&seq).copied();
                 self.begin_resolving(
-                    Instructions::Activated(source, printed, ability, x),
+                    Instructions::Activated(source, printed, ability, x, mode),
                     controller,
                     (object, None, None, None),
                     targets,
@@ -11314,9 +11502,15 @@ impl Game {
                     None => &NONE,
                 }
             }
-            Instructions::Activated(c, side, n, _) => {
+            Instructions::Activated(c, side, n, _, mode) => {
                 match self.face_runs(c, side).activated.get(&n) {
-                    Some(Ok(def)) => &def.program,
+                    Some(Ok(def)) => match mode {
+                        Some(k) => def.mode(k).expect("a mode announced is one of its modes"),
+                        None if def.modes.is_some() => {
+                            unreachable!("a modal ability's mode is announced as it is activated")
+                        }
+                        None => &def.program,
+                    },
                     _ if self.face_runs(c, side).graveyard_abilities.contains_key(&n) => {
                         &self.face_runs(c, side).graveyard_abilities[&n].program
                     }
@@ -13970,7 +14164,7 @@ impl Game {
                     let copied = self.object(&at, of).and_then(|o| self.copiable(o));
                     if let (Some(id), Some(copied)) = (me, copied) {
                         let printed = match at.what {
-                            Instructions::Activated(c, printed, n, _) => Some((c, printed, n)),
+                            Instructions::Activated(c, printed, n, ..) => Some((c, printed, n)),
                             Instructions::Triggered(c, t) => t.printed().map(|(p, n)| (c, p, n)),
                             Instructions::Spell { .. } => None,
                         };
@@ -14191,7 +14385,8 @@ impl Game {
         match n {
             lower::Amount::N(n) => n,
             lower::Amount::X => match at.what {
-                Instructions::Spell { x: Some(x), .. } | Instructions::Activated(.., Some(x)) => x,
+                Instructions::Spell { x: Some(x), .. }
+                | Instructions::Activated(.., Some(x), _) => x,
                 // No cost set it: X chosen as it resolves (CR 107.3f) or
                 // 0 for an {X} spell cast without paying it (CR 107.3b),
                 // neither of which the engine asks or knows: refused.
@@ -19257,6 +19452,7 @@ fn graveyard_copy(k: &i::Keyword) -> Option<Result<Activated, String>> {
             sorcery_speed: true,
             ..Default::default()
         },
+        modes: None,
     }))
 }
 
@@ -19478,6 +19674,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                                     }],
                                 },
                                 limits: Default::default(),
+                                modes: None,
                             },
                         ));
                     } else if let Some(cycling) = lower::typecycling(k) {
@@ -19494,6 +19691,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                                         },
                                         program,
                                         limits: Default::default(),
+                                        modes: None,
                                     },
                                 ))
                             }

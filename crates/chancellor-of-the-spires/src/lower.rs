@@ -7687,7 +7687,10 @@ impl<'a> Scope<'a> {
             }
             // Feldon's "Until the end of your next turn, you may play that
             // card.": the one chosen from among the cards exiled this way,
-            // as for all of them.
+            // as for all of them. Or the cards exiled themselves: Reckless
+            // Impulse's "Exile the top two cards of your library. Until the
+            // end of your next turn, you may play those cards.", and Breya's
+            // Apprentice's "that card", the one exiled.
             i::Effect::May {
                 who: i::Player::You,
                 then,
@@ -7709,7 +7712,7 @@ impl<'a> Scope<'a> {
                     .found(k)
                     .ok_or("a card played that no instruction binds")??;
                 let exiled = self.exiled_this_way()?;
-                if self.among.get(&cards) != Some(&exiled) {
+                if cards != exiled && self.among.get(&cards) != Some(&exiled) {
                     return Err("a card played from among other than the cards exiled".into());
                 }
                 Effect::MayPlayExiled {
@@ -9826,6 +9829,28 @@ pub struct Activated {
     pub cost: ActivationCost,
     pub program: Program,
     pub limits: ActivationLimits,
+    /// A modal one's "Choose one —" (CR 700.2a): each mode by its index
+    /// among the bullets, its instructions lowered apart with targets of
+    /// their own. `program` is then empty: the mode announced as it is
+    /// activated is what it follows (CR 602.2b, 601.2b).
+    pub modes: Option<Vec<(u8, Program)>>,
+}
+
+impl Activated {
+    /// Every instruction list it could follow: its one, or each mode.
+    pub fn programs(&self) -> impl Iterator<Item = &Program> {
+        std::iter::once(&self.program).chain(self.modes.iter().flatten().map(|(_, p)| p))
+    }
+
+    /// The instructions of mode `k` of a modal one; `None` if it isn't
+    /// modal or has no such mode.
+    pub fn mode(&self, k: u8) -> Option<&Program> {
+        self.modes
+            .as_ref()?
+            .iter()
+            .find(|(m, _)| *m == k)
+            .map(|(_, p)| p)
+    }
 }
 
 /// When an activated ability may be activated, beyond any time its
@@ -9888,6 +9913,36 @@ fn activated_with(
     limits: &[i::Limit],
     loyalty: Option<LoyaltyCost>,
 ) -> Result<Activated, String> {
+    // Breya's Apprentice's "{T}, Sacrifice an artifact: Choose one —":
+    // each mode lowered as the ability's whole instructions would be,
+    // with the same cost; the cost and limits, from no instructions at
+    // all. Only "choose one": the engine holds an ability's mode as one
+    // index. A mode it can't lower refuses the whole ability, and so does
+    // one that would work from a graveyard, since where an ability
+    // functions can't hang on a mode announced once it is activated.
+    if let [i::Effect::Modal { choose, modes }] = effect {
+        if !matches!(choose, i::Choose::One) {
+            return Err(format!(
+                "a modal activated ability choosing {}",
+                short(choose)
+            ));
+        }
+        if modes.len() > 16 {
+            return Err("a modal activated ability of more than 16 modes".into());
+        }
+        let mut base = activated_with(bind, cost, &[], limits, loyalty)?;
+        let mut lowered = Vec::new();
+        for (k, m) in modes.iter().enumerate() {
+            let k = u8::try_from(k).expect("at most 16 modes");
+            let def = activated_with(bind, cost, m, limits, loyalty)?;
+            if def.limits.in_graveyard {
+                return Err("a modal activated ability with a mode from a graveyard".into());
+            }
+            lowered.push((k, def.program));
+        }
+        base.modes = Some(lowered);
+        return Ok(base);
+    }
     let mut limited = ActivationLimits::default();
     for l in limits {
         match l {
@@ -9973,6 +10028,7 @@ fn activated_with(
         cost,
         program: scope.program,
         limits: limited,
+        modes: None,
     })
 }
 
@@ -10243,6 +10299,7 @@ pub fn equip(k: &i::Keyword) -> Option<Result<Activated, String>> {
                 sorcery_speed: true,
                 ..ActivationLimits::default()
             },
+            modes: None,
         }),
         _ => Err("equip to only some creatures".into()),
     })

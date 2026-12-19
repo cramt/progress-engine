@@ -1156,8 +1156,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-19 335 of the 500 replay to
-the end and 84.35% of their lines are followed** (26,705 of 31,659), 3
+Worked card by card from there, **on 2026-12-19 336 of the 500 replay to
+the end and 84.44% of their lines are followed** (26,734 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
 and 384 games have no card the engine refuses before any game (from 21). The
@@ -2410,9 +2410,26 @@ each one event (CR 613.4c, 603.2c, 603.10a, 704.3: Chainsaw's "Whenever
 one or more creatures die, put a rev counter on this Equipment." and
 "Equipped creature gets +X/+0, where X is the number of rev counters on
 this Equipment.", whose 2 games go on to Goblin Engineer and Breya's
-Apprentice).
+Apprentice); and a modal activated ability's mode announced as it is
+activated, before its X and targets, a mode whose targets can't be
+chosen not offered and the ability not with none, "choose one" only and
+refused whole for a mode the engine can't run or one working from a
+graveyard, and "you may play that card" of the cards an instruction
+exiled themselves (CR 602.2b, 601.2b, 700.2a, 611.2a: Breya's
+Apprentice's "{T}, Sacrifice an artifact: Choose one — • Exile the top
+card of your library. Until the end of your next turn, you may play
+that card. • Target creature gets +2/+0 until end of turn.", one of
+whose 2 games goes to the end, and Reckless Impulse's "Exile the top two
+cards of your library. Until the end of your next turn, you may play
+those cards.").
 And
-the replay's inferences: a modal trigger's mode, the text of the next
+the replay's inferences: a modal activated ability's mode, quoted after
+"choosing" on its line or its text, one of the ability's bullets, a
+line saying none of them a stop (Breya's Apprentice); a trigger on
+going to a graveyard of a permanent still on the battlefield whose own
+mana ability sacrifices it, which no line shows, a stop by name (CR
+605.3b: Terrarion's "{2}, {T}, Sacrifice this artifact: Add two mana in
+any combination of colors."); a modal trigger's mode, the text of the next
 line of its player's from a card of that name being one of the
 ability's bullets, a line saying none of them a stop (Dread Presence);
 a spell cast by a name that is a prepared permanent's prepare spell, a
