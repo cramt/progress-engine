@@ -11031,7 +11031,7 @@ impl Game {
                     let os = self.objects_on(&at, &on);
                     self.destroy(&os);
                 }
-                Effect::Exile(on) => {
+                Effect::Exile { on, into } => {
                     let mut exiled = Vec::new();
                     // A card in a graveyard, which isn't an object the
                     // battlefield knows.
@@ -11043,6 +11043,16 @@ impl Game {
                             self.put_in_exile(c);
                             exiled.push(c);
                         }
+                    }
+                    if let Some(into) = into {
+                        at.found.insert(
+                            into,
+                            exiled
+                                .iter()
+                                .copied()
+                                .filter(|c| self.exile.contains(c))
+                                .collect(),
+                        );
                     }
                     for o in self.objects_on(&at, &on) {
                         if let Some(perm) = self.permanents.get(&o) {
@@ -14594,12 +14604,13 @@ impl Game {
                                 };
                             matches.then_some((None, None)).into_iter().collect()
                         }
-                        (TriggerEvent::Draws { by }, Event::Drew(q)) => {
+                        (TriggerEvent::Draws { by, nth }, Event::Drew(q)) => {
                             let drew = match by {
                                 lower::CastBy::Anyone => true,
                                 lower::CastBy::You => *q == chars.controller,
                                 lower::CastBy::Opponents => *q != chars.controller,
-                            };
+                            } && nth
+                                .is_none_or(|n| self.player(*q).drawn.len() == n as usize);
                             drew.then_some((None, None)).into_iter().collect()
                         }
                         (

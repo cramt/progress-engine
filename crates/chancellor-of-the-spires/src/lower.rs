@@ -2408,8 +2408,14 @@ pub enum Effect {
     EachLifeTotalBecomes(Amount),
     /// "Destroy target creature" (CR 701.8a): to its owner's graveyard.
     Destroy(On),
-    /// "Exile target creature" (CR 701.13a).
-    Exile(On),
+    /// "Exile target creature" (CR 701.13a). With `into`, the target card
+    /// a graveyard held, bound there once it is in exile, which "if a
+    /// creature card is exiled this way" reads (CR 608.2c); bound to none
+    /// when the target was illegal, which is not exiled (CR 608.2b).
+    Exile {
+        on: On,
+        into: Option<Slot>,
+    },
     /// "Exile the top five cards of your library": the top `n` of
     /// `whose` library go to exile, face up (CR 406.3), bound to `into`,
     /// which "cards exiled this way" reads. Bomat Courier's "exile the top
@@ -3344,6 +3350,15 @@ pub enum TargetSpec {
 }
 
 impl TargetSpec {
+    /// Whether the slot holds a card in a graveyard, if any.
+    pub fn of_graveyard(&self) -> bool {
+        match self {
+            TargetSpec::GraveyardCard { .. } | TargetSpec::GraveyardCardOf { .. } => true,
+            TargetSpec::UpToOne(t) | TargetSpec::OfWord { spec: t, .. } => t.of_graveyard(),
+            _ => false,
+        }
+    }
+
     /// The slot of the target player whose graveyard it is of
     /// (`GraveyardCardOf`'s), if it is.
     pub fn theirs(&self) -> Option<usize> {
@@ -3457,8 +3472,10 @@ pub enum TriggerEvent {
     TappedForMana(Filter),
     /// "Whenever an opponent draws a card": a player `by` names, relative
     /// to its controller, draws a card, once for each (CR 121.2), "that
-    /// player" the one who drew.
-    Draws { by: CastBy },
+    /// player" the one who drew. With `nth`, "whenever you draw your
+    /// second card each turn": only the draw that is that player's `nth`
+    /// this turn (CR 121.1, 500.1).
+    Draws { by: CastBy, nth: Option<u32> },
     /// "Whenever this creature is dealt damage": a permanent the filter
     /// matches is dealt damage, the amount the event's (CR 120.3).
     DealtDamage(Filter),
@@ -4241,12 +4258,16 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             by: discarder(who).ok_or_else(|| format!("Trigger::When(Event::{})", short(e)))?,
             cards: discarded_one(what)?,
         },
-        i::Event::Draws(who) => TriggerEvent::Draws {
+        i::Event::Draws(who) | i::Event::DrawsNth { who, .. } => TriggerEvent::Draws {
             by: match who {
                 i::Player::You => CastBy::You,
                 i::Player::APlayer | i::Player::Each => CastBy::Anyone,
                 i::Player::AnOpponent | i::Player::EachOpponent => CastBy::Opponents,
                 _ => return Err(format!("Trigger::When(Event::{})", short(e))),
+            },
+            nth: match e {
+                i::Event::DrawsNth { n, .. } => Some(*n),
+                _ => None,
             },
         },
         i::Event::Dies(what) => TriggerEvent::Dies(dying(what)?),
@@ -5940,7 +5961,18 @@ impl<'a> Scope<'a> {
             }
             i::Effect::Exile(what) => {
                 self.exiles += 1;
-                Effect::Exile(self.on(what)?)
+                let on = self.on(what)?;
+                // Only a card is bound: a permanent exiled is read as it
+                // last existed (CR 608.2h), which the card in exile isn't.
+                let into = match on {
+                    On::One(Obj::Target(s)) if self.program.targets[s].of_graveyard() => {
+                        let into = self.new_slot();
+                        self.exiled = Some(into);
+                        Some(into)
+                    }
+                    _ => None,
+                };
+                Effect::Exile { on, into }
             }
             // "If you do, return this card to the battlefield tapped": the
             // card an instruction before in the same "may" exiled from the
@@ -7543,6 +7575,22 @@ impl<'a> Scope<'a> {
                 ..
             } if self.revealed.is_some() => Effect::IfCard {
                 card: self.revealed.expect("checked"),
+                filter: card_filter(what)?,
+                otherwise: false,
+                then: self.effects(then)?,
+            },
+            // Raven Eagle's "If a creature card is exiled this way": the
+            // card the exile before bound, if it matches.
+            i::Effect::If {
+                cond:
+                    i::Condition::DoneThisWay {
+                        what,
+                        how: i::Marked::Exiled,
+                    },
+                then,
+                ..
+            } => Effect::IfCard {
+                card: self.exiled_this_way()?,
                 filter: card_filter(what)?,
                 otherwise: false,
                 then: self.effects(then)?,

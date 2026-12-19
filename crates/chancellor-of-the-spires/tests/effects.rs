@@ -25122,3 +25122,93 @@ fn a_total_power_read_of_a_creature_with_no_power_is_refused() {
         other => panic!("{other:?}"),
     }
 }
+
+/// Raven Eagle's "exile up to one target card from a graveyard. If a
+/// creature card is exiled this way, create a Clue token": three of them,
+/// their graveyard filled with what they discard to hand size. The card
+/// exiled is what "this way" reads (CR 608.2c), so their Grizzly Bears
+/// makes a Clue and their Island, or no target (CR 115.6), doesn't.
+#[test]
+fn raven_eagle_investigates_only_for_a_creature_card_it_exiled() {
+    let clues = |game: &Game| {
+        game.permanents()
+            .values()
+            .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Clue Token"))
+            .count()
+    };
+    let enter_aiming = |them: &str, pick: &dyn Fn(&Game, &[Target]) -> Target| {
+        let mut game = deal(
+            &[("Swamp", 30), ("Raven Eagle", 30)],
+            &[(them, 60)],
+            &[("Swamp", 3), ("Raven Eagle", 1)],
+        );
+        play(&mut game, "Swamp");
+        for _ in 0..2 {
+            my_next_main(&mut game);
+            play(&mut game, "Swamp");
+        }
+        assert!(!game.player(THEM).graveyard().is_empty(), "discarded");
+        cast(&mut game, "Raven Eagle", None);
+        let Decision::Targets { slots, .. } = resolve(&mut game) else {
+            panic!("{:?}", game.decision())
+        };
+        assert!(slots[0].contains(&Target::Nothing));
+        let t = pick(&game, &slots[0]);
+        step(&mut game, Answer::Targets(vec![t]));
+        resolve(&mut game);
+        game
+    };
+    let a_card = |_: &Game, slots: &[Target]| {
+        *slots
+            .iter()
+            .find(|t| matches!(t, Target::Card(_)))
+            .expect("a card in their graveyard")
+    };
+    let game = enter_aiming("Grizzly Bears", &a_card);
+    assert_eq!(named(&game, game.exile(), "Grizzly Bears"), 1);
+    assert_eq!(clues(&game), 1);
+    let game = enter_aiming("Island", &a_card);
+    assert_eq!(named(&game, game.exile(), "Island"), 1);
+    assert_eq!(clues(&game), 0);
+    let game = enter_aiming("Grizzly Bears", &|_, _| Target::Nothing);
+    assert!(game.exile().is_empty());
+    assert_eq!(clues(&game), 0);
+}
+
+/// Raven Eagle's "Whenever you draw your second card each turn, each
+/// opponent loses 1 life and you gain 1 life": the draw step's card is my
+/// first, and Night's Whisper's two are my second and third, so it
+/// triggers once (CR 121.2).
+#[test]
+fn raven_eagle_triggers_on_my_second_card_of_a_turn_only() {
+    let mut game = deal(
+        &[("Swamp", 30), ("Raven Eagle", 15), ("Night's Whisper", 15)],
+        &[("Island", 60)],
+        &[("Swamp", 3), ("Raven Eagle", 1), ("Night's Whisper", 1)],
+    );
+    play(&mut game, "Swamp");
+    for _ in 0..2 {
+        my_next_main(&mut game);
+        play(&mut game, "Swamp");
+    }
+    cast(&mut game, "Raven Eagle", None);
+    // Its enters trigger, aimed at nothing.
+    if let Decision::Targets { .. } = resolve(&mut game) {
+        step(&mut game, Answer::Targets(vec![Target::Nothing]));
+        resolve(&mut game);
+    }
+    assert!(game.stack().is_empty());
+    my_next_main(&mut game);
+    assert_eq!(
+        game.player(ME).life(),
+        20,
+        "a draw step's card is the first"
+    );
+    cast(&mut game, "Night's Whisper", None);
+    resolve(&mut game);
+    assert_eq!(game.stack().len(), 1, "one trigger, for the second card");
+    resolve(&mut game);
+    assert!(game.stack().is_empty());
+    assert_eq!(game.player(ME).life(), 18 + 1);
+    assert_eq!(game.player(THEM).life(), 19);
+}

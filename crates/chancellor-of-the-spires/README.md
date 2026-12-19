@@ -1151,11 +1151,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-19 318 of the 500 replay to
-the end and 80.77% of their lines are followed** (25,570 of 31,659), 3
+Worked card by card from there, **on 2026-12-19 319 of the 500 replay to
+the end and 80.87% of their lines are followed** (25,603 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 14 on a
 card no one named in a graveyard having no ability there (6 to the end),
-and 353 games have no card the engine refuses before any game (from 21). The
+and 355 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2266,7 +2266,12 @@ which leaves 7 more games with no card refused before any game, or by
 now refused at its "up to two target creatures and/or planeswalkers"
 instead), while an increase, one for
 each, any other condition or amount, and a total power read of a
-creature with no power are refused.
+creature with no power are refused;
+a target card exiled from a graveyard bound for "exiled this way", and
+a draw trigger on a player's second card of the turn (CR 608.2c, 121.2:
+Raven Eagle's "If a creature card is exiled this way, create a Clue
+token." and "Whenever you draw your second card each turn, each opponent
+loses 1 life and you gain 1 life.").
 And
 the replay's inferences: a permanent its own trigger may sacrifice,
 tapped for mana first by its controller at priority, the mana floating
