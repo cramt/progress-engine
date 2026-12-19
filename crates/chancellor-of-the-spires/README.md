@@ -1156,10 +1156,10 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-19 326 of the 500 replay to
-the end and 82.78% of their lines are followed** (26,207 of 31,659), 3
+Worked card by card from there, **on 2026-12-19 328 of the 500 replay to
+the end and 82.97% of their lines are followed** (26,268 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
-card no one named in a graveyard having no ability there (6 to the end),
+card no one named in a graveyard having no ability there (7 to the end),
 and 377 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
@@ -2355,7 +2355,11 @@ graveyard, flashback's exile still applied after it and a commander put
 into a hand or library refused (CR 701.6a, 614.15, 702.34a, 903.9b:
 Memory Lapse's "Counter target spell. If that spell is countered this
 way, put it on top of its owner's library instead of into that player's
-graveyard.", Remand, Dissipate).
+graveyard.", Remand, Dissipate); and an alternative cost's X of cards,
+announced as it is cast with no mana for it, the X its text reads (CR
+107.3a, 107.3i: Flash of Insight's "Flashback—{1}{U}, Exile X blue cards
+from your graveyard.", the line before its cast "from the graveyard"
+naming the cards).
 And
 the replay's inferences: a permanent its own trigger may sacrifice,
 tapped for mana first by its controller at priority, the mana floating

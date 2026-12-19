@@ -400,6 +400,9 @@ const INDEXED: &[&str] = &[
     "Force of Virtue",
     "Pyrokinesis",
     "Skeletal Scrying",
+    "Flash of Insight",
+    "Opt",
+    "Coffin Purge",
     "Underworld Breach",
     "Brain Freeze",
     "Misdirection",
@@ -9167,6 +9170,96 @@ fn a_card_exiled_with_a_spell_before_its_cast_pays_its_additional_cost() {
             .filter(|c| game.card(**c).is_some_and(|t| t.name == "Dark Ritual"))
             .count(),
         2
+    );
+}
+
+/// CR 107.3a, 702.34a: "exiles [Opt] and [Opt]
+/// with with [Flash of Insight]'s ability." before "casts [Flash of
+/// Insight] from the graveyard. (X is 2)." is its flashback cost, "{1}{U},
+/// Exile X blue cards from your graveyard.": the X is announced, both
+/// Opts are exiled and the cast follows, Flash of Insight exiled as it
+/// resolves.
+#[test]
+fn cards_exiled_with_a_spell_before_its_flashback_pay_its_x() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        alice casts [Opt].
+        alice scrys 1 (1 top, 0 bottom).
+        alice draws a card with [Opt].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Island].
+        alice casts [Opt].
+        alice scrys 1 (1 top, 0 bottom).
+        alice draws a card with [Opt].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Island].
+        alice casts [Flash of Insight]. (X is 1).
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Island].
+        alice exiles [Opt] and [Opt] with with [Flash of Insight]'s ability.
+        alice casts [Flash of Insight] from the graveyard. (X is 2).
+        Turn 4: bob
+        bob draws a card.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    let exiled = |name: &str| {
+        game.exile()
+            .iter()
+            .filter(|c| game.card(**c).is_some_and(|t| t.name == name))
+            .count()
+    };
+    assert_eq!(exiled("Opt"), 2);
+    assert_eq!(exiled("Flash of Insight"), 1);
+}
+
+/// Coffin Purge's flashback, "Flashback {B}", exiles nothing as its
+/// cost: an "exiles [Opt] with with [Coffin Purge]'s ability." line before
+/// its cast "from the graveyard" is no cost of it, so it stops as itself,
+/// never passed as one.
+#[test]
+fn an_exile_line_before_a_flashback_that_exiles_nothing_is_no_cost() {
+    let (g, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        alice exiles [Opt] with with [Coffin Purge]'s ability.
+        alice casts [Coffin Purge] from the graveyard.
+        Turn 1: bob
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    let End::Stopped { entry, .. } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    assert_eq!(
+        g.entries[*entry].text, "alice exiles [Opt] with with [Coffin Purge]'s ability.",
+        "{:?}",
+        r.end
     );
 }
 

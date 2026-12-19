@@ -10100,7 +10100,8 @@ fn spell_cost(cost: &[i::Cost]) -> Result<(crate::mana::ManaCost, OtherCosts), S
 }
 
 /// `spell_cost`, its cards maybe X of them: an additional cost's, whose X
-/// is the mana cost's (CR 107.3a, 601.2b).
+/// is the mana cost's, or flashback's, announced for it (CR 107.3a,
+/// 601.2b).
 fn spell_cost_x(cost: &[i::Cost]) -> Result<(crate::mana::ManaCost, OtherCosts), String> {
     let mut mana = None;
     let mut other = OtherCosts::default();
@@ -10284,7 +10285,10 @@ pub fn flashback(k: &i::Keyword) -> Option<Result<Alternative, String>> {
     let Some(i::KeywordParam::Cost(cost)) = &k.param else {
         return Some(Err("flashback without a cost".into()));
     };
-    Some(spell_cost(cost).map(|(mana, other)| Alternative {
+    // CR 107.3a: Flash of Insight's "Exile X blue cards from your
+    // graveyard" is an alternative cost's X, announced as it is cast
+    // (`Game::x_or_targets`), the same X its text reads (CR 107.3i).
+    Some(spell_cost_x(cost).map(|(mana, other)| Alternative {
         from: CastFrom::Graveyard,
         mana,
         other,

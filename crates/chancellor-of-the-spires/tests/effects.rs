@@ -21436,34 +21436,139 @@ fn skeletal_scrying_refuses_more_x_than_its_graveyard_pays() {
 
 /// CR 107.3a: Harvest Pyre's "exile X cards from your graveyard" has no
 /// {X} in its mana cost to announce it with, which the engine does only
-/// for one, so it is refused; Flash of Insight's flashback "Exile X blue
-/// cards from your graveyard" is left dormant, an X the engine announces
-/// only for the mana cost.
+/// for one, so it is refused.
 #[test]
 fn an_x_of_cards_without_an_x_in_the_mana_cost_is_refused() {
     let game = deal(
-        &[
-            ("Mountain", 30),
-            ("Harvest Pyre", 15),
-            ("Flash of Insight", 15),
-        ],
+        &[("Mountain", 30), ("Harvest Pyre", 30)],
         &[("Island", 60)],
-        &[("Harvest Pyre", 1), ("Flash of Insight", 1)],
+        &[("Harvest Pyre", 1)],
     );
     let pyre = in_hand(&game, ME, "Harvest Pyre").unwrap();
     assert_eq!(
         game.refusal(pyre).expect("refused").node,
         "an additional cost of X cards with no X in the mana cost"
     );
-    let flash = in_hand(&game, ME, "Flash of Insight").unwrap();
-    assert!(game.refusal(flash).is_none());
-    assert!(
-        Game::dormant_of(game.card(flash).unwrap())
-            .iter()
-            .any(|d| d.contains("a cost of X cards beside the mana cost's")),
-        "{:?}",
-        Game::dormant_of(game.card(flash).unwrap())
+}
+
+/// CR 107.3a, 107.3i, 702.34a, 601.2h: Flash of Insight's "Flashback—{1}{U},
+/// Exile X blue cards from your graveyard." announces its X as it is cast
+/// from the graveyard, for {1}{U} whatever the X, and the X its text's
+/// "Look at the top X cards of your library" reads is that one. Of two
+/// Ancestral Recalls and a Dark Ritual beside it, only the blue two can
+/// pay, and it is exiled as it resolves.
+#[test]
+fn flash_of_insights_flashback_announces_the_x_of_blue_cards_it_exiles() {
+    let mut game = deal(
+        &[
+            ("Island", 20),
+            ("Swamp", 10),
+            ("Ancestral Recall", 10),
+            ("Dark Ritual", 10),
+            ("Flash of Insight", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Island", 2),
+            ("Swamp", 1),
+            ("Ancestral Recall", 2),
+            ("Dark Ritual", 1),
+            ("Flash of Insight", 1),
+        ],
     );
+    play(&mut game, "Island");
+    cast(
+        &mut game,
+        "Ancestral Recall",
+        Some(vec![Target::Player(ME)]),
+    );
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(
+        &mut game,
+        "Ancestral Recall",
+        Some(vec![Target::Player(ME)]),
+    );
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Dark Ritual", None);
+    resolve(&mut game);
+    let flash = in_hand(&game, ME, "Flash of Insight").unwrap();
+    cast_x(&mut game, flash, 0, Vec::new());
+    resolve(&mut game);
+    assert!(game.player(ME).graveyard().contains(&flash));
+    my_next_main(&mut game);
+    let recalls: Vec<CardId> = game
+        .player(ME)
+        .graveyard()
+        .iter()
+        .copied()
+        .filter(|c| game.card(*c).unwrap().name == "Ancestral Recall")
+        .collect();
+    assert_eq!(recalls.len(), 2);
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let n = actions
+        .iter()
+        .find_map(|a| match a {
+            Action::CastAlternative(c, n) if *c == flash => Some(*n),
+            _ => None,
+        })
+        .expect("its flashback is offered");
+    let d = step(&mut game, Answer::Act(Action::CastAlternative(flash, n)));
+    assert!(matches!(d, Decision::AnnounceX { .. }), "{d:?}");
+    let d = step(&mut game, Answer::X(2));
+    let Decision::Pay { owed, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(owed.to_string(), "{1}{U}", "no mana for the X");
+    let d = pay_all(&mut game, d);
+    let Decision::PayCards {
+        count, legal, how, ..
+    } = d
+    else {
+        panic!("{d:?}")
+    };
+    assert_eq!(
+        how,
+        chancellor_of_the_spires::lower::PaidWith::ExileFromGraveyard
+    );
+    assert_eq!(count, 2);
+    // A second Flash of Insight the cleanup discarded is blue too; the
+    // Dark Rituals and the Swamp aren't.
+    let mut legal = legal.clone();
+    legal.sort();
+    let mut blue: Vec<CardId> = game
+        .player(ME)
+        .graveyard()
+        .iter()
+        .copied()
+        .filter(|c| {
+            ["Ancestral Recall", "Flash of Insight"].contains(&game.card(*c).unwrap().name.as_str())
+        })
+        .collect();
+    blue.sort();
+    assert!(
+        blue.len() >= 2 && !blue.contains(&flash),
+        "itself on the stack"
+    );
+    assert_eq!(legal, blue, "neither a Dark Ritual nor a Swamp");
+    assert!(named(&game, game.player(ME).graveyard(), "Dark Ritual") >= 1);
+    step(&mut game, Answer::Choose(recalls.clone()));
+    assert!(recalls.iter().all(|r| game.exile().contains(r)));
+    let top: Vec<CardId> = game.player(ME).library().iter().take(2).copied().collect();
+    match resolve(&mut game) {
+        Decision::ChooseAmong { cards, n, .. } => {
+            assert_eq!((cards, n), (top.clone(), 1), "the top X = 2");
+            step(&mut game, Answer::Choose(vec![top[0]]));
+        }
+        d => panic!("{d:?}"),
+    }
+    assert!(game.player(ME).hand().contains(&top[0]));
+    assert!(game.exile().contains(&flash), "flashback's exile");
 }
 
 /// CR 601.2h: Stitched Drake's "As an additional cost to cast this spell,

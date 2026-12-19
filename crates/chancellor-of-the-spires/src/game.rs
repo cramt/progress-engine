@@ -1603,7 +1603,8 @@ enum Waiting {
         from_command: bool,
     },
     /// CR 601.2b, 107.3a: `player` casting `card` for its mana cost, so
-    /// far `base`, announces the X for the `symbols` {X} in it.
+    /// far `base`, announces the X for the `symbols` {X} in it; or for an
+    /// alternative cost whose X counts only cards, `symbols` 0.
     SpellX {
         player: PlayerId,
         card: CardId,
@@ -8169,6 +8170,25 @@ impl Game {
         }
     }
 
+    /// Whether a cast of a card from its owner's graveyard exiles cards
+    /// from that graveyard as its cost (CR 601.2h), before any game: Flash
+    /// of Insight's flashback "Exile X blue cards from your graveyard", or
+    /// an additional cost that does beside the card's own permission.
+    /// Coffin Purge's flashback, {B} alone, doesn't.
+    pub fn graveyard_cast_exiles(text: &CardText) -> bool {
+        let exiles = |o: &lower::OtherCosts| {
+            o.cards
+                .as_ref()
+                .is_some_and(|c| c.how == lower::PaidWith::ExileFromGraveyard)
+        };
+        known(text.clone()).runs.as_ref().is_ok_and(|r| {
+            r.alternatives
+                .values()
+                .any(|a| a.from == lower::CastFrom::Graveyard && exiles(&a.other))
+                || (!r.from_graveyard.is_empty() && r.additional.as_ref().is_some_and(exiles))
+        })
+    }
+
     /// Whether the engine runs a card, before any game: the refusal if
     /// not.
     pub fn runs(text: &CardText) -> Result<(), Unrunnable> {
@@ -9807,17 +9827,41 @@ impl Game {
     }
 
     /// CR 601.2b, 107.3a: the X of a spell cast for a mana cost with {X}
-    /// in it is announced, then its targets chosen. Cast any other way,
-    /// the engine sets no X, and what reads one refuses.
+    /// in it is announced, then its targets chosen, and so is the X of an
+    /// alternative cost that moves X cards, which adds no mana. Cast any
+    /// other way, the engine sets no X, and what reads one refuses.
     fn x_or_targets(&mut self, p: PlayerId, card: CardId, base: ManaCost, from_command: bool) {
         let symbols = self.known(card).expect("a card cast is known").x;
         // CR 107.3a: escape's cost is the card's mana cost, its {X} too
         // (CR 702.138a).
-        let for_mana_cost = matches!(
-            self.stack.back(),
-            Some(StackObject::Spell { card: c, via: Via::ManaCost | Via::Escape(..), .. })
-                if *c == card
-        );
+        let (for_mana_cost, alternative_x) = match self.stack.back() {
+            Some(StackObject::Spell { card: c, via, .. }) if *c == card => match via {
+                Via::ManaCost | Via::Escape(..) => (true, false),
+                // Flash of Insight's flashback, "{1}{U}, Exile X blue
+                // cards from your graveyard": its mana has no {X}
+                // (`ManaCost::from_symbols` refuses one).
+                Via::Alternative(n) => (
+                    false,
+                    self.runs_of(card).alternatives[n]
+                        .other
+                        .cards
+                        .as_ref()
+                        .is_some_and(|c| c.count == lower::CardCount::X),
+                ),
+                _ => (false, false),
+            },
+            _ => (false, false),
+        };
+        if alternative_x {
+            self.waiting = Waiting::SpellX {
+                player: p,
+                card,
+                base,
+                from_command,
+                symbols: 0,
+            };
+            return;
+        }
         if symbols > 0 && for_mana_cost {
             self.waiting = Waiting::SpellX {
                 player: p,
@@ -10271,7 +10315,7 @@ impl Game {
                 let (legal, unsure) = self.payable_cards(p, k);
                 let legal = legal.iter().filter(|x| **x != c).count();
                 // An X of 0 moves none (CR 107.3a); a greater one is
-                // checked as it is announced (`Waiting::SpellX`).
+                // checked as the cards are paid (`cards_or_return`).
                 let least = match k.count {
                     lower::CardCount::N(n) => n,
                     lower::CardCount::X => 0,

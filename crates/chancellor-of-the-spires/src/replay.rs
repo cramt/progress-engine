@@ -6057,15 +6057,28 @@ impl Driver<'_> {
     /// Whether the next line (chat aside) casts `name` by exiling a card:
     /// Blazing Shoal's "by exiling a red card with mana value X from your
     /// hand", or Pyrokinesis's line that says nothing of how, after "exiles
-    /// [Ball Lightning] with with [Pyrokinesis]'s ability.".
-    fn casts_next(&self, i: usize, name: &str) -> bool {
+    /// [Ball Lightning] with with [Pyrokinesis]'s ability.", or Flash of
+    /// Insight's flashback, "Exile X blue cards from your graveyard", cast
+    /// "from the graveyard" after "exiles [Opt], [Gush], … with with [Flash
+    /// of Insight]'s ability.".
+    /// Coffin Purge's line exiling as it resolves, before its flashback
+    /// "from the graveyard" for {B} alone, is no cost of that cast.
+    fn casts_next(&mut self, i: usize, name: &str) -> bool {
+        let from_graveyard_exiles = match self.text(name) {
+            Ok(t) => Game::graveyard_cast_exiles(&t),
+            // An unknown card's line is followed as itself, and stops
+            // there by name if nothing explains it.
+            Err(_) => false,
+        };
         self.entries[i + 1..]
             .iter()
             .find(|e| !matches!(e.event, Event::Chat { .. } | Event::Watching { .. }))
             .is_some_and(|e| {
                 matches!(&e.event, Event::Casts(cast)
                     if cast.via.as_deref().is_none_or(|v| {
-                        v.starts_with("by exiling ") || v == ESCAPED
+                        v.starts_with("by exiling ")
+                            || v == ESCAPED
+                            || (v == "from the graveyard" && from_graveyard_exiles)
                     })
                         && matches!(&cast.card, Object::Card(c) if c.name() == name))
             })
