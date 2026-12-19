@@ -1,0 +1,1468 @@
+//! Targets (CR 115.1) and triggered abilities: what each ability may
+//! target, which abilities an event triggers (CR 603.2) and putting them
+//! on the stack (CR 603.3).
+
+use super::*;
+
+impl Game {
+    /// Every legal choice for a target slot of a spell or ability `p`
+    /// controls (CR 115.1, 115.4): players still in the game, and
+    /// permanents. Nothing on the engine's battlefield has hexproof, shroud
+    /// or protection, which are refused as they are read.
+    /// `object` is the source's permanent, if it is one: "defending player"
+    /// is the player it is attacking (CR 508.5).
+    /// `x` is what a target "with mana value X" compares with.
+    pub(super) fn legal_targets(
+        &self,
+        spec: &TargetSpec,
+        p: PlayerId,
+        source: Option<&Chars>,
+        object: Option<ObjectId>,
+        x: TargetX,
+    ) -> Vec<Target> {
+        // CR 115.4, 702.11c: a player with hexproof can't be the target
+        // of an opponent's spell or ability; CR 702.18a: one with shroud
+        // can't be anyone's.
+        let players = || {
+            (0..self.players.len())
+                .map(|q| PlayerId(q as u8))
+                .filter(|q| {
+                    !self.player(*q).left
+                        && (*q == p || !self.you_have(*q, ForYou::Hexproof))
+                        && !self.you_have(*q, ForYou::Shroud)
+                })
+        };
+        // CR 702.16b: not a permanent with protection from the source;
+        // CR 702.18a, 702.11b: nor one with shroud, nor with hexproof
+        // unless its controller's.
+        let permanents = |f: &dyn Fn(ObjectId, &Chars) -> bool| -> Vec<Target> {
+            self.characteristics()
+                .into_iter()
+                .filter(|(o, c)| {
+                    f(*o, c)
+                        && !source.is_some_and(|s| c.protected_from(s))
+                        && !c.has(Keyword::Shroud)
+                        && !(c.has(Keyword::Hexproof) && c.controller != p)
+                })
+                .map(|(o, _)| Target::Object(o))
+                .collect()
+        };
+        match spec {
+            TargetSpec::Player { opponent } => players()
+                .filter(|q| !opponent || *q != p)
+                .map(Target::Player)
+                .collect(),
+            TargetSpec::Permanent(filter) => permanents(&|o, c| {
+                filter.0.iter().all(|pred| match pred {
+                    Pred::YouControl => c.controller == p,
+                    // CR 508.1k: an attacking creature, from combat.
+                    Pred::Attacking => self.battlefield.attacking.contains(&o),
+                    Pred::AttackingOrBlocking => {
+                        self.battlefield.attacking.contains(&o)
+                            || self.battlefield.blocking.contains(&o)
+                    }
+                    Pred::OpponentsControl => c.controller != p,
+                    Pred::DefendingControls => {
+                        object.and_then(|o| self.defending(o)) == Some(c.controller)
+                    }
+                    // "Other": not the permanent whose enters trigger it
+                    // is, the only reading lowered (`lower`'s `own_enters`).
+                    Pred::Other => object.is_some_and(|s| s != o),
+                    Pred::Counter(c) => self.has_counter(o, c),
+                    other => Filter(vec![other.clone()]).matches_card(c),
+                })
+            }),
+            TargetSpec::PermanentManaValueX { filter, cmp } => {
+                let filter = match x {
+                    TargetX::Unannounced => filter.clone(),
+                    TargetX::Set(Some(x)) => {
+                        let mut f = filter.clone();
+                        f.0.push(Pred::ManaValue(*cmp, x));
+                        f
+                    }
+                    // An X no cost set: 0 for an {X} spell cast without
+                    // paying it (CR 107.3b), which the engine doesn't
+                    // set yet, refused as `amount`'s X is.
+                    TargetX::Set(None) => {
+                        self.unknowable
+                            .borrow_mut()
+                            .get_or_insert_with(|| Rejected::Refused {
+                                card: "a spell or ability".into(),
+                                refusal: Unrunnable::new(
+                                    "a target with mana value X no cost set",
+                                    "reads an X that no cost it was cast for set",
+                                ),
+                            });
+                        return Vec::new();
+                    }
+                };
+                self.legal_targets(&TargetSpec::Permanent(filter), p, source, object, x)
+            }
+            TargetSpec::Any => players()
+                .map(Target::Player)
+                .chain(permanents(&|_, c| {
+                    c.is(CardType::Creature)
+                        || c.is(CardType::Planeswalker)
+                        || c.is(CardType::Battle)
+                }))
+                .collect(),
+            TargetSpec::PlayerOrPlaneswalker => players()
+                .map(Target::Player)
+                .chain(permanents(&|_, c| c.is(CardType::Planeswalker)))
+                .collect(),
+            // CR 115.5: a spell can't target itself, and the one whose
+            // mode or targets are being chosen is on top of the stack.
+            TargetSpec::Spell(filter) => {
+                let casting = match &self.waiting {
+                    Waiting::Targets {
+                        card,
+                        choosing: Choosing::Spell { .. },
+                        ..
+                    }
+                    | Waiting::Mode { card, .. } => Some(*card),
+                    _ => None,
+                };
+                self.stack
+                    .iter()
+                    .filter_map(|o| match o {
+                        StackObject::Spell { card, .. }
+                            if Some(*card) != casting
+                                && self.spell_chars(*card).is_some_and(|c| filter.matches(&c)) =>
+                        {
+                            Some(Target::Spell(*card))
+                        }
+                        _ => None,
+                    })
+                    .collect()
+            }
+            // As `Spell`, of a spell with one target slot that holds one.
+            TargetSpec::SpellWithSingleTarget(filter) => self
+                .legal_targets(&TargetSpec::Spell(filter.clone()), p, source, object, x)
+                .into_iter()
+                .filter(|t| {
+                    self.stack.iter().any(|o| {
+                        matches!(o, StackObject::Spell { card, targets, .. }
+                            if Target::Spell(*card) == *t
+                                && matches!(targets.as_slice(), [only] if *only != Target::Nothing))
+                    })
+                })
+                .collect(),
+            // CR 115.5: an ability choosing its targets is on the stack
+            // already, and can't be its own.
+            TargetSpec::Ability {
+                activated,
+                triggered,
+            } => {
+                let choosing = match &self.waiting {
+                    Waiting::Targets {
+                        choosing: Choosing::Ability { .. },
+                        ..
+                    } => match self.stack.back() {
+                        Some(StackObject::Ability { seq, .. }) => Some(*seq),
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                self.stack
+                    .iter()
+                    .filter_map(|o| match o {
+                        StackObject::Ability { seq, .. } if *activated => Some(*seq),
+                        StackObject::Trigger { seq, .. } if *triggered => Some(*seq),
+                        _ => None,
+                    })
+                    .filter(|seq| Some(*seq) != choosing)
+                    .map(Target::Ability)
+                    .collect()
+            }
+            TargetSpec::GraveyardCard { filter, whose } => {
+                let cards: Vec<CardId> = (0..self.players.len())
+                    .map(|q| PlayerId(q as u8))
+                    .filter(|q| match whose {
+                        lower::Whose::Yours => *q == p,
+                        lower::Whose::Opponents => *q != p,
+                        lower::Whose::Each => true,
+                    })
+                    .flat_map(|q| self.player(q).graveyard.iter().copied())
+                    .collect();
+                let legal: Vec<Target> = cards
+                    .iter()
+                    .copied()
+                    .filter(|c| {
+                        self.known(*c)
+                            .and_then(|k| k.printed.as_ref())
+                            .is_some_and(|ch| filter.matches(ch))
+                    })
+                    .map(Target::Card)
+                    .collect();
+                // With none it can see, whether there is a target at all
+                // (CR 601.2c, 603.3d) turns on what a hidden one is.
+                if legal.is_empty() {
+                    self.unread(
+                        cards,
+                        "a spell or ability",
+                        "a target card in a graveyard no one named",
+                    );
+                }
+                legal
+            }
+            // Every graveyard's: whose it must be is the answer's other
+            // slot (`coheres`).
+            TargetSpec::GraveyardCardOf { filter, .. } => {
+                let cards: Vec<CardId> = (0..self.players.len())
+                    .flat_map(|q| self.players[q].graveyard.iter().copied())
+                    .collect();
+                let legal: Vec<Target> = cards
+                    .iter()
+                    .copied()
+                    .filter(|c| {
+                        self.known(*c)
+                            .and_then(|k| k.printed.as_ref())
+                            .is_some_and(|ch| filter.matches(ch))
+                    })
+                    .map(Target::Card)
+                    .collect();
+                if legal.is_empty() {
+                    self.unread(
+                        cards,
+                        "a spell or ability",
+                        "a target card in a graveyard no one named",
+                    );
+                }
+                legal
+            }
+            TargetSpec::UpToOne(spec) => {
+                let mut legal = self.legal_targets(spec, p, source, object, x);
+                legal.push(Target::Nothing);
+                legal
+            }
+            // Which others its word's slots hold is `coheres`'s.
+            TargetSpec::OfWord { spec, .. } => self.legal_targets(spec, p, source, object, x),
+        }
+    }
+
+    /// The slots and damage of the instruction dividing damage among the
+    /// targets of `spell` on the stack, if it has one.
+    pub(super) fn divides(&self, spell: CardId) -> Option<(Vec<usize>, u32)> {
+        let mode = self.stack.iter().rev().find_map(|o| match o {
+            StackObject::Spell { card, mode, .. } if *card == spell => Some(*mode),
+            _ => None,
+        })?;
+        let program = self.runs_of(spell).spell.as_ref()?.program(mode)?;
+        // One at most (`lower`'s `Scope::divides`), modes joined too.
+        program.effects.iter().find_map(|e| match e {
+            Effect::DamageDivided { slots, n } => Some((slots.clone(), *n)),
+            _ => None,
+        })
+    }
+
+    /// The targets chosen in `slots` for the spell on top of the stack,
+    /// in slot order, those left empty aside.
+    pub(super) fn divided_among(&self, slots: &[usize]) -> Vec<Target> {
+        let Some(StackObject::Spell { targets, .. }) = self.stack.back() else {
+            return Vec::new();
+        };
+        slots
+            .iter()
+            .filter_map(|s| targets.get(*s))
+            .filter(|t| **t != Target::Nothing)
+            .copied()
+            .collect()
+    }
+
+    /// Records `amounts`, one for each target chosen in `slots` in order,
+    /// as `spell`'s division, by slot.
+    pub(super) fn divide(&mut self, spell: CardId, slots: &[usize], amounts: &[u32]) {
+        let targets = match self.stack.back() {
+            Some(StackObject::Spell { targets, .. }) => targets.clone(),
+            _ => unreachable!("the spell is on top"),
+        };
+        let mut amounts = amounts.iter();
+        let by_slot = slots
+            .iter()
+            .map(|s| match targets.get(*s) {
+                Some(Target::Nothing) | None => 0,
+                Some(_) => *amounts.next().expect("an amount for each target"),
+            })
+            .collect();
+        self.divided.insert(spell, by_slot);
+    }
+
+    /// What no one slot's legal targets say: a card "from their
+    /// graveyard" is in the graveyard of the player chosen for "target
+    /// player", and the slots of one word "target" hold no object twice
+    /// (CR 601.2c).
+    pub(super) fn coheres(&self, slots: &[TargetSpec], chosen: &[Target]) -> bool {
+        // CR 601.2c: an object chosen once for each word "target".
+        let of_word = |s: &TargetSpec| match s {
+            TargetSpec::OfWord { word, .. } => Some(*word),
+            TargetSpec::UpToOne(inner) => match &**inner {
+                TargetSpec::OfWord { word, .. } => Some(*word),
+                _ => None,
+            },
+            _ => None,
+        };
+        let twice = slots.iter().zip(chosen).enumerate().any(|(k, (s, t))| {
+            *t != Target::Nothing
+                && of_word(s).is_some_and(|w| {
+                    slots[..k]
+                        .iter()
+                        .zip(chosen)
+                        .any(|(s2, t2)| of_word(s2) == Some(w) && t2 == t)
+                })
+        });
+        if twice {
+            return false;
+        }
+        let of = |s: &TargetSpec| match s {
+            TargetSpec::GraveyardCardOf { player, word, .. } => Some((*player, *word)),
+            TargetSpec::UpToOne(inner) => match &**inner {
+                TargetSpec::GraveyardCardOf { player, word, .. } => Some((*player, *word)),
+                _ => None,
+            },
+            _ => None,
+        };
+        slots.iter().zip(chosen).enumerate().all(|(k, (s, t))| {
+            let Some((player, word)) = of(s) else {
+                return true;
+            };
+            let Target::Card(c) = t else {
+                return true;
+            };
+            let theirs = match chosen.get(player) {
+                Some(Target::Player(q)) => self.player(*q).graveyard.contains(c),
+                _ => false,
+            };
+            let again = slots[..k]
+                .iter()
+                .zip(chosen)
+                .any(|(s2, t2)| of(s2).is_some_and(|(_, w)| w == word) && t2 == t);
+            theirs && !again
+        })
+    }
+
+    /// CR 603.3b: the triggered abilities waiting, the active player's
+    /// first, then each other player's in turn order, each player's in the
+    /// order they choose. Whether any went on the stack, or the game now
+    /// waits on a choice.
+    pub(super) fn put_triggers(&mut self, then: PlayerId) -> Put {
+        let mut put = Put::Nothing;
+        let n = self.players.len();
+        for k in 0..n {
+            let p = PlayerId(((self.active.0 as usize + k) % n) as u8);
+            loop {
+                let mine: Vec<Pending> = self
+                    .pending
+                    .iter()
+                    .filter(|t| t.controller == p)
+                    .copied()
+                    .collect();
+                let Some(first) = mine.first().copied() else {
+                    break;
+                };
+                if mine.len() > 1 && !first.ordered {
+                    self.pending.keep(|t| t.controller != p);
+                    self.waiting = Waiting::Order {
+                        player: p,
+                        pending: mine,
+                        then,
+                    };
+                    return Put::Waiting;
+                }
+                let at = self
+                    .pending
+                    .iter()
+                    .position(|t| *t == first)
+                    .expect("pending");
+                self.pending.remove(at);
+                // CR 603.3c, 700.2b: a modal one's mode is announced first,
+                // one whose targets can't be chosen can't be; with none
+                // it is removed from the stack.
+                if let TriggerOf::Printed(side, n) = first.ability {
+                    if self.face_runs(first.source, side).triggered[&n]
+                        .modes
+                        .is_some()
+                    {
+                        if self.choosable_trigger_modes(&first).is_empty() {
+                            continue;
+                        }
+                        self.waiting = Waiting::TriggerMode {
+                            pending: first,
+                            then,
+                        };
+                        return Put::Waiting;
+                    }
+                }
+                let slots = self
+                    .program(Instructions::Triggered(first.source, first.ability))
+                    .targets
+                    .clone();
+                if slots.is_empty() {
+                    let warded = match first.ability {
+                        TriggerOf::Ward(k) => vec![self.wards[k as usize].1],
+                        _ => Vec::new(),
+                    };
+                    self.push_trigger(first, warded);
+                    put = Put::Some;
+                    continue;
+                }
+                // CR 603.3d: one with a target slot nothing can fill is
+                // removed from the stack.
+                let source = self.source_chars(first.source, first.object);
+                if slots.iter().any(|s| {
+                    self.legal_targets(
+                        s,
+                        first.controller,
+                        source.as_ref(),
+                        first.object,
+                        TargetX::Set(None),
+                    )
+                    .is_empty()
+                }) {
+                    continue;
+                }
+                self.waiting = Waiting::Targets {
+                    player: first.controller,
+                    card: first.source,
+                    slots,
+                    choosing: Choosing::Trigger {
+                        pending: first,
+                        then,
+                    },
+                };
+                return Put::Waiting;
+            }
+        }
+        put
+    }
+
+    pub(super) fn push_trigger(&mut self, t: Pending, targets: Vec<Target>) {
+        self.abilities += 1;
+        self.stack.push_back(StackObject::Trigger {
+            source: t.source,
+            object: t.object,
+            ability: t.ability,
+            controller: t.controller,
+            targets,
+            triggering: t.triggering,
+            amount: t.amount,
+            player: t.player,
+            exiled: t.exiled,
+            seq: self.abilities,
+        });
+        self.became_targets();
+    }
+
+    /// CR 702.21a: the spell or ability just put on the stack, its targets
+    /// chosen, becomes the target of each permanent it targets, and each
+    /// ward of one an opponent of its controller controls triggers. Ward's
+    /// "counter that spell or ability" needs no target, so the warded
+    /// spell or ability is put in its slot as it is made.
+    pub(super) fn became_targets(&mut self) {
+        if let Some(k) = self.stack.len().checked_sub(1) {
+            self.became_targets_of(k);
+        }
+    }
+
+    /// As `became_targets`, of the spell or ability `k`th on the stack.
+    pub(super) fn became_targets_of(&mut self, k: usize) {
+        let Some(top) = self.stack.get(k) else {
+            return;
+        };
+        let (of, controller, targets) = match top {
+            StackObject::Spell {
+                card,
+                controller,
+                targets,
+                ..
+            } => (Target::Spell(*card), *controller, targets.clone()),
+            StackObject::Ability {
+                seq,
+                controller,
+                targets,
+                ..
+            }
+            | StackObject::Trigger {
+                seq,
+                controller,
+                targets,
+                ..
+            } => (Target::Ability(*seq), *controller, targets.clone()),
+        };
+        // An object targeted in two slots of one spell or ability became
+        // a target in one event, so it triggers once (CR 603.2c), as the
+        // rulings on ward and heroic have it.
+        let mut seen = BTreeSet::new();
+        let targeted: Vec<ObjectId> = targets
+            .iter()
+            .filter_map(|t| match t {
+                Target::Object(o) => Some(*o),
+                _ => None,
+            })
+            .filter(|o| seen.insert(*o))
+            .collect();
+        for o in &targeted {
+            self.trigger_on(Event::BecameTarget {
+                object: *o,
+                spell: matches!(of, Target::Spell(_)),
+                controller,
+            });
+        }
+        let all = self.characteristics();
+        for o in targeted {
+            let Some(c) = all.get(&o) else { continue };
+            if c.controller == controller {
+                continue;
+            }
+            for a in &c.abilities {
+                let Ability::Keyword(Keyword::Ward(cost)) = a else {
+                    continue;
+                };
+                let otherwise = vec![Effect::Counter(0)];
+                let unless = match *cost {
+                    WardCost::Mana(n) => Effect::Unless {
+                        who: Who::EventPlayer,
+                        cost: lower::UnlessCost::Mana(ManaCost {
+                            generic: n,
+                            shards: Vec::new(),
+                        }),
+                        otherwise,
+                    },
+                    WardCost::Life(n) => Effect::UnlessLife {
+                        who: Who::EventPlayer,
+                        life: lower::Amount::N(n),
+                        otherwise,
+                    },
+                    // CR 702.21b: the power as the ward resolves, the
+                    // permanent's own, as it last existed if it is gone
+                    // (CR 608.2h).
+                    WardCost::LifeEqualToPower => Effect::UnlessLife {
+                        who: Who::EventPlayer,
+                        life: lower::Amount::PowerOf(Obj::Itself),
+                        otherwise,
+                    },
+                };
+                self.wards.push_back((
+                    Program {
+                        targets: Vec::new(),
+                        effects: vec![unless],
+                    },
+                    of,
+                ));
+                self.pending.push_back(Pending {
+                    source: self.permanents[&o].card,
+                    object: Some(o),
+                    ability: TriggerOf::Ward(self.wards.len() as u32 - 1),
+                    controller: c.controller,
+                    triggering: None,
+                    amount: None,
+                    player: Some(EventPlayer::Is(controller)),
+                    ordered: false,
+                    exiled: None,
+                });
+            }
+        }
+    }
+
+    /// The card whose spell or ability is resolving and waits on a choice
+    /// its instructions ask for, if any.
+    pub fn resolving(&self) -> Option<CardId> {
+        let at = match &self.waiting {
+            Waiting::Discard {
+                then: Some((at, _)),
+                ..
+            }
+            | Waiting::ChooseFromHand { resume: at, .. }
+            | Waiting::ExileFromHand { resume: at, .. }
+            | Waiting::UntapUpTo { resume: at, .. }
+            | Waiting::Scry { resume: at, .. }
+            | Waiting::Search { resume: at, .. }
+            | Waiting::May { at, .. }
+            | Waiting::Reveal { resume: at, .. }
+            | Waiting::SeparatePiles { resume: at, .. }
+            | Waiting::ChoosePile { resume: at, .. }
+            | Waiting::ChooseAmong { resume: at, .. }
+            | Waiting::ChooseMatching { resume: at, .. }
+            | Waiting::Arrange { resume: at, .. }
+            | Waiting::PutFromHand { resume: at, .. }
+            | Waiting::ChooseMana { resume: at, .. }
+            | Waiting::PayUnless { at, .. }
+            | Waiting::DiscardUnless { at, .. }
+            | Waiting::SacrificeUnless { at, .. }
+            | Waiting::ReturnUnless { at, .. }
+            | Waiting::PayLifeOr { at, .. }
+            | Waiting::ChooseName { resume: at, .. }
+            | Waiting::FromOutside { resume: at, .. }
+            | Waiting::ChooseColor { resume: at, .. }
+            | Waiting::ChooseDamageSource { resume: at, .. }
+            | Waiting::CollectEvidence { resume: at, .. }
+            | Waiting::ChangeTarget { resume: at, .. }
+            | Waiting::SearchNamed { resume: at, .. }
+            | Waiting::Sacrifice {
+                then: AfterSacrifice::Resolving(at),
+                ..
+            }
+            | Waiting::ReturnToHand {
+                then: AfterReturn::Resolving(at),
+                ..
+            } => at,
+            _ => return None,
+        };
+        Some(at.what.card())
+    }
+
+    /// The creatures attacking, and whom (CR 506.3).
+    pub fn attacks(&self) -> Vec<(ObjectId, PlayerId)> {
+        self.combat
+            .as_ref()
+            .map(|c| c.attackers.iter().map(|(a, d)| (*a, *d)).collect())
+            .unwrap_or_default()
+    }
+
+    /// The creatures blocking, and what each blocks.
+    pub fn blocks(&self) -> Vec<(ObjectId, ObjectId)> {
+        self.combat
+            .as_ref()
+            .map(|c| c.blockers.iter().map(|(b, a)| (*b, *a)).collect())
+            .unwrap_or_default()
+    }
+
+    /// The card whose spell or ability most recently finished resolving.
+    pub fn last_resolved(&self) -> Option<CardId> {
+        self.last_resolved
+    }
+
+    /// Every card whose spell or ability left the stack this game with
+    /// every target illegal (CR 608.2b, 608.3b), in order.
+    pub fn fizzled(&self) -> &Vector<CardId> {
+        &self.fizzled
+    }
+
+    /// The permanents' cards a stun counter came off this turn instead of
+    /// untapping (CR 122.1d), and their controllers, in order.
+    pub fn unstunned(&self) -> &Vector<(PlayerId, CardId)> {
+        &self.unstunned
+    }
+
+    /// The triggered abilities waiting to be put on the stack.
+    pub fn pending(&self) -> &Vector<Pending> {
+        &self.pending
+    }
+
+    /// Each triggered ability on the battlefield waiting for what
+    /// happened triggers (CR 603.2): an enters ability whose filter the
+    /// permanent matches, its own included (CR 603.6a); an attacks ability
+    /// for each attacker it matches (CR 508.3a), and exalted for one that
+    /// attacks alone (CR 506.5); prowess for its controller's spell.
+    pub(super) fn trigger_on(&mut self, event: Event) {
+        let all = self.characteristics();
+        let mut triggered = Vec::new();
+        for (src, chars) in &all {
+            let card = self.permanents[src].card;
+            let Some(runs) = self.known(card).and_then(|k| k.runs.as_ref().ok()) else {
+                continue;
+            };
+            let seen = |id: ObjectId| Seen {
+                id,
+                chars: &all[&id],
+                source: *src,
+                source_chars: chars,
+                source_attached_to: self.battlefield.objects[src].attached_to,
+                source_chosen: self.battlefield.objects[src].chosen_type.as_ref(),
+                token: self.battlefield.objects[&id].token,
+                attacking: self.battlefield.attacking.contains(&id),
+                blocking: self.battlefield.blocking.contains(&id),
+                source_defending: self.defending(*src),
+            };
+            for (n, t) in &runs.triggered {
+                if !chars.abilities.contains(&Ability::Unread(*n))
+                    || t.from_graveyard()
+                    || t.from_exile()
+                {
+                    continue;
+                }
+                let fired = |e: &TriggerEvent| -> Vec<(Option<ObjectId>, Option<u32>)> {
+                    match (e, &event) {
+                        (TriggerEvent::DealtDamage(f), Event::Damaged(hit)) => hit
+                            .iter()
+                            .filter(|(id, _)| all.contains_key(*id) && f.matches(&seen(**id)))
+                            .map(|(id, n)| (Some(*id), Some(*n)))
+                            .collect(),
+                        (
+                            TriggerEvent::DamagedBySource(f),
+                            Event::DamagedBy { object, amount, .. },
+                        ) => (all.contains_key(object) && f.matches(&seen(*object)))
+                            .then_some((Some(*object), Some(*amount)))
+                            .into_iter()
+                            .collect(),
+                        (
+                            TriggerEvent::DealsDamageToPlayer {
+                                what,
+                                combat,
+                                opponent,
+                            },
+                            Event::DamagedPlayer {
+                                source,
+                                player,
+                                combat: c,
+                            },
+                        ) if all.contains_key(source)
+                            && (*c || !combat)
+                            && (!opponent || *player != chars.controller) =>
+                        {
+                            what.matches(&seen(*source))
+                                .then_some((None, None))
+                                .into_iter()
+                                .collect()
+                        }
+                        (TriggerEvent::DealsDamage(f), Event::DealtBy { source, amount }) => {
+                            (all.contains_key(source) && f.matches(&seen(*source)))
+                                .then_some((None, Some(*amount)))
+                                .into_iter()
+                                .collect()
+                        }
+                        (TriggerEvent::TransformsInto(f), Event::Transformed(id))
+                        | (TriggerEvent::TurnedFaceUp(f), Event::TurnedFaceUp(id)) => f
+                            .matches(&seen(*id))
+                            .then_some((Some(*id), None))
+                            .into_iter()
+                            .collect(),
+                        (TriggerEvent::Dies(f), Event::Died(id))
+                        | (TriggerEvent::DiesAtOnce(f), Event::Died(id)) => {
+                            let dead = |y: ObjectId| {
+                                let l = &self.last_known[&y];
+                                f.matches(&Seen {
+                                    id: y,
+                                    chars: &l.chars,
+                                    source: *src,
+                                    source_chars: chars,
+                                    source_attached_to: self.battlefield.objects[src].attached_to,
+                                    source_chosen: self.battlefield.objects[src]
+                                        .chosen_type
+                                        .as_ref(),
+                                    token: l.token,
+                                    attacking: false,
+                                    blocking: false,
+                                    source_defending: self.defending(*src),
+                                })
+                            };
+                            // CR 603.2c: "one or more" fires once for the
+                            // event, on the first of it the filter matches.
+                            let once = !matches!(e, TriggerEvent::DiesAtOnce(_))
+                                || self
+                                    .died_together
+                                    .iter()
+                                    .find(|y| dead(**y))
+                                    .is_none_or(|y| y == id);
+                            (dead(*id) && once)
+                                .then_some((None, None))
+                                .into_iter()
+                                .collect()
+                        }
+                        (TriggerEvent::Begins { step, whose }, Event::Begins(s)) => {
+                            let mine = chars.controller == self.active;
+                            let holds = match whose {
+                                lower::Whose::Yours => mine,
+                                lower::Whose::Each => true,
+                                lower::Whose::Opponents => !mine,
+                            };
+                            (step == s && holds)
+                                .then_some((None, None))
+                                .into_iter()
+                                .collect()
+                        }
+                        (TriggerEvent::Enters(f), Event::Entered(id)) => f
+                            .matches(&seen(*id))
+                            .then_some((Some(*id), None))
+                            .into_iter()
+                            .collect(),
+                        (TriggerEvent::Exerted(f), Event::Exerted(ids))
+                        | (TriggerEvent::Attacks(f), Event::Attacked(ids)) => ids
+                            .iter()
+                            .filter(|id| f.matches(&seen(**id)))
+                            .map(|id| (Some(*id), None))
+                            .collect(),
+                        (TriggerEvent::AttacksWith { filter, n }, Event::Attacked(ids)) => {
+                            let with = ids
+                                .iter()
+                                .filter(|id| {
+                                    all.get(id)
+                                        .is_some_and(|c| c.controller == chars.controller)
+                                        && filter.matches(&seen(**id))
+                                })
+                                .count();
+                            (with >= *n as usize)
+                                .then_some((None, None))
+                                .into_iter()
+                                .collect()
+                        }
+                        // CR 702.149a: power as the layers have it now.
+                        (TriggerEvent::AttacksBeside { filter, n }, Event::Attacked(ids)) => {
+                            let others = ids
+                                .iter()
+                                .filter(|id| *id != src && filter.matches(&seen(**id)))
+                                .count();
+                            (ids.contains(src) && others >= *n as usize)
+                                .then_some((None, None))
+                                .into_iter()
+                                .collect()
+                        }
+                        (TriggerEvent::Trains, Event::Attacked(ids)) => {
+                            let power = |id: &ObjectId| {
+                                all.get(id).and_then(|c| c.pt).map_or(i32::MIN, |p| p.power)
+                            };
+                            let mine = power(src);
+                            (ids.contains(src)
+                                && ids.iter().any(|id| id != src && power(id) > mine))
+                            .then_some((None, None))
+                            .into_iter()
+                            .collect()
+                        }
+                        (TriggerEvent::AttacksAlone(f), Event::Attacked(ids)) => {
+                            match ids.as_slice() {
+                                [id] if f.matches(&seen(*id)) => vec![(Some(*id), None)],
+                                _ => vec![],
+                            }
+                        }
+                        (
+                            TriggerEvent::YourSourceDamages { opponent },
+                            Event::PlayerDamaged { player, controller },
+                        ) => (*controller == chars.controller
+                            && (!opponent || *player != chars.controller))
+                            .then_some((None, None))
+                            .into_iter()
+                            .collect(),
+                        (
+                            TriggerEvent::BecomesTarget { filter: f, spell },
+                            Event::BecameTarget {
+                                object: id,
+                                spell: by_spell,
+                                ..
+                            },
+                        ) => {
+                            ((!spell || *by_spell) && all.contains_key(id) && f.matches(&seen(*id)))
+                                .then_some((Some(*id), None))
+                                .into_iter()
+                                .collect()
+                        }
+                        (TriggerEvent::BecomesTapped(f), Event::BecameTapped(id))
+                        | (TriggerEvent::TappedForMana(f), Event::TappedForMana(id)) => f
+                            .matches(&seen(*id))
+                            .then_some((Some(*id), None))
+                            .into_iter()
+                            .collect(),
+                        (
+                            TriggerEvent::Discards { by, cards }
+                            | TriggerEvent::Cycles { by, cards },
+                            Event::Discarded {
+                                player: q,
+                                card,
+                                cycled,
+                            },
+                        ) if *cycled || matches!(e, TriggerEvent::Discards { .. }) => {
+                            let who = match by {
+                                lower::CastBy::Anyone => true,
+                                lower::CastBy::You => *q == chars.controller,
+                                lower::CastBy::Opponents => *q != chars.controller,
+                            };
+                            // Whose discard it is is asked first: an
+                            // unknown card another player discards asks
+                            // nothing of the filter.
+                            let matches = who
+                                && match self.known(*card).and_then(|k| k.printed.as_ref()) {
+                                    Some(c) => cards.matches(c),
+                                    // Any card at all asks nothing of it.
+                                    None if cards.0 == [crate::model::Filter::default()] => true,
+                                    None => {
+                                        self.unknowable.borrow_mut().get_or_insert_with(|| {
+                                            Rejected::Refused {
+                                            card: self
+                                                .face_name(*card)
+                                                .unwrap_or("a card")
+                                                .to_string(),
+                                            refusal: Unrunnable::new(
+                                                "a discarded card the engine can't read",
+                                                "a card was discarded whose characteristics the \
+                                                 engine doesn't know, and a triggered ability asks \
+                                                 what kind of card it is",
+                                            ),
+                                        }
+                                        });
+                                        false
+                                    }
+                                };
+                            matches.then_some((None, None)).into_iter().collect()
+                        }
+                        (TriggerEvent::LosesLife(by), Event::LostLife { player, amount }) => {
+                            let lost = match by {
+                                lower::CastBy::Anyone => true,
+                                lower::CastBy::You => *player == chars.controller,
+                                lower::CastBy::Opponents => *player != chars.controller,
+                            };
+                            lost.then_some((None, Some(*amount))).into_iter().collect()
+                        }
+                        (TriggerEvent::Draws { by, nth }, Event::Drew(q)) => {
+                            let drew = match by {
+                                lower::CastBy::Anyone => true,
+                                lower::CastBy::You => *q == chars.controller,
+                                lower::CastBy::Opponents => *q != chars.controller,
+                            } && nth
+                                .is_none_or(|n| self.player(*q).drawn.len() == n as usize);
+                            drew.then_some((None, None)).into_iter().collect()
+                        }
+                        (
+                            TriggerEvent::Casts {
+                                by,
+                                spells,
+                                targeting,
+                            },
+                            Event::Cast { card, controller },
+                        ) => {
+                            let printed = self.spell_chars(*card);
+                            let caster = match by {
+                                lower::CastBy::Anyone => true,
+                                lower::CastBy::You => *controller == chars.controller,
+                                lower::CastBy::Opponents => *controller != chars.controller,
+                            };
+                            // CR 601.2c: its targets were chosen before it
+                            // became cast (CR 601.2i), so the spell is on
+                            // the stack with them.
+                            let targets = |f: &crate::model::Filter| match self.stack.iter().find(
+                                |s| matches!(s, StackObject::Spell { card: c, .. } if c == card),
+                            ) {
+                                Some(StackObject::Spell { targets, .. }) => {
+                                    targets.iter().any(|t| {
+                                        matches!(t, Target::Object(o)
+                                        if all.contains_key(o) && f.matches(&seen(*o)))
+                                    })
+                                }
+                                _ => {
+                                    self.unknowable.borrow_mut().get_or_insert_with(|| {
+                                        Rejected::Refused {
+                                            card: self.face_name(*card).unwrap_or("a spell").to_string(),
+                                            refusal: Unrunnable::new(
+                                                "a spell cast that isn't on the stack",
+                                                "a spell was cast that the stack doesn't hold, and a \
+                                                 triggered ability asks what it targets",
+                                            ),
+                                        }
+                                    });
+                                    false
+                                }
+                            };
+                            // The spell's mana value, X its number (CR
+                            // 202.3e), is the event's amount: "that
+                            // spell's mana value". It is read as cast, its
+                            // mana value on the stack being fixed until it
+                            // leaves, and after it the last it had there
+                            // (CR 608.2h).
+                            let mana_value = printed
+                                .as_ref()
+                                .filter(|c| spells.matches(c))
+                                .map(|c| c.mana_value);
+                            (caster
+                                && mana_value.is_some()
+                                && targeting.as_ref().is_none_or(targets))
+                            .then_some((None, mana_value))
+                            .into_iter()
+                            .collect()
+                        }
+                        (TriggerEvent::Blocks(f), Event::Blocked { blockers, .. }) => blockers
+                            .iter()
+                            .filter(|id| all.contains_key(*id) && f.matches(&seen(**id)))
+                            .map(|id| (Some(*id), None))
+                            .collect(),
+                        (TriggerEvent::AttacksUnblocked(f), Event::Unblocked(ids)) => ids
+                            .iter()
+                            .filter(|id| all.contains_key(*id) && f.matches(&seen(**id)))
+                            .map(|id| (Some(*id), None))
+                            .collect(),
+                        (TriggerEvent::BecomesBlocked(f), Event::Blocked { blocked, .. }) => {
+                            blocked
+                                .iter()
+                                .filter(|id| all.contains_key(*id) && f.matches(&seen(**id)))
+                                .map(|id| (Some(*id), None))
+                                .collect()
+                        }
+                        _ => vec![],
+                    }
+                };
+                // CR 603.2c: an "or" triggers once for the event, by the
+                // first of its parts that it is.
+                let objects = t
+                    .event
+                    .parts()
+                    .into_iter()
+                    .map(fired)
+                    .find(|o| !o.is_empty())
+                    .unwrap_or_default();
+                // A spell cast names its caster, "that player", a draw who
+                // drew, and a step beginning the player whose turn it is
+                // (CR 102.1).
+                let player = match &event {
+                    Event::Begins(_) => Some(EventPlayer::Is(self.active)),
+                    Event::Cast { controller, .. } => Some(EventPlayer::Is(*controller)),
+                    Event::Drew(q) => Some(EventPlayer::Is(*q)),
+                    Event::LostLife { player, .. } => Some(EventPlayer::Is(*player)),
+                    Event::Discarded { player, .. } => Some(EventPlayer::Is(*player)),
+                    Event::DamagedPlayer { player, .. } => Some(EventPlayer::Is(*player)),
+                    Event::BecameTarget { controller, .. } => Some(EventPlayer::Is(*controller)),
+                    Event::DamagedBy { by, .. } => Some(*by),
+                    _ => None,
+                };
+                // CR 603.2: whose turn the event happens in is part of it.
+                let in_turn = match t.during {
+                    None => true,
+                    Some(lower::During::YourTurn) => self.active() == chars.controller,
+                    Some(lower::During::NotYourTurn) => self.active() != chars.controller,
+                };
+                // CR 603.4: an intervening "if" checked as it triggers.
+                let objects = objects.into_iter().filter(|(triggering, _)| {
+                    in_turn
+                        && t.condition
+                            .as_ref()
+                            .is_none_or(|c| self.intervening(c, *src, chars, *triggering, &all))
+                });
+                for (triggering, amount) in objects {
+                    triggered.push(Pending {
+                        source: card,
+                        object: Some(*src),
+                        ability: TriggerOf::Printed(self.printed_up(card), *n),
+                        controller: chars.controller,
+                        triggering,
+                        amount,
+                        player,
+                        ordered: false,
+                        exiled: None,
+                    });
+                }
+            }
+        }
+        // CR 603.10a: a creature's own "when this creature dies" looks
+        // back at it as it last existed, and so does the dies trigger of
+        // each permanent that left beside it in one event (`together`):
+        // Goblin Sharpshooter's "Whenever a creature dies" sees each
+        // creature Wrath of God destroys with it, whichever left first.
+        // One that left earlier in the event, before this one, didn't see
+        // it on the battlefield (`trigger_on`'s loop over it), and one
+        // still there does.
+        // A face-down permanent's characteristics as it last existed name
+        // no ability (CR 708.2a), so none of its card's triggers, and a
+        // card the log never named, revealed as it left (CR 708.9), has
+        // no text to read.
+        if let Event::Died(id) = &event {
+            let died = self.last_known[id].clone();
+            let sources = match &self.together {
+                Some(t) => t.clone(),
+                None => vec![*id],
+            };
+            let mut refused = None;
+            for x in sources {
+                let l = self.last_known[&x].clone();
+                let runs = self
+                    .seen(l.card)
+                    .then(|| &self.printed(l.card, l.printed).runs);
+                let Some(Ok(runs)) = runs else { continue };
+                for (n, t) in &runs.triggered {
+                    let Some((f, at_once)) = t.event.parts().into_iter().find_map(|e| match e {
+                        TriggerEvent::Dies(f) => Some((f, false)),
+                        TriggerEvent::DiesAtOnce(f) => Some((f, true)),
+                        _ => None,
+                    }) else {
+                        continue;
+                    };
+                    if !l.chars.abilities.contains(&Ability::Unread(*n)) {
+                        continue;
+                    }
+                    let seen = Seen {
+                        id: *id,
+                        chars: &died.chars,
+                        source: x,
+                        source_chars: &l.chars,
+                        source_attached_to: None,
+                        source_chosen: None,
+                        token: died.token,
+                        attacking: false,
+                        blocking: false,
+                        source_defending: self.defending(x),
+                    };
+                    // What a source gone beside the creature was attached
+                    // to or chose isn't kept as it last existed, nor what
+                    // an intervening "if" would read of the battlefield
+                    // before the event, so a trigger the rest of whose
+                    // filter matches and that reads either is refused.
+                    let unkept = |p: &Pred| {
+                        matches!(
+                            p,
+                            Pred::AttachedTo | Pred::OfChosenType | Pred::DefendingControls
+                        )
+                    };
+                    let rest = Filter(f.0.iter().filter(|p| !unkept(p)).cloned().collect());
+                    if x != *id
+                        && rest.matches(&seen)
+                        && (f.0.iter().any(unkept) || t.condition.is_some())
+                    {
+                        refused.get_or_insert(Rejected::Refused {
+                            card: self.face_name(l.card).unwrap_or("a permanent").to_string(),
+                            refusal: Unrunnable::new(
+                                "a dies trigger relative to a source that left beside it",
+                                "a dies trigger reads what its source was attached to or \
+                                 chose, or has an intervening \"if\", and the source left the \
+                                 battlefield in the same event, as it last existed without \
+                                 either",
+                            ),
+                        });
+                        continue;
+                    }
+                    // CR 603.2c: "one or more" fires once for the event,
+                    // on the first of it the filter matches.
+                    let once = !at_once
+                        || self
+                            .died_together
+                            .iter()
+                            .find(|y| {
+                                let d = &self.last_known[*y];
+                                f.matches(&Seen {
+                                    id: **y,
+                                    chars: &d.chars,
+                                    token: d.token,
+                                    ..seen
+                                })
+                            })
+                            .is_none_or(|y| y == id);
+                    // CR 603.4: its intervening "if" read as it triggers,
+                    // from the source as it last existed.
+                    if once
+                        && f.matches(&seen)
+                        && t.condition
+                            .as_ref()
+                            .is_none_or(|c| self.intervening(c, x, &l.chars, None, &all))
+                    {
+                        triggered.push(Pending {
+                            source: l.card,
+                            object: Some(x),
+                            ability: TriggerOf::Printed(l.printed, *n),
+                            controller: l.chars.controller,
+                            triggering: None,
+                            amount: None,
+                            player: None,
+                            ordered: false,
+                            exiled: None,
+                        });
+                    }
+                }
+            }
+            if let Some(r) = refused {
+                self.halted.get_or_insert(r);
+            }
+        }
+        // CR 113.6k: "when you cast this spell" triggers from the stack,
+        // its controller the caster; a face-down spell has no abilities
+        // (CR 708.2).
+        let face_down = |c: CardId| {
+            self.stack.iter().any(
+                |o| matches!(o, StackObject::Spell { card, via: Via::FaceDown, .. } if *card == c),
+            )
+        };
+        if let Some((card, controller)) = match &event {
+            Event::Cast { card, controller } if !face_down(*card) => Some((card, controller)),
+            _ => None,
+        } {
+            let printed = self.printed_up(*card);
+            if let Ok(runs) = &self.printed(*card, printed).runs {
+                for (n, t) in &runs.triggered {
+                    if t.event.parts().contains(&&TriggerEvent::CastsItself) {
+                        // CR 702.40a: storm counts the spells cast before
+                        // this one this turn, by anyone: `cast_done` has
+                        // recorded this one last. One it couldn't record
+                        // has already refused the step (`unknowable`), and
+                        // the count is `None`, refused, only if nothing
+                        // was recorded at all.
+                        let storm = matches!(t.program.effects.as_slice(), [Effect::Storm]);
+                        let before = self.cast_this_turn.len().checked_sub(1);
+                        triggered.push(Pending {
+                            source: *card,
+                            object: None,
+                            ability: TriggerOf::Printed(printed, *n),
+                            controller: *controller,
+                            triggering: None,
+                            amount: if storm {
+                                before.map(|k| k as u32)
+                            } else {
+                                None
+                            },
+                            player: Some(EventPlayer::Is(*controller)),
+                            ordered: false,
+                            exiled: None,
+                        });
+                    }
+                }
+            }
+        }
+        // CR 702.62a: each suspended card of the active player's, at the
+        // beginning of their upkeep.
+        if let Event::Begins(TurnStep::Upkeep) = &event {
+            for (c, _) in self.suspended.iter() {
+                let owner = self.owner(*c);
+                if owner == self.active {
+                    triggered.push(Pending {
+                        source: *c,
+                        object: None,
+                        ability: TriggerOf::Suspend(false),
+                        controller: owner,
+                        triggering: None,
+                        amount: None,
+                        player: None,
+                        ordered: false,
+                        exiled: None,
+                    });
+                }
+            }
+        }
+        // CR 113.6m, 108.4a, 603.3a: a card's ability that moves it out of
+        // its owner's graveyard triggers there, its controller its owner,
+        // as does one whose intervening "if" says its card is in its
+        // owner's graveyard (CR 113.6b, 603.4), which holds as it is
+        // looked for there. Only a step beginning triggers one yet.
+        if let Event::Begins(step) = &event {
+            for (q, player) in self.players.iter().enumerate() {
+                let owner = PlayerId(q as u8);
+                for c in player.graveyard.iter() {
+                    let Some(runs) = self.known(*c).and_then(|k| k.runs.as_ref().ok()) else {
+                        continue;
+                    };
+                    for (n, t) in &runs.triggered {
+                        let TriggerEvent::Begins { step: s, whose } = &t.event else {
+                            continue;
+                        };
+                        let mine = owner == self.active;
+                        let holds = match whose {
+                            lower::Whose::Yours => mine,
+                            lower::Whose::Each => true,
+                            lower::Whose::Opponents => !mine,
+                        };
+                        if t.from_graveyard()
+                            && s == step
+                            && holds
+                            && matches!(t.condition, None | Some(lower::Intervening::InGraveyard))
+                            && t.during.is_none()
+                        {
+                            triggered.push(Pending {
+                                source: *c,
+                                object: None,
+                                ability: TriggerOf::Printed(self.printed_up(*c), *n),
+                                controller: owner,
+                                triggering: None,
+                                amount: None,
+                                player: Some(EventPlayer::Is(self.active)),
+                                ordered: false,
+                                exiled: None,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+        // CR 113.6b, 108.4a, 603.4: an ability whose intervening "if"
+        // says its card is exiled triggers there, its controller the
+        // card's owner, once for each attacking creature it names. Its
+        // filter reads nothing of a source on the battlefield
+        // (`lower::triggered`).
+        if let Event::Unblocked(ids) = &event {
+            let nowhere = ObjectId(u32::MAX);
+            // A card in exile the game can't read could be one whose
+            // ability works there. A hidden one is passed over when the
+            // caller presumes hidden cards inert (`presume_graveyard_inert`):
+            // a trigger of its would be a line of its own, which a replay
+            // then can't follow and stops at by name.
+            // A card exiled face down has no abilities there (CR 406.3a).
+            let face_up = |c: &&CardId| !self.exiled_face_down.contains(*c);
+            let unread = self
+                .exile
+                .iter()
+                .filter(face_up)
+                .find_map(|c| match self.known(*c) {
+                    None if self.presume_inert => None,
+                    None => Some(("a hidden card".to_string(), None)),
+                    Some(k) => match &k.runs {
+                        Err(why) if k.in_exile => Some((k.text.name.clone(), Some(why.clone()))),
+                        _ => None,
+                    },
+                });
+            if let Some((card, why)) = unread {
+                self.halted = Some(Rejected::Refused {
+                    card,
+                    refusal: why.unwrap_or_else(|| {
+                        Unrunnable::new(
+                            "a hidden card in exile",
+                            "a card no one has named is in exile as a creature attacks \
+                             unblocked, where an ability of it could trigger",
+                        )
+                    }),
+                });
+                return;
+            }
+            for c in self.exile.iter().filter(face_up) {
+                let Some(runs) = self.known(*c).and_then(|k| k.runs.as_ref().ok()) else {
+                    continue;
+                };
+                let owner = self.owner(*c);
+                let stamp = self.exile_stamps[c];
+                let mut source_chars = runs.lowered.chars.clone();
+                source_chars.controller = owner;
+                for (n, t) in &runs.triggered {
+                    let TriggerEvent::AttacksUnblocked(f) = &t.event else {
+                        continue;
+                    };
+                    if !t.from_exile() {
+                        continue;
+                    }
+                    for id in ids {
+                        let Some(chars) = all.get(id) else { continue };
+                        let seen = Seen {
+                            id: *id,
+                            chars,
+                            source: nowhere,
+                            source_chars: &source_chars,
+                            source_attached_to: None,
+                            source_chosen: None,
+                            token: self.battlefield.objects[id].token,
+                            attacking: self.battlefield.attacking.contains(id),
+                            blocking: self.battlefield.blocking.contains(id),
+                            source_defending: None,
+                        };
+                        if f.matches(&seen) {
+                            triggered.push(Pending {
+                                source: *c,
+                                object: None,
+                                ability: TriggerOf::Printed(self.printed_up(*c), *n),
+                                controller: owner,
+                                triggering: Some(*id),
+                                amount: None,
+                                player: None,
+                                ordered: false,
+                                exiled: Some(stamp),
+                            });
+                        }
+                    }
+                }
+            }
+        }
+        // CR 603.7b–c: a delayed trigger waiting for this step, of a
+        // later turn than the one it was created in, triggers once; one
+        // waiting for the next such step, at the first to begin since it
+        // was created (CR 513.2).
+        if let Event::Begins(step) = &event {
+            for (k, d) in self.delayed.iter_mut().enumerate() {
+                if !d.fired && d.step == *step && (d.next || d.created < self.turn) {
+                    d.fired = true;
+                    triggered.push(Pending {
+                        source: d.source,
+                        object: d.object,
+                        ability: TriggerOf::Delayed(k as u32),
+                        controller: d.controller,
+                        triggering: None,
+                        amount: None,
+                        player: None,
+                        ordered: false,
+                        exiled: None,
+                    });
+                }
+            }
+        }
+        self.pending.extend(triggered);
+    }
+
+    /// Whether an intervening "if" holds (CR 603.4): the permanents the
+    /// source's controller controls that it counts, read from the source,
+    /// less the object the event names when it says "other"; or the source
+    /// having come under its controller's control since their last upkeep
+    /// began, which is their previous turn's (CR 702.30a).
+    pub(super) fn intervening(
+        &self,
+        c: &lower::Intervening,
+        source: ObjectId,
+        source_chars: &Chars,
+        triggering: Option<ObjectId>,
+        all: &BTreeMap<ObjectId, Chars>,
+    ) -> bool {
+        let (control, excluding) = match c {
+            lower::Intervening::Control { control, excluding } => (control, *excluding),
+            lower::Intervening::OnBattlefield => {
+                return self.battlefield.objects.contains_key(&source)
+            }
+            lower::Intervening::Tapped => {
+                return self.permanents.get(&source).is_some_and(|p| p.tapped)
+            }
+            // CR 608.2h: of the source as it is now, or as it last
+            // existed if it has left.
+            lower::Intervening::IsType(t) => return source_chars.types.contains(t),
+            lower::Intervening::Exiled | lower::Intervening::InGraveyard => {
+                unreachable!(
+                    "an ability that functions in exile or a graveyard is read of its card there"
+                )
+            }
+            lower::Intervening::Evoked => {
+                return self
+                    .permanents
+                    .get(&source)
+                    .is_some_and(|p| self.evoked.contains(&p.card))
+            }
+            // CR 608.2h: as it last existed, if it has left as its
+            // trigger resolves.
+            lower::Intervening::Kicked => {
+                return match self.permanents.get(&source) {
+                    Some(p) => self.kicked.contains(&p.card),
+                    None => self.last_known.get(&source).is_some_and(|l| l.kicked),
+                }
+            }
+            // Only a "dies" trigger of its own has it (`lower::keyword_trigger`),
+            // so the source has left and has a last known state.
+            lower::Intervening::HadNo(counter) => {
+                let Some(l) = self.last_known.get(&source) else {
+                    unreachable!("HadNo is only a dies trigger's, of a source that left");
+                };
+                return l.counters.get(counter).is_none_or(|n| *n == 0);
+            }
+            lower::Intervening::LifeGained(cmp, n) => {
+                return cmp.holds(self.player(source_chars.controller).gained_life, *n)
+            }
+            lower::Intervening::ArrivedSinceLastUpkeep => {
+                let last = self.player(source_chars.controller).last_turn;
+                return self
+                    .permanents
+                    .get(&source)
+                    .is_some_and(|p| last.is_none_or(|t| p.since >= t));
+            }
+        };
+        let n = all
+            .iter()
+            .filter(|(o, ch)| {
+                ch.controller == source_chars.controller
+                    && !(excluding && Some(**o) == triggering)
+                    && control.any_of.iter().any(|f| {
+                        f.matches(&Seen {
+                            id: **o,
+                            chars: ch,
+                            source,
+                            source_chars,
+                            source_attached_to: self
+                                .battlefield
+                                .objects
+                                .get(&source)
+                                .and_then(|x| x.attached_to),
+                            source_chosen: self
+                                .battlefield
+                                .objects
+                                .get(&source)
+                                .and_then(|x| x.chosen_type.as_ref()),
+                            token: self.battlefield.objects[*o].token,
+                            attacking: self.battlefield.attacking.contains(*o),
+                            blocking: self.battlefield.blocking.contains(*o),
+                            source_defending: self.defending(source),
+                        })
+                    })
+            })
+            .count();
+        control.count.holds(n as u32)
+    }
+}
