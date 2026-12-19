@@ -1705,16 +1705,32 @@ fn static_part<'a>(
             (what, vec![Op::SetBasePt(PtValue::Fixed(p))])
         }
         i::Static::Loses { what, lost } => {
-            let ops = lost
-                .iter()
-                .map(|l| match l {
+            let mut ops = Vec::new();
+            for l in lost {
+                match l {
                     Lost::All {
                         other: false,
                         of: Characteristic::Abilities,
-                    } => Ok(Op::LoseAll),
-                    _ => Err(unlowered()),
-                })
-                .collect::<Result<_, _>>()?;
+                    } => ops.push(Op::LoseAll),
+                    // Sky Tether's "loses flying": each keyword removed in
+                    // layer 6 (CR 613.1f), after any granted before it by
+                    // timestamp (CR 613.7).
+                    Lost::Keywords(ks) => {
+                        for k in ks {
+                            for k in keyword(k).ok_or_else(unlowered)? {
+                                // CR 702.11e: losing hexproof loses each
+                                // "hexproof from", which the layers carry
+                                // unread.
+                                if k == Keyword::Hexproof {
+                                    return Err("losing hexproof".into());
+                                }
+                                ops.push(Op::Lose(Ability::Keyword(k)));
+                            }
+                        }
+                    }
+                    _ => return Err(unlowered()),
+                }
+            }
             (what, ops)
         }
         i::Static::AlsoIs {

@@ -200,6 +200,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             Some(pt(0, 1)),
         ),
+        // Sky Tether's "loses" of hexproof, which no printed static says
+        // but a "can't have" one does.
+        "Test Unveiling" => (
+            "Enchantment — Aura",
+            "{U}",
+            "Enchant creature\nEnchanted creature loses hexproof.",
+            vec![Color::Blue],
+            None,
+        ),
         // A "can't cast spells this turn" of mine, at instant speed.
         "Test Hush" => (
             "Instant",
@@ -26012,4 +26021,106 @@ fn reflecting_pool_refuses_a_land_adding_mana_by_a_trigger() {
             && e.to_string().contains("doesn't read as a mana ability"),
         "{e}"
     );
+}
+
+/// CR 613.1f, 613.7: Sky Tether's "Enchanted creature has defender and
+/// loses flying." takes away the flying Flight granted before it, and
+/// not the flying of a creature it doesn't enchant.
+#[test]
+fn sky_tether_takes_flying_from_the_creature_it_enchants() {
+    use chancellor_of_the_spires::model::Keyword;
+    let mut game = deal(
+        &[
+            ("Plains", 10),
+            ("Island", 10),
+            ("Savannah Lions", 10),
+            ("Flight", 10),
+            ("Sky Tether", 10),
+            ("Suntail Hawk", 10),
+        ],
+        &[("Mountain", 60)],
+        &[
+            ("Plains", 2),
+            ("Island", 1),
+            ("Savannah Lions", 1),
+            ("Flight", 1),
+            ("Sky Tether", 1),
+            ("Suntail Hawk", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    let lions = creature(&game, "Savannah Lions").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Flight", Some(vec![Target::Object(lions)]));
+    resolve(&mut game);
+    assert!(game.characteristics()[&lions].has(Keyword::Flying));
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Suntail Hawk", None);
+    resolve(&mut game);
+    let hawk = creature(&game, "Suntail Hawk").unwrap();
+    cast(&mut game, "Sky Tether", Some(vec![Target::Object(lions)]));
+    resolve(&mut game);
+    let chars = game.characteristics();
+    assert!(!chars[&lions].has(Keyword::Flying), "Sky Tether is later");
+    assert!(chars[&lions].has(Keyword::Defender));
+    assert!(
+        chars[&hawk].has(Keyword::Flying),
+        "the Hawk isn't enchanted"
+    );
+    assert!(!chars[&hawk].has(Keyword::Defender));
+}
+
+/// CR 613.7: Flight's "Enchanted creature has flying." attached after Sky
+/// Tether is the later effect, so the creature has flying again, and
+/// still has defender.
+#[test]
+fn flight_after_sky_tether_gives_flying_back() {
+    use chancellor_of_the_spires::model::Keyword;
+    let mut game = deal(
+        &[
+            ("Plains", 20),
+            ("Island", 20),
+            ("Savannah Lions", 7),
+            ("Flight", 7),
+            ("Sky Tether", 6),
+        ],
+        &[("Mountain", 60)],
+        &[
+            ("Plains", 2),
+            ("Island", 1),
+            ("Savannah Lions", 1),
+            ("Flight", 1),
+            ("Sky Tether", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    let lions = creature(&game, "Savannah Lions").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Sky Tether", Some(vec![Target::Object(lions)]));
+    resolve(&mut game);
+    assert!(!game.characteristics()[&lions].has(Keyword::Flying));
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Flight", Some(vec![Target::Object(lions)]));
+    resolve(&mut game);
+    let chars = game.characteristics();
+    assert!(chars[&lions].has(Keyword::Flying), "Flight is later");
+    assert!(chars[&lions].has(Keyword::Defender));
+}
+
+/// CR 702.11e: a static's "loses hexproof" would take each "hexproof
+/// from" too, which the layers carry unread, so it is refused, while
+/// "loses flying" runs.
+#[test]
+fn a_static_losing_hexproof_is_refused() {
+    let refused = Game::runs(&card("Test Unveiling")).unwrap_err();
+    assert!(refused.to_string().contains("losing hexproof"), "{refused}");
+    Game::runs(&card("Sky Tether")).expect("losing flying runs");
 }

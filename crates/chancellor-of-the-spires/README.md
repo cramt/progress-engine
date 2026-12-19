@@ -1157,7 +1157,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-19 321 of the 500 replay to
-the end and 81.65% of their lines are followed** (25,849 of 31,659), 3
+the end and 81.80% of their lines are followed** (25,896 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (6 to the end),
 and 367 games have no card the engine refuses before any game (from 21). The
@@ -2312,7 +2312,9 @@ produce.", and Fellwar Stone's and Exotic Orchard's "any color that a
 land an opponent controls could produce", which never adds {C}),
 refused by name as it is activated when one of those lands adds mana
 by an ability the engine doesn't read as a mana ability (Crumbling
-Vestige's enters trigger).
+Vestige's enters trigger); and a static's "loses" of a keyword, taken
+away in layer 6 by timestamp (CR 613.1f, 613.7: Sky Tether's "Enchanted
+creature has defender and loses flying.").
 And
 the replay's inferences: a permanent its own trigger may sacrifice,
 tapped for mana first by its controller at priority, the mana floating
