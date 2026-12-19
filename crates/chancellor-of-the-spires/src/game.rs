@@ -3999,6 +3999,50 @@ impl Game {
             .is_some_and(|d| d.as_ref().is_ok_and(|d| d.cost.discard_hand))
     }
 
+    /// Whether a mana activation costs only its source's {T}: no mana,
+    /// life, damage, counter, sacrifice or other permanent tapped. An
+    /// intrinsic one, a basic land's (CR 305.6), is only that.
+    pub fn costs_only_its_tap(&self, m: &ManaActivation) -> bool {
+        if !m.taps_source
+            || m.sacrifices.is_some()
+            || !m.taps.is_empty()
+            || m.pays != ManaPool::default()
+        {
+            return false;
+        }
+        match self.mana_def(m.source, m.ability) {
+            Some(d) => {
+                d.tap
+                    && d.life == 0
+                    && d.mana.is_none()
+                    && d.damage_to_you == 0
+                    && d.counter.is_none()
+                    && d.remove_counter.is_none()
+                    && d.sacrifice.is_none()
+                    && d.tap_others.is_none()
+                    && !d.sacrificed_when_none
+            }
+            None => matches!(m.ability, Ability::Intrinsic(_)),
+        }
+    }
+
+    /// The permanent the triggered ability on top of the stack sacrifices
+    /// of itself as it resolves, Sanctum of Ugin's "you may sacrifice this
+    /// land": the object it triggered from, gone if it left (CR 400.7).
+    pub fn top_sacrifices_its_permanent(&self) -> Option<ObjectId> {
+        let Some(StackObject::Trigger {
+            source,
+            object: Some(o),
+            ability: TriggerOf::Printed(printed, n),
+            ..
+        }) = self.stack.back()
+        else {
+            return None;
+        };
+        let runs = self.printed(*source, *printed).runs.as_ref().ok()?;
+        sacrifices_itself(&runs.triggered.get(n)?.program.effects).then_some(*o)
+    }
+
     /// The loyalty costs of the loyalty abilities of a card of this text
     /// the engine runs (CR 606.2, 606.4).
     pub fn loyalty_costs(text: &CardText) -> Vec<lower::LoyaltyCost> {
@@ -17857,6 +17901,16 @@ fn graveyard_copy(k: &i::Keyword) -> Option<Result<Activated, String>> {
             ..Default::default()
         },
     }))
+}
+
+/// Whether these instructions sacrifice their own permanent, or may
+/// ("you may sacrifice this land").
+fn sacrifices_itself(effects: &[Effect]) -> bool {
+    effects.iter().any(|e| match e {
+        Effect::Sacrifice(lower::On::One(lower::Obj::Itself)) => true,
+        Effect::May(_, then) => sacrifices_itself(then),
+        _ => false,
+    })
 }
 
 /// "Cycling {2}": its mana cost, if that is all its cost is, and how many

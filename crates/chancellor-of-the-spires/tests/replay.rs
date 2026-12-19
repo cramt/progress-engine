@@ -391,6 +391,25 @@ fn cards(name: &str) -> Option<CardText> {
         "Forest" | "Island" | "Plains" => Some(CardText::basic(name)),
         "Grizzly Bears" => Some(bears()),
         "Test Walker" => Some(walker()),
+        "Test Sanctum" => Some(face(
+            "Test Sanctum",
+            "Land",
+            "",
+            "{T}: Add {C}.\nWhenever you cast a colorless artifact spell, you may sacrifice this land. If you do, draw a card.",
+            &[],
+        )),
+        "Test Painful Sanctum" => Some(face(
+            "Test Painful Sanctum",
+            "Land",
+            "",
+            "{T}, Pay 1 life: Add {C}.\nWhenever you cast a colorless artifact spell, you may sacrifice this land. If you do, draw a card.",
+            &[],
+        )),
+        "Test Gizmo" => Some(CardText {
+            mana_value: 0,
+            ..face("Test Gizmo", "Artifact", "{0}", "", &[])
+        }),
+        "Test Trick" => Some(face("Test Trick", "Instant", "{1}", "You gain 1 life.", &[])),
         "Pelakka Predation" | "Pelakka Caverns" => Some(pelakka()),
         "Scalding Viper" | "Steam Clean" => Some(scalding_viper()),
         "Delver of Secrets" | "Insectile Aberration" => Some(delver()),
@@ -11414,4 +11433,76 @@ fn a_zero_loyalty_ability_has_no_counters_line() {
     ));
     assert_eq!(r.end, End::Finished, "{:?}", r.trace);
     assert_eq!(r.game.expect("set up").player(ALICE).life(), 22);
+}
+
+/// Test Sanctum's trigger for Test Gizmo, then `then`.
+fn sanctum(then: &str) -> String {
+    format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Test Sanctum].
+        alice casts [Test Gizmo].
+        alice puts a triggered ability from [Test Sanctum] onto the stack (Whenever you cast a colorless artifact spell, you may sacrifice this land. If you do, draw a card.).
+        {then}
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    "
+    )
+}
+
+/// CR 605.3a, 106.4: a land its own trigger may sacrifice is tapped for
+/// mana first, at priority, the {C} floating for Test Trick cast after
+/// it was sacrificed.
+#[test]
+fn a_land_its_trigger_sacrifices_is_tapped_for_mana_first() {
+    let (_, r) = run(&sanctum(
+        "alice draws a card with [Test Sanctum].
+        alice casts [Test Trick].",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Test Sanctum"), 0);
+}
+
+/// A land whose mana costs more than its {T}, 1 life, isn't tapped for
+/// it first: the life is paid nowhere the log shows, so Test Trick after
+/// it is sacrificed can't be paid for.
+#[test]
+fn a_land_its_trigger_sacrifices_whose_mana_costs_life_isnt_tapped_first() {
+    let (_, r) = run(&sanctum(
+        "alice draws a card with [Test Sanctum].
+        alice casts [Test Trick].",
+    )
+    .replace("Test Sanctum", "Test Painful Sanctum"));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Diverged(Divergence::Unpayable { card })
+                    | Stop::GaveUp(Divergence::Unpayable { card }),
+                ..
+            } if card == "Test Trick"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// Its "may" declined, the land stays, and untapped: Test Trick is cast
+/// with it in bob's turn.
+#[test]
+fn a_land_whose_trigger_doesnt_sacrifice_it_is_left_untapped() {
+    let (_, r) = run(&sanctum(
+        "Turn 1: bob
+        bob draws a card.
+        alice casts [Test Trick].",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Test Sanctum"), 1);
 }

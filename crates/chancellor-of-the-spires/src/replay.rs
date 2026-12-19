@@ -378,6 +378,7 @@ pub fn replay_searching(
         early: None,
         late: None,
         untapped: None,
+        kept_untapped: BTreeSet::new(),
         settle: None,
         partial: None,
         counted: BTreeMap::new(),
@@ -644,6 +645,7 @@ struct Knew {
     early: Option<usize>,
     late: Option<usize>,
     untapped: Option<usize>,
+    kept_untapped: BTreeSet<(usize, ObjectId)>,
     settle: Option<(usize, usize)>,
     partial: Option<(usize, usize)>,
     counted: BTreeMap<(ObjectId, Counter), u32>,
@@ -683,6 +685,9 @@ enum Retry {
     /// the mana sources its return cost uncounts
     /// (`tap_what_a_return_uncounts`).
     Untapped,
+    /// Follow the line again, this permanent its own trigger may sacrifice
+    /// left untapped (`tap_what_a_trigger_sacrifices`).
+    KeepUntapped(ObjectId),
     /// Go on from the checkpoint's game as it is, the choice made there
     /// already: what it was.
     Take(String),
@@ -748,6 +753,9 @@ struct Driver<'a> {
     /// The line whose ability is activated with the mana sources its
     /// return cost uncounts left untapped (`Retry::Untapped`).
     untapped: Option<usize>,
+    /// The permanents, each at a line, its own trigger may sacrifice that
+    /// are left untapped there (`Retry::KeepUntapped`).
+    kept_untapped: BTreeSet<(usize, ObjectId)>,
     /// The line whose spell is cast once this many of what is above what
     /// it answers have resolved (`Retry::Settle`).
     settle: Option<(usize, usize)>,
@@ -851,6 +859,7 @@ impl Driver<'_> {
             early: self.early,
             late: self.late,
             untapped: self.untapped,
+            kept_untapped: self.kept_untapped.clone(),
             settle: self.settle,
             partial: self.partial,
             counted: self.counted.clone(),
@@ -882,6 +891,7 @@ impl Driver<'_> {
         self.early = knew.early;
         self.late = knew.late;
         self.untapped = knew.untapped;
+        self.kept_untapped = knew.kept_untapped;
         self.settle = knew.settle;
         self.partial = knew.partial;
         self.counted = knew.counted;
@@ -1130,6 +1140,12 @@ impl Driver<'_> {
                                 }
                                 Retry::Untapped => {
                                     self.untapped = Some(entry);
+                                    self.game = Some(game);
+                                    i = resume;
+                                    continue;
+                                }
+                                Retry::KeepUntapped(o) => {
+                                    self.kept_untapped.insert((entry, o));
                                     self.game = Some(game);
                                     i = resume;
                                     continue;
@@ -4050,6 +4066,7 @@ impl Driver<'_> {
                         return Err(Stop::Diverged(Divergence::UnloggedTrigger { card }));
                     }
                 }
+                self.tap_what_a_trigger_sacrifices()?;
                 self.act(Answer::Act(Action::Pass))
             }
             Decision::Targets {
@@ -5498,6 +5515,77 @@ impl Driver<'_> {
             self.act(Answer::Pay(tap))?;
             wanted -= 1;
         }
+        Ok(())
+    }
+
+    /// A permanent the triggered ability about to resolve sacrifices of
+    /// itself, Sanctum of Ugin's "you may sacrifice this land": tapped for
+    /// mana first by its controller, at priority (CR 605.3a), the mana
+    /// floating until the step ends (CR 106.4), for what a later line
+    /// casts (Kozilek, Butcher of Truth, paid for with Sanctum's {C}). The
+    /// log never shows a mana ability, and sacrificed untapped it would
+    /// have made nothing. Left untapped instead, to go back to, as its
+    /// "may" may be declined.
+    fn tap_what_a_trigger_sacrifices(&mut self) -> Followed {
+        let i = self.at;
+        let game = self.game();
+        let Some(o) = game.top_sacrifices_its_permanent() else {
+            return Ok(());
+        };
+        if self.kept_untapped.contains(&(i, o)) {
+            return Ok(());
+        }
+        let game = self.game();
+        let Decision::Priority { player, actions } = game.decision() else {
+            return Ok(());
+        };
+        // Only the player with priority's own permanents offer them mana.
+        if game.triggers_on_tapping(o) {
+            return Ok(());
+        }
+        // Only its own {T}, no other cost: what else it spends, taps or
+        // pays costs more than the tap.
+        let mut mana: Vec<ManaActivation> = actions
+            .iter()
+            .filter_map(|a| match a {
+                Action::Mana(m) if m.source == o && game.costs_only_its_tap(m) => Some(*m),
+                _ => None,
+            })
+            .collect();
+        if mana.is_empty() {
+            return Ok(());
+        }
+        let card = game.permanents()[&o].card;
+        self.by_colour(player, &mut mana, |m| m.adds);
+        let name = self.name_of(card);
+        let game = self.game().clone();
+        self.checkpoints.push(Checkpoint {
+            game,
+            entry: i,
+            trace: self.trace.len(),
+            resume: i,
+            others: mana[1..]
+                .iter()
+                .map(|m| {
+                    Retry::Answer(
+                        Answer::Act(Action::Mana(*m)),
+                        format!("tapped {name} for {} instead", m.adds),
+                    )
+                })
+                .chain(std::iter::once(Retry::KeepUntapped(o)))
+                .collect(),
+            knew: self.knew(),
+            // Tapped, a creature can't block either, not only pay.
+            back: Back::Any,
+        });
+        self.act(Answer::Act(Action::Mana(mana[0])))?;
+        self.did(
+            i,
+            format!(
+                "tapped {name} for {} before its ability sacrifices it, the mana floating",
+                mana[0].adds
+            ),
+        );
         Ok(())
     }
 

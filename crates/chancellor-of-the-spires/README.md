@@ -2259,7 +2259,11 @@ loyalty counters on" a planeswalker before the line activating its
 ability is that ability's cost, checked against the cost of the one the
 engine activates.
 And
-the replay's inferences: a spell or ability the log removes for its
+the replay's inferences: a permanent its own trigger may sacrifice,
+tapped for mana first by its controller at priority, the mana floating
+until the step ends, or left untapped to go back to (CR 605.3a, 106.4:
+Sanctum of Ugin's {C}, sacrificed for the Kozilek, Butcher of Truth cast
+with it after); a spell or ability the log removes for its
 targets that the engine resolved instead, a reason to go back to casting
 what came after it in response (CR 608.2b: Reverent Mantra above the
 second of two Mogg Fanatic abilities); a card exiled with a spell on the
