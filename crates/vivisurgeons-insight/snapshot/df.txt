@@ -109,7 +109,7 @@ type: Creature — Human Artificer
 cost: {1}{W}
 > Metalcraft — {T}: You get {E} (an energy counter). Activate only if you control three or more artifacts.
 > Whenever you get one or more {E} during your turn, creatures you control get +1/+1 until end of turn.
-= Labelled { label: "metalcraft", ability: Activated { cost: [Tap], effect: [GetEnergy(1)], limits: [OnlyIf(YouControl(Objects { quant: AtLeast(N(3)), filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }))] } }
+= Labelled { label: "metalcraft", ability: Activated { cost: [Tap], effect: [GetEnergy(N(1))], limits: [OnlyIf(YouControl(Objects { quant: AtLeast(N(3)), filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }))] } }
 = BROKE at "{E}" after: whenever you get one or more
 
 ## Call of the Wild
@@ -786,7 +786,7 @@ cost: {3}{U}
 > When this creature enters, you get an amount of {E} (energy counters) equal to the number of artifact creatures you control.
 > Whenever this creature attacks, you may pay {E}{E}{E}. If you do, draw a card.
 = Static([SetPower { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } }) }])
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergyAmount(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }))], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }))], limits: [] }
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [May { who: You, then: [Pay { who: You, cost: [Energy(3)] }] }, IfYouDo([Draw { who: You, n: N(1) }])], limits: [] }
 
 ## Roiling Waters

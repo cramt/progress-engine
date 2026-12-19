@@ -598,7 +598,7 @@ cost: {5}
 > When this creature enters, you get {E}{E}{E} (three energy counters).
 > Pay {E}: This creature gains your choice of flying, vigilance, or lifelink until end of turn.
 > Pay {E}: This creature gets +2/-2 or -2/+2 until end of turn.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(3)], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(N(3))], limits: [] }
 = Activated { cost: [Energy(1)], effect: [GainsChoiceOf { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, keywords: [Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }, Keyword { name: "lifelink", param: None }], dur: UntilEndOfTurn }], limits: [] }
 = Activated { cost: [Energy(1)], effect: [Or([Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(-2), signed: true }), gains: [], dur: UntilEndOfTurn }, Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(-2), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }])], limits: [] }
 

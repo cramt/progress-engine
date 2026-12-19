@@ -768,7 +768,7 @@ type: Creature — Merfolk Rogue
 cost: {1}{U}
 > Landfall — Whenever a land you control enters, you get {E} (an energy counter).
 > {T}, Pay six {E}: Draw three cards.
-= Labelled { label: "landfall", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [GetEnergy(1)], limits: [] } }
+= Labelled { label: "landfall", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [GetEnergy(N(1))], limits: [] } }
 = Activated { cost: [Tap, PayEnergy(N(6))], effect: [Draw { who: You, n: N(3) }], limits: [] }
 
 ## Rout

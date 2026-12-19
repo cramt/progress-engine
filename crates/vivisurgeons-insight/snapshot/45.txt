@@ -963,7 +963,7 @@ type: Artifact
 cost: {5}
 > Whenever a creature you control attacks, you get {E} (an energy counter).
 > {T}, Pay six {E}: Create a 6/12 colorless Construct artifact creature token with trample. Activate only as a sorcery.
-= Triggered { trigger: When(Attacks(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })), effect: [GetEnergy(1)], limits: [] }
+= Triggered { trigger: When(Attacks(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })), effect: [GetEnergy(N(1))], limits: [] }
 = Activated { cost: [Tap, PayEnergy(N(6))], effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(6), toughness: N(12), signed: false }), colors: [Colorless], types: ["construct", "artifact", "creature"], keywords: [Keyword { name: "trample", param: None }], abilities: [], named: None, attacking: None } }], limits: [SorcerySpeed] }
 
 ## Suburban Sanctuary

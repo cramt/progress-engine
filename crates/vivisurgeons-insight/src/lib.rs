@@ -9283,13 +9283,13 @@ mod round_nine_d {
     fn energy_equal_to_an_amount() {
         // Robobrain War Mind ([energy-equal-to]).
         let a = trees_of("Creature", "When this creature enters, you get an amount of {E} equal to the number of artifact creatures you control.");
-        assert!(a.contains("GetEnergyAmount(CountOf("), "{a}");
+        assert!(a.contains("GetEnergy(CountOf("), "{a}");
         // Near miss: an amount with no "equal to" is no measure.
         let b = trees_of(
             "Creature",
             "When this creature enters, you get an amount of {E} of your choice.",
         );
-        assert!(!b.contains("GetEnergyAmount"), "{b}");
+        assert!(!b.contains("GetEnergy("), "{b}");
     }
 
     #[test]

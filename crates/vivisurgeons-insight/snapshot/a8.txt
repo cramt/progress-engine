@@ -87,7 +87,7 @@ type: Creature — Elf Artificer Druid
 cost: {2}{G}
 > Landfall — Whenever a land you control enters, you get {E} (an energy counter).
 > Pay eight {E}: Create a 6/6 colorless Beast artifact creature token.
-= Labelled { label: "landfall", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [GetEnergy(1)], limits: [] } }
+= Labelled { label: "landfall", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [GetEnergy(N(1))], limits: [] } }
 = Activated { cost: [PayEnergy(N(8))], effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(6), toughness: N(6), signed: false }), colors: [Colorless], types: ["beast", "artifact", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Archive Trap
@@ -756,7 +756,7 @@ face: Reservoir Walker
 type: Artifact Creature — Construct
 cost: {5}
 > When this creature enters, you gain 3 life and get {E}{E}{E} (three energy counters).
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainLife { who: You, n: N(3) }, GetEnergy(3)], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainLife { who: You, n: N(3) }, GetEnergy(N(3))], limits: [] }
 
 ## Revel Ruiner
 face: Revel Ruiner

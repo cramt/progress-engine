@@ -1023,7 +1023,7 @@ cost: {2}{U}{R}
 > (As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
 > I, II — Tap up to one target creature and put a stun counter on it. You get {E}{E} (two energy counters).
 > III — Pay any amount of {E}. If you paid one or more {E} this way, shuffle your library, then exile that many cards from the top. You may play one of those cards without paying its mana cost.
-= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Chapter { chapters: [1, 2], effect: [Tap(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), PutCounters { n: N(1), kind: "stun", on: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, GetEnergy(2)] } }
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Chapter { chapters: [1, 2], effect: [Tap(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), PutCounters { n: N(1), kind: "stun", on: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, GetEnergy(N(2))] } }
 = BROKE at "paid" after: iii — pay any amount of {E} . if you
 
 ## Vessel of Nascency

@@ -13,7 +13,7 @@ type: Land
 > When this land enters, you get {E} (an energy counter).
 > {T}: Add {C}.
 > {T}, Pay {E}: Add one mana of any color.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(1)], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(N(1))], limits: [] }
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
 = Activated { cost: [Tap, Energy(1)], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
 

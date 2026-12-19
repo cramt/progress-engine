@@ -445,7 +445,7 @@ cost: {1}{B}
 > Whenever this creature enters or attacks, you get {E} (an energy counter).
 > At the beginning of your upkeep, you may pay {E}{E}. If you do, you draw a card and you lose 1 life.
 = Keywords([Keyword { name: "menace", param: None }])
-= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [GetEnergy(1)], limits: [] }
+= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [GetEnergy(N(1))], limits: [] }
 = Triggered { trigger: At(Upkeep(Yours)), effect: [May { who: You, then: [Pay { who: You, cost: [Energy(2)] }] }, IfYouDo([Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }])], limits: [] }
 
 ## Glory Bearers

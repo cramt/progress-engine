@@ -915,7 +915,7 @@ type: Creature — Merfolk Wizard
 cost: {1}{U}
 > When this creature enters, you get {E}{E} (two energy counters).
 > {T}, Pay {E}: Draw a card, then discard a card.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(2)], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(N(2))], limits: [] }
 = Activated { cost: [Tap, Energy(1)], effect: [Draw { who: You, n: N(1) }, Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }], limits: [] }
 
 ## Tendo Ice Bridge

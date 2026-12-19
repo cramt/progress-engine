@@ -779,7 +779,7 @@ cost: {1}{U}
 > Whenever this creature blocks, you get {E} (an energy counter).
 > {T}, Pay {E}{E}{E}: Draw a card.
 = Keywords([Keyword { name: "flash", param: None }])
-= Triggered { trigger: When(Blocks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [GetEnergy(1)], limits: [] }
+= Triggered { trigger: When(Blocks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [GetEnergy(N(1))], limits: [] }
 = Activated { cost: [Tap, Energy(3)], effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Shocker

@@ -521,7 +521,7 @@ type: Creature — Cat
 cost: {1}{G}
 > Whenever this creature deals combat damage to a player, you get {E}{E} (two energy counters).
 > Pay {E}{E}: Put a +1/+1 counter on this creature.
-= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [GetEnergy(2)], limits: [] }
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [GetEnergy(N(2))], limits: [] }
 = Activated { cost: [Energy(2)], effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Lunar Rejection

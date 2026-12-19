@@ -1176,6 +1176,9 @@ impl Walk for Effect {
             Effect::Choose(f0) => {
                 Walk::walk(f0, v);
             }
+            Effect::GetEnergy(f0) => {
+                Walk::walk(f0, v);
+            }
             Effect::Emblem(f0) => {
                 for x0 in (f0).iter_mut() {
                     Walk::walk(x0, v);
@@ -1672,9 +1675,6 @@ impl Walk for Effect {
                 for x0 in (zones).iter_mut() {
                     Walk::walk(x0, v);
                 }
-            }
-            Effect::GetEnergyAmount(f0) => {
-                Walk::walk(f0, v);
             }
             Effect::ControlPlayerNextTurn(f0) => {
                 Walk::walk(f0, v);
@@ -2903,9 +2903,6 @@ impl Walk for Restriction {
                 if let Some(x0) = (f0).as_mut() {
                     Walk::walk(x0, v);
                 }
-            }
-            Restriction::CantBeTheTargetOf(f0) => {
-                Walk::walk(f0, v);
             }
             Restriction::CanBlockOnly(f0) => {
                 Walk::walk(f0, v);

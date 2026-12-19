@@ -744,7 +744,7 @@ cost: {W}{U}
 > When this creature enters, you get {E}{E}{E} (three energy counters).
 > Whenever you attack, you may pay {E}{E}. When you do, target creature you control gains lifelink until end of turn.
 = Keywords([Keyword { name: "flying", param: None }])
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(3)], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(N(3))], limits: [] }
 = Triggered { trigger: When(YouAttack), effect: [May { who: You, then: [Pay { who: You, cost: [Energy(2)] }] }, WhenYouDo([Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "lifelink", param: None }], dur: UntilEndOfTurn }])], limits: [] }
 
 ## Riot Gear

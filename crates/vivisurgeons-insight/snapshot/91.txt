@@ -1072,7 +1072,7 @@ type: Creature — Vedalken Artificer
 cost: {1}{U}{R}
 > When this creature enters, you get {E}{E}{E} (three energy counters).
 > Pay {E}{E}{E}: Create a 1/1 colorless Thopter artifact creature token with flying.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(3)], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(N(3))], limits: [] }
 = Activated { cost: [Energy(3)], effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Colorless], types: ["thopter", "artifact", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Wisdom of Ages

@@ -38,7 +38,7 @@ cost: {6}
 > When this creature enters, you get {E}{E}{E}{E} (four energy counters).
 > When this creature dies, you may pay an amount of {E} equal to target nonland permanent's mana value. When you do, destroy that permanent.
 = Keywords([Keyword { name: "trample", param: None }])
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(4)], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(N(4))], limits: [] }
 = BROKE at "an" after: when this creature dies , you may pay
 
 ## Belltoll Dragon

@@ -35,7 +35,7 @@ type: Creature — Dwarf Scout
 cost: {1}{W}
 > Whenever this creature attacks, you get {E}{E} (two energy counters).
 > Pay {E}{E}: Exile this creature, then return it to the battlefield under its owner's control.
-= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [GetEnergy(2)], limits: [] }
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [GetEnergy(N(2))], limits: [] }
 = Activated { cost: [Energy(2)], effect: [Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: Some(OwnerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), order: None }], limits: [] }
 
 ## Alrund's Epiphany

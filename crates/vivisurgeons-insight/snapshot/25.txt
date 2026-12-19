@@ -332,7 +332,7 @@ cost: {1}{G}{U}
 > Flying, trample
 > Whenever this creature deals combat damage to a player, you get that many {E} (energy counters).
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "trample", param: None }])
-= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [GetEnergyAmount(ThatMany)], limits: [] }
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [GetEnergy(ThatMany)], limits: [] }
 
 ## Feaster of Fools
 face: Feaster of Fools

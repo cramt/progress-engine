@@ -8,7 +8,7 @@ cost: {1}{U}
 > Enchanted creature gets -4/-0.
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")], [Subtype("vehicle")]], kind: None, posts: [], or: None } })) }])
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(2)], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(N(2))], limits: [] }
 = Static([Modify { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(-4), toughness: N(0), signed: true }), has: [], per: None }])
 
 ## Aether Revolt
@@ -323,7 +323,7 @@ type: Enchantment
 cost: {B}
 > Whenever you lose life for the first time each turn, you get {E}. (You get an energy counter. Damage causes loss of life.)
 > Pay {E}{E}, Sacrifice this enchantment: Each opponent loses 3 life. You gain life equal to the life lost this way.
-= Triggered { trigger: When(FirstTimeEachTurn(LosesLife(You))), effect: [GetEnergy(1)], limits: [] }
+= Triggered { trigger: When(FirstTimeEachTurn(LosesLife(You))), effect: [GetEnergy(N(1))], limits: [] }
 = Activated { cost: [Energy(2), Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [LoseLife { who: EachOpponent, n: N(3) }, GainLife { who: You, n: LifeLost }], limits: [] }
 
 ## Grim Tutor

@@ -934,7 +934,7 @@ type: Sorcery
 cost: {2}{R}
 > You get {E}{E}{E} (three energy counters), then you may pay any amount of {E}.
 > Each player may exile their hand and draw a number of cards equal to the amount of {E} paid this way. If seven or more {E} was paid this way, you may play cards you own exiled this way until the end of your next turn.
-= Spell([GetEnergy(3), May { who: You, then: [Pay { who: You, cost: [PayEnergy(AnyAmount)] }] }])
+= Spell([GetEnergy(N(3)), May { who: You, then: [Pay { who: You, cost: [PayEnergy(AnyAmount)] }] }])
 = BROKE at "number" after: each player may exile their hand and draw a
 
 ## White Widow, Free Agent

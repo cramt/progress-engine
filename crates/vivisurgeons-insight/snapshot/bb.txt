@@ -88,7 +88,7 @@ type: Artifact
 cost: {1}{W}
 > Whenever one or more artifact creatures you control deal combat damage to a player, you get {E} (an energy counter).
 > Pay {E}{E}{E}: Create a tapped 3/3 colorless Robot artifact creature token.
-= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } })), effect: [GetEnergy(1)], limits: [] }
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } })), effect: [GetEnergy(N(1))], limits: [] }
 = Activated { cost: [Energy(3)], effect: [Create { who: You, n: N(1), token: Token { tapped: true, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), colors: [Colorless], types: ["robot", "artifact", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Barrin, Tolarian Archmage

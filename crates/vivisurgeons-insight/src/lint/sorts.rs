@@ -589,7 +589,6 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::DamageLifeFloor { .. }
         | Effect::Loses { .. }
         | Effect::GainsChoiceOf { .. }
-        | Effect::GetEnergyAmount(_)
         | Effect::RepeatProcess
         | Effect::ControlPlayerNextTurn(_)
         | Effect::BecomesSized { .. }

@@ -545,6 +545,19 @@ mod syn {
         }
     }
 
+    /// "{E}{E}{E}" or "three {E}": energy counted by its symbols or by a
+    /// number before one, each symbol one energy counter (CR 107.14).
+    pub fn energy(o: &mut Out, n: u32) {
+        let mut symbols = Out::default();
+        for _ in 0..n {
+            symbols.tok(Tok::Sym("E".into()));
+        }
+        let mut counted = Out::default();
+        number(&mut counted, n);
+        counted.tok(Tok::Sym("E".into()));
+        alt(o, vec![symbols, counted]);
+    }
+
     /// One, said as the article: "draw a card", "add one mana".
     pub fn one(o: &mut Out) {
         any_of(o, &["a", "one", "1"]);
@@ -10418,10 +10431,6 @@ fn restriction(o: &mut Out, r: &Restriction, n: Num) {
             }
             o.w("this turn if able");
         }
-        Restriction::CantBeTheTargetOf(f) => {
-            o.w("can't be the target of");
-            filter(o, f, Num::Pl);
-        }
         Restriction::CantBeRegenerated => o.w("can't be regenerated"),
         Restriction::CanBlockOnly(f) => {
             o.w("can block only");
@@ -11974,11 +11983,9 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             o.w("choose");
             choice(o, c);
         }
-        Effect::GetEnergy(n) => {
+        Effect::GetEnergy(Amount::N(n)) => {
             subj(o, &Player::You, "get", cx);
-            for _ in 0..*n {
-                o.tok(Tok::Sym("E".into()));
-            }
+            syn::energy(o, *n);
         }
         Effect::Vote(_) => performed(o, e, Num::Pl),
         Effect::Simultaneously(then) => simultaneously(o, then, cx),
@@ -13616,14 +13623,14 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             syn::owners_library(o);
         }
         // "you get an amount of {E} equal to its mana value" ([energy-equal-to]).
-        Effect::GetEnergyAmount(n) if is_measure(n) || matches!(n, Amount::CountOf(_)) => {
+        Effect::GetEnergy(n) if is_measure(n) || matches!(n, Amount::CountOf(_)) => {
             subj(o, &Player::You, "get", cx);
             o.w("an amount of");
             o.tok(Tok::Sym("E".into()));
             o.w("equal to");
             measure(o, n);
         }
-        Effect::GetEnergyAmount(n) => {
+        Effect::GetEnergy(n) => {
             subj(o, &Player::You, "get", cx);
             amount(o, n);
             o.tok(Tok::Sym("E".into()));

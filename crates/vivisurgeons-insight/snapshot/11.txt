@@ -622,7 +622,7 @@ type: Legendary Creature — Elf Druid
 cost: {3}{G}
 > Landfall — Whenever a land you control enters, you get {E}{E} (two energy counters).
 > You may pay eight {E} rather than pay the mana cost for permanent spells you cast.
-= Labelled { label: "landfall", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [GetEnergy(2)], limits: [] } }
+= Labelled { label: "landfall", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [GetEnergy(N(2))], limits: [] } }
 = Static([CastPaying { what: Objects { quant: Plural, filter: Filter { alts: [[Permanent]], kind: Some(Spell), posts: [Cast(You)], or: None } }, zone: None, cost: [PayEnergy(N(8))], rather: true }])
 
 ## Nylea's Colossus

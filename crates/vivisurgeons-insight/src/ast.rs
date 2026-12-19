@@ -2271,7 +2271,10 @@ pub enum Effect {
     },
     EntersTapped(Objects),
     Choose(Choice),
-    GetEnergy(u32),
+    /// "you get {E}{E}", "you get six {E}", "you get X {E}", "you get an
+    /// amount of {E} equal to …": energy counters, however many
+    /// the amount says (CR 107.14).
+    GetEnergy(Amount),
     Emblem(Vec<Ability>),
     /// "each player votes for death or taxes" (CR 701.38): each player chooses
     /// one of these words, which have no rules meaning (CR 701.38b). Said
@@ -2832,8 +2835,6 @@ pub enum Effect {
         what: Vec<Objects>,
         zones: Vec<Zone>,
     },
-    /// "You get X {E}".
-    GetEnergyAmount(Amount),
     /// "draw a card and repeat this process": the enclosing `Process` again.
     RepeatProcess,
     /// "you gain control of target opponent during that player's next turn":
@@ -4522,7 +4523,6 @@ pub enum Restriction {
     /// (CR 509.1c), and with an object, on which attacker it blocks
     /// ([blocks-this-turn]).
     BlocksThisTurn(Option<Objects>),
-    CantBeTheTargetOf(Filter),
     CantBeRegenerated,
     CanBlockOnly(Filter),
     CantBeBlockedBy(Filter),

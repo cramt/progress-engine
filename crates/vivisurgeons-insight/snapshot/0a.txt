@@ -13,7 +13,7 @@ type: Creature — Vedalken Rogue
 cost: {1}{U}
 > When this creature enters, you get {E}{E}{E} (three energy counters).
 > {T}, Pay {E}: Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(3)], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(N(3))], limits: [] }
 = Activated { cost: [Tap, Energy(1)], effect: [Scry(N(1))], limits: [] }
 
 ## Agent Phil Coulson
@@ -783,7 +783,7 @@ face: Sage of Shaila's Claim
 type: Creature — Elf Druid
 cost: {1}{G}
 > When this creature enters, you get {E}{E}{E} (three energy counters).
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(3)], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(N(3))], limits: [] }
 
 ## Samut, Tyrant Smasher
 face: Samut, Tyrant Smasher

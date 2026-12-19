@@ -84,7 +84,7 @@ type: Creature — Shapeshifter
 cost: {1}{U}
 > Whenever this creature deals combat damage to a player, you get that many {E}.
 > At the beginning of combat on your turn, you may pay {E}{E}. When you do, this creature becomes a copy of another target creature you control, except it has this ability and "Whenever this creature deals combat damage to a player, you get that many {E}."
-= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [GetEnergyAmount(ThatMany)], limits: [] }
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [GetEnergy(ThatMany)], limits: [] }
 = BROKE at "\"" after: at the beginning of combat on your turn , you may pay {E} {E} . when you do , this creature becomes a copy of another target creature you control , except it has this ability and
 
 ## Avengers Disassembled
@@ -143,7 +143,7 @@ cost: {3}{U}
 > {T}, Pay {E}{E}{E}: Draw a card.
 > Pay {E}{E}{E}{E}: This Vehicle becomes an artifact creature until end of turn.
 > Crew 4
-= Activated { cost: [Tap], effect: [GetEnergy(2)], limits: [] }
+= Activated { cost: [Tap], effect: [GetEnergy(N(2))], limits: [] }
 = Activated { cost: [Tap, Energy(2)], effect: [Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [] }
 = Activated { cost: [Tap, Energy(3)], effect: [Draw { who: You, n: N(1) }], limits: [] }
 = Activated { cost: [Energy(4)], effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, types: [Type("artifact"), Type("creature")], gains: [], keeps: OtherTypes, dur: UntilEndOfTurn }], limits: [] }

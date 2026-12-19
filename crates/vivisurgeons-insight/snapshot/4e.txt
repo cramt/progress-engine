@@ -1061,5 +1061,5 @@ face: Wrath of the Skies
 type: Sorcery
 cost: {X}{W}{W}
 > You get X {E} (energy counters), then you may pay any amount of {E}. Destroy each artifact, creature, and enchantment with mana value less than or equal to the amount of {E} paid this way.
-= Spell([GetEnergyAmount(X), May { who: You, then: [Pay { who: You, cost: [PayEnergy(AnyAmount)] }] }, Destroy { what: Objects { quant: Each, filter: Filter { alts: [[Type("artifact")], [Type("creature")], [Type("enchantment")]], kind: None, posts: [With(Compare { stat: ManaValue, op: Le, value: EnergyPaidThisWay })], or: None } }, no_regen: false }])
+= Spell([GetEnergy(X), May { who: You, then: [Pay { who: You, cost: [PayEnergy(AnyAmount)] }] }, Destroy { what: Objects { quant: Each, filter: Filter { alts: [[Type("artifact")], [Type("creature")], [Type("enchantment")]], kind: None, posts: [With(Compare { stat: ManaValue, op: Le, value: EnergyPaidThisWay })], or: None } }, no_regen: false }])
 

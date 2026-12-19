@@ -730,7 +730,7 @@ type: Artifact
 cost: {2}{R}
 > Whenever you attack, you get {E} (an energy counter).
 > {T}, Pay {E}{E}{E}: Create a 3/3 colorless Phyrexian Golem artifact creature token. Activate only as a sorcery.
-= Triggered { trigger: When(YouAttack), effect: [GetEnergy(1)], limits: [] }
+= Triggered { trigger: When(YouAttack), effect: [GetEnergy(N(1))], limits: [] }
 = Activated { cost: [Tap, Energy(3)], effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), colors: [Colorless], types: ["phyrexian", "golem", "artifact", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [SorcerySpeed] }
 
 ## Pridemalkin

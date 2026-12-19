@@ -882,7 +882,7 @@ cost: {3}{W}{U}
 > Whenever you gain life, you get that many {E} (energy counters).
 > {W}{U}{U}, {T}, Pay X {E}: Draw X cards.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "lifelink", param: None }])
-= Triggered { trigger: When(GainsLife(You)), effect: [GetEnergyAmount(ThatMany)], limits: [] }
+= Triggered { trigger: When(GainsLife(You)), effect: [GetEnergy(ThatMany)], limits: [] }
 = Activated { cost: [Mana(Mana(["W", "U", "U"])), Tap, PayEnergy(X)], effect: [Draw { who: You, n: X }], limits: [] }
 
 ## Spider-Man, Peter Parker

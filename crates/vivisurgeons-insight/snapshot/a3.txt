@@ -129,7 +129,7 @@ type: Artifact
 cost: {3}
 > {T}: You get {E} (an energy counter).
 > {T}, Pay {E}{E}{E}: This artifact deals 2 damage to target player or planeswalker.
-= Activated { cost: [Tap], effect: [GetEnergy(1)], limits: [] }
+= Activated { cost: [Tap], effect: [GetEnergy(N(1))], limits: [] }
 = Activated { cost: [Tap, Energy(3)], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Or([Player(Target), Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } })])] }], limits: [] }
 
 ## Covert Cutpurse // Covetous Geist

@@ -1725,7 +1725,7 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             p.words("you get")?;
             let mut n = 0;
             while sym(p, "E").is_some() { n += 1; }
-            (n > 0).then_some(Effect::GetEnergy(n))
+            (n > 0).then_some(Effect::GetEnergy(Amount::N(n)))
         },
         // "Each opponent loses half their life, rounded up", "Target
         // opponent mills half their library, rounded down": half of a
@@ -2621,16 +2621,16 @@ fn effect_more(p: &mut P) -> Option<Effect> {
             p.verb("get")?;
             let mut n = 0;
             while sym(p, "E").is_some() { n += 1; }
-            (n > 0).then_some(Effect::GetEnergy(n))
+            (n > 0).then_some(Effect::GetEnergy(Amount::N(n)))
         },
-        |p| { p.words("you get")?; let n = amount(p)?; sym(p, "E")?; Some(Effect::GetEnergyAmount(n)) },
+        |p| { p.words("you get")?; let n = amount(p)?; sym(p, "E")?; Some(Effect::GetEnergy(n)) },
         // "you get an amount of {E} equal to the number of artifact
         // creatures you control" ([energy-equal-to]).
         |p| {
             p.words("you get an amount of")?;
             sym(p, "E")?;
             p.words("equal to")?;
-            measure(p).map(Effect::GetEnergyAmount)
+            measure(p).map(Effect::GetEnergy)
         },
         |p| { p.words("repeat this process")?; (p.peek_word() != Some("until")).then_some(Effect::RepeatProcess) },
         |p| {

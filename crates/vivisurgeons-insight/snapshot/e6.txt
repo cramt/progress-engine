@@ -517,7 +517,7 @@ face: Glimmer of Genius
 type: Instant
 cost: {3}{U}
 > Scry 2, then draw two cards. You get {E}{E} (two energy counters).
-= Spell([Scry(N(2)), Draw { who: You, n: N(2) }, GetEnergy(2)])
+= Spell([Scry(N(2)), Draw { who: You, n: N(2) }, GetEnergy(N(2))])
 
 ## Glissa Sunslayer
 face: Glissa Sunslayer
@@ -951,7 +951,7 @@ type: Creature — Elf Druid
 cost: {1}{G}
 > When this creature enters, you get {E}{E} (two energy counters).
 > {T}, Pay {E}: Add one mana of any color.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(2)], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(N(2))], limits: [] }
 = Activated { cost: [Tap, Energy(1)], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
 
 ## Shade's Breath

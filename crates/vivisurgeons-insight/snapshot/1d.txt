@@ -991,7 +991,7 @@ cost: {1}{R}
 > When this artifact enters, you get {E}{E} (two energy counters).
 > Whenever you cast a spell from anywhere other than your hand, this artifact deals 1 damage to each opponent.
 > {T}, Pay {E}{E}: Exile the top card of your library. You may play it until you exile another card with this artifact.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(2)], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(N(2))], limits: [] }
 = Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [CastFrom(AnywhereOtherThan(Hand(You)))], or: None } } }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(EachOpponent)] }], limits: [] }
 = BROKE at "exile" after: {T} , pay {E} {E} : exile the top card of your library . you may play it until you
 

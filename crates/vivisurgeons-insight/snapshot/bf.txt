@@ -423,7 +423,7 @@ type: Land
 > {1}, {T}: You get {E} (an energy counter).
 > {3}, {T}, Pay X {E}, Sacrifice this land: Destroy target nonland permanent with mana value X. Activate only as a sorcery.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [GetEnergy(1)], limits: [] }
+= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [GetEnergy(N(1))], limits: [] }
 = Activated { cost: [Mana(Mana(["3"])), Tap, PayEnergy(X), Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [With(Compare { stat: ManaValue, op: Eq, value: X })], or: None } }, no_regen: false }], limits: [SorcerySpeed] }
 
 ## Halimar Wavewatch
