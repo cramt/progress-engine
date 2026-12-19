@@ -2,6 +2,7 @@
 //! (CR 107.4, 202.1a), and the mana abilities that make it (CR 605), read
 //! from Insight's trees.
 
+use std::collections::BTreeSet;
 use std::fmt;
 
 use vivisurgeons_insight::ast as i;
@@ -458,6 +459,13 @@ pub enum Adds {
     /// mana ability is as it is activated (CR 605.3b). The filter is read
     /// from the source, so "you" is its controller.
     ForEach { each: Vec<ManaPool>, filter: Filter },
+    /// "Add one mana of any type that a land you control could produce"
+    /// (Reflecting Pool), "… of any color that a land an opponent controls
+    /// could produce" (Exotic Orchard): one mana of a type the permanents
+    /// `filter` matches could produce as it is activated (CR 106.7),
+    /// colorless among them only for "any type" (CR 106.1b). The filter
+    /// is read from the source, so "you" is its controller.
+    CouldProduce { filter: Filter, any_type: bool },
 }
 
 /// An activated mana ability the engine can run (CR 605.1a): its cost is
@@ -546,12 +554,14 @@ pub enum Sacrifice {
 impl ManaAbility {
     /// The mana each way of activating it can add, for a player with this
     /// commander colour identity (`None`: no commander), with `count`
-    /// saying how many permanents a filter matches now.
+    /// saying how many permanents a filter matches now and `could` the
+    /// types of mana they could produce (CR 106.7).
     pub fn options(
         &self,
         identity: Option<&[Color]>,
         played_land: bool,
         count: impl Fn(&Filter) -> u32,
+        could: impl Fn(&Filter) -> BTreeSet<Mana>,
     ) -> Vec<ManaPool> {
         let adds = match &self.played_land_instead {
             Some(instead) if played_land => instead,
@@ -577,6 +587,20 @@ impl ManaAbility {
                 .iter()
                 .map(|c| ManaPool::of([Mana::of_color(*c)]))
                 .collect(),
+            // With no type it could add, it may still be activated and
+            // adds nothing (CR 605.2, 106.7).
+            Adds::CouldProduce { filter, any_type } => {
+                let types: Vec<ManaPool> = could(filter)
+                    .into_iter()
+                    .filter(|m| *any_type || *m != Mana::Colorless)
+                    .map(|m| ManaPool::of([m]))
+                    .collect();
+                if types.is_empty() {
+                    vec![ManaPool::default()]
+                } else {
+                    types
+                }
+            }
         }
     }
 }
@@ -878,6 +902,17 @@ pub(crate) fn adds(add: &i::ManaAdd) -> Result<Adds, String> {
                 })
                 .collect::<Result<_, _>>()?,
         ),
+        i::ManaAdd::Of {
+            n: i::Amount::N(1),
+            pick: pick @ (i::Pick::AnyType | i::Pick::AnyColor | i::Pick::AnyOneColor),
+            within: Some(i::Palette::CouldProduce(of)),
+        } if of.quant == i::Quant::One => Adds::CouldProduce {
+            filter: lower::counted(&i::Objects {
+                quant: i::Quant::All,
+                filter: of.filter.clone(),
+            })?,
+            any_type: *pick == i::Pick::AnyType,
+        },
         i::ManaAdd::Of {
             n: i::Amount::N(1),
             pick: i::Pick::AnyColor | i::Pick::AnyOneColor,

@@ -25861,3 +25861,155 @@ fn a_cast_restriction_of_a_spells_controller_is_refused() {
         "a cast restriction of Player::ControllerOf"
     );
 }
+
+/// The mana each of my mana actions from the permanent named `name` adds.
+fn adds_from(game: &Game, name: &str) -> Vec<String> {
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let from: Vec<_> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == name))
+        .map(|(id, _)| *id)
+        .collect();
+    assert!(!from.is_empty(), "no {name}");
+    let mut adds: Vec<String> = actions
+        .iter()
+        .filter_map(|a| match a {
+            Action::Mana(m) if from.contains(&m.source) => Some(m.adds.to_string()),
+            _ => None,
+        })
+        .collect();
+    adds.sort();
+    adds.dedup();
+    adds
+}
+
+/// CR 106.7, 106.1b, 605.2: Reflecting Pool adds a type of mana a land I
+/// control could produce, tapped or not, colorless too, and not one an
+/// opponent's land could; with none, it is still activated and adds
+/// nothing.
+#[test]
+fn reflecting_pool_adds_what_my_lands_could_produce() {
+    let mut game = deal_both(
+        &[("Reflecting Pool", 20), ("Island", 20), ("Wastes", 20)],
+        &[("Mountain", 60)],
+        &[("Reflecting Pool", 1), ("Island", 1), ("Wastes", 1)],
+        &[("Mountain", 1)],
+    );
+    play(&mut game, "Reflecting Pool");
+    assert_eq!(adds_from(&game, "Reflecting Pool"), vec![""]);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    assert_eq!(adds_from(&game, "Reflecting Pool"), vec![""]);
+    play(&mut game, "Island");
+    assert_eq!(adds_from(&game, "Reflecting Pool"), vec!["{U}"]);
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!()
+    };
+    let island = actions
+        .iter()
+        .find(|a| {
+            matches!(a, Action::Mana(m) if m.adds.to_string() == "{U}"
+            && game.permanents()[&m.source].card != game.permanents().iter()
+                .find(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Reflecting Pool"))
+                .unwrap().1.card)
+        })
+        .cloned()
+        .expect("the Island's {U}");
+    step(&mut game, Answer::Act(island));
+    assert_eq!(
+        adds_from(&game, "Reflecting Pool"),
+        vec!["{U}"],
+        "the Island tapped"
+    );
+    my_next_main(&mut game);
+    play(&mut game, "Wastes");
+    assert_eq!(adds_from(&game, "Reflecting Pool"), vec!["{C}", "{U}"]);
+}
+
+/// CR 106.7: two Reflecting Pools alone could produce no type of mana,
+/// each asking only the other; with an Island, each could produce {U}.
+#[test]
+fn two_reflecting_pools_alone_produce_nothing() {
+    let mut game = deal(
+        &[("Reflecting Pool", 40), ("Island", 20)],
+        &[("Mountain", 60)],
+        &[("Reflecting Pool", 2), ("Island", 1)],
+    );
+    play(&mut game, "Reflecting Pool");
+    my_next_main(&mut game);
+    play(&mut game, "Reflecting Pool");
+    assert_eq!(adds_from(&game, "Reflecting Pool"), vec![""]);
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    assert_eq!(adds_from(&game, "Reflecting Pool"), vec!["{U}"]);
+}
+
+/// CR 106.7, 106.1a: Exotic Orchard's "a land an opponent controls"
+/// sees their Mountain and not my Island, and its "any color" never
+/// takes the {C} their Wastes could produce.
+#[test]
+fn exotic_orchard_adds_a_color_an_opponents_land_could_produce() {
+    let mut game = deal_both(
+        &[("Exotic Orchard", 30), ("Island", 30)],
+        &[("Mountain", 30), ("Wastes", 30)],
+        &[("Exotic Orchard", 1), ("Island", 1)],
+        &[("Mountain", 1), ("Wastes", 1)],
+    );
+    play(&mut game, "Island");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Wastes");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Exotic Orchard");
+    assert_eq!(adds_from(&game, "Exotic Orchard"), vec![""]);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    assert_eq!(adds_from(&game, "Exotic Orchard"), vec!["{R}"]);
+}
+
+/// CR 106.7: what Crumbling Vestige could produce includes its enters
+/// trigger's "add one mana of any color", which the engine reads as no
+/// mana ability, so Reflecting Pool's answer is refused by name.
+#[test]
+fn reflecting_pool_refuses_a_land_adding_mana_by_a_trigger() {
+    let mut game = deal(
+        &[("Reflecting Pool", 30), ("Crumbling Vestige", 30)],
+        &[("Mountain", 60)],
+        &[("Reflecting Pool", 1), ("Crumbling Vestige", 1)],
+    );
+    play(&mut game, "Crumbling Vestige");
+    step(&mut game, Answer::Act(Action::Pass));
+    let Decision::ChooseMana { options, .. } = step(&mut game, Answer::Act(Action::Pass)) else {
+        panic!("Crumbling Vestige's mana")
+    };
+    step(&mut game, Answer::Mana(options[0]));
+    my_next_main(&mut game);
+    play(&mut game, "Reflecting Pool");
+    let pool = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| {
+            game.card(p.card)
+                .is_some_and(|t| t.name == "Reflecting Pool")
+        })
+        .map(|(id, _)| *id)
+        .unwrap();
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!()
+    };
+    let tap = actions
+        .iter()
+        .find(|a| matches!(a, Action::Mana(m) if m.source == pool))
+        .cloned()
+        .expect("Reflecting Pool's tap");
+    let e = game.step(Answer::Act(tap)).expect_err("refused");
+    assert!(
+        e.to_string().contains("Crumbling Vestige")
+            && e.to_string().contains("doesn't read as a mana ability"),
+        "{e}"
+    );
+}

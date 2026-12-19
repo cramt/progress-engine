@@ -463,7 +463,7 @@ non-mana activated ability
 the engine can't run (a limit, another cost, another effect) is
 carried and never offered, so the card plays and the ability doesn't.
 
-**52 of Loam's 90 distinct cards are played or cast and resolved, 41 of
+**53 of Loam's 90 distinct cards are played or cast and resolved, 42 of
 them with every ability running** (the basics, Birds of Paradise, Elvish
 Mystic, Command Tower, Karplusan Forest, Yavimaya, Cradle of Growth, the
 fetchlands Misty Rainforest, Prismatic Vista, Scalding Tarn and Wooded
@@ -491,11 +491,14 @@ a land you control to its owner's hand" is chosen as it resolves, 38,
 2026-12-07, and Spellseeker, since a search can describe a card by its
 mana value ("an instant or sorcery card with mana value 2 or less"), 40,
 2026-12-09, and Blast Zone, since an instruction's "each nonland
-permanent" is the battlefield's, 41, 2026-12-11), and Glint-Horn
+permanent" is the battlefield's, 41, 2026-12-11, and Exotic Orchard,
+since mana can be of a type another land could produce, 42,
+2026-12-19), and Glint-Horn
 Buccaneer since a trigger can wait for a discard, its activated ability
 carried, 46, 2026-11-29, 48, 2026-12-03, 49, 2026-12-07, 50, 2026-12-09,
 and Wrenn and Six and Wrenn and Seven, since a planeswalker enters with its
-loyalty, their loyalty abilities carried, 52, 2026-12-19:
+loyalty, their loyalty abilities carried, 52, 2026-12-19, 53 the same
+day:
 `cargo test -p chancellor-of-the-spires --test game loam_coverage --
 --nocapture` plays each in a game of its own and prints the rest by the
 node refused. The most refused: discarding more than a card, moving cards
@@ -2299,7 +2302,17 @@ can't cast spells this turn offered no cast and no suspend until cleanup,
 an instruction casting for them refused by name (CR 101.2, 116.2f,
 514.2: Xantid Swarm's "Whenever this creature attacks, defending player
 can't cast spells this turn.", the defending player the one it attacked,
-CR 508.5).
+CR 508.5); and mana of a type the lands a filter matches could produce,
+what each of their mana abilities would add if it resolved, costs and
+limits on activating it aside, one asking already adding nothing when
+asked again, so two Reflecting Pools alone add none, and with no type
+the ability still activated, adding nothing (CR 106.7, 605.2: Reflecting
+Pool's "{T}: Add one mana of any type that a land you control could
+produce.", and Fellwar Stone's and Exotic Orchard's "any color that a
+land an opponent controls could produce", which never adds {C}),
+refused by name as it is activated when one of those lands adds mana
+by an ability the engine doesn't read as a mana ability (Crumbling
+Vestige's enters trigger).
 And
 the replay's inferences: a permanent its own trigger may sacrifice,
 tapped for mana first by its controller at priority, the mana floating

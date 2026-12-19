@@ -323,6 +323,51 @@ fn adds_mana(effects: &[i::Effect]) -> bool {
     finds.0
 }
 
+/// Whether an ability of the card adds mana and isn't a mana ability the
+/// engine reads as one: Crumbling Vestige's "When this land enters, add
+/// one mana of any color." What such a permanent could produce (CR 106.7)
+/// is more than its mana abilities say. A line Insight can't read is
+/// judged by its words.
+pub fn adds_mana_otherwise(card: &Card) -> bool {
+    use vivisurgeons_insight::walk::{Visitor, Walk};
+    struct Finds(bool);
+    impl Visitor for Finds {
+        fn enter(&mut self, _: &mut Objects) -> bool {
+            true
+        }
+        // A nested ability too: one it grants, the permanent may
+        // have.
+        fn ability(&mut self, _: &mut i::Ability) -> bool {
+            true
+        }
+        fn effect(&mut self, e: &mut i::Effect) {
+            self.0 |= matches!(e, i::Effect::AddMana(_));
+        }
+    }
+    let face = Face {
+        name: card.name,
+        type_line: card.type_line,
+        text: card.oracle_text,
+    };
+    read_face(&face, card.name)
+        .into_iter()
+        .any(|line| match line.parsed {
+            Ok(a) if crate::mana::mana_ability(&a).is_some() => false,
+            Ok(mut a) => {
+                let mut finds = Finds(false);
+                a.walk(&mut finds);
+                finds.0
+            }
+            Err(_) => says_adds_mana(&line.text),
+        })
+}
+
+/// Whether words say mana is added, read without Insight.
+pub fn says_adds_mana(text: &str) -> bool {
+    let text = text.to_lowercase();
+    text.contains("add {") || text.contains("add one mana") || text.contains(" mana of ")
+}
+
 /// Whether a card's words say it is in a graveyard ("as long as ~ is in
 /// your graveyard"), read without Insight, where Insight can't.
 pub fn says_graveyard_zone(text: &str) -> bool {

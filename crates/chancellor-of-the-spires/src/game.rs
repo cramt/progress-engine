@@ -256,6 +256,9 @@ struct Known {
     in_graveyard: bool,
     /// An ability of it says its card is exiled (`lower::works_in_exile`).
     in_exile: bool,
+    /// An ability of it adds mana and isn't a mana ability the engine
+    /// reads (`lower::adds_mana_otherwise`).
+    adds_mana_otherwise: bool,
 }
 
 impl Known {
@@ -368,6 +371,10 @@ impl Known {
             Ok(c) => lower::works_in_exile(&c),
             Err(_) => lower::says_exile_zone(&text.rules_text()),
         };
+        let adds_mana_otherwise = match text.as_card() {
+            Ok(c) => lower::adds_mana_otherwise(&c),
+            Err(_) => lower::says_adds_mana(&text.rules_text()),
+        };
         Known {
             text,
             printed,
@@ -377,6 +384,7 @@ impl Known {
             morph,
             in_graveyard,
             in_exile,
+            adds_mana_otherwise,
         }
     }
 
@@ -393,6 +401,7 @@ impl Known {
             morph: read.morph.clone(),
             in_graveyard: read.in_graveyard,
             in_exile: read.in_exile,
+            adds_mana_otherwise: read.adds_mana_otherwise,
         }
     }
 
@@ -8224,9 +8233,22 @@ impl Game {
                             a.tap,
                             a.life,
                             a.mana.as_ref(),
-                            a.options(player.identity.as_deref(), player.lands_played > 0, |f| {
-                                self.count(f, id, chars, &all)
-                            }),
+                            a.options(
+                                player.identity.as_deref(),
+                                player.lands_played > 0,
+                                |f| self.count(f, id, chars, &all),
+                                |f| {
+                                    // Refused only as it is activated (`activate`).
+                                    self.could_produce(
+                                        f,
+                                        id,
+                                        chars,
+                                        &all,
+                                        &[(id, *ability)],
+                                        &std::cell::RefCell::default(),
+                                    )
+                                },
+                            ),
                             a.sacrifice.as_ref(),
                             a.tap_others.as_ref(),
                         )
@@ -8301,6 +8323,90 @@ impl Game {
                         }
                     }
                 }
+            }
+        }
+        out
+    }
+
+    /// The types of mana the permanents `filter` matches, read from
+    /// `source`, could produce now (CR 106.7): what each of their mana
+    /// abilities would add if it resolved, its costs and the limits on
+    /// activating it not looked at, and with its own replacement (River
+    /// of Tears's "instead") applied. `asking` holds the abilities whose
+    /// answer this is part of: one already asking adds nothing by being
+    /// asked again, so two Reflecting Pools alone produce none (CR 106.7:
+    /// "no type of mana can be defined this way"). A permanent that adds
+    /// mana by an ability the engine doesn't read as a mana ability puts
+    /// its refusal in `unread`, for an activation to refuse with.
+    fn could_produce(
+        &self,
+        filter: &Filter,
+        source: ObjectId,
+        source_chars: &Chars,
+        all: &BTreeMap<ObjectId, Chars>,
+        asking: &[(ObjectId, Ability)],
+        unread: &std::cell::RefCell<Option<Rejected>>,
+    ) -> BTreeSet<Mana> {
+        let mut out = BTreeSet::new();
+        for (o, c) in all {
+            let seen = Seen {
+                id: *o,
+                chars: c,
+                source,
+                source_chars,
+                source_attached_to: self.battlefield.objects[&source].attached_to,
+                source_chosen: self.battlefield.objects[&source].chosen_type.as_ref(),
+                token: self.battlefield.objects[o].token,
+                attacking: self.battlefield.attacking.contains(o),
+                blocking: self.battlefield.blocking.contains(o),
+                source_defending: self.defending(source),
+            };
+            if !filter.matches(&seen) {
+                continue;
+            }
+            // Its triggered or other abilities that add mana count too
+            // (CR 106.7: "an ability of that permanent"), and the engine
+            // reads only its mana abilities' mana: what it adds is refused
+            // by name, should the answer read it.
+            let card = self.permanents[o].card;
+            if let Some(k) = self.known(card).filter(|k| k.adds_mana_otherwise) {
+                unread
+                    .borrow_mut()
+                    .get_or_insert_with(|| Rejected::Refused {
+                        card: k.text.name.clone(),
+                        refusal: Unrunnable::new(
+                            "could produce mana by an ability not a mana ability",
+                            "adds mana by an ability the engine doesn't read as a mana \
+                         ability, and another reads the types of mana it could \
+                         produce (CR 106.7)",
+                        ),
+                    });
+            }
+            let controller = self.player(c.controller);
+            for ability in &c.abilities {
+                if let Ability::Intrinsic(t) = ability {
+                    out.insert(Mana::of(*t));
+                    continue;
+                }
+                if asking.contains(&(*o, *ability)) {
+                    continue;
+                }
+                let Some(a) = self.mana_def(*o, *ability) else {
+                    continue;
+                };
+                let mut deeper = asking.to_vec();
+                deeper.push((*o, *ability));
+                let options = a.options(
+                    controller.identity.as_deref(),
+                    controller.lands_played > 0,
+                    |f| self.count(f, *o, c, all),
+                    |f| self.could_produce(f, *o, c, all, &deeper, unread),
+                );
+                out.extend(
+                    options
+                        .iter()
+                        .flat_map(|pool| Mana::ALL.into_iter().filter(|m| pool.get(*m) > 0)),
+                );
             }
         }
         out
@@ -10101,6 +10207,25 @@ impl Game {
     /// Pay a mana ability's cost and resolve it at once (CR 605.3b).
     fn activate(&mut self, p: PlayerId, a: ManaActivation) {
         let chars = self.characteristics();
+        // The types it was offered are asked again as it is activated, so
+        // that one the engine can't read refuses this answer by name
+        // (`could_produce`).
+        if let Some(m::Adds::CouldProduce { filter, .. }) =
+            self.mana_def(a.source, a.ability).map(|d| &d.adds)
+        {
+            let unread = std::cell::RefCell::default();
+            self.could_produce(
+                filter,
+                a.source,
+                &chars[&a.source],
+                &chars,
+                &[(a.source, a.ability)],
+                &unread,
+            );
+            if let Some(r) = unread.into_inner() {
+                self.halted.get_or_insert(r);
+            }
+        }
         let perm = &self.permanents[&a.source];
         let spend_only = self
             .mana_def(a.source, a.ability)
