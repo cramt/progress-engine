@@ -2261,8 +2261,12 @@ engine activates; and a spell's change to its own cost, on the stack
 while its condition holds as its total cost is determined (CR 113.6d,
 601.2f: Hagra Mauling's "This spell costs {1} less to cast if an
 opponent controls no basic lands.", any one opponent still in the game),
-which leaves 7 more games with no card refused before any game, while
-an increase, one for each, and any other condition are refused.
+which leaves 7 more games with no card refused before any game, or by
+"the total power of creatures you control" (CR 107.1b: Volcanic Salvo,
+now refused at its "up to two target creatures and/or planeswalkers"
+instead), while an increase, one for
+each, any other condition or amount, and a total power read of a
+creature with no power are refused.
 And
 the replay's inferences: a permanent its own trigger may sacrifice,
 tapped for mana first by its controller at priority, the mana floating

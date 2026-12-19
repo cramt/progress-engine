@@ -180,6 +180,17 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             Some(pt(3, 3)),
         ),
+        // A creature printed with no power or toughness, as "∞" reads.
+        "Test Statue" => ("Artifact Creature — Golem", "{0}", "", vec![], None),
+        // Volcanic Salvo's own cost change on a spell that needs no
+        // target, for five mana.
+        "Test Salvo" => (
+            "Sorcery",
+            "{4}{R}",
+            "This spell costs {X} less to cast, where X is the total power of creatures you control.\nDraw a card.",
+            vec![Color::Red],
+            None,
+        ),
         // Hagra Mauling's own cost change on a spell that needs no
         // target, for two mana.
         "Test Mauling" => (
@@ -25046,4 +25057,68 @@ fn a_face_down_spell_has_no_cost_change_of_its_own() {
         panic!("{d:?}")
     };
     assert_eq!(owed.to_string(), "{3}");
+}
+
+/// CR 113.6d, 601.2f: Volcanic Salvo's "This spell costs {X} less to
+/// cast, where X is the total power of creatures you control": {4}{R}
+/// with none, {2}{R} with my Goblin Guide, and still {2}{R} once they
+/// have a Goblin Guide of their own.
+#[test]
+fn a_spell_costs_less_by_the_total_power_of_its_casters_creatures() {
+    let mut game = deal_both(
+        &[("Mountain", 30), ("Goblin Guide", 15), ("Test Salvo", 15)],
+        &[("Mountain", 30), ("Goblin Guide", 30)],
+        &[("Mountain", 2), ("Goblin Guide", 1), ("Test Salvo", 1)],
+        &[("Mountain", 1), ("Goblin Guide", 1)],
+    );
+    let owed = |game: &Game| {
+        let c = in_hand(game, ME, "Test Salvo").unwrap();
+        match game.clone().step(Answer::Act(Action::Cast(c))) {
+            Ok(Decision::Pay { owed, .. }) => owed.to_string(),
+            other => panic!("{other:?}"),
+        }
+    };
+    play(&mut game, "Mountain");
+    assert_eq!(owed(&game), "{4}{R}");
+    cast(&mut game, "Goblin Guide", None);
+    resolve(&mut game);
+    assert_eq!(owed(&game), "{2}{R}");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(&mut game, THEM, "Goblin Guide", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    assert_eq!(creature_count(&game, "Goblin Guide"), 2);
+    assert_eq!(owed(&game), "{2}{R}");
+}
+
+fn creature_count(game: &Game, name: &str) -> usize {
+    game.permanents()
+        .values()
+        .filter(|p| game.card(p.card).is_some_and(|t| t.name == name))
+        .count()
+}
+
+/// A creature with no power the layers give makes "the total power of
+/// creatures you control" no number: Test Salvo is refused by name, not
+/// cast as if that creature's power were 0.
+#[test]
+fn a_total_power_read_of_a_creature_with_no_power_is_refused() {
+    let mut game = deal(
+        &[("Mountain", 30), ("Test Statue", 15), ("Test Salvo", 15)],
+        &[("Island", 60)],
+        &[("Mountain", 1), ("Test Statue", 1), ("Test Salvo", 1)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Test Statue", None);
+    resolve(&mut game);
+    assert_eq!(creature_count(&game, "Test Statue"), 1);
+    let c = in_hand(&game, ME, "Test Salvo").unwrap();
+    match game.step(Answer::Act(Action::Cast(c))) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Test Salvo");
+            assert_eq!(refusal.node, "power");
+        }
+        other => panic!("{other:?}"),
+    }
 }

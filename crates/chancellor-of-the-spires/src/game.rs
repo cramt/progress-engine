@@ -9147,6 +9147,24 @@ impl Game {
             refusal,
         };
         let runs = entry.runs.as_ref().map_err(|r| refused(r.clone()))?;
+        // CR 107.1b: a total power read of a creature with no power the
+        // layers give (an animated land without one) is no number.
+        let powerless = runs
+            .own_cost_changes
+            .values()
+            .any(|change| match &change.by {
+                lower::OwnCostBy::TotalPower(f) => self
+                    .characteristics()
+                    .values()
+                    .any(|c| c.controller == p && f.matches_card(c) && c.pt.is_none()),
+                lower::OwnCostBy::N(_) => false,
+            });
+        if powerless {
+            return Err(refused(Unrunnable::new(
+                "power",
+                "its cost reads the total power of creatures one of which has no power",
+            )));
+        }
         let cost = match via {
             Via::ManaCost => Game::cast_refusal(entry, runs).map_err(refused)?,
             Via::Alternative(n) => {
@@ -9487,8 +9505,23 @@ impl Game {
             .and_then(|k| k.runs.as_ref().ok())
             .filter(|_| !face_down);
         for change in own.iter().flat_map(|r| r.own_cost_changes.values()) {
-            if self.own_cost_holds(&change.when, p, &all) {
-                less += change.generic;
+            if change
+                .when
+                .as_ref()
+                .is_none_or(|w| self.own_cost_holds(w, p, &all))
+            {
+                less += match &change.by {
+                    lower::OwnCostBy::N(n) => *n,
+                    // CR 107.1b: a negative power counts, and a negative
+                    // total is no reduction. One with no power is refused
+                    // as the spell is cast (`cast`).
+                    lower::OwnCostBy::TotalPower(f) => all
+                        .values()
+                        .filter(|c| c.controller == p && f.matches_card(c))
+                        .filter_map(|c| c.pt.map(|pt| pt.power))
+                        .sum::<i32>()
+                        .max(0) as u32,
+                };
             }
         }
         ManaCost {

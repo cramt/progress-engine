@@ -533,6 +533,9 @@ fn not_characteristics(s: &i::Static) -> bool {
         // with mana value 2 or less from your graveyard": a permission
         // (CR 601.3).
         Once { then, .. } => !then.is_empty() && then.iter().all(|s| matches!(s, PlayFrom { .. })),
+        // "This spell costs {X} less to cast, where X is …": a cost (CR
+        // 601.2f), which `own_cost_change` reads or refuses.
+        Where { inner, .. } => matches!(&**inner, CostChange { .. }),
         _ => listed_not_characteristics(s),
     }
 }
@@ -10547,14 +10550,24 @@ pub struct CostChange {
 }
 
 /// Hagra Mauling's "This spell costs {1} less to cast if an opponent
-/// controls no basic lands": a change to its own total cost (CR 601.2f),
-/// which functions on the stack (CR 113.6d), while its condition holds.
+/// controls no basic lands", Volcanic Salvo's "This spell costs {X} less
+/// to cast, where X is the total power of creatures you control": a
+/// change to its own total cost (CR 601.2f), which functions on the stack
+/// (CR 113.6d), while its condition, if any, holds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OwnCostChange {
     /// Generic mana less: a reduction takes only from the generic
     /// component (CR 118.7a).
-    pub generic: u32,
-    pub when: OwnCostIf,
+    pub by: OwnCostBy,
+    pub when: Option<OwnCostIf>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum OwnCostBy {
+    N(u32),
+    /// "The total power of creatures you control": of the caster's
+    /// permanents the filter matches.
+    TotalPower(Filter),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -10567,15 +10580,20 @@ pub enum OwnCostIf {
 /// A spell's change to its own cost, as `OwnCostChange`, or `None` for any
 /// other static.
 pub fn own_cost_change(parts: &[i::Static]) -> Option<Result<OwnCostChange, String>> {
-    let [i::Static::If { cond, then, .. }] = parts else {
-        return None;
+    let (cond, change, x) = match parts {
+        [i::Static::If { cond, then, .. }] => match then.as_slice() {
+            [change] => (Some(cond), change, None),
+            _ => return None,
+        },
+        [i::Static::Where { inner, x }] => (None, &**inner, Some(x)),
+        _ => return None,
     };
-    let [i::Static::CostChange {
+    let i::Static::CostChange {
         what,
         by,
         less,
         per,
-    }] = then.as_slice()
+    } = change
     else {
         return None;
     };
@@ -10589,11 +10607,41 @@ pub fn own_cost_change(parts: &[i::Static]) -> Option<Result<OwnCostChange, Stri
         if !less {
             return Err("a spell's own cost increase".into());
         }
-        let generic =
-            by.0.iter()
-                .map(|s| s.parse::<u32>().ok())
-                .sum::<Option<u32>>()
-                .ok_or("a cost change of coloured mana")?;
+        let by = match x {
+            None => OwnCostBy::N(
+                by.0.iter()
+                    .map(|s| s.parse::<u32>().ok())
+                    .sum::<Option<u32>>()
+                    .ok_or("a cost change of coloured mana")?,
+            ),
+            Some(i::Amount::Total {
+                stat: i::Stat::Power,
+                of,
+            }) if by.0 == ["X"] => {
+                let f = objects(&Objects {
+                    quant: Quant::All,
+                    filter: of.filter.clone(),
+                })?;
+                // "You control": the caster's, the rest read from no
+                // source.
+                let (yours, rest): (Vec<Pred>, Vec<Pred>) =
+                    f.0.into_iter().partition(|p| *p == Pred::YouControl);
+                if yours.is_empty()
+                    || rest
+                        .iter()
+                        .any(|p| !matches!(p, Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_)))
+                {
+                    return Err(
+                        "a spell's own cost change by the power of a relative filter".into(),
+                    );
+                }
+                OwnCostBy::TotalPower(Filter(rest))
+            }
+            Some(x) => return Err(format!("a spell's own cost change by {}", short(x))),
+        };
+        let Some(cond) = cond else {
+            return Ok(OwnCostChange { by, when: None });
+        };
         let when = match cond {
             i::Condition::ControlsNone(i::Player::AnOpponent, o) => {
                 let f = objects(&Objects {
@@ -10612,7 +10660,10 @@ pub fn own_cost_change(parts: &[i::Static]) -> Option<Result<OwnCostChange, Stri
             }
             other => return Err(format!("a spell's own cost change if {}", short(other))),
         };
-        Ok(OwnCostChange { generic, when })
+        Ok(OwnCostChange {
+            by,
+            when: Some(when),
+        })
     })())
 }
 
