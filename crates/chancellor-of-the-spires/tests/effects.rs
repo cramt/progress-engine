@@ -180,6 +180,47 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             Some(pt(3, 3)),
         ),
+        // An ability from a graveyard whose cost is more than mana, which
+        // the engine doesn't offer.
+        "Test Grave Climber" => (
+            "Creature — Zombie",
+            "{B}",
+            "{1}, Pay 1 life: Return this card from your graveyard to your hand.",
+            vec![Color::Black],
+            Some(pt(1, 1)),
+        ),
+        // One limited by more than its timing.
+        "Test Grave Hopper" => (
+            "Creature — Zombie",
+            "{B}",
+            "{1}: Return this card from your graveyard to your hand. Activate only once each turn.",
+            vec![Color::Black],
+            Some(pt(1, 1)),
+        ),
+        // Twelve white mana at once, for two activations in one step.
+        "Test White Cache" => (
+            "Artifact",
+            "{0}",
+            "{T}: Add {W}{W}{W}{W}{W}{W}{W}{W}{W}{W}{W}{W}.",
+            vec![],
+            None,
+        ),
+        // One doing more than returning its card.
+        "Test Grave Scholar" => (
+            "Creature — Zombie",
+            "{B}",
+            "{1}: Return this card from your graveyard to your hand, then draw a card.",
+            vec![Color::Black],
+            Some(pt(1, 1)),
+        ),
+        // An upkeep-only ability of a permanent, for nothing.
+        "Test Upkeep Totem" => (
+            "Artifact",
+            "{0}",
+            "{0}: You gain 1 life. Activate only during your upkeep.",
+            vec![],
+            None,
+        ),
         // A creature printed with no power or toughness, as "∞" reads.
         "Test Statue" => ("Artifact Creature — Golem", "{0}", "", vec![], None),
         // Volcanic Salvo's own cost change on a spell that needs no
@@ -4871,9 +4912,9 @@ fn recurring_nightmare_trades_a_creature_for_one_in_my_graveyard() {
 }
 
 /// CR 113.6m: Summoned Dromedary's "{1}{W}: Return this card from your
-/// graveyard to your hand. Activate only as a sorcery" functions only in
-/// its graveyard, where nothing offers it, so it is never offered on the
-/// battlefield either. And CR 601.2c, 601.2h: Priest of Fell Rites's
+/// graveyard to your hand. Activate only as a sorcery." functions only in
+/// its graveyard, where the engine offers it, so the card isn't refused.
+/// And CR 601.2c, 601.2h: Priest of Fell Rites's
 /// "Sacrifice this creature: Return target creature card from your
 /// graveyard …" chooses its target before the Priest is in the
 /// graveyard, which the engine, sacrificing first, can't, so it refuses.
@@ -4904,7 +4945,7 @@ fn activated_abilities_whose_source_moves_out_of_order_are_refused() {
         seed: 0,
     })
     .unwrap();
-    let node = |name: &str| {
+    let refusal = |name: &str| {
         let c = game
             .player(ME)
             .library()
@@ -4913,12 +4954,10 @@ fn activated_abilities_whose_source_moves_out_of_order_are_refused() {
             .copied()
             .find(|c| game.card(*c).is_some_and(|t| t.name == name))
             .expect("dealt");
-        game.activation_refusal(c).expect("refused").node
+        game.activation_refusal(c)
     };
-    assert_eq!(
-        node("Summoned Dromedary"),
-        "an activated ability that functions from its card's graveyard"
-    );
+    let node = |name: &str| refusal(name).expect("refused").node;
+    assert!(refusal("Summoned Dromedary").is_none());
     assert_eq!(
         node("Priest of Fell Rites"),
         "an activation cost moving cards to a graveyard beside a target card in a graveyard"
@@ -9617,6 +9656,211 @@ fn plainscycling_searches_for_a_plains_into_the_hand() {
     let plains = known[0];
     step(&mut game, Answer::Find(Found::Card(plains)));
     assert!(game.player(ME).hand().contains(&plains));
+}
+
+/// Whether a priority decision offers an ability of `card` from its
+/// owner's graveyard.
+fn offers_from_graveyard(game: &Game, card: CardId) -> bool {
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    actions
+        .iter()
+        .any(|a| matches!(a, Action::ActivateFromGraveyard(c, _) if *c == card))
+}
+
+/// CR 113.6m, 602.5, 503.1: Eternal Dragon's "{3}{W}{W}: Return this card
+/// from your graveyard to your hand. Activate only during your upkeep."
+/// functions only in its owner's graveyard, and is offered there in my
+/// upkeep, never in a main phase nor in their turn; it goes on the stack,
+/// its card staying put until it resolves.
+#[test]
+fn eternal_dragon_returns_from_my_graveyard_only_in_my_upkeep() {
+    let mut game = deal(
+        &[("Plains", 40), ("Eternal Dragon", 20)],
+        &[("Island", 60)],
+        &[("Plains", 5), ("Eternal Dragon", 1)],
+    );
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    let dragon = in_hand(&game, ME, "Eternal Dragon").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cycle(dragon)));
+    pay_all(&mut game, d);
+    let Decision::Search { known, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    step(&mut game, Answer::Find(Found::Card(known[0])));
+    assert!(game.player(ME).graveyard().contains(&dragon));
+    for _ in 0..3 {
+        my_next_main(&mut game);
+        assert!(!offers_from_graveyard(&game, dragon), "not in a main phase");
+        play(&mut game, "Plains");
+    }
+    pass_until(&mut game, THEM, Step::Upkeep);
+    let d = step(&mut game, Answer::Act(Action::Pass));
+    assert!(matches!(d, Decision::Priority { player: ME, .. }), "{d:?}");
+    assert_eq!(game.step_now(), Step::Upkeep);
+    assert!(!offers_from_graveyard(&game, dragon), "not in their upkeep");
+    pass_until(&mut game, ME, Step::Upkeep);
+    assert!(offers_from_graveyard(&game, dragon), "in my upkeep");
+    let Decision::Priority { actions, .. } = game.decision() else {
+        unreachable!()
+    };
+    let a = *actions
+        .iter()
+        .find(|a| matches!(a, Action::ActivateFromGraveyard(..)))
+        .unwrap();
+    let d = step(&mut game, Answer::Act(a));
+    pay_all(&mut game, d);
+    assert_eq!(game.stack().len(), 1);
+    assert!(
+        game.player(ME).graveyard().contains(&dragon),
+        "until it resolves"
+    );
+    resolve(&mut game);
+    assert!(game.player(ME).hand().contains(&dragon));
+    assert!(!game.player(ME).graveyard().contains(&dragon));
+}
+
+/// CR 400.7: Eternal Dragon's ability activated twice, the second
+/// returning it to my hand, and the card cycled back into my graveyard
+/// before the first resolves: a new object there, which the first doesn't
+/// return.
+#[test]
+fn eternal_dragon_back_in_the_graveyard_is_a_new_object() {
+    let mut game = deal(
+        &[
+            ("Plains", 40),
+            ("Eternal Dragon", 10),
+            ("Test White Cache", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Plains", 2),
+            ("Eternal Dragon", 1),
+            ("Test White Cache", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Test White Cache", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    let dragon = in_hand(&game, ME, "Eternal Dragon").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cycle(dragon)));
+    pay_all(&mut game, d);
+    let Decision::Search { .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    step(&mut game, Answer::Find(Found::Nothing));
+    pass_until(&mut game, THEM, Step::Upkeep);
+    pass_until(&mut game, ME, Step::Upkeep);
+    let cache = permanent_named(&game, "Test White Cache");
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let tap = *actions
+        .iter()
+        .find(|a| matches!(a, Action::Mana(m) if m.source == cache))
+        .expect("the cache taps");
+    step(&mut game, Answer::Act(tap));
+    let from_graveyard = |game: &Game| {
+        let Decision::Priority { actions, .. } = game.decision() else {
+            panic!("{:?}", game.decision())
+        };
+        *actions
+            .iter()
+            .find(|a| matches!(a, Action::ActivateFromGraveyard(c, _) if *c == dragon))
+            .expect("offered")
+    };
+    for _ in 0..2 {
+        let a = from_graveyard(&game);
+        let d = step(&mut game, Answer::Act(a));
+        pay_all(&mut game, d);
+    }
+    assert_eq!(game.stack().len(), 2);
+    resolve(&mut game);
+    assert!(
+        game.player(ME).hand().contains(&dragon),
+        "the second returned it"
+    );
+    let d = step(&mut game, Answer::Act(Action::Cycle(dragon)));
+    pay_all(&mut game, d);
+    let Decision::Search { .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    step(&mut game, Answer::Find(Found::Nothing));
+    assert!(game.player(ME).graveyard().contains(&dragon));
+    assert_eq!(game.stack().len(), 1);
+    resolve(&mut game);
+    assert!(game.stack().is_empty());
+    assert!(
+        game.player(ME).graveyard().contains(&dragon),
+        "a new object, which the first doesn't return"
+    );
+}
+
+/// CR 113.6m: an ability moving its card out of a graveyard whose cost is
+/// more than mana, that is limited by more than its timing, or that does
+/// more than return its card, is carried and never offered.
+#[test]
+fn an_ability_from_a_graveyard_costing_more_than_mana_is_carried() {
+    let (refused, dormant) = Game::reads(&card("Test Grave Climber"));
+    assert!(refused.is_none(), "{refused:?}");
+    assert_eq!(
+        dormant,
+        vec!["an activated ability: an activation cost other than mana from a graveyard"]
+    );
+    let (refused, dormant) = Game::reads(&card("Test Grave Hopper"));
+    assert!(refused.is_none(), "{refused:?}");
+    assert_eq!(
+        dormant,
+        vec!["an activated ability: an activated ability from a graveyard limited by more than timing"]
+    );
+    let (refused, dormant) = Game::reads(&card("Test Grave Scholar"));
+    assert!(refused.is_none(), "{refused:?}");
+    assert_eq!(
+        dormant,
+        vec!["an activated ability: an activated ability from a graveyard doing more than returning its card"]
+    );
+    let (refused, dormant) = Game::reads(&card("Eternal Dragon"));
+    assert!(refused.is_none(), "{refused:?}");
+    assert!(dormant.is_empty(), "{dormant:?}");
+}
+
+/// CR 602.5, 503.1: a permanent's "Activate only during your upkeep" is
+/// offered in its controller's upkeep, and not in their main phase.
+#[test]
+fn an_upkeep_only_ability_is_offered_only_in_your_upkeep() {
+    let mut game = deal(
+        &[("Plains", 40), ("Test Upkeep Totem", 20)],
+        &[("Island", 60)],
+        &[("Test Upkeep Totem", 1)],
+    );
+    cast(&mut game, "Test Upkeep Totem", None);
+    resolve(&mut game);
+    let totem = permanent_named(&game, "Test Upkeep Totem");
+    let offered = |game: &Game| {
+        let Decision::Priority { actions, .. } = game.decision() else {
+            panic!("{:?}", game.decision())
+        };
+        actions
+            .iter()
+            .any(|a| matches!(a, Action::Activate(x) if x.source == totem))
+    };
+    assert!(!offered(&game), "not in my main phase");
+    pass_until(&mut game, THEM, Step::Upkeep);
+    let d = step(&mut game, Answer::Act(Action::Pass));
+    assert!(matches!(d, Decision::Priority { player: ME, .. }), "{d:?}");
+    assert_eq!(game.step_now(), Step::Upkeep);
+    assert!(!offered(&game), "not in their upkeep");
+    pass_until(&mut game, ME, Step::Upkeep);
+    assert!(offered(&game), "in my upkeep");
+    let d = activate(&mut game, totem);
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 21);
 }
 
 /// CR 701.23a-b: Demonic Tutor's "Search your library for a card, put

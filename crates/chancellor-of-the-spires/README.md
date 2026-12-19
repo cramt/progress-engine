@@ -1157,7 +1157,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-19 325 of the 500 replay to
-the end and 82.57% of their lines are followed** (26,141 of 31,659), 3
+the end and 82.60% of their lines are followed** (26,150 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (6 to the end),
 and 375 games have no card the engine refuses before any game (from 21). The
@@ -2343,7 +2343,13 @@ played by its front, the back refused as the card would transform (CR
 712.8a, 701.27a), and disturb carried and never offered, a line casting
 with it stopping by name (CR 702.146a: Katilda, Dawnhart Martyr, whose
 back face's "If Katilda's Rising Dawn would be put into a graveyard from
-anywhere, exile it instead." waits, and Concealing Curtains).
+anywhere, exile it instead." waits, and Concealing Curtains); and an
+activated ability that moves its card out of its owner's graveyard,
+offered there and only there, for mana alone and at its timing, "this
+card" no object once it has left (CR 113.6m, 400.7: Eternal Dragon's
+"{3}{W}{W}: Return this card from your graveyard to your hand. Activate
+only during your upkeep."), and "Activate only during your upkeep" (CR
+602.5, 503.1).
 And
 the replay's inferences: a permanent its own trigger may sacrifice,
 tapped for mana first by its controller at priority, the mana floating

@@ -226,6 +226,7 @@ fn glasswright() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Eternal Dragon",
     "Sacred Cat",
     "Doom Blade",
     "Snuff Out",
@@ -12076,4 +12077,183 @@ fn a_card_cast_with_disturb_is_unfollowed() {
     let graveyard: Vec<CardId> = game.player(alice).graveyard().iter().copied().collect();
     assert_eq!(names(&game, &graveyard), [KATILDA]);
     assert_eq!(on_battlefield(&game, KATILDA), 1);
+}
+
+/// A game where alice discards Eternal Dragon and plays five Plains, then
+/// activates its "{3}{W}{W}: Return this card from your graveyard to your
+/// hand. Activate only during your upkeep." in her seventh turn, before
+/// her draw, or after it when `in_main`.
+fn eternal_dragon_lines(in_main: bool) -> String {
+    let mut lines = String::from(
+        "bob chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: bob
+        bob skips their draw step.
+        bob plays [Island].
+        Turn 1: alice
+        alice draws a card.
+        alice discards [Eternal Dragon].
+        ",
+    );
+    for t in 2..=6 {
+        lines += &format!(
+            "Turn {t}: bob
+            bob draws a card.
+            bob plays [Island].
+            Turn {t}: alice
+            alice draws a card.
+            alice plays [Plains].
+            "
+        );
+    }
+    lines += "Turn 7: bob
+        bob draws a card.
+        Turn 7: alice
+        ";
+    let draw = "alice draws a card.\n";
+    let activate = "alice activates an ability of [Eternal Dragon] ( Return this card from your graveyard to your hand.).
+        [Eternal Dragon] is returned to alice's hand from the graveyard.
+        ";
+    match in_main {
+        true => [draw, activate].concat(),
+        false => [activate, draw].concat(),
+    }
+    .chars()
+    .for_each(|c| lines.push(c));
+    lines + "bob has conceded from the game.\n"
+}
+
+/// CR 113.6m, 602.5, 503.1: a line activating Eternal Dragon's ability
+/// from its owner's graveyard in her upkeep is followed: it goes on the
+/// stack and returns the card to her hand.
+#[test]
+fn eternal_dragon_returns_from_the_graveyard_in_its_owners_upkeep() {
+    let (_, r) = run(&eternal_dragon_lines(false));
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    let game = r.game.unwrap();
+    // Bob plays first, so alice is the second seat.
+    let alice = PlayerId(1);
+    assert!(game.player(alice).graveyard().is_empty());
+    assert!(game
+        .player(alice)
+        .hand()
+        .iter()
+        .any(|c| game.card(*c).is_some_and(|t| t.name == "Eternal Dragon")));
+    assert_eq!(on_battlefield(&game, "Plains"), 5);
+}
+
+/// The same line after her draw, in her main phase, where the ability is
+/// never offered: a divergence, never followed some other way.
+#[test]
+fn eternal_dragon_activated_after_the_upkeep_diverges() {
+    let (_, r) = run(&eternal_dragon_lines(true));
+    let End::Stopped { stop, .. } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    assert!(
+        matches!(stop, Stop::Diverged(Divergence::NeverOffered { what })
+            if what == "Eternal Dragon's ability from a graveyard"),
+        "{stop:?}"
+    );
+}
+
+/// A card with an ability on the battlefield beside one that functions
+/// only in its graveyard: a line printing the graveyard one's words, of
+/// alice's Test Phoenix there while another is on the battlefield, stops
+/// by name, never sacrificing the one on the battlefield in its place.
+#[test]
+fn a_graveyard_ability_of_a_card_with_another_is_unfollowed() {
+    let phoenix = CardText {
+        pt: Some(pt(2, 2)),
+        ..face(
+            "Test Phoenix",
+            "Creature — Phoenix",
+            "{W}",
+            "Sacrifice this creature: You gain 2 life.\n{W}: Return this card from your graveyard to your hand. Activate only during your upkeep.",
+            &[Color::White],
+        )
+    };
+    let mut with_phoenix = |name: &str| match name {
+        "Test Phoenix" => Some(phoenix.clone()),
+        n => cards(n),
+    };
+    let lines = "
+        bob chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: bob
+        bob skips their draw step.
+        bob plays [Island].
+        Turn 1: alice
+        alice draws a card.
+        alice discards [Test Phoenix].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice casts [Test Phoenix].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 3: alice
+        alice activates an ability of [Test Phoenix] ( Return this card from your graveyard to your hand.).
+        [Test Phoenix] is returned to alice's hand from the graveyard.
+        alice draws a card.
+        bob has conceded from the game.
+        ";
+    let (_, r) = run_with(lines, &mut with_phoenix, &[]);
+    let End::Stopped { stop, .. } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    assert!(
+        matches!(stop, Stop::Unfollowed { event, .. }
+            if event == "Activates an ability from a graveyard of a card with abilities elsewhere"),
+        "{stop:?}"
+    );
+}
+
+/// The other way: a line printing the words of the card's ability on the
+/// battlefield, not offered until her main phase, is followed there,
+/// though a word of it ("card") is the graveyard ability's too.
+#[test]
+fn a_battlefield_ability_beside_a_graveyard_one_is_followed() {
+    let seer = CardText {
+        pt: Some(pt(1, 1)),
+        ..face(
+            "Test Seer",
+            "Creature — Human",
+            "{W}",
+            "{W}: Draw a card. Activate only as a sorcery.\n{W}: Return this card from your graveyard to your hand. Activate only during your upkeep.",
+            &[Color::White],
+        )
+    };
+    let mut with_seer = |name: &str| match name {
+        "Test Seer" => Some(seer.clone()),
+        n => cards(n),
+    };
+    let lines = "
+        bob chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: bob
+        bob skips their draw step.
+        bob plays [Island].
+        Turn 1: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice casts [Test Seer].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice activates an ability of [Test Seer] ( Draw a card.).
+        alice draws a card with [Test Seer].
+        bob has conceded from the game.
+        ";
+    let (_, r) = run_with(lines, &mut with_seer, &[]);
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
 }

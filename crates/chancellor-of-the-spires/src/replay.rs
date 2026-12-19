@@ -2299,6 +2299,18 @@ impl Driver<'_> {
                 let did = self.copy_from_graveyard(i, p, &name)?;
                 self.did(i, did);
             }
+            // "activates an ability of [Eternal Dragon] ( Return this card
+            // from your graveyard to your hand.)": the only ability the
+            // card has, which functions only in its owner's graveyard.
+            Activates(a) if self.activates_from_graveyard(a) => {
+                let p = self.seat(a.player);
+                let Object::Card(card) = &a.card else {
+                    unreachable!("only a card's line activates from a graveyard")
+                };
+                let name = card.name().to_string();
+                let did = self.activate_from_graveyard(i, p, &name)?;
+                self.did(i, did);
+            }
             Activates(a) => {
                 let Object::Card(card) = &a.card else {
                     return Err(unfollowed(None));
@@ -6258,6 +6270,85 @@ impl Driver<'_> {
         ))
     }
 
+    /// Whether an activation's line is of a card whose only activated
+    /// ability the engine offers functions in its owner's graveyard (CR
+    /// 113.6m), and prints that ability's words: "( Return this card from
+    /// your graveyard to your hand.)" of Eternal Dragon's "{3}{W}{W}:
+    /// Return this card from your graveyard to your hand. Activate only
+    /// during your upkeep.", cut short with "..." or not.
+    fn activates_from_graveyard(&mut self, a: &log::Activation) -> bool {
+        let Object::Card(card) = &a.card else {
+            return false;
+        };
+        let Ok(text) = self.text(card.name()) else {
+            return false;
+        };
+        if !Game::activates_only_from_graveyard(&text) {
+            return false;
+        }
+        let said = a.ability.trim().trim_end_matches("...").to_lowercase();
+        !said.is_empty()
+            && text.rules_text().lines().any(|line| {
+                let effect = line.split_once(": ").map_or(line, |(_, e)| e);
+                effect.to_lowercase().contains(&said)
+                    && line.to_lowercase().contains("from your graveyard")
+            })
+    }
+
+    /// Activate `name`'s ability from `p`'s graveyard (CR 113.6m, 602.2):
+    /// offered at its timing, within this turn, its cost paid as an
+    /// ability's. Two cards of the name there are alike to every later
+    /// line, both public in the same zone, so the first is taken.
+    fn activate_from_graveyard(
+        &mut self,
+        i: usize,
+        p: PlayerId,
+        name: &str,
+    ) -> Result<String, Stop> {
+        let text = self.text(name)?;
+        let game = self.game();
+        let named = game
+            .player(p)
+            .graveyard()
+            .iter()
+            .copied()
+            .find(|c| game.card(*c).is_some_and(|t| t.name == text.name));
+        let never = || {
+            Stop::Diverged(Divergence::NeverOffered {
+                what: format!("{name}'s ability from a graveyard"),
+            })
+        };
+        let Some(card) = named else {
+            return Err(never());
+        };
+        let turn = self.game().turn();
+        let action = loop {
+            let game = self.game();
+            // Past its owner's upkeep, an upkeep-only ability is never
+            // offered again this turn: going on would only play the turn
+            // out to some other line's divergence.
+            let upkeep_over = game.graveyard_abilities_upkeep_only(card)
+                && !(game.active() == p && game.step_now() == Step::Upkeep);
+            if game.turn() != turn || upkeep_over {
+                return Err(never());
+            }
+            if let Decision::Priority { player, actions } = game.decision() {
+                let offered = actions
+                    .iter()
+                    .find(|a| matches!(a, Action::ActivateFromGraveyard(c, _) if *c == card));
+                if let (true, Some(a)) = (player == p, offered) {
+                    break *a;
+                }
+            }
+            self.pass()?;
+        };
+        self.act(Answer::Act(action))?;
+        let paid = self.aim_and_pay(i, &[], name)?;
+        Ok(format!(
+            "activated {name}'s ability from the graveyard (CR 113.6m), {paid}"
+        ))
+    }
+
     /// Plot `name` from `p`'s hand (CR 702.170a, 116.2k): offered in their
     /// main phase with the stack empty, within this turn, its cost paid as
     /// a spell's.
@@ -10048,6 +10139,30 @@ impl Driver<'_> {
                         .max()
                         .unwrap_or(0);
                     if let Some(&c) = named.first() {
+                        // Or at least as much like the card's ability that
+                        // functions only in a graveyard as like any other
+                        // of its activated abilities, offered now or not, of
+                        // a card with more abilities than that
+                        // (`activates_from_graveyard`): never another of
+                        // its abilities in its place.
+                        let best = |texts: Vec<&str>| {
+                            texts
+                                .into_iter()
+                                .map(|t| shared_words(said, t))
+                                .max()
+                                // zero: a card with no such ability shares no words with the line.
+                                .unwrap_or(0)
+                        };
+                        let from_graveyard = best(game.graveyard_ability_texts(c));
+                        let elsewhere = best(game.elsewhere_ability_texts(c));
+                        if from_graveyard > 0 && from_graveyard >= elsewhere {
+                            return Err(Stop::Unfollowed {
+                                event: "Activates an ability from a graveyard of a card with \
+                                        abilities elsewhere"
+                                    .into(),
+                                card: Some(name.to_string()),
+                            });
+                        }
                         let refused = game
                             .refused_activations(c)
                             .into_iter()

@@ -550,6 +550,9 @@ struct Runnable {
     /// mana cost and its token copy, activated from its owner's graveyard
     /// as a sorcery with the card exiled as part of the cost.
     graveyard_copy: Option<(u16, Activated)>,
+    /// Activated abilities that function only in its owner's graveyard
+    /// (CR 113.6m), by index: offered there, never on the battlefield.
+    graveyard_abilities: BTreeMap<u16, Activated>,
     /// Suspend (CR 702.62a): its time counters, cost and triggered
     /// abilities.
     suspend: Option<lower::Suspend>,
@@ -659,6 +662,9 @@ impl Runnable {
             walk(&t.program.effects, &mut out);
         }
         for a in self.activated.values().flatten() {
+            walk(&a.program.effects, &mut out);
+        }
+        for a in self.graveyard_abilities.values() {
             walk(&a.program.effects, &mut out);
         }
         out.into_iter()
@@ -2729,6 +2735,9 @@ pub enum Action {
     /// token that's a copy of this card, except …" (CR 702.128a,
     /// 702.129a, 602.5d).
     CopyFromGraveyard(CardId),
+    /// An activated ability of a card in its owner's graveyard that
+    /// functions only there, by its index (CR 113.6m, 602.2).
+    ActivateFromGraveyard(CardId, u16),
     /// Begin casting a card from hand face down by its morph ability, at
     /// a creature's timing (CR 702.37c, 708.4). A hidden card is offered
     /// too: nothing in the game can tell which card is cast face down.
@@ -3058,6 +3067,10 @@ pub struct Game {
     /// (CR 613.7d), which a static of it that functions there has (CR
     /// 613.7a). Every card in a graveyard has one.
     graveyard_stamps: OrdMap<CardId, model::Timestamp>,
+    /// The graveyard timestamp of the card each ability on the stack that
+    /// functions only in its graveyard was activated from, by the ability's
+    /// `seq`: "this card" is that object and no later one (CR 400.7).
+    graveyard_activated: OrdMap<u32, model::Timestamp>,
     /// The graveyard timestamp of the card each permanent that died
     /// became there, so an ability of the permanent finds that object and
     /// no later one (CR 400.7e).
@@ -3376,6 +3389,7 @@ impl Game {
             presume_inert: false,
             presumed: OrdSet::new(),
             graveyard_stamps: OrdMap::new(),
+            graveyard_activated: OrdMap::new(),
             died_as: OrdMap::new(),
             returned: 0,
             transformed: 0,
@@ -4682,6 +4696,49 @@ impl Game {
             .map(|k| text.get(*k as usize).map(String::as_str))
             .collect::<Option<Vec<_>>>()?;
         Some((text.get(n as usize)?.as_str(), all))
+    }
+
+    /// Whether every activated ability of a card that functions only in its
+    /// owner's graveyard is limited to its owner's upkeep (CR 602.5,
+    /// 503.1): Eternal Dragon's.
+    pub fn graveyard_abilities_upkeep_only(&self, c: CardId) -> bool {
+        match self.known(c).map(|k| &k.runs) {
+            Some(Ok(r)) => {
+                !r.graveyard_abilities.is_empty()
+                    && r.graveyard_abilities.values().all(|a| a.limits.your_upkeep)
+            }
+            _ => false,
+        }
+    }
+
+    /// The Oracle text of each activated ability of a card that functions
+    /// only in its owner's graveyard and that the engine offers there (CR
+    /// 113.6m), wherever the card is now.
+    pub fn graveyard_ability_texts(&self, c: CardId) -> Vec<&str> {
+        match self.known(c).map(|k| &k.runs) {
+            Some(Ok(r)) => r
+                .graveyard_abilities
+                .keys()
+                .filter_map(|n| r.lowered.unread_text.get(*n as usize))
+                .map(String::as_str)
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// The Oracle text of each of a card's activated abilities that
+    /// function elsewhere than its graveyard, but its mana abilities,
+    /// whether the engine runs them or not.
+    pub fn elsewhere_ability_texts(&self, c: CardId) -> Vec<&str> {
+        match self.known(c).map(|k| &k.runs) {
+            Some(Ok(r)) => r
+                .activated
+                .keys()
+                .filter_map(|n| r.lowered.unread_text.get(*n as usize))
+                .map(String::as_str)
+                .collect(),
+            _ => Vec::new(),
+        }
     }
 
     /// The Oracle line a card's unread ability `n` was read from.
@@ -7307,6 +7364,29 @@ impl Game {
                     .map(|c| Action::CopyFromGraveyard(*c)),
             );
         }
+        // CR 113.6m, 602.5, 602.5d: an ability that functions only in its
+        // owner's graveyard, at its timing, but of a card whose name is
+        // banned (CR 602.5). With no limit it may be activated any time
+        // its owner has priority (CR 602.2, 117.1b).
+        let upkeep = p == self.active && self.step == Step::Upkeep;
+        let banned = self.banned_names(&self.characteristics());
+        for c in &player.graveyard {
+            let Some(runs) = self.known(*c).and_then(|k| k.runs.as_ref().ok()) else {
+                continue;
+            };
+            if runs.graveyard_abilities.is_empty()
+                || self.face_name(*c).is_none_or(|n| banned.contains(n))
+            {
+                continue;
+            }
+            for (n, def) in &runs.graveyard_abilities {
+                let limits = &def.limits;
+                if limits.sorcery_speed && !sorcery_speed || limits.your_upkeep && !upkeep {
+                    continue;
+                }
+                actions.push(Action::ActivateFromGraveyard(*c, *n));
+            }
+        }
         let from_command = self
             .command
             .iter()
@@ -7888,6 +7968,8 @@ impl Game {
                         .all(|c| self.only_if_holds(c, p, id, &chars))
                     || def.limits.sorcery_speed
                         && !(p == self.active && self.step.is_main() && self.stack.is_empty())
+                    // CR 602.5, 503.1.
+                    || def.limits.your_upkeep && !(p == self.active && self.step == Step::Upkeep)
                 {
                     continue;
                 }
@@ -8113,6 +8195,17 @@ impl Game {
             .runs
             .as_ref()
             .is_ok_and(|r| r.graveyard_copy.is_some())
+    }
+
+    /// Whether the engine offers an activated ability of a card from its
+    /// owner's graveyard (CR 113.6m), its only one, with no activated
+    /// ability of it elsewhere but a mana ability, before any game: a line
+    /// activating such a card's ability can be only that one.
+    pub fn activates_only_from_graveyard(text: &CardText) -> bool {
+        known(text.clone())
+            .runs
+            .as_ref()
+            .is_ok_and(|r| r.graveyard_abilities.len() == 1 && r.activated.is_empty())
     }
 
     /// How many cards a card's buyback discards (CR 702.27a), before any
@@ -8744,6 +8837,8 @@ impl Game {
             {
                 None
             }
+            // One from a graveyard costs mana alone (`lower::activated`).
+            None if runs.graveyard_abilities.contains_key(ability) => None,
             _ => unreachable!("only an ability that runs is activated"),
         }
     }
@@ -8773,6 +8868,8 @@ impl Game {
             {
                 None
             }
+            // One from a graveyard costs mana alone (`lower::activated`).
+            None if runs.graveyard_abilities.contains_key(ability) => None,
             _ => unreachable!("only an ability that runs is activated"),
         }
     }
@@ -9111,6 +9208,31 @@ impl Game {
                 self.put_in_exile(card);
                 self.pay_ability(p, card, None, def.cost.mana);
             }
+            // CR 602.2a–b: on the stack from the graveyard, where its card
+            // stays, then its cost paid.
+            Action::ActivateFromGraveyard(card, n) => {
+                let Some(def) = self.runs_of(card).graveyard_abilities.get(&n).cloned() else {
+                    unreachable!("only an ability from a graveyard that runs is offered")
+                };
+                self.before_cast = Some(Box::new(self.clone()));
+                self.abilities += 1;
+                let stamp = *self
+                    .graveyard_stamps
+                    .get(&card)
+                    .expect("every card in a graveyard has a timestamp");
+                self.graveyard_activated.insert(self.abilities, stamp);
+                self.stack.push_back(StackObject::Ability {
+                    source: card,
+                    object: None,
+                    printed: Printed::Face(Side::Front),
+                    ability: n,
+                    controller: p,
+                    targets: Vec::new(),
+                    x: None,
+                    seq: self.abilities,
+                });
+                self.pay_ability(p, card, None, def.cost.mana);
+            }
             Action::Activate(a) => {
                 let card = self.permanents[&a.source].card;
                 let Ability::Unread(n) = a.ability else {
@@ -9289,6 +9411,8 @@ impl Game {
             {
                 return
             }
+            // One from a graveyard costs mana alone (`lower::activated`).
+            None if runs.graveyard_abilities.contains_key(&ability) => return,
             _ => unreachable!("only an ability that runs is activated"),
         };
         let Some(object) = object else {
@@ -10523,6 +10647,18 @@ impl Game {
                 x,
                 seq,
             }) => {
+                // CR 400.7: the card it was activated from left its
+                // graveyard since, so "this card" is no object there,
+                // however it came back, and its one instruction, moving
+                // the card (`lower::activated_with`), does nothing.
+                if let Some(t) = self.graveyard_activated.remove(&seq) {
+                    if self.graveyard_stamps.get(&source) != Some(&t)
+                        || !self.player(self.owner(source)).graveyard.contains(&source)
+                    {
+                        self.last_resolved = Some(source);
+                        return self.give_priority(self.active, 0);
+                    }
+                }
                 let sacrificed = self.cost_sacrificed.get(&seq).copied();
                 self.begin_resolving(
                     Instructions::Activated(source, printed, ability, x),
@@ -10697,6 +10833,9 @@ impl Game {
             Instructions::Activated(c, side, n, _) => {
                 match self.face_runs(c, side).activated.get(&n) {
                     Some(Ok(def)) => &def.program,
+                    _ if self.face_runs(c, side).graveyard_abilities.contains_key(&n) => {
+                        &self.face_runs(c, side).graveyard_abilities[&n].program
+                    }
                     _ => match (
                         &self.face_runs(c, side).cycling,
                         &self.face_runs(c, side).graveyard_copy,
@@ -18541,6 +18680,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         for_you: BTreeMap::new(),
         cycling: None,
         graveyard_copy: None,
+        graveyard_abilities: BTreeMap::new(),
         suspend: None,
         plot: None,
         cost_changes: BTreeMap::new(),
@@ -18612,11 +18752,18 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                             format!("the game can't run its activated ability: {node}"),
                         )
                     });
-                    if let Err(r) = &def {
-                        runs.dormant
-                            .push(format!("an activated ability: {}", r.node));
+                    match def {
+                        Ok(def) if def.limits.in_graveyard => {
+                            runs.graveyard_abilities.insert(n, def);
+                        }
+                        def => {
+                            if let Err(r) = &def {
+                                runs.dormant
+                                    .push(format!("an activated ability: {}", r.node));
+                            }
+                            runs.activated.insert(n, def);
+                        }
                     }
-                    runs.activated.insert(n, def);
                 }
                 Some(Ok(def)) => {
                     runs.mana.insert(n, def);
@@ -18661,6 +18808,10 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                     unreachable!("matched above")
                 };
                 let def = lower::activated(bind, cost, effect, limits)
+                    .and_then(|def| match def.limits.in_graveyard {
+                        true => Err("a power-up ability from a graveyard".to_string()),
+                        false => Ok(def),
+                    })
                     .map(|mut def| {
                         def.limits.power_up = true;
                         def

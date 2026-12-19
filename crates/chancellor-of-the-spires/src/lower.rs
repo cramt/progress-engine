@@ -9475,6 +9475,14 @@ pub struct ActivationLimits {
     /// 702.193a), and its cost reduced by the permanent's mana cost if it
     /// entered this turn.
     pub power_up: bool,
+    /// "Activate only during your upkeep": its controller's upkeep step,
+    /// in their own turn (CR 602.5, 503.1).
+    pub your_upkeep: bool,
+    /// It moves its own card out of its owner's graveyard, so it
+    /// functions only there (CR 113.6m: Eternal Dragon's "Return this
+    /// card from your graveyard to your hand"), activated by that owner
+    /// with the card's front face's characteristics (CR 712.8a).
+    pub in_graveyard: bool,
 }
 
 /// An activated ability's cost and effect, with the `Let` that binds its
@@ -9518,6 +9526,7 @@ fn activated_with(
             // CR 602.5d.
             i::Limit::SorcerySpeed => limited.sorcery_speed = true,
             i::Limit::OnlyIf(c) => limited.only_if.push(only_if(c)?),
+            i::Limit::OnlyDuringYourUpkeep => limited.your_upkeep = true,
             other => return Err(format!("an activated ability limited by {}", short(other))),
         }
     }
@@ -9551,11 +9560,32 @@ fn activated_with(
     // CR 107.3a: an X in its cost, "{X}" or "−X", is announced.
     scope.cost_x = cost.x > 0 || loyalty == Some(LoyaltyCost::RemoveX);
     let effects = scope.effects(effect)?;
-    // Summoned Dromedary's "Return this card from your graveyard to your
-    // hand": it functions only there (CR 113.6m), where nothing offers an
-    // activated ability yet.
+    // Eternal Dragon's "Return this card from your graveyard to your
+    // hand": it functions only there (CR 113.6m), where the engine offers
+    // one whose cost is mana alone, with no target and no limit but its
+    // timing: one a permanent's cost or limit would read has none.
     if moves_itself_from_graveyard(&effects) {
-        return Err("an activated ability that functions from its card's graveyard".into());
+        let mana_alone = ActivationCost {
+            mana: cost.mana.clone(),
+            ..ActivationCost::default()
+        };
+        if cost != mana_alone {
+            return Err("an activation cost other than mana from a graveyard".into());
+        }
+        if !scope.program.targets.is_empty() {
+            return Err("an activated ability from a graveyard with a target".into());
+        }
+        if limited.once_per_turn || limited.power_up || !limited.only_if.is_empty() {
+            return Err("an activated ability from a graveyard limited by more than timing".into());
+        }
+        // Its card, once it has left the graveyard, is a new object (CR
+        // 400.7), and the game resolves the ability as doing nothing then.
+        if effects != [Effect::SelfFromGraveyardToHand] {
+            return Err(
+                "an activated ability from a graveyard doing more than returning its card".into(),
+            );
+        }
+        limited.in_graveyard = true;
     }
     // The engine pays a cost moving the source or the hand before its
     // targets are chosen, so a source sacrificed or a hand discarded would
