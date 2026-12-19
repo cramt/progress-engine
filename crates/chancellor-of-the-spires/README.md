@@ -1151,11 +1151,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-19 319 of the 500 replay to
-the end and 81.00% of their lines are followed** (25,645 of 31,659), 3
+Worked card by card from there, **on 2026-12-19 320 of the 500 replay to
+the end and 81.18% of their lines are followed** (25,700 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 15 on a
 card no one named in a graveyard having no ability there (6 to the end),
-and 360 games have no card the engine refuses before any game (from 21). The
+and 362 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2280,7 +2280,12 @@ Choking Tethers' "Tap up to four target creatures."), while several
 target cards in a graveyard are refused;
 and a commander put into a graveyard or exile from anywhere, a countered
 spell's card too, offered the command zone at the next check while it is
-still there (CR 903.9a).
+still there (CR 903.9a); and the top "that many" cards of a library
+exiled face up, one of them chosen from those still in exile, and that
+one playable until the end of your next turn (CR 406.3, 400.7, 611.2a:
+Feldon, Ronom Excavator's "Whenever Feldon is dealt damage, exile that
+many cards from the top of your library. Choose one of them. Until the
+end of your next turn, you may play that card.").
 And
 the replay's inferences: a permanent its own trigger may sacrifice,
 tapped for mana first by its controller at priority, the mana floating

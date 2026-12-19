@@ -2423,7 +2423,7 @@ pub enum Effect {
     /// at it, and it has no characteristics there (CR 406.3, 406.3a).
     ExileTop {
         whose: Who,
-        n: u32,
+        n: Amount,
         into: Slot,
         face_down: bool,
     },
@@ -2757,6 +2757,13 @@ pub enum Effect {
     /// "Put one of them into your hand": the controller chooses `n` of
     /// the cards bound to `from`, bound to `into`.
     ChooseAmong {
+        from: Slot,
+        n: u32,
+        into: Slot,
+    },
+    /// Feldon's "Choose one of them.", of cards exiled this way: as
+    /// `ChooseAmong`, of those of `from` still in exile (CR 400.7).
+    ChooseAmongExiled {
         from: Slot,
         n: u32,
         into: Slot,
@@ -5993,7 +6000,7 @@ impl<'a> Scope<'a> {
                 self.exiles += 1;
                 Effect::ExileTop {
                     whose: Who::You,
-                    n: n(k)?,
+                    n: Amount::N(n(k)?),
                     into,
                     face_down: matches!(e, i::Effect::ExileFaceDown(_)),
                 }
@@ -7230,6 +7237,40 @@ impl<'a> Scope<'a> {
                     max: max.ok_or("a spell of any mana value cast from a hand")?,
                 }
             }
+            // Feldon's "Until the end of your next turn, you may play that
+            // card.": the one chosen from among the cards exiled this way,
+            // as for all of them.
+            i::Effect::May {
+                who: i::Player::You,
+                then,
+            } if matches!(
+                then.as_slice(),
+                [i::Effect::Cast {
+                    verb: i::CastVerb::Play,
+                    payment: i::Payment::ManaCost,
+                    dur: i::Duration::UntilEndOfYourNextTurn,
+                    what,
+                }] if bound_card(what).is_some()
+            ) =>
+            {
+                let [i::Effect::Cast { what, .. }] = then.as_slice() else {
+                    unreachable!("matched")
+                };
+                let k = bound_card(what).expect("matched");
+                let cards = self
+                    .found(k)
+                    .ok_or("a card played that no instruction binds")??;
+                let exiled = self.exiled_this_way()?;
+                if self.among.get(&cards) != Some(&exiled) {
+                    return Err("a card played from among other than the cards exiled".into());
+                }
+                Effect::MayPlayExiled {
+                    cards,
+                    lands: true,
+                    until: ExiledFor::EndOfYourNextTurn,
+                    any_type: false,
+                }
+            }
             // "You may play cards exiled this way until the end of your
             // next turn": a permission given as it resolves, the "may"
             // answered each time a card is played, not now.
@@ -7479,6 +7520,17 @@ impl<'a> Scope<'a> {
                 order,
             } if self.cards(what).is_ok() => {
                 let cards = self.cards(what)?;
+                // Cards exiled, or chosen from among them, are in exile,
+                // which no `FoundIn` moves from: read as the library's they
+                // would move nothing.
+                if let Cards::Bound(slot) = &cards {
+                    let exiled = self.exiled;
+                    if exiled.is_some()
+                        && (Some(*slot) == exiled || self.among.get(slot).copied() == exiled)
+                    {
+                        return Err("cards in exile moved as found cards".into());
+                    }
+                }
                 let from = match &cards {
                     Cards::Bound(slot) if self.in_hand.contains(slot) => FoundIn::Hand,
                     _ => FoundIn::Library,
@@ -7962,6 +8014,43 @@ impl<'a> Scope<'a> {
                 out.push(Effect::ChoosePile { from, first, into });
                 into
             }
+            // Feldon's "exile that many cards from the top of your library.
+            // Choose one of them.": the cards exiled, face up (CR 406.3),
+            // bound for what follows, "that many" the damage the trigger
+            // event dealt.
+            [o] if matches!(o.quant, Quant::N(_))
+                && o.filter
+                    == (i::Filter {
+                        kind: Some(i::Noun::Card),
+                        posts: vec![Post::In(i::Zone::TopOfLibrary(i::Player::You))],
+                        ..i::Filter::default()
+                    })
+                && matches!(then.first(), Some(i::Effect::Exile(x))
+                    if x.quant == Quant::Introduced(0) && x.filter == i::Filter::default()) =>
+            {
+                let Quant::N(k) = &o.quant else {
+                    unreachable!("matched")
+                };
+                let n = match k {
+                    i::Amount::N(k) => Amount::N(*k),
+                    i::Amount::ThatMany if self.amount => Amount::ThatMuch,
+                    other => return Err(format!("the top {} cards exiled", short(other))),
+                };
+                let into = self.new_slot();
+                self.exiled = Some(into);
+                self.exiles += 1;
+                out.push(Effect::ExileTop {
+                    whose: Who::You,
+                    n,
+                    into,
+                    face_down: false,
+                });
+                self.withs.push(Some(into));
+                let lowered = self.effects(&then[1..]);
+                self.withs.pop();
+                out.extend(lowered?);
+                return Ok(out);
+            }
             [o] if o.quant == Quant::N(i::Amount::N(1)) => {
                 let from = match o.filter.posts.as_slice() {
                     [Post::FromAmong(among)] if o.filter.alts.is_empty() => {
@@ -7974,7 +8063,23 @@ impl<'a> Scope<'a> {
                 };
                 let into = self.new_slot();
                 self.among.insert(into, from);
-                out.push(Effect::ChooseAmong { from, n: 1, into });
+                out.push(if self.exiled == Some(from) {
+                    Effect::ChooseAmongExiled { from, n: 1, into }
+                } else {
+                    Effect::ChooseAmong { from, n: 1, into }
+                });
+                // "Choose one of them": the choice the binder made, said
+                // again.
+                if let Some(i::Effect::Choose(i::Choice::Objects(c))) = then.first() {
+                    if c.quant == Quant::Introduced(0) && c.filter == i::Filter::default() {
+                        self.withs.push(Some(into));
+                        let lowered = self.effects(&then[1..]);
+                        self.withs.pop();
+                        out.extend(lowered?);
+                        mark_blind(&mut out, into);
+                        return Ok(out);
+                    }
+                }
                 into
             }
             // "Put up to two creature cards with total mana value 6 or

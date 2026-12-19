@@ -25365,3 +25365,69 @@ fn test_tethers_taps_each_of_its_targets() {
         assert!(game.permanents()[&o].tapped, "tapped");
     }
 }
+
+/// CR 406.3, 400.7, 611.2a: Feldon, Ronom Excavator's "Whenever Feldon is
+/// dealt damage, exile that many cards from the top of your library.
+/// Choose one of them. Until the end of your next turn, you may play that
+/// card.": Shocked, it dies, and its trigger still exiles my top two
+/// face up, I choose the second, and only that one may be played.
+#[test]
+fn feldon_exiles_as_many_as_it_was_dealt_and_one_chosen_may_be_played() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Feldon, Ronom Excavator", 15),
+            ("Shock", 15),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 3),
+            ("Feldon, Ronom Excavator", 1),
+            ("Shock", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Feldon, Ronom Excavator", None);
+    resolve(&mut game);
+    let feldon = creature(&game, "Feldon, Ronom Excavator").expect("cast");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    let two: Vec<CardId> = game.player(ME).library().iter().take(2).copied().collect();
+    cast(&mut game, "Shock", Some(vec![Target::Object(feldon)]));
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&feldon), "a 2/2 Shocked");
+    let d = resolve(&mut game);
+    let Decision::ChooseAmong { cards, n, .. } = d else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!((cards.clone(), n), (two.clone(), 1));
+    for c in &two {
+        assert!(game.exile().contains(c), "exiled");
+        assert!(!game.exiled_face_down(*c), "face up");
+    }
+    step(&mut game, Answer::Choose(vec![two[1]]));
+    let playable: Vec<CardId> = game.may_play(ME).collect();
+    assert_eq!(playable, vec![two[1]]);
+}
+
+/// Cards exiled from the top of a library, or one chosen from among them,
+/// are in exile: an instruction moving them as found cards, which are read
+/// from a library, is refused by name rather than moving nothing.
+#[test]
+fn cards_exiled_from_the_top_moved_as_found_cards_are_refused() {
+    let text = |t: &str| CardText {
+        oracle: Oracle::OneFace(t.into()),
+        type_line: "Sorcery".into(),
+        pt: None,
+        ..card("Test Volley")
+    };
+    let (refused, _) = Game::reads(&text(
+        "Exile the top two cards of your library. Choose one of them. Put that card into your hand.",
+    ));
+    assert_eq!(
+        refused.expect("refused").node,
+        "cards in exile moved as found cards"
+    );
+}

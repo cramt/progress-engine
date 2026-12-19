@@ -12120,8 +12120,19 @@ impl Game {
                         .collect();
                     at.found.insert(into, cards);
                 }
-                Effect::ChooseAmong { from, n, into } => {
-                    let cards = self.still_in_library(&at, Cards::Bound(from));
+                Effect::ChooseAmong { from, n, into }
+                | Effect::ChooseAmongExiled { from, n, into } => {
+                    let cards = if matches!(e, Effect::ChooseAmongExiled { .. }) {
+                        at.found
+                            .get(&from)
+                            .into_iter()
+                            .flatten()
+                            .copied()
+                            .filter(|c| self.exile.contains(c))
+                            .collect()
+                    } else {
+                        self.still_in_library(&at, Cards::Bound(from))
+                    };
                     if cards.len() <= n as usize {
                         at.found.insert(into, cards);
                     } else {
@@ -12247,6 +12258,7 @@ impl Game {
                     face_down,
                 } => {
                     let Some(q) = who(whose) else { continue };
+                    let n = self.amount(&at, n);
                     let cards: Vec<CardId> = self
                         .player(q)
                         .library
