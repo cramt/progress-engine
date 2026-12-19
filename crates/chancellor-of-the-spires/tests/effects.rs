@@ -1432,6 +1432,28 @@ fn two_faced(name: &str) -> Option<CardText> {
                 None,
             ),
         ),
+        "Thing in the Ice // Awoken Horror" => (
+            TwoFaced::Transforming,
+            face(
+                "Thing in the Ice",
+                "Creature — Horror",
+                "{1}{U}",
+                "Defender\nThis creature enters with four ice counters on it.\nWhenever you cast an instant or sorcery spell, remove an ice counter from this creature. Then if it has no ice counters on it, transform it.",
+                2,
+                Some(Color::Blue),
+                Some(pt(0, 4)),
+            ),
+            // Its back face's mana value is its front's (CR 712.8e).
+            face(
+                "Awoken Horror",
+                "Creature — Kraken Horror",
+                "",
+                "When this creature transforms into Awoken Horror, return all non-Horror creatures to their owners' hands.",
+                2,
+                Some(Color::Blue),
+                Some(pt(7, 8)),
+            ),
+        ),
         "Delver of Secrets // Insectile Aberration" => (
             TwoFaced::Transforming,
             face(
@@ -27751,4 +27773,131 @@ fn its_controller_investigates_for_the_destroyed_creatures_controller() {
         .map(|(o, _)| chars[o].controller)
         .collect();
     assert_eq!(clues, vec![THEM]);
+}
+
+/// CR 122.1, 609.3, 701.27a: Thing in the Ice's "Whenever you cast an
+/// instant or sorcery spell, remove an ice counter from this creature.
+/// Then if it has no ice counters on it, transform it." Each Opt takes
+/// one of its four counters, and it stays Thing in the Ice while any are
+/// left; the fourth transforms it, and Awoken Horror's "When this
+/// creature transforms into Awoken Horror, return all non-Horror
+/// creatures to their owners' hands." returns their Grizzly Bears.
+#[test]
+fn thing_in_the_ice_transforms_when_its_last_ice_counter_is_removed() {
+    const THING: &str = "Thing in the Ice // Awoken Horror";
+    let mut game = deal_both(
+        &[("Island", 40), (THING, 5), ("Opt", 15)],
+        &[("Forest", 40), ("Grizzly Bears", 20)],
+        &[("Island", 2), (THING, 1), ("Opt", 4)],
+        &[("Forest", 2), ("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Island");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Island");
+    cast(&mut game, THING, None);
+    resolve(&mut game);
+    let thing = creature(&game, THING).expect("resolved");
+    assert_eq!(game.counters_on(thing, &Counter::Named("ice".into())), 4);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").expect("resolved");
+    let mut cast_opts = 0;
+    for _ in 0..3 {
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        if in_hand(&game, ME, "Island").is_some() {
+            play(&mut game, "Island");
+        }
+        while cast_opts < 4 && game.spendable(ME).is_empty() && untapped_islands(&game) > 0 {
+            cast(&mut game, "Opt", None);
+            cast_opts += 1;
+            // The trigger, then Opt.
+            resolve(&mut game);
+            let left = 4 - cast_opts;
+            assert_eq!(game.counters_on(thing, &Counter::Named("ice".into())), left);
+            assert_eq!(
+                game.side_up(game.permanents()[&thing].card),
+                if left == 0 { Side::Back } else { Side::Front },
+                "{left} left"
+            );
+            // Awoken Horror's trigger if it transformed, then Opt, its
+            // card kept on top.
+            loop {
+                match game.decision() {
+                    Decision::Scry { cards, .. } => {
+                        step(
+                            &mut game,
+                            Answer::Scry {
+                                top: cards.clone(),
+                                bottom: vec![],
+                            },
+                        );
+                    }
+                    _ if game.stack().is_empty() => break,
+                    _ => {
+                        step(&mut game, Answer::Act(Action::Pass));
+                    }
+                }
+            }
+        }
+        if cast_opts == 4 {
+            break;
+        }
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+    }
+    assert_eq!(cast_opts, 4);
+    assert!(!game.permanents().contains_key(&bears), "returned");
+    assert!(game.permanents().contains_key(&thing), "a Horror");
+}
+
+fn untapped_islands(game: &Game) -> usize {
+    game.permanents()
+        .iter()
+        .filter(|(_, p)| !p.tapped && game.card(p.card).is_some_and(|t| t.name == "Island"))
+        .count()
+}
+
+/// CR 608.2d: Lattice-Blade Mantis's "Whenever this creature attacks, you
+/// may remove an oil counter from it. If you do, untap it and it gets
+/// +1/+1 until end of turn." Its two oil counters pay for two attacks;
+/// with none left, the "may" is no option and isn't offered, and it stays
+/// tapped.
+#[test]
+fn a_may_removing_a_counter_is_offered_only_with_one_there() {
+    const MANTIS: &str = "Lattice-Blade Mantis";
+    let oil = Counter::Named("oil".into());
+    let mut game = deal(
+        &[("Forest", 40), (MANTIS, 20)],
+        &[("Island", 60)],
+        &[("Forest", 4), (MANTIS, 1)],
+    );
+    for _ in 0..3 {
+        play(&mut game, "Forest");
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Forest");
+    cast(&mut game, MANTIS, None);
+    resolve(&mut game);
+    let mantis = creature(&game, MANTIS).unwrap();
+    assert_eq!(game.counters_on(mantis, &oil), 2);
+    for left in [1, 0] {
+        my_next_main(&mut game);
+        to_attackers(&mut game);
+        step(&mut game, Answer::Attack(vec![(mantis, THEM)]));
+        let d = resolve(&mut game);
+        assert!(matches!(d, Decision::May { .. }), "{d:?}");
+        step(&mut game, Answer::May(true));
+        assert_eq!(game.counters_on(mantis, &oil), left);
+        assert!(!game.permanents()[&mantis].tapped, "untapped");
+        through_combat(&mut game);
+    }
+    my_next_main(&mut game);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(mantis, THEM)]));
+    let d = resolve(&mut game);
+    assert!(!matches!(d, Decision::May { .. }), "{d:?}");
+    assert!(game.permanents()[&mantis].tapped, "no counter to remove");
 }

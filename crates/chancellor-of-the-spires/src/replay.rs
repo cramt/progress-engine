@@ -2772,6 +2772,13 @@ impl Driver<'_> {
             {
                 self.did(i, "removed to pay for the ability the next line activates");
             }
+            // Counters taken off by the instruction of an ability of the
+            // permanent they are on, on top of the stack: Thing in the
+            // Ice's "remove an ice counter from this creature" resolving.
+            RemovesCounters { counters, .. } if self.own_ability_on_top(counters).is_some() => {
+                self.removed_by_own_ability(counters)?;
+                self.did(i, "the counters came off as its ability resolved");
+            }
             // A counter taken off as a mana ability's cost (Gemstone Mine),
             // which the log prints as it is activated.
             RemovesCounters { player, counters } => {
@@ -10441,6 +10448,71 @@ impl Driver<'_> {
             }
         }
         Ok(true)
+    }
+
+    /// The permanent whose ability on top of the stack removes counters
+    /// of the line's one kind from it, if the line's counters are on a
+    /// card of its name.
+    fn own_ability_on_top(&self, counters: &[log::Counted]) -> Option<ObjectId> {
+        let [log::Counted {
+            on: log::Target::Object(Object::Card(c)),
+            kind,
+            ..
+        }] = counters
+        else {
+            return None;
+        };
+        let game = self.game.as_ref().expect("set up");
+        let object = game.top_removes_its_own_counters(&counter_kind(kind))?;
+        let perm = game.permanents().get(&object)?;
+        game.card(perm.card)
+            .is_some_and(|t| t.is_called(c.name()))
+            .then_some(object)
+    }
+
+    /// That ability resolved, and the permanent with that many fewer
+    /// counters of the kind, or gone with them (CR 608.2h): the counters
+    /// the engine took off are the line's.
+    fn removed_by_own_ability(&mut self, counters: &[log::Counted]) -> Followed {
+        let object = self
+            .own_ability_on_top(counters)
+            .expect("matched in the guard");
+        let [counted] = counters else {
+            unreachable!("one count, matched in the guard")
+        };
+        let kind = counter_kind(&counted.kind);
+        let before = self.game().counters_on(object, &kind);
+        // Until that object has left the stack: what its resolving puts
+        // on it (Awoken Horror's trigger, as Thing in the Ice transforms)
+        // is the next line's.
+        let height = self.game().stack().len();
+        let top = self.game().stack().back().cloned();
+        let turn = self.game().turn();
+        // A choice it asks as it resolves (Lattice-Blade Mantis's "you
+        // may remove") is answered as `pass` answers it, before the
+        // counters are looked at.
+        while self.game().stack().get(height - 1) == top.as_ref()
+            || !matches!(self.game().decision(), Decision::Priority { .. })
+        {
+            if self.game().turn() != turn {
+                break;
+            }
+            self.pass()?;
+        }
+        let after = self.game().counters_on(object, &kind);
+        if before < counted.count || before - counted.count != after {
+            let name = match &counted.on {
+                log::Target::Object(Object::Card(c)) => c.name().to_string(),
+                _ => unreachable!("a card, matched in the guard"),
+            };
+            return Err(Stop::Diverged(Divergence::NeverOffered {
+                what: format!(
+                    "{} {} counter(s) off {name}, from {before} to {after}",
+                    counted.count, counted.kind
+                ),
+            }));
+        }
+        Ok(())
     }
 
     /// What of a counters line isn't on the battlefield yet, if anything.

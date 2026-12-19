@@ -4182,6 +4182,40 @@ impl Game {
         }
     }
 
+    /// The permanent whose ability is on top of the stack, if its
+    /// instructions remove counters of this kind from it: Thing in the
+    /// Ice's "remove an ice counter from this creature". Gone if it left.
+    pub fn top_removes_its_own_counters(&self, kind: &Counter) -> Option<ObjectId> {
+        fn removes(effects: &[Effect], kind: &Counter) -> bool {
+            effects.iter().any(|e| {
+                matches!(e, Effect::RemoveCounters { on: lower::On::One(lower::Obj::Itself), counter, .. }
+                    if counter == kind)
+                    || e.inner().is_some_and(|then| removes(then, kind))
+            })
+        }
+        let (what, object) = match self.stack.back()? {
+            StackObject::Ability {
+                source,
+                printed,
+                ability,
+                x,
+                object,
+                ..
+            } => (
+                Instructions::Activated(*source, *printed, *ability, *x),
+                (*object)?,
+            ),
+            StackObject::Trigger {
+                source,
+                ability,
+                object,
+                ..
+            } => (Instructions::Triggered(*source, *ability), (*object)?),
+            StackObject::Spell { .. } => return None,
+        };
+        removes(&self.program(what).effects, kind).then_some(object)
+    }
+
     /// The permanent the triggered ability on top of the stack sacrifices
     /// of itself as it resolves, Sanctum of Ugin's "you may sacrifice this
     /// land": the object it triggered from, gone if it left (CR 400.7).
@@ -12777,6 +12811,12 @@ impl Game {
                         self.battlefield.remove_counters(o, &counter, n);
                     }
                 }
+                // CR 609.3: as many as it has, if fewer.
+                Effect::RemoveCounters { on, counter, n } => {
+                    for o in self.objects_on(&at, &on) {
+                        self.battlefield.remove_counters(o, &counter, n);
+                    }
+                }
                 Effect::PutCounters { on, counter, n } => {
                     let n = self.amount(&at, n);
                     for o in self.objects_on(&at, &on) {
@@ -12847,6 +12887,17 @@ impl Game {
                     if let Some(Effect::SacrificeChosen { n, filter, .. }) = then.first() {
                         let count = self.amount(&at, n.clone());
                         if (self.sacrificable(q, filter).len() as u32) < count {
+                            continue;
+                        }
+                    }
+                    // CR 608.2d: "you may remove a +1/+1 counter from it.
+                    // If you do" is no option with fewer counters there,
+                    // or it gone.
+                    if let Some(Effect::RemoveCounters { on, counter, n }) = then.first() {
+                        let from = self.objects_on(&at, on);
+                        if from.is_empty()
+                            || from.iter().any(|o| self.counters_on(*o, counter) < *n)
+                        {
                             continue;
                         }
                     }

@@ -1156,8 +1156,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-19 333 of the 500 replay to
-the end and 83.75% of their lines are followed** (26,515 of 31,659), 3
+Worked card by card from there, **on 2026-12-19 334 of the 500 replay to
+the end and 83.99% of their lines are followed** (26,591 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
 and 379 games have no card the engine refuses before any game (from 21). The
@@ -2376,9 +2376,19 @@ cast a spell of a supertype or a chosen creature type, no ability, that
 makes the spell it is spent on uncounterable (CR 106.6, 101.2, 400.7:
 Cavern of Souls's "Spend this mana only to cast a creature spell of the
 chosen type, and that spell can't be countered.", Delighted Halfling's
-"… a legendary spell …").
+"… a legendary spell …"); and counters removed from an ability's source
+as its instruction, as many as it has if fewer, and "if it has no ice
+counters on it" read of the source as it is or last existed (CR 609.3,
+608.2h: Thing in the Ice's "Whenever you cast an instant or sorcery
+spell, remove an ice counter from this creature. Then if it has no ice
+counters on it, transform it."), a "may" removing them offered only with
+them there (CR 608.2d: Lattice-Blade Mantis's "you may remove an oil
+counter from it. If you do, …").
 And
-the replay's inferences: tokens a line creates "under [a player]'s
+the replay's inferences: a line removing counters from a permanent
+whose own ability on top of the stack removes that kind, that ability
+resolving whole, the count checked against the engine's (Thing in the
+Ice's ice counter); tokens a line creates "under [a player]'s
 control", the newest of that name, checked to be that player's (Fateful
 Absence's Clue); the permanents a cost taps, which no line
 names, first those no later line of the turn names, each other choice

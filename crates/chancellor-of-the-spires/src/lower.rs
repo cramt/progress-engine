@@ -2911,6 +2911,13 @@ pub enum Effect {
         on: On,
         counter: Counter,
     },
+    /// Thing in the Ice's "remove an ice counter from this creature": as
+    /// many of the kind as `n`, or as it has (CR 609.3).
+    RemoveCounters {
+        on: On,
+        counter: Counter,
+        n: u32,
+    },
     /// "Target creature gets +3/+3 until end of turn": a continuous effect
     /// on the object as it resolves (CR 611.2c), ending in cleanup (CR
     /// 514.2).
@@ -6952,6 +6959,15 @@ impl<'a> Scope<'a> {
                 on: self.on(from)?,
                 counter: counter(kind).ok_or_else(node)?,
             },
+            i::Effect::RemoveCounters {
+                n: i::Amount::N(k),
+                kind,
+                from,
+            } if itself(from) => Effect::RemoveCounters {
+                on: self.on(from)?,
+                counter: counter(kind).ok_or_else(node)?,
+                n: *k,
+            },
             // "Put a +1/+1 counter and a double strike counter on ~": each
             // kind put on in turn.
             i::Effect::PutCountersEach { counters, on } if itself(on) => {
@@ -7981,6 +7997,17 @@ impl<'a> Scope<'a> {
                 than: self.compared_amount(value)?,
                 then: self.effects(then)?,
             },
+            // "Then if it has no ice counters on it" (Thing in the Ice), of
+            // the ability's source, as it is or last existed (CR 608.2h).
+            i::Effect::If { cond, then, .. } if source_has_no_counters(cond).is_some() => {
+                let kind = source_has_no_counters(cond).expect("matched");
+                Effect::IfAmount {
+                    n: Amount::CountersOnItself(counter(kind).ok_or_else(node)?),
+                    cmp: Cmp::Eq,
+                    than: Amount::N(0),
+                    then: self.effects(then)?,
+                }
+            }
             i::Effect::If {
                 cond: i::Condition::YouControl(o),
                 then,
@@ -10088,6 +10115,21 @@ fn counters_on_itself(o: &Objects) -> Option<Result<Counter, String>> {
 
 fn itself(o: &Objects) -> bool {
     o.quant == Quant::SelfRef && o.filter == i::Filter::default()
+}
+
+/// "If it has no ice counters on it", of the ability's source: the kind.
+/// A condition on counters of any kind isn't read.
+fn source_has_no_counters(cond: &i::Condition) -> Option<&i::CounterKind> {
+    let i::Condition::Not(c) = cond else {
+        return None;
+    };
+    match &**c {
+        i::Condition::HasCounter {
+            what,
+            kind: Some(kind),
+        } if itself(what) => Some(kind),
+        _ => None,
+    }
 }
 
 /// What a spell's total cost asks beyond mana (CR 601.2f), paid with it

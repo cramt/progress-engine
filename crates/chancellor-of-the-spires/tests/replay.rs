@@ -128,6 +128,36 @@ fn delver() -> CardText {
     .unwrap()
 }
 
+/// Thing in the Ice, as Scryfall has it.
+fn thing_in_the_ice() -> CardText {
+    CardText::two_faced(
+        "Thing in the Ice // Awoken Horror".into(),
+        TwoFaced::Transforming,
+        CardText {
+            pt: Some(pt(0, 4)),
+            ..face(
+                "Thing in the Ice",
+                "Creature — Horror",
+                "{1}{U}",
+                "Defender\nThis creature enters with four ice counters on it.\nWhenever you cast an instant or sorcery spell, remove an ice counter from this creature. Then if it has no ice counters on it, transform it.",
+                &[Color::Blue],
+            )
+        },
+        CardText {
+            pt: Some(pt(7, 8)),
+            mana_value: 2,
+            ..face(
+                "Awoken Horror",
+                "Creature — Kraken Horror",
+                "",
+                "When this creature transforms into Awoken Horror, return all non-Horror creatures to their owners' hands.",
+                &[Color::Blue],
+            )
+        },
+    )
+    .unwrap()
+}
+
 /// A transforming card with disturb (CR 702.146a), as Scryfall has it.
 fn katilda() -> CardText {
     CardText::two_faced(
@@ -226,6 +256,7 @@ fn glasswright() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Lattice-Blade Mantis",
     "Eternal Dragon",
     "Sacred Cat",
     "Doom Blade",
@@ -469,6 +500,7 @@ fn cards(name: &str) -> Option<CardText> {
         "Pelakka Predation" | "Pelakka Caverns" => Some(pelakka()),
         "Scalding Viper" | "Steam Clean" => Some(scalding_viper()),
         "Delver of Secrets" | "Insectile Aberration" => Some(delver()),
+        "Thing in the Ice" | "Awoken Horror" => Some(thing_in_the_ice()),
         "Katilda, Dawnhart Martyr" | "Katilda's Rising Dawn" => Some(katilda()),
         "Goblin Glasswright" | "Craft with Pride" => Some(glasswright()),
         "Fire" | "Ice" | "Fire // Ice" => Some(fire_ice()),
@@ -12541,4 +12573,113 @@ fn a_battlefield_ability_beside_a_graveyard_one_is_followed() {
         ";
     let (_, r) = run_with(lines, &mut with_seer, &[]);
     assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+}
+
+/// A line removing counters from a permanent whose own ability is on top
+/// of the stack is that ability resolving: Thing in the Ice's ice counter
+/// comes off as Lightning Bolt's trigger resolves, and a line saying two
+/// came off where the engine took one is a divergence.
+#[test]
+fn a_counter_removed_by_its_own_trigger_is_followed() {
+    for (line, follows) in [
+        (
+            "alice removes an ice counter from [Thing in the Ice].",
+            true,
+        ),
+        (
+            "alice removes two ice counters from [Thing in the Ice].",
+            false,
+        ),
+    ] {
+        let (_, r) = run(&format!("
+            alice chooses to play first.
+            Turn 1: alice
+            alice plays [Island].
+            Turn 1: bob
+            bob plays [Island].
+            Turn 2: alice
+            alice plays [Island].
+            alice casts [Thing in the Ice].
+            Turn 2: bob
+            bob plays [Island].
+            Turn 3: alice
+            alice plays [Mountain].
+            alice casts [Lightning Bolt] targeting bob.
+            alice puts triggered ability from [Thing in the Ice] onto the stack (Whenever you cast an instant or sorcery spell, remove an ice counter from this creature. Then if it has no ice counters on it, transform it.).
+            {line}
+            bob has conceded from the game.
+        "));
+        if follows {
+            assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+            let game = r.game.unwrap();
+            let thing = game
+                .permanents()
+                .iter()
+                .find(|(_, p)| {
+                    game.card(p.card)
+                        .is_some_and(|t| t.name.starts_with("Thing"))
+                })
+                .map(|(id, _)| *id)
+                .unwrap();
+            assert_eq!(game.counters_on(thing, &Counter::named("ice")), 3);
+        } else {
+            assert!(
+                matches!(
+                    r.end,
+                    End::Stopped {
+                        stop: Stop::Diverged(Divergence::NeverOffered { .. }),
+                        ..
+                    }
+                ),
+                "{:#?}",
+                r.end
+            );
+        }
+    }
+}
+
+/// A trigger that asks "may" before its counter comes off resolves whole
+/// before the counters are looked at, the "may" answered as `pass` answers
+/// it with no line answering it: Lattice-Blade Mantis's "Whenever this
+/// creature attacks, you may remove an oil counter from it. If you do,
+/// untap it and it gets +1/+1 until end of turn."
+#[test]
+fn a_counter_removed_after_a_may_is_followed() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Forest].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Forest].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice plays [Forest].
+        Turn 3: bob
+        bob plays [Island].
+        Turn 4: alice
+        alice plays [Forest].
+        alice casts [Lattice-Blade Mantis].
+        Turn 4: bob
+        bob plays [Island].
+        Turn 5: alice
+        bob is being attacked by [Lattice-Blade Mantis]
+        alice puts triggered ability from [Lattice-Blade Mantis] onto the stack (Whenever this creature attacks, you may remove an oil counter from it. If you do, untap it and it gets +1/+1 until end of turn.).
+        alice removes an oil counter from [Lattice-Blade Mantis].
+        bob has conceded from the game.
+    ");
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    let game = r.game.unwrap();
+    let (id, mantis) = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| {
+            game.card(p.card)
+                .is_some_and(|t| t.name == "Lattice-Blade Mantis")
+        })
+        .unwrap();
+    assert_eq!(game.counters_on(*id, &Counter::named("oil")), 1);
+    assert!(!mantis.tapped);
 }
