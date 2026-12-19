@@ -254,6 +254,27 @@ fn glasswright() -> CardText {
     .unwrap()
 }
 
+/// A preparation card whose prepare spell has the name of a card of its
+/// own, Test Trick, as Scheming Silvertongue's Sign in Blood has.
+fn trick_goblin() -> CardText {
+    CardText::two_faced(
+        "Test Trick Goblin // Test Trick".into(),
+        TwoFaced::Prepare,
+        CardText {
+            pt: Some(pt(2, 2)),
+            ..face(
+                "Test Trick Goblin",
+                "Creature — Goblin",
+                "{1}{R}",
+                "This creature enters prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)",
+                &[Color::Red],
+            )
+        },
+        face("Test Trick", "Instant", "{1}", "You gain 1 life.", &[]),
+    )
+    .unwrap()
+}
+
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
     "Skrelv, Defector Mite",
@@ -514,6 +535,7 @@ fn cards(name: &str) -> Option<CardText> {
         "Thing in the Ice" | "Awoken Horror" => Some(thing_in_the_ice()),
         "Katilda, Dawnhart Martyr" | "Katilda's Rising Dawn" => Some(katilda()),
         "Goblin Glasswright" | "Craft with Pride" => Some(glasswright()),
+        "Test Trick Goblin" => Some(trick_goblin()),
         "Fire" | "Ice" | "Fire // Ice" => Some(fire_ice()),
         n if INDEXED.contains(&n) => Some(deck::card(n, index()).unwrap()),
         _ => None,
@@ -12773,4 +12795,91 @@ fn poison_case(mite: &str, turn2: Vec<&str>, turn3: Vec<&str>, poison: Result<u3
             r.end
         ),
     }
+}
+
+/// CR 722.3c: a spell named as a card of its own, Test Trick, cast while
+/// alice's Test Trick Goblin is prepared with it, is that copy, cast from
+/// exile before a card in hand as the log can't say which: the Goblin is
+/// unprepared, so the next "prepares" line can be (CR 722.3a).
+#[test]
+fn a_spell_named_as_a_card_of_its_own_is_cast_from_a_prepared_copy_first() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Test Trick Goblin].
+        [Test Trick Goblin] prepares Test Trick
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Test Trick].
+        Turn 3: bob
+        bob draws a card.
+        bob has conceded from the game.
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert!(game.prepared(ALICE).is_empty());
+    assert!(game.exile().is_empty());
+    assert_eq!(game.player(ALICE).life(), 21);
+}
+
+/// The same Test Trick cast from alice's hand, her Test Trick Goblin left
+/// prepared (CR 722.3c: she may cast the copy, or not): taken for the
+/// copy, her hand would hold eight at her fifth turn's cleanup, and no
+/// line discards, so the replay goes back and casts the card in hand.
+#[test]
+fn a_spell_named_as_a_prepared_copy_is_cast_from_hand_when_what_follows_says_so() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Test Trick Goblin].
+        [Test Trick Goblin] prepares Test Trick
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 3: alice
+        alice draws a card.
+        alice casts [Test Trick].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 4: alice
+        alice draws a card.
+        Turn 4: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 5: alice
+        alice draws a card.
+        Turn 5: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob has conceded from the game.
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(game.prepared(ALICE).len(), 1);
+    assert_eq!(game.player(ALICE).hand().len(), 7);
 }

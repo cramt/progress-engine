@@ -2395,7 +2395,12 @@ destroy all creatures and Vehicles."), an artifact's or enchantment's
 type its own beside a creature type (CR 205.3g–h: Bound in Silence's
 "Kindred Enchantment — Rebel Aura").
 And
-the replay's inferences: a line of poison counters on a player after
+the replay's inferences: a spell cast by a name that is a prepared
+permanent's prepare spell, a card of its own too, cast as that
+permanent's copy, and going back, from the hand, when what follows says
+so (a hand of another size, a "prepares" line a permanent prepared
+already couldn't have: CR 722.3a, 722.3c: Scheming Silvertongue's Sign
+in Blood, "Target player draws two cards and loses 2 life."); a line of poison counters on a player after
 the attacking player's attack, the turn gone on through combat damage
 until the engine has them, and no more than the turn's lines show
 (Skrelv's toxic); a line removing counters from a permanent

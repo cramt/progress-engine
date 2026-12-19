@@ -380,6 +380,7 @@ pub fn replay_searching(
         x_pick: None,
         early: None,
         late: None,
+        from_hand: None,
         untapped: None,
         kept_untapped: BTreeSet::new(),
         settle: None,
@@ -652,6 +653,7 @@ struct Knew {
     x_pick: Option<(usize, u32)>,
     early: Option<usize>,
     late: Option<usize>,
+    from_hand: Option<usize>,
     untapped: Option<usize>,
     kept_untapped: BTreeSet<(usize, ObjectId)>,
     settle: Option<(usize, usize)>,
@@ -689,6 +691,9 @@ enum Retry {
     /// Follow the line again, casting its spell in its caster's postcombat
     /// main phase rather than in combat.
     Late,
+    /// Follow the line again, casting its spell from its caster's hand
+    /// rather than as the prepared copy of its name (`find`).
+    FromHand,
     /// Follow the line again, its ability activated without first tapping
     /// the mana sources its return cost uncounts
     /// (`tap_what_a_return_uncounts`).
@@ -758,6 +763,10 @@ struct Driver<'a> {
     /// rather than in combat, or whose ability is activated after combat
     /// damage (`Retry::Late`).
     late: Option<usize>,
+    /// The line whose spell, named as a prepared permanent's copy is, is
+    /// cast from its caster's hand rather than as that copy
+    /// (`Retry::FromHand`).
+    from_hand: Option<usize>,
     /// The line whose ability is activated with the mana sources its
     /// return cost uncounts left untapped (`Retry::Untapped`).
     untapped: Option<usize>,
@@ -866,6 +875,7 @@ impl Driver<'_> {
             x_pick: self.x_pick,
             early: self.early,
             late: self.late,
+            from_hand: self.from_hand,
             untapped: self.untapped,
             kept_untapped: self.kept_untapped.clone(),
             settle: self.settle,
@@ -898,6 +908,7 @@ impl Driver<'_> {
         self.x_pick = knew.x_pick;
         self.early = knew.early;
         self.late = knew.late;
+        self.from_hand = knew.from_hand;
         self.untapped = knew.untapped;
         self.kept_untapped = knew.kept_untapped;
         self.settle = knew.settle;
@@ -1130,6 +1141,12 @@ impl Driver<'_> {
                                 }
                                 Retry::Late => {
                                     self.late = Some(entry);
+                                    self.game = Some(game);
+                                    i = resume;
+                                    continue;
+                                }
+                                Retry::FromHand => {
+                                    self.from_hand = Some(entry);
                                     self.game = Some(game);
                                     i = resume;
                                     continue;
@@ -10102,25 +10119,48 @@ impl Driver<'_> {
             }));
         }
         // A prepare spell is cast only as a prepared permanent's copy of
-        // it in exile (CR 722.3, 722.3c).
+        // it in exile (CR 722.3, 722.3c). One named as a card of its own
+        // too (Scheming Silvertongue's Sign in Blood) may be either, which
+        // the log doesn't say: the copy first, and, going back, a card in
+        // hand, since only what follows tells them apart (a hand of
+        // another size, a "prepares" line the permanent prepared already
+        // couldn't have, CR 722.3a).
         if kind == Kind::Cast(Route::ManaCost) {
             let text = self.text(name)?;
-            if text.layout() == Some(TwoFaced::Prepare) && text.side_named(name) == Side::Back {
-                let game = self.game();
-                let copies: Vec<CardId> = game
-                    .prepared(p)
-                    .into_iter()
-                    .filter(|c| game.card(*c).is_some_and(|t| t.name == name))
-                    .collect();
-                // Which permanent the cast unprepared is a choice the log
-                // never shows, and decides which copy is left.
-                if copies.len() > 1 {
-                    return Err(Stop::Unfollowed {
-                        event: "Casts one of several prepared copies of a spell".into(),
-                        card: Some(name.to_string()),
-                    });
-                }
+            let game = self.game();
+            let copies: Vec<CardId> = game
+                .prepared(p)
+                .into_iter()
+                .filter(|c| game.card(*c).is_some_and(|t| t.name == name))
+                .collect();
+            // Which permanent the cast unprepared is a choice the log
+            // never shows, and decides which copy is left.
+            if copies.len() > 1 {
+                return Err(Stop::Unfollowed {
+                    event: "Casts one of several prepared copies of a spell".into(),
+                    card: Some(name.to_string()),
+                });
+            }
+            let prepare_spell =
+                text.layout() == Some(TwoFaced::Prepare) && text.side_named(name) == Side::Back;
+            if prepare_spell {
                 return Ok(copies.first().copied());
+            }
+            if let [copy] = copies.as_slice() {
+                if self.from_hand != Some(self.at) {
+                    let copy = *copy;
+                    let game = self.game().clone();
+                    self.checkpoints.push(Checkpoint {
+                        game,
+                        entry: self.at,
+                        trace: self.trace.len(),
+                        resume: self.at,
+                        others: vec![Retry::FromHand],
+                        knew: self.knew(),
+                        back: Back::Any,
+                    });
+                    return Ok(Some(copy));
+                }
             }
         }
         // An adventurer card on an adventure is cast from exile before one
