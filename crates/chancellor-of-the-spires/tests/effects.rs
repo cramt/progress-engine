@@ -191,6 +191,22 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             None,
         ),
+        // Volcanic Salvo's word "target" naming two, and Choking
+        // Tethers' naming four, each for one mana.
+        "Test Volley" => (
+            "Sorcery",
+            "{R}",
+            "This spell deals 2 damage to each of up to two target creatures and/or planeswalkers.",
+            vec![Color::Red],
+            None,
+        ),
+        "Test Tethers" => (
+            "Instant",
+            "{U}",
+            "Tap up to four target creatures.",
+            vec![Color::Blue],
+            None,
+        ),
         // Hagra Mauling's own cost change on a spell that needs no
         // target, for two mana.
         "Test Mauling" => (
@@ -25211,4 +25227,141 @@ fn raven_eagle_triggers_on_my_second_card_of_a_turn_only() {
     assert!(game.stack().is_empty());
     assert_eq!(game.player(ME).life(), 18 + 1);
     assert_eq!(game.player(THEM).life(), 19);
+}
+
+/// Their two Llanowar Elves and Grizzly Bears, and in my hand a Mountain,
+/// an Island, Test Volley and Test Tethers.
+fn volley_over_three() -> (Game, [chancellor_of_the_spires::model::ObjectId; 3]) {
+    let mut game = deal_both(
+        &[
+            ("Mountain", 15),
+            ("Island", 15),
+            ("Test Volley", 15),
+            ("Test Tethers", 15),
+        ],
+        &[
+            ("Forest", 40),
+            ("Grizzly Bears", 10),
+            ("Llanowar Elves", 10),
+        ],
+        &[
+            ("Mountain", 1),
+            ("Island", 1),
+            ("Test Volley", 1),
+            ("Test Tethers", 1),
+        ],
+        &[("Forest", 3), ("Grizzly Bears", 1), ("Llanowar Elves", 2)],
+    );
+    play(&mut game, "Mountain");
+    for theirs in ["Llanowar Elves", "Grizzly Bears", "Llanowar Elves"] {
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Forest");
+        cast_as(&mut game, THEM, theirs, None);
+        resolve(&mut game);
+        pass_until(&mut game, THEM, Step::End);
+    }
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    let mut theirs: Vec<_> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| {
+            game.owner(p.card) == THEM && game.card(p.card).is_some_and(|t| t.name != "Forest")
+        })
+        .map(|(o, _)| *o)
+        .collect();
+    theirs.sort_by_key(|o| game.card(game.permanents()[o].card).unwrap().name.clone());
+    let [bears, elf1, elf2] = theirs[..] else {
+        panic!("{theirs:?}")
+    };
+    (game, [bears, elf1, elf2])
+}
+
+/// CR 115.3, 120.2b: Volcanic Salvo's "deals 6 damage to each of up to
+/// two target creatures and/or planeswalkers", for 2 at {R}: two slots of
+/// one word "target", each up to one and neither a player, which can't
+/// hold one creature twice; Grizzly Bears and one Llanowar Elves die at
+/// once and the other Elves lives.
+#[test]
+fn test_volley_deals_its_damage_to_each_of_up_to_two_targets() {
+    let (mut game, [bears, elf1, elf2]) = volley_over_three();
+    let volley = in_hand(&game, ME, "Test Volley").unwrap();
+    let Decision::Targets { slots, .. } = step(&mut game, Answer::Act(Action::Cast(volley))) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(slots.len(), 2);
+    let forest = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Forest"))
+        .map(|(o, _)| *o)
+        .expect("their Forest");
+    for s in &slots {
+        assert!(s.contains(&Target::Nothing), "up to two");
+        assert!(!s.contains(&Target::Object(forest)), "not a creature");
+        assert!(s.contains(&Target::Object(elf1)));
+        assert!(!s.iter().any(|t| matches!(t, Target::Player(_))));
+    }
+    let t = Target::Object;
+    assert!(game
+        .step(Answer::Targets(vec![t(bears), t(bears)]))
+        .is_err());
+    let mut d = step(&mut game, Answer::Targets(vec![t(bears), t(elf1)]));
+    while let Decision::Pay { actions, .. } = d {
+        d = step(&mut game, Answer::Pay(actions[0]));
+    }
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&bears), "dead");
+    assert!(!game.permanents().contains_key(&elf1), "dead");
+    assert!(game.permanents().contains_key(&elf2), "not a target");
+}
+
+/// CR 115.6: up to two, one of them chosen: only that one is dealt
+/// damage.
+#[test]
+fn test_volley_with_one_target_deals_only_it_damage() {
+    let (mut game, [bears, elf1, elf2]) = volley_over_three();
+    cast(
+        &mut game,
+        "Test Volley",
+        Some(vec![Target::Nothing, Target::Object(elf2)]),
+    );
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&elf2), "dead");
+    assert!(game.permanents().contains_key(&bears));
+    assert!(game.permanents().contains_key(&elf1));
+}
+
+/// CR 601.2c, 603.3d: an exact "two target creatures" is refused, since
+/// whether two distinct ones can be chosen is no one slot's to say.
+#[test]
+fn exactly_two_target_permanents_is_refused() {
+    let tap_two = CardText {
+        oracle: Oracle::OneFace("Tap two target creatures.".into()),
+        ..card("Test Tethers")
+    };
+    let (refused, _) = Game::reads(&tap_two);
+    assert_eq!(
+        refused.expect("refused").node,
+        "exactly some target permanents"
+    );
+    let (refused, _) = Game::reads(&card("Test Tethers"));
+    assert!(refused.is_none(), "{refused:?}");
+}
+
+/// CR 115.3, 701.26a: Choking Tethers' "Tap up to four target creatures",
+/// at {U}: four slots, three of them their creatures, all tapped.
+#[test]
+fn test_tethers_taps_each_of_its_targets() {
+    let (mut game, [bears, elf1, elf2]) = volley_over_three();
+    let t = Target::Object;
+    cast(
+        &mut game,
+        "Test Tethers",
+        Some(vec![t(elf1), Target::Nothing, t(bears), t(elf2)]),
+    );
+    resolve(&mut game);
+    for o in [bears, elf1, elf2] {
+        assert!(game.permanents()[&o].tapped, "tapped");
+    }
 }

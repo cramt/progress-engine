@@ -11651,6 +11651,36 @@ impl Game {
                     let by = at.object.filter(|o| self.permanents.contains_key(o));
                     self.damage_triggers(hit, by, false, at.controller);
                 }
+                // Volcanic Salvo's "to each of up to two target creatures
+                // and/or planeswalkers": each legal target dealt it at once
+                // (CR 608.2f), an illegal one none (CR 608.2b) and an
+                // empty slot none (CR 115.6).
+                Effect::Damage {
+                    to: DamageTo::Targets(slots),
+                    n,
+                } => {
+                    let n = self.amount(&at, n);
+                    let hits: Vec<(Target, u32)> = slots
+                        .iter()
+                        .filter_map(|s| match at.targets[*s] {
+                            Some(t @ Target::Object(_)) => Some((t, n)),
+                            // zero: a target illegal now, or none chosen, is dealt none (CR 608.2b).
+                            None | Some(Target::Nothing) => None,
+                            // Its slots are permanents' (`lower`'s `several_targets`).
+                            Some(
+                                t @ (Target::Player(_)
+                                | Target::Spell(_)
+                                | Target::Ability(_)
+                                | Target::Card(_)),
+                            ) => unreachable!("damage to target permanents, not {t:?}"),
+                        })
+                        .collect();
+                    let source = self.source_of(&at);
+                    let hit =
+                        self.deal(source.as_ref(), self.dealt_from(&at), at.controller, &hits);
+                    let by = at.object.filter(|o| self.permanents.contains_key(o));
+                    self.damage_triggers(hit, by, false, at.controller);
+                }
                 // Earthquake's "to each creature without flying and each
                 // player": all dealt by one instruction at once (CR 120.2b,
                 // 608.2f).
@@ -11740,7 +11770,8 @@ impl Game {
                         DamageTo::Each(_)
                         | DamageTo::EachPlayer
                         | DamageTo::EachOpponent
-                        | DamageTo::EachAnd { .. } => {
+                        | DamageTo::EachAnd { .. }
+                        | DamageTo::Targets(_) => {
                             unreachable!("dealt above")
                         }
                         to => self.dealt_to(&at, p, to),
@@ -13332,6 +13363,12 @@ impl Game {
     fn objects_on(&self, at: &Resuming, on: &lower::On) -> Vec<ObjectId> {
         match on {
             lower::On::One(o) => self.object(at, *o).into_iter().collect(),
+            // An illegal target (CR 608.2b), or none chosen (CR 115.6), is
+            // no object.
+            lower::On::Targets(slots) => slots
+                .iter()
+                .filter_map(|s| self.object(at, Obj::Target(*s)))
+                .collect(),
             // CR 603.7c: those still on the battlefield, the same objects.
             lower::On::Made(s) => at
                 .objects
@@ -13460,7 +13497,8 @@ impl Game {
             DamageTo::Each(_)
             | DamageTo::EachPlayer
             | DamageTo::EachOpponent
-            | DamageTo::EachAnd { .. } => {
+            | DamageTo::EachAnd { .. }
+            | DamageTo::Targets(_) => {
                 unreachable!("each is dealt at once, not to one")
             }
             DamageTo::You => Some(Target::Player(p)),

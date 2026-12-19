@@ -3145,6 +3145,9 @@ pub enum Obj {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum On {
     One(Obj),
+    /// "Tap up to four target creatures": each legal target the slots of
+    /// one word "target" hold (CR 115.3, 115.6, 608.2b).
+    Targets(Vec<usize>),
     Each(Filter),
     /// "Each artifact and creature with mana value equal to the number of
     /// fuse counters on this artifact": each the filter matches whose mana
@@ -3271,6 +3274,10 @@ pub enum DamageTo {
     /// "To each creature": each permanent the filter matches, dealt
     /// damage at once (CR 120.3).
     Each(Filter),
+    /// "To each of up to two target creatures and/or planeswalkers": each
+    /// legal target the slots of one word "target" hold, dealt damage at
+    /// once (CR 115.3, 608.2b, 608.2f).
+    Targets(Vec<usize>),
     /// "To each player": every player still in the game, at once, each
     /// the amount counted for them.
     EachPlayer,
@@ -3388,6 +3395,18 @@ impl TargetSpec {
             TargetSpec::UpToOne(t) | TargetSpec::OfWord { spec: t, .. } => t.in_graveyard(),
             _ => false,
         }
+    }
+}
+
+/// How many a word "target" names when it names more than one, and
+/// whether up to that many: "up to two target creatures".
+fn several(o: &Objects) -> Option<(u32, bool)> {
+    match o.quant {
+        Quant::Target {
+            n: i::Amount::N(k),
+            up_to,
+        } if k > 1 => Some((k, up_to)),
+        _ => None,
     }
 }
 
@@ -5026,6 +5045,46 @@ impl<'a> Scope<'a> {
         }
     }
 
+    /// The slots of one word "target" naming as many as `most` of a kind
+    /// (CR 115.3, 601.2c): the first `least` required, the rest each up to
+    /// one (CR 115.6).
+    fn slots_of_word(&mut self, spec: TargetSpec, least: u32, most: u32) -> Vec<usize> {
+        let word = self.program.targets.len();
+        (0..most)
+            .map(|j| {
+                let spec = TargetSpec::OfWord {
+                    spec: Box::new(spec.clone()),
+                    word,
+                };
+                self.slot(if j < least {
+                    spec
+                } else {
+                    TargetSpec::UpToOne(Box::new(spec))
+                })
+            })
+            .collect()
+    }
+
+    /// "Up to two target creatures and/or planeswalkers": the slots of a
+    /// word "target" naming more than one permanent (`several`), each up
+    /// to one. Cards in a graveyard so are refused, and so is an exact
+    /// "two target creatures": whether two distinct objects can be chosen
+    /// (CR 601.2c, 603.3d) is no one slot's legal list, which is all that
+    /// whether it can be cast or put on the stack reads.
+    fn several_targets(&mut self, o: &Objects) -> Result<Vec<usize>, String> {
+        let Some((k, up_to)) = several(o) else {
+            return Err("one target read as several".into());
+        };
+        if !up_to {
+            return Err("exactly some target permanents".into());
+        }
+        if graveyard_card(o).is_some() {
+            return Err("several target cards in a graveyard".into());
+        }
+        let spec = self.permanent_target(o)?;
+        Ok(self.slots_of_word(spec, 0, k))
+    }
+
     fn new_slot(&mut self) -> Slot {
         self.slots += 1;
         Slot(self.slots - 1)
@@ -5413,6 +5472,7 @@ impl<'a> Scope<'a> {
                 let (rest, counters) = peel_counters(&each_permanent(o))?;
                 (On::Each(objects(&rest)?), counters)
             }
+            _ if several(o).is_some() => return self.several_targets(o).map(On::Targets),
             _ => {
                 return match self.made_by(o) {
                     Some(slot) => slot.map(On::Made),
@@ -5564,6 +5624,9 @@ impl<'a> Scope<'a> {
                     permanents: objects(o)?,
                     players,
                 })
+            }
+            [i::Recipient::Objects(o)] if several(o).is_some() => {
+                self.several_targets(o).map(DamageTo::Targets)
             }
             [i::Recipient::Objects(o)] => match self.obj(o)? {
                 Obj::Target(s) => Ok(DamageTo::Target(s)),
@@ -6416,7 +6479,8 @@ impl<'a> Scope<'a> {
                         DamageTo::Each(_)
                         | DamageTo::EachPlayer
                         | DamageTo::EachOpponent
-                        | DamageTo::EachAnd { .. } => {
+                        | DamageTo::EachAnd { .. }
+                        | DamageTo::Targets(_) => {
                             return Err("damage another object deals to each".into())
                         }
                         to => to,
@@ -6471,20 +6535,7 @@ impl<'a> Scope<'a> {
                     }
                     _ => return Err(format!("damage divided among {:?}", among.quant)),
                 };
-                let word = self.program.targets.len();
-                let slots = (0..most)
-                    .map(|j| {
-                        let spec = TargetSpec::OfWord {
-                            spec: Box::new(spec.clone()),
-                            word,
-                        };
-                        self.slot(if j < least {
-                            spec
-                        } else {
-                            TargetSpec::UpToOne(Box::new(spec))
-                        })
-                    })
-                    .collect();
+                let slots = self.slots_of_word(spec, least, most);
                 Effect::DamageDivided { slots, n: *k }
             }
             i::Effect::Damage {
