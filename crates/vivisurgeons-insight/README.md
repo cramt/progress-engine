@@ -134,7 +134,7 @@ renders from the typed nodes alone; nothing in a tree holds source text.
 
 The comparison reads both sides with the lexer, so reminder text, case,
 whitespace and the card's name as `~` are already the same, and "a" equals
-"an". Everything else it forgives is built in one module, `syn`, and each
+"an". Everything else it forgives is built in one module, `syn` (`src/unparse/syn.rs`), and each
 entry says why its forms mean the same. Most are English: agreement and
 punctuation (a number in digits or words, "it" or "them", how the clauses of
 one ability are joined, CR 113.2c and 608.2c), ellipsis and word order (a
