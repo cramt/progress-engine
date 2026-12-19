@@ -1157,10 +1157,10 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-19 333 of the 500 replay to
-the end and 83.69% of their lines are followed** (26,497 of 31,659), 3
+the end and 83.75% of their lines are followed** (26,515 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
-and 378 games have no card the engine refuses before any game (from 21). The
+and 379 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2371,7 +2371,12 @@ at once (CR 119.3, 120.3a, 510.2, 603.2c: Bloodthirsty Conqueror's
 "Whenever an opponent loses life, you gain that much life."); and a
 keyword action by a target permanent's controller, read as it last
 existed (CR 701.16a, 608.2h: Fateful Absence's "Destroy target creature
-or planeswalker. Its controller investigates.").
+or planeswalker. Its controller investigates."); and mana spent only to
+cast a spell of a supertype or a chosen creature type, no ability, that
+makes the spell it is spent on uncounterable (CR 106.6, 101.2, 400.7:
+Cavern of Souls's "Spend this mana only to cast a creature spell of the
+chosen type, and that spell can't be countered.", Delighted Halfling's
+"… a legendary spell …").
 And
 the replay's inferences: tokens a line creates "under [a player]'s
 control", the newest of that name, checked to be that player's (Fateful

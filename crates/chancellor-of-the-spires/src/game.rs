@@ -2679,20 +2679,32 @@ pub struct ManaActivation {
 }
 
 /// What mana a restricted mana ability made may pay for (CR 106.6): to
-/// cast a spell of this card type, or activate an ability of a source of
-/// it, of this creature type too where the ability says "of the chosen
-/// type", the one its source chose as it entered, kept with the mana.
+/// cast a spell of this card type or supertype, or perhaps activate an
+/// ability of a source of it, of this creature type too where the ability
+/// says "of the chosen type", the one its source chose as it entered, kept
+/// with the mana.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SpendKey {
-    card_type: CardType,
+    of: m::SpendOf,
     chosen: Option<Subtype>,
+    uses: m::SpendUses,
 }
 
 impl SpendKey {
     /// Whether it may pay for a spell, or an ability of a source, with
     /// these characteristics.
-    fn admits(&self, chars: &Chars) -> bool {
-        chars.is(self.card_type)
+    fn admits(&self, chars: &Chars, paying: Paying) -> bool {
+        let use_ok = match (self.uses, paying) {
+            (m::SpendUses::SpellsAndAbilities, _) => true,
+            (m::SpendUses::UncounterableSpells, Paying::Spell { .. }) => true,
+            (m::SpendUses::UncounterableSpells, _) => false,
+        };
+        let of = match self.of {
+            m::SpendOf::Type(t) => chars.is(t),
+            m::SpendOf::Supertype(t) => chars.supertypes.contains(&t),
+        };
+        use_ok
+            && of
             && self
                 .chosen
                 .as_ref()
@@ -3136,6 +3148,10 @@ pub struct Game {
     /// The abilities limited to once each turn activated this turn, by
     /// their permanent and index (CR 602.5b).
     used: OrdSet<(ObjectId, u16)>,
+    /// The spells on the stack that mana was spent on that makes them
+    /// uncounterable (CR 106.6, Cavern of Souls). A card put on the stack
+    /// is a new object (CR 400.7) and leaves it.
+    spent_uncounterable: OrdSet<CardId>,
     /// The permanents a loyalty ability of was activated this turn (CR
     /// 606.3), each of its object (CR 400.7).
     loyal: OrdSet<ObjectId>,
@@ -3439,6 +3455,7 @@ impl Game {
             created: 0,
             discarded: 0,
             used: OrdSet::new(),
+            spent_uncounterable: OrdSet::new(),
             loyal: OrdSet::new(),
             powered_up: OrdSet::new(),
             exile: Vector::new(),
@@ -8201,10 +8218,11 @@ impl Game {
             },
         };
         SpendKey {
-            card_type: only.card_type,
+            of: only.of,
             chosen,
+            uses: only.uses,
         }
-        .admits(&chars)
+        .admits(&chars, *paying)
     }
 
     /// The counter a mana ability takes off its source as its cost.
@@ -9110,7 +9128,7 @@ impl Game {
             player
                 .held
                 .iter()
-                .filter(|(k, pool)| !pool.is_empty() && k.admits(&chars))
+                .filter(|(k, pool)| !pool.is_empty() && k.admits(&chars, paying))
                 .map(|(k, _)| k.clone())
                 .collect(),
         )
@@ -9156,9 +9174,14 @@ impl Game {
         }
         let player = &mut self.players[p.0 as usize];
         let mut left = spent;
+        let mut uncounterable = false;
         for k in kinds {
             let held = player.held.get_mut(&k).expect("listed");
             let take = held.common(&left);
+            // CR 106.6: Cavern of Souls's "and that spell can't be
+            // countered" affects the spell its mana is spent on, only once
+            // some is.
+            uncounterable |= k.uses == m::SpendUses::UncounterableSpells && !take.is_empty();
             *held = held.minus(&take);
             left = left.minus(&take);
             if held.is_empty() {
@@ -9166,6 +9189,20 @@ impl Game {
             }
         }
         player.pool = player.pool.minus(&left);
+        if uncounterable {
+            self.spent_uncounterable.insert(spell);
+        }
+    }
+
+    /// A spell put on the stack, a new object (CR 400.7): no mana spent
+    /// on it yet makes it uncounterable, whatever was spent on its card
+    /// before.
+    fn push_spell(&mut self, spell: StackObject) {
+        let StackObject::Spell { card, .. } = &spell else {
+            unreachable!("only spells are pushed so")
+        };
+        self.spent_uncounterable.remove(card);
+        self.stack.push_back(spell);
     }
 
     /// A payment's life paid (CR 119.4), and the mana it spends as the
@@ -9208,7 +9245,7 @@ impl Game {
             Action::CastFaceDown(card) => {
                 self.before_cast = Some(Box::new(self.clone()));
                 self.players[p.0 as usize].hand.keep(|c| *c != card);
-                self.stack.push_back(StackObject::Spell {
+                self.push_spell(StackObject::Spell {
                     card,
                     controller: p,
                     targets: Vec::new(),
@@ -9946,7 +9983,7 @@ impl Game {
         let player = &mut self.players[p.0 as usize];
         player.hand.keep(|c| *c != card);
         player.graveyard.keep(|c| *c != card);
-        self.stack.push_back(StackObject::Spell {
+        self.push_spell(StackObject::Spell {
             card,
             controller: p,
             targets: Vec::new(),
@@ -10276,6 +10313,9 @@ impl Game {
     /// static on the battlefield says can't be, as Cunning Nightbonder's
     /// "spells with flash you cast … can't be countered".
     fn uncounterable(&self, card: CardId, caster: PlayerId) -> bool {
+        if self.spent_uncounterable.contains(&card) {
+            return true;
+        }
         // CR 708.2: a face-down spell has no text of its own to say it.
         let face_down = self.stack.iter().any(
             |o| matches!(o, StackObject::Spell { card: c, via: Via::FaceDown, .. } if *c == card),
@@ -10791,8 +10831,9 @@ impl Game {
                 };
                 Some((
                     SpendKey {
-                        card_type: only.card_type,
+                        of: only.of,
                         chosen,
+                        uses: only.uses,
                     },
                     a.adds.minus(&extra),
                     extra,
@@ -19078,7 +19119,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                 cost,
                 effect,
                 limits,
-            } => match m::mana_ability(a).filter(|_| !bound) {
+            } => match m::mana_ability(a, bind).filter(|_| !bound) {
                 None => {
                     let def = lower::activated(bind, cost, effect, limits).map_err(|node| {
                         Unrunnable::new(
@@ -19131,7 +19172,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                 keyword: i::Prefix::PowerUp,
                 ability,
             } if matches!(&**ability, i::Ability::Activated { .. })
-                && m::mana_ability(ability).is_none() =>
+                && m::mana_ability(ability, &[]).is_none() =>
             {
                 let i::Ability::Activated {
                     cost,
@@ -19756,7 +19797,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
     // CR 605.1a: what a static grants is run only as a mana ability on
     // the object that has it, so any other is refused by name.
     for (n, a) in runs.lowered.granted.iter().enumerate() {
-        let def = match m::mana_ability(a) {
+        let def = match m::mana_ability(a, &[]) {
             Some(Ok(def)) => def,
             Some(Err(node)) => {
                 return Err(Unrunnable::new(

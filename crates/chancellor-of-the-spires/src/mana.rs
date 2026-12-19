@@ -516,14 +516,35 @@ pub struct ManaAbility {
 /// "Spend this mana only to cast an artifact spell or activate an ability
 /// of an artifact source" (Fabrication Foundry), "… a creature spell of the
 /// chosen type or activate an ability of a creature source of the chosen
-/// type" (Secluded Courtyard): one card type, for the spells it casts and
-/// the sources whose abilities it activates alike, and perhaps the creature
-/// type its source chose as it entered. The only shape read; any other
-/// restriction on spending is refused.
+/// type" (Secluded Courtyard), "Spend this mana only to cast a legendary
+/// spell, and that spell can't be countered" (Delighted Halfling): one card
+/// type or supertype, perhaps the creature type its source chose as it
+/// entered too, and what the mana may pay for of that. The only shapes
+/// read; any other restriction on spending is refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SpendOnly {
-    pub card_type: crate::model::CardType,
+    pub of: SpendOf,
     pub of_chosen: bool,
+    pub uses: SpendUses,
+}
+
+/// The one characteristic a spell, or an ability's source, has for the
+/// held mana to pay for it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum SpendOf {
+    Type(crate::model::CardType),
+    Supertype(crate::model::Supertype),
+}
+
+/// What held mana pays for of what it may (CR 106.6).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum SpendUses {
+    /// A spell, or an ability of a source.
+    SpellsAndAbilities,
+    /// Only a spell, which can't be countered once it is spent on it
+    /// (CR 106.6's "additional effect that affects the spell"), Cavern of
+    /// Souls's "and that spell can't be countered".
+    UncounterableSpells,
 }
 
 /// A mana ability's cost of tapping permanents besides its source: `n`
@@ -609,7 +630,9 @@ impl ManaAbility {
 /// (it adds no mana, CR 605.1a), or the node the engine can't run. One with
 /// a target is under a `Let` and so isn't an `Activated` here, which is
 /// right: it isn't a mana ability (CR 605.5a).
-pub fn mana_ability(a: &i::Ability) -> Option<Result<ManaAbility, String>> {
+/// `bind` is what a `Let` around it binds: "a legendary spell" its mana
+/// is spent on, which is no target.
+pub fn mana_ability(a: &i::Ability, bind: &[i::Objects]) -> Option<Result<ManaAbility, String>> {
     let i::Ability::Activated {
         cost,
         effect,
@@ -654,13 +677,14 @@ pub fn mana_ability(a: &i::Ability) -> Option<Result<ManaAbility, String>> {
     }) {
         return None;
     }
-    Some(lower_mana_ability(cost, effect, limits))
+    Some(lower_mana_ability(cost, effect, limits, bind))
 }
 
 fn lower_mana_ability(
     cost: &[i::Cost],
     effect: &[i::Effect],
     limits: &[i::Limit],
+    bind: &[i::Objects],
 ) -> Result<ManaAbility, String> {
     let mut only_if = Vec::new();
     let mut once_per_turn = false;
@@ -669,8 +693,8 @@ fn lower_mana_ability(
         match l {
             i::Limit::TimesPerTurn(1) => once_per_turn = true,
             i::Limit::OnlyIf(c) => only_if.push(lower::only_if(c)?),
-            i::Limit::SpendOnly { uses, then: None } if spend_only.is_none() => {
-                spend_only = Some(spend_only_of(uses)?)
+            i::Limit::SpendOnly { uses, then } if spend_only.is_none() => {
+                spend_only = Some(spend_only_of(uses, then.as_ref(), bind)?)
             }
             other => return Err(format!("a mana ability limited by {}", short(other))),
         }
@@ -834,34 +858,76 @@ fn lower_mana_ability(
 /// "Spend this mana only to cast a creature spell of the chosen type or
 /// activate an ability of a creature source of the chosen type": a spell
 /// and a source of the same one card type, both of the chosen type or
-/// neither.
-fn spend_only_of(uses: &[i::SpendUse]) -> Result<SpendOnly, String> {
+/// neither. Or "Spend this mana only to cast a legendary spell, and that
+/// spell can't be countered": a spell alone, the one `bind` names, which
+/// the rider makes uncounterable.
+fn spend_only_of(
+    uses: &[i::SpendUse],
+    then: Option<&(i::Objects, i::Restriction)>,
+    bind: &[i::Objects],
+) -> Result<SpendOnly, String> {
     let refused = || "mana spent only on some other use (CR 106.6)".to_string();
-    let [i::SpendUse::Cast(spell), i::SpendUse::ActivateAbilityOf(source)] = uses else {
-        return Err(refused());
-    };
-    let one = |o: &i::Objects, kind: i::Noun| -> Option<(String, bool)> {
+    let one = |o: &i::Objects, kind: i::Noun| -> Option<(SpendOf, bool)> {
         if o.quant != i::Quant::One || o.filter.kind != Some(kind) || o.filter.or.is_some() {
             return None;
         }
         let [alt] = o.filter.alts.as_slice() else {
             return None;
         };
-        let [i::Adj::Type(t)] = alt.as_slice() else {
-            return None;
+        let of = match alt.as_slice() {
+            [i::Adj::Type(t)] => SpendOf::Type(lower::card_type(t)?),
+            [i::Adj::Supertype(t)] => SpendOf::Supertype(lower::supertype(t)?),
+            _ => return None,
         };
         let of_chosen = match o.filter.posts.as_slice() {
             [] => false,
             [i::Post::OfChosenType] => true,
             _ => return None,
         };
-        Some((t.clone(), of_chosen))
+        Some((of, of_chosen))
     };
-    match (one(spell, i::Noun::Spell), one(source, i::Noun::Source)) {
-        (Some(a), Some(b)) if a == b => Ok(SpendOnly {
-            card_type: lower::card_type(&a.0).ok_or_else(refused)?,
-            of_chosen: a.1,
-        }),
+    match (uses, then) {
+        ([i::SpendUse::Cast(spell), i::SpendUse::ActivateAbilityOf(source)], None) => {
+            match (one(spell, i::Noun::Spell), one(source, i::Noun::Source)) {
+                (Some(a), Some(b)) if a == b => Ok(SpendOnly {
+                    of: a.0,
+                    of_chosen: a.1,
+                    uses: SpendUses::SpellsAndAbilities,
+                }),
+                _ => Err(refused()),
+            }
+        }
+        // The bound spell is the one cast and the one that can't be
+        // countered: "to cast [a legendary spell], and that spell …".
+        (
+            [i::SpendUse::Cast(i::Objects {
+                quant: i::Quant::Introduced(0),
+                filter: cast,
+            })],
+            Some((
+                i::Objects {
+                    quant: i::Quant::Bound(0),
+                    filter: that,
+                },
+                i::Restriction::CantBeCountered,
+            )),
+        ) if *cast == i::Filter::default()
+            && *that
+                == (i::Filter {
+                    kind: Some(i::Noun::Spell),
+                    ..i::Filter::default()
+                }) =>
+        {
+            let [spell] = bind else {
+                return Err(refused());
+            };
+            let (of, of_chosen) = one(spell, i::Noun::Spell).ok_or_else(refused)?;
+            Ok(SpendOnly {
+                of,
+                of_chosen,
+                uses: SpendUses::UncounterableSpells,
+            })
+        }
         _ => Err(refused()),
     }
 }

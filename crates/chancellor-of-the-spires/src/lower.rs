@@ -352,7 +352,7 @@ pub fn adds_mana_otherwise(card: &Card) -> bool {
     read_face(&face, card.name)
         .into_iter()
         .any(|line| match line.parsed {
-            Ok(a) if crate::mana::mana_ability(&a).is_some() => false,
+            Ok(a) if read_as_mana_ability(&a) => false,
             Ok(mut a) => {
                 let mut finds = Finds(false);
                 a.walk(&mut finds);
@@ -360,6 +360,24 @@ pub fn adds_mana_otherwise(card: &Card) -> bool {
             }
             Err(_) => says_adds_mana(&line.text),
         })
+}
+
+/// Whether the engine reads this line as a mana ability, under the
+/// ability words and `Let`s around it: Cavern of Souls's "a creature spell
+/// of the chosen type" its mana is spent on is bound so.
+fn read_as_mana_ability(mut a: &i::Ability) -> bool {
+    let mut bind: &[Objects] = &[];
+    loop {
+        match a {
+            i::Ability::Labelled { ability, .. } => a = ability,
+            i::Ability::Let { ability, bind: b } => {
+                bind = b;
+                a = ability
+            }
+            _ => break,
+        }
+    }
+    crate::mana::mana_ability(a, bind).is_some()
 }
 
 /// Whether words say mana is added, read without Insight.
@@ -1108,7 +1126,7 @@ pub(crate) fn card_type(word: &str) -> Option<CardType> {
     })
 }
 
-fn supertype(word: &str) -> Option<Supertype> {
+pub(crate) fn supertype(word: &str) -> Option<Supertype> {
     Some(match word.to_ascii_lowercase().as_str() {
         "basic" => Supertype::Basic,
         "legendary" => Supertype::Legendary,

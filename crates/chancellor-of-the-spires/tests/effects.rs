@@ -18747,13 +18747,24 @@ fn chain_of_vapor_doesnt_ask_a_player_with_no_land() {
 /// Play Secluded Courtyard from my hand, choosing `chosen` as it enters,
 /// and tap it for its one mana of any color as `color`.
 fn courtyard_for(game: &mut Game, chosen: &str, color: &str) {
-    play(game, "Secluded Courtyard");
+    chosen_land_for(game, "Secluded Courtyard", chosen, color)
+}
+
+/// Play this land from my hand, choosing `chosen` as it enters, and tap
+/// it for its one mana of any color as `color`.
+fn chosen_land_for(game: &mut Game, land: &str, chosen: &str, color: &str) {
+    play(game, land);
     let d = game.decision();
     let Decision::ChooseCreatureType { .. } = d else {
         panic!("{d:?}")
     };
     step(game, Answer::CreatureType(chosen.into()));
-    let courtyard = creature(game, "Secluded Courtyard").expect("on the battlefield");
+    tap_colored(game, land, color);
+}
+
+/// Tap this permanent of mine for its one mana of any color as `color`.
+fn tap_colored(game: &mut Game, name: &str, color: &str) {
+    let courtyard = creature(game, name).expect("on the battlefield");
     let Decision::Priority { actions, .. } = game.decision() else {
         panic!("{:?}", game.decision())
     };
@@ -18907,22 +18918,227 @@ fn secluded_courtyard_s_mana_pays_for_an_ability_of_a_source_of_the_chosen_type(
     }
 }
 
-/// CR 106.6: only the one restriction is read, a spell and a source of one
-/// card type. Pillar of the Paruns's "Spend this mana only to cast a
-/// multicolored spell" and Cavern of Souls's "… and that spell can't be
-/// countered" are refused by name, not read as mana for anything.
+/// CR 106.6: only the restrictions to one card type or supertype are
+/// read. Pillar of the Paruns's "Spend this mana only to cast a
+/// multicolored spell" is refused by name, not read as mana for
+/// anything, and so is the same with "and that spell can't be
+/// countered".
 #[test]
 fn mana_spent_only_some_other_way_is_refused() {
-    for (name, node) in [
-        (
-            "Pillar of the Paruns",
+    let mut text = card("Delighted Halfling");
+    let Oracle::OneFace(o) = &text.oracle else {
+        panic!()
+    };
+    text.oracle = Oracle::OneFace(o.replace("a legendary spell", "a multicolored spell"));
+    for text in [card("Pillar of the Paruns"), text] {
+        let (refused, _) = Game::reads(&text);
+        assert_eq!(
+            refused.expect("refused").node,
             "mana spent only on some other use (CR 106.6)",
-        ),
-        ("Cavern of Souls", "a mana ability limited by SpendOnly"),
-    ] {
-        let (refused, _) = Game::reads(&card(name));
-        assert_eq!(refused.expect(name).node, node, "{name}");
+            "{:?}",
+            text.oracle
+        );
     }
+}
+
+/// CR 106.6, 101.2, 701.6a: Cavern of Souls's "{T}: Add one mana of any
+/// color. Spend this mana only to cast a creature spell of the chosen
+/// type, and that spell can't be countered.", Elf chosen. Its {G} can't
+/// pay for Savannah Lions, a Cat; spent on Llanowar Elves, their
+/// Counterspell counters nothing. Unsummoned and cast again with a
+/// Forest's {G}, the Elves are a new object (CR 400.7), and countered,
+/// the Cavern's {U} held beside it spent on nothing.
+#[test]
+fn cavern_of_souls_s_mana_makes_its_spell_uncounterable() {
+    let mut game = deal_both(
+        &[
+            ("Forest", 20),
+            ("Cavern of Souls", 10),
+            ("Llanowar Elves", 10),
+            ("Savannah Lions", 10),
+        ],
+        &[("Island", 40), ("Counterspell", 10), ("Unsummon", 10)],
+        &[
+            ("Forest", 2),
+            ("Cavern of Souls", 1),
+            ("Llanowar Elves", 1),
+            ("Savannah Lions", 1),
+        ],
+        &[("Island", 3), ("Counterspell", 2), ("Unsummon", 1)],
+    );
+    play(&mut game, "Forest");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Cavern of Souls");
+    let Decision::ChooseCreatureType { .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    step(&mut game, Answer::CreatureType("Elf".into()));
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    tap_colored(&mut game, "Cavern of Souls", "{G}");
+    assert_eq!(game.player(ME).held().to_string(), "{G}");
+    let lions = in_hand(&game, ME, "Savannah Lions").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cast(lions)));
+    assert!(spends(&d).is_empty(), "a Cat: {:?}", spends(&d));
+    step(&mut game, Answer::Pay(Payment::Cancel));
+    let elves = in_hand(&game, ME, "Llanowar Elves").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cast(elves)));
+    assert_eq!(spends(&d), ["{G}"]);
+    step(
+        &mut game,
+        Answer::Pay(Payment::Spend(ManaPool::of([Mana::Green]))),
+    );
+    step(&mut game, Answer::Act(Action::Pass));
+    cast_as(
+        &mut game,
+        THEM,
+        "Counterspell",
+        Some(vec![Target::Spell(elves)]),
+    );
+    resolve(&mut game);
+    assert!(game
+        .stack()
+        .iter()
+        .any(|o| matches!(o, StackObject::Spell { card, .. } if *card == elves)));
+    resolve(&mut game);
+    let on = creature(&game, "Llanowar Elves").expect("resolved");
+
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    cast_as(&mut game, THEM, "Unsummon", Some(vec![Target::Object(on)]));
+    resolve(&mut game);
+    assert!(game.player(ME).hand().contains(&elves));
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let forest = creature(&game, "Forest").unwrap();
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!()
+    };
+    let a = actions
+        .iter()
+        .find(|a| matches!(a, Action::Mana(m) if m.source == forest))
+        .copied()
+        .unwrap();
+    step(&mut game, Answer::Act(a));
+    assert!(game.player(ME).held().is_empty());
+    tap_colored(&mut game, "Cavern of Souls", "{U}");
+    assert_eq!(game.player(ME).held().to_string(), "{U}");
+    let d = step(&mut game, Answer::Act(Action::Cast(elves)));
+    assert_eq!(spends(&d), ["{G}"]);
+    step(
+        &mut game,
+        Answer::Pay(Payment::Spend(ManaPool::of([Mana::Green]))),
+    );
+    step(&mut game, Answer::Act(Action::Pass));
+    cast_as(
+        &mut game,
+        THEM,
+        "Counterspell",
+        Some(vec![Target::Spell(elves)]),
+    );
+    resolve(&mut game);
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    assert!(game.player(ME).graveyard().contains(&elves));
+    assert_eq!(game.player(ME).held().to_string(), "{U}");
+}
+
+/// CR 106.7: Cavern of Souls could produce mana of any color and
+/// colorless, its restricted ability's too, so Reflecting Pool beside it
+/// adds any of them, and is tapped for one.
+#[test]
+fn reflecting_pool_beside_cavern_of_souls_adds_any_color() {
+    let mut game = deal(
+        &[("Reflecting Pool", 20), ("Cavern of Souls", 20)],
+        &[("Mountain", 60)],
+        &[("Reflecting Pool", 1), ("Cavern of Souls", 1)],
+    );
+    play(&mut game, "Cavern of Souls");
+    step(&mut game, Answer::CreatureType("Elf".into()));
+    my_next_main(&mut game);
+    play(&mut game, "Reflecting Pool");
+    assert_eq!(
+        adds_from(&game, "Reflecting Pool"),
+        ["{B}", "{C}", "{G}", "{R}", "{U}", "{W}"]
+    );
+    let pool = creature(&game, "Reflecting Pool").unwrap();
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!()
+    };
+    let white = actions
+        .iter()
+        .find(|a| matches!(a, Action::Mana(m) if m.source == pool && m.adds.to_string() == "{W}"))
+        .copied()
+        .unwrap();
+    game.step(Answer::Act(white)).expect("tapped");
+    assert_eq!(game.player(ME).pool().to_string(), "{W}");
+}
+
+/// CR 106.6, 602.2b: Cavern of Souls's mana is spent only to cast a
+/// spell, so with Elemental chosen it can't pay Flamekin Brawler's "{R}:
+/// This creature gets +1/+0 until end of turn", which Secluded
+/// Courtyard's can.
+#[test]
+fn cavern_of_souls_s_mana_pays_for_no_ability() {
+    let mut game = deal(
+        &[
+            ("Mountain", 20),
+            ("Cavern of Souls", 10),
+            ("Flamekin Brawler", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 1),
+            ("Cavern of Souls", 1),
+            ("Flamekin Brawler", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Flamekin Brawler", None);
+    resolve(&mut game);
+    let brawler = creature(&game, "Flamekin Brawler").expect("resolved");
+    my_next_main(&mut game);
+    chosen_land_for(&mut game, "Cavern of Souls", "Elemental", "{R}");
+    assert_eq!(game.player(ME).held().to_string(), "{R}");
+    let d = activate(&mut game, brawler);
+    assert!(spends(&d).is_empty(), "{:?}", spends(&d));
+}
+
+/// CR 106.6, 205.4a: Delighted Halfling's "{T}: Add one mana of any color.
+/// Spend this mana only to cast a legendary spell, and that spell can't
+/// be countered." pays for Isamaru, Hound of Konda, which is legendary,
+/// and not for Savannah Lions.
+#[test]
+fn delighted_halfling_s_mana_pays_only_for_a_legendary_spell() {
+    let mut game = deal(
+        &[
+            ("Forest", 20),
+            ("Delighted Halfling", 10),
+            ("Isamaru, Hound of Konda", 10),
+            ("Savannah Lions", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Forest", 1),
+            ("Delighted Halfling", 1),
+            ("Isamaru, Hound of Konda", 1),
+            ("Savannah Lions", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Delighted Halfling", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    tap_colored(&mut game, "Delighted Halfling", "{W}");
+    assert_eq!(game.player(ME).held().to_string(), "{W}");
+    let lions = in_hand(&game, ME, "Savannah Lions").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cast(lions)));
+    assert!(spends(&d).is_empty(), "not legendary: {:?}", spends(&d));
+    step(&mut game, Answer::Pay(Payment::Cancel));
+    let isamaru = in_hand(&game, ME, "Isamaru, Hound of Konda").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cast(isamaru)));
+    assert_eq!(spends(&d), ["{W}"]);
 }
 
 /// CR 106.6: Fabrication Foundry's "{T}: Add {W}. Spend this mana only to
