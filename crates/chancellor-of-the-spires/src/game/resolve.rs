@@ -3005,7 +3005,22 @@ impl Game {
                                 .then(|| self.last_known.get(&o).map(|l| &l.chars))
                                 .flatten())
                             .is_some_and(|ch| filter.matches_card(ch)),
-                        _ => false,
+                        // A card from a graveyard, gone on to a public zone:
+                        // its own face, what it was there (CR 608.2h).
+                        Some(Target::Card(c)) => {
+                            let Some(ch) = self.known(c).and_then(|k| k.printed.clone()) else {
+                                self.refuse_reading(&at, "card's characteristics");
+                                return;
+                            };
+                            filter.matches_card(&ch)
+                        }
+                        // zero: a target gone, or none chosen, is no object
+                        // to match (CR 608.2b, 115.6)
+                        None | Some(Target::Nothing) => false,
+                        Some(Target::Player(_) | Target::Ability(_)) => {
+                            self.refuse_reading(&at, "type of a player or ability");
+                            return;
+                        }
                     };
                     if holds {
                         at = here;

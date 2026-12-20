@@ -6573,7 +6573,12 @@ impl<'a> Scope<'a> {
             i::Effect::Exile(what) if self.spell && itself(what) => Effect::ExileItself,
             i::Effect::Exile(what) => {
                 self.exiles += 1;
-                let on = self.on(what)?;
+                // Scavenging Ooze's "Exile target card from a graveyard",
+                // its target bound by the ability's `Let`.
+                let on = match self.graveyard_binder(what) {
+                    Some(slot) => On::One(Obj::Target(slot?)),
+                    None => self.on(what)?,
+                };
                 // Only a card is bound: a permanent exiled is read as it
                 // last existed (CR 608.2h), which the card in exile isn't.
                 let into = match on {
@@ -8392,6 +8397,41 @@ impl<'a> Scope<'a> {
                 cond: i::Condition::Past(was),
                 then,
             } if matches!(**was, i::Condition::Is { .. }) => {
+                // Scavenging Ooze's "If it was a creature card", of the
+                // target card from a graveyard it exiled: what it was
+                // there, its card's own characteristics (CR 608.2h).
+                let i::Condition::Is { what, filter } = &**was else {
+                    unreachable!("matched in the guard")
+                };
+                if let Some(slot) = self.graveyard_binder(what) {
+                    // "card": what a card in a graveyard is, saying no more.
+                    if !matches!(filter.kind, None | Some(i::Noun::Card)) {
+                        return Err(format!("{} of a card as another kind", node()));
+                    }
+                    let filter = objects(&Objects {
+                        quant: Quant::All,
+                        filter: i::Filter {
+                            kind: None,
+                            ..filter.clone()
+                        },
+                    })?;
+                    if filter
+                        .0
+                        .iter()
+                        .any(|p| !matches!(p, Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_)))
+                    {
+                        return Err(format!(
+                            "{} of a card by more than its characteristics",
+                            node()
+                        ));
+                    }
+                    return Ok(vec![Effect::IfTarget {
+                        target: slot?,
+                        filter,
+                        past: true,
+                        then: self.effects(then)?,
+                    }]);
+                }
                 let now = i::Effect::If {
                     order: *order,
                     cond: (**was).clone(),

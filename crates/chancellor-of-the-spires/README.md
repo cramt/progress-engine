@@ -1159,7 +1159,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-20 342 of the 500 replay to
-the end and 85.49% of their lines are followed** (27,065 of 31,659), 3
+the end and 85.53% of their lines are followed** (27,077 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
 and 392 games have no card the engine refuses before any game (from 21). The
@@ -2469,7 +2469,12 @@ names, a face-down permanent's none and one no one has seen or of two
 names refused (CR 201.2b, 603.4: Field of the Dead's "Whenever this land
 or another land you control enters, if you control seven or more lands
 with different names, create a 2/2 black Zombie creature token.", whose
-game goes on to its last line).
+game goes on to its last line); and a target card from a graveyard an
+activated ability's own binder names, exiled, and "if it was a creature
+card" read off its card's face as it was there (CR 608.2h: Scavenging
+Ooze's "{G}: Exile target card from a graveyard. If it was a creature
+card, put a +1/+1 counter on this creature and you gain 1 life.", whose
+game goes on to Searing Blaze).
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

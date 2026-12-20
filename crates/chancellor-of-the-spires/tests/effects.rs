@@ -5039,6 +5039,89 @@ fn lands_with_different_names_count_names_not_lands() {
     assert_eq!(zombies(&game), 0, "two lands, one name");
 }
 
+/// Activate the ability of `source` with these targets, paying with mana
+/// the way `cast_card` does.
+fn activate_targeting(
+    game: &mut Game,
+    source: chancellor_of_the_spires::model::ObjectId,
+    targets: Vec<Target>,
+) {
+    let Decision::Targets { .. } = activate(game, source) else {
+        panic!("a target: {:?}", game.decision())
+    };
+    let mut d = step(game, Answer::Targets(targets));
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a way to pay");
+        d = step(game, Answer::Pay(pay));
+    }
+}
+
+/// CR 608.2h: Scavenging Ooze's "{G}: Exile target card from a graveyard.
+/// If it was a creature card, put a +1/+1 counter on this creature and you
+/// gain 1 life." reads the card as it was in the graveyard: my Lightning
+/// Bolt exiled does nothing more, and my Grizzly Bears grows the Ooze and
+/// gains me 1 life.
+#[test]
+fn scavenging_ooze_grows_only_from_a_creature_card_it_exiles() {
+    let mut game = deal_both(
+        &[
+            ("Forest", 30),
+            ("Scavenging Ooze", 10),
+            ("Grizzly Bears", 10),
+            ("Lightning Bolt", 10),
+        ],
+        &[("Swamp", 30), ("Thoughtseize", 30)],
+        &[
+            ("Forest", 3),
+            ("Scavenging Ooze", 1),
+            ("Grizzly Bears", 1),
+            ("Lightning Bolt", 1),
+        ],
+        &[("Swamp", 2), ("Thoughtseize", 2)],
+    );
+    let seize = |game: &mut Game, name: &str| -> CardId {
+        pass_until(game, THEM, Step::PrecombatMain);
+        play_as(game, THEM, "Swamp");
+        cast_as(game, THEM, "Thoughtseize", Some(vec![Target::Player(ME)]));
+        let Decision::ChooseFromHand { hand, .. } = resolve(game) else {
+            panic!("{:?}", game.decision())
+        };
+        let c = *hand
+            .iter()
+            .find(|c| game.card(**c).unwrap().name == name)
+            .expect("dealt");
+        step(game, Answer::Pick(Some(c)));
+        c
+    };
+    play(&mut game, "Forest");
+    let bears = seize(&mut game, "Grizzly Bears");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    let bolt = seize(&mut game, "Lightning Bolt");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Scavenging Ooze", None);
+    resolve(&mut game);
+    let ooze = creature(&game, "Scavenging Ooze").expect("on the battlefield");
+    let plus = Counter::PlusOne;
+    activate_targeting(&mut game, ooze, vec![Target::Card(bolt)]);
+    resolve(&mut game);
+    assert!(game.exile().contains(&bolt), "exiled");
+    assert_eq!(game.counters_on(ooze, &plus), 0, "not a creature card");
+    assert_eq!(game.player(ME).life(), 20);
+    my_next_main(&mut game);
+    activate_targeting(&mut game, ooze, vec![Target::Card(bears)]);
+    resolve(&mut game);
+    assert!(game.exile().contains(&bears), "exiled");
+    assert_eq!(game.counters_on(ooze, &plus), 1, "a creature card");
+    assert_eq!(game.player(ME).life(), 21);
+}
+
 /// CR 603.4: an intervening "if" on a leaving trigger isn't read as it
 /// last existed, so it is refused by name.
 #[test]
