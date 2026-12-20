@@ -2042,6 +2042,61 @@ impl Game {
                         self.until_end_of_turn.push(t);
                     }
                 }
+                Effect::GrantsItself { mut ops, quoted } => {
+                    // CR 611.2c: its source as it resolves, or nothing if
+                    // that permanent has left.
+                    let Some(o) = at.object.filter(|o| self.permanents.contains_key(o)) else {
+                        continue;
+                    };
+                    let card = self.permanents[&o].card;
+                    let has = self.characteristics().remove(&o).map(|c| c.abilities);
+                    for q in &quoted {
+                        // The runs `trigger_on` reads the object's abilities
+                        // from.
+                        let carried = self
+                            .known(card)
+                            .and_then(|k| k.runs.as_ref().ok())
+                            .and_then(|r| r.lowered.quoted.iter().find(|(had, _)| had == q));
+                        let Some(&(_, n)) = carried else {
+                            self.halted = Some(Rejected::Refused {
+                                card: self
+                                    .face_name(at.what.card())
+                                    .unwrap_or("an ability")
+                                    .to_string(),
+                                refusal: Unrunnable::new(
+                                    "a quoted ability its card doesn't carry",
+                                    "grants itself an ability its card's text doesn't quote",
+                                ),
+                            });
+                            return;
+                        };
+                        // CR 113.2c: a second instance functions on its
+                        // own, which one ability in a set can't.
+                        if has
+                            .as_ref()
+                            .is_some_and(|a| a.contains(&model::Ability::Unread(n)))
+                        {
+                            self.halted = Some(Rejected::Refused {
+                                card: self
+                                    .face_name(at.what.card())
+                                    .unwrap_or("an ability")
+                                    .to_string(),
+                                refusal: Unrunnable::new(
+                                    "a second instance of a granted triggered ability",
+                                    "grants a triggered ability to a permanent that has it already (CR 113.2c)",
+                                ),
+                            });
+                            return;
+                        }
+                        ops.push(model::Op::Grant(model::Ability::Unread(n)));
+                    }
+                    if self.sets_unknown_subtypes(&at, &[o], &ops) {
+                        continue;
+                    }
+                    self.quoted_on.insert(o, self.printed_up(card));
+                    let t = self.battlefield.resolve([o], ops);
+                    self.until_end_of_turn.push(t);
+                }
                 // CR 611.2a, 611.2c: until the game ends.
                 Effect::Indefinitely { on, ops } => {
                     let set = self.objects_on(&at, &on);

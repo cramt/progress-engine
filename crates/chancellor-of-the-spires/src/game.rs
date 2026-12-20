@@ -3222,6 +3222,11 @@ pub struct Game {
     combat: Option<Combat>,
     /// The "until end of turn" effects to end in cleanup (CR 514.2).
     until_end_of_turn: Vec<Timestamp>,
+    /// The text each permanent had as one of its abilities gave it a
+    /// quoted one until end of turn (`Effect::GrantsItself`): the ability
+    /// is that text's, by its place there, so with other text it can't be
+    /// read (CR 707.2, 613.1f).
+    quoted_on: OrdMap<ObjectId, Printed>,
     /// "If any source you control would deal damage … this turn, it deals
     /// double that damage … instead": for each, the player whose sources
     /// it watches and the multiplier, ending in cleanup (CR 514.2).
@@ -3598,6 +3603,7 @@ impl Game {
             entering: None,
             combat: None,
             until_end_of_turn: Vec::new(),
+            quoted_on: OrdMap::new(),
             damage_multipliers: Vec::new(),
             unpreventable: false,
             no_life_gain: false,
@@ -5375,6 +5381,9 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
     // an "instead" said in a paragraph of its own (void's) reads the
     // instruction it replaces.
     let mut paragraph: Option<(&[i::Objects], Vec<i::Effect>)> = None;
+    // The quoted triggered abilities its abilities grant it that can't
+    // run, refused as the ability granting one is (below).
+    let mut quoted_refused: Vec<(lower::Quoted, Unrunnable)> = Vec::new();
     for (n, a) in runs.lowered.unread.iter().enumerate() {
         let n = n as u16;
         // An ability word adds no rules (CR 207.2c), and a `Let` binds the
@@ -6004,8 +6013,24 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         node.clone(),
                         format!("the game can't run its triggered ability: {node}"),
                     )
-                })?;
-                runs.triggered.insert(n, def);
+                });
+                let quoted = runs.lowered.quoted.iter().find(|(_, k)| *k == n);
+                match (def, quoted) {
+                    (Ok(def), _) => {
+                        runs.triggered.insert(n, def);
+                    }
+                    (Err(r), Some((q, _))) => quoted_refused.push((
+                        q.clone(),
+                        Unrunnable::new(
+                            r.node.clone(),
+                            format!(
+                                "the game can't run the triggered ability it grants: {}",
+                                r.node
+                            ),
+                        ),
+                    )),
+                    (Err(r), None) => return Err(r),
+                }
             }
             other => {
                 let node = short(other);
@@ -6013,6 +6038,26 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                     node.clone(),
                     format!("the game can't run its {node} ability yet"),
                 ));
+            }
+        }
+    }
+    // An activated ability granting one is carried and refused as it is
+    // activated, as one that can't run is; anything else granting one,
+    // refused with it.
+    for (q, r) in &quoted_refused {
+        for (m, a) in runs.lowered.unread.iter().enumerate() {
+            let m = m as u16;
+            if !lower::quoted_grants(a).contains(q) {
+                continue;
+            }
+            match runs.activated.get(&m) {
+                Some(Ok(_)) => {
+                    runs.dormant
+                        .push(format!("an activated ability: {}", r.node));
+                    runs.activated.insert(m, Err(r.clone()));
+                }
+                Some(Err(_)) => {}
+                None => return Err(r.clone()),
             }
         }
     }

@@ -128,6 +128,68 @@ pub struct Lowered {
     /// `Ability::Granted`'s index, for the state machine to run on the
     /// object that has one.
     pub granted: Vec<i::Ability>,
+    /// The quoted abilities its own instructions grant its permanent
+    /// until end of turn (Hive of the Eye Tyrant's "Whenever this
+    /// creature attacks, …"), each with its place among `unread`, past
+    /// the printed ones: carried as its own, but in its characteristics
+    /// only while the effect lasts (CR 113.10, 613.1f).
+    pub quoted: Vec<(Quoted, u16)>,
+}
+
+/// A quoted ability as Insight reads it, which tells it from any other
+/// the card's text quotes: what `Effect::GrantsItself` names, for the game
+/// to find among the card's `Lowered::quoted`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Quoted(String);
+
+impl Quoted {
+    fn of(a: &i::Ability) -> Quoted {
+        Quoted(format!("{a:?}"))
+    }
+}
+
+/// "Until end of turn, this land becomes … and \"Whenever this creature
+/// attacks, …\"": the quoted abilities an ability's own instructions grant
+/// its source, where `Scope::effect` lowers them (`Effect::GrantsItself`).
+fn quoted_for_itself(a: &i::Ability) -> Vec<&i::Ability> {
+    let effects = match a {
+        i::Ability::Labelled { ability, .. } | i::Ability::Let { ability, .. } => {
+            return quoted_for_itself(ability)
+        }
+        i::Ability::Activated { effect, .. } | i::Ability::Triggered { effect, .. } => effect,
+        _ => return Vec::new(),
+    };
+    effects
+        .iter()
+        .filter_map(|e| match e {
+            i::Effect::During {
+                dur: i::Duration::UntilEndOfTurn,
+                then,
+            } => Some(then),
+            _ => None,
+        })
+        .flatten()
+        .filter_map(|e| match e {
+            i::Effect::GrantAbility { what, ability, .. }
+                if itself(what) && matches!(**ability, i::Ability::Triggered { .. }) =>
+            {
+                Some(&**ability)
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// The quoted triggered abilities an ability of a card grants its own
+/// permanent until end of turn, as `Lowered::quoted` names them.
+pub fn quoted_grants(a: &i::Ability) -> Vec<Quoted> {
+    quoted_for_itself(a).into_iter().map(Quoted::of).collect()
+}
+
+/// The quoted passages of an Oracle line, each a log's text of the
+/// ability it quotes.
+fn quoted_passages(line: &str) -> Vec<&str> {
+    line.split('"').skip(1).step_by(2).collect()
 }
 
 #[derive(Debug)]
@@ -429,6 +491,7 @@ pub fn card(card: &Card) -> Result<Lowered, Refusal> {
         unread: Vec::new(),
         unread_text: Vec::new(),
         granted: Vec::new(),
+        quoted: Vec::new(),
     };
     let face = Face {
         name: card.name,
@@ -448,6 +511,31 @@ pub fn card(card: &Card) -> Result<Lowered, Refusal> {
             })?;
         let read = lowered.unread.len();
         lowered.unread_text.resize(read, line.text.clone());
+    }
+    // Past the printed abilities, so their places stay as they were. Only
+    // a line whose quoted passages are those abilities, one each, tells
+    // each its text; one that doesn't isn't carried, and granting it is
+    // refused as it resolves.
+    for n in 0..lowered.unread.len() {
+        let quoted: Vec<i::Ability> = quoted_for_itself(&lowered.unread[n])
+            .into_iter()
+            .cloned()
+            .collect();
+        let passages = quoted_passages(&lowered.unread_text[n]);
+        if passages.len() != quoted.len() {
+            continue;
+        }
+        let passages: Vec<String> = passages.into_iter().map(str::to_string).collect();
+        for (a, text) in quoted.into_iter().zip(passages) {
+            let q = Quoted::of(&a);
+            if lowered.quoted.iter().any(|(had, _)| *had == q) {
+                continue;
+            }
+            let index = lowered.unread.len() as u16;
+            lowered.unread.push(a);
+            lowered.unread_text.push(text);
+            lowered.quoted.push((q, index));
+        }
     }
     Ok(lowered)
 }
@@ -3085,6 +3173,16 @@ pub enum Effect {
         /// The modification as many times as `Per` says.
         per: Option<Per>,
     },
+    /// "Until end of turn, this land becomes a 3/3 black Beholder creature
+    /// with menace and \"Whenever this creature attacks, …\"": one
+    /// continuous effect on the ability's source as it resolves (CR
+    /// 611.2c), ending in cleanup (CR 514.2), that also gives it the quoted
+    /// abilities (CR 113.10, 613.1f), each one of the card's own
+    /// (`Lowered::quoted`).
+    GrantsItself {
+        ops: Vec<Op>,
+        quoted: Vec<Quoted>,
+    },
     /// "It becomes a 4/4 Ape creature", with no duration: a continuous
     /// effect on the object as it resolves (CR 611.2c) that lasts until
     /// the end of the game (CR 611.2a).
@@ -3767,7 +3865,10 @@ pub enum TargetSpec {
     /// graveyard": a card in the graveyards `whose` names, the filter
     /// matching its own characteristics (CR 115.2: an object in another
     /// zone, as it says).
-    GraveyardCard { filter: CardFilter, whose: Whose },
+    GraveyardCard {
+        filter: CardFilter,
+        whose: Graveyards,
+    },
     /// "up to three target cards from their graveyard": a card in the
     /// graveyard of the player targeted in slot `player`. Which player
     /// that is, is chosen with it (CR 601.2c), so the legal ones listed
@@ -4071,6 +4172,16 @@ pub enum Whose {
     Yours,
     Each,
     Opponents,
+}
+
+/// The graveyards a target card may be in: those `Whose` names, relative
+/// to the controller, or the defending player's, "exile target card from
+/// defending player's graveyard", the player the ability's source is
+/// attacking, or was before it left combat (CR 508.5).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Graveyards {
+    Of(Whose),
+    Defending,
 }
 
 /// A triggered ability, lowered.
@@ -6981,7 +7092,7 @@ impl<'a> Scope<'a> {
                 if !matches!(
                     spec,
                     TargetSpec::GraveyardCard {
-                        whose: Whose::Yours,
+                        whose: Graveyards::Of(Whose::Yours),
                         ..
                     }
                 ) {
@@ -7725,6 +7836,52 @@ impl<'a> Scope<'a> {
                 }
             }
             i::Effect::With { bind, then } => return self.with(bind, then),
+            // "Until end of turn, this land becomes a 3/3 black Beholder
+            // creature with menace and \"Whenever this creature attacks,
+            // exile target card from defending player's graveyard.\"":
+            // what it becomes and the quoted ability, one effect on its
+            // source alone (CR 611.2c, 613.1f). Quoted for another object,
+            // the ability would be that object's card's to carry, not this
+            // one's, so it isn't read here.
+            i::Effect::During {
+                dur: i::Duration::UntilEndOfTurn,
+                then,
+            } if then
+                .iter()
+                .any(|e| matches!(e, i::Effect::GrantAbility { .. })) =>
+            {
+                let mut ops = Vec::new();
+                let mut quoted = Vec::new();
+                for e in then {
+                    match e {
+                        i::Effect::GrantAbility {
+                            what,
+                            ability,
+                            dur: i::Duration::Permanent,
+                        } if itself(what) => match &**ability {
+                            i::Ability::Triggered { .. } => quoted.push(Quoted::of(ability)),
+                            _ => {
+                                return Err(
+                                    "a quoted ability other than a triggered one, granted until end of turn".into(),
+                                )
+                            }
+                        },
+                        i::Effect::Becomes {
+                            what,
+                            dur: i::Duration::Permanent,
+                            ..
+                        } if itself(what) => {
+                            let r = resolution(e).map_err(|_| node())?;
+                            if !r.counters.is_empty() {
+                                return Err(node());
+                            }
+                            ops.extend(r.ops);
+                        }
+                        _ => return Err(format!("{} beside a quoted ability it grants", short(e))),
+                    }
+                }
+                Effect::GrantsItself { ops, quoted }
+            }
             i::Effect::During {
                 dur: i::Duration::ThisTurn,
                 then,
@@ -10202,9 +10359,12 @@ fn ability_spec(o: &Objects) -> Result<TargetSpec, String> {
 fn graveyard_card(o: &Objects) -> Option<Result<TargetSpec, String>> {
     let f = &o.filter;
     let whose = f.posts.iter().find_map(|p| match p {
-        Post::In(i::Zone::AGraveyard) => Some(Ok(Whose::Each)),
-        Post::In(i::Zone::Graveyard(i::Player::You)) => Some(Ok(Whose::Yours)),
-        Post::In(i::Zone::Graveyard(i::Player::EachOpponent)) => Some(Ok(Whose::Opponents)),
+        Post::In(i::Zone::AGraveyard) => Some(Ok(Graveyards::Of(Whose::Each))),
+        Post::In(i::Zone::Graveyard(i::Player::You)) => Some(Ok(Graveyards::Of(Whose::Yours))),
+        Post::In(i::Zone::Graveyard(i::Player::EachOpponent)) => {
+            Some(Ok(Graveyards::Of(Whose::Opponents)))
+        }
+        Post::In(i::Zone::Graveyard(i::Player::DefendingPlayer)) => Some(Ok(Graveyards::Defending)),
         Post::In(i::Zone::Graveyard(w)) => Some(Err(format!(
             "a target card in the graveyard of Player::{}",
             short(w)

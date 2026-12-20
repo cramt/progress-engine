@@ -746,6 +746,7 @@ impl Game {
                     }
                     // CR 514.2.
                     let ended = std::mem::take(&mut self.until_end_of_turn);
+                    self.quoted_on.clear();
                     self.extra_lands_this_turn.clear();
                     // "Until the end of your next turn": through a turn
                     // of theirs after the one it was given in.

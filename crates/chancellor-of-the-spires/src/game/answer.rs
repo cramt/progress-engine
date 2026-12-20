@@ -18,12 +18,38 @@ impl Game {
         let before = self.clone();
         self.milled_now.clear();
         let next = self.answer(answer);
-        if let Some(halted) = self.halted.take().or_else(|| self.unknowable.take()) {
+        if let Some(halted) = self
+            .halted
+            .take()
+            .or_else(|| self.unknowable.take())
+            .or_else(|| self.quoted_text_changed())
+        {
             *self = before;
             return Err(halted);
         }
         self.presume();
         next
+    }
+
+    /// A permanent given a quoted ability until end of turn whose text has
+    /// changed since (CR 707.2): the ability is carried by its place in
+    /// the text it was given against, which every reader of the
+    /// permanent's abilities would read against the new text, so the
+    /// answer that changed it is refused, and anything read in it undone.
+    fn quoted_text_changed(&self) -> Option<Rejected> {
+        let (o, _) = self.quoted_on.iter().find(|(o, p)| {
+            self.permanents
+                .get(*o)
+                .is_some_and(|q| self.printed_up(q.card) != **p)
+        })?;
+        let card = self.permanents[o].card;
+        Some(Rejected::Refused {
+            card: self.face_name(card).unwrap_or("a permanent").to_string(),
+            refusal: Unrunnable::new(
+                "a quoted ability granted to a permanent whose text changed",
+                "would read the quoted ability it was granted until end of turn against text it no longer has (CR 707.2, 613.1f)",
+            ),
+        })
     }
 
     pub(super) fn answer(&mut self, answer: Answer) -> Result<Decision, Rejected> {

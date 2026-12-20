@@ -1166,8 +1166,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-20 349 of the 500 replay to
-the end and 86.41% of their lines are followed** (27,358 of 31,659), 3
+Worked card by card from there, **on 2026-12-20 350 of the 500 replay to
+the end and 86.45% of their lines are followed** (27,368 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
 and 400 games have no card the engine refuses before any game (from 21). The
@@ -2556,7 +2556,17 @@ by any effect until cleanup and nothing replacing one, a life total set
 higher left as it is (CR 119.7, 119.5, 514.2: Skullcrack's "Players
 can't gain life this turn. Damage can't be prevented this turn.
 Skullcrack deals 3 damage to target player or planeswalker.", cast in
-answer to Kitchen Finks's gain, whose game replays to the end).
+answer to Kitchen Finks's gain, whose game replays to the end); and a
+quoted triggered ability a permanent's own ability gives it until end
+of turn beside what it becomes, one of its card's abilities that is in
+its characteristics only while the effect lasts, a second instance
+refused, and a target card in the graveyard of the player its source
+attacks, or attacked before it left combat (CR 113.10, 613.1f, 611.2c,
+113.2c, 508.5: Hive of the Eye Tyrant's "{3}{B}: Until end of turn,
+this land becomes a 3/3 black Beholder creature with menace and
+"Whenever this creature attacks, exile target card from defending
+player's graveyard." It's still a land.", of whose two games one
+replays to the end and the other goes on to Courser of Kruphix).
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

@@ -206,6 +206,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             None,
         ),
+        // A defending player's graveyard named outside an attack.
+        "Test Graveyard Raider" => (
+            "Creature — Rogue",
+            "{1}",
+            "{T}: Exile target card from defending player's graveyard.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
         // A cost sacrificing several at once.
         "Test Altar" => (
             "Artifact",
@@ -30374,4 +30382,335 @@ fn skullcrack_stops_life_gain_until_the_turn_ends() {
     cast(&mut game, "Test Salve", None);
     resolve(&mut game);
     assert_eq!(game.player(ME).life(), 4);
+}
+
+/// Pay with any source but those `not` names.
+fn pay_without(game: &mut Game, mut d: Decision, not: &[ObjectId]) -> Decision {
+    while let Decision::Pay { actions, .. } = &d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| {
+                actions
+                    .iter()
+                    .find(|a| matches!(a, Payment::Mana(m) if !not.contains(&m.source)))
+            })
+            .copied()
+            .expect("a way to pay");
+        d = step(game, Answer::Pay(pay));
+    }
+    d
+}
+
+/// Hive of the Eye Tyrant on my first turn, a Bolt of theirs in their
+/// graveyard and my Thoughtseize in mine, and four Swamps beside it on my
+/// fifth.
+fn hive_with_graveyards() -> (Game, ObjectId, CardId, CardId) {
+    let mut game = deal(
+        &[
+            ("Swamp", 40),
+            ("Hive of the Eye Tyrant", 5),
+            ("Thoughtseize", 15),
+        ],
+        &[("Mountain", 30), ("Lightning Bolt", 30)],
+        &[
+            ("Swamp", 3),
+            ("Hive of the Eye Tyrant", 1),
+            ("Thoughtseize", 1),
+        ],
+    );
+    play(&mut game, "Hive of the Eye Tyrant");
+    let hive = creature(&game, "Hive of the Eye Tyrant").unwrap();
+    let seize = in_hand(&game, ME, "Thoughtseize").unwrap();
+    cast(&mut game, "Thoughtseize", Some(vec![Target::Player(THEM)]));
+    let Decision::ChooseFromHand { hand, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    let bolt = *hand
+        .iter()
+        .find(|c| game.card(**c).unwrap().name == "Lightning Bolt")
+        .expect("dealt");
+    step(&mut game, Answer::Pick(Some(bolt)));
+    for _ in 0..4 {
+        my_next_main(&mut game);
+        play(&mut game, "Swamp");
+    }
+    (game, hive, bolt, seize)
+}
+
+/// CR 113.10, 613.1f, 611.2c, 514.2, 508.5: Hive of the Eye Tyrant's
+/// "{3}{B}: Until end of turn, this land becomes a 3/3 black Beholder
+/// creature with menace and "Whenever this creature attacks, exile target
+/// card from defending player's graveyard." It's still a land." It
+/// attacks, and its trigger offers the card in the graveyard of the player
+/// it attacks, not the one in mine; after cleanup it is a land again with
+/// no such ability.
+#[test]
+fn hive_of_the_eye_tyrant_attacks_and_exiles_from_the_defending_graveyard() {
+    let (mut game, hive, bolt, seize) = hive_with_graveyards();
+    assert!(game.player(THEM).graveyard().contains(&bolt));
+    assert!(game.player(ME).graveyard().contains(&seize));
+    let printed = game.characteristics()[&hive].abilities.clone();
+    let d = activate(&mut game, hive);
+    pay_without(&mut game, d, &[hive]);
+    resolve(&mut game);
+    let chars = &game.characteristics()[&hive];
+    assert!(chars.is(CardType::Creature) && chars.is(CardType::Land));
+    let granted: Vec<&Ability> = chars.abilities.difference(&printed).collect();
+    assert!(
+        matches!(
+            granted.as_slice(),
+            [Ability::Keyword(_), Ability::Unread(_)]
+        ),
+        "menace and the quoted ability: {granted:?}"
+    );
+    let (can, _) = to_attackers(&mut game);
+    assert!(can.contains(&hive));
+    let d = step(&mut game, Answer::Attack(vec![(hive, THEM)]));
+    let Decision::Targets { slots, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert!(slots[0].contains(&Target::Card(bolt)), "{slots:?}");
+    assert!(!slots[0].contains(&Target::Card(seize)), "{slots:?}");
+    step(&mut game, Answer::Targets(vec![Target::Card(bolt)]));
+    resolve(&mut game);
+    assert!(game.exile().contains(&bolt), "exiled");
+    assert!(game.player(ME).graveyard().contains(&seize));
+    through_combat(&mut game);
+    my_next_main(&mut game);
+    let chars = &game.characteristics()[&hive];
+    assert!(!chars.is(CardType::Creature), "a land again");
+    assert_eq!(
+        chars.abilities, printed,
+        "the quoted ability gone in cleanup"
+    );
+}
+
+/// CR 113.2c: Hive animated twice in a turn has two instances of its
+/// quoted ability, each triggering, which the engine's one set of
+/// abilities can't hold: the second refused by name.
+#[test]
+fn a_second_instance_of_a_quoted_ability_granted_is_refused() {
+    let (mut game, hive, _, _) = hive_with_graveyards();
+    for _ in 0..4 {
+        my_next_main(&mut game);
+        play(&mut game, "Swamp");
+    }
+    let d = activate(&mut game, hive);
+    pay_without(&mut game, d, &[hive]);
+    resolve(&mut game);
+    let d = activate(&mut game, hive);
+    pay_without(&mut game, d, &[hive]);
+    step(&mut game, Answer::Act(Action::Pass));
+    let Err(Rejected::Refused { refusal, .. }) = game.step(Answer::Act(Action::Pass)) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(
+        refusal.node,
+        "a second instance of a granted triggered ability"
+    );
+}
+
+/// CR 508.5: "defending player" of a source never declared as an attacker
+/// names no one, which the engine refuses by name rather than read as no
+/// graveyard.
+#[test]
+fn a_defending_players_graveyard_named_outside_an_attack_is_refused() {
+    let mut game = deal(
+        &[("Swamp", 30), ("Test Graveyard Raider", 30)],
+        &[("Forest", 60)],
+        &[("Test Graveyard Raider", 1), ("Swamp", 1)],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Test Graveyard Raider", None);
+    // Refused as its ability's targets are listed, once it could be
+    // activated, on my next turn.
+    let mut refused = Ok(game.decision());
+    for _ in 0..200 {
+        let answer = match game.decision() {
+            Decision::Attackers { .. } => Answer::Attack(vec![]),
+            Decision::Blockers { .. } => Answer::Block(vec![]),
+            Decision::Discard { count, hand, .. } => Answer::Discard(hand[..count].to_vec()),
+            _ => Answer::Act(Action::Pass),
+        };
+        refused = game.step(answer);
+        if refused.is_err() {
+            break;
+        }
+    }
+    let Err(Rejected::Refused { refusal, .. }) = refused else {
+        panic!("{refused:?}")
+    };
+    assert_eq!(
+        refusal.node,
+        "defending player's graveyard of a source that never attacked"
+    );
+}
+
+/// Thespian's Stage just played beside Hive of the Eye Tyrant, Cloudpost
+/// and four Swamps.
+fn stage_beside_hive() -> (Game, ObjectId, ObjectId, ObjectId) {
+    let mut game = deal(
+        &[
+            ("Swamp", 30),
+            ("Hive of the Eye Tyrant", 10),
+            ("Cloudpost", 10),
+            ("Thespian's Stage", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Hive of the Eye Tyrant", 1),
+            ("Cloudpost", 1),
+            ("Thespian's Stage", 1),
+            ("Swamp", 2),
+        ],
+    );
+    play(&mut game, "Hive of the Eye Tyrant");
+    let hive = creature(&game, "Hive of the Eye Tyrant").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Cloudpost");
+    let cloudpost = creature(&game, "Cloudpost").unwrap();
+    for _ in 0..4 {
+        my_next_main(&mut game);
+        play(&mut game, "Swamp");
+    }
+    my_next_main(&mut game);
+    play(&mut game, "Thespian's Stage");
+    let stage = creature(&game, "Thespian's Stage").unwrap();
+    (game, stage, hive, cloudpost)
+}
+
+/// The Stage's activation that targets (becoming a copy), or the one that
+/// doesn't.
+fn of_stage(game: &Game, stage: ObjectId, targets: bool) -> Action {
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    actions
+        .iter()
+        .filter(|a| matches!(a, Action::Activate(x) if x.source == stage))
+        .find(|a| {
+            matches!(
+                game.clone().step(Answer::Act(**a)),
+                Ok(Decision::Targets { .. })
+            ) == targets
+        })
+        .copied()
+        .expect("offered")
+}
+
+/// CR 113.10, 707.2: Thespian's Stage as a copy of Hive of the Eye
+/// Tyrant animates itself, and in answer becomes a copy of Cloudpost. The
+/// quoted ability the animation gives is on the ability, but the engine
+/// carries it on the card whose text quotes it, which the Stage no longer
+/// has: refused by name, never another ability granted in its place.
+#[test]
+fn a_quoted_ability_granted_to_a_permanent_whose_text_changed_is_refused() {
+    let (mut game, stage, hive, cloudpost) = stage_beside_hive();
+    let copy = of_stage(&game, stage, true);
+    step(&mut game, Answer::Act(copy));
+    let d = step(&mut game, Answer::Targets(vec![Target::Object(hive)]));
+    pay_without(&mut game, d, &[stage, hive]);
+    resolve(&mut game);
+    let card = game.permanents()[&stage].card;
+    assert_eq!(game.card(card).unwrap().name, "Hive of the Eye Tyrant");
+    my_next_main(&mut game);
+    let animate = of_stage(&game, stage, false);
+    let d = step(&mut game, Answer::Act(animate));
+    pay_without(&mut game, d, &[stage]);
+    let copy = of_stage(&game, stage, true);
+    step(&mut game, Answer::Act(copy));
+    let d = step(&mut game, Answer::Targets(vec![Target::Object(cloudpost)]));
+    pay_without(&mut game, d, &[stage]);
+    resolve(&mut game);
+    assert_eq!(game.card(card).unwrap().name, "Cloudpost");
+    step(&mut game, Answer::Act(Action::Pass));
+    let Err(Rejected::Refused { refusal, .. }) = game.step(Answer::Act(Action::Pass)) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(refusal.node, "a quoted ability its card doesn't carry");
+}
+
+/// What the engine can't give a permanent of its own text until end of
+/// turn, refused by name as it is activated: a quoted ability that isn't
+/// triggered, and an instruction beside the quoted one other than what it
+/// becomes.
+#[test]
+fn quoted_abilities_granted_until_end_of_turn_it_cant_run_are_refused() {
+    let with = |text: &str| CardText {
+        oracle: Oracle::OneFace(text.into()),
+        ..card("Hive of the Eye Tyrant")
+    };
+    for (text, node) in [
+        (
+            "{3}{B}: Until end of turn, this land becomes a 3/3 black Beholder creature with menace and \"{T}: Draw a card.\" It's still a land.",
+            "a quoted ability other than a triggered one, granted until end of turn",
+        ),
+        (
+            "{3}{B}: Until end of turn, this land gets +1/+1 and gains \"Whenever this creature attacks, draw a card.\"",
+            "Modify beside a quoted ability it grants",
+        ),
+    ] {
+        let (refused, dormant) = Game::reads(&with(text));
+        assert!(refused.is_none(), "{refused:?}");
+        assert_eq!(dormant, vec![format!("an activated ability: {node}")], "{text}");
+    }
+}
+
+/// CR 707.2, 613.1f: Thespian's Stage as a copy of Hive of the Eye Tyrant
+/// animated, then a copy of Cloudpost while it lasts. It keeps the quoted
+/// ability, which the engine carries by its place in Hive's text, not
+/// Cloudpost's: refused by name as triggers are next read, never another
+/// ability read in its place.
+#[test]
+fn a_quoted_ability_on_a_permanent_whose_text_changed_after_is_refused() {
+    let (mut game, stage, hive, cloudpost) = stage_beside_hive();
+    let copy = of_stage(&game, stage, true);
+    step(&mut game, Answer::Act(copy));
+    let d = step(&mut game, Answer::Targets(vec![Target::Object(hive)]));
+    pay_without(&mut game, d, &[stage, hive]);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let animate = of_stage(&game, stage, false);
+    let d = step(&mut game, Answer::Act(animate));
+    pay_without(&mut game, d, &[stage]);
+    resolve(&mut game);
+    assert!(game.characteristics()[&stage].is(CardType::Creature));
+    let copy = of_stage(&game, stage, true);
+    step(&mut game, Answer::Act(copy));
+    let d = step(&mut game, Answer::Targets(vec![Target::Object(cloudpost)]));
+    pay_without(&mut game, d, &[stage]);
+    let mut refused = Ok(game.decision());
+    for _ in 0..20 {
+        let answer = match game.decision() {
+            Decision::Attackers { .. } => Answer::Attack(vec![(stage, THEM)]),
+            _ => Answer::Act(Action::Pass),
+        };
+        refused = game.step(answer);
+        if refused.is_err() {
+            break;
+        }
+    }
+    let Err(Rejected::Refused { refusal, .. }) = refused else {
+        panic!("{refused:?}")
+    };
+    assert_eq!(
+        refusal.node,
+        "a quoted ability granted to a permanent whose text changed"
+    );
+}
+
+/// A quoted triggered ability the engine can't run leaves the ability
+/// granting it carried and refused as it is activated, the card's others
+/// run: Den of the Bugbear's "create a 1/1 red Goblin creature token
+/// that's tapped and attacking".
+#[test]
+fn a_quoted_trigger_that_cant_run_leaves_only_its_granter_dormant() {
+    let (refused, dormant) = Game::reads(&card("Den of the Bugbear"));
+    assert!(refused.is_none(), "{refused:?}");
+    assert_eq!(dormant.len(), 1, "{dormant:?}");
+    assert!(
+        dormant[0].starts_with("an activated ability: "),
+        "{dormant:?}"
+    );
 }

@@ -175,12 +175,38 @@ impl Game {
                     .collect()
             }
             TargetSpec::GraveyardCard { filter, whose } => {
+                // CR 508.5: the player its source attacked. A source never
+                // declared as an attacker names none, which isn't read.
+                let defending = match whose {
+                    lower::Graveyards::Defending => match object.and_then(|o| self.defending(o)) {
+                        Some(d) => Some(d),
+                        None => {
+                            self.unknowable.borrow_mut().get_or_insert_with(|| {
+                                    Rejected::Refused {
+                                        card: object
+                                            .and_then(|o| self.permanents.get(&o))
+                                            .and_then(|o| self.card(o.card))
+                                            .map_or("a spell or ability".into(), |c| {
+                                                c.name.clone()
+                                            }),
+                                        refusal: Unrunnable::new(
+                                            "defending player's graveyard of a source that never attacked",
+                                            "targets a card in the graveyard of a defending player its source names none of",
+                                        ),
+                                    }
+                                });
+                            return Vec::new();
+                        }
+                    },
+                    lower::Graveyards::Of(_) => None,
+                };
                 let cards: Vec<CardId> = (0..self.players.len())
                     .map(|q| PlayerId(q as u8))
                     .filter(|q| match whose {
-                        lower::Whose::Yours => *q == p,
-                        lower::Whose::Opponents => *q != p,
-                        lower::Whose::Each => true,
+                        lower::Graveyards::Of(lower::Whose::Yours) => *q == p,
+                        lower::Graveyards::Of(lower::Whose::Opponents) => *q != p,
+                        lower::Graveyards::Of(lower::Whose::Each) => true,
+                        lower::Graveyards::Defending => Some(*q) == defending,
                     })
                     .flat_map(|q| self.player(q).graveyard.iter().copied())
                     .collect();
