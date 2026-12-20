@@ -5239,6 +5239,19 @@ pub enum Static {
         what: Objects,
         ability: Box<Ability>,
     },
+    /// "this creature has the full text of that card and has the text
+    /// "{2}: Discard a card."" (Volrath's Shapeshifter): a text-changing
+    /// effect, layer 3, that replaces the text representing every one of
+    /// `what`'s characteristics with `of`'s, its name, mana cost, color
+    /// indicator, type line, power and toughness as well as its text box
+    /// (CR 612.6, 613.1c), and `and_text` added to it. An undefined
+    /// characteristic of `of` is not taken (the card's rulings)
+    /// ([full-text]).
+    HasFullTextOf {
+        what: Objects,
+        of: Objects,
+        and_text: Vec<Ability>,
+    },
     Restrict {
         what: Objects,
         rule: Restriction,

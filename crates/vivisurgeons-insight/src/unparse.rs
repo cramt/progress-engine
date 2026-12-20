@@ -15529,6 +15529,7 @@ fn static_subject(s: &Static) -> Option<&Objects> {
     match s {
         Static::Modify { what, .. }
         | Static::HasAbility { what, .. }
+        | Static::HasFullTextOf { what, .. }
         | Static::Restrict { what, .. }
         | Static::EntersTappedUnless { what, .. }
         | Static::EntersWithCounters { what, .. }
@@ -16077,6 +16078,17 @@ fn static_predicate(o: &mut Out, s: &Static) {
         Static::HasAbility { ability, .. } => {
             syn::static_gain_is_have(o, n);
             quoted(o, ability);
+        }
+        Static::HasFullTextOf { of, and_text, .. } => {
+            o.verb("have", n);
+            o.w("the full text of");
+            objects(o, of);
+            for a in and_text {
+                o.w("and");
+                o.verb("have", n);
+                o.w("the text");
+                quoted(o, a);
+            }
         }
         Static::Restrict { rule, .. } => restriction(o, rule, n),
         Static::EntersTappedUnless { unless, .. } => {
@@ -17341,6 +17353,7 @@ fn static_other(o: &mut Out, s: &Static) {
         | Static::EntersPrepared(_)
         | Static::HasAbilitiesOf { .. }
         | Static::HasIf { .. }
+        | Static::HasFullTextOf { .. }
         | Static::CostChange { .. }
         | Static::CostChangePer { .. } => match static_subject(s) {
             Some(what) => {

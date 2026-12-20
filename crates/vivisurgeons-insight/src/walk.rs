@@ -3027,6 +3027,13 @@ impl Walk for Static {
                 Walk::walk(what, v);
                 Walk::walk(&mut **ability, v);
             }
+            Static::HasFullTextOf { what, of, and_text } => {
+                Walk::walk(what, v);
+                Walk::walk(of, v);
+                for a in and_text.iter_mut() {
+                    Walk::walk(a, v);
+                }
+            }
             Static::Restrict { what, rule } => {
                 Walk::walk(what, v);
                 Walk::walk(rule, v);

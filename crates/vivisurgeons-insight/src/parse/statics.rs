@@ -1745,6 +1745,20 @@ fn static_body_more(p: &mut P) -> Option<Vec<Static>> {
 /// copy before ". When you do, …".
 fn static_body_first(p: &mut P) -> Option<Vec<Static>> {
     alt!(p;
+        // "this creature has the full text of that card and has the text
+        // "{2}: Discard a card."" (Volrath's Shapeshifter) ([full-text]).
+        |p| {
+            let what = objects(p)?;
+            if what.quant != Quant::SelfRef { return None; }
+            p.verb("have")?;
+            p.words("the full text of")?;
+            let of = objects(p)?;
+            let mut and_text = Vec::new();
+            while let Some(a) = p.attempt(|p| { p.word("and")?; p.verb("have")?; p.words("the text")?; quoted(p) }) {
+                and_text.push(a);
+            }
+            Some(vec![Static::HasFullTextOf { what, of, and_text }])
+        },
         // "each spell that would cost less than three mana to cast costs
         // three mana to cast" (Trinisphere) ([cost-floor-total]).
         |p| {
