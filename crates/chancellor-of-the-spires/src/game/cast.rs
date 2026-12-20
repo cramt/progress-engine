@@ -480,9 +480,7 @@ impl Game {
         }
         // CR 606.4.
         match cost.loyalty {
-            Some(lower::LoyaltyCost::Put(n)) => {
-                self.battlefield.put_counters(object, Counter::loyalty(), n)
-            }
+            Some(lower::LoyaltyCost::Put(n)) => self.put_counters(object, Counter::loyalty(), n),
             Some(lower::LoyaltyCost::Remove(n)) => {
                 self.battlefield
                     .remove_counters(object, &Counter::loyalty(), n)
@@ -1783,7 +1781,7 @@ impl Game {
         }
         // CR 602.2b: a counter put on it is part of the cost.
         if let Some(c) = counter {
-            self.battlefield.put_counters(a.source, c, 1);
+            self.put_counters(a.source, c, 1);
         }
         if tap {
             self.tap(a.source);

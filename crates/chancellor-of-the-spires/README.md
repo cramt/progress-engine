@@ -1212,11 +1212,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-20 353 of the 500 replay to
-the end and 86.66% of their lines are followed** (27,437 of 31,659), 3
+Worked card by card from there, **on 2026-12-20 354 of the 500 replay to
+the end and 86.71% of their lines are followed** (27,453 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
-and 400 games have no card the engine refuses before any game (from 21). The
+and 402 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2636,7 +2636,14 @@ noun, a Dragon permanent's and never a Dragon card's cycling, as
 205.3m, 109.2, 109.2c: Orb of Dragonkind's "{1}, {T}: Add two mana in
 any combination of colors. Spend this mana only to cast Dragon spells
 or activate abilities of Dragons.", whose game now plays on 22 lines to
-that same Tarkir reveal).
+that same Tarkir reveal). And a replacement effect on counters being put on a
+permanent, as an effect puts them, as a cost does or as it enters with
+them, these one event of each kind however many abilities give them, of
+the permanents already there but not those entering with it nor its
+own (CR 614.1a, 122.6, 614.12, 616.1: Hardened Scales's "If one or more
++1/+1 counters would be put on a creature you control, that many plus
+one +1/+1 counters are put on it instead.", whose game now replays to
+the end; "twice that many", Corpsejack Menace's, refused by name).
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

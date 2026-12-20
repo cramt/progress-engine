@@ -252,9 +252,7 @@ impl Game {
             .chain(protector.map(|(_, defense)| (Counter::named("defense"), defense)))
             .chain(loyalty.map(|n| (Counter::loyalty(), n)))
             .collect();
-        for (c, n) in counters {
-            self.battlefield.put_counters(id, c, n);
-        }
+        self.put_counters_entering(id, counters);
         if let Some(to) = to {
             self.battlefield.attach(id, to);
         }

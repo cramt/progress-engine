@@ -2000,7 +2000,7 @@ impl Game {
                 Effect::PutCounters { on, counter, n } => {
                     let n = self.amount(&at, n);
                     for o in self.objects_on(&at, &on) {
-                        self.battlefield.put_counters(o, counter.clone(), n);
+                        self.put_counters(o, counter.clone(), n);
                     }
                 }
                 Effect::UntilEndOfTurn { on, ops, per } => {

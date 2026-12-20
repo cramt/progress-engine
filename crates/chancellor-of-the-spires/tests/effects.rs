@@ -938,6 +938,41 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             None,
         ),
+        // Hardened Scales's text on a creature that enters with a counter,
+        // for CR 614.12: its own replacement, of a general subset, doesn't
+        // apply to it as it enters.
+        "Scaled Bear" => (
+            "Creature — Bear",
+            "{G}",
+            "This creature enters with a +1/+1 counter on it.\nIf one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
+        // Two permanents entering at once (CR 614.12).
+        "Twin Copies" => (
+            "Sorcery",
+            "{G}",
+            "Create two tokens that are copies of target creature you control.",
+            vec![Color::Green],
+            None,
+        ),
+        // Two abilities giving the counters of one entering (CR 122.6).
+        "Twice-Fed Bear" => (
+            "Creature — Bear",
+            "{G}",
+            "This creature enters with a +1/+1 counter on it.\nThis creature enters with a +1/+1 counter on it.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
+        // Counters that may number none, for Hardened Scales's "one or
+        // more".
+        "Feast of X" => (
+            "Sorcery",
+            "{X}{G}",
+            "Put X +1/+1 counters on target creature.",
+            vec![Color::Green],
+            None,
+        ),
         // A one-drop with a counter on it, for Heartless Act's "with no
         // counters on it".
         "Countered Bear" => (
@@ -19912,6 +19947,202 @@ fn haven_of_the_spirit_dragon_s_mana_pays_only_to_cast_a_dragon_creature() {
     tap_colored(&mut game, "Haven of the Spirit Dragon", "{R}");
     activate(&mut game, dragon);
     assert!(game.spendable(ME).is_empty(), "an ability");
+}
+
+/// CR 614.1a, 122.6, 616.1: Hardened Scales's "If one or more +1/+1
+/// counters would be put on a creature you control, that many plus one
+/// +1/+1 counters are put on it instead." Spike Feeder's "This creature
+/// enters with two +1/+1 counters on it." gives it three. Its "{2},
+/// Remove a +1/+1 counter from this creature: Put a +1/+1 counter on
+/// target creature." puts two back on itself, and one on their Grizzly
+/// Bears, a creature I don't control.
+#[test]
+fn hardened_scales_puts_one_more_counter_on_a_creature_you_control() {
+    use chancellor_of_the_spires::model::Counter;
+    let mut game = deal_both(
+        &[
+            ("Forest", 40),
+            ("Hardened Scales", 10),
+            ("Spike Feeder", 10),
+        ],
+        &[("Forest", 40), ("Grizzly Bears", 20)],
+        &[("Forest", 4), ("Hardened Scales", 1), ("Spike Feeder", 1)],
+        &[("Forest", 2), ("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Hardened Scales", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Spike Feeder", None);
+    resolve(&mut game);
+    let feeder = creature(&game, "Spike Feeder").unwrap();
+    assert_eq!(
+        game.counters_on(feeder, &Counter::PlusOne),
+        3,
+        "two, plus one"
+    );
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    let feed = |game: &mut Game, on: chancellor_of_the_spires::model::ObjectId| {
+        let a = offered(game)
+            .into_iter()
+            .filter(|a| matches!(a, Action::Activate(x) if x.source == feeder))
+            .min()
+            .expect("its first ability");
+        let Decision::Targets { .. } = step(game, Answer::Act(a)) else {
+            panic!("a target: {:?}", game.decision())
+        };
+        let d = step(game, Answer::Targets(vec![Target::Object(on)]));
+        pay(game, d);
+        resolve(game);
+    };
+    feed(&mut game, feeder);
+    assert_eq!(
+        game.counters_on(feeder, &Counter::PlusOne),
+        4,
+        "one off, one plus one on"
+    );
+    feed(&mut game, bears);
+    assert_eq!(game.counters_on(bears, &Counter::PlusOne), 1, "theirs");
+    assert_eq!(game.counters_on(feeder, &Counter::PlusOne), 3);
+}
+
+/// CR 614.1a: Hardened Scales replaces putting "one or more"
+/// counters. A spell putting X +1/+1 counters, cast with X 0, puts none,
+/// and there is nothing to put one more of.
+#[test]
+fn hardened_scales_adds_nothing_to_no_counters() {
+    use chancellor_of_the_spires::model::Counter;
+    let mut game = deal(
+        &[
+            ("Forest", 40),
+            ("Hardened Scales", 5),
+            ("Grizzly Bears", 5),
+            ("Feast of X", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Forest", 3),
+            ("Hardened Scales", 1),
+            ("Grizzly Bears", 1),
+            ("Feast of X", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Hardened Scales", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    let feast = in_hand(&game, ME, "Feast of X").unwrap();
+    cast_x(&mut game, feast, 0, vec![Target::Object(bears)]);
+    resolve(&mut game);
+    assert_eq!(game.counters_on(bears, &Counter::PlusOne), 0);
+}
+
+/// CR 614.12, 122.6: a Scaled Bear, with Hardened Scales's text, enters
+/// with its one counter, its own replacement not yet applying; the next
+/// enters with two, the first's applying. A Twice-Fed Bear, whose two
+/// abilities give it a counter each, enters with them as one event, and
+/// each Scaled Bear adds one: four.
+#[test]
+fn a_counter_replacement_applies_once_and_not_to_its_own_entering() {
+    use chancellor_of_the_spires::model::Counter;
+    let mut game = deal(
+        &[("Forest", 40), ("Scaled Bear", 10), ("Twice-Fed Bear", 10)],
+        &[("Forest", 60)],
+        &[("Forest", 3), ("Scaled Bear", 2), ("Twice-Fed Bear", 1)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Scaled Bear", None);
+    resolve(&mut game);
+    let first = creature(&game, "Scaled Bear").unwrap();
+    assert_eq!(game.counters_on(first, &Counter::PlusOne), 1, "not its own");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Scaled Bear", None);
+    resolve(&mut game);
+    let second = game
+        .permanents()
+        .iter()
+        .map(|(id, _)| *id)
+        .find(|id| {
+            *id != first && game.card(game.permanents()[id].card).unwrap().name == "Scaled Bear"
+        })
+        .unwrap();
+    assert_eq!(
+        game.counters_on(second, &Counter::PlusOne),
+        2,
+        "the first's"
+    );
+    assert_eq!(game.counters_on(first, &Counter::PlusOne), 1);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Twice-Fed Bear", None);
+    resolve(&mut game);
+    let fed = creature(&game, "Twice-Fed Bear").unwrap();
+    assert_eq!(
+        game.counters_on(fed, &Counter::PlusOne),
+        4,
+        "two, plus one each"
+    );
+}
+
+/// CR 614.4, 614.12: two tokens copying a Scaled Bear enter at once, each
+/// with its one counter plus one from the Bear already there, and neither
+/// with one from the other.
+#[test]
+fn a_counter_replacement_entering_at_once_applies_to_neither() {
+    use chancellor_of_the_spires::model::Counter;
+    let mut game = deal(
+        &[("Forest", 40), ("Scaled Bear", 10), ("Twin Copies", 10)],
+        &[("Forest", 60)],
+        &[("Forest", 2), ("Scaled Bear", 1), ("Twin Copies", 1)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Scaled Bear", None);
+    resolve(&mut game);
+    let bear = creature(&game, "Scaled Bear").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Twin Copies", Some(vec![Target::Object(bear)]));
+    resolve(&mut game);
+    let copies: Vec<u32> = game
+        .permanents()
+        .iter()
+        .filter(|(id, p)| {
+            **id != bear && game.card(p.card).is_some_and(|t| t.name == "Scaled Bear")
+        })
+        .map(|(id, _)| game.counters_on(*id, &Counter::PlusOne))
+        .collect();
+    assert_eq!(copies, [2, 2]);
+}
+
+/// CR 614.1a: only "that many plus" some is read. Corpsejack Menace's "If
+/// one or more +1/+1 counters would be put on a creature you control,
+/// twice that many +1/+1 counters are put on it instead." is refused by
+/// name, not run as Hardened Scales.
+#[test]
+fn twice_that_many_counters_is_refused() {
+    let (refused, _) = Game::reads(&card("Corpsejack Menace"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "counters put replaced by other than that many plus some"
+    );
 }
 
 /// CR 106.6, 205.3m, 109.2: Orb of Dragonkind's "{1}, {T}: Add two mana

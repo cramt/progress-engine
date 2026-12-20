@@ -615,6 +615,9 @@ struct Runnable {
     /// Statics that keep the permanent itself from attacking or blocking
     /// (CR 508.1c, 509.1b), by index.
     combat_rules: BTreeMap<u16, lower::CombatRule>,
+    /// "If one or more +1/+1 counters would be put on a creature you
+    /// control, that many plus one … instead" (CR 614.1a), by index.
+    more_counters: BTreeMap<u16, lower::MoreCounters>,
     /// Statics restricting how the permanent itself may be blocked (CR
     /// 509.1b), by index.
     evasions: BTreeMap<u16, lower::Evasion>,
@@ -5419,6 +5422,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         own_cost_changes: BTreeMap::new(),
         attack_rules: BTreeMap::new(),
         combat_rules: BTreeMap::new(),
+        more_counters: BTreeMap::new(),
         evasions: BTreeMap::new(),
         blocks_only: BTreeMap::new(),
         must_attack: BTreeSet::new(),
@@ -5786,6 +5790,17 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         )
                     })?;
                 runs.graveyard_locks.insert(n, lock);
+            }
+            i::Ability::Static(parts) if lower::more_counters(bind, parts).is_some() => {
+                let more = lower::more_counters(bind, parts)
+                    .expect("a replacement of counters put")
+                    .map_err(|node| {
+                        Unrunnable::new(
+                            node.clone(),
+                            format!("the game can't run its static ability: {node}"),
+                        )
+                    })?;
+                runs.more_counters.insert(n, more);
             }
             i::Ability::Static(parts) if lower::grants_escape(bind, parts).is_some() => {
                 let grant = lower::grants_escape(bind, parts)

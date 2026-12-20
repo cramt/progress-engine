@@ -12730,6 +12730,85 @@ pub struct AttackRule {
     pub tax: Option<crate::mana::ManaCost>,
 }
 
+/// Hardened Scales's "If one or more +1/+1 counters would be put on a
+/// creature you control, that many plus one +1/+1 counters are put on it
+/// instead.": a replacement effect (CR 614.1a) on putting counters of
+/// one kind on a permanent its filter matches, read from the static's
+/// permanent, whether it is on the battlefield or entering with them (CR
+/// 122.6), `more` more put instead.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MoreCounters {
+    pub counter: Counter,
+    pub on: Filter,
+    pub more: u32,
+}
+
+/// The static `parts` as a `MoreCounters`, under the `Let` binding the
+/// permanent they are put on. `None` when it is no replacement of
+/// counters being put; a refusal by name when it is one the engine can't
+/// run, "twice that many" (Doubling Season) among them.
+pub fn more_counters(
+    bind: &[Objects],
+    parts: &[i::Static],
+) -> Option<Result<MoreCounters, String>> {
+    let [i::Static::Replacement { event, instead }] = parts else {
+        return None;
+    };
+    let i::Event::CountersPut { by, counters, on } = &**event else {
+        return None;
+    };
+    let refused = |what: &str| Err(format!("counters put replaced {what}"));
+    Some((|| {
+        if by.is_some() {
+            return refused("when one actor puts them");
+        }
+        let (
+            Quant::AtLeast(i::Amount::N(1)),
+            i::Filter {
+                kind: Some(i::Noun::Counter(Some(kind))),
+                alts,
+                posts,
+                or: None,
+            },
+        ) = (&counters.quant, &counters.filter)
+        else {
+            return refused("other than one or more of a kind");
+        };
+        if !alts.is_empty() || !posts.is_empty() {
+            return refused("for counters of more than a kind");
+        }
+        if on.quant != Quant::Introduced(0) || on.filter != i::Filter::default() {
+            return refused("on other than what the ability binds");
+        }
+        let [bound] = bind else {
+            return refused("on other than one permanent");
+        };
+        if bound.quant != Quant::One {
+            return refused(&format!("on {}", short(&bound.quant)));
+        }
+        let [i::Effect::CountersArePut {
+            n: i::Amount::Plus(that_many, more),
+            kind: put,
+            on: it,
+        }] = instead.as_slice()
+        else {
+            return refused("by other than that many plus some");
+        };
+        if **that_many != i::Amount::ThatMany
+            || put != kind
+            || it.quant != Quant::Bound(0)
+            || it.filter != i::Filter::default()
+        {
+            return refused("by other than that many plus some of the kind, on it");
+        }
+        Ok(MoreCounters {
+            counter: put_counter(kind)?,
+            on: entering(bound)?,
+            more: *more,
+        })
+    })())
+}
+
 /// "This creature can't attack or block unless you control seven or
 /// more lands", Pacifism's "Enchanted creature can't attack.": what the
 /// permanents its filter matches can't do, while the condition, if any,

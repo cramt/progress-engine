@@ -560,6 +560,89 @@ impl Game {
         on_battlefield || on_stack
     }
 
+    /// Put `n` counters of a kind on permanent `on`, on the battlefield
+    /// or entering with them (CR 122.6), as the replacement effects of
+    /// the permanents there modify it (CR 614.1a): Hardened Scales's
+    /// "that many plus one" for each that applies. Each adds to the
+    /// number, so the order its controller would apply them in changes
+    /// nothing (CR 616.1).
+    pub(super) fn put_counters(&mut self, on: ObjectId, kind: Counter, n: u32) {
+        let n = n + self.more_counters(on, &kind, n, &[]);
+        self.battlefield.put_counters(on, kind, n);
+    }
+
+    /// The counters permanent `on` enters with, one event of each kind
+    /// however many abilities give them (CR 122.6, 614.1c). Only
+    /// replacement effects that already exist apply (CR 614.4): not its
+    /// own, which affects a general subset (CR 614.12, Yoshimaru's "a
+    /// creature you control"), nor those of the permanents entering with
+    /// it.
+    pub(super) fn put_counters_entering(&mut self, on: ObjectId, counters: Vec<(Counter, u32)>) {
+        let mut by_kind: Vec<(Counter, u32)> = Vec::new();
+        for (c, n) in counters {
+            match by_kind.iter_mut().find(|(k, _)| *k == c) {
+                Some((_, m)) => *m += n,
+                None => by_kind.push((c, n)),
+            }
+        }
+        // No instruction putting several onto the battlefield at once:
+        // zero: then none entered with this one
+        let mut not_yet = self.entering.clone().unwrap_or_default();
+        not_yet.push(on);
+        for (c, n) in by_kind {
+            let n = n + self.more_counters(on, &c, n, &not_yet);
+            self.battlefield.put_counters(on, c, n);
+        }
+    }
+
+    /// How many more counters of `kind` the replacement effects of the
+    /// permanents on the battlefield but `not_yet` put on `on`.
+    fn more_counters(&self, on: ObjectId, kind: &Counter, n: u32, not_yet: &[ObjectId]) -> u32 {
+        // "If one or more … would be put": none put is no event to replace.
+        if n == 0 {
+            return 0;
+        }
+        let all = self.characteristics();
+        let Some(chars) = all.get(&on) else {
+            // zero: nothing off the battlefield takes counters here, and
+            // `Battlefield::put_counters` puts none on it.
+            return 0;
+        };
+        let mut more = 0;
+        for (src, source_chars) in all.iter().filter(|(src, _)| !not_yet.contains(src)) {
+            let Some(runs) = self
+                .known(self.permanents[src].card)
+                .and_then(|k| k.runs.as_ref().ok())
+            else {
+                continue;
+            };
+            let object = &self.battlefield.objects[src];
+            for a in &source_chars.abilities {
+                let Ability::Unread(k) = a else { continue };
+                let Some(m) = runs.more_counters.get(k) else {
+                    continue;
+                };
+                if m.counter == *kind
+                    && m.on.matches(&Seen {
+                        id: on,
+                        chars,
+                        source: *src,
+                        source_chars,
+                        source_attached_to: object.attached_to,
+                        source_chosen: object.chosen_type.as_ref(),
+                        token: self.battlefield.objects[&on].token,
+                        attacking: self.battlefield.attacking.contains(&on),
+                        blocking: self.battlefield.blocking.contains(&on),
+                        source_defending: self.defending(*src),
+                    })
+                {
+                    more += m.more;
+                }
+            }
+        }
+        more
+    }
+
     /// How many more lands than one `p` may play this turn (CR 305.2a).
     pub(super) fn extra_lands(&self, p: PlayerId) -> u32 {
         // zero: no spell or ability gave `p` another land this turn.
