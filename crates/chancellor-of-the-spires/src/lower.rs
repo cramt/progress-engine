@@ -4612,8 +4612,15 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             n: 1,
         },
         i::Event::IsDealtDamage(what) => TriggerEvent::DealtDamage(entering(what)?),
+        // Armadillo Cloak's "Whenever enchanted creature deals damage":
+        // the creature the Aura is attached to just after the damage is
+        // dealt (CR 603.10), which it still is, as for "deals combat damage
+        // to a player" below.
         i::Event::DealsDamage(what) => TriggerEvent::DealsDamage {
-            filter: entering(what)?,
+            filter: match what.quant {
+                Quant::Enchanted => objects(what)?,
+                _ => entering(what)?,
+            },
             combat: false,
         },
         // Drinker of Sorrow's "Whenever this creature deals combat

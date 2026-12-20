@@ -1158,11 +1158,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-20 336 of the 500 replay to
-the end and 84.60% of their lines are followed** (26,783 of 31,659), 3
+Worked card by card from there, **on 2026-12-20 337 of the 500 replay to
+the end and 84.68% of their lines are followed** (26,810 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
-and 384 games have no card the engine refuses before any game (from 21). The
+and 386 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2438,7 +2438,10 @@ from a graveyard" a cast trigger's, read from where the spell was put on
 the stack from, a player's own graveyard or another zone refused (CR
 601.2a, 702.34a: Ash Zealot's "Whenever a player casts a spell from a
 graveyard, this creature deals 3 damage to that player.", whose game
-goes on to Scrawling Crawler).
+goes on to Scrawling Crawler); and "enchanted creature" a damage
+trigger's, the creature its Aura is attached to just after the damage
+(CR 603.10, 303.4m: Armadillo Cloak's "Whenever enchanted creature deals
+damage, you gain that much life.", whose game goes to the end).
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

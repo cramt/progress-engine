@@ -29030,3 +29030,67 @@ fn ash_zealot_punishes_a_spell_cast_from_a_graveyard() {
     resolve(&mut game);
     assert_eq!(game.player(ME).life(), 17);
 }
+
+/// CR 603.10, 303.4m: Armadillo Cloak's "Whenever enchanted creature deals
+/// damage, you gain that much life." on one of my two Grizzly Bears: both
+/// attack unblocked, and I gain the 4 the 4/4 deals, not the other's 2.
+#[test]
+fn armadillo_cloak_gains_what_the_enchanted_creature_deals() {
+    const CLOAK: &str = "Armadillo Cloak";
+    let mut game = deal(
+        &[
+            ("Forest", 20),
+            ("Plains", 20),
+            ("Grizzly Bears", 10),
+            (CLOAK, 10),
+        ],
+        &[("Swamp", 60)],
+        &[
+            ("Forest", 2),
+            ("Plains", 2),
+            ("Grizzly Bears", 2),
+            (CLOAK, 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    let bears: Vec<_> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Grizzly Bears"))
+        .map(|(id, _)| *id)
+        .collect();
+    let cloaked = bears[0];
+    cast(&mut game, CLOAK, Some(vec![Target::Object(cloaked)]));
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let bears: Vec<_> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Grizzly Bears"))
+        .map(|(id, _)| *id)
+        .collect();
+    assert_eq!(bears.len(), 2);
+    assert_eq!(pt_of(&game, cloaked), pt(4, 4));
+    to_attackers(&mut game);
+    step(
+        &mut game,
+        Answer::Attack(bears.iter().map(|b| (*b, THEM)).collect()),
+    );
+    through_combat(&mut game);
+    assert_eq!(game.player(THEM).life(), 14);
+    assert_eq!(
+        game.player(ME).life(),
+        24,
+        "the Cloak's 4, not the other's 2"
+    );
+}
