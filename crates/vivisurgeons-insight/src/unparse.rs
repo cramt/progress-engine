@@ -756,6 +756,13 @@ fn ability_into(o: &mut Out, a: &Ability) {
             limits(o, ls, true);
         }
         Ability::Static(ss) => statics(o, ss),
+        Ability::OpeningHandAction(OpeningHandAction::AnyTimeCouldMulligan(then)) => {
+            o.w("any time you could mulligan and");
+            syn::this_card(o, out(|o| o.w("it")));
+            o.w("is in your hand, you may");
+            clauses(o, then, &Cx::default());
+            o.tok(Tok::Period);
+        }
         Ability::OpeningHandAction(OpeningHandAction::Reveal(then)) => {
             o.w("you may reveal");
             syn::this_card(o, out(|o| o.w("it")));

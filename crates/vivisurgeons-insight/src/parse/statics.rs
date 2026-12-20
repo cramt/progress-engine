@@ -2441,6 +2441,19 @@ fn set_of(g: Vec<Adj>) -> TypeSet {
 /// "You may reveal this card from your opening hand. If you do, …": an
 /// opening-hand action (CR 103.6, [opening-hand]).
 pub(super) fn opening_hand(p: &mut P) -> Option<Ability> {
+    // "Any time you could mulligan and this card is in your hand, you may
+    // …" (Serum Powder) ([any-time-could-mulligan]).
+    if p.attempt(|p| {
+        p.words("any time you could mulligan and")?;
+        pronoun(p)?;
+        p.words("is in your hand , you may")
+    })
+    .is_some()
+    {
+        return Some(Ability::OpeningHandAction(
+            OpeningHandAction::AnyTimeCouldMulligan(effects(p)?),
+        ));
+    }
     if p.attempt(|p| p.words("you may reveal this card from your opening hand . if you do ,"))
         .is_some()
     {

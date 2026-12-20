@@ -4500,6 +4500,12 @@ pub enum OpeningHandAction {
     /// Reveal it (CR 103.6b), setting up what follows "If you do" (the
     /// delayed triggers at the first upkeep, the Chancellors').
     Reveal(Vec<Effect>),
+    /// "Any time you could mulligan and this card is in your hand, you may
+    /// exile all the cards from your hand, then draw that many cards"
+    /// (Serum Powder): an action its owner may take whenever they would
+    /// declare whether they take a mulligan, in any round of them, besides
+    /// taking one or not (CR 103.5b) ([any-time-could-mulligan]).
+    AnyTimeCouldMulligan(Vec<Effect>),
 }
 
 /// The turn an extra turn comes after (CR 500.7).

@@ -2428,6 +2428,11 @@ impl Walk for OpeningHandAction {
                     Walk::walk(x0, v);
                 }
             }
+            OpeningHandAction::AnyTimeCouldMulligan(f0) => {
+                for x0 in (f0).iter_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
         }
     }
 }
