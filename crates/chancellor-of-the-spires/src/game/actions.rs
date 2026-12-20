@@ -332,7 +332,8 @@ impl Game {
                         && allowed
                         && timing
                         && (instant_or_sorcery || !alt.instant_or_sorcery)
-                        && targetable
+                        // CR 702.96b: overloaded, it requires no targets.
+                        && (targetable || runs.overload.as_ref().is_some_and(|(k, _)| k == n))
                         && payable
                     {
                         actions.push(Action::CastAlternative(*c, *n));
@@ -1049,15 +1050,29 @@ impl Game {
         })
     }
 
+    /// Whether the engine offers a card's overload cost (CR 702.96a),
+    /// before any game: one it can't pay or whose text it can't change is
+    /// carried and never offered.
+    pub fn overloads(text: &CardText) -> bool {
+        known(text.clone())
+            .runs
+            .as_ref()
+            .is_ok_and(|r| r.overload.is_some())
+    }
+
     /// The zones a card may be cast from by its alternative costs (CR
-    /// 118.9), when, and whether the cost is evoke's (CR 702.74a), before
-    /// any game.
+    /// 118.9), when, and whether the cost is one a cast's line always
+    /// names, evoke's or overload's (CR 702.74a, 702.96a), before any
+    /// game.
     pub fn alternatives_of(text: &CardText) -> Vec<(lower::CastFrom, lower::CastWhen, bool)> {
         match &known(text.clone()).runs {
             Ok(r) => r
                 .alternatives
-                .values()
-                .map(|a| (a.from, a.when, a.evoked))
+                .iter()
+                .map(|(n, a)| {
+                    let overload = r.overload.as_ref().is_some_and(|(k, _)| k == n);
+                    (a.from, a.when, a.evoked || overload)
+                })
                 .collect(),
             Err(_) => Vec::new(),
         }

@@ -648,6 +648,10 @@ struct Runnable {
     /// Its own permission to be cast from its owner's graveyard for its
     /// mana cost (CR 601.3, 113.6f), by index.
     from_graveyard: BTreeMap<u16, lower::FromGraveyard>,
+    /// Overload (CR 702.96a): the index of its alternative cost in
+    /// `alternatives`, and its instructions with every "target" changed
+    /// to "each", which a spell cast for that cost follows.
+    overload: Option<(u16, Program)>,
     /// Kicker's cost, the additional cost it may be cast with (CR 702.33a).
     kicker: Option<ManaCost>,
     /// Buyback's cost, mana and the rest, the additional cost it may be
@@ -687,6 +691,15 @@ struct Runnable {
 }
 
 impl Runnable {
+    /// The instructions its spell follows in `mode`, cast `via`: overload's
+    /// changed text if cast for that cost (CR 702.96a).
+    fn spell_program(&self, mode: Modes, via: Via) -> Option<&Program> {
+        match &self.overload {
+            Some((n, changed)) if via == Via::Alternative(*n) => Some(changed),
+            _ => self.spell.as_ref()?.program(mode),
+        }
+    }
+
     /// The tokens its instructions create, as their text.
     fn tokens(&self) -> impl Iterator<Item = &CardText> {
         fn walk<'a>(effects: &'a [Effect], out: &mut Vec<&'a CardText>) {
@@ -701,6 +714,9 @@ impl Runnable {
         }
         let mut out = Vec::new();
         for p in self.spell.iter().flat_map(SpellText::programs) {
+            walk(&p.effects, &mut out);
+        }
+        if let Some((_, p)) = &self.overload {
             walk(&p.effects, &mut out);
         }
         for p in self.triggered.values().flat_map(lower::Triggered::programs) {
@@ -5498,6 +5514,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         exerts: BTreeSet::new(),
         alternatives: BTreeMap::new(),
         from_graveyard: BTreeMap::new(),
+        overload: None,
         kicker: None,
         buyback: None,
         gift: false,
@@ -5516,6 +5533,10 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
     // an "instead" said in a paragraph of its own (void's) reads the
     // instruction it replaces.
     let mut paragraph: Option<(&[i::Objects], Vec<i::Effect>)> = None;
+    // Every paragraph of a spell's instructions, and an overload's cost by
+    // its index, for the text overload changes (CR 702.96a).
+    let mut paragraphs: Vec<(&[i::Objects], &[i::Effect])> = Vec::new();
+    let mut overload: Option<(u16, lower::Alternative)> = None;
     // The quoted triggered abilities its abilities grant it that can't
     // run, refused as the ability granting one is (below).
     let mut quoted_refused: Vec<(lower::Quoted, Unrunnable)> = Vec::new();
@@ -5700,6 +5721,17 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         }
                     } else if let Some(t) = lower::keyword_trigger(k) {
                         runs.triggered.insert(n, t);
+                    } else if let Some(alt) = lower::overload(k) {
+                        // One the engine can't pay for is carried and
+                        // never offered: the card is still cast for its
+                        // mana cost.
+                        match alt {
+                            Ok(_) if overload.is_some() => {
+                                runs.dormant.push("a second overload".into())
+                            }
+                            Ok(alt) => overload = Some((n, alt)),
+                            Err(node) => runs.dormant.push(format!("overload: {node}")),
+                        }
                     } else if let Some(evoke) = lower::evoke(k) {
                         // One the engine can't pay for is carried and
                         // never offered: the card is still cast from hand.
@@ -6111,6 +6143,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                     && bind.is_empty()
                     && paragraph.is_some() =>
             {
+                paragraphs.push((bind, effects));
                 let (first_bind, mut joined) = paragraph.take().expect("matched");
                 joined.extend(effects.iter().cloned());
                 let program = lower::spell(first_bind, &joined).map_err(|node| {
@@ -6122,6 +6155,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                 runs.spell = Some(SpellText::One(program));
             }
             i::Ability::Spell(effects) => {
+                paragraphs.push((bind, effects));
                 paragraph = runs.spell.is_none().then(|| (bind, effects.clone()));
                 let program = lower::spell(bind, effects).map_err(|node| {
                     Unrunnable::new(
@@ -6201,6 +6235,31 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                     format!("the game can't run its {node} ability yet"),
                 ));
             }
+        }
+    }
+    // CR 702.96a: overload's text change, over the spell's one paragraph;
+    // one the engine can't make leaves the cost dormant, and the card is
+    // still cast for its mana cost.
+    if let Some((n, alt)) = overload {
+        let changed = match (&runs.spell, paragraphs.as_slice()) {
+            // Gift's draw is added to the printed instructions below.
+            _ if runs.gift => Err("an overloaded spell with a gift".into()),
+            (Some(SpellText::One(_)), [(bind, effects)]) => lower::overloaded(bind, effects)
+                .and_then(|(bind, effects)| lower::spell(&bind, &effects)),
+            (Some(SpellText::Modes(_)), _) => Err("an overloaded modal spell".into()),
+            (None, _) => Err("overload without a spell's instructions".into()),
+            _ => Err("an overloaded spell of several paragraphs".into()),
+        };
+        match changed {
+            Ok(program) if program.targets.is_empty() => {
+                runs.alternatives.insert(n, alt);
+                runs.overload = Some((n, program));
+            }
+            // CR 702.96b: it "won't require any targets".
+            Ok(_) => runs
+                .dormant
+                .push("overload: a target left after the change".into()),
+            Err(node) => runs.dormant.push(format!("overload: {node}")),
         }
     }
     // An activated ability granting one is carried and refused as it is

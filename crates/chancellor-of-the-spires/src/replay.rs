@@ -2192,6 +2192,49 @@ impl Driver<'_> {
                     {
                         vec![Route::Alternative(CastFrom::Hand)]
                     }
+                    // "for its overload cost", some logs adding "using an
+                    // alternate cost" (CR 702.96a): the card's own refusal
+                    // first, then an overload the engine carries and never
+                    // offers, by name. The engine casts it for the first
+                    // hand alternative it offers, so a card with another
+                    // stops by name too.
+                    Some(
+                        "for its overload cost" | "for its overload cost using an alternate cost",
+                    ) => {
+                        Game::runs(&text).map_err(|r| Stop::Refused {
+                            card: card.name().to_string(),
+                            node: r.node,
+                            why: r.why,
+                        })?;
+                        if !Game::overloads(&text) {
+                            let (_, dormant) = Game::reads(&text);
+                            let why = dormant
+                                .into_iter()
+                                .find(|d| d.starts_with("overload"))
+                                .unwrap_or_else(|| "overload".into());
+                            return Err(Stop::Refused {
+                                card: card.name().to_string(),
+                                node: "keyword overload".into(),
+                                why: format!(
+                                    "the game carries overload and never offers it: {why}"
+                                ),
+                            });
+                        }
+                        if zones
+                            .iter()
+                            .filter(|(z, _, _)| *z == CastFrom::Hand)
+                            .count()
+                            > 1
+                        {
+                            return Err(Stop::Unfollowed {
+                                event: "Casts for its overload cost beside another alternative \
+                                        cost from a hand"
+                                    .into(),
+                                card: Some(card.name().to_string()),
+                            });
+                        }
+                        vec![Route::Alternative(CastFrom::Hand)]
+                    }
                     // "by paying {2U} with evoke" (CR 702.74a).
                     Some(v) if v.starts_with("by paying ") && v.ends_with(" with evoke") => {
                         vec![Route::Alternative(CastFrom::Hand)]

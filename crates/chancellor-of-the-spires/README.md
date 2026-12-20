@@ -1333,7 +1333,7 @@ Retriever, Norin the Wary, Path of Ancestry, Treasure Map and Urza's Saga
 (*Commander* above).
 
 Worked card by card from there, **on 2026-12-20 354 of the 500 replay to
-the end and 86.71% of their lines are followed** (27,453 of 31,659), 3
+the end and 86.85% of their lines are followed** (27,497 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
 and 402 games have no card the engine refuses before any game (from 21). The
@@ -2764,6 +2764,13 @@ own (CR 614.1a, 122.6, 614.12, 616.1: Hardened Scales's "If one or more
 +1/+1 counters would be put on a creature you control, that many plus
 one +1/+1 counters are put on it instead.", whose game now replays to
 the end; "twice that many", Corpsejack Menace's, refused by name).
+And overload, its cost an alternative one and the spell's text changed
+as it is cast for it, "target" to "each", so that it has no targets and
+destroys what none could be (CR 702.96a, 702.96b: Damn's "Destroy target
+creature. A creature destroyed this way can't be regenerated." over a
+hexproof creature, whose two games now play on past it); a target "each"
+can't replace, "any target" or "up to two target creatures", carried
+and never offered, and a line casting the card for it refused by name.
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

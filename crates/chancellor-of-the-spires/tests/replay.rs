@@ -308,6 +308,8 @@ fn trick_goblin() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Damn",
+    "Gladecover Scout",
     "Skrelv, Defector Mite",
     "Lattice-Blade Mantis",
     "Eternal Dragon",
@@ -548,6 +550,20 @@ fn cards(name: &str) -> Option<CardText> {
             ..face("Test Gizmo", "Artifact", "{0}", "", &[])
         }),
         "Test Trick" => Some(face("Test Trick", "Instant", "{1}", "You gain 1 life.", &[])),
+        "Test Overkill" => Some(face(
+            "Test Overkill",
+            "Sorcery",
+            "{5}{B}",
+            "Destroy target creature.\nOverload {2}{W}{W}",
+            &[Color::Black],
+        )),
+        "Test Overblast" => Some(face(
+            "Test Overblast",
+            "Sorcery",
+            "{W}",
+            "Test Overblast deals 2 damage to any target.\nOverload {2}{W}{W}",
+            &[Color::White],
+        )),
         "Test Ritual" => Some(face(
             "Test Ritual",
             "Sorcery",
@@ -14558,4 +14574,126 @@ fn a_taken_discard_makes_the_reflexive_trigger_the_log_shows() {
     ));
     assert_eq!(r.end, End::Finished, "{:?}", r.trace);
     assert!(!bears_on_battlefield(&r), "{:?}", r.trace);
+}
+
+/// Damn's lines, alice casting it on her fourth turn by `cast` off two
+/// Plains and two Swamps, its {B}{B} or its overload's {2}{W}{W}, with
+/// Savannah Lions on her side and bob's Gladecover Scout ("Hexproof") on
+/// his.
+fn damn(cast: &str) -> Replay {
+    damn_with("alice casts [Savannah Lions].", cast)
+}
+
+/// As `damn`, alice's first turn's cast `lions` (or none).
+fn damn_with(lions: &str, cast: &str) -> Replay {
+    let (_, r) = run(&format!(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        {lions}
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Gladecover Scout].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Swamp].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Swamp].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Plains].
+        {cast}
+        Turn 4: bob
+        bob draws a card.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    "
+    ));
+    r
+}
+
+/// CR 702.96a, 702.96b: "casts [Damn] for its overload cost." pays
+/// {2}{W}{W} and destroys each creature, the hexproof Gladecover Scout too,
+/// which no target could have been; the other logs' "using an alternate
+/// cost" says the same.
+#[test]
+fn an_overloaded_spell_changes_target_to_each() {
+    for how in [
+        "for its overload cost.",
+        "for its overload cost using an alternate cost.",
+    ] {
+        let r = damn(&format!("alice casts [Damn] {how}"));
+        assert_eq!(r.end, End::Finished, "{how}: {:?}", r.trace);
+        let game = r.game.expect("set up");
+        assert_eq!(on_battlefield(&game, "Savannah Lions"), 0, "{how}");
+        assert_eq!(on_battlefield(&game, "Gladecover Scout"), 0, "{how}");
+        // Four lands tapped: the overload cost, not {B}{B}.
+        assert!(
+            game.permanents().values().filter(|p| p.tapped).count() == 4,
+            "{how}: {:?}",
+            r.trace
+        );
+    }
+}
+
+/// Damn cast for its mana cost, {B}{B}, is "Destroy target creature": the one
+/// target, Savannah Lions, and bob's creature left. A line that says
+/// nothing of how is never taken for an overload, which the log names:
+/// "casts [Test Overkill] targeting [Savannah Lions]." off four lands is
+/// its {5}{B}, unpaid, though its overload's {2}{W}{W} could be.
+#[test]
+fn a_spell_with_overload_cast_for_its_mana_cost_has_its_target() {
+    let r = damn("alice casts [Damn] targeting [Savannah Lions].");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Savannah Lions"), 0);
+    assert_eq!(on_battlefield(&game, "Gladecover Scout"), 1);
+    let r = damn("alice casts [Test Overkill] targeting [Savannah Lions].");
+    let End::Stopped { stop, .. } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    assert!(
+        matches!(stop, Stop::Diverged(Divergence::Unpayable { card }) if card == "Test Overkill"),
+        "{stop:?}"
+    );
+}
+
+/// An overload whose text change the engine can't make, "any target", is
+/// carried and never offered, so a line casting the card for it stops by
+/// name rather than as a cast the replay can't follow (CR 702.96a).
+#[test]
+fn an_overload_never_offered_is_refused_by_name() {
+    let r = damn("alice casts [Test Overblast] for its overload cost.");
+    let End::Stopped { stop, .. } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    assert!(
+        matches!(stop, Stop::Refused { card, node, why }
+            if card == "Test Overblast"
+                && node == "keyword overload"
+                && why.contains("still naming a target")),
+        "{stop:?}"
+    );
+}
+
+/// CR 702.96b: overloaded, a spell "won't require any targets", so Damn
+/// is cast for its overload cost with only bob's hexproof Gladecover Scout
+/// on the battlefield, which a cast for its mana cost couldn't target.
+#[test]
+fn an_overloaded_spell_is_cast_with_no_legal_target() {
+    let r = damn_with("", "alice casts [Damn] for its overload cost.");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Gladecover Scout"), 0);
 }

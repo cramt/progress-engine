@@ -11634,6 +11634,85 @@ pub fn evoke(k: &i::Keyword) -> Option<Result<(Alternative, Triggered), String>>
     }))
 }
 
+/// "Overload {2}{W}{W}": "You may choose to pay [cost] rather than pay
+/// this spell's mana cost" (CR 702.96a). The engine offers it only from a
+/// hand, as its type allows, though the rule names no zone: a permission
+/// to cast from elsewhere is for its mana cost. `None` if the keyword
+/// isn't overload; the node it can't lower
+/// if its cost is one a spell's cost can't be paid with. Its other
+/// ability, the text it changes, is `overloaded`'s.
+pub fn overload(k: &i::Keyword) -> Option<Result<Alternative, String>> {
+    if !k.name.eq_ignore_ascii_case("overload") {
+        return None;
+    }
+    let Some(i::KeywordParam::Cost(cost)) = &k.param else {
+        return Some(Err("overload without a cost".into()));
+    };
+    Some(spell_cost(cost).map(|(mana, other)| Alternative {
+        from: CastFrom::Hand,
+        mana,
+        other,
+        exiled: false,
+        instant_or_sorcery: false,
+        when: CastWhen::AsItsType,
+        evoked: false,
+        only_if: None,
+    }))
+}
+
+/// A spell's instructions with "all instances of the word 'target'"
+/// replaced "with the word 'each'" (CR 702.96a, 612.1): "target creature"
+/// is "each creature", "target player" "each player", "target opponent"
+/// "each opponent". The spell then has no targets (CR 702.96b). Any other
+/// target ("two target creatures", "any target", "up to one target
+/// player") would read as no phrase the rules give a meaning, and any
+/// mention of targets left after the change ("the targeted creature",
+/// "becomes the target") is refused by name rather than read as before.
+pub fn overloaded(
+    bind: &[Objects],
+    effects: &[i::Effect],
+) -> Result<(Vec<Objects>, Vec<i::Effect>), String> {
+    use vivisurgeons_insight::walk::{Visitor, Walk};
+    struct Each;
+    impl Visitor for Each {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            if let Quant::Target {
+                n: i::Amount::N(1),
+                up_to: false,
+            } = o.quant
+            {
+                o.quant = Quant::Each;
+            }
+            true
+        }
+        // CR 702.96a: every instance in its text, a quoted ability's too.
+        fn ability(&mut self, _: &mut i::Ability) -> bool {
+            true
+        }
+        fn player(&mut self, p: &mut i::Player) {
+            match p {
+                i::Player::Target => *p = i::Player::Each,
+                i::Player::TargetOpponent => *p = i::Player::EachOpponent,
+                _ => {}
+            }
+        }
+    }
+    let mut bound = bind.to_vec();
+    for o in &mut bound {
+        o.walk(&mut Each);
+    }
+    let mut changed = effects.to_vec();
+    for e in &mut changed {
+        e.walk(&mut Each);
+    }
+    // Any target the walk left, of a kind "each" can't replace, or an
+    // amount, an event or a condition still naming one.
+    if format!("{bound:?}{changed:?}").contains("Target") {
+        return Err("an overloaded text still naming a target".into());
+    }
+    Ok((bound, changed))
+}
+
 /// "Sneak {3}{G}": "Any time you could cast an instant during your
 /// declare blockers step, you may cast this spell by paying [cost] and
 /// returning an unblocked creature you control to its owner's hand

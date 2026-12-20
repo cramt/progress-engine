@@ -1128,22 +1128,20 @@ impl Game {
     /// an Aura's one, what it can enchant (CR 303.4a).
     pub(super) fn spell_targets(&self, card: CardId) -> Option<Vec<TargetSpec>> {
         let runs = self.runs_of(card);
-        let mode = self
+        let (mode, via) = self
             .stack
             .iter()
             .rev()
             .find_map(|o| match o {
-                StackObject::Spell { card: c, mode, .. } if *c == card => Some(*mode),
+                StackObject::Spell {
+                    card: c, mode, via, ..
+                } if *c == card => Some((*mode, *via)),
                 _ => None,
             })
             .expect("a spell being cast is on the stack");
         match &runs.enchant {
             Some(f) => Some(vec![TargetSpec::Permanent(f.clone())]),
-            None => runs
-                .spell
-                .as_ref()
-                .and_then(|s| s.program(mode))
-                .map(|p| p.targets.clone()),
+            None => runs.spell_program(mode, via).map(|p| p.targets.clone()),
         }
     }
 

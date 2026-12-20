@@ -277,11 +277,13 @@ impl Game {
     /// The slots and damage of the instruction dividing damage among the
     /// targets of `spell` on the stack, if it has one.
     pub(super) fn divides(&self, spell: CardId) -> Option<(Vec<usize>, u32)> {
-        let mode = self.stack.iter().rev().find_map(|o| match o {
-            StackObject::Spell { card, mode, .. } if *card == spell => Some(*mode),
+        let (mode, via) = self.stack.iter().rev().find_map(|o| match o {
+            StackObject::Spell {
+                card, mode, via, ..
+            } if *card == spell => Some((*mode, *via)),
             _ => None,
         })?;
-        let program = self.runs_of(spell).spell.as_ref()?.program(mode)?;
+        let program = self.runs_of(spell).spell_program(mode, via)?;
         // One at most (`lower`'s `Scope::divides`), modes joined too.
         program.effects.iter().find_map(|e| match e {
             Effect::DamageDivided { slots, n } => Some((slots.clone(), *n)),

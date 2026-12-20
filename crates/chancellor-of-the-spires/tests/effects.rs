@@ -31446,3 +31446,44 @@ fn a_commanders_combat_damage_counts_for_the_player_it_hits() {
     assert_eq!(game.player(THEM).life(), 38);
     assert_eq!(game.player(third).life(), 40);
 }
+
+/// Overload's text change (CR 702.96a) is made where "each" says what
+/// "target" did: "target player" is "each player", "target opponent" "each
+/// opponent". Where it would read as no phrase the rules give a meaning
+/// ("any target", "up to two target creatures"), the overload is carried
+/// and never offered, and the card is still cast for its mana cost.
+#[test]
+fn overload_changes_only_the_targets_each_can_say() {
+    let overloaded = |text: &str| {
+        let c = CardText {
+            oracle: Oracle::OneFace(format!("{text}\nOverload {{3}}{{R}}")),
+            ..card("Shock")
+        };
+        Game::reads(&c)
+    };
+    for text in [
+        "Target player draws a card.",
+        "Target opponent loses 2 life.",
+        "Destroy target artifact.",
+    ] {
+        let (refused, dormant) = overloaded(text);
+        assert!(refused.is_none(), "{text}: {refused:?}");
+        assert!(dormant.is_empty(), "{text}: {dormant:?}");
+    }
+    for text in [
+        "Shock deals 2 damage to any target.",
+        "Tap up to two target creatures.",
+    ] {
+        let (refused, dormant) = overloaded(text);
+        assert!(refused.is_none(), "{text}: {refused:?}");
+        assert!(
+            dormant == ["overload: an overloaded text still naming a target"],
+            "{text}: {dormant:?}"
+        );
+    }
+    // Gift's draw is put before the printed instructions only (CR 702.174j),
+    // so an overload beside it is carried.
+    let (refused, dormant) = overloaded("Gift a card\nTarget player draws a card.");
+    assert!(refused.is_none(), "{refused:?}");
+    assert_eq!(dormant, ["overload: an overloaded spell with a gift"]);
+}

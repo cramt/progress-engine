@@ -277,12 +277,9 @@ impl Game {
             effects: Vec::new(),
         };
         match what {
-            Instructions::Spell { card: c, mode, .. } => self
-                .runs_of(c)
-                .spell
-                .as_ref()
-                .and_then(|s| s.program(mode))
-                .unwrap_or(&NONE),
+            Instructions::Spell {
+                card: c, mode, via, ..
+            } => self.runs_of(c).spell_program(mode, via).unwrap_or(&NONE),
             Instructions::Triggered(c, TriggerOf::Printed(side, n)) => {
                 &self.face_runs(c, side).triggered[&n].program
             }
