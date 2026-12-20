@@ -1142,7 +1142,7 @@ face: Trinisphere
 type: Artifact
 cost: {3}
 > As long as this artifact is untapped, each spell that would cost less than three mana to cast costs three mana to cast. (Additional mana in the cost may be paid with any color of mana or colorless mana. For example, a spell that would cost {1}{B} to cast costs {2}{B} to cast instead.)
-= BROKE at "would" after: as long as this artifact is untapped , each spell that
+= Static([AsLongAs { order: Leading, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Untapped)]], kind: None, posts: [], or: None } }, then: [CostFloor { what: Objects { quant: Each, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, n: 3 }] }])
 
 ## Tsabo's Decree
 face: Tsabo's Decree

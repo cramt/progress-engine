@@ -1745,6 +1745,19 @@ fn static_body_more(p: &mut P) -> Option<Vec<Static>> {
 /// copy before ". When you do, …".
 fn static_body_first(p: &mut P) -> Option<Vec<Static>> {
     alt!(p;
+        // "each spell that would cost less than three mana to cast costs
+        // three mana to cast" (Trinisphere) ([cost-floor-total]).
+        |p| {
+            p.words("each spell that would cost less than")?;
+            let n = number(p)?;
+            p.words("mana to cast costs")?;
+            if number(p)? != n {
+                return None;
+            }
+            p.words("mana to cast")?;
+            let what = Objects { quant: Quant::Each, filter: Filter { kind: Some(Noun::Spell), ..Filter::default() } };
+            Some(vec![Static::CostFloor { what, n }])
+        },
         // "You may cast this card from your graveyard using its bestow ability."
         |p| {
             p.words("you may cast this card from")?;

@@ -16278,6 +16278,16 @@ fn lost_words(o: &mut Out, lost: &[Lost]) {
 
 fn static_other(o: &mut Out, s: &Static) {
     match s {
+        // "each spell that would cost less than three mana to cast costs
+        // three mana to cast" (Trinisphere, [cost-floor-total]).
+        Static::CostFloor { what, n } => {
+            objects(o, what);
+            o.w("that would cost less than");
+            syn::number(o, *n);
+            o.w("mana to cast costs");
+            syn::number(o, *n);
+            o.w("mana to cast");
+        }
         Static::GrantedAbilitiesLimit(l) => {
             o.w("you may activate each of those abilities");
             match l {

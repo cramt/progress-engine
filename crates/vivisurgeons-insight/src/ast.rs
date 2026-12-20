@@ -5265,6 +5265,17 @@ pub enum Static {
         less: bool,
         per: Option<Objects>,
     },
+    /// "each spell that would cost less than three mana to cast costs three
+    /// mana to cast" (Trinisphere): once a spell's total cost is
+    /// determined, its increases and reductions applied, a mana component
+    /// of fewer than `n` mana becomes `n`, the mana added generic. It
+    /// directly affects the total cost, so it applies after every change
+    /// to it (CR 601.2f, and the card's rulings), and the spell's mana
+    /// value is unchanged ([cost-floor-total]).
+    CostFloor {
+        what: Objects,
+        n: u32,
+    },
     /// "Activated abilities of artifacts you control cost {1} less to
     /// activate", "Exhaust abilities of other permanents you control …":
     /// the cost of each such ability of those objects.
