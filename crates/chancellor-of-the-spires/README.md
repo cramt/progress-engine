@@ -624,6 +624,14 @@ whatever its `robots.txt` says to crawlers in general.
   matches. It skips what is cached, so it resumes, and makes at most one
   request a second. The logs carry players' names and are the site's, so
   they are never committed.
+- `fetch --formats Commander,PennyDreadfulCommander,DuelCommander --max 5000`
+  takes PDBot's Commander rooms into the same cache (`--max` counts the
+  whole cache, so it has to be above what is there). On 2026-12-20 that
+  was **101 matches and 104 games in 111 requests and 116 s**: Commander
+  49 matches (46 of four players, 3 of two), Penny Dreadful Commander 50
+  (24 of four, 9 of three, 7 of two, 10 of one) and Duel Commander 2 (two
+  players, 5 games), as
+  [the research](../../docs/research/commander-game-logs.md) counted them.
 - `log::parse` reads an export into typed events: the header, each game's
   entries with their turn (`Turn 3: alice`) and an actor that is always one
   of the match's players, cards, hidden permanents ("face-down creature
