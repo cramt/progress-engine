@@ -3853,8 +3853,9 @@ pub enum TriggerEvent {
     },
     /// "Whenever this creature deals damage": a permanent the filter
     /// matches deals damage to anything, the amount all it dealt at once
-    /// (CR 120.3, 510.2).
-    DealsDamage(Filter),
+    /// (CR 120.3, 510.2); with `combat`, "deals combat damage", only
+    /// combat damage (CR 120.2a).
+    DealsDamage { filter: Filter, combat: bool },
     /// "When this creature is turned face up": a permanent the filter
     /// matches is turned face up (CR 702.37e).
     TurnedFaceUp(Filter),
@@ -4399,7 +4400,7 @@ pub fn triggered(
         event,
         TriggerEvent::LosesLife(_)
             | TriggerEvent::DealtDamage(_)
-            | TriggerEvent::DealsDamage(_)
+            | TriggerEvent::DealsDamage { .. }
             | TriggerEvent::DamagedBySource(_)
     );
     // "At the beginning of each player's upkeep, that player …": the
@@ -4608,7 +4609,16 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             n: 1,
         },
         i::Event::IsDealtDamage(what) => TriggerEvent::DealtDamage(entering(what)?),
-        i::Event::DealsDamage(what) => TriggerEvent::DealsDamage(entering(what)?),
+        i::Event::DealsDamage(what) => TriggerEvent::DealsDamage {
+            filter: entering(what)?,
+            combat: false,
+        },
+        // Drinker of Sorrow's "Whenever this creature deals combat
+        // damage": to a player, a creature or a planeswalker, all at once.
+        i::Event::DealsCombatDamage(what) => TriggerEvent::DealsDamage {
+            filter: entering(what)?,
+            combat: true,
+        },
         i::Event::TurnedFaceUp(what) => TriggerEvent::TurnedFaceUp(entering(what)?),
         i::Event::TransformsInto { what, into }
             if into.quant == Quant::SelfRef && into.filter == i::Filter::default() =>

@@ -322,6 +322,16 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             Some(pt(1, 1)),
         ),
+        // A creature whose combat damage triggers, and that can deal
+        // damage outside combat too (CR 120.2b).
+        "Test Combat Pinger" => (
+            "Creature — Goblin",
+            "{R}",
+            "{T}: This creature deals 1 damage to any target.\n\
+             Whenever this creature deals combat damage, you gain 1 life.",
+            vec![Color::Red],
+            Some(pt(1, 1)),
+        ),
         // Toxic enough to win with one hit (CR 704.5c).
         "Test Plague Mite" => (
             "Creature — Phyrexian Mite",
@@ -28894,4 +28904,79 @@ fn a_token_that_cant_run_refuses_only_the_ability_making_it() {
             .any(|d| d.contains("a token whose text doesn't run")),
         "{dormant:?}"
     );
+}
+
+/// CR 510.2, 603.2: Drinker of Sorrow's "Whenever this creature deals
+/// combat damage, sacrifice a permanent." triggers on the damage it deals
+/// unblocked, and I sacrifice a land of mine.
+#[test]
+fn drinker_of_sorrow_sacrifices_a_permanent_for_its_combat_damage() {
+    const DRINKER: &str = "Drinker of Sorrow";
+    let mut game = deal(
+        &[("Swamp", 40), (DRINKER, 20)],
+        &[("Forest", 60)],
+        &[("Swamp", 3), (DRINKER, 1)],
+    );
+    play(&mut game, "Swamp");
+    for _ in 0..2 {
+        my_next_main(&mut game);
+        play(&mut game, "Swamp");
+    }
+    cast(&mut game, DRINKER, None);
+    resolve(&mut game);
+    let drinker = creature(&game, DRINKER).unwrap();
+    my_next_main(&mut game);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(drinker, THEM)]));
+    let d = loop {
+        match game.decision() {
+            Decision::Blockers { .. } => step(&mut game, Answer::Block(vec![])),
+            d @ Decision::Sacrifice { .. } => break d,
+            Decision::Priority { .. } if game.step_now() > Step::CombatDamage => {
+                panic!("no sacrifice: {:?}", game.stack())
+            }
+            _ => step(&mut game, Answer::Act(Action::Pass)),
+        };
+    };
+    assert_eq!(game.player(THEM).life(), 15);
+    let Decision::Sacrifice { count, legal, .. } = d else {
+        unreachable!()
+    };
+    assert_eq!(count, 1);
+    let swamp = *legal.iter().find(|id| **id != drinker).unwrap();
+    step(&mut game, Answer::Sacrifice(vec![swamp]));
+    assert!(!game.permanents().contains_key(&swamp));
+    assert!(game.permanents().contains_key(&drinker));
+}
+
+/// CR 120.2a, 120.2b: "deals combat damage" waits for combat damage;
+/// the same creature's damage from its {T} ability doesn't trigger it,
+/// and its damage unblocked does.
+#[test]
+fn a_combat_damage_trigger_ignores_damage_outside_combat() {
+    const PINGER: &str = "Test Combat Pinger";
+    let mut game = deal(
+        &[("Mountain", 40), (PINGER, 20)],
+        &[("Forest", 60)],
+        &[("Mountain", 1), (PINGER, 1)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, PINGER, None);
+    resolve(&mut game);
+    let pinger = creature(&game, PINGER).unwrap();
+    my_next_main(&mut game);
+    let Decision::Targets { .. } = activate(&mut game, pinger) else {
+        panic!("a target: {:?}", game.decision())
+    };
+    step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 19);
+    assert!(game.stack().is_empty(), "no trigger: {:?}", game.stack());
+    assert_eq!(game.player(ME).life(), 20);
+    my_next_main(&mut game);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(pinger, THEM)]));
+    through_combat(&mut game);
+    assert_eq!(game.player(THEM).life(), 18);
+    assert_eq!(game.player(ME).life(), 21, "its combat damage triggers");
 }

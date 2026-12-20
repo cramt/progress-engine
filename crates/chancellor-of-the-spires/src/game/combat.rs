@@ -772,7 +772,11 @@ impl Game {
             });
         }
         for (source, amount) in dealt_by {
-            self.trigger_on(Event::DealtBy { source, amount });
+            self.trigger_on(Event::DealtBy {
+                source,
+                amount,
+                combat: true,
+            });
         }
         let lost = self
             .lost_together

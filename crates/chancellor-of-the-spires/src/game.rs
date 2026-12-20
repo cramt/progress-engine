@@ -1441,8 +1441,13 @@ enum Event {
         player: PlayerId,
         combat: bool,
     },
-    /// This permanent dealt this much damage, to anything, at once.
-    DealtBy { source: ObjectId, amount: u32 },
+    /// This permanent dealt this much damage, to anything, at once,
+    /// combat damage or not (CR 120.2a, 120.2b).
+    DealtBy {
+        source: ObjectId,
+        amount: u32,
+        combat: bool,
+    },
     /// This permanent was turned face up (CR 702.37e).
     TurnedFaceUp(ObjectId),
     /// A permanent transformed (CR 701.27a).

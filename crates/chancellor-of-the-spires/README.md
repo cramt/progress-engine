@@ -1159,7 +1159,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-20 336 of the 500 replay to
-the end and 84.48% of their lines are followed** (26,744 of 31,659), 3
+the end and 84.54% of their lines are followed** (26,766 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
 and 384 games have no card the engine refuses before any game (from 21). The
@@ -2430,7 +2430,10 @@ instruction making a token whose text doesn't run refused, not its card
 (CR 111.3, 702.164a: Mirrex's "{3}, {T}: Create a 1/1 colorless
 Phyrexian Mite artifact creature token with toxic 1 and "This token
 can't block."", whose 2 games go on to Terror of the Peaks and Jadar,
-Ghoulcaller of Nephalia).
+Ghoulcaller of Nephalia); and a creature's "deals combat damage" a
+damage trigger on combat damage alone, to anything (CR 120.2a, 510.2:
+Drinker of Sorrow's "Whenever this creature deals combat damage,
+sacrifice a permanent.", whose game goes on to line 69).
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

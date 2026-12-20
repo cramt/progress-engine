@@ -714,12 +714,19 @@ impl Game {
                                 .into_iter()
                                 .collect()
                         }
-                        (TriggerEvent::DealsDamage(f), Event::DealtBy { source, amount }) => {
-                            (all.contains_key(source) && f.matches(&seen(*source)))
-                                .then_some((None, Some(*amount)))
-                                .into_iter()
-                                .collect()
-                        }
+                        (
+                            TriggerEvent::DealsDamage { filter: f, combat },
+                            Event::DealtBy {
+                                source,
+                                amount,
+                                combat: c,
+                            },
+                        ) => ((*c || !combat)
+                            && all.contains_key(source)
+                            && f.matches(&seen(*source)))
+                        .then_some((None, Some(*amount)))
+                        .into_iter()
+                        .collect(),
                         (TriggerEvent::TransformsInto(f), Event::Transformed(id))
                         | (TriggerEvent::TurnedFaceUp(f), Event::TurnedFaceUp(id)) => f
                             .matches(&seen(*id))

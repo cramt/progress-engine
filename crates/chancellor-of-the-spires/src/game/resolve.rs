@@ -3818,6 +3818,7 @@ impl Game {
             self.trigger_on(Event::DealtBy {
                 source,
                 amount: hit.total,
+                combat,
             });
         }
         // A permanent source's controller is read again as the trigger
