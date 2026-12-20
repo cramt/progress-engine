@@ -165,6 +165,10 @@ impl Game {
                 player: *player,
                 cards: cards.clone(),
             },
+            Waiting::Surveil { player, cards, .. } => Decision::Surveil {
+                player: *player,
+                cards: cards.clone(),
+            },
             Waiting::Reveal {
                 player,
                 cards,

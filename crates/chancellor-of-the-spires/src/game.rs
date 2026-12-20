@@ -1864,6 +1864,12 @@ enum Waiting {
         cards: Vec<CardId>,
         resume: Resuming,
     },
+    /// CR 701.25a.
+    Surveil {
+        player: PlayerId,
+        cards: Vec<CardId>,
+        resume: Resuming,
+    },
     /// Electrodominance's "you may cast a spell with mana value X or
     /// less from your hand without paying its mana cost": `player` chooses
     /// a card of their hand to cast, or none (CR 608.2g).
@@ -2581,6 +2587,13 @@ pub enum Decision {
         player: PlayerId,
         cards: Vec<CardId>,
     },
+    /// CR 701.25a: look at `cards`, the top of the library, and put any
+    /// number into the graveyard and the rest on top in any order,
+    /// answered with `Answer::Surveil`.
+    Surveil {
+        player: PlayerId,
+        cards: Vec<CardId>,
+    },
     /// CR 508.1a: the creatures `player` may attack with, and whom.
     /// Answered with `Answer::Attack`, none for no attack. `must`, of
     /// `can`, are those a requirement of their own makes attack (CR
@@ -3117,6 +3130,12 @@ pub enum Answer {
     Scry {
         top: Vec<CardId>,
         bottom: Vec<CardId>,
+    },
+    /// CR 701.25a: the cards put back on top, the first on top, and those
+    /// put into the graveyard, in the order they go there.
+    Surveil {
+        top: Vec<CardId>,
+        graveyard: Vec<CardId>,
     },
     /// CR 508.1a–b: each attacker and the player it attacks.
     Attack(Vec<(ObjectId, PlayerId)>),

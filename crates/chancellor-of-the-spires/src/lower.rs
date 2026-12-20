@@ -3150,6 +3150,8 @@ pub enum Effect {
     CantBeBlockedThisTurn(Obj),
     /// The controller scries (CR 701.22a).
     Scry(u32),
+    /// The controller surveils (CR 701.25a).
+    Surveil(u32),
     /// "Draw a card at the beginning of the next turn's upkeep": a
     /// delayed triggered ability created as this resolves (CR 603.7a),
     /// triggering once at the next such step of a later turn (CR
@@ -7485,6 +7487,7 @@ impl<'a> Scope<'a> {
                 }
             }
             i::Effect::Scry(k) => Effect::Scry(n(k)?),
+            i::Effect::Surveil(k) => Effect::Surveil(n(k)?),
             // "can't be regenerated this turn": the engine lowers no
             // regeneration (`Effect::Regenerate` is refused), so no shield
             // exists for this to stop (CR 701.19a–c). When regeneration

@@ -849,6 +849,34 @@ impl Game {
                 self.follow(resume);
             }
             (
+                Waiting::Surveil {
+                    player,
+                    cards,
+                    resume,
+                },
+                Answer::Surveil { top, graveyard },
+            ) => {
+                let mut given: Vec<CardId> = top.iter().chain(graveyard).copied().collect();
+                given.sort_unstable();
+                let mut looked = cards.clone();
+                looked.sort_unstable();
+                if given != looked {
+                    return Err(Rejected::Illegal(answer));
+                }
+                let library = &mut self.players[player.0 as usize].library;
+                library.keep(|c| !cards.contains(c));
+                for c in top.iter().rev() {
+                    library.push_front(*c);
+                }
+                // CR 400.3: its owner's graveyard, though only the
+                // surveilling player's library was looked at.
+                for c in graveyard {
+                    let owner = self.owner(*c);
+                    self.put_into_graveyard(owner, *c, Left::Library);
+                }
+                self.follow(resume);
+            }
+            (
                 Waiting::ReturnCommander {
                     owner,
                     card,

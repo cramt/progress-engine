@@ -444,7 +444,7 @@ fn resolve_stack(game: &mut Game) {
 /// The pilot's simplest legal answer to a choice an effect asks for,
 /// if the game is waiting on one: the first target in each slot, the
 /// order triggers were listed in, the first legal card, every card scried
-/// back on top, the first cards discarded, nothing untapped.
+/// or surveiled back on top, the first cards discarded, nothing untapped.
 fn simplest(game: &mut Game) -> bool {
     let answer = match game.decision() {
         Decision::ReturnCommander { .. } => Answer::CommandZone(true),
@@ -454,6 +454,10 @@ fn simplest(game: &mut Game) -> bool {
         Decision::Scry { cards, .. } => Answer::Scry {
             top: cards,
             bottom: vec![],
+        },
+        Decision::Surveil { cards, .. } => Answer::Surveil {
+            top: cards,
+            graveyard: vec![],
         },
         Decision::Discard { count, hand, .. } => Answer::Discard(hand[..count].to_vec()),
         Decision::Search { .. } => Answer::Find(Found::Nothing),

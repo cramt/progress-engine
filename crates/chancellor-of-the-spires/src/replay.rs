@@ -256,6 +256,12 @@ pub enum Divergence {
     LeftOut { card: Option<String> },
     /// The log scries a different number of cards than the engine looks at.
     Scry { log: usize, engine: usize },
+    /// The log's surveil puts a different number of cards into the
+    /// graveyard and on top than the engine looks at.
+    Surveil { log: usize, engine: usize },
+    /// The log's surveil puts a card into the graveyard that none of the
+    /// cards the engine looks at can be.
+    Surveilled { card: String },
     /// The log's "(X is 12.)" isn't the X the engine's spell has.
     X { log: u32, engine: u32 },
     /// Tokens the log creates "under [a player]'s control" that the engine
@@ -3322,7 +3328,23 @@ impl Driver<'_> {
                 if !self.until_consumed(i)? {
                     return Err(unfollowed(None));
                 }
-                self.did(i, "answered a \"pay life or\" (CR 119.4)");
+                self.did(i, "answered a choice read ahead (CR 119.4, 701.25a)");
+            }
+            // A surveil's cards, read ahead as it is asked (`surveil`).
+            PutsInGraveyard { cards, .. } => {
+                if !self.until_consumed(i)? {
+                    return Err(unfollowed(cards.first().map(|c| c.name())));
+                }
+            }
+            PutsInLibrary {
+                cards: log::Moved::Unseen(_),
+                end: log::End::Top,
+                by: None,
+                ..
+            } => {
+                if !self.until_consumed(i)? {
+                    return Err(unfollowed(None));
+                }
             }
             // Cards exiled from a graveyard to pay for the ability the
             // next line activates (Grim Lavamancer's), named as it is paid
@@ -3819,6 +3841,7 @@ impl Driver<'_> {
                                 | Decision::SacrificeUnless { .. }
                                 | Decision::ReturnUnless { .. }
                                 | Decision::PayLifeOr { .. }
+                                | Decision::Surveil { .. }
                                 | Decision::Reveal { .. }
                                 | Decision::Targets { .. }
                                 | Decision::Order { .. }
@@ -5241,6 +5264,7 @@ impl Driver<'_> {
             Decision::Arrange { cards, .. } => self.act(Answer::Arrange(cards)),
             Decision::PutFromHand { player, .. } => self.put_from_hand(player),
             Decision::DiscardToEnter { player, .. } => self.discard_to_enter(player),
+            Decision::Surveil { player, cards } => self.surveil(player, cards),
             Decision::DiscardUnless { player, card, .. } => self.discard_unless(player, card),
             // No log shows one paid: Phyrexian Dreadnought's twelve power
             // sacrificed would be its caster's whole board.
@@ -5803,6 +5827,112 @@ impl Driver<'_> {
                 && legal.contains(&Target::Ability(seq))
                 && game.card(source).is_some_and(|t| t.is_called(name)))
             .then_some(Target::Ability(seq))
+        })
+    }
+
+    /// `p` surveils `cards` (CR 701.25a): their next line, "puts [X] into
+    /// their graveyard", "puts N cards on top of their library" or both on
+    /// one line, says which went where, naming those put into the
+    /// graveyard. It is printed as the surveil resolves, so before any
+    /// spell is cast, land played or ability activated after it; a line
+    /// of that shape past one is another instruction's (Fact or Fiction's
+    /// pile, Sylvan Library's card). A hidden card is named as it is put
+    /// there; a known one must be the card named. With no such line the
+    /// surveil is one the log doesn't show. Cards kept on top in an order
+    /// the log never shows are alike only while all are hidden.
+    fn surveil(&mut self, p: PlayerId, cards: Vec<CardId>) -> Followed {
+        let said = self
+            .entries
+            .iter()
+            .enumerate()
+            .skip(self.at)
+            .take_while(|(k, e)| {
+                *k == self.at
+                    || !matches!(
+                        e.event,
+                        Event::TurnBegins(_)
+                            | Event::Casts(_)
+                            | Event::CastsFaceDown { .. }
+                            | Event::Activates(_)
+                            | Event::PlaysLand { .. }
+                    )
+            })
+            .find_map(|(k, e)| match &e.event {
+                Event::PutsInGraveyard {
+                    player,
+                    cards,
+                    then_top,
+                } if self.seat(*player) == p && !self.consumed.contains(&k) => {
+                    let names: Vec<String> = cards.iter().map(|c| c.name().to_string()).collect();
+                    Some((k, names, *then_top as usize))
+                }
+                Event::PutsInLibrary {
+                    player,
+                    cards: log::Moved::Unseen(n),
+                    owner,
+                    end: log::End::Top,
+                    by: None,
+                } if self.seat(*player) == p
+                    && self.seat(*owner) == p
+                    && !self.consumed.contains(&k) =>
+                {
+                    Some((k, Vec::new(), *n as usize))
+                }
+                _ => None,
+            });
+        let Some((k, names, top)) = said else {
+            return Err(Stop::Diverged(Divergence::Unlogged {
+                what: "a surveil".into(),
+            }));
+        };
+        if names.len() + top != cards.len() {
+            return Err(Stop::Diverged(Divergence::Surveil {
+                log: names.len() + top,
+                engine: cards.len(),
+            }));
+        }
+        let mut left = cards.clone();
+        let mut graveyard = Vec::new();
+        for name in &names {
+            let game = self.game();
+            let known = left
+                .iter()
+                .position(|c| game.card(*c).is_some_and(|t| t.is_called(name)));
+            let at = match known {
+                Some(at) => at,
+                None => {
+                    let Some(at) = left.iter().position(|c| game.card(*c).is_none()) else {
+                        return Err(Stop::Diverged(Divergence::Surveilled {
+                            card: name.clone(),
+                        }));
+                    };
+                    let text = self.text(name)?;
+                    name_hidden(self.game.as_mut().expect("set up"), left[at], text)?;
+                    at
+                }
+            };
+            graveyard.push(left.remove(at));
+        }
+        let game = self.game();
+        if left.len() > 1 && left.iter().any(|c| game.card(*c).is_some()) {
+            return Err(Stop::Unfollowed {
+                event: "the order of a surveil's cards kept on top, one of them known, which \
+                        no line shows"
+                    .into(),
+                card: None,
+            });
+        }
+        self.consumed.insert(k);
+        self.did(
+            k,
+            format!(
+                "surveiled {} into the graveyard, {top} on top (CR 701.25a)",
+                names.len()
+            ),
+        );
+        self.act(Answer::Surveil {
+            top: left,
+            graveyard,
         })
     }
 
@@ -9455,6 +9585,7 @@ impl Driver<'_> {
                 | Decision::SacrificeUnless { .. }
                 | Decision::ReturnUnless { .. }
                 | Decision::PayLifeOr { .. }
+                | Decision::Surveil { .. }
                 | Decision::Reveal { .. }
                 | Decision::ChooseAmong { .. }
                 | Decision::ChooseMatching { .. }
@@ -9517,6 +9648,7 @@ impl Driver<'_> {
                 | Decision::SacrificeUnless { .. }
                 | Decision::ReturnUnless { .. }
                 | Decision::PayLifeOr { .. }
+                | Decision::Surveil { .. }
                 | Decision::Reveal { .. }
                 | Decision::ChooseAmong { .. }
                 | Decision::ChooseMatching { .. }
@@ -9596,6 +9728,7 @@ impl Driver<'_> {
                         | Decision::SacrificeUnless { .. }
                         | Decision::ReturnUnless { .. }
                         | Decision::PayLifeOr { .. }
+                        | Decision::Surveil { .. }
                         | Decision::PutFromHand { .. }
                         | Decision::Search { .. }
                         | Decision::Reveal { .. }
@@ -9685,6 +9818,7 @@ impl Driver<'_> {
                         | Decision::SacrificeUnless { .. }
                         | Decision::ReturnUnless { .. }
                         | Decision::PayLifeOr { .. }
+                        | Decision::Surveil { .. }
                         | Decision::PutFromHand { .. }
                         | Decision::Search { .. }
                         | Decision::Reveal { .. }
@@ -9793,6 +9927,7 @@ impl Driver<'_> {
                 | Decision::SacrificeUnless { .. }
                 | Decision::ReturnUnless { .. }
                 | Decision::PayLifeOr { .. }
+                | Decision::Surveil { .. }
                 | Decision::PutFromHand { .. }
                 | Decision::Search { .. }
                 | Decision::Reveal { .. }
@@ -12917,6 +13052,7 @@ impl Driver<'_> {
                     | Decision::PayEnergy { .. }
                     | Decision::FlipCoin { .. }
                     | Decision::PayLifeOr { .. }
+                    | Decision::Surveil { .. }
                     | Decision::Reveal { .. }
                     | Decision::ChooseAmong { .. }
                     | Decision::ChooseMatching { .. }

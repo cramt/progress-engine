@@ -308,6 +308,7 @@ fn trick_goblin() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Consider",
     "Damn",
     "Gladecover Scout",
     "Skrelv, Defector Mite",
@@ -550,6 +551,7 @@ fn cards(name: &str) -> Option<CardText> {
             ..face("Test Gizmo", "Artifact", "{0}", "", &[])
         }),
         "Test Trick" => Some(face("Test Trick", "Instant", "{1}", "You gain 1 life.", &[])),
+        "Test Survey" => Some(face("Test Survey", "Sorcery", "{U}", "Surveil 2.", &[Color::Blue])),
         "Test Overkill" => Some(face(
             "Test Overkill",
             "Sorcery",
@@ -14696,4 +14698,146 @@ fn an_overloaded_spell_is_cast_with_no_legal_target() {
     assert_eq!(r.end, End::Finished, "{:?}", r.trace);
     let game = r.game.expect("set up");
     assert_eq!(on_battlefield(&game, "Gladecover Scout"), 0);
+}
+
+/// Alice casts Consider on her second turn, `surveiled` the lines after
+/// its cast, then its draw.
+fn consider(surveiled: &str) -> Replay {
+    let (_, r) = run(&format!(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Island].
+        alice casts [Consider].
+        {surveiled}
+        alice draws a card with [Consider].
+        Turn 2: bob
+        bob draws a card.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    "
+    ));
+    r
+}
+
+/// CR 701.25a: "Surveil 1." looks at the top card, and the log's next
+/// line says where it went: "puts [Grizzly Bears] into their graveyard."
+/// names the hidden card as it goes there; "puts 1 card on top of their
+/// library." leaves it, and the draw after takes it.
+#[test]
+fn a_surveil_puts_what_the_log_says_into_the_graveyard() {
+    let r = consider("alice puts [Grizzly Bears] into their graveyard.");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    let graveyard: Vec<String> = game
+        .player(ALICE)
+        .graveyard()
+        .iter()
+        .filter_map(|c| game.card(*c).map(|t| t.name.clone()))
+        .collect();
+    assert_eq!(graveyard, ["Grizzly Bears", "Consider"]);
+    // Seven, one draw step, Consider's draw, less two Islands and Consider.
+    assert_eq!(game.player(ALICE).hand().len(), 7 + 1 + 1 - 3);
+    assert_eq!(game.player(ALICE).library().len(), 60 - 7 - 1 - 1 - 1);
+
+    let r = consider("alice puts 1 card on top of their library.");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(game.player(ALICE).graveyard().len(), 1, "Consider alone");
+    assert_eq!(game.player(ALICE).library().len(), 60 - 7 - 1 - 1);
+}
+
+/// A surveil the log never shows the outcome of is a divergence, as is
+/// one that puts more cards somewhere than the engine looked at.
+#[test]
+fn a_surveil_the_log_disagrees_with_diverges() {
+    let r = consider("");
+    let End::Stopped { stop, .. } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    assert!(
+        matches!(stop, Stop::Diverged(Divergence::Unlogged { what }) if what == "a surveil"),
+        "{stop:?}"
+    );
+    let r = consider(
+        "alice puts [Grizzly Bears] into their graveyard and 1 card on top of their library.",
+    );
+    let End::Stopped { stop, .. } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    assert!(
+        matches!(
+            stop,
+            Stop::Diverged(Divergence::Surveil { log: 2, engine: 1 })
+        ),
+        "{stop:?}"
+    );
+}
+
+/// Alice's Test Survey, "Surveil 2.", on her second turn, `surveiled` the
+/// lines after it.
+fn survey(surveiled: &str) -> Replay {
+    let (_, r) = run(&format!(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice casts [Test Survey].
+        {surveiled}
+        Turn 2: bob
+        bob draws a card.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    "
+    ));
+    r
+}
+
+/// "puts 2 cards on top of their library." keeps both of a surveil 2's
+/// cards (CR 701.25a); "puts [Grizzly Bears] and [Forest] into their
+/// graveyard." puts both there.
+#[test]
+fn a_surveil_of_two_keeps_or_puts_both() {
+    let r = survey("alice puts 2 cards on top of their library.");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(game.player(ALICE).graveyard().len(), 1, "Test Survey alone");
+    let r = survey("alice puts [Grizzly Bears] and [Forest] into their graveyard.");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(game.player(ALICE).graveyard().len(), 3);
+}
+
+/// A surveil's line is printed as it resolves: one of that shape after
+/// the next cast is another instruction's, so the surveil is unlogged.
+#[test]
+fn a_surveil_reads_no_line_past_the_next_cast() {
+    let r = survey(
+        "alice plays [Island].
+        alice casts [Consider].
+        alice puts [Grizzly Bears] into their graveyard.
+        alice draws a card with [Consider].",
+    );
+    let End::Stopped { stop, .. } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    assert!(
+        matches!(stop, Stop::Diverged(Divergence::Unlogged { what }) if what == "a surveil"),
+        "{stop:?}"
+    );
 }

@@ -611,6 +611,7 @@ impl Game {
             | Waiting::ExileFromHand { resume: at, .. }
             | Waiting::UntapUpTo { resume: at, .. }
             | Waiting::Scry { resume: at, .. }
+            | Waiting::Surveil { resume: at, .. }
             | Waiting::Search { resume: at, .. }
             | Waiting::May { at, .. }
             | Waiting::Reveal { resume: at, .. }

@@ -1266,7 +1266,7 @@ refuses, whatever else it names: the games are few and long, and every
 commander-damage line before the stop is a check.
 
 **Of the 104 Commander games, 88 are replayed (16 have no first turn);
-none to the end, and 1,644 of their 25,256 lines are followed (6.51%).
+none to the end, and 1,680 of their 25,256 lines are followed (6.65%).
 The one commander-damage line reached agrees with the engine (Magda,
 Brazen Outlaw's 2), and 222 lie after their game's stop**, measured
 2026-12-20. 28 games stop at the setup: the two-player rooms (14), a
@@ -1333,10 +1333,10 @@ Retriever, Norin the Wary, Path of Ancestry, Treasure Map and Urza's Saga
 (*Commander* above).
 
 Worked card by card from there, **on 2026-12-20 354 of the 500 replay to
-the end and 86.85% of their lines are followed** (27,497 of 31,659), 3
+the end and 86.92% of their lines are followed** (27,517 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
-and 402 games have no card the engine refuses before any game (from 21). The
+and 403 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2771,6 +2771,11 @@ creature. A creature destroyed this way can't be regenerated." over a
 hexproof creature, whose two games now play on past it); a target "each"
 can't replace, "any target" or "up to two target creatures", carried
 and never offered, and a line casting the card for it refused by name.
+And surveil, the cards looked at put into the graveyard or back on top
+(CR 701.25a, 701.25c: Underground Mortuary's and Search for Azcanta's
+"surveil 1"), the replay reading which from the player's next "puts
+[X] into their graveyard" or "puts 1 card on top of their library"
+line, naming the hidden cards it shows as they go.
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

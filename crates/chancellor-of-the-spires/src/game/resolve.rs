@@ -1982,6 +1982,25 @@ impl Game {
                         return;
                     }
                 }
+                // An empty library has nothing to look at, and nothing to
+                // ask.
+                Effect::Surveil(n) => {
+                    let cards: Vec<CardId> = self
+                        .player(p)
+                        .library
+                        .iter()
+                        .take(n as usize)
+                        .copied()
+                        .collect();
+                    if !cards.is_empty() {
+                        self.waiting = Waiting::Surveil {
+                            player: p,
+                            cards,
+                            resume,
+                        };
+                        return;
+                    }
+                }
                 Effect::RemoveAllCounters { on, counter } => {
                     for o in self.objects_on(&at, &on) {
                         let n = self.counters_on(o, &counter);
