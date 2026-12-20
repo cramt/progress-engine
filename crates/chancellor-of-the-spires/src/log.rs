@@ -31,6 +31,10 @@ pub struct Match {
     pub deck_sizes: Option<Vec<usize>>,
 }
 
+/// The game id a fixture cut from a real log (`chancellor-logs fixture`)
+/// has in place of Magic Online's.
+pub const FIXTURE_GAME: u64 = 1;
+
 /// PDBot's names for the Commander rooms (its `DetermineFormat`): the
 /// games played by CR 903's rules, or a variant of them.
 pub const COMMANDER_FORMATS: [&str; 3] = ["Commander", "PennyDreadfulCommander", "DuelCommander"];

@@ -78,6 +78,8 @@ pub const COMMANDER_LIFE: i32 = 40;
 pub const HAND_SIZE: usize = 7;
 /// CR 903.8.
 pub const COMMANDER_TAX: u32 = 2;
+/// CR 903.10a, 704.6c.
+pub const COMMANDER_DAMAGE: u32 = 21;
 
 /// A physical card, for the whole game: its text and its owner (CR 108.3).
 /// The zones other than the battlefield hold cards; on the battlefield a
@@ -3449,6 +3451,10 @@ pub struct Game {
     /// Commanders put into a graveyard or exile since state-based actions
     /// were last checked (CR 903.9a).
     commanders_moved: Vector<CardId>,
+    /// The combat damage each commander has dealt each player this game
+    /// (CR 903.10a), by the commander's card: partners count apart (CR
+    /// 702.124d), and a commander keeps its count through every zone.
+    commander_damage: OrdMap<(PlayerId, CardId), u32>,
     /// The game as it was before the spell being cast was proposed, to
     /// return to if the cast is cancelled (CR 734.1).
     before_cast: Option<Box<Game>>,
@@ -3509,6 +3515,15 @@ impl fmt::Display for SetupError {
             }
         }
     }
+}
+
+/// Why a player can't concede now (`Game::concede`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unconceded {
+    /// They have left the game already.
+    Left,
+    /// Someone is making a choice other than whether to pass priority.
+    NotAtPriority,
 }
 
 /// Why a card can't be named.
@@ -3702,6 +3717,7 @@ impl Game {
             command,
             commander_casts: OrdMap::new(),
             commanders_moved: Vector::new(),
+            commander_damage: OrdMap::new(),
             before_cast: None,
             turn: 0,
             active: PlayerId(0),
@@ -4328,6 +4344,56 @@ impl Game {
             .iter()
             .any(|o| matches!(o, StackObject::Spell { card, via: Via::FaceDown, .. } if *card == c))
     }
+
+    /// The combat damage `commander` has dealt `to` this game (CR
+    /// 903.10a).
+    pub fn commander_damage(&self, to: PlayerId, commander: CardId) -> u32 {
+        let dealt = self.commander_damage.get(&(to, commander)).copied();
+        // zero: no combat damage from it yet is none, the count CR 903.10a starts from.
+        dealt.unwrap_or(0)
+    }
+
+    /// The cards of `owner`'s commanders (CR 903.3).
+    pub fn commanders_of(&self, owner: PlayerId) -> Vec<CardId> {
+        (0..self.cards.len() as u32)
+            .map(CardId)
+            .filter(|c| {
+                let entry = &self.cards[c.0 as usize];
+                entry.commander && entry.owner == owner
+            })
+            .collect()
+    }
+
+    /// CR 104.3a: `p` concedes, and leaves the game at once (CR 800.4a).
+    /// Only while someone has priority: a concession in the middle of a
+    /// choice would leave the choice to another player (CR 800.4g–h),
+    /// which no log has needed. With priority theirs, it passes to the
+    /// next player still in the game (CR 800.4a); with one player left,
+    /// they win (CR 104.2a).
+    pub fn concede(&mut self, p: PlayerId) -> Result<(), Unconceded> {
+        if self.player(p).left {
+            return Err(Unconceded::Left);
+        }
+        let Waiting::Priority { player, passes } = self.waiting else {
+            return Err(Unconceded::NotAtPriority);
+        };
+        self.leave(p);
+        let remaining: Vec<PlayerId> = (0..self.players.len())
+            .map(|q| PlayerId(q as u8))
+            .filter(|q| !self.player(*q).left)
+            .collect();
+        match remaining.as_slice() {
+            [] => self.waiting = Waiting::Over(Outcome::Draw),
+            [winner] => self.waiting = Waiting::Over(Outcome::Won(*winner)),
+            _ if player == p => {
+                let next = self.next_in_game(p);
+                self.give_priority(next, passes);
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
     /// How many times this commander has been cast from the command zone.
     pub fn commander_casts(&self, c: CardId) -> u32 {
         self.commander_casts.get(&c).copied().unwrap_or(0)
@@ -6444,7 +6510,7 @@ struct LastKnown {
 #[derive(Default)]
 struct Dealt {
     objects: BTreeMap<ObjectId, u32>,
-    players: BTreeSet<PlayerId>,
+    players: BTreeMap<PlayerId, u32>,
     /// All the damage dealt, to players and permanents.
     total: u32,
 }
@@ -6551,6 +6617,50 @@ mod tests {
         let d = game.step(Answer::Act(Action::Pass)).unwrap();
         assert_eq!(d, Decision::Over(Outcome::Won(PlayerId(0))));
         assert!(game.player(PlayerId(1)).has_left());
+    }
+
+    /// CR 704.6c, 903.10a: 21 combat damage from one commander loses the
+    /// game, 20 doesn't, and the game goes on without the loser (CR 800.4).
+    #[test]
+    fn twenty_one_damage_from_one_commander_loses() {
+        let commander = DeckCards {
+            commander: vec![CardText::basic("Forest")],
+            ..forests(20)
+        };
+        let mut game = Game::new(vec![commander, forests(20), forests(20)], 1);
+        let c = game.command()[0];
+        game.commander_damage.insert((PlayerId(1), c), 20);
+        game.commander_damage.insert((PlayerId(2), c), 21);
+        let d = game.step(Answer::Act(Action::Pass)).unwrap();
+        assert_eq!(
+            d,
+            Decision::Priority {
+                player: PlayerId(1),
+                actions: vec![Action::Pass]
+            }
+        );
+        assert!(!game.player(PlayerId(1)).has_left());
+        assert!(game.player(PlayerId(2)).has_left());
+    }
+
+    /// CR 104.3a, 800.4a: a player who concedes with priority leaves at
+    /// once and the next player in turn order gets it; with one player
+    /// left, they win (CR 104.2a).
+    #[test]
+    fn a_concession_passes_priority_on_and_the_last_player_wins() {
+        let mut game = Game::new(vec![forests(20), forests(20), forests(20)], 1);
+        assert_eq!(game.concede(PlayerId(0)), Ok(()));
+        assert!(game.player(PlayerId(0)).has_left());
+        assert_eq!(
+            game.decision(),
+            Decision::Priority {
+                player: PlayerId(1),
+                actions: vec![Action::Pass]
+            }
+        );
+        assert_eq!(game.concede(PlayerId(0)), Err(Unconceded::Left));
+        assert_eq!(game.concede(PlayerId(2)), Ok(()));
+        assert_eq!(game.decision(), Decision::Over(Outcome::Won(PlayerId(1))));
     }
 
     /// CR 800.4, 800.4a: in a multiplayer game the rest play on, and the

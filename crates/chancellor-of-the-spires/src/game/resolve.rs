@@ -4089,7 +4089,7 @@ impl Game {
                 // CR 120.3a.
                 Target::Player(q) => {
                     self.lose_life(*q, *n);
-                    dealt.players.insert(*q);
+                    *dealt.players.entry(*q).or_insert(0) += n;
                 }
                 Target::Object(o) => {
                     // CR 120.3h: damage to a battle removes that many
@@ -4157,7 +4157,7 @@ impl Game {
         if !hit.objects.is_empty() {
             self.trigger_on(Event::Damaged(hit.objects));
         }
-        for player in hit.players {
+        for player in hit.players.into_keys() {
             if let Some(source) = by {
                 self.trigger_on(Event::DamagedPlayer {
                     source,

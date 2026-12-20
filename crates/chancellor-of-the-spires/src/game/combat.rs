@@ -752,7 +752,13 @@ impl Game {
                     })
                     .sum()
             });
-            for q in hit.players {
+            // CR 903.10a: combat damage a commander deals a player counts
+            // toward their loss, the card's and not a copy's (CR 903.3).
+            let commander = from.card.filter(|c| self.cards[c.0 as usize].commander);
+            for (q, n) in hit.players {
+                if let Some(c) = commander {
+                    *self.commander_damage.entry((q, c)).or_insert(0) += n;
+                }
                 self.players[q.0 as usize].poison += toxic;
                 hit_players.push((*s, controller, q));
             }

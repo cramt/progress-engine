@@ -1,0 +1,34 @@
+PennyDreadfulCommander
+fixture
+BuggedCardObserver,LeagueObserver,PennyDreadfulLegality
+P1,P2,P3
+
+== Game 1 (1) ==
+[07:41:02] P1 chooses to play first.
+[07:41:02] P1 chooses [Magda, Brazen Outlaw] as their commander.
+[07:41:03] P2 chooses [Isshin, Two Heavens as One] as their commander.
+[07:41:03] P3 chooses [Sisay, Weatherlight Captain] as their commander.
+[07:41:08] P1 begins the game with seven cards in hand.
+[07:41:28] P2 begins the game with seven cards in hand.
+[07:41:55] P3 begins the game with seven cards in hand.
+[07:41:55] Turn 1: P1
+[07:42:04] P1 plays [Forgotten Cave].
+[07:42:19] Turn 1: P2
+[07:42:57] P2 plays [Wind-Scarred Crag].
+[07:42:58] P2 puts triggered ability from [Wind-Scarred Crag] onto the stack (When Wind-Scarred Crag enters, you gain 1 life.).
+[07:43:10] Turn 1: P3
+[07:43:19] P3 plays [Cinder Glade].
+[07:43:25] Turn 2: P1
+[07:43:38] P1 plays [Mountain].
+[07:43:41] P1 casts [Magda, Brazen Outlaw].
+[07:43:54] Turn 2: P2
+[07:44:21] P2 plays [Terramorphic Expanse].
+[07:44:45] Turn 2: P3
+[07:44:56] P3 plays [Mount Doom].
+[07:45:10] P3 casts [Rampant Growth].
+[07:45:22] Turn 3: P1
+[07:46:26] P2 is being attacked by [Magda, Brazen Outlaw]
+[07:46:27] P1 puts triggered ability from [Magda, Brazen Outlaw] onto the stack (Whenever a Dwarf you control becomes tapped, create a Treasure token.).
+[07:46:33] P1's [Magda, Brazen Outlaw] creates a Treasure Token.
+[07:46:40] P2 has been dealt 2 total damage by P1's commander, [Magda, Brazen Outlaw].
+[07:46:43] P1 plays [Mines of Moria].

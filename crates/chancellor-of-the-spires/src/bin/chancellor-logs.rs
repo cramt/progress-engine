@@ -50,7 +50,7 @@ mod native {
     /// The margin keeps it under that whatever the clock does.
     const GAP: Duration = Duration::from_millis(1050);
 
-    const USAGE: &str = "usage: chancellor-logs fetch [--formats Freeform,PennyDreadful] [--max N] | chancellor-logs arena pull [--host H] | chancellor-logs arena show MATCH | chancellor-logs arena fixture MATCH --game N --states K --out PREFIX | chancellor-logs coverage [--arena | --commander] [--bulk F] [--top N] | chancellor-logs replay [--arena | --commander] [--bulk F] [--top N] [--game ID] [--finished F] [--lines F] [--json F] | chancellor-logs gate BASELINE.json AFTER.json [--allow F]... [--bulk F] | chancellor-logs milestone [--bulk F] [--games N] | chancellor-logs card NAME...";
+    const USAGE: &str = "usage: chancellor-logs fetch [--formats Freeform,PennyDreadful] [--max N] | chancellor-logs arena pull [--host H] | chancellor-logs arena show MATCH | chancellor-logs arena fixture MATCH --game N --states K --out PREFIX | chancellor-logs coverage [--arena | --commander] [--bulk F] [--top N] | chancellor-logs replay [--arena | --commander] [--bulk F] [--top N] [--game ID] [--finished F] [--lines F] [--json F] | chancellor-logs gate BASELINE.json AFTER.json [--allow F]... [--bulk F] | chancellor-logs milestone [--bulk F] [--games N] | chancellor-logs card NAME... | chancellor-logs fixture GAME --lines K --out PREFIX";
 
     pub fn main() -> Result<()> {
         let args: Vec<String> = std::env::args().skip(1).collect();
@@ -67,6 +67,7 @@ mod native {
             Some("gate") => gate(&args[1..]),
             Some("milestone") => milestone(&args[1..]),
             Some("card") => card(&args[1..]),
+            Some("fixture") => fixture(&args[1..]),
             _ => bail!("{USAGE}"),
         }
     }
@@ -527,11 +528,13 @@ mod native {
                 // Arena's games are few, so each is replayed whatever
                 // Insight reads of it: a card it can't read is refused by
                 // name at the line that needs it.
-                // A Commander game too, whose cards are many and seldom all
-                // read.
+                // A Commander game is replayed to its first line the log
+                // doesn't read, or the first card the engine refuses: its
+                // games are few and long, and every commander-damage line
+                // before the stop is a check.
                 let readable = match source {
                     Source::Mtgo(Rooms::TwoPlayer) => names.whole(g),
-                    Source::Mtgo(Rooms::Commander) => g.unrecognised().next().is_none(),
+                    Source::Mtgo(Rooms::Commander) => true,
                     Source::Arena => g.unrecognised().next().is_none(),
                 };
                 if only.is_some_and(|o| !o.contains(&g.id)) || !readable {
@@ -789,6 +792,7 @@ mod native {
         // Games whose replay relied on a land the log never names, and
         // those of them to the end.
         let mut unseen = (0, 0);
+        let mut checks = Checks::default();
         // Lines before each game's stop (all of a finished game's), and all
         // lines: a smoother measure than games to the end, which moves only
         // when a game's last stop goes.
@@ -841,6 +845,8 @@ mod native {
                 ));
                 lines += g.entries.len();
                 followed += these;
+                let checked = Checks::of(g, replayed);
+                checks.add(checked);
                 let example = |at: usize| {
                     let line = g
                         .entries
@@ -871,6 +877,7 @@ mod native {
                     }
                     run.lines += g.entries.len();
                     run.followed += these;
+                    run.checks.add(checked);
                     if !replayed.unseen.is_empty() {
                         run.unseen.0 += 1;
                         run.unseen.1 += (replayed.end == End::Finished) as usize;
@@ -964,9 +971,10 @@ mod native {
             Source::Mtgo(Rooms::TwoPlayer) => {
                 "those that parse into events whole, whose every card Insight reads whole,"
             }
-            Source::Mtgo(Rooms::Commander) | Source::Arena => {
-                "those that parse into events whole, whatever Insight reads of them,"
+            Source::Mtgo(Rooms::Commander) => {
+                "each to its first line unread or card refused, whatever else it holds,"
             }
+            Source::Arena => "those that parse into events whole, whatever Insight reads of them,",
         };
         println!(
             "{eligible} of {games} games replayed: {which} and that reach a first turn ({turnless} more don't: empty logs and concessions during the mulligans)"
@@ -983,6 +991,9 @@ mod native {
             "relied on a land the log never names, found as a hypothesis: {} games, {} of them to the end",
             unseen.0, unseen.1
         );
+        if checks.agreed + checks.diverged + checks.unreached > 0 {
+            println!("{}", checks.line());
+        }
         for (ms, run) in milestones.iter().zip(&within) {
             println!(
                 "\nmilestone {}: {} games, {} cards; {} of the games replayed here",
@@ -1010,6 +1021,10 @@ mod native {
                 "  relied on a card no one named in a graveyard having no ability there: {} games, {} of them to the end",
                 run.presumed.0, run.presumed.1
             );
+            let c = run.checks;
+            if c.agreed + c.diverged + c.unreached > 0 {
+                println!("  {}", c.line());
+            }
             let mut stops: Vec<_> = run.stops.iter().collect();
             stops.sort_by(|a, b| b.1 .0.cmp(&a.1 .0).then(a.0.cmp(b.0)));
             println!("  worklist: its stops by games, the card and the node");
@@ -1241,6 +1256,61 @@ mod native {
         /// Each refused card: the games it is in, and those it is the
         /// only refused card of.
         refused: HashMap<String, (usize, usize)>,
+        checks: Checks,
+    }
+
+    /// A game's commander-damage lines (CR 903.10a), each a check of the
+    /// engine's count: followed, so agreeing; the one its replay diverged
+    /// at; and those after its stop, not reached.
+    #[derive(Default, Clone, Copy)]
+    struct Checks {
+        agreed: usize,
+        diverged: usize,
+        unreached: usize,
+    }
+
+    impl Checks {
+        fn of(g: &log::Game, replayed: &r::Replay) -> Checks {
+            let stop = replayed.end.entry().unwrap_or(g.entries.len());
+            let diverged = matches!(
+                replayed.end.stop(),
+                Some(r::Stop::Diverged(r::Divergence::Disagrees {
+                    what: r::Checked::CommanderDamage,
+                    ..
+                }))
+            );
+            let mut c = Checks::default();
+            for (k, e) in g.entries.iter().enumerate() {
+                if !matches!(
+                    e.event,
+                    log::Event::CommanderDamage { .. } | log::Event::LosesToCommanderDamage { .. }
+                ) {
+                    continue;
+                }
+                match k.cmp(&stop) {
+                    std::cmp::Ordering::Less => c.agreed += 1,
+                    std::cmp::Ordering::Equal if diverged => c.diverged += 1,
+                    _ => c.unreached += 1,
+                }
+            }
+            c
+        }
+
+        fn add(&mut self, o: Checks) {
+            self.agreed += o.agreed;
+            self.diverged += o.diverged;
+            self.unreached += o.unreached;
+        }
+
+        fn line(&self) -> String {
+            format!(
+                "commander damage lines (CR 903.10a): {} reached, {} agreeing with the engine and {} diverging; {} after their game's stop",
+                self.agreed + self.diverged,
+                self.agreed,
+                self.diverged,
+                self.unreached
+            )
+        }
     }
 
     /// One game's replay, line by line, with what the engine did.
@@ -1765,7 +1835,24 @@ mod native {
                     .collect(),
             })
             .collect();
-        let bulk_text = fs::read_to_string(&bulk).with_context(|| format!("reading {bulk}"))?;
+        let oracle = write_oracle(&bulk, &named, &format!("{out}.oracle.jsonl"))?;
+        eprintln!(
+            "{out}.jsonl: {} lines, {} bytes; {} ids in {out}.cards.tsv; {} of {} names in {out}.oracle.jsonl",
+            kept.len(),
+            text.len(),
+            ids.len(),
+            oracle.len(),
+            named.len()
+        );
+        Ok(())
+    }
+
+    /// The Scryfall cards of these names, by their own or a face's, cut
+    /// to the fields `BulkCard` keeps, written one a line so a test can
+    /// give the engine their text without the bulk file. They are public
+    /// data. How many were written.
+    fn write_oracle(bulk: &str, named: &BTreeSet<String>, path: &str) -> Result<Vec<String>> {
+        let bulk_text = fs::read_to_string(bulk).with_context(|| format!("reading {bulk}"))?;
         let mut oracle = Vec::new();
         for line in bulk_text.lines() {
             let Ok(card) = facet_json::from_str::<BulkCard>(line) else {
@@ -1783,12 +1870,78 @@ mod native {
                 oracle.push(facet_json::to_string(&card).map_err(|e| anyhow::anyhow!("{e}"))?);
             }
         }
-        fs::write(format!("{out}.oracle.jsonl"), oracle.join("\n") + "\n")?;
+        fs::write(path, oracle.join("\n") + "\n")?;
+        Ok(oracle)
+    }
+
+    /// `fixture GAME --lines K --out PREFIX`: a cached Magic Online game's
+    /// first K lines as a test fixture, `PREFIX.txt`, with the cards they
+    /// name in `PREFIX.oracle.jsonl`. Nothing of who played is kept: the
+    /// players are `P1`, `P2`, … in the header's order, the comment and
+    /// the event notes are gone, the game id is `log::FIXTURE_GAME`, and
+    /// chat and spectators' lines are dropped. A line the log doesn't read
+    /// may hold anything, so a game with one in its first K is refused.
+    fn fixture(args: &[String]) -> Result<()> {
+        let mut it = args.iter();
+        let id: u64 = it
+            .next()
+            .context("fixture needs a game id")?
+            .parse()
+            .context("a game id is a number")?;
+        let (mut keep, mut out) = (usize::MAX, None);
+        let mut bulk = corpus::cache("oracle-cards.jsonl");
+        while let Some(a) = it.next() {
+            match a.as_str() {
+                "--lines" => keep = it.next().context("--lines needs a number")?.parse()?,
+                "--out" => out = Some(it.next().context("--out needs a prefix")?.clone()),
+                "--bulk" => bulk = it.next().context("--bulk needs a path")?.clone(),
+                other => bail!("unknown argument {other}\n{USAGE}"),
+            }
+        }
+        let out = out.context("--out needs a prefix")?;
+        let rooms = [Rooms::TwoPlayer, Rooms::Commander];
+        let mut found = None;
+        for rooms in rooms {
+            let (all, _) = load_matches(Source::Mtgo(rooms))?;
+            found = all.into_iter().find(|m| m.games.iter().any(|g| g.id == id));
+            if found.is_some() {
+                break;
+            }
+        }
+        let m = found.with_context(|| format!("no cached game {id}"))?;
+        let g = m
+            .games
+            .iter()
+            .find(|g| g.id == id)
+            .expect("found by its id");
+        let seats: Vec<String> = (1..=m.players.len()).map(|k| format!("P{k}")).collect();
+        let mut text = format!(
+            "{}\nfixture\n{}\n{}\n\n== Game 1 ({}) ==\n",
+            m.format,
+            m.flags.join(","),
+            seats.join(","),
+            log::FIXTURE_GAME
+        );
+        let mut named = BTreeSet::new();
+        for e in g.entries.iter().take(keep) {
+            match &e.event {
+                log::Event::Chat { .. } | log::Event::Watching { .. } => continue,
+                log::Event::Unrecognised(_) => {
+                    bail!("game {id} has a line the log doesn't read in its first {keep}")
+                }
+                ev => named.extend(ev.cards().into_iter().map(|c| c.name().to_string())),
+            }
+            if let Some(t) = e.time {
+                text.push_str(&format!("[{:02}:{:02}:{:02}] ", t.hour, t.minute, t.second));
+            }
+            text.push_str(&anonymise(&e.text, &m.players));
+            text.push('\n');
+        }
+        fs::write(format!("{out}.txt"), &text)?;
+        let oracle = write_oracle(&bulk, &named, &format!("{out}.oracle.jsonl"))?;
         eprintln!(
-            "{out}.jsonl: {} lines, {} bytes; {} ids in {out}.cards.tsv; {} of {} names in {out}.oracle.jsonl",
-            kept.len(),
+            "{out}.txt: {} bytes; {} of {} names in {out}.oracle.jsonl",
             text.len(),
-            ids.len(),
             oracle.len(),
             named.len()
         );

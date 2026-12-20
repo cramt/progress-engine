@@ -1218,6 +1218,76 @@ by Captain James T. Kirk and Common Goal, 4 games each.
 The Magic Online replay is unchanged by the import: its `--json` run was
 byte for byte main's.
 
+### Commander
+
+`replay --commander` plays PDBot's Commander rooms' games as Commander
+games (CR 903), three or four players each:
+
+- The players sit in the order of the first round of turns, the one who
+  chose to play first leading (CR 101.4, 103.1); a game whose first round
+  misses a player who left before their turn stops at the setup
+  (`TurnOrder`), since their seat is unknown. The log numbers each
+  player's turns, and with players gone the engine's count of turns is the
+  log's turn lines so far (CR 800.4k).
+- Each player starts at 40 life (CR 903.7), the commanders their "chooses
+  [X] as their commander" line names (two for partners) in the command
+  zone (CR 903.6), and a library of 100 hidden cards less those (CR
+  903.5a). The first mulligan is free (CR 103.5c).
+- A cast of a commander's name casts it from the command zone while it is
+  there, with its tax (CR 903.8): no other card of a Commander deck has
+  the name (CR 903.5b). A commander put into a graveyard or exile goes
+  back to the command zone, which the log never says (CR 903.9a), and
+  staying is the way back a later line can need.
+- An attack's "is being attacked by" lines, one for each defending player
+  printed one after another, are one declaration (CR 508.1b).
+- The engine counts the combat damage each commander deals each player
+  (`Game::commander_damage`, CR 903.10a), and 21 from one loses the game
+  (CR 704.6c). **Each "has been dealt N total damage by P's commander"
+  line is a check**: the replay passes on through combat until the
+  engine's count is N, and stops as `Disagrees { what: CommanderDamage }`
+  if it isn't by combat's end; "loses the game due to being dealt 21 or
+  more damage" checks the engine's count is 21 or more and the player out.
+- A concession, a disconnection time-out or a loss to inaction has the
+  player leave (`Game::concede`, CR 104.3a, 800.4a) and the rest play on;
+  "loses the game" and "is now a watcher" after it check they have left,
+  and a loss the engine hasn't made yet passes on, this turn, until it
+  has. Votes to eject a player are Magic Online's, nothing in the game.
+
+The two-player rooms (Duel Commander, and Commander or Penny Dreadful
+Commander with two players) are refused at the setup
+(`TwoPlayerCommanderLife`). CR 903.7 sets 40 life in every Commander
+game, two-player ones included (CR 903.2), but Duel Commander's own rules
+start at 20 and Magic Online's 1v1 room may follow either, and no line of
+these logs prints a life total: the 14 two-player games were searched for
+one (a loss to life, a total revealed) and only concessions and losses to
+commander damage end them. Unlike the two-player replay, a Commander game
+is replayed to its first line the log doesn't read or card the engine
+refuses, whatever else it names: the games are few and long, and every
+commander-damage line before the stop is a check.
+
+**Of the 104 Commander games, 88 are replayed (16 have no first turn);
+none to the end, and 1,644 of their 25,256 lines are followed (6.51%).
+The one commander-damage line reached agrees with the engine (Magda,
+Brazen Outlaw's 2), and 222 lie after their game's stop**, measured
+2026-12-20. 28 games stop at the setup: the two-player rooms (14), a
+single player named (8), a first round missing a player (3), no
+commander line in the log (2) and a log begun late (1). Of the other 60,
+51 stop at one of 43 cards the engine or Insight refuses, Restless
+Ridgeline in 3 games, Urza's Saga, Treasure Map, Path of Ancestry, Norin
+the Wary, Myr Retriever and Land Tax in 2 each and the rest in 1, by node
+Insight breaking on the text (8), "no maximum hand size" (3) and a
+binder of another target (3) first; 7 at a
+line the replay doesn't follow ("plays P4", a cast kicked); and 2
+diverge. One is the engine's: Howling Moon's "Whenever an opponent casts
+their second spell each turn" triggers on an opponent's first spell, the
+"second" lost in lowering. The other is the replay's: a Misty
+Rainforest's find taken for an Island where the next line shows Hedge
+Maze's trigger, a land the find's choices only try once it is played. `tests/commander.rs` replays
+`tests/commander/three-player.txt`, a real game's first 29 lines cut by
+`chancellor-logs fixture` with its players as `P1` to `P3`, to its
+commander-damage check, and hand-written games for a concession, a
+total the engine disagrees with and the refused setups.
+
 ### The milestone
 
 General features barely move games to the end: the 6,648 games use 4,008

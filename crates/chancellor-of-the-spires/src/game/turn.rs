@@ -1030,9 +1030,15 @@ impl Game {
                 .map(|p| PlayerId(p as u8))
                 .filter(|p| {
                     let player = self.player(*p);
-                    // CR 704.5a, 704.5b, 704.5c.
+                    // CR 704.5a, 704.5b, 704.5c, 704.6c.
                     !player.left
-                        && (player.life <= 0 || player.drew_from_empty || player.poison >= 10)
+                        && (player.life <= 0
+                            || player.drew_from_empty
+                            || player.poison >= 10
+                            || self
+                                .commander_damage
+                                .iter()
+                                .any(|((q, _), n)| q == p && *n >= COMMANDER_DAMAGE))
                 })
                 .collect();
             // CR 704.5f: toughness 0 or less puts a creature into its

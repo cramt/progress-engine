@@ -31403,3 +31403,46 @@ fn trinisphere_raises_a_spell_s_total_cost_to_three_mana() {
     assert_eq!(owed.generic, 2, "{owed:?}");
     assert_eq!(owed.shards.len(), 1, "{owed:?}");
 }
+
+/// CR 903.10a, 506.2, 702.124d: in a three-player Commander game my
+/// commander, Grizzly Bears, cast from the command zone (CR 903.8),
+/// attacks the second player and its 2 combat damage counts toward their
+/// loss by commander damage, while the third player's count stays at
+/// none and their life at 40 (CR 903.7).
+#[test]
+fn a_commanders_combat_damage_counts_for_the_player_it_hits() {
+    let forests = |n| deck(&[("Forest", n)]);
+    let mine = DeckCards {
+        commander: vec![card("Grizzly Bears")],
+        ..forests(99)
+    };
+    let mut game = Game::start(Setup {
+        format: Format::Commander,
+        decks: vec![mine, forests(100), forests(100)],
+        mulligans: false,
+        seed: 1,
+    })
+    .unwrap();
+    let third = PlayerId(2);
+    let bears = game.command()[0];
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Forest");
+    pass_until(&mut game, third, Step::Upkeep);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Forest");
+    cast_card(&mut game, bears, None);
+    while !game.stack().is_empty() {
+        step(&mut game, Answer::Act(Action::Pass));
+    }
+    pass_until(&mut game, third, Step::Upkeep);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let attacker = creature(&game, "Grizzly Bears").unwrap();
+    let (can, defenders) = to_attackers(&mut game);
+    assert_eq!((can, defenders), (vec![attacker], vec![THEM, third]));
+    step(&mut game, Answer::Attack(vec![(attacker, THEM)]));
+    through_combat(&mut game);
+    assert_eq!(game.commander_damage(THEM, bears), 2);
+    assert_eq!(game.commander_damage(third, bears), 0);
+    assert_eq!(game.player(THEM).life(), 38);
+    assert_eq!(game.player(third).life(), 40);
+}

@@ -25,7 +25,7 @@ use crate::deck::{CardText, DeckCards, Side, TwoFaced};
 use crate::game::{
     self, Action, Activation, Answer, CardId, Decision, Format, Found, Game, Mana, ManaActivation,
     ManaCost, ManaPool, Modes, Outcome, Payment, Rejected, Setup, StackObject, Step, Target,
-    TriggerOf, Unnameable, HAND_SIZE,
+    TriggerOf, Unconceded, Unnameable, COMMANDER_DAMAGE, COMMANDER_LIFE, HAND_SIZE,
 };
 use crate::log::{self, Entry, Event, Object};
 use crate::lower::{self, CastFrom, CastWhen, PaidWith};
@@ -36,6 +36,8 @@ use crate::model::{Ability, Color, Counter, ObjectId, PlayerId};
 /// games are played in (constructed, Penny Dreadful) has a 60-card
 /// minimum that most decks sit at (CR 100.2a).
 pub const DECK_SIZE: usize = 60;
+/// CR 903.5a.
+pub const COMMANDER_DECK_SIZE: usize = 100;
 
 /// How many earlier choices (payments, searches) the replay may go back
 /// and make again when a later spell can't be paid for, per game. It was
@@ -179,6 +181,16 @@ pub enum SetupStop {
     /// A player mulliganed without the London mulligan's bottoming (CR
     /// 103.5): an older log, or one that doesn't say what they kept.
     NotLondon,
+    /// A two-player Commander room: CR 903.7 says 40 life, but Magic
+    /// Online's two-player rooms may play Duel Commander's 20 or a total
+    /// of their own, and the log never prints a life total.
+    TwoPlayerCommanderLife,
+    /// A multiplayer game whose first round of turns doesn't name every
+    /// player: someone left before their first turn, so their seat is
+    /// unknown.
+    TurnOrder,
+    /// A Commander game with a player who chose no commander in the log.
+    NoCommander,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -202,6 +214,8 @@ pub enum Divergence {
     Discards { log: usize, engine: usize },
     /// The engine's game ended and the log's goes on.
     EngineOver,
+    /// The log has a player watch who is still in the engine's game.
+    StillInGame,
     /// The log's game ended by the rules and the engine's goes on.
     LogOver,
     /// A choice the engine needs and the log doesn't show (the legend rule).
@@ -296,6 +310,8 @@ pub enum Checked {
     Permanents,
     /// How many tokens they control.
     Tokens,
+    /// The combat damage a commander has dealt a player (CR 903.10a).
+    CommanderDamage,
 }
 
 impl Stop {
@@ -977,6 +993,12 @@ impl Driver<'_> {
         self.game.as_ref().map_or(0, |g| g.presumed().len())
     }
 
+    /// Whether the log's player has left the engine's game (CR 800.4a).
+    fn has_left(&self, p: log::Player) -> bool {
+        let game = self.game.as_ref().expect("set up");
+        game.player(self.seat(p)).has_left()
+    }
+
     fn seat(&self, p: log::Player) -> PlayerId {
         self.seats[p.0 as usize]
     }
@@ -1339,15 +1361,28 @@ impl Driver<'_> {
         End::Finished
     }
 
-    /// Two players, who starts, and the mulligans the log shows, answered
-    /// in the engine's order (CR 103.5).
+    /// The players in turn order, who starts, and the mulligans the log
+    /// shows, answered in the engine's order (CR 103.5): two players of a
+    /// constructed game, or three or more of a Commander one (CR 903).
     fn set_up(&mut self, m: &log::Match, g: &log::Game) -> Followed {
-        if m.players.len() != 2 {
-            return Err(Stop::Setup(SetupStop::Players(m.players.len())));
+        let n = m.players.len();
+        let commander = m.is_commander();
+        match (commander, n) {
+            (false, 2) | (true, 3..) => {}
+            // CR 903.7 has every Commander game start at 40 life, two
+            // players too (CR 903.2), but a two-player room on Magic
+            // Online may play Duel Commander's 20 or its own 1v1 total,
+            // and no line of its logs says which.
+            (true, 2) => return Err(Stop::Setup(SetupStop::TwoPlayerCommanderLife)),
+            _ => return Err(Stop::Setup(SetupStop::Players(n))),
         }
         let other = |p: log::Player| log::Player(1 - p.0);
+        // In a multiplayer game, a player who doesn't play first leaves
+        // who does open.
         let chose = g.entries.iter().find_map(|e| match e.event {
-            Event::PlaysFirst { player, first } => Some(if first { player } else { other(player) }),
+            Event::PlaysFirst { player, first } if first || n == 2 => {
+                Some(if first { player } else { other(player) })
+            }
             _ => None,
         });
         let first = g.entries.iter().find_map(|e| match e.event {
@@ -1378,10 +1413,37 @@ impl Driver<'_> {
         if said.iter().any(|p| *p != starter) {
             return Err(Stop::Setup(SetupStop::StarterDisagrees));
         }
-        self.seats = vec![PlayerId(0); 2];
-        self.seats[starter.0 as usize] = PlayerId(0);
-        self.seats[other(starter).0 as usize] = PlayerId(1);
-        self.lands = vec![Vec::new(); 2];
+        if n == 2 {
+            self.seats = vec![PlayerId(0); 2];
+            self.seats[starter.0 as usize] = PlayerId(0);
+            self.seats[other(starter).0 as usize] = PlayerId(1);
+        } else {
+            // Turn order is the first round of turns, the starting player's
+            // first (CR 101.4, 103.1); a player out before their first turn
+            // leaves their seat unknown.
+            let mut order: Vec<log::Player> = Vec::new();
+            for e in &g.entries {
+                if let Event::TurnBegins(t) = e.event {
+                    if t.number != 1 {
+                        break;
+                    }
+                    if !t.extra && !order.contains(&t.active) {
+                        order.push(t.active);
+                    }
+                }
+            }
+            if order.len() != n {
+                return Err(Stop::Setup(SetupStop::TurnOrder));
+            }
+            if order[0] != starter {
+                return Err(Stop::Setup(SetupStop::StarterDisagrees));
+            }
+            self.seats = vec![PlayerId(0); n];
+            for (k, p) in order.iter().enumerate() {
+                self.seats[p.0 as usize] = PlayerId(k as u8);
+            }
+        }
+        self.lands = vec![Vec::new(); n];
         for e in m.games.iter().flat_map(|g| &g.entries) {
             if let Event::PlaysLand {
                 player,
@@ -1395,7 +1457,7 @@ impl Driver<'_> {
                 }
             }
         }
-        self.demand = vec![[0; 5]; 2];
+        self.demand = vec![[0; 5]; n];
         for e in &g.entries {
             if let Event::Casts(cast) = &e.event {
                 if let Object::Card(c) = &cast.card {
@@ -1411,8 +1473,8 @@ impl Driver<'_> {
         }
 
         // Mulligans taken, and the London mulligan's bottoming checked.
-        let mut taken = [0u32; 2];
-        let mut kept: [Option<(u32, u32)>; 2] = [None, None];
+        let mut taken = vec![0u32; n];
+        let mut kept: Vec<Option<(u32, u32)>> = vec![None; n];
         for e in g.entries.iter().take_while(|e| e.turn.is_none()) {
             match e.event {
                 Event::Mulligan { player, .. } => taken[self.seat(player).0 as usize] += 1,
@@ -1424,10 +1486,13 @@ impl Driver<'_> {
                 _ => {}
             }
         }
-        for p in 0..2 {
+        // CR 103.5c: in a multiplayer game the first mulligan is free.
+        let free = u32::from(n > 2);
+        for p in 0..n {
             let london = match kept[p] {
                 Some((hand, bottomed)) => {
-                    bottomed == taken[p] && hand as usize + taken[p] as usize == HAND_SIZE
+                    bottomed == taken[p].saturating_sub(free)
+                        && hand as usize + bottomed as usize == HAND_SIZE
                 }
                 // Still mulliganing when the game ended, or an older log
                 // that doesn't say what anyone kept.
@@ -1439,7 +1504,7 @@ impl Driver<'_> {
         }
         // A companion is revealed before the game (CR 702.139a), which the
         // log never prints; the line putting it into a hand names it.
-        let mut companions: [Option<CardText>; 2] = [None, None];
+        let mut companions: Vec<Option<CardText>> = vec![None; n];
         for e in &g.entries {
             if let Event::Activates(a) = &e.event {
                 if let Some(name) = companion_put(a) {
@@ -1454,35 +1519,69 @@ impl Driver<'_> {
                 }
             }
         }
-        let [first, second] = companions;
-        // A log that says how big each deck is (Arena's: 40 in Limited)
-        // has it, by seat; the rest are `DECK_SIZE`.
-        let size = |seat: usize| {
-            let p = self.player_of(PlayerId(seat as u8));
-            p.and_then(|p| m.deck_sizes.as_ref()?.get(p.0 as usize).copied())
-                .unwrap_or(DECK_SIZE)
-        };
-        let sizes = [size(0), size(1)];
-        let hidden = |companion, hidden| DeckCards {
-            commander: Vec::new(),
-            library: Vec::new(),
-            hidden,
-            companion,
-        };
+        // Each player's commanders, as they chose them before the game (CR
+        // 903.3), by seat.
+        let mut commanders: Vec<Option<log::Commanders>> = vec![None; n];
+        if commander {
+            for e in g.entries.iter().take_while(|e| e.turn.is_none()) {
+                if let Event::ChoosesCommander {
+                    player,
+                    commanders: cs,
+                } = &e.event
+                {
+                    commanders[self.seat(*player).0 as usize] = Some(cs.clone());
+                }
+            }
+        }
+        let mut decks = Vec::new();
+        let mut sizes = Vec::new();
+        for (seat, companion) in companions.into_iter().enumerate() {
+            let (commander, size) = if commander {
+                let Some(cs) = &commanders[seat] else {
+                    return Err(Stop::Setup(SetupStop::NoCommander));
+                };
+                let mut texts = Vec::new();
+                for c in cs.cards() {
+                    texts.push(self.text(c.name())?);
+                }
+                // CR 903.5a: a hundred cards, the commanders among them.
+                (texts, COMMANDER_DECK_SIZE)
+            } else {
+                // A log that says how big each deck is (Arena's: 40 in
+                // Limited) has it, by seat; the rest are `DECK_SIZE`.
+                let p = self.player_of(PlayerId(seat as u8));
+                let size = p
+                    .and_then(|p| m.deck_sizes.as_ref()?.get(p.0 as usize).copied())
+                    .unwrap_or(DECK_SIZE);
+                (Vec::new(), size)
+            };
+            let hidden = size - commander.len();
+            sizes.push(hidden);
+            decks.push(DeckCards {
+                commander,
+                library: Vec::new(),
+                hidden,
+                companion,
+            });
+        }
         let mut game = Game::start(Setup {
-            format: Format::Constructed,
-            decks: vec![hidden(first, sizes[0]), hidden(second, sizes[1])],
+            format: if commander {
+                Format::Commander
+            } else {
+                Format::Constructed
+            },
+            decks,
             mulligans: true,
             seed: g.id,
         })
-        .expect("two constructed decks set up");
+        .expect("the log's decks set up");
         // A card no one names in a graveyard is presumed to have no
         // ability that works there: the log would show it working (a
         // trigger's line, a play only it allows), and a line naming the
         // card there names it then.
         game.presume_graveyard_inert();
-        let mut asked = [0u32; 2];
-        let mut begun: [Vec<CardId>; 2] = [Vec::new(), Vec::new()];
+        let mut asked = vec![0u32; n];
+        let mut begun: Vec<Vec<CardId>> = vec![Vec::new(); n];
         loop {
             let answer = match game.decision() {
                 Decision::Mulligan { player, .. } => {
@@ -1528,13 +1627,28 @@ impl Driver<'_> {
             game.step(answer)
                 .expect("a mulligan answer the engine offered");
         }
-        self.trace.push(Traced {
-            entry: 0,
-            did: format!(
+        let did = if n == 2 {
+            format!(
                 "set up: {} starts; mulligans {} and {}; libraries of {} and {} hidden cards",
                 m.players[starter.0 as usize], taken[0], taken[1], sizes[0], sizes[1]
-            ),
-        });
+            )
+        } else {
+            let list = |xs: &[u32]| {
+                xs.iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            };
+            let sizes: Vec<u32> = sizes.iter().map(|s| *s as u32).collect();
+            format!(
+                "set up: {} starts, {n} players at {COMMANDER_LIFE} life (CR 903.7); mulligans {}; \
+                 commanders in the command zone (CR 903.6); libraries of {} hidden cards (CR 903.5a)",
+                m.players[starter.0 as usize],
+                list(&taken),
+                list(&sizes)
+            )
+        };
+        self.trace.push(Traced { entry: 0, did });
         self.game = Some(game);
         Ok(())
     }
@@ -1620,10 +1734,59 @@ impl Driver<'_> {
             | Joined(_)
             | Left(_)
             | Disconnected(_)
+            | VotesToEject { .. }
             | Notice(_)
             | Blank(_) => {}
-            PlaysFirst { .. } | Mulligan { .. } | Keeps { .. } => {
+            PlaysFirst { .. } | Mulligan { .. } | Keeps { .. } | ChoosesCommander { .. } => {
                 self.did(i, "followed in the setup")
+            }
+            // CR 104.3a, 800.4a: in a multiplayer game a player who
+            // concedes, or whom Magic Online puts out of it, leaves it and
+            // the rest play on.
+            Concedes(who) | LosesToInaction(who) | OutOfTime(who) | TimedOut(who)
+                if self.seats.len() > 2 =>
+            {
+                let p = self.seat(*who);
+                match self.game().concede(p) {
+                    Ok(()) => self.did(i, "left the game (CR 104.3a, 800.4a)"),
+                    Err(Unconceded::Left) => self.did(i, "had left the game already"),
+                    Err(Unconceded::NotAtPriority) => {
+                        return Err(unfollowed(None));
+                    }
+                }
+            }
+            // The line after a player's leaving, or their loss by the
+            // rules the engine made already.
+            Loses(who) | NowWatching(who) if self.seats.len() > 2 && self.has_left(*who) => {
+                self.did(i, "has left the game (CR 800.4a)")
+            }
+            Loses(who) | LosesToCommanderDamage { player: who, .. } if self.seats.len() > 2 => {
+                let commander = match &entry.event {
+                    LosesToCommanderDamage { commander, .. } => Some(commander.name().to_string()),
+                    _ => None,
+                };
+                self.lost_by_rules(*who, commander.as_deref())?;
+                self.did(
+                    i,
+                    "lost the game by the rules and left it (CR 104.3b, 704.6c, 800.4a)",
+                );
+            }
+            NowWatching(_) => return Err(Stop::Diverged(Divergence::StillInGame)),
+            LosesToCommanderDamage { .. } => return Err(Stop::Diverged(Divergence::LogOver)),
+            // CR 903.10a: what the log says the commander has dealt the
+            // player, all of it, which the engine's count must be.
+            CommanderDamage {
+                player,
+                total,
+                owner,
+                commander,
+            } => {
+                let did = self.commander_damage(*player, *total, *owner, commander.name())?;
+                self.did(i, did);
+            }
+            TimedOut(_) => {
+                self.did(i, "the game ends outside the rules");
+                return Ok(Next::Done);
             }
             PutsOntoBattlefield { .. } if entry.turn.is_none() => self.did(
                 i,
@@ -1723,7 +1886,17 @@ impl Driver<'_> {
                     return Err(unfollowed(None));
                 }
                 let seat = self.seat(t.active);
-                let expected = 2 * t.number - u32::from(seat == PlayerId(0));
+                // A multiplayer game skips the turns of those who have
+                // left (CR 800.4k), so the engine's count is the log's
+                // turns so far, not one worked out from the number.
+                let expected = if self.seats.len() == 2 {
+                    2 * t.number - u32::from(seat == PlayerId(0))
+                } else {
+                    g.entries[..=i]
+                        .iter()
+                        .filter(|e| matches!(e.event, TurnBegins(_)))
+                        .count() as u32
+                };
                 // Every stun counter the engine took off this turn the log
                 // shows, before the next turn clears them.
                 if let Some(card) = self.unlogged_stun(i) {
@@ -2391,7 +2564,10 @@ impl Driver<'_> {
             Wins(who) | Loses(who) => {
                 let won = match &entry.event {
                     Wins(_) => self.seat(*who),
-                    _ => PlayerId(1 - self.seat(*who).0),
+                    _ if self.seats.len() == 2 => PlayerId(1 - self.seat(*who).0),
+                    // A loss the rest of a multiplayer game goes on after is
+                    // followed above.
+                    _ => unreachable!("a multiplayer loss is followed by its own arm"),
                 };
                 // The log stops printing as the game ends, so what was on
                 // the stack and ended it is never shown resolving (the
@@ -2702,10 +2878,28 @@ impl Driver<'_> {
                 defender: log::Defender::Player(d),
                 attackers: log::Attackers::Seen(attackers),
             } => {
-                let defender = self.seat(*d);
+                // CR 508.1b: attacking more than one player, the log prints
+                // a line for each defending player, one after another, and
+                // they are one declaration.
+                let mut groups = vec![(self.seat(*d), attackers.clone())];
+                while let Some(Attacked {
+                    defender: log::Defender::Player(d),
+                    attackers: log::Attackers::Seen(a),
+                }) = g.entries.get(i + groups.len()).map(|e| &e.event)
+                {
+                    let q = self.seat(*d);
+                    if groups.iter().any(|(p, _)| *p == q) {
+                        break;
+                    }
+                    groups.push((q, a.clone()));
+                }
                 let mut names = Vec::new();
-                for a in attackers {
-                    names.push(self.called(a)?);
+                let mut defenders = Vec::new();
+                for (defender, attackers) in &groups {
+                    for a in attackers {
+                        names.push(self.called(a)?);
+                        defenders.push(*defender);
+                    }
                 }
                 let turn = self.game().turn();
                 let (can, must) = loop {
@@ -2723,7 +2917,7 @@ impl Driver<'_> {
                 };
                 let game = self.game.as_ref().expect("set up");
                 let mut declared: Vec<(ObjectId, PlayerId)> = Vec::new();
-                for n in &names {
+                for (n, defender) in names.iter().zip(&defenders) {
                     let Some(a) = can.iter().find(|id| {
                         !declared.iter().any(|(x, _)| x == *id) && is_called(game, id, n)
                     }) else {
@@ -2731,7 +2925,7 @@ impl Driver<'_> {
                             what: format!("attack with {n}"),
                         }));
                     };
-                    declared.push((*a, defender));
+                    declared.push((*a, *defender));
                 }
                 self.stays_home(&must, &declared)?;
                 self.act(Answer::Attack(declared))?;
@@ -2743,6 +2937,12 @@ impl Driver<'_> {
                     self.pay_attack(player, owed, &names[0])?;
                 }
                 self.did(i, format!("attacked with {}", names.join(", ")));
+                if groups.len() > 1 {
+                    for k in i + 1..i + groups.len() {
+                        self.did(k, "attacked in the same declaration (CR 508.1b)");
+                    }
+                    return Ok(Next::Line(i + groups.len()));
+                }
             }
             // Read with the blocks around it (`blocks_ahead`).
             StopsBlocking(c) => self.did(
@@ -4260,6 +4460,104 @@ impl Driver<'_> {
     /// what is on the stack has resolved: Arena's state is taken where
     /// the stack is empty, at a turn's first main phase, and the replay
     /// resolves a spell only when a later line needs it to have.
+    /// CR 903.10a: the log's total of the combat damage `owner`'s
+    /// commander of this name has dealt `player`, after combat damage.
+    /// The line comes after the damage step it counts, so the engine
+    /// passes on through combat until its count is the log's or combat
+    /// is over.
+    fn commander_damage(
+        &mut self,
+        player: log::Player,
+        total: u32,
+        owner: log::Player,
+        name: &str,
+    ) -> Result<String, Stop> {
+        let (p, o) = (self.seat(player), self.seat(owner));
+        let text = self.text(name)?;
+        let who = |x: String| format!("P{}: {x}", player.0 + 1);
+        let game = self.game();
+        let Some(c) = game
+            .commanders_of(o)
+            .into_iter()
+            .find(|c| game.card(*c).is_some_and(|t| t.name == text.name))
+        else {
+            return Err(Stop::Diverged(Divergence::Disagrees {
+                what: Checked::CommanderDamage,
+                log: who(format!("{total} from {name}")),
+                engine: who(format!("{name} is no commander of P{}", owner.0 + 1)),
+            }));
+        };
+        let turn = game.turn();
+        loop {
+            let game = self.game();
+            let dealt = game.commander_damage(p, c);
+            if dealt == total {
+                return Ok(format!(
+                    "{name} has dealt {total} combat damage, as the engine counts (CR 903.10a)"
+                ));
+            }
+            let fighting = game.turn() == turn && game.step_now() <= Step::CombatDamage;
+            if dealt > total || !fighting {
+                return Err(Stop::Diverged(Divergence::Disagrees {
+                    what: Checked::CommanderDamage,
+                    log: who(format!("{total} from {name}")),
+                    engine: who(format!("{dealt} from {name}")),
+                }));
+            }
+            self.pass()?;
+        }
+    }
+
+    /// A player the log has lose by the rules (CR 104.3b, 704.6c) while
+    /// the rest of the game goes on: what was on the stack resolves and
+    /// combat deals its damage, this turn, until they have left; and a
+    /// loss to a commander's damage is that commander's 21 (CR 903.10a).
+    fn lost_by_rules(&mut self, who: log::Player, commander: Option<&str>) -> Result<(), Stop> {
+        let p = self.seat(who);
+        let turn = self.game().turn();
+        loop {
+            let game = self.game();
+            if game.player(p).has_left() {
+                break;
+            }
+            let fighting = !game.attacks().is_empty() && game.step_now() < Step::EndOfCombat;
+            let settled = matches!(game.decision(), Decision::Priority { .. })
+                && game.stack().is_empty()
+                && !fighting;
+            if settled || game.turn() != turn || matches!(game.decision(), Decision::Over(_)) {
+                return Err(Stop::Diverged(Divergence::LogOver));
+            }
+            self.pass()?;
+        }
+        let Some(name) = commander else {
+            return Ok(());
+        };
+        let text = self.text(name)?;
+        let seats = self.seats.len() as u8;
+        let game = self.game();
+        let by = (0..seats).map(PlayerId).find_map(|o| {
+            game.commanders_of(o)
+                .into_iter()
+                .find(|c| game.card(*c).is_some_and(|t| t.name == text.name))
+        });
+        let dealt = by.map(|c| game.commander_damage(p, c));
+        if dealt.is_some_and(|d| d >= COMMANDER_DAMAGE) {
+            return Ok(());
+        }
+        let p_log = who.0 + 1;
+        Err(Stop::Diverged(Divergence::Disagrees {
+            what: Checked::CommanderDamage,
+            log: format!("P{p_log}: 21 or more from {name}"),
+            engine: format!(
+                "P{p_log}: {}",
+                match dealt {
+                    Some(d) => format!("{d} from {name}"),
+                    None => format!("{name} is no commander"),
+                }
+            ),
+        }))
+    }
+
     fn check_state(&mut self, state: &log::State) -> Result<String, Stop> {
         let turn = self.game().turn();
         while !self.game().stack().is_empty() && self.game().turn() == turn {
@@ -4785,9 +5083,29 @@ impl Driver<'_> {
                 );
                 Ok(())
             }
-            Decision::ReturnCommander { .. } => Err(Stop::Diverged(Divergence::Unlogged {
-                what: "a commander's return".into(),
-            })),
+            // CR 903.9a: the log never says whether a commander went back
+            // to the command zone. It goes, as a player all but always
+            // has it go, and staying where it went is the way back a later
+            // line (a cast from a graveyard) needs.
+            Decision::ReturnCommander { .. } => {
+                let game = self.game().clone();
+                self.checkpoints.push(Checkpoint {
+                    game,
+                    entry: self.at,
+                    trace: self.trace.len(),
+                    resume: self.at,
+                    others: vec![Retry::Answer(
+                        Answer::CommandZone(false),
+                        "left the commander where it went (CR 903.9a)".into(),
+                    )],
+                    knew: self.knew(),
+                    back: Back::Any,
+                });
+                self.act(Answer::CommandZone(true))?;
+                let at = self.at;
+                self.did(at, "put the commander into the command zone (CR 903.9a)");
+                Ok(())
+            }
             Decision::Over(_) => Err(Stop::Diverged(Divergence::EngineOver)),
             Decision::Search {
                 player,
@@ -10724,6 +11042,18 @@ impl Driver<'_> {
     /// their graveyard for flashback or a card's own permission, otherwise their hand, naming a
     /// hidden card of it if none is known to be.
     fn find(&mut self, p: PlayerId, name: &str, kind: Kind) -> Result<Option<CardId>, Stop> {
+        // CR 903.8: a commander of theirs in the command zone is cast from
+        // there, and no other card of a Commander deck shares its name
+        // (CR 903.5b).
+        if kind == Kind::Cast(Route::ManaCost) {
+            let text = self.text(name)?;
+            let game = self.game();
+            if let Some(c) = game.command().iter().find(|c| {
+                game.owner(**c) == p && game.card(**c).is_some_and(|t| t.name == text.name)
+            }) {
+                return Ok(Some(*c));
+            }
+        }
         if kind == Kind::Cast(Route::Plotted) {
             let text = self.text(name)?;
             let game = self.game();
@@ -11651,10 +11981,10 @@ impl Driver<'_> {
             let mut names: Vec<String> = Vec::new();
             // The lands seen played in the match: theirs, then their
             // opponent's.
-            let seen = self.lands[p.0 as usize]
-                .iter()
-                .chain(&self.lands[1 - p.0 as usize])
-                .cloned();
+            let others = (0..self.lands.len())
+                .filter(|q| *q != p.0 as usize)
+                .flat_map(|q| &self.lands[q]);
+            let seen = self.lands[p.0 as usize].iter().chain(others).cloned();
             for n in basics
                 .into_iter()
                 .map(|(_, n)| n.to_string())
