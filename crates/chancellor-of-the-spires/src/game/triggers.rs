@@ -1056,9 +1056,13 @@ impl Game {
                 // CR 603.4: an intervening "if" checked as it triggers.
                 let objects = objects.into_iter().filter(|(triggering, _)| {
                     in_turn
-                        && t.condition
-                            .as_ref()
-                            .is_none_or(|c| self.intervening(c, *src, chars, *triggering, &all))
+                        && t.condition.as_ref().is_none_or(|c| {
+                            let named = match player {
+                                Some(EventPlayer::Is(q)) => Some(q),
+                                _ => None,
+                            };
+                            self.intervening(c, *src, chars, *triggering, named, &all)
+                        })
                 });
                 for (triggering, amount) in objects {
                     triggered.push(Pending {
@@ -1203,7 +1207,7 @@ impl Game {
                         && f.matches(&seen)
                         && t.condition
                             .as_ref()
-                            .is_none_or(|c| self.intervening(c, x, &l.chars, None, &all))
+                            .is_none_or(|c| self.intervening(c, x, &l.chars, None, None, &all))
                     {
                         triggered.push(Pending {
                             source: l.card,
@@ -1451,6 +1455,7 @@ impl Game {
         source: ObjectId,
         source_chars: &Chars,
         triggering: Option<ObjectId>,
+        player: Option<PlayerId>,
         all: &BTreeMap<ObjectId, Chars>,
     ) -> bool {
         let (control, excluding, different_names) = match c {
@@ -1497,6 +1502,13 @@ impl Game {
             }
             lower::Intervening::LifeGained(cmp, n) => {
                 return cmp.holds(self.player(source_chars.controller).gained_life, *n)
+            }
+            // Lowered only of a step's beginning, which names its player.
+            lower::Intervening::HandOf(count) => {
+                let Some(q) = player else {
+                    unreachable!("a step's beginning names the player whose turn it is")
+                };
+                return count.holds(self.player(q).hand.len() as u32);
             }
             lower::Intervening::ArrivedSinceLastUpkeep => {
                 let last = self.player(source_chars.controller).last_turn;

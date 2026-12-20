@@ -1158,11 +1158,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-20 346 of the 500 replay to
-the end and 86.27% of their lines are followed** (27,311 of 31,659), 3
+Worked card by card from there, **on 2026-12-20 347 of the 500 replay to
+the end and 86.32% of their lines are followed** (27,327 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
-and 398 games have no card the engine refuses before any game (from 21). The
+and 399 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2529,7 +2529,13 @@ target or after another action refused (CR 603.12, 603.7d, 608.2d:
 Ill-Timed Explosion's "Draw two cards. Then you may discard two cards.
 When you do, Ill-Timed Explosion deals X damage to each creature, where
 X is the greatest mana value among cards discarded this way.", whose
-game, declining it, replays to the end).
+game, declining it, replays to the end); and an intervening "if that
+player has N or fewer cards in hand" of a step's beginning, read of the
+hand of the player whose step it is as it triggers and again as it
+resolves, and of any other event refused (CR 603.4, 102.1: Lavaborn
+Muse's "At the beginning of each opponent's upkeep, if that player has
+two or fewer cards in hand, this creature deals 3 damage to that
+player.", whose game replays to the end).
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

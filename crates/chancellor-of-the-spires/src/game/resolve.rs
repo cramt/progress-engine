@@ -257,6 +257,7 @@ impl Game {
                             object.unwrap_or(ObjectId(u32::MAX)),
                             sc,
                             at.triggering,
+                            at.player,
                             &all,
                         )
                     })

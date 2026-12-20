@@ -1560,6 +1560,37 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             Some(pt(1, 1)),
         ),
+        // Lavaborn Muse's trigger, read of a hand of seven and of six.
+        "Test Seven Muse" => (
+            "Creature — Spirit",
+            "{R}",
+            "At the beginning of each opponent's upkeep, if that player has seven or fewer cards in hand, this creature deals 3 damage to that player.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        "Test Six Muse" => (
+            "Creature — Spirit",
+            "{R}",
+            "At the beginning of each opponent's upkeep, if that player has six or fewer cards in hand, this creature deals 3 damage to that player.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        // A draw for any player at instant speed.
+        "Test Offered Draw" => (
+            "Instant",
+            "{0}",
+            "Target player draws a card.",
+            vec![],
+            None,
+        ),
+        // "That player" of an event other than a step's beginning.
+        "Test Spell Muse" => (
+            "Creature — Spirit",
+            "{R}",
+            "Whenever an opponent casts a spell, if that player has two or fewer cards in hand, you gain 1 life.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
         // A coin flip its controller may decline.
         "Test Bomb Toss" => (
             "Sorcery",
@@ -30064,4 +30095,81 @@ fn a_reflexive_trigger_after_a_sacrifice_is_refused() {
         refused.expect("refused").node,
         "a reflexive trigger after a \"may\" other than a discard"
     );
+}
+
+/// CR 603.4, 102.1: Lavaborn Muse's "At the beginning of each opponent's
+/// upkeep, if that player has two or fewer cards in hand, this creature
+/// deals 3 damage to that player." reads the hand of the player whose
+/// upkeep it is. Theirs holds seven as it begins (mine five): "seven or
+/// fewer" triggers and deals them 3, "six or fewer" doesn't trigger.
+#[test]
+fn an_upkeep_trigger_reads_that_player_s_hand() {
+    for (muse, triggers) in [("Test Seven Muse", true), ("Test Six Muse", false)] {
+        let mut game = deal(
+            &[("Mountain", 40), (muse, 20)],
+            &[("Forest", 60)],
+            &[("Mountain", 1), (muse, 1)],
+        );
+        play(&mut game, "Mountain");
+        cast(&mut game, muse, None);
+        resolve(&mut game);
+        assert!(creature(&game, muse).is_some());
+        assert_eq!(game.player(ME).hand().len(), 5);
+        pass_until(&mut game, THEM, Step::Upkeep);
+        assert_eq!(game.player(THEM).hand().len(), 7);
+        assert_eq!(game.stack().len(), usize::from(triggers), "{muse}");
+        if triggers {
+            resolve(&mut game);
+        }
+        let life = if triggers { 17 } else { 20 };
+        assert_eq!(game.player(THEM).life(), life, "{muse}");
+        assert_eq!(game.player(ME).life(), 20);
+    }
+}
+
+/// "That player" of a spell cast is no step's player: refused by name.
+#[test]
+fn that_player_s_hand_of_other_than_a_step_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Spell Muse"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "an intervening if of that player's hand of other than a step"
+    );
+}
+
+/// CR 603.4: the "if" is checked again as the trigger resolves. Their hand
+/// of seven grown to eight by a draw in response, Test Seven Muse's
+/// trigger does nothing.
+#[test]
+fn an_upkeep_trigger_s_hand_is_read_again_as_it_resolves() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Test Seven Muse", 15),
+            ("Test Offered Draw", 15),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 1),
+            ("Test Seven Muse", 1),
+            ("Test Offered Draw", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Test Seven Muse", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::Upkeep);
+    assert_eq!(game.stack().len(), 1);
+    step(&mut game, Answer::Act(Action::Pass));
+    cast(
+        &mut game,
+        "Test Offered Draw",
+        Some(vec![Target::Player(THEM)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).hand().len(), 8);
+    assert_eq!(game.stack().len(), 1);
+    resolve(&mut game);
+    assert!(game.stack().is_empty());
+    assert_eq!(game.player(THEM).life(), 20);
 }

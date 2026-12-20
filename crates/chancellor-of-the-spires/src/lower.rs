@@ -4193,6 +4193,10 @@ pub enum Intervening {
     /// compared with the number. Not of a trigger that works from a
     /// graveyard, which `Game::begin_step` never looks for with it.
     LifeGained(Cmp, u32),
+    /// Lavaborn Muse's "if that player has two or fewer cards in hand":
+    /// the cards in the hand of the player the event names, the one whose
+    /// step began (CR 603.4, 102.1). Only of a step's beginning.
+    HandOf(Count),
     /// Undying's "if it had no +1/+1 counters on it": its source, which
     /// has died, had none of that counter as it last existed on the
     /// battlefield (CR 702.93a, 603.10a).
@@ -4520,6 +4524,13 @@ pub fn triggered(
             .any(|e| **e != TriggerEvent::Enters(Filter(vec![Pred::Itself])))
     {
         return Err("an intervening if of WasKicked of other than its own entering".into());
+    }
+    // "That player" is the event's: a step's beginning names the player
+    // whose turn it is, and the engine reads no other's here.
+    if matches!(condition, Some(Intervening::HandOf(_)))
+        && !matches!(event, TriggerEvent::Begins { .. })
+    {
+        return Err("an intervening if of that player's hand of other than a step".into());
     }
     let own_death = event == TriggerEvent::Dies(Filter(vec![Pred::Itself]));
     if past && !own_death {
@@ -5150,6 +5161,15 @@ fn intervening(cond: &i::Condition, bind: &[Objects]) -> Result<Intervening, Str
     } = cond
     {
         return Ok(Intervening::LifeGained(cmp(*op), *v));
+    }
+    if let i::Condition::PlayerHas {
+        who: i::Player::That,
+        op,
+        n,
+        what: i::Holding::CardsInHand,
+    } = cond
+    {
+        return Ok(Intervening::HandOf(count_of(*op, *n)?));
     }
     let i::Condition::YouControl(o) = cond else {
         return Err(format!("an intervening if of {}", short(cond)));
