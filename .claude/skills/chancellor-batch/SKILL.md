@@ -44,7 +44,9 @@ Forty-five threads in a row then found the tree dirty and stopped.
    name it in your handoff and leave it. Then `git pull --ff-only`. If that
    fails (the network, not the tree), report it and end the thread. Build with `cargo build --release
    -p chancellor-of-the-spires --bin chancellor-logs`, then write the baseline:
-   `target/release/chancellor-logs replay --top 40 --json <state>/batches/<n>/baseline.json > <state>/batches/<n>/baseline.txt`.
+   `target/release/chancellor-logs replay --top 40 --json <state>/batches/<n>/baseline.json > <state>/batches/<n>/baseline.txt`,
+   and the Commander rooms' too, which the two-player run leaves out:
+   `target/release/chancellor-logs replay --commander --top 40 --json <state>/batches/<n>/commander-baseline.json > <state>/batches/<n>/commander-baseline.txt`.
    Read `<state>/handoff.md` (the last writer's notes) whole.
    Then ask CI: `gh run list --workflow CI --branch main --event push --limit 5`.
    If the newest finished run failed, your cargo gates can be green while
@@ -93,7 +95,12 @@ Forty-five threads in a row then found the tree dirty and stopped.
      Then run the ratchet on its own and read its exit status:
      `target/release/chancellor-logs gate <state>/batches/<n>/baseline.json
      <state>/batches/<n>/after.json --allow <state>/batches/<n>/allow.txt`
-     (a missing allow file allows nothing). Nonzero is red,
+     (a missing allow file allows nothing). Do the same for the Commander
+     rooms: `replay --commander --top 40 --json
+     <state>/batches/<n>/commander-after.json`, then `gate
+     commander-baseline.json commander-after.json` (same `--allow`). A
+     two-player fix that breaks a Commander game is a regression too, and
+     only this run sees it. Nonzero from either gate is red,
      whatever the totals say. It checks every milestone game, not the
      counts, because a count hides a game that finished traded for one
      that diverged. Each `FAIL` line names a game and what it did:
