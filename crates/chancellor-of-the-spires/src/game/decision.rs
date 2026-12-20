@@ -482,6 +482,10 @@ impl Game {
                 pays_for: *pays_for,
                 actions: self.payments(*player, owed),
             },
+            Waiting::FlipCoin { player, at } => Decision::FlipCoin {
+                player: *player,
+                card: at.what.card(),
+            },
             Waiting::PayEnergy { player, at } => Decision::PayEnergy {
                 player: *player,
                 card: at.what.card(),

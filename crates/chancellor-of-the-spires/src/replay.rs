@@ -2783,6 +2783,27 @@ impl Driver<'_> {
                     "the opponent chosen for its gift, cast next (CR 702.174a)",
                 );
             }
+            // A coin flip's call, its side up and who won, as the engine
+            // asks (`flip_coin`), which reads these lines ahead.
+            Chooses {
+                choice: log::Choice::Word(w),
+                by: None,
+                ..
+            } if coin_side(w).is_some() => {
+                if !self.until_consumed(i)? {
+                    return Err(unfollowed(None));
+                }
+                self.did(i, format!("called {w} (CR 705.2)"));
+            }
+            Flips { .. } | FlipResult { .. } => {
+                if !self.until_consumed(i)? {
+                    return Err(Stop::Unfollowed {
+                        event: "a coin flip".into(),
+                        card: None,
+                    });
+                }
+                self.did(i, "the coin flipped (CR 705.2)");
+            }
             // A creature type chosen as a permanent enters, as the engine
             // asks (`choose_type`), which reads this line ahead.
             Chooses {
@@ -3172,7 +3193,8 @@ impl Driver<'_> {
                             | Decision::TriggerMode { .. }
                             | Decision::PayUnless { .. }
                             | Decision::MayPayX { .. }
-                            | Decision::PayEnergy { .. } => true,
+                            | Decision::PayEnergy { .. }
+                            | Decision::FlipCoin { .. } => true,
                             _ => false,
                         };
                     if !passing {
@@ -3220,7 +3242,8 @@ impl Driver<'_> {
                             | Decision::TriggerMode { .. }
                             | Decision::PayUnless { .. }
                             | Decision::MayPayX { .. }
-                            | Decision::PayEnergy { .. } => true,
+                            | Decision::PayEnergy { .. }
+                            | Decision::FlipCoin { .. } => true,
                             _ => false,
                         };
                     if !passing {
@@ -3518,6 +3541,7 @@ impl Driver<'_> {
                                 | Decision::PayUnless { .. }
                                 | Decision::MayPayX { .. }
                                 | Decision::PayEnergy { .. }
+                                | Decision::FlipCoin { .. }
                                 | Decision::DiscardUnless { .. }
                                 | Decision::SacrificeUnless { .. }
                                 | Decision::ReturnUnless { .. }
@@ -4665,6 +4689,7 @@ impl Driver<'_> {
             } => self.may_pay(player, card, owed),
             Decision::MayPayX { player, card } => self.may_pay_x(player, card),
             Decision::PayEnergy { player, card, max } => self.pay_energy(player, card, max),
+            Decision::FlipCoin { player, card } => self.flip_coin(player, card),
             Decision::PayAttack { player, owed, .. } => self.pay_attack(player, owed, "an attack"),
             Decision::Exert { player, can } => self.exert(player, can),
             Decision::PayLifeOr {
@@ -8328,6 +8353,77 @@ impl Driver<'_> {
         Ok(())
     }
 
+    /// `card`'s "flip a coin" for `p`: won or lost as the log's next lines
+    /// show, "won the flip." or "lost the flip.", or a call ("chooses
+    /// heads.") and the side up ("flipped a tails."), won if they match
+    /// (CR 705.2). With neither, the replay can't say, and stops by name.
+    fn flip_coin(&mut self, p: PlayerId, card: CardId) -> Followed {
+        let name = self.name_of(card);
+        let mut call: Option<(usize, bool)> = None;
+        let mut result: Option<(Vec<usize>, bool)> = None;
+        for (k, e) in self
+            .entries
+            .iter()
+            .enumerate()
+            .skip(self.at)
+            .take_while(|(k, e)| *k == self.at || !matches!(e.event, Event::TurnBegins(_)))
+            .filter(|(k, _)| !self.consumed.contains(k))
+        {
+            match &e.event {
+                // Another spell of theirs cast: the lines after it are
+                // of the game past this flip.
+                Event::Casts(c)
+                    if self.seat(c.player) == p
+                        && !matches!(&c.card, Object::Card(x) if x.name() == name) =>
+                {
+                    break
+                }
+                Event::FlipResult { player, won } if self.seat(*player) == p => {
+                    let mut lines = vec![k];
+                    lines.extend(call.map(|(c, _)| c));
+                    result = Some((lines, *won));
+                    break;
+                }
+                Event::Chooses {
+                    player,
+                    choice: log::Choice::Word(w),
+                    by: None,
+                } if self.seat(*player) == p && call.is_none() => {
+                    if let Some(heads) = coin_side(w) {
+                        call = Some((k, heads));
+                    }
+                }
+                Event::Flips {
+                    player,
+                    heads,
+                    tails,
+                } if self.seat(*player) == p && heads + tails == 1 => {
+                    let Some((c, called_heads)) = call else { break };
+                    result = Some((vec![c, k], called_heads == (*heads == 1)));
+                    break;
+                }
+                _ => {}
+            }
+        }
+        let Some((lines, won)) = result else {
+            return Err(Stop::Unfollowed {
+                event: format!("{name}'s coin flip, which no line shows"),
+                card: Some(name),
+            });
+        };
+        self.consumed.extend(lines);
+        self.act(Answer::Flip(won))?;
+        let at = self.at;
+        self.did(
+            at,
+            format!(
+                "{} {name}'s coin flip (CR 705.2)",
+                if won { "won" } else { "lost" }
+            ),
+        );
+        Ok(())
+    }
+
     /// `card`'s "you may pay any amount of {E}" for `p`, who has `max`:
     /// the energy the log's line removes from them, this one or the next
     /// past the line showing what they got, or none if that line is
@@ -8864,6 +8960,7 @@ impl Driver<'_> {
                 | Decision::PayUnless { .. }
                 | Decision::MayPayX { .. }
                 | Decision::PayEnergy { .. }
+                | Decision::FlipCoin { .. }
                 | Decision::DiscardUnless { .. }
                 | Decision::SacrificeUnless { .. }
                 | Decision::ReturnUnless { .. }
@@ -8925,6 +9022,7 @@ impl Driver<'_> {
                 | Decision::PayUnless { .. }
                 | Decision::MayPayX { .. }
                 | Decision::PayEnergy { .. }
+                | Decision::FlipCoin { .. }
                 | Decision::DiscardUnless { .. }
                 | Decision::SacrificeUnless { .. }
                 | Decision::ReturnUnless { .. }
@@ -9003,6 +9101,7 @@ impl Driver<'_> {
                         | Decision::PayUnless { .. }
                         | Decision::MayPayX { .. }
                         | Decision::PayEnergy { .. }
+                        | Decision::FlipCoin { .. }
                         | Decision::DiscardUnless { .. }
                         | Decision::SacrificeUnless { .. }
                         | Decision::ReturnUnless { .. }
@@ -9091,6 +9190,7 @@ impl Driver<'_> {
                         | Decision::PayUnless { .. }
                         | Decision::MayPayX { .. }
                         | Decision::PayEnergy { .. }
+                        | Decision::FlipCoin { .. }
                         | Decision::DiscardUnless { .. }
                         | Decision::SacrificeUnless { .. }
                         | Decision::ReturnUnless { .. }
@@ -9198,7 +9298,7 @@ impl Driver<'_> {
                 | Decision::CollectEvidence { .. }
                 | Decision::ChangeTarget { .. }
                 | Decision::PayUnless { .. }
-                | Decision::MayPayX { .. } | Decision::PayEnergy { .. }
+                | Decision::MayPayX { .. } | Decision::PayEnergy { .. } | Decision::FlipCoin { .. }
                 | Decision::DiscardUnless { .. }
                 | Decision::SacrificeUnless { .. }
                 | Decision::ReturnUnless { .. }
@@ -12256,6 +12356,7 @@ impl Driver<'_> {
                     | Decision::PayUnless { .. }
                     | Decision::MayPayX { .. }
                     | Decision::PayEnergy { .. }
+                    | Decision::FlipCoin { .. }
                     | Decision::PayLifeOr { .. }
                     | Decision::Reveal { .. }
                     | Decision::ChooseAmong { .. }
@@ -13852,6 +13953,16 @@ fn stun_counter(counters: &[log::Counted]) -> Option<&str> {
             kind,
             on: log::Target::Object(Object::Card(card)),
         }] if kind == "stun" => Some(card.name()),
+        _ => None,
+    }
+}
+
+/// A coin's side called, "heads" or "'heads'" as newer logs quote it:
+/// `Some(true)` for heads.
+fn coin_side(w: &str) -> Option<bool> {
+    match w.trim_matches('\'') {
+        "heads" => Some(true),
+        "tails" => Some(false),
         _ => None,
     }
 }

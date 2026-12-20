@@ -1158,11 +1158,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-20 344 of the 500 replay to
-the end and 86.03% of their lines are followed** (27,235 of 31,659), 3
+Worked card by card from there, **on 2026-12-20 345 of the 500 replay to
+the end and 86.18% of their lines are followed** (27,285 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
-and 395 games have no card the engine refuses before any game (from 21). The
+and 397 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2513,7 +2513,15 @@ two payments' (CR 107.14, 115.1a, 601.2c: Galvanic Discharge's "Choose
 target creature or planeswalker. You get {E}{E}{E} (three energy
 counters), then you may pay any amount of {E}. Galvanic Discharge deals
 that much damage to that permanent.", whose game goes on to a line
-naming a player for the card cast).
+naming a player for the card cast); and a coin flip, called and won or
+lost as the log says, "if you win the flip" read from it, one in a
+"may" or a second flip refused, control of a spell gained, the
+permanent it becomes entering under its new controller, and new
+targets for a spell with targets refused (CR 705.2, 112.2, 608.3a:
+Invert Polarity's "Choose target spell, then flip a coin. If you win
+the flip, gain control of that spell and you may choose new targets for
+it. If you lose the flip, counter that spell.", whose games go on, the
+lost flip's to the end).
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

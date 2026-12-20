@@ -1334,6 +1334,8 @@ struct Paid {
     /// The energy paid for a "you may pay any amount of {E}" (CR
     /// 107.14), none included.
     energy: Option<u32>,
+    /// Whether its controller won the coin it flipped (CR 705.2).
+    flip: Option<bool>,
     /// The one permanent an activated ability's cost sacrificed, "the
     /// sacrificed creature" (CR 602.2b, 601.2h), read as it last existed
     /// (CR 608.2h).
@@ -2093,6 +2095,12 @@ enum Waiting {
         player: PlayerId,
         at: Resuming,
     },
+    /// CR 705.2: `player` flips the coin of the instruction `at` points
+    /// to, and wins or loses.
+    FlipCoin {
+        player: PlayerId,
+        at: Resuming,
+    },
     /// CR 107.3f, 118.12: `player` chooses the X for the "you may pay
     /// {X}" instruction `at` points to, `symbols` {X} and `base` besides,
     /// or declines it.
@@ -2634,6 +2642,13 @@ pub enum Decision {
         pays_for: bool,
         actions: Vec<Payment>,
     },
+    /// CR 705.2: whether `player` wins the coin flip of `card`'s "flip a
+    /// coin", answered `Answer::Flip`: chance's, which a replay takes
+    /// from its log.
+    FlipCoin {
+        player: PlayerId,
+        card: CardId,
+    },
     /// CR 107.14: how many of their `max` energy counters `player` pays
     /// for `card`'s "you may pay any amount of {E}" as it resolves,
     /// answered `Answer::X`, 0 for none.
@@ -3002,6 +3017,8 @@ pub enum Answer {
     Gift(Option<PlayerId>),
     /// CR 107.3a: the X announced.
     X(u32),
+    /// CR 705.2: whether the coin flip was won.
+    Flip(bool),
     /// CR 700.2a: the modes chosen.
     Mode(Modes),
     /// CR 603.3c: the mode of a modal triggered ability, by its index

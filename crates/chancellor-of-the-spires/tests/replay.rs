@@ -511,6 +511,7 @@ const INDEXED: &[&str] = &[
     "Tune the Narrative",
     "Galvanic Discharge",
     "Aria of Flame",
+    "Invert Polarity",
 ];
 
 fn index() -> &'static IndexFile {
@@ -14045,4 +14046,180 @@ fn each_opponent_gains_life_and_its_controller_none() {
     let game = r.game.as_ref().expect("played");
     assert_eq!(game.player(PlayerId(1)).life(), 30);
     assert_eq!(game.player(PlayerId(0)).life(), 20);
+}
+
+/// CR 705.2, 112.2, 608.3a: Invert Polarity's "Choose target spell, then
+/// flip a coin. If you win the flip, gain control of that spell and you
+/// may choose new targets for it. If you lose the flip, counter that
+/// spell." at bob's Grizzly Bears: the log's call and side up, or who won,
+/// say how the flip came out.
+const POLARITY_LOG: &str = "
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        Turn 1: bob
+        bob plays [Forest].
+        Turn 2: alice
+        alice plays [Island].
+        Turn 2: bob
+        bob plays [Forest].
+        Turn 3: alice
+        alice plays [Mountain].
+        Turn 3: bob
+        bob plays [Forest].
+        bob casts [Grizzly Bears].
+        alice casts [Invert Polarity] targeting [Grizzly Bears].
+        FLIP
+        Turn 4: alice
+        alice plays [Island].
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ";
+
+fn bears_controller(r: &Replay) -> Option<PlayerId> {
+    let game = r.game.as_ref().expect("played");
+    let chars = game.characteristics();
+    game.permanents()
+        .iter()
+        .find(|(_, p)| {
+            game.card(p.card)
+                .is_some_and(|c| c.is_called("Grizzly Bears"))
+        })
+        .map(|(o, _)| chars[o].controller)
+}
+
+#[test]
+fn a_lost_coin_flip_counters_the_spell() {
+    let (_, r) = run(&POLARITY_LOG.replace(
+        "FLIP",
+        "alice chooses heads.\n        alice flipped a tails.",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert_eq!(bears_controller(&r), None, "{:?}", r.trace);
+}
+
+#[test]
+fn a_won_coin_flip_takes_the_spell_and_its_permanent() {
+    let (_, r) = run(&POLARITY_LOG.replace(
+        "FLIP",
+        "alice chooses 'heads'.\n        alice won the flip.",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert_eq!(bears_controller(&r), Some(PlayerId(0)), "{:?}", r.trace);
+}
+
+/// A call matching the side up is a win, in the older lines too.
+#[test]
+fn a_call_matching_the_side_up_wins() {
+    let (_, r) = run(&POLARITY_LOG.replace(
+        "FLIP",
+        "alice chooses tails.\n        alice flipped a tails.",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert_eq!(bears_controller(&r), Some(PlayerId(0)), "{:?}", r.trace);
+}
+
+/// No line says how the flip came out: the replay can't, and stops by
+/// name.
+#[test]
+fn a_coin_flip_no_line_shows_stops_by_name() {
+    let (_, r) = run(&POLARITY_LOG.replace("FLIP\n", ""));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Unfollowed { event, .. },
+                ..
+            } if event.contains("coin flip")
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// A won flip taking a spell with a target: whether new targets were
+/// chosen is nothing the engine asks, so it refuses by name.
+#[test]
+fn new_targets_for_a_spell_with_targets_are_refused() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        Turn 1: bob
+        bob plays [Mountain].
+        Turn 2: alice
+        alice plays [Island].
+        Turn 2: bob
+        bob plays [Mountain].
+        Turn 3: alice
+        alice plays [Mountain].
+        Turn 3: bob
+        bob plays [Mountain].
+        bob casts [Lightning Bolt] targeting alice.
+        alice casts [Invert Polarity] targeting [Lightning Bolt].
+        alice won the flip.
+        Turn 4: alice
+        alice plays [Island].
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    let End::Stopped { stop, .. } = &r.end else {
+        panic!("{:?}", r.trace)
+    };
+    assert!(
+        matches!(stop, Stop::Refused { card, node, .. } if card == "Invert Polarity"
+            && node == "new targets for a spell with targets"),
+        "{stop:?}"
+    );
+}
+
+/// The flip's lines come after another spell of the flipper's: they are
+/// no answer to this flip, which no line shows, so the replay stops by
+/// name rather than reading them.
+#[test]
+fn a_flip_after_another_spell_is_no_answer() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        Turn 1: bob
+        bob plays [Forest].
+        Turn 2: alice
+        alice plays [Island].
+        Turn 2: bob
+        bob plays [Forest].
+        Turn 3: alice
+        alice plays [Mountain].
+        Turn 3: bob
+        bob plays [Forest].
+        Turn 4: alice
+        alice plays [Mountain].
+        Turn 4: bob
+        bob plays [Forest].
+        bob casts [Grizzly Bears].
+        alice casts [Invert Polarity] targeting [Grizzly Bears].
+        alice casts [Lightning Bolt] targeting bob.
+        alice won the flip.
+        Turn 5: alice
+        alice plays [Island].
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Unfollowed { event, .. },
+                ..
+            } if event.contains("coin flip, which no line shows")
+        ),
+        "{:?}",
+        r.end
+    );
 }

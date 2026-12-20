@@ -1475,6 +1475,12 @@ impl Game {
                     Payment::SpendPayingLife(..) => unreachable!("its life paid"),
                 }
             }
+            (Waiting::FlipCoin { at, .. }, Answer::Flip(won)) => {
+                let mut at = at;
+                at.paid.get_or_insert_with(Default::default).flip = Some(*won);
+                *at.next.last_mut().expect("a cursor") += 1;
+                self.follow(at);
+            }
             (Waiting::PayEnergy { player, at }, Answer::X(n))
                 if *n <= self.player(player).energy =>
             {

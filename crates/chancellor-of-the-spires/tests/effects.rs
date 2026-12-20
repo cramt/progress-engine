@@ -1560,6 +1560,22 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             Some(pt(1, 1)),
         ),
+        // A coin flip its controller may decline.
+        "Test Bomb Toss" => (
+            "Sorcery",
+            "{1}",
+            "You may flip a coin. If you win the flip, draw a card.",
+            vec![],
+            None,
+        ),
+        // Two coins flipped, which "if you win the flip" could name.
+        "Test Double Toss" => (
+            "Sorcery",
+            "{1}",
+            "Flip a coin. Flip a coin. If you win the flip, draw a card.",
+            vec![],
+            None,
+        ),
         // A target another player chooses.
         "Test Offered Victim" => (
             "Sorcery",
@@ -29856,4 +29872,20 @@ fn a_target_another_player_chooses_is_refused() {
     let (refused, _) = Game::reads(&card("Test Offered Victim"));
     let refused = refused.expect("refused");
     assert!(refused.node.contains("a choice by Player::"), "{refused:?}");
+}
+
+/// Two coin flips: which "if you win the flip" reads isn't said, so the
+/// spell is refused by name.
+#[test]
+fn a_second_coin_flip_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Double Toss"));
+    assert_eq!(refused.expect("refused").node, "a second coin flip");
+}
+
+/// "You may flip a coin": declined, no flip is won or lost, which "if you
+/// win the flip" doesn't read yet, so it is refused by name.
+#[test]
+fn a_coin_flip_in_a_may_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Bomb Toss"));
+    assert_eq!(refused.expect("refused").node, "a coin flip in a \"may\"");
 }

@@ -2733,6 +2733,26 @@ pub enum Effect {
         who: Who,
         n: Amount,
     },
+    /// Invert Polarity's "flip a coin": `who` calls it and flips it, and
+    /// wins if the call matches the side up (CR 705.2), which
+    /// `Effect::IfWonFlip` reads after.
+    FlipCoin {
+        who: Who,
+    },
+    /// "If you win the flip, …" (`won`), "if you lose the flip, …": these
+    /// instructions, only if the flip before came out so (CR 705.2).
+    IfWonFlip {
+        won: bool,
+        then: Vec<Effect>,
+    },
+    /// Invert Polarity's "gain control of that spell": the target spell
+    /// in the slot is controlled from now on by this one's controller (CR
+    /// 112.2), and a permanent spell enters under their control (CR
+    /// 608.3a).
+    GainControlOfSpell(usize),
+    /// "You may choose new targets for it": nothing for a spell with no
+    /// targets; one with targets is refused as this resolves.
+    MayChooseNewTargets(usize),
     /// Galvanic Discharge's "you may pay any amount of {E}": `who`
     /// chooses how many of their energy counters to remove, each {E}
     /// one (CR 107.14), none declining the "may"; `Amount::EnergyPaid`
@@ -3415,6 +3435,7 @@ impl Effect {
             | Effect::IfTarget { then, .. }
             | Effect::IfControl { then, .. }
             | Effect::IfAmount { then, .. }
+            | Effect::IfWonFlip { then, .. }
             | Effect::Kicked { then, .. }
             | Effect::Gifted { then }
             | Effect::IfThisTurn { then, .. }
@@ -5572,6 +5593,9 @@ struct Scope<'a> {
     /// Whether an instruction before has paid any amount of {E}, which
     /// "that much" and "the amount of {E} paid this way" read.
     energy_paid: bool,
+    /// Whether an instruction before has flipped a coin, which "if you
+    /// win the flip" reads.
+    flipped: bool,
 }
 
 impl<'a> Scope<'a> {
@@ -5615,6 +5639,7 @@ impl<'a> Scope<'a> {
             exiled_died: false,
             sacrificed: None,
             energy_paid: false,
+            flipped: false,
         }
     }
 
@@ -7804,6 +7829,54 @@ impl<'a> Scope<'a> {
                 },
                 p => self.who(p)?,
             }),
+            // Invert Polarity's "flip a coin", once: two flips' "if you
+            // win the flip" would name either.
+            i::Effect::FlipCoin => {
+                // "You may flip a coin" (Goblin Bomb): one declined flips
+                // nothing, which "if you win the flip" doesn't read yet.
+                if self.in_may {
+                    return Err("a coin flip in a \"may\"".into());
+                }
+                if self.flipped {
+                    return Err("a second coin flip".into());
+                }
+                self.flipped = true;
+                Effect::FlipCoin { who: Who::You }
+            }
+            // Invert Polarity's "gain control of that spell" (CR 112.2),
+            // the target spell a `Let` binds.
+            i::Effect::GainControl {
+                what,
+                dur: i::Duration::Permanent,
+            } if matches!(what.quant, Quant::Introduced(_) | Quant::Bound(_))
+                && what.filter.kind == Some(i::Noun::Spell) =>
+            {
+                let Obj::Target(slot) = self.obj(what)? else {
+                    return Err(node());
+                };
+                if !matches!(self.program.targets[slot], TargetSpec::Spell(_)) {
+                    return Err(format!("{} of a permanent", node()));
+                }
+                Effect::GainControlOfSpell(slot)
+            }
+            // "and you may choose new targets for it", of that spell.
+            i::Effect::May {
+                who: i::Player::You,
+                then,
+            } if matches!(then.as_slice(), [i::Effect::ChooseNewTargets(o)]
+                if matches!(o.quant, Quant::Introduced(_) | Quant::Bound(_))) =>
+            {
+                let [i::Effect::ChooseNewTargets(o)] = then.as_slice() else {
+                    unreachable!("matched")
+                };
+                let Obj::Target(slot) = self.obj(o)? else {
+                    return Err(node());
+                };
+                if !matches!(self.program.targets[slot], TargetSpec::Spell(_)) {
+                    return Err(format!("{} of a permanent", node()));
+                }
+                Effect::MayChooseNewTargets(slot)
+            }
             // Galvanic Discharge's "Choose target creature or
             // planeswalker": the target is chosen as the spell is cast
             // (CR 115.1a, 601.2c), and nothing is done as it resolves.
@@ -8369,6 +8442,16 @@ impl<'a> Scope<'a> {
                     _ => return Err(format!("{} of found cards", node())),
                 }
             }
+            // "If you win the flip, …", "If you lose the flip, …" of the
+            // coin this ability flipped before (CR 705.2).
+            i::Effect::If {
+                cond: i::Condition::WonFlip(won),
+                then,
+                ..
+            } if self.flipped => Effect::IfWonFlip {
+                won: *won,
+                then: self.effects(then)?,
+            },
             i::Effect::If {
                 cond: i::Condition::WasKicked,
                 then,

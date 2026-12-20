@@ -208,6 +208,7 @@ impl Game {
                 Box::new(Paid {
                     x: None,
                     energy: None,
+                    flip: None,
                     sacrificed: Some(o),
                 })
             }),
@@ -2552,6 +2553,60 @@ impl Game {
                         at: here,
                     };
                     return;
+                }
+                Effect::FlipCoin { who: w } => {
+                    let Some(q) = who(w) else { continue };
+                    self.waiting = Waiting::FlipCoin {
+                        player: q,
+                        at: here,
+                    };
+                    return;
+                }
+                Effect::IfWonFlip { won, .. } => match at.paid.as_ref().and_then(|p| p.flip) {
+                    Some(w) if w == won => {
+                        at = here;
+                        at.next.push(0);
+                    }
+                    Some(_) => {}
+                    None => self.refuse_reading(&at, "coin flip"),
+                },
+                // CR 112.2, 608.3a: the spell is theirs from now on, a
+                // permanent spell entering under their control.
+                Effect::GainControlOfSpell(slot) => {
+                    if let Some(Target::Spell(c)) = at.targets[slot] {
+                        for o in self.stack.iter_mut() {
+                            if let StackObject::Spell {
+                                card, controller, ..
+                            } = o
+                            {
+                                if *card == c {
+                                    *controller = p;
+                                }
+                            }
+                        }
+                    }
+                }
+                Effect::MayChooseNewTargets(slot) => {
+                    if let Some(Target::Spell(c)) = at.targets[slot] {
+                        let targeted = self.stack.iter().any(|o| {
+                            matches!(o, StackObject::Spell { card, targets, .. }
+                                if *card == c && !targets.is_empty())
+                        });
+                        if targeted {
+                            self.unknowable
+                                .borrow_mut()
+                                .get_or_insert_with(|| Rejected::Refused {
+                                    card: self
+                                        .face_name(at.what.card())
+                                        .unwrap_or("an instruction")
+                                        .to_string(),
+                                    refusal: Unrunnable::new(
+                                        "new targets for a spell with targets",
+                                        "may choose new targets for a spell that has them",
+                                    ),
+                                });
+                        }
+                    }
                 }
                 Effect::PayEnergy { who: w } => {
                     let Some(q) = who(w) else { continue };
