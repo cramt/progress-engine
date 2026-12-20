@@ -3041,6 +3041,13 @@ pub enum Effect {
         next: bool,
         effects: Vec<Effect>,
     },
+    /// Ill-Timed Explosion's "When you do, …" after "you may discard two
+    /// cards": a reflexive triggered ability (CR 603.12), created as the
+    /// discard is made and triggering on it at once, put on the stack the
+    /// next time a player would receive priority (CR 603.3), once the
+    /// spell has resolved. It targets nothing and reads only the cards
+    /// the spell bound before it.
+    Reflexive(Vec<Effect>),
     /// Dark Ritual's "Add {B}{B}{B}": mana in its controller's pool (CR
     /// 106.3).
     AddMana(crate::mana::ManaPool),
@@ -3599,6 +3606,9 @@ pub enum Amount {
     PaidX,
     /// "Its mana value": of the card bound there.
     ManaValueOf(Slot),
+    /// "The greatest mana value among cards discarded this way": of the
+    /// cards bound there, 0 if there are none.
+    GreatestManaValueOf(Slot),
     /// "That card's mana value": of the card in a graveyard targeted in
     /// that slot, as it last existed there (CR 608.2h).
     TargetCardManaValue(usize),
@@ -7706,6 +7716,22 @@ impl<'a> Scope<'a> {
                     {
                         Amount::CastSpellManaValue
                     }
+                    i::Amount::Greatest {
+                        stat: i::Stat::ManaValue,
+                        among,
+                    } if among.quant == Quant::Plural
+                        && among.filter
+                            == (i::Filter {
+                                kind: Some(i::Noun::Card),
+                                posts: vec![Post::Marked(i::Marked::Discarded)],
+                                ..i::Filter::default()
+                            }) =>
+                    {
+                        Amount::GreatestManaValueOf(
+                            self.discarded
+                                .ok_or("cards discarded by nothing the engine binds")?,
+                        )
+                    }
                     other => return Err(format!("X as {}", short(other))),
                 };
                 if self.x.replace(amount).is_some() {
@@ -9338,6 +9364,39 @@ impl<'a> Scope<'a> {
                     k += 2;
                     continue;
                 }
+            }
+            // Ill-Timed Explosion's "Then you may discard two cards. When
+            // you do, …": a reflexive triggered ability (CR 603.12),
+            // created by the discard the "may" makes and so only if it is
+            // taken.
+            if let (i::Effect::May { then, .. }, Some(i::Effect::WhenYouDo(body))) =
+                (&effects[k], effects.get(k + 1))
+            {
+                if !matches!(then.as_slice(), [i::Effect::Discard { .. }]) {
+                    return Err("a reflexive trigger after a \"may\" other than a discard".into());
+                }
+                let mut lowered = self.effect(&effects[k])?;
+                let [Effect::May(_, inner)] = lowered.as_mut_slice() else {
+                    return Err("a reflexive trigger after a \"may\" lowered otherwise".into());
+                };
+                if !matches!(inner.as_slice(), [Effect::Discard { .. }]) {
+                    return Err("a reflexive trigger after a discard lowered otherwise".into());
+                }
+                // Read apart from the spell's targets and X: only the
+                // cards the discard bound, which "discarded this way"
+                // names.
+                let mut reflexive = Scope::new(&[]);
+                reflexive.slots = self.slots;
+                reflexive.discarded = self.discarded;
+                let body = reflexive.effects(body)?;
+                self.slots = reflexive.slots;
+                if !reflexive.program.targets.is_empty() {
+                    return Err("a reflexive trigger with a target".into());
+                }
+                inner.push(Effect::Reflexive(body));
+                out.extend(lowered);
+                k += 2;
+                continue;
             }
             // "You may draw two additional cards. If you do, choose two
             // cards …": what follows "if you do" is the may's, followed

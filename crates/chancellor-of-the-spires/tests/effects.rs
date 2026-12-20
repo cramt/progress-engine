@@ -1576,6 +1576,38 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Reflexive triggers after a discard, of a hand's five cards and
+        // of six.
+        "Test Full Discard" => (
+            "Sorcery",
+            "{1}",
+            "You may discard five cards. When you do, you gain 3 life.",
+            vec![],
+            None,
+        ),
+        "Test Rash Discard" => (
+            "Sorcery",
+            "{1}",
+            "You may discard six cards. When you do, you gain 3 life.",
+            vec![],
+            None,
+        ),
+        // A reflexive trigger with a target.
+        "Test Aimed Discard" => (
+            "Sorcery",
+            "{1}",
+            "You may discard a card. When you do, this spell deals 2 damage to any target.",
+            vec![],
+            None,
+        ),
+        // A reflexive trigger after a "may" other than a discard.
+        "Test Rash Offering" => (
+            "Sorcery",
+            "{1}",
+            "You may sacrifice a creature. When you do, you gain 3 life.",
+            vec![],
+            None,
+        ),
         // A target another player chooses.
         "Test Offered Victim" => (
             "Sorcery",
@@ -29888,4 +29920,148 @@ fn a_second_coin_flip_is_refused() {
 fn a_coin_flip_in_a_may_is_refused() {
     let (refused, _) = Game::reads(&card("Test Bomb Toss"));
     assert_eq!(refused.expect("refused").node, "a coin flip in a \"may\"");
+}
+
+/// Ill-Timed Explosion cast on my fourth turn, Ornithopter on the
+/// battlefield beside it, to the "may" after its draw.
+fn explosion_to_its_may() -> Game {
+    let mut game = deal(
+        &[
+            ("Island", 20),
+            ("Mountain", 20),
+            ("Ill-Timed Explosion", 6),
+            ("Ornithopter", 4),
+            ("Hill Giant", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Island", 2),
+            ("Mountain", 2),
+            ("Ill-Timed Explosion", 1),
+            ("Ornithopter", 1),
+        ],
+    );
+    for land in ["Island", "Mountain", "Island"] {
+        play(&mut game, land);
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Mountain");
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    assert!(creature(&game, "Ornithopter").is_some());
+    cast(&mut game, "Ill-Timed Explosion", None);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::May { player: ME, .. }), "{d:?}");
+    game
+}
+
+/// CR 603.12, 608.2h: Ill-Timed Explosion's "Draw two cards. Then you may
+/// discard two cards. When you do, Ill-Timed Explosion deals X damage to
+/// each creature, where X is the greatest mana value among cards
+/// discarded this way." The discard of a land and a Hill Giant, in that
+/// order, makes a trigger that goes on the stack once the spell has
+/// resolved and deals 4, the greater, to each creature: Ornithopter dies.
+/// Two lands discarded make X 0, and it lives.
+#[test]
+fn ill_timed_explosion_deals_the_greatest_mana_value_discarded() {
+    for giant in [true, false] {
+        let mut game = explosion_to_its_may();
+        let d = step(&mut game, Answer::May(true));
+        let Decision::Discard { count, hand, .. } = d else {
+            panic!("{d:?}")
+        };
+        assert_eq!(count, 2);
+        let land = hand
+            .iter()
+            .copied()
+            .find(|c| {
+                game.card(*c)
+                    .is_some_and(|t| t.name == "Island" || t.name == "Mountain")
+            })
+            .expect("a land in hand");
+        let other = hand
+            .iter()
+            .copied()
+            .find(|c| {
+                *c != land
+                    && game.card(*c).is_some_and(|t| {
+                        if giant {
+                            t.name == "Hill Giant"
+                        } else {
+                            t.name == "Island" || t.name == "Mountain"
+                        }
+                    })
+            })
+            .expect("a second card to discard");
+        let d = step(&mut game, Answer::Discard(vec![land, other]));
+        assert!(game.player(ME).graveyard().contains(&other));
+        assert!(matches!(d, Decision::Priority { .. }), "{d:?}");
+        assert_eq!(game.stack().len(), 1, "the reflexive trigger");
+        resolve(&mut game);
+        assert!(game.stack().is_empty());
+        assert_eq!(creature(&game, "Ornithopter").is_none(), giant);
+    }
+}
+
+/// Declined, nothing is discarded and nothing triggers.
+#[test]
+fn ill_timed_explosion_declined_makes_no_trigger() {
+    let mut game = explosion_to_its_may();
+    let hand = game.player(ME).hand().len();
+    step(&mut game, Answer::May(false));
+    assert!(game.stack().is_empty());
+    assert_eq!(game.player(ME).hand().len(), hand);
+    assert!(creature(&game, "Ornithopter").is_some());
+}
+
+/// CR 608.2d: "you may discard six cards" with five in hand is no
+/// option, so it isn't asked and nothing triggers; "five" is.
+#[test]
+fn a_discard_too_big_for_the_hand_is_not_offered() {
+    for (name, offered) in [("Test Rash Discard", false), ("Test Full Discard", true)] {
+        let mut game = deal(
+            &[("Island", 50), (name, 10)],
+            &[("Forest", 60)],
+            &[("Island", 1), (name, 1)],
+        );
+        play(&mut game, "Island");
+        cast(&mut game, name, None);
+        assert_eq!(game.player(ME).hand().len(), 5);
+        let d = resolve(&mut game);
+        if !offered {
+            assert!(!matches!(d, Decision::May { .. }), "{d:?}");
+            assert_eq!(game.player(ME).hand().len(), 5);
+            assert_eq!(game.player(ME).life(), 20);
+            continue;
+        }
+        assert!(matches!(d, Decision::May { .. }), "{d:?}");
+        let Decision::Discard { hand: from, .. } = step(&mut game, Answer::May(true)) else {
+            panic!("{:?}", game.decision())
+        };
+        step(&mut game, Answer::Discard(from));
+        assert_eq!(game.stack().len(), 1, "the reflexive trigger");
+        resolve(&mut game);
+        assert_eq!(game.player(ME).life(), 23);
+    }
+}
+
+/// A reflexive trigger's target would be chosen as it is put on the
+/// stack, which the engine doesn't do: refused by name.
+#[test]
+fn a_reflexive_trigger_with_a_target_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Aimed Discard"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "a reflexive trigger with a target"
+    );
+}
+
+/// "When you do" after a sacrifice: refused by name.
+#[test]
+fn a_reflexive_trigger_after_a_sacrifice_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Rash Offering"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "a reflexive trigger after a \"may\" other than a discard"
+    );
 }

@@ -195,7 +195,12 @@ impl Game {
             amount,
             player,
             next: vec![0],
-            found: OrdMap::new(),
+            found: match what {
+                Instructions::Triggered(_, TriggerOf::Reflexive(k)) => {
+                    self.reflexive[k as usize].1.clone()
+                }
+                _ => OrdMap::new(),
+            },
             objects: match what {
                 Instructions::Triggered(_, TriggerOf::Delayed(k)) => {
                     self.delayed[k as usize].objects.clone()
@@ -287,6 +292,7 @@ impl Game {
             }
             Instructions::Triggered(_, TriggerOf::Delayed(k)) => &self.delayed[k as usize].program,
             Instructions::Triggered(_, TriggerOf::Ward(k)) => &self.wards[k as usize].0,
+            Instructions::Triggered(_, TriggerOf::Reflexive(k)) => &self.reflexive[k as usize].0,
             Instructions::Triggered(c, TriggerOf::Suspend(last)) => {
                 match &self.runs_of(c).suspend {
                     Some(s) if last => &s.last,
@@ -1867,6 +1873,30 @@ impl Game {
                     object: at.object,
                     fired: false,
                 }),
+                // CR 603.12: it triggers on the discard just made, and
+                // waits for the next time a player would receive priority
+                // (CR 603.3). Its source and controller are the spell's or
+                // ability's as it resolved (CR 603.7d–e).
+                Effect::Reflexive(effects) => {
+                    self.reflexive.push_back((
+                        Program {
+                            targets: Vec::new(),
+                            effects,
+                        },
+                        at.found.clone(),
+                    ));
+                    self.pending.push_back(Pending {
+                        source: at.what.card(),
+                        object: at.object,
+                        ability: TriggerOf::Reflexive(self.reflexive.len() as u32 - 1),
+                        controller: p,
+                        triggering: None,
+                        amount: None,
+                        player: None,
+                        ordered: false,
+                        exiled: None,
+                    });
+                }
                 Effect::MultiplyDamageThisTurn { by } => self.damage_multipliers.push((p, by)),
                 Effect::DamageCantBePreventedThisTurn => self.unpreventable = true,
                 // CR 608.2b: a target player who is an illegal target is
@@ -2052,6 +2082,13 @@ impl Game {
                         if from.is_empty()
                             || from.iter().any(|o| self.counters_on(*o, counter) < *n)
                         {
+                            continue;
+                        }
+                    }
+                    // CR 608.2d: "you may discard two cards" is no option
+                    // with fewer than two in hand.
+                    if let Some(Effect::Discard { who: d, n, .. }) = then.first() {
+                        if who(*d).is_none_or(|d| self.player(d).hand.len() < *n as usize) {
                             continue;
                         }
                     }
@@ -3506,6 +3543,21 @@ impl Game {
                     0
                 }
             },
+            // CR 202.3e: of each card's printed mana cost, an {X} in it
+            // 0, which no zone it moves to changes.
+            lower::Amount::GreatestManaValueOf(s) => {
+                let mut greatest = 0;
+                for c in at.found.get(&s).into_iter().flatten() {
+                    match self.known(*c).and_then(|k| k.printed.as_ref()) {
+                        Some(ch) => greatest = greatest.max(ch.mana_value),
+                        None => {
+                            self.refuse_reading(at, "mana value");
+                            return 0;
+                        }
+                    }
+                }
+                greatest
+            }
             lower::Amount::ManaValueOf(s) => match at.found.get(&s).map(Vec::as_slice) {
                 Some([c]) => self
                     .known(*c)

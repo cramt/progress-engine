@@ -1158,11 +1158,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-20 345 of the 500 replay to
-the end and 86.18% of their lines are followed** (27,285 of 31,659), 3
+Worked card by card from there, **on 2026-12-20 346 of the 500 replay to
+the end and 86.27% of their lines are followed** (27,311 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
-and 397 games have no card the engine refuses before any game (from 21). The
+and 398 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2521,7 +2521,15 @@ targets for a spell with targets refused (CR 705.2, 112.2, 608.3a:
 Invert Polarity's "Choose target spell, then flip a coin. If you win
 the flip, gain control of that spell and you may choose new targets for
 it. If you lose the flip, counter that spell.", whose games go on, the
-lost flip's to the end).
+lost flip's to the end); and a reflexive trigger after a "may" that
+discards, made only if the discard is, put on the stack once the spell
+has resolved and reading the greatest mana value among the cards
+discarded, a discard bigger than the hand no option, and one with a
+target or after another action refused (CR 603.12, 603.7d, 608.2d:
+Ill-Timed Explosion's "Draw two cards. Then you may discard two cards.
+When you do, Ill-Timed Explosion deals X damage to each creature, where
+X is the greatest mana value among cards discarded this way.", whose
+game, declining it, replays to the end).
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

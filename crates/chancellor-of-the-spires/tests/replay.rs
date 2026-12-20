@@ -512,6 +512,8 @@ const INDEXED: &[&str] = &[
     "Galvanic Discharge",
     "Aria of Flame",
     "Invert Polarity",
+    "Ill-Timed Explosion",
+    "Hill Giant",
 ];
 
 fn index() -> &'static IndexFile {
@@ -14222,4 +14224,63 @@ fn a_flip_after_another_spell_is_no_answer() {
         "{:?}",
         r.end
     );
+}
+
+/// CR 603.12, 608.2d: Ill-Timed Explosion's "Draw two cards. Then you may
+/// discard two cards. When you do, Ill-Timed Explosion deals X damage to
+/// each creature, where X is the greatest mana value among cards
+/// discarded this way." declined: nothing is discarded and no trigger
+/// made.
+const EXPLOSION_LOG: &str = "
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        Turn 1: bob
+        bob plays [Forest].
+        Turn 2: alice
+        alice plays [Mountain].
+        Turn 2: bob
+        bob plays [Forest].
+        bob casts [Grizzly Bears].
+        Turn 3: alice
+        alice plays [Island].
+        Turn 3: bob
+        bob plays [Forest].
+        Turn 4: alice
+        alice plays [Mountain].
+        alice casts [Ill-Timed Explosion].
+        alice draws two cards with [Ill-Timed Explosion].
+        CHOICE
+        Turn 4: bob
+        bob plays [Forest].
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ";
+
+#[test]
+fn a_declined_discard_makes_no_reflexive_trigger() {
+    let (_, r) = run(&EXPLOSION_LOG.replace(
+        "CHOICE",
+        "alice chooses not to use [Ill-Timed Explosion]'s ability.",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert!(bears_on_battlefield(&r), "{:?}", r.trace);
+}
+
+/// Taken, the discards are its, and the reflexive trigger put on the
+/// stack after the spell deals the greatest mana value discarded, Hill
+/// Giant's 4, to each creature: the Grizzly Bears die.
+#[test]
+fn a_taken_discard_makes_the_reflexive_trigger_the_log_shows() {
+    let (_, r) = run(&EXPLOSION_LOG.replace(
+        "CHOICE",
+        "alice chooses to use [Ill-Timed Explosion]'s ability.
+        alice discards [Island].
+        alice discards [Hill Giant].
+        alice puts triggered ability from [Ill-Timed Explosion] onto the stack (When you discard this way, Ill-Timed Explosion deals X damage to each creature, where X is the gre...).",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert!(!bears_on_battlefield(&r), "{:?}", r.trace);
 }

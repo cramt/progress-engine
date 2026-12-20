@@ -1227,6 +1227,10 @@ pub enum TriggerOf {
     /// Ward's (CR 702.21a), its instructions `Game::wards`' at this
     /// place: the permanent's, made as it became a target.
     Ward(u32),
+    /// A reflexive one (CR 603.12), its instructions and the cards they
+    /// read `Game::reflexive`'s at this place, made as the spell that
+    /// created it resolved.
+    Reflexive(u32),
 }
 
 impl TriggerOf {
@@ -1235,7 +1239,10 @@ impl TriggerOf {
     fn printed(self) -> Option<(Printed, u16)> {
         match self {
             TriggerOf::Printed(p, n) | TriggerOf::Moded(p, n, _) => Some((p, n)),
-            TriggerOf::Delayed(_) | TriggerOf::Suspend(_) | TriggerOf::Ward(_) => None,
+            TriggerOf::Delayed(_)
+            | TriggerOf::Suspend(_)
+            | TriggerOf::Ward(_)
+            | TriggerOf::Reflexive(_) => None,
         }
     }
 }
@@ -3183,6 +3190,10 @@ pub struct Game {
     /// "counter that spell or ability unless that player pays", the
     /// spell or ability in its one slot, the player its event's.
     wards: Vector<(Program, Target)>,
+    /// Every reflexive triggered ability created this game (CR 603.12):
+    /// its instructions, and the cards the instructions before it bound,
+    /// which "cards discarded this way" reads.
+    reflexive: Vector<(Program, OrdMap<Slot, Vec<CardId>>)>,
     /// Every spell countered this game (CR 701.6a), with the card whose
     /// spell or ability countered it, which the replay checks a log's
     /// "counters [X] with [Y]" against.
@@ -3595,6 +3606,7 @@ impl Game {
             cant_be_blocked: Vec::new(),
             delayed: Vector::new(),
             wards: Vector::new(),
+            reflexive: Vector::new(),
             countered: Vector::new(),
             last_known: OrdMap::new(),
             cost_sacrificed: OrdMap::new(),

@@ -9508,17 +9508,28 @@ impl Driver<'_> {
             }
         }
         // "You may draw two additional cards": the line is the draw, so
-        // the "may" was taken.
+        // the "may" was taken, as was "you may sacrifice this land. If
+        // you do, draw a card.". A "may" of its name that draws nothing
+        // (Ill-Timed Explosion's "Then you may discard two cards", asked
+        // once its draw is made) is no draw's, and is left to the lines
+        // after.
+        let mut asks = false;
         if let Decision::May { card, .. } = self.game().decision() {
             if named(self.game(), &card) {
-                self.act(Answer::May(true))?;
-                return Ok(());
+                if self.game().waiting_may().is_some_and(|then| {
+                    then.iter().any(|e| matches!(e, lower::Effect::Draw { .. }))
+                }) {
+                    self.act(Answer::May(true))?;
+                    return Ok(());
+                }
+                asks = true;
             }
         }
         let game = self.game();
         let resolving = game.resolving().is_some_and(|c| named(game, &c));
         let drew = game.player(p).hand().len() >= before + count as usize;
-        if !resolving && !drew {
+        // Waiting on a "may" that draws nothing, the draw must be made.
+        if (asks || !resolving) && !drew {
             return Err(Stop::Diverged(Divergence::Draw));
         }
         Ok(())
