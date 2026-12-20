@@ -3432,6 +3432,16 @@ impl Driver<'_> {
                     format!("{n} put on the bottom by the instruction (CR 401.4)"),
                 );
             }
+            // Energy counters on a player: what a spell or ability on
+            // the stack gave them as it resolved (CR 107.14).
+            PutsCounters { counters, .. }
+                if !counters.is_empty()
+                    && counters
+                        .iter()
+                        .all(|c| c.kind == "energy" && matches!(c.on, log::Target::Player(_))) =>
+            {
+                self.energy_line(i, counters)?;
+            }
             // Poison counters on a player: the toxic creatures' combat
             // damage this turn, which the log prints after the attack
             // and before any line of the turn's second main phase.
@@ -10947,6 +10957,54 @@ impl Driver<'_> {
             }
         }
         self.did(i, "the poison counters are on them");
+        Ok(())
+    }
+
+    /// Line `i`, "P1 puts two energy counters on P1.": each player named
+    /// has gotten as much energy this game as the lines up to it show,
+    /// once what is on the stack this turn resolves that far (CR 107.14).
+    /// Energy the engine gave and no line shows, or more than they show,
+    /// is a divergence.
+    fn energy_line(&mut self, i: usize, counters: &[log::Counted]) -> Followed {
+        let mut wanted: BTreeMap<PlayerId, u32> = BTreeMap::new();
+        for c in counters {
+            let log::Target::Player(q) = &c.on else {
+                unreachable!("only lines of counters on players")
+            };
+            wanted.insert(self.seat(*q), 0);
+        }
+        // Only these lines: the other ways a log shows energy
+        // (`GainsEnergy`, `ReturnsForEnergy`) stop the replay by name, and
+        // any that comes to be followed must be counted here too.
+        for e in &self.entries[..=i] {
+            let Event::PutsCounters { counters, .. } = &e.event else {
+                continue;
+            };
+            for c in counters.iter().filter(|c| c.kind == "energy") {
+                if let log::Target::Player(q) = &c.on {
+                    if let Some(n) = wanted.get_mut(&self.seat(*q)) {
+                        *n += c.count;
+                    }
+                }
+            }
+        }
+        self.until_made(|g| {
+            wanted
+                .iter()
+                .all(|(q, n)| g.player(*q).energy_gotten() >= *n)
+        })?;
+        for (q, n) in &wanted {
+            let has = self.game().player(*q).energy_gotten();
+            if has != *n {
+                return Err(Stop::Diverged(Divergence::NeverOffered {
+                    what: format!(
+                        "{n} energy counters gotten by player {} this game (it has {has})",
+                        q.0
+                    ),
+                }));
+            }
+        }
+        self.did(i, "the energy counters are on them (CR 107.14)");
         Ok(())
     }
 

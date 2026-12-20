@@ -1159,10 +1159,10 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-20 344 of the 500 replay to
-the end and 85.88% of their lines are followed** (27,189 of 31,659), 3
+the end and 85.92% of their lines are followed** (27,200 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
-and 394 games have no card the engine refuses before any game (from 21). The
+and 395 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2496,7 +2496,12 @@ its controller's life total as it applies, below 0 too (CR 109.5,
 107.1b, 611.3a: Serra Ascendant's "As long as you have 30 or more life,
 this creature gets +5/+5 and has flying.", whose 2 games go on, the
 Sentry's to a Valakut trigger it gives up going back to and replays
-past going back 64 times as often).
+past going back 64 times as often); and energy counters on a player,
+"you get {E}{E}" putting them on its controller and the log's line of
+energy counters on a player checked against all the energy the engine
+gave them this game (CR 107.14, 122.1: Tune the Narrative's "Draw a
+card. You get {E}{E} (two energy counters).", whose game goes on to
+Aria of Flame).
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

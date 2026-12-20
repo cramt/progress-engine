@@ -986,6 +986,14 @@ impl Game {
                         self.gain_life(q, n);
                     }
                 }
+                Effect::GetEnergy { who: w, n } => {
+                    let n = self.amount(&at, n);
+                    if let Some(q) = who(w) {
+                        let p = &mut self.players[q.0 as usize];
+                        p.energy += n;
+                        p.energy_gotten += n;
+                    }
+                }
                 // CR 119.5: the difference gained or lost, so what
                 // replaces a gain applies (CR 614.1a).
                 Effect::LifeTotalBecomes { who: w, n } => {

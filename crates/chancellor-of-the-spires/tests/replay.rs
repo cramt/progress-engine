@@ -508,6 +508,7 @@ const INDEXED: &[&str] = &[
     "Geist of Saint Traft",
     "Kinscaer Sentry",
     "Student of Warfare",
+    "Tune the Narrative",
 ];
 
 fn index() -> &'static IndexFile {
@@ -13867,5 +13868,50 @@ fn kinscaer_sentry_putting_a_refused_card_stops_at_its_refusal() {
     assert!(
         matches!(stop, Stop::Refused { card, .. } if card == "Student of Warfare"),
         "{stop:?}"
+    );
+}
+
+/// CR 107.14, 122.1: Tune the Narrative's "You get {E}{E}" puts two energy
+/// counters on its caster as it resolves, which the line after its draw
+/// shows.
+const ENERGY_LOG: &str = "
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        alice casts [Tune the Narrative].
+        alice draws a card with [Tune the Narrative].
+        alice puts COUNT energy counters on alice.
+        Turn 1: bob
+        bob plays [Plains].
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ";
+
+#[test]
+fn you_get_energy_puts_energy_counters_on_you() {
+    let (_, r) = run(&ENERGY_LOG.replace("COUNT", "two"));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.as_ref().expect("played");
+    assert_eq!(game.player(PlayerId(0)).energy(), 2);
+    assert_eq!(game.player(PlayerId(1)).energy(), 0);
+}
+
+/// Energy the log shows and the engine never gave is the engine's game
+/// disagreeing.
+#[test]
+fn more_energy_than_the_spell_gives_diverges() {
+    let (_, r) = run(&ENERGY_LOG.replace("COUNT", "three"));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Diverged(Divergence::NeverOffered { what }),
+                ..
+            } if what.contains("energy")
+        ),
+        "{:?}",
+        r.end
     );
 }

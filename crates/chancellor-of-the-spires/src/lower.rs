@@ -2720,6 +2720,12 @@ pub enum Effect {
         who: Who,
         n: Amount,
     },
+    /// "You get {E}{E}": that many energy counters on the player (CR
+    /// 107.14, 122.1).
+    GetEnergy {
+        who: Who,
+        n: Amount,
+    },
     /// Providence's "your life total becomes 26", Blessed Wind's "Target
     /// player's life total becomes 20": the player gains or loses what
     /// makes it that (CR 119.5).
@@ -6339,6 +6345,12 @@ impl<'a> Scope<'a> {
                     i::Amount::X if self.x.is_some() => self.resolved_amount(k)?,
                     k => Amount::N(n(k)?),
                 },
+            },
+            // Tune the Narrative's "You get {E}{E}": always its
+            // controller's, Insight naming no player.
+            i::Effect::GetEnergy(k) => Effect::GetEnergy {
+                who: Who::You,
+                n: Amount::N(n(k)?),
             },
             // Forbidden Orchard's "target opponent creates a 1/1 colorless
             // Spirit creature token": the player who creates it owns and

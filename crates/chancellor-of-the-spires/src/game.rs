@@ -950,6 +950,11 @@ pub struct Player {
     lost_life: bool,
     /// Their poison counters (CR 122.1f).
     poison: u32,
+    /// Their energy counters (CR 107.14, 122.1).
+    energy: u32,
+    /// The energy counters they have gotten this game, however many they
+    /// have paid since.
+    energy_gotten: u32,
     /// The life they have gained this turn, each gain as much as it was
     /// after what replaced it (CR 119.3, 614.1a).
     gained_life: u32,
@@ -977,6 +982,13 @@ impl Player {
     }
     pub fn poison(&self) -> u32 {
         self.poison
+    }
+    pub fn energy(&self) -> u32 {
+        self.energy
+    }
+    /// The energy counters they have gotten this game, paid since or not.
+    pub fn energy_gotten(&self) -> u32 {
+        self.energy_gotten
     }
     pub fn library(&self) -> &Vector<CardId> {
         &self.library
@@ -3511,6 +3523,8 @@ impl Game {
                 last_turn: None,
                 lost_life: false,
                 poison: 0,
+                energy: 0,
+                energy_gotten: 0,
                 gained_life: 0,
                 citys_blessing: false,
                 drawn: Vector::new(),
