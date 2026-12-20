@@ -924,12 +924,12 @@ impl Game {
             },
         };
         SpendKey {
-            of: only.of,
+            of: only.of.clone(),
             subtype: only.subtype.clone(),
             chosen,
             uses: only.uses,
         }
-        .admits(&chars, *paying)
+        .admits(&chars, *paying, self.paying_of_permanent(*paying))
     }
 
     /// The counter a mana ability takes off its source as its cost.
@@ -1844,6 +1844,22 @@ impl Game {
         }
     }
 
+    /// Whether what is being paid for is an ability activated from a
+    /// permanent, which it stays if its cost sacrificed that permanent
+    /// (CR 113.7a), not one activated from a hand or graveyard (CR 109.2).
+    fn paying_of_permanent(&self, paying: Paying) -> bool {
+        matches!(
+            (paying, self.stack.back()),
+            (
+                Paying::Ability,
+                Some(StackObject::Ability {
+                    object: Some(_),
+                    ..
+                })
+            )
+        )
+    }
+
     /// The kinds of `p`'s held mana that may pay toward this spell or
     /// ability, those with any left (CR 106.6).
     /// `None` when it is a spell or ability whose characteristics are
@@ -1871,7 +1887,9 @@ impl Game {
             player
                 .held
                 .iter()
-                .filter(|(k, pool)| !pool.is_empty() && k.admits(&chars, paying))
+                .filter(|(k, pool)| {
+                    !pool.is_empty() && k.admits(&chars, paying, self.paying_of_permanent(paying))
+                })
                 .map(|(k, _)| k.clone())
                 .collect(),
         )

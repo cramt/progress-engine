@@ -1826,7 +1826,7 @@ impl Game {
                 };
                 Some((
                     SpendKey {
-                        of: only.of,
+                        of: only.of.clone(),
                         subtype: only.subtype.clone(),
                         chosen,
                         uses: only.uses,

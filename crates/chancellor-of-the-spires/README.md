@@ -1213,7 +1213,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-20 353 of the 500 replay to
-the end and 86.59% of their lines are followed** (27,415 of 31,659), 3
+the end and 86.66% of their lines are followed** (27,437 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
 and 400 games have no card the engine refuses before any game (from 21). The
@@ -2628,7 +2628,15 @@ Compliance, recast the next turn, shows wrong. And mana spent only to cast a spe
 creature type, and never on an ability (CR 106.6, 205.3m: Ancient
 Ziggurat's "Spend this mana only to cast a creature spell." and Haven of
 the Spirit Dragon's "Spend this mana only to cast a Dragon creature
-spell.", which the Tarkir game behind that reveal plays later).
+spell.", which the Tarkir game behind that reveal plays later). And
+mana spent only on spells of a creature type said alone, or abilities
+of permanents of it: plural or not, "abilities of Dragons", with no
+noun, a Dragon permanent's and never a Dragon card's cycling, as
+"abilities of artifact sources" are a source's in any zone (CR 106.6,
+205.3m, 109.2, 109.2c: Orb of Dragonkind's "{1}, {T}: Add two mana in
+any combination of colors. Spend this mana only to cast Dragon spells
+or activate abilities of Dragons.", whose game now plays on 22 lines to
+that same Tarkir reveal).
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

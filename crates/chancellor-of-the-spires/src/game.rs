@@ -2863,18 +2863,23 @@ pub struct SpendKey {
 
 impl SpendKey {
     /// Whether it may pay for a spell, or an ability of a source, with
-    /// these characteristics.
-    fn admits(&self, chars: &Chars, paying: Paying) -> bool {
+    /// these characteristics, an ability activated from a permanent where
+    /// `of_permanent` says so.
+    fn admits(&self, chars: &Chars, paying: Paying, of_permanent: bool) -> bool {
         let use_ok = match (self.uses, paying) {
             (m::SpendUses::SpellsAndAbilities, _) => true,
+            (m::SpendUses::SpellsAndAbilitiesOfPermanents, Paying::Spell { .. }) => true,
+            (m::SpendUses::SpellsAndAbilitiesOfPermanents, Paying::Ability) => of_permanent,
+            (m::SpendUses::SpellsAndAbilitiesOfPermanents, _) => false,
             (m::SpendUses::Spells | m::SpendUses::UncounterableSpells, Paying::Spell { .. }) => {
                 true
             }
             (m::SpendUses::Spells | m::SpendUses::UncounterableSpells, _) => false,
         };
-        let of = match self.of {
-            m::SpendOf::Type(t) => chars.is(t),
-            m::SpendOf::Supertype(t) => chars.supertypes.contains(&t),
+        let of = match &self.of {
+            m::SpendOf::Type(t) => chars.is(*t),
+            m::SpendOf::Supertype(t) => chars.supertypes.contains(t),
+            m::SpendOf::Subtype(t) => chars.subtypes.contains(t),
         };
         use_ok
             && of

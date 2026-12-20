@@ -19914,6 +19914,93 @@ fn haven_of_the_spirit_dragon_s_mana_pays_only_to_cast_a_dragon_creature() {
     assert!(game.spendable(ME).is_empty(), "an ability");
 }
 
+/// CR 106.6, 205.3m, 109.2: Orb of Dragonkind's "{1}, {T}: Add two mana
+/// in any combination of colors. Spend this mana only to cast Dragon
+/// spells or activate abilities of Dragons." Its {R}{R} pays for neither
+/// Goblin Balloon Brigade nor its "{R}: This creature gains flying until
+/// end of turn.", and for both a Dragon Hatchling and, the next turn, its
+/// "{R}: This creature gets +1/+0 until end of turn." "Abilities of
+/// Dragons" are a Dragon permanent's: it pays for no Timeless Dragon's
+/// "Plainscycling {2}" from a hand.
+#[test]
+fn orb_of_dragonkind_s_mana_pays_only_for_dragons_and_their_abilities() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Orb of Dragonkind", 10),
+            ("Goblin Balloon Brigade", 10),
+            ("Dragon Hatchling", 5),
+            ("Timeless Dragon", 5),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 3),
+            ("Orb of Dragonkind", 1),
+            ("Goblin Balloon Brigade", 1),
+            ("Dragon Hatchling", 1),
+            ("Timeless Dragon", 1),
+        ],
+    );
+    let mana_of = |game: &Game, name: &str, adds: &str| {
+        let Decision::Priority { actions, .. } = game.decision() else {
+            panic!("{:?}", game.decision())
+        };
+        actions
+            .iter()
+            .find(|a| {
+                matches!(a, Action::Mana(m) if game.card(game.permanents()[&m.source].card)
+                    .is_some_and(|t| t.name == name) && m.adds.to_string() == adds)
+            })
+            .copied()
+            .unwrap_or_else(|| panic!("{name}'s {adds} in {actions:?}"))
+    };
+    let orb_mana = |game: &mut Game| {
+        let mountain = mana_of(game, "Mountain", "{R}");
+        step(game, Answer::Act(mountain));
+        let orb = mana_of(game, "Orb of Dragonkind", "{R}{R}");
+        step(game, Answer::Act(orb));
+        assert_eq!(game.player(ME).held().to_string(), "{R}{R}");
+    };
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Orb of Dragonkind", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    orb_mana(&mut game);
+    let goblin = in_hand(&game, ME, "Goblin Balloon Brigade").unwrap();
+    step(&mut game, Answer::Act(Action::Cast(goblin)));
+    assert!(game.spendable(ME).is_empty(), "a Goblin spell");
+    step(&mut game, Answer::Pay(Payment::Cancel));
+    let dragon = in_hand(&game, ME, "Dragon Hatchling").unwrap();
+    step(&mut game, Answer::Act(Action::Cast(dragon)));
+    assert_eq!(game.spendable(ME).to_string(), "{R}{R}", "a Dragon spell");
+    step(&mut game, Answer::Pay(Payment::Cancel));
+    cast(&mut game, "Dragon Hatchling", None);
+    resolve(&mut game);
+    assert!(game.player(ME).held().is_empty(), "spent on the Dragon");
+    let hatchling = creature(&game, "Dragon Hatchling").expect("resolved");
+    cast(&mut game, "Goblin Balloon Brigade", None);
+    resolve(&mut game);
+    let brigade = creature(&game, "Goblin Balloon Brigade").expect("resolved");
+    my_next_main(&mut game);
+    orb_mana(&mut game);
+    activate(&mut game, brigade);
+    assert!(game.spendable(ME).is_empty(), "a Goblin's ability");
+    step(&mut game, Answer::Pay(Payment::Cancel));
+    let timeless = in_hand(&game, ME, "Timeless Dragon").unwrap();
+    step(&mut game, Answer::Act(Action::Cycle(timeless)));
+    assert!(game.spendable(ME).is_empty(), "a Dragon card's cycling");
+    step(&mut game, Answer::Pay(Payment::Cancel));
+    activate(&mut game, hatchling);
+    assert_eq!(
+        game.spendable(ME).to_string(),
+        "{R}{R}",
+        "a Dragon's ability"
+    );
+}
+
 /// CR 106.6: only the restrictions to one card type or supertype, perhaps
 /// with a creature type, are read. Pillar of the Paruns's "Spend this mana only to cast a
 /// multicolored spell" is refused by name, not read as mana for
