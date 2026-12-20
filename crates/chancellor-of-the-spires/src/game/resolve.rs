@@ -842,6 +842,20 @@ impl Game {
                         }
                     }
                 }
+                // CR 121.2c: the active player's draws, then each other
+                // player's in turn order, of those still in the game.
+                Effect::EachDraws { n } => {
+                    let count = self.players.len();
+                    let drawing: Vec<PlayerId> = (0..count)
+                        .map(|k| PlayerId(((self.active.0 as usize + k) % count) as u8))
+                        .filter(|q| !self.player(*q).left)
+                        .collect();
+                    for q in drawing {
+                        for _ in 0..n {
+                            self.draw(q);
+                        }
+                    }
+                }
                 // CR 701.17a, 701.17b: from the top, as many as there are.
                 // A card the engine doesn't know stays hidden in the
                 // graveyard until a line names it.

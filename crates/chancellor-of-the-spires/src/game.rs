@@ -4103,7 +4103,7 @@ impl Game {
     pub fn top_may_draw(&self) -> bool {
         fn draws(effects: &[Effect]) -> bool {
             effects.iter().any(|e| match e {
-                Effect::Draw { .. } => true,
+                Effect::Draw { .. } | Effect::EachDraws { .. } => true,
                 Effect::Delayed { effects, .. }
                 | Effect::May(_, effects)
                 | Effect::MayPayX { then: effects, .. }

@@ -29094,3 +29094,49 @@ fn armadillo_cloak_gains_what_the_enchanted_creature_deals() {
         "the Cloak's 4, not the other's 2"
     );
 }
+
+/// CR 121.2c: at the beginning of my upkeep, Scrawling Crawler's "each
+/// player draws a card" draws one for me and one for them, and their draw
+/// triggers its "Whenever an opponent draws a card, that player loses 1
+/// life", as their draw step's did.
+#[test]
+fn scrawling_crawler_has_each_player_draw() {
+    let mut game = deal(
+        &[("Mountain", 40), ("Scrawling Crawler", 20)],
+        &[("Forest", 60)],
+        &[("Mountain", 3), ("Scrawling Crawler", 1)],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Scrawling Crawler", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::Draw);
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 19);
+    pass_until(&mut game, ME, Step::Upkeep);
+    assert_eq!(game.stack().len(), 1);
+    // The replay reads a "draws a card with" line as this trigger's.
+    assert!(game.top_may_draw());
+    let (mine, theirs) = (game.player(ME).hand().len(), game.player(THEM).hand().len());
+    resolve(&mut game);
+    assert_eq!(game.player(ME).hand().len(), mine + 1);
+    assert_eq!(game.player(THEM).hand().len(), theirs + 1);
+    assert_eq!(game.stack().len(), 1);
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 18);
+    assert_eq!(game.player(ME).life(), 20);
+}
+
+/// Prosperity's "Each player draws X cards." is refused by name: the
+/// engine runs "each player draws" only for a printed number.
+#[test]
+fn each_player_drawing_a_count_is_refused() {
+    let (refused, _) = Game::reads(&card("Prosperity"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "each player drawing an amount of X"
+    );
+}

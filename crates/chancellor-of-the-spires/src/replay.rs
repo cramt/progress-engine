@@ -10368,11 +10368,32 @@ impl Driver<'_> {
             .rules_text()
             .lines()
             .any(|l| l.starts_with("Companion"));
+        // "discards [Sokenzan, Crucible of Defiance]." then "activates an
+        // ability of [Sokenzan, Crucible of Defiance]": the card discarded
+        // to pay for its own ability, which works from a hand (channel),
+        // whatever the stack holds. Only a card whose own text has a cost
+        // discarding "this card": one discarded for a "Discard a card:"
+        // ability may be paying for a permanent of its name the engine
+        // lost, and that is looked for.
+        let discards_itself = text.rules_text().lines().any(|l| {
+            l.split_once(':')
+                .is_some_and(|(cost, _)| cost.contains("Discard this card"))
+        });
+        let discarded_itself = discards_itself
+            && self.entries[..self.at]
+                .iter()
+                .rev()
+                .find(|e| !matches!(e.event, Event::Chat { .. } | Event::Watching { .. }))
+                .is_some_and(|e| {
+                    matches!(&e.event, Event::Discards { player: q, cards }
+                    if self.seat(*q) == p
+                        && matches!(cards.as_slice(), [Object::Card(c)] if c.name() == name))
+                });
         if !game
             .permanents()
             .values()
             .any(|perm| game.card(perm.card).is_some_and(|t| t.name == text.name))
-            && (game.stack().is_empty() || companion)
+            && (game.stack().is_empty() || companion || discarded_itself)
         {
             return Err(Stop::Unfollowed {
                 event: "Activates of a card not on the battlefield".into(),

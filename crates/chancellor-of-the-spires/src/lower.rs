@@ -2636,6 +2636,12 @@ pub enum Effect {
         who: Who,
         n: Amount,
     },
+    /// "Each player draws a card" (Scrawling Crawler): each player still
+    /// in the game, the active player's draws first, then each other's in
+    /// turn order (CR 121.2c).
+    EachDraws {
+        n: u32,
+    },
     /// "Mill two cards" (CR 701.17a): the top `n` of `who`'s library into
     /// their graveyard, as many as there are (CR 701.17b).
     Mill {
@@ -6108,6 +6114,20 @@ impl<'a> Scope<'a> {
         };
         let node = || effect_node(e);
         Ok(vec![match e {
+            i::Effect::Draw {
+                who: i::Player::Each,
+                n: k,
+            } => Effect::EachDraws {
+                // A count may be each player's own ("draws a card for each
+                // creature they control"), which a count made once isn't,
+                // so only a printed number runs.
+                n: match k {
+                    i::Amount::N(k) => *k,
+                    other => {
+                        return Err(format!("each player drawing an amount of {}", short(other)))
+                    }
+                },
+            },
             i::Effect::Draw { who, n: k } => Effect::Draw {
                 who: self.who(who)?,
                 n: match k {

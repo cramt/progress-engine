@@ -1158,11 +1158,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-20 337 of the 500 replay to
-the end and 84.68% of their lines are followed** (26,810 of 31,659), 3
+Worked card by card from there, **on 2026-12-20 338 of the 500 replay to
+the end and 84.83% of their lines are followed** (26,857 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
-and 386 games have no card the engine refuses before any game (from 21). The
+and 387 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2441,7 +2441,11 @@ graveyard, this creature deals 3 damage to that player.", whose game
 goes on to Scrawling Crawler); and "enchanted creature" a damage
 trigger's, the creature its Aura is attached to just after the damage
 (CR 603.10, 303.4m: Armadillo Cloak's "Whenever enchanted creature deals
-damage, you gain that much life.", whose game goes to the end).
+damage, you gain that much life.", whose game goes to the end); and
+"each player draws a card", the active player's draws first, then each
+other player's in turn order, for a printed number only (CR 121.2c:
+Scrawling Crawler's "At the beginning of your upkeep, each player draws
+a card.", whose 2 games go on, one to the end).
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a
@@ -2676,7 +2680,12 @@ alone in saying whether it answers a spell on the stack (Izzet Charm's
 2 damage at a Noble Hierarch cast just before it, once it resolved), and a permanent a cost sacrifices that the log never names, of those
 a later line names as a permanent the one it names last first, a land
 played or a card cast naming another card of its name (Dust Bowl's
-land, a Plains before the Mishra's Factory activated three turns on). One divergence was the engine's own, found by the full
+land, a Plains before the Mishra's Factory activated three turns on), and
+a card discarded to pay for its own ability, a cost discarding "this
+card", activated from a hand, where the engine activates nothing yet: a
+line not followed, whatever the stack holds, rather than a search for a
+permanent of its name (Sokenzan, Crucible of Defiance's channel in
+response to Scrawling Crawler's trigger). One divergence was the engine's own, found by the full
 run: a resolved effect's fixed set held a creature that had left the
 battlefield, and the layers panicked reading it (CR 400.7, fixed). The
 top of the worklist now: Adeline, Cunning Nightbonder, Fact or Fiction

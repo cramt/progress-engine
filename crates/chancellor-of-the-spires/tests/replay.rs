@@ -13224,3 +13224,113 @@ fn a_graveyard_trigger_of_a_permanent_its_own_mana_ability_sacrifices_stops_by_n
         );
     }
 }
+
+/// Bob discards a card to pay for its own ability: channel's, which works
+/// from a hand, where the engine activates nothing. With alice's Grizzly
+/// Bears on the stack, the line is still one the replay follows no
+/// further, by its kind, not a search for a permanent that gives up.
+#[test]
+fn a_card_discarded_for_its_own_ability_is_activated_from_a_hand() {
+    let channeler = face(
+        "Test Channeler",
+        "Land",
+        "",
+        "{T}: Add {U}.\nChannel — {1}{U}, Discard this card: Draw a card.",
+        &[],
+    );
+    let (_, r) = run_with(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Grizzly Bears].
+        bob discards [Test Channeler].
+        bob activates an ability of [Test Channeler] (Draw a card.)
+    ",
+        &mut |n| {
+            if n == "Test Channeler" {
+                Some(channeler.clone())
+            } else {
+                cards(n)
+            }
+        },
+        &[],
+    );
+    assert_eq!(
+        r.end.stop().map(Stop::kind),
+        Some("unfollowed: Activates of a card not on the battlefield".to_string())
+    );
+    // Another card discarded is no sign of where the ability is: the
+    // replay looks for its permanent, as before.
+    let (_, r) = run_with(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Grizzly Bears].
+        bob discards [Island].
+        bob activates an ability of [Test Channeler] (Draw a card.)
+    ",
+        &mut |n| {
+            if n == "Test Channeler" {
+                Some(channeler.clone())
+            } else {
+                cards(n)
+            }
+        },
+        &[],
+    );
+    assert_eq!(
+        r.end.stop().map(Stop::kind),
+        Some("diverged: NeverOffered".to_string())
+    );
+    // Nor is a card discarded for an ability costing "Discard a card": it
+    // may be paying for a permanent of its name, which is looked for.
+    let looter = face(
+        "Test Looter",
+        "Land",
+        "",
+        "{T}: Add {U}.\nDiscard a card: Draw a card.",
+        &[],
+    );
+    let (_, r) = run_with(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Grizzly Bears].
+        bob discards [Test Looter].
+        bob activates an ability of [Test Looter] (Draw a card.)
+    ",
+        &mut |n| {
+            if n == "Test Looter" {
+                Some(looter.clone())
+            } else {
+                cards(n)
+            }
+        },
+        &[],
+    );
+    assert_eq!(
+        r.end.stop().map(Stop::kind),
+        Some("diverged: NeverOffered".to_string())
+    );
+}
