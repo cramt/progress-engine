@@ -939,8 +939,14 @@ mod native {
                 .map_err(|e| anyhow::anyhow!("{e}"))?;
             std::fs::write(&path, json).with_context(|| format!("writing {path}"))?;
         }
+        let which = match source {
+            Source::Mtgo => {
+                "those that parse into events whole, whose every card Insight reads whole,"
+            }
+            Source::Arena => "those that parse into events whole, whatever Insight reads of them,",
+        };
         println!(
-            "{eligible} of {games} games replayed: those that parse into events whole, whose every card Insight reads whole, and that reach a first turn ({turnless} more don't: empty logs and concessions during the mulligans)"
+            "{eligible} of {games} games replayed: {which} and that reach a first turn ({turnless} more don't: empty logs and concessions during the mulligans)"
         );
         println!(
             "replayed to the end: {finished} ({}), {winner_line} of them to the log's winner line",
