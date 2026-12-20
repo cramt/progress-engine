@@ -1,0 +1,32 @@
+a	1002	1	{oT}: Add {oU}.
+a	1004	1	{oT}: Add {oR}.
+a	1005	1	{oT}: Add {oG}.
+a	102670	0	Whenever CARDNAME becomes tapped, you gain 1 life.
+a	102776	0	At the beginning of your upkeep, if you control four or more creatures, transform CARDNAME.
+a	1039	1	{oT}: Add {oU} or {oR}.
+a	1152	1	{oT}: Add {oC}.
+a	174427	0	When CARDNAME enters, discard a card, then draw a card.
+a	174428	0	Delirium — Whenever CARDNAME attacks for the first time each turn, if there are four or more card types among cards in your graveyard, untap target creature. After this phase, there is an additional combat phase.
+a	174464	1	Delirium — {o2oGoG}: Return this card from your graveyard to the battlefield with a finality counter on it. Activate only if there are four or more card types among cards in your graveyard and only as a sorcery.
+a	208765	0	When CARDNAME enters, reveal the top five cards of your library. Put a land card from among them onto the battlefield tapped and the rest into your graveyard.
+a	64584	0	At the beginning of your upkeep, you may mill a card.
+a	9505	1	{oT}, Pay 1 life: Add one mana of any color.
+c	102670	0	Prismari Charm
+c	102776	0	Stock Up
+c	106719	0	Captain James T. Kirk
+c	106817	0	Hit It!
+c	66531	0	Forest
+c	70504	0	Mountain
+c	77498	0	Opt
+c	79089	0	Stormcarved Coast
+c	82391	0	Island
+c	86758	0	Sleight of Hand
+c	91717	0	Keen-Eyed Curator
+c	92218	0	Fear of Missing Out
+c	92256	0	Balustrade Wurm
+c	92287	0	Patchwork Beastie
+c	92339	0	Wildfire Wickerfolk
+c	92370	0	Thornspire Verge
+c	96172	0	Starting Town
+c	96842	0	Mountain
+c	97922	0	Kraven's Last Hunt

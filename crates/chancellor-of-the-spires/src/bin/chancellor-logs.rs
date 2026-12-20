@@ -5,7 +5,10 @@
 //! and `coverage` reads every cached log with `chancellor_of_the_spires::log`
 //! and says how many games parse whole and how many Insight reads whole,
 //! and `replay` plays those games through the engine and ranks what stops
-//! them (`chancellor_of_the_spires::replay`).
+//! them (`chancellor_of_the_spires::replay`). `arena pull` copies MTG
+//! Arena's own logs from the machine it runs on into
+//! `~/.cache/chancellor/arena/`, one file per match, and `--arena` has
+//! `coverage` and `replay` read those instead (`chancellor_of_the_spires::arena`).
 //!
 //! Native only: a browser build has no network or cache to fetch into.
 
@@ -26,6 +29,7 @@ mod native {
     use std::time::{Duration, Instant};
 
     use anyhow::{bail, Context, Result};
+    use chancellor_of_the_spires::arena;
     use chancellor_of_the_spires::deck::{self, CardText};
     use chancellor_of_the_spires::game::Game;
     use chancellor_of_the_spires::log;
@@ -46,18 +50,59 @@ mod native {
     /// The margin keeps it under that whatever the clock does.
     const GAP: Duration = Duration::from_millis(1050);
 
-    const USAGE: &str = "usage: chancellor-logs fetch [--formats Freeform,PennyDreadful] [--max N] | chancellor-logs coverage [--bulk F] [--top N] | chancellor-logs replay [--bulk F] [--top N] [--game ID] [--finished F] [--lines F] [--json F] | chancellor-logs gate BASELINE.json AFTER.json [--allow F]... [--bulk F] | chancellor-logs milestone [--bulk F] [--games N] | chancellor-logs card NAME...";
+    const USAGE: &str = "usage: chancellor-logs fetch [--formats Freeform,PennyDreadful] [--max N] | chancellor-logs arena pull [--host H] | chancellor-logs arena show MATCH | chancellor-logs arena fixture MATCH --game N --states K --out PREFIX | chancellor-logs coverage [--arena] [--bulk F] [--top N] | chancellor-logs replay [--arena] [--bulk F] [--top N] [--game ID] [--finished F] [--lines F] [--json F] | chancellor-logs gate BASELINE.json AFTER.json [--allow F]... [--bulk F] | chancellor-logs milestone [--bulk F] [--games N] | chancellor-logs card NAME...";
 
     pub fn main() -> Result<()> {
         let args: Vec<String> = std::env::args().skip(1).collect();
         match args.first().map(String::as_str) {
             Some("fetch") => fetch(&args[1..]),
+            Some("arena") => match args.get(1).map(String::as_str) {
+                Some("pull") => arena_pull(&args[2..]),
+                Some("show") => arena_show(&args[2..]),
+                Some("fixture") => arena_fixture(&args[2..]),
+                _ => bail!("{USAGE}"),
+            },
             Some("coverage") => coverage(&args[1..]),
             Some("replay") => replay(&args[1..]),
             Some("gate") => gate(&args[1..]),
             Some("milestone") => milestone(&args[1..]),
             Some("card") => card(&args[1..]),
             _ => bail!("{USAGE}"),
+        }
+    }
+
+    /// Which corpus a command reads: PDBot's Magic Online logs, or the
+    /// Arena matches `arena pull` keeps.
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum Source {
+        Mtgo,
+        Arena,
+    }
+
+    /// Every match of the source, read into the log's form, and how many
+    /// of its files didn't read.
+    fn load_matches(source: Source) -> Result<(Vec<log::Match>, usize)> {
+        match source {
+            Source::Mtgo => {
+                let dir = cache_dir();
+                let mut out = Vec::new();
+                let mut malformed = 0;
+                for id in cached(&dir)? {
+                    let text = fs::read(dir.join(format!("{id}.txt")))?;
+                    match log::parse(&String::from_utf8_lossy(&text)) {
+                        Ok(m) => out.push(m),
+                        Err(e) => {
+                            eprintln!("{id}: {e}");
+                            malformed += 1;
+                        }
+                    }
+                }
+                Ok((out, malformed))
+            }
+            Source::Arena => {
+                let (imported, malformed) = arena_matches()?;
+                Ok((imported.into_iter().map(|m| m.log).collect(), malformed))
+            }
         }
     }
 
@@ -444,7 +489,9 @@ mod native {
     /// (`replay::BACKTRACKS`); `turnless` counts the games that pass the
     /// first two and not the third, and the return is how many games were
     /// read at all.
+    #[allow(clippy::too_many_arguments)]
     fn each_replayed(
+        source: Source,
         names: &mut Names,
         texts: &HashMap<String, CardText>,
         modern: &[r::UnseenLand],
@@ -453,19 +500,21 @@ mod native {
         turnless: &mut usize,
         mut f: impl FnMut(&log::Match, &log::Game, &r::Replay, &mut Names),
     ) -> Result<usize> {
-        let dir = cache_dir();
         let mut games = 0;
         let mut matches = Vec::new();
         // (match, game) of each game to replay, in the order `f` sees them.
         let mut jobs = Vec::new();
-        for id in cached(&dir)? {
-            let text = fs::read(dir.join(format!("{id}.txt")))?;
-            let Ok(m) = log::parse(&String::from_utf8_lossy(&text)) else {
-                continue;
-            };
+        for m in load_matches(source)?.0 {
             for (gi, g) in m.games.iter().enumerate() {
                 games += 1;
-                if only.is_some_and(|o| !o.contains(&g.id)) || !names.whole(g) {
+                // Arena's games are few, so each is replayed whatever
+                // Insight reads of it: a card it can't read is refused by
+                // name at the line that needs it.
+                let readable = match source {
+                    Source::Mtgo => names.whole(g),
+                    Source::Arena => g.unrecognised().next().is_none(),
+                };
+                if only.is_some_and(|o| !o.contains(&g.id)) || !readable {
                     continue;
                 }
                 // An empty log, or a concession during the mulligans, is
@@ -591,6 +640,7 @@ mod native {
         let mut setup = 0;
         let mut turnless = 0;
         each_replayed(
+            Source::Mtgo,
             &mut names,
             &texts,
             &modern,
@@ -682,6 +732,7 @@ mod native {
         let mut lines_to: Option<String> = None;
         // Where to write each milestone game's end, for `gate`.
         let mut json_to: Option<String> = None;
+        let mut source = Source::Mtgo;
         let mut it = args.iter();
         while let Some(a) = it.next() {
             match a.as_str() {
@@ -693,6 +744,7 @@ mod native {
                 }
                 "--lines" => lines_to = Some(it.next().context("--lines needs a path")?.clone()),
                 "--json" => json_to = Some(it.next().context("--json needs a path")?.clone()),
+                "--arena" => source = Source::Arena,
                 other => bail!("unknown argument {other}\n{USAGE}"),
             }
         }
@@ -732,6 +784,7 @@ mod native {
         let mut reads: HashMap<String, Option<String>> = HashMap::new();
         let only_set: Option<BTreeSet<u64>> = only.map(|o| BTreeSet::from([o]));
         let games = each_replayed(
+            source,
             &mut names,
             &texts,
             &modern,
@@ -1080,6 +1133,7 @@ mod native {
             let mut rerun: HashMap<u64, End> = HashMap::new();
             let mut turnless = 0;
             each_replayed(
+                Source::Mtgo,
                 &mut names,
                 &texts,
                 &modern,
@@ -1207,22 +1261,22 @@ mod native {
     fn coverage(args: &[String]) -> Result<()> {
         let mut bulk = corpus::cache("oracle-cards.jsonl");
         let mut top = 25;
+        let mut source = Source::Mtgo;
         let mut it = args.iter();
         while let Some(a) = it.next() {
             match a.as_str() {
                 "--bulk" => bulk = it.next().context("--bulk needs a path")?.clone(),
                 "--top" => top = it.next().context("--top needs a number")?.parse()?,
+                "--arena" => source = Source::Arena,
                 other => bail!("unknown argument {other}\n{USAGE}"),
             }
         }
-        let dir = cache_dir();
-        let ids = cached(&dir)?;
+        let (all, malformed) = load_matches(source)?;
 
         let mut names = Names::load(&bulk)?;
         let mut read_card = |name: &str| names.read(name);
 
         let mut matches = 0;
-        let mut malformed = 0;
         let mut games = 0;
         let mut parsed_whole = 0;
         let mut insight_whole = 0;
@@ -1231,16 +1285,7 @@ mod native {
         let mut modern_tagged = (0, 0);
         let mut kinds: HashMap<String, (usize, String)> = HashMap::new();
         let mut blocks: HashMap<String, (usize, Read)> = HashMap::new();
-        for id in &ids {
-            let text = fs::read(dir.join(format!("{id}.txt")))?;
-            let m = match log::parse(&String::from_utf8_lossy(&text)) {
-                Ok(m) => m,
-                Err(e) => {
-                    eprintln!("{id}: {e}");
-                    malformed += 1;
-                    continue;
-                }
-            };
+        for m in &all {
             matches += 1;
             // A freeform match names its real format, if at all, in the
             // comment or the Gatherling event.
@@ -1343,5 +1388,418 @@ mod native {
             missing.join(", ")
         );
         Ok(())
+    }
+
+    /// Where `arena pull` keeps Arena's matches, one `<match id>.jsonl`
+    /// each under `matches/`, and the card names, beside PDBot's logs and
+    /// as far from git: the logs carry players' names and account ids.
+    fn arena_dir() -> PathBuf {
+        cache_dir().with_file_name("arena")
+    }
+
+    /// Arena's log folder on a Linux machine running it under Steam's
+    /// Proton (app 2141910), from the home directory.
+    const ARENA_LOGS: &str = ".local/share/Steam/steamapps/compatdata/2141910/pfx/drive_c/users/steamuser/AppData/LocalLow/Wizards Of The Coast/MTGA";
+    /// Where the client keeps its card database, `Raw_CardDatabase_<hash>.mtga`.
+    const ARENA_RAW: &str = ".local/share/Steam/steamapps/common/MTGA/MTGA_Data/Downloads/Raw";
+    /// Arena keeps two sessions' logs and overwrites the older as it starts:
+    /// the previous first, so a match both hold keeps its order.
+    const ARENA_LOG_FILES: [&str; 2] = ["Player-prev.log", "Player.log"];
+
+    /// A path quoted for the remote shell `ssh` hands it to.
+    fn sh_quote(s: &str) -> String {
+        format!("'{}'", s.replace('\'', r"'\''"))
+    }
+
+    /// A file on `host` by its path from the home directory, read with
+    /// `cat` over ssh: nothing there is written.
+    fn remote_read(host: &str, path: &str) -> Result<Vec<u8>> {
+        let out = std::process::Command::new("ssh")
+            .arg(host)
+            .arg(format!("cat -- \"$HOME\"/{}", sh_quote(path)))
+            .output()
+            .with_context(|| format!("running ssh {host}"))?;
+        if !out.status.success() {
+            bail!(
+                "ssh {host} cat {path}: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            );
+        }
+        Ok(out.stdout)
+    }
+
+    fn remote_ls(host: &str, dir: &str) -> Result<Vec<String>> {
+        let out = std::process::Command::new("ssh")
+            .arg(host)
+            .arg(format!("ls -1 -- \"$HOME\"/{}", sh_quote(dir)))
+            .output()
+            .with_context(|| format!("running ssh {host}"))?;
+        if !out.status.success() {
+            bail!(
+                "ssh {host} ls {dir}: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            );
+        }
+        Ok(String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .map(str::to_string)
+            .collect())
+    }
+
+    /// Write `bytes` to `path` whole or not at all.
+    fn write_atomic(path: &std::path::Path, bytes: &[u8]) -> Result<()> {
+        let part = path.with_extension("part");
+        fs::write(&part, bytes).with_context(|| format!("writing {}", part.display()))?;
+        fs::rename(&part, path).with_context(|| format!("renaming to {}", path.display()))?;
+        Ok(())
+    }
+
+    /// `arena pull [--host H]`: copy Arena's two logs from `H` (saturn by
+    /// default) and keep each match they hold in the cache, merged with
+    /// what an earlier pull kept of it, so the cache accumulates the
+    /// matches Arena's logs forget. The card names come from the client's
+    /// own database, read again only when its file (named by its hash)
+    /// changes. Safe to rerun: a pull never loses a line a match had.
+    fn arena_pull(args: &[String]) -> Result<()> {
+        let mut host = "saturn".to_string();
+        let mut it = args.iter();
+        while let Some(a) = it.next() {
+            match a.as_str() {
+                "--host" => host = it.next().context("--host needs a name")?.clone(),
+                other => bail!("unknown argument {other}\n{USAGE}"),
+            }
+        }
+        let dir = arena_dir();
+        let matches_dir = dir.join("matches");
+        fs::create_dir_all(&matches_dir)?;
+
+        let db_name = remote_ls(&host, ARENA_RAW)?
+            .into_iter()
+            .find(|n| n.starts_with("Raw_CardDatabase_") && n.ends_with(".mtga"))
+            .context("no Raw_CardDatabase_*.mtga in Arena's Raw folder")?;
+        let version = dir.join("cards.version");
+        let cards = dir.join("cards.tsv");
+        if fs::read_to_string(&version).ok().as_deref() != Some(db_name.as_str()) || !cards.exists()
+        {
+            let started = Instant::now();
+            let bytes = remote_read(&host, &format!("{ARENA_RAW}/{db_name}"))?;
+            let tmp = dir.join("card-database.sqlite.part");
+            fs::write(&tmp, &bytes)?;
+            let db = read_card_database(&tmp);
+            fs::remove_file(&tmp)?;
+            let db = db?;
+            write_atomic(&cards, db.to_tsv().as_bytes())?;
+            write_atomic(&version, db_name.as_bytes())?;
+            eprintln!(
+                "card database {db_name}: {} cards, {:.1} MB in {:.1}s",
+                db.len(),
+                bytes.len() as f64 / 1e6,
+                started.elapsed().as_secs_f64()
+            );
+        }
+
+        let mut pulled: std::collections::BTreeMap<arena::MatchId, Vec<String>> =
+            Default::default();
+        for file in ARENA_LOG_FILES {
+            let bytes = remote_read(&host, &format!("{ARENA_LOGS}/{file}"))?;
+            let text = String::from_utf8_lossy(&bytes);
+            let split = arena::split(&text);
+            eprintln!(
+                "{file}: {:.1} MB, {} matches",
+                bytes.len() as f64 / 1e6,
+                split.len()
+            );
+            for (id, lines) in split {
+                let have = pulled.entry(id).or_default();
+                *have = arena::merge(have, &lines);
+            }
+        }
+        let (mut new, mut grew, mut same) = (0, 0, 0);
+        for (id, lines) in &pulled {
+            let path = matches_dir.join(format!("{id}.jsonl"));
+            let kept: Vec<String> = match fs::read_to_string(&path) {
+                Ok(t) => t.lines().map(str::to_string).collect(),
+                Err(_) => Vec::new(),
+            };
+            let merged = arena::merge(&kept, lines);
+            if merged.len() == kept.len() {
+                same += 1;
+                continue;
+            }
+            if kept.is_empty() {
+                new += 1;
+            } else {
+                grew += 1;
+            }
+            write_atomic(&path, (merged.join("\n") + "\n").as_bytes())?;
+        }
+        let total = fs::read_dir(&matches_dir)?
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_name().to_string_lossy().ends_with(".jsonl"))
+            .count();
+        eprintln!(
+            "{} matches in the logs: {new} new, {grew} with more lines, {same} unchanged; {total} cached in {}",
+            pulled.len(),
+            matches_dir.display()
+        );
+        Ok(())
+    }
+
+    /// The names and ability texts of Arena's SQLite card database, in
+    /// English. A card's title has up to three forms (`Formatted` 0, 1,
+    /// 2); 1 is the one with the name as printed.
+    fn read_card_database(path: &std::path::Path) -> Result<arena::CardDb> {
+        let conn = rusqlite::Connection::open_with_flags(
+            path,
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )?;
+        let mut db = arena::CardDb::new();
+        let mut best: HashMap<u32, (i64, String, bool, bool)> = HashMap::new();
+        let mut q = conn.prepare(
+            "SELECT c.GrpId, l.Loc, l.Formatted, c.IsToken, c.IsRebalanced FROM Cards c \
+             JOIN Localizations_enUS l ON l.LocId = c.TitleId",
+        )?;
+        let rows = q.query_map([], |r| {
+            Ok((
+                r.get::<_, u32>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, i64>(2)?,
+                r.get::<_, bool>(3)?,
+                r.get::<_, bool>(4)?,
+            ))
+        })?;
+        for row in rows {
+            let (grp, name, formatted, token, rebalanced) = row?;
+            let rank = if formatted == 1 { 0 } else { 1 + formatted };
+            let e = best
+                .entry(grp)
+                .or_insert((i64::MAX, String::new(), false, false));
+            if rank < e.0 {
+                *e = (rank, name, token, rebalanced);
+            }
+        }
+        for (grp, (_, name, token, rebalanced)) in best {
+            db.add_card(grp, &name, token, rebalanced);
+        }
+        // `Category` 1 is an activated ability, 2 a triggered one.
+        let mut q = conn.prepare(
+            "SELECT a.Id, l.Loc, l.Formatted, a.Category FROM Abilities a \
+             JOIN Localizations_enUS l ON l.LocId = a.TextId",
+        )?;
+        let rows = q.query_map([], |r| {
+            Ok((
+                r.get::<_, u32>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, i64>(2)?,
+                r.get::<_, i64>(3)?,
+            ))
+        })?;
+        let mut abilities: HashMap<u32, (i64, String, bool)> = HashMap::new();
+        for row in rows {
+            let (id, text, formatted, category) = row?;
+            let rank = if formatted == 1 { 0 } else { 1 + formatted };
+            let e = abilities
+                .entry(id)
+                .or_insert((i64::MAX, String::new(), false));
+            if rank < e.0 {
+                *e = (rank, text, category == 1);
+            }
+        }
+        for (id, (_, text, activated)) in abilities {
+            db.add_ability(id, &text, activated);
+        }
+        Ok(db)
+    }
+
+    /// `arena show MATCH`: a kept match's games as the log's lines, each
+    /// state Arena gave in full, and what Arena says beyond them.
+    fn arena_show(args: &[String]) -> Result<()> {
+        let arg = args.first().context("arena show needs a match id")?;
+        // A fixture, `PREFIX.jsonl` beside its `PREFIX.cards.tsv`.
+        let m = if let Some(prefix) = arg.strip_suffix(".jsonl") {
+            let lines: Vec<String> = fs::read_to_string(arg)?
+                .lines()
+                .map(str::to_string)
+                .collect();
+            let db = arena::CardDb::from_tsv(&fs::read_to_string(format!("{prefix}.cards.tsv"))?);
+            let id = arena::MatchId::new("0").expect("an id");
+            arena::import(&id, &lines, &db)?
+        } else {
+            let id = arena::MatchId::new(arg).context("arena show needs a match id")?;
+            let (all, _) = arena_matches()?;
+            all.into_iter()
+                .find(|m| m.id == id)
+                .with_context(|| format!("no match {id} kept"))?
+        };
+        let id = m.id.clone();
+        println!(
+            "match {id}: {} ({}, {}), {} games, watched by P{}",
+            m.event,
+            m.format,
+            m.variant,
+            m.log.games.len(),
+            m.watcher.0 + 1
+        );
+        for (g, detail) in m.log.games.iter().zip(&m.games) {
+            println!(
+                "\n== game {} ({}): {} states, {} damage events, {} mana payments",
+                g.number,
+                g.id,
+                detail.states,
+                detail.damage.len(),
+                detail.mana_paid.len()
+            );
+            for (i, e) in g.entries.iter().enumerate() {
+                println!("{i:>4} {}", e.text);
+                if let log::Event::State(s) = &e.event {
+                    for (k, p) in s.players.iter().enumerate() {
+                        println!(
+                            "       P{}: hand {:?}; graveyard {:?}; battlefield {:?}",
+                            k + 1,
+                            p.hand,
+                            p.graveyard.iter().map(|c| c.name()).collect::<Vec<_>>(),
+                            p.battlefield
+                        );
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// `arena fixture MATCH --game N --states K --out PREFIX`: a kept
+    /// match cut down to a test fixture (`arena::fixture`): only what an
+    /// import reads, players as their seats, and game N's first K states,
+    /// written to `PREFIX.jsonl` with the cards it names in
+    /// `PREFIX.cards.tsv`.
+    fn arena_fixture(args: &[String]) -> Result<()> {
+        let mut it = args.iter();
+        let id = it
+            .next()
+            .and_then(|a| arena::MatchId::new(a))
+            .context("arena fixture needs a match id")?;
+        let (mut game, mut states, mut out) = (1, usize::MAX, None);
+        let mut bulk = corpus::cache("oracle-cards.jsonl");
+        while let Some(a) = it.next() {
+            match a.as_str() {
+                "--game" => game = it.next().context("--game needs a number")?.parse()?,
+                "--states" => states = it.next().context("--states needs a number")?.parse()?,
+                "--out" => out = Some(it.next().context("--out needs a prefix")?.clone()),
+                "--bulk" => bulk = it.next().context("--bulk needs a path")?.clone(),
+                other => bail!("unknown argument {other}\n{USAGE}"),
+            }
+        }
+        let out = out.context("--out needs a prefix")?;
+        let dir = arena_dir();
+        let lines: Vec<String> =
+            fs::read_to_string(dir.join("matches").join(format!("{id}.jsonl")))?
+                .lines()
+                .map(str::to_string)
+                .collect();
+        let db = arena::CardDb::from_tsv(&fs::read_to_string(dir.join("cards.tsv"))?);
+        let (kept, ids) = arena::fixture(&lines, game, states)?;
+        let text = kept.join("\n") + "\n";
+        fs::write(format!("{out}.jsonl"), &text)?;
+        let db = db.subset(&ids);
+        fs::write(format!("{out}.cards.tsv"), db.to_tsv())?;
+        // The Scryfall cards the fixture names, so a test can give the
+        // engine their text without the bulk file: public data, cut to
+        // the fields `BulkCard` keeps.
+        let imported = arena::import(&id, &kept, &db)?;
+        let named: BTreeSet<String> = imported
+            .log
+            .games
+            .iter()
+            .flat_map(|g| &g.entries)
+            .flat_map(|e| match &e.event {
+                log::Event::State(s) => s
+                    .players
+                    .iter()
+                    .flat_map(|p| {
+                        let hand = match &p.hand {
+                            log::Hand::Seen(cs) => cs.clone(),
+                            log::Hand::Unseen(_) => Vec::new(),
+                        };
+                        let field = p.battlefield.iter().filter_map(|x| match x {
+                            log::Permanent::Card(c) => Some(c.clone()),
+                            _ => None,
+                        });
+                        hand.into_iter().chain(p.graveyard.clone()).chain(field)
+                    })
+                    .map(|c| c.name().to_string())
+                    .collect::<Vec<_>>(),
+                ev => ev
+                    .cards()
+                    .into_iter()
+                    .map(|c| c.name().to_string())
+                    .collect(),
+            })
+            .collect();
+        let bulk_text = fs::read_to_string(&bulk).with_context(|| format!("reading {bulk}"))?;
+        let mut oracle = Vec::new();
+        for line in bulk_text.lines() {
+            let Ok(card) = facet_json::from_str::<BulkCard>(line) else {
+                continue;
+            };
+            let faces = card
+                .card_faces
+                .iter()
+                .flatten()
+                .filter_map(|f| f.name.clone());
+            if std::iter::once(card.name.clone())
+                .chain(faces)
+                .any(|n| named.contains(&n))
+            {
+                oracle.push(facet_json::to_string(&card).map_err(|e| anyhow::anyhow!("{e}"))?);
+            }
+        }
+        fs::write(format!("{out}.oracle.jsonl"), oracle.join("\n") + "\n")?;
+        eprintln!(
+            "{out}.jsonl: {} lines, {} bytes; {} ids in {out}.cards.tsv; {} of {} names in {out}.oracle.jsonl",
+            kept.len(),
+            text.len(),
+            ids.len(),
+            oracle.len(),
+            named.len()
+        );
+        Ok(())
+    }
+
+    /// Every match `arena pull` kept, imported, and how many didn't read.
+    fn arena_matches() -> Result<(Vec<arena::Imported>, usize)> {
+        let dir = arena_dir();
+        let cards = dir.join("cards.tsv");
+        let db = arena::CardDb::from_tsv(
+            &fs::read_to_string(&cards)
+                .with_context(|| format!("reading {}: run `arena pull` first", cards.display()))?,
+        );
+        let mut paths: Vec<PathBuf> = fs::read_dir(dir.join("matches"))?
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.extension().is_some_and(|e| e == "jsonl"))
+            .collect();
+        paths.sort();
+        let mut out = Vec::new();
+        let mut malformed = 0;
+        for path in paths {
+            let Some(id) = path
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .and_then(arena::MatchId::new)
+            else {
+                continue;
+            };
+            let lines: Vec<String> = fs::read_to_string(&path)?
+                .lines()
+                .map(str::to_string)
+                .collect();
+            match arena::import(&id, &lines, &db) {
+                Ok(m) => out.push(m),
+                Err(e) => {
+                    eprintln!("{id}: {e}");
+                    malformed += 1;
+                }
+            }
+        }
+        Ok((out, malformed))
     }
 }

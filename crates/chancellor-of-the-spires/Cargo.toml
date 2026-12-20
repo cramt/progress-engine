@@ -21,15 +21,19 @@ chip-decklist.workspace = true
 chip-scryfall.workspace = true
 thiserror.workspace = true
 facet.workspace = true
+# `arena` reads MTG Arena's GRE messages, which are JSON, in the library so
+# it builds for wasm like `log`.
+facet-json.workspace = true
 
 # ascent's `par` feature pulls in rayon, which has no threads to run on in
 # wasm32-unknown-unknown, and the engine has to run in Meldweb's browser
 # build. Natively it gets `ascent_par!` for search.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 ascent = { workspace = true, features = ["par"] }
-# Only `chancellor-logs` uses these: it fetches PDBot's logs and reads the
-# Scryfall bulk file, neither of which a browser build does.
+# Only `chancellor-logs` uses these: it fetches PDBot's logs, reads the
+# Scryfall bulk file and Arena's card database, none of which a browser
+# build does.
 anyhow.workspace = true
-facet-json.workspace = true
 rayon.workspace = true
+rusqlite.workspace = true
 ureq.workspace = true
