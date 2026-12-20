@@ -271,9 +271,9 @@ fn lay_out(
             | Card::Omen { main, spell }
             | Card::Prepare { main, spell } => {
                 // One card image: the spell is drawn in the card's text box,
-                // on the left page of a book for an Adventure (CR 715.2), in
-                // a frame inset on the left for an Omen (CR 720.2) and in one
-                // on the right for a prepare spell (CR 722.2).
+                // on the left page of a book for an Adventure (CR 716.2), in
+                // a frame inset on the left for an Omen (CR 721.2) and in one
+                // on the right for a prepare spell (CR 723.2).
                 let spell = files.face(
                     spell,
                     Extras {
@@ -325,7 +325,7 @@ fn lay_out(
                 // the melded card's power and toughness in grey as printed
                 // ones are, and half the melded card on its back: the top
                 // half the card that melds them, the bottom its
-                // counterpart's (CR 712.4).
+                // counterpart's (CR 713.1).
                 let melded_pt = pt_of(melded);
                 let melded = files.face(melded, Extras::default())?;
                 for (face, half) in [(front, "top"), (counterpart, "bottom")] {

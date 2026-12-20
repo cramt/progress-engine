@@ -94,14 +94,14 @@ pub enum Card {
         kind: SplitKind,
     },
     /// A card with an Adventure inset on the left of its text box: an
-    /// instant or sorcery it may be cast as instead (CR 715.2, 715.3).
+    /// instant or sorcery it may be cast as instead (CR 716.2, 716.3).
     Adventure {
         main: Face,
         spell: Face,
     },
     /// A card with an Omen inset on the left of its text box: an instant or
     /// sorcery it may be cast as instead, shuffled into its owner's library
-    /// as it resolves (CR 720.2, 720.3). Scryfall lays it out as an
+    /// as it resolves (CR 721.2, 721.3). Scryfall lays it out as an
     /// Adventure, and so does the file: its spell's Omen subtype tells them
     /// apart.
     Omen {
@@ -110,7 +110,7 @@ pub enum Card {
     },
     /// A card with a prepare spell inset on the right of its text box: an
     /// instant or sorcery a copy of which may be cast while the permanent is
-    /// prepared (CR 722.2, 722.3).
+    /// prepared (CR 723.2, 723.3).
     Prepare {
         main: Face,
         spell: Face,
@@ -123,9 +123,9 @@ pub enum Card {
         flipped: Face,
     },
     /// A meld pair: two cards, each a front face and half of the melded
-    /// card on its back, which the two backs make together (CR 712.4). One
+    /// card on its back, which the two backs make together (CR 713.1). One
     /// file holds the pair, so half a pair cannot be held. The front at the
-    /// top level is the one that melds them (CR 712.4a), and its back holds
+    /// top level is the one that melds them (CR 713.1a), and its back holds
     /// the melded card's top half, as every printed pair's does.
     Meld {
         front: Face,
@@ -200,7 +200,7 @@ pub struct Face {
 /// What the bottom-right corner prints. One of these at most, and only the one
 /// the card asks for: a creature or Vehicle has power and toughness
 /// (CR 208.1, 301.7a), and so does a station card in the striation where it
-/// becomes a creature (CR 721.2b); a planeswalker loyalty (CR 306.5a), a battle
+/// becomes a creature (CR 722.2b); a planeswalker loyalty (CR 306.5a), a battle
 /// defense (CR 310.4a).
 #[derive(Debug, Clone, PartialEq)]
 pub enum Corner {
@@ -400,7 +400,7 @@ impl Card {
                     if !tables.contains(&key) {
                         bail!(
                             "a meld card is never printed without its pair: the file holds \
-                             both cards and what they meld into (CR 712.4), and this one has \
+                             both cards and what they meld into (CR 713.1), and this one has \
                              no [{key}], {what}"
                         );
                     }
@@ -484,10 +484,10 @@ impl Card {
                     Card::Omen { main, spell }
                 } else {
                     // Prepared is a permanent's designation, and only a
-                    // permanent with a prepare spell can have it (CR 722.3a).
+                    // permanent with a prepare spell can have it (CR 723.3a).
                     if main.is_spell() {
                         bail!(
-                            "{:?} is a {:?}, and only a permanent is ever prepared (CR 722.3a)",
+                            "{:?} is a {:?}, and only a permanent is ever prepared (CR 723.3a)",
                             main.name,
                             main.type_line
                         );
@@ -627,7 +627,7 @@ impl Card {
     }
 
     /// Both names, `Far // Away` or `Bonecrusher Giant // Stomp`, as Oracle
-    /// writes a card of two (CR 709.4a, 712.19); a meld pair is two cards,
+    /// writes a card of two (CR 709.4a, 712.16); a meld pair is two cards,
     /// and the one they meld into: `Bruna + Gisela → Brisela`.
     pub fn name(&self) -> String {
         if let Card::Meld {
@@ -814,7 +814,7 @@ impl Inset {
         };
         let instant_or_sorcery = matches!(types, ["Instant"] | ["Sorcery"]);
         let (is_adventure, is_omen) = (subtypes.contains(&"Adventure"), subtypes.contains(&"Omen"));
-        // Adventurer and omen cards are printed alike (CR 715.1, 720.1), and
+        // Adventurer and omen cards are printed alike (CR 716.1, 721.1), and
         // Scryfall lays out both as adventures, so the spell type says which.
         let kind = match (adventure, is_adventure, is_omen) {
             (false, _, _) => InsetKind::Prepare,
@@ -828,7 +828,7 @@ impl Inset {
             (true, false, false) => bail!(
                 // An Adventure is an instant or sorcery spell with the
                 // Adventure spell type, an Omen one with the Omen spell type
-                // (CR 715.2, 720.2, 205.3k).
+                // (CR 716.2, 721.2, 205.3k).
                 "{:?} is an Adventure or an Omen, an instant or sorcery with the Adventure or \
                  Omen subtype like \"Sorcery — Adventure\" or \"Instant — Omen\", not a {:?}",
                 raw.name,
@@ -875,7 +875,7 @@ impl Inset {
             }
         }
         let face = Face::of(raw, dir).with_context(|| format!("in the {what}"))?;
-        // Each is cast for its own cost (CR 715.3a, 720.3a, 722.3c), and
+        // Each is cast for its own cost (CR 716.3a, 721.3a, 723.3c), and
         // every printed one has one.
         if face.cost.is_empty() {
             bail!("{:?} is the card's {what} and needs a cost", face.name);
@@ -973,18 +973,18 @@ impl Meld {
         let counterpart = Face::of(counterpart, dir).context("in the counterpart")?;
         let melded = Face::of(melded, dir).context("in the melded card")?;
         // Melding puts both cards onto the battlefield as one permanent
-        // (CR 712.4a, 701.42a), so all three are permanents.
+        // (CR 713.1a, 701.42a), so all three are permanents.
         for face in [&front, &counterpart, &melded] {
             if face.is_spell() {
                 bail!(
                     "{:?} is part of a meld pair, which melds into a permanent on the \
-                     battlefield (CR 712.4a), not a {:?}",
+                     battlefield (CR 713.1a), not a {:?}",
                     face.name,
                     face.type_line
                 );
             }
         }
-        // One card of the pair melds them (CR 712.4a), and every printed one
+        // One card of the pair melds them (CR 713.1a), and every printed one
         // says so, naming the card they meld into; it is the top level here,
         // its back the melded card's top half, as printed pairs' is.
         let melds = |f: &Face| {
@@ -1004,7 +1004,7 @@ impl Meld {
                 );
             }
             bail!(
-                "one card of a meld pair melds them (CR 712.4a): {:?} needs an ability that \
+                "one card of a meld pair melds them (CR 713.1a): {:?} needs an ability that \
                  melds them into {:?}, naming it, as every printed pair's has",
                 front.name,
                 melded.name
@@ -1295,7 +1295,7 @@ pt = "2/3"
 
     #[test]
     fn a_spacecraft_prints_the_pt_it_has_at_its_threshold() {
-        // Exploration Broodship prints 4/4 (CR 721.2b).
+        // Exploration Broodship prints 4/4 (CR 722.2b).
         let broodship = "name = \"x\"\ncost = \"{G}\"\ntype = \"Artifact — Spacecraft\"\npt = \"4/4\"\nrules = \"\"\"\nStation (Tap another creature you control.)\n3+ | You may play an additional land on each of your turns.\n8+ | Flying\n\"\"\"";
         assert!(parse(broodship).is_ok());
         let unstationed = "name = \"x\"\ntype = \"Artifact — Spacecraft\"\npt = \"4/4\"";
@@ -1496,7 +1496,7 @@ pt = "2/3"
         let eater = card(&format!("{EATER}layout = \"prepare\"\n[spell]\n{BITE}")).unwrap();
         assert!(matches!(eater, Card::Prepare { .. }));
         // An Omen is laid out as an Adventure, as Scryfall lays it out, and
-        // its spell's Omen subtype makes it one (CR 720).
+        // its spell's Omen subtype makes it one (CR 721).
         let omen = card(&format!(
             "{GIANT}layout = \"adventure\"\n[spell]\n{}",
             STOMP.replace("Adventure", "Omen")

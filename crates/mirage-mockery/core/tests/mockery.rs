@@ -193,7 +193,7 @@ fn a_card_with_a_spell_inset_is_one_image() {
         assert_eq!(doc.pages().len(), 1, "{}", card.name());
     }
     // Insight reads the spell as a face of its own, as it is cast
-    // (CR 715.3b): the card's two lines and the spell's one.
+    // (CR 716.3b): the card's two lines and the spell's one.
     assert_eq!(read::read(&prepare).lines, 3);
 }
 
@@ -240,7 +240,7 @@ fn a_flip_card_is_one_card_and_a_meld_pair_four_images_of_card_size() {
     let doc = render::compile(&[meld, flip], Layout::Sheet(Sheet::default())).unwrap();
     assert_eq!(doc.pages().len(), 1);
     // Insight reads every part: the melded card is a face of its own
-    // (CR 712.8). The counterpart's "(Melds with …)" is reminder text, not
+    // (CR 713.5). The counterpart's "(Melds with …)" is reminder text, not
     // an ability.
     assert_eq!(read::read(&open("corellian-smuggler")).lines, 2 + 2 + 3);
 }

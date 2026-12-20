@@ -10,8 +10,8 @@ use crate::model::{pt, Color, Pt};
 
 /// One card as the index knows it: what `lower::card` reads. Its
 /// characteristics are the card's in a zone other than the stack and the
-/// battlefield: a two-faced card's front face's (CR 712.8a), an adventurer
-/// card's normal ones (CR 715.4).
+/// battlefield: a two-faced card's front face's (CR 712.6a), an adventurer
+/// card's normal ones (CR 716.4).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct CardText {
     /// The card's name, a two-faced card's both faces' ("Delver of Secrets
@@ -39,7 +39,7 @@ pub struct CardText {
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Oracle {
     OneFace(String),
-    /// A card with two faces the engine plays (CR 709, 712, 715), each
+    /// A card with two faces the engine plays (CR 709, 712, 716), each
     /// face whole, the card's own characteristics being the front's but a
     /// split card's (CR 709.4).
     TwoFaces {
@@ -61,19 +61,19 @@ pub enum Oracle {
 pub enum TwoFaced {
     /// A modal double-faced card: either face may be cast or played, and
     /// the face chosen is up on the stack and the battlefield (CR 712.3,
-    /// 712.11b, 712.12).
+    /// 712.8b, 712.9).
     Modal,
     /// A nonmodal double-faced card: cast and put onto the battlefield
     /// front face up, its back face up only once it transforms (CR 712.2,
-    /// 712.11, 712.14, 701.27a).
+    /// 712.8, 712.11, 701.27a).
     Transforming,
     /// An adventurer card: its back is the Adventure, whose alternative
-    /// characteristics it has only on the stack cast as one (CR 715.2,
-    /// 715.3b).
+    /// characteristics it has only on the stack cast as one (CR 716.2,
+    /// 716.3b).
     Adventure,
     /// A preparation card: its back is the prepare spell, never cast
     /// itself, whose characteristics a copy of the prepared permanent in
-    /// exile has (CR 722.2, 722.3, 722.3c).
+    /// exile has (CR 723.2, 723.3, 723.3c).
     Prepare,
     /// A split card of two spell halves, its front the left: either half
     /// is cast, and on the stack only that half's characteristics exist
@@ -85,9 +85,9 @@ pub enum TwoFaced {
 
 impl TwoFaced {
     /// Whether the card may be cast by its back face from where it is
-    /// (CR 712.11b, 715.3); a transforming card's back is turned up by
+    /// (CR 712.8b, 716.3); a transforming card's back is turned up by
     /// transforming (CR 701.27a) and a prepare spell only cast as a copy
-    /// (CR 722.3).
+    /// (CR 723.3).
     pub fn casts_back(self) -> bool {
         match self {
             TwoFaced::Modal | TwoFaced::Adventure | TwoFaced::Split => true,
@@ -388,7 +388,7 @@ pub fn text(card: &Card) -> CardText {
         mana_cost: f.mana_cost.clone(),
         oracle: Oracle::OneFace(text.clone()),
         // Each face of a modal card, an Adventure and a prepare spell has
-        // its own mana cost (CR 712.8f, 715.3b, 722.3c).
+        // its own mana cost (CR 712.6e, 716.3b, 723.3c).
         mana_value: mana_value(&f.mana_cost),
         colors,
         pt: pt_of(f),
@@ -397,7 +397,7 @@ pub fn text(card: &Card) -> CardText {
         identity: identity.clone(),
     };
     let back = match layout {
-        // Its back face's mana value is its front's (CR 712.8e, 202.3b).
+        // Its back face's mana value is its front's (CR 712.6d, 202.3b).
         TwoFaced::Transforming => CardText {
             mana_value: mana_value(&front.mana_cost),
             ..face(back, back_text, back_colors)

@@ -110,7 +110,7 @@ in the frame and scaled up as Brisela's and Mishra, Lost to Phyrexia's are.
 Half a pair is refused (no `[counterpart]` or no `[melded]`), and so are a
 melded card with a cost (CR 202.3c), an instant or sorcery anywhere in the
 pair, and a top-level card with no ability melding them into the `[melded]`
-card by name (CR 712.4a), pointed at `[counterpart]` if that one has it.
+card by name (CR 713.1a), pointed at `[counterpart]` if that one has it.
 
 The card format, the layouts and what comes next are in
 [docs/research/mirage-mockery.md](../../docs/research/mirage-mockery.md).

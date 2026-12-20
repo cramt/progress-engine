@@ -26,7 +26,7 @@ validating a pair is a separate question from the game.
 Reanimate.
 **Then:** It is legal: Ancestral Recall's ban doesn't touch Emeritus of
 Ideation, and Grave Researcher and Reanimate have different names.
-**Because:** CR 722.4: in every zone a preparation card has only its
+**Because:** CR 723.4: in every zone a preparation card has only its
 normal characteristics, its name among them. CR 903.5b: singleton is by
 English name. Scryfall reports Emeritus of Ideation legal in Commander.
 **Source:** [TR&CI 218: Prepared Deep Dive - A Comprehensive Guide of 20+ Rules & Card Interactions w/ Prepared](https://www.youtube.com/watch?v=Hz8RnBvXXtQ)

@@ -961,7 +961,7 @@ pub fn is_permanent(card: &Card) -> bool {
 ///
 /// Not [`is_land`]: a modal card's land back is a choice made when it is
 /// played from hand, and in the graveyard a double-faced card has only its
-/// front face (CR 712.8a). Bala Ged Recovery there is a sorcery card, so Lumra
+/// front face (CR 712.6a). Bala Ged Recovery there is a sorcery card, so Lumra
 /// leaves it, and Kazandu Mammoth is a creature card, which Animate Dead would
 /// return as a creature that makes no mana and fires no landfall. A query
 /// matches any face, so `t:land` takes in Search for Azcanta by its back too.
@@ -1001,7 +1001,7 @@ mod tests {
     #[test]
     fn a_reanimation_reads_a_double_faced_card_by_its_front_face() {
         // A modal card's land back is the land drop's choice, not the
-        // graveyard's (CR 712.8a): it returns neither as a land nor, with a
+        // graveyard's (CR 712.6a): it returns neither as a land nor, with a
         // land on a face, as anything else.
         for (what, layout, faces, returns) in [
             ("a basic", "normal", &["Basic Land — Forest"][..], true),

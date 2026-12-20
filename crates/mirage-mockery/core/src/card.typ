@@ -331,7 +331,7 @@
 #let indicator(colors) = circle(radius: 1.35mm, stroke: 0.4pt + black,
   fill: split(colors.map(k => ink.at(k)), angle: 45deg))
 
-// A Saga's chapter symbol: a numeral on a hexagon (CR 714.2a).
+// A Saga's chapter symbol: a numeral on a hexagon (CR 715.2a).
 #let chapter-mark(numeral, ps) = box(width: 5.2mm, height: 5.6mm, {
   // Points up and down, flat sides left and right, as the chapter symbol is.
   let r = 2.6mm
@@ -340,7 +340,7 @@
   place(center + horizon, text(size: if numeral.len() > 3 { 4.6pt } else { 6.5pt }, weight: "bold", numeral))
 })
 
-// A station symbol: the threshold on a dark disc (CR 721.2).
+// A station symbol: the threshold on a dark disc (CR 722.2).
 #let threshold-mark(at, ps) = box(width: 5.6mm, height: 5.6mm, {
   place(center + horizon, circle(radius: 2.8mm, fill: luma(30), stroke: 0.4pt + ps.bar))
   place(center + horizon, text(size: if at.len() > 3 { 4.6pt } else { 6pt }, weight: "bold", fill: white, at))
@@ -348,7 +348,7 @@
 
 // The standard text box: plain paragraphs, or a station card's striations,
 // each threshold a band down to the next with its mark on the box's left
-// edge, and the last band holding the power and toughness (CR 721.2b).
+// edge, and the last band holding the power and toughness (CR 722.2b).
 #let standard-text(c, ps, max: 9.5pt, height: 1fr, fill: auto, stroke: 0.4pt + black, top: 1.8mm, clear: auto, pad-right: auto, centre-lone: true) = {
   let r = c.rules
   // Printed rules text runs to within 1mm of the box's sides.
@@ -416,7 +416,7 @@
 
 // A Saga's or a Class's text column: a first section across the column, then
 // sections that share the height left over, as printed Sagas and Classes are
-// striated (CR 714.1, 716.1).
+// striated (CR 715.1, 717.1).
 #let column-text(c, ps) = block(width: 100%, height: 100%, fill: ps.box, stroke: 0.4pt + black,
   fit-box(floor: floor-of(c), (sz, spare) => text-style(sz, {
     let r = c.rules
@@ -886,7 +886,7 @@
 
 // An Adventure: the text box is an open book, the Adventure on its left page
 // under its own name and type bars in the spell's colour, and the card's own
-// text on the right (CR 715.1–715.2). Measured on Bonecrusher Giant, Murderous
+// text on the right (CR 716.1–716.2). Measured on Bonecrusher Giant, Murderous
 // Rider, Brazen Borrower, Lovestruck Beast, Giant Killer and Gingerbread
 // Hunter at 745 by 1040 px: the pages meet at the box's middle, the name and
 // type bars each 45 px (3.8mm) deep across the left page's top, and the
@@ -916,7 +916,7 @@
 }
 
 // A prepare spell: the card's own text in the left of its text box, and the
-// spell in a frame inset on the right (CR 722.1–722.2), its name and type on
+// spell in a frame inset on the right (CR 723.1–723.2), its name and type on
 // bars shaped as the card's are, flat against the card's text and round at
 // the frame's edge, in the spell's colour, over a text box of its own that
 // stops short of the card's foot, leaving the frame for the power and
@@ -955,7 +955,7 @@
 }
 
 // An Omen: the spell in a frame inset on the left of the text box and the
-// card's own text on the right (CR 720.1–720.2), the frame in the spell's
+// card's own text on the right (CR 721.1–721.2), the frame in the spell's
 // colour holding its name and type on bars of the card's shape, the name
 // bar lighter than the type bar, over a box of its own tinted with the
 // spell's colour that runs to the foot of the card's. Measured on Marang
@@ -1044,7 +1044,7 @@
   let r = c.rules
   if r.kind == "saga" or r.kind == "class" {
     // The art stands down one side and the type line goes to the foot:
-    // on the right of a Saga, the left of a Class (CR 714.1, 716.1).
+    // on the right of a Saga, the left of a Class (CR 715.1, 717.1).
     let text-col = column-text(c, ps)
     let art-col = art-box(c, ps)
     block(width: 100%, height: 1fr, grid(columns: if r.kind == "saga" { (54%, 1fr) } else { (1fr, 54%) },
@@ -1052,7 +1052,7 @@
       ..if r.kind == "saga" { (text-col, art-col) } else { (art-col, text-col) }))
     v(g.type-top - g.art-bottom)
     // A Saga creature's other abilities, and its power and toughness, sit
-    // in a text box below the type line (CR 714.1a). With no abilities
+    // in a text box below the type line (CR 715.1a). With no abilities
     // there the box would be empty, so the corner rides on the type line.
     let after = if r.kind == "saga" { r.after } else { () }
     let boxed = after.len() > 0
@@ -1545,7 +1545,7 @@
 }
 
 // A meld pair's melded card is half an oversized card on each card's back
-// (CR 712.4): two cards wide on their sides, so 88 by 126mm, drawn as a face
+// (CR 713.1): two cards wide on their sides, so 88 by 126mm, drawn as a face
 // a card wide and as tall as that shape is, then scaled up to it, as the
 // printed ones are a card's frame grown, Brisela's and Urza's text and all.
 #let melded-scale = card-height / card-width

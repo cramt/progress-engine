@@ -360,7 +360,7 @@ l.574 already says "thirteen".
 This one was also found, not listed in the ticket. Without a `[land_drop]` no
 effect is live for the Saga. It is a land with `produces: [C]`, so the
 generous reading keeps it in the pool on turns after chapter III has
-sacrificed it (CR 714.4). The chapter III turn itself is honest: you can tap
+sacrificed it (CR 715.4). The chapter III turn itself is honest: you can tap
 it in response to the trigger, and under CR 500.4 the mana lasts the rest of
 that main phase.
 

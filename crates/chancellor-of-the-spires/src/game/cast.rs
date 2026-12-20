@@ -573,7 +573,7 @@ impl Game {
 
     /// Whether `p` has fewer untapped permanents than a cost of `spell`'s
     /// taps, refused by name if so: CR 601.2h's unpayable cost would undo
-    /// the cast (CR 733.1), which the engine doesn't do. `payments_toward`
+    /// the cast (CR 734.1), which the engine doesn't do. `payments_toward`
     /// keeps the mana from tapping them, so only a change between the
     /// offer and the payment reaches this.
     pub(super) fn tap_short(
@@ -651,7 +651,7 @@ impl Game {
     }
 
     /// CR 305.1: a land played by `side`, which is up as it enters (CR
-    /// 712.12).
+    /// 712.9).
     pub(super) fn play_land(
         &mut self,
         p: PlayerId,
@@ -730,7 +730,7 @@ impl Game {
     /// for it to be paid; a mandatory additional cost is paid with the
     /// rest (`other_costs`).
     /// A two-faced card is cast by `side`, only that face evaluated and
-    /// put on the stack (CR 712.11b–c).
+    /// put on the stack (CR 712.8b–c).
     pub(super) fn cast(
         &mut self,
         p: PlayerId,
@@ -843,7 +843,7 @@ impl Game {
             || madness
             || self.plotted.remove(&card).is_some()
             || self.may_play.remove(&card).is_some()
-            // CR 722.3c: its permanent unprepared by the cast, here as it
+            // CR 723.3c: its permanent unprepared by the cast, here as it
             // begins rather than as it becomes cast (CR 601.2i), which
             // nothing between reads; `before` undoes it for a cast taken
             // back.
@@ -1357,7 +1357,7 @@ impl Game {
             },
         };
         // CR 601.2h: unpayable costs can't be paid, and the cast would be
-        // undone (CR 733.1), which the engine doesn't do here; the X was
+        // undone (CR 734.1), which the engine doesn't do here; the X was
         // announced before mana abilities could change the graveyard
         // (CR 601.2b, 601.2g), so it couldn't be refused then.
         let (legal, unsure) = self.payable_cards(player, &cards);
@@ -1577,11 +1577,11 @@ impl Game {
     /// A spell leaves the stack for its owner's graveyard, or exile if it
     /// was cast for flashback (CR 702.34a), or, `resolved` with its
     /// controller, as an Adventure: exiled, and that player may cast it
-    /// from there (CR 715.3d).
+    /// from there (CR 716.3d).
     /// CR 608.2m, 608.2n: a spell whose own instruction exiled it goes on
     /// resolving, and is in exile at the end of it rather than put into
     /// its owner's graveyard, its card's characteristics again (CR
-    /// 709.4, 712.8a). Neither buyback's return nor an adventure's exile
+    /// 709.4, 712.6a). Neither buyback's return nor an adventure's exile
     /// applies, since it has already left the stack.
     pub(super) fn off_the_stack_exiled(&mut self, card: CardId) {
         self.turn_to_card(card);
@@ -1626,7 +1626,7 @@ impl Game {
             && self
                 .two_faces(card)
                 .is_some_and(|t| t.layout == TwoFaced::Adventure);
-        // CR 709.4, 712.8a, 715.4: its card's characteristics, in any
+        // CR 709.4, 712.6a, 716.4: its card's characteristics, in any
         // other zone.
         self.turn_to_card(card);
         if let (true, Some(controller)) = (adventure, resolved) {

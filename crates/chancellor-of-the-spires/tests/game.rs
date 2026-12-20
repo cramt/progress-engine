@@ -378,7 +378,7 @@ fn mana_of(game: &Game, source: ObjectId) -> Vec<ManaActivation> {
 /// The pilot pays the cost being paid, the simplest way that works: spend
 /// from the pool once a payment exists; until then activate a mana
 /// ability, one adding a colour the cost still lacks if any, from the
-/// source with the fewest choices. If none is left it cancels (CR 733.1).
+/// source with the fewest choices. If none is left it cancels (CR 734.1).
 fn pay(game: &mut Game) -> bool {
     // CR 601.2b: a modal spell's mode first, the first the engine runs.
     if let Decision::Mode { modes, .. } = game.decision() {
@@ -526,7 +526,7 @@ fn a_creature_cast_at_sorcery_speed_resolves_onto_the_battlefield() {
     assert!(game.stack().is_empty());
     assert!(
         game.player(ME).hand().contains(&bird),
-        "back in hand (CR 733.1)"
+        "back in hand (CR 734.1)"
     );
 
     act(&mut game, Action::PlayLand(forest));
@@ -826,7 +826,7 @@ fn the_commander_is_cast_again_with_tax() {
     assert!(!pay(&mut game), "three Swamps left");
     assert!(game.command().contains(&rograkh));
     assert_eq!(game.commander_casts(rograkh), 2);
-    // Cancelling reversed the Swamps' mana abilities too (CR 733.1).
+    // Cancelling reversed the Swamps' mana abilities too (CR 734.1).
     assert_eq!(game.player(ME).pool().total(), 0);
     let untapped_swamps = game
         .permanents()

@@ -52,7 +52,7 @@ class Card:
     makes_mana: bool = True
     # How many turns it makes mana for, counting the one it is played on, or
     # None for ever. Urza's Saga: chapter I on the turn it lands, II and III
-    # after the next two draw steps, and III sacrifices it (CR 714.4) - three.
+    # after the next two draw steps, and III sacrifices it (CR 715.4) - three.
     lasts: int | None = None
     # What a fetchland searches for, as (land types, must be basic, enters
     # tapped), or None. Resolved against the deck in `load_library`.

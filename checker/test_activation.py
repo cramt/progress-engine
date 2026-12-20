@@ -13,9 +13,9 @@ Written from the Comprehensive Rules and README/HANDS.md, never from crates/:
   summoning sickness to pay it (CR 302.6). The Map is an artifact, so a Map
   cast this turn can be activated this turn.
 * Urza's Saga gets a lore counter as it enters and after each of your draw
-  steps (CR 714.2b, 714.3b), taps for {C} from chapter I, and chapter III
+  steps (CR 715.2b, 715.3b), taps for {C} from chapter I, and chapter III
   searches for an artifact card with mana cost {0} or {1} and puts it onto the
-  battlefield; the Saga is sacrificed once III has resolved (CR 714.4). The
+  battlefield; the Saga is sacrificed once III has resolved (CR 715.4). The
   mana it made with III on the stack stays in the pool for that main phase.
 * One land a turn (CR 305.2), at any point of a main phase the stack is empty
   (CR 505.6b), so paying for the Map before or after it is the pilot's order.
@@ -108,10 +108,10 @@ def play(
             hand[top.pop(0)] += 1  # on the play, turn 1 draws nothing
         floating = 0
         if saga_lore is not None:
-            saga_lore += 1  # CR 714.3b: after the draw step
+            saga_lore += 1  # CR 715.3b: after the draw step
             if saga_lore == 3:
                 # Chapter III on the stack: tap the Saga for {C} first, then
-                # it resolves and the Saga is sacrificed (CR 714.4).
+                # it resolves and the Saga is sacrificed (CR 715.4).
                 floating = 1
                 if in_library(LANTERN):
                     take(LANTERN)
@@ -132,7 +132,7 @@ def play(
         # The land drop: the Saga first, then an Island.
         if hand[SAGA]:
             hand[SAGA] -= 1
-            saga_lore = 1  # CR 714.3a: it enters with one; chapter I
+            saga_lore = 1  # CR 715.3a: it enters with one; chapter I
             saga_mana = 1
             if turn <= 3:
                 out["saga_by_3"] = True

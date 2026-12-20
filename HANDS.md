@@ -2167,7 +2167,7 @@ in the engine's; and
 acceptance tests. An activation on a creature or a land is refused by name
 (`an_activation_on_a_creature_or_a_land_is_refused_by_name`).
 `checker/test_activation.py` plays it from Expedition Map's and the Saga's
-text (CR 602, 118.3, 714) over every deal and gets both columns exactly, and
+text (CR 602, 118.3, 715) over every deal and gets both columns exactly, and
 without the payment before the drop gets less on both moving rows.
 
 ### 61. Artificer's Intuition discards an artifact card and finds the Lantern

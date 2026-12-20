@@ -53,7 +53,7 @@ class Card:
     makes_mana: bool = True
     # How many turns it makes mana for, counting the one it is played on, or
     # None for ever. Urza's Saga: chapter I on the turn it lands, II and III
-    # after the next two draw steps, and III sacrifices it (CR 714.4) - three.
+    # after the next two draw steps, and III sacrifices it (CR 715.4) - three.
     lasts: int | None = None
     # What a fetchland searches for, as (land types, must be basic, enters
     # tapped), or None. Resolved against the deck in `load_library`.
@@ -1548,10 +1548,10 @@ def _cast_by(line: Line, name: str, turn: int, deepest: int) -> Callable[[Game],
 #   `lasts`): a fetchland pays the untapped lands it finds, Maze of Ith nothing,
 #   the Saga for the turn it lands and the two after.
 # * A delayed chapter: a Saga gets a lore counter as it enters and after each
-#   draw step (CR 714.2b, 714.3b), so chapter III resolves two turns after the
+#   draw step (CR 715.2b, 715.3b), so chapter III resolves two turns after the
 #   drop, after that turn's draw and before its land drop; it searches the
 #   library for the first card it names that the library still holds and puts
-#   it onto the battlefield, and the Saga is sacrificed (CR 714.4). The Saga's
+#   it onto the battlefield, and the Saga is sacrificed (CR 715.4). The Saga's
 #   {C} that turn is still that turn's mana (HANDS.md hand 17).
 # * An activation (CR 602.2b, 118.3): the cost before the colon is paid in
 #   full, a sacrifice in it takes the permanent out of play, and an artifact

@@ -1545,7 +1545,7 @@ impl Game {
                         return;
                     };
                     // CR 707.8a: a token copy of a double-faced permanent
-                    // has both faces, which a token here can't; CR 722.2b:
+                    // has both faces, which a token here can't; CR 723.2b:
                     // nor a preparation card's prepare spell.
                     let entry = &self.cards[card.0 as usize];
                     if entry.copy.is_none() {
@@ -1553,7 +1553,7 @@ impl Game {
                             Face::Two(two, _) if two.layout == TwoFaced::Prepare => {
                                 Some(Unrunnable::new(
                                     "a token copy of a preparation card",
-                                    "the game can't make a token with a prepare spell (CR 722.2b)",
+                                    "the game can't make a token with a prepare spell (CR 723.2b)",
                                 ))
                             }
                             Face::Two(..) => Some(Unrunnable::new(
@@ -3074,7 +3074,7 @@ impl Game {
                         return;
                     }
                 }
-                // CR 701.27f: only if it hasn't transformed since the
+                // CR 701.27g: only if it hasn't transformed since the
                 // ability was put on the stack.
                 Effect::Transform => {
                     let side = match at.what {

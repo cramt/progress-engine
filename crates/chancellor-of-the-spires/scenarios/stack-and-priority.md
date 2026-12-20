@@ -39,12 +39,12 @@ P1's hand; P1 controls three Islands.
 draws seven. The turn ends: Day's Undoing is in exile, not in P1's
 graveyard, so on P2's turn and P1's next, Mystic Sanctuary entering
 untapped can't target it.
-**Because:** CR 724.1b: ending the turn exiles every object on the stack,
+**Because:** CR 725.1b: ending the turn exiles every object on the stack,
 including the resolving spell, before it would be put into the graveyard
-(CR 608.2n's last step never comes). CR 724.1d: the game skips to the
+(CR 608.2n's last step never comes). CR 725.1d: the game skips to the
 cleanup step.
 **Source:** [My Cat Went to the ER Today. Here’s An Old Video #mtg](https://www.youtube.com/watch?v=d5Fe751Peow)
-**Engine:** "end the turn" (CR 724.1), each player shuffling a hand and
+**Engine:** "end the turn" (CR 725.1), each player shuffling a hand and
 graveyard into their library, and Mystic Sanctuary's "enters untapped"
 trigger.
 

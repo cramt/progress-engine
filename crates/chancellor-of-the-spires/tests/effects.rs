@@ -997,7 +997,7 @@ fn invented(name: &str) -> Option<CardText> {
             None,
         ),
         // "Enters prepared" on a card with no prepare spell, which can't
-        // become prepared (CR 722.3a).
+        // become prepared (CR 723.3a).
         "Unprepared Bear" => (
             "Creature — Bear",
             "{G}",
@@ -1760,7 +1760,7 @@ fn two_faced(name: &str) -> Option<CardText> {
                 Some(Color::Blue),
                 Some(pt(0, 4)),
             ),
-            // Its back face's mana value is its front's (CR 712.8e).
+            // Its back face's mana value is its front's (CR 712.6d).
             face(
                 "Awoken Horror",
                 "Creature — Kraken Horror",
@@ -1782,7 +1782,7 @@ fn two_faced(name: &str) -> Option<CardText> {
                 Some(Color::Blue),
                 Some(pt(1, 1)),
             ),
-            // Its back face's mana value is its front's (CR 712.8e).
+            // Its back face's mana value is its front's (CR 712.6d).
             face(
                 "Insectile Aberration",
                 "Creature — Human Insect",
@@ -1963,7 +1963,7 @@ fn two_faced(name: &str) -> Option<CardText> {
             ),
         ),
         // Invented: "enters prepared" on a card whose second face is an
-        // Adventure, no prepare spell (CR 722.3a).
+        // Adventure, no prepare spell (CR 723.3a).
         "Prepared Adventurer // Small Errand" => (
             TwoFaced::Adventure,
             face(
@@ -4736,7 +4736,7 @@ fn protection_from_red_stops_targets_blocks_and_damage() {
     assert_eq!(game.permanents()[&giant].damage, 2, "first strike");
 }
 
-/// What casting this card would cost now, the cast taken back (CR 733.1).
+/// What casting this card would cost now, the cast taken back (CR 734.1).
 fn owed_for(game: &mut Game, p: PlayerId, name: &str) -> String {
     let c = in_hand(game, p, name).expect("in hand");
     let mut d = step(game, Answer::Act(Action::Cast(c)));
@@ -5806,7 +5806,7 @@ fn creature_of(game: &Game, c: CardId) -> chancellor_of_the_spires::model::Objec
         .expect("on the battlefield")
 }
 
-/// CR 601.2h, 733.1: paying Siege-Gang Commander's {1}{R} with Skirk
+/// CR 601.2h, 734.1: paying Siege-Gang Commander's {1}{R} with Skirk
 /// Prospector's "Sacrifice a Goblin: Add {R}", the Prospector can't
 /// sacrifice the last Goblin the ability's own cost needs, which would
 /// leave that cost unpaid and the activation reversed.
@@ -9231,7 +9231,7 @@ fn offered(game: &Game) -> Vec<Action> {
     }
 }
 
-/// CR 712.12, 712.8f, 712.11b–c, 712.8a: a modal double-faced card is
+/// CR 712.9, 712.6e, 712.8b–c, 712.6a: a modal double-faced card is
 /// played as a land by its land face, which is up on the battlefield
 /// and alone has characteristics there; its other face, a sorcery, is
 /// cast by itself, and back in a graveyard the card is its front face.
@@ -9422,7 +9422,7 @@ fn a_split_card_is_called_by_either_half_s_name() {
     assert_eq!(named(&game, game.player(THEM).graveyard(), DEAD), held);
 }
 
-/// CR 715.3, 715.3b, 715.3d, 715.4: an adventurer card cast as its
+/// CR 716.3, 716.3b, 716.3d, 716.4: an adventurer card cast as its
 /// Adventure has only the Adventure's characteristics and instructions,
 /// is exiled as it resolves rather than put into a graveyard, and its
 /// caster may cast the creature from exile afterwards, its normal
@@ -9472,7 +9472,7 @@ fn an_adventure_resolves_into_exile_and_the_creature_is_cast_from_there() {
     play(&mut game, "Mountain");
     let actions = offered(&game);
     assert!(actions.contains(&Action::Cast(viper)));
-    // Not as an Adventure again from exile (CR 715.3d).
+    // Not as an Adventure again from exile (CR 716.3d).
     assert!(!actions.contains(&Action::CastBack(viper)));
     let d = step(&mut game, Answer::Act(Action::Cast(viper)));
     pay(&mut game, d);
@@ -9485,7 +9485,7 @@ fn an_adventure_resolves_into_exile_and_the_creature_is_cast_from_there() {
 
 const GLASSWRIGHT: &str = "Goblin Glasswright // Craft with Pride";
 
-/// CR 722.3, 722.3a, 722.3c, 601.2i, 704.5e: a preparation card's prepare
+/// CR 723.3, 723.3a, 723.3c, 601.2i, 704.5e: a preparation card's prepare
 /// spell is never cast from hand. Entered prepared, it has a copy of that
 /// spell in exile, which its controller may cast at the spell's timing
 /// and for its cost; casting it unprepares the permanent, and the copy,
@@ -9539,7 +9539,7 @@ fn a_creature_that_enters_prepared_lets_its_controller_cast_a_copy_of_its_spell(
     assert!(!offered(&game).contains(&Action::Cast(copy)));
 }
 
-/// CR 722.3c: the copy stays in exile only while its permanent is on the
+/// CR 723.3c: the copy stays in exile only while its permanent is on the
 /// battlefield prepared; the permanent gone, it ceases to exist and can't
 /// be cast.
 #[test]
@@ -9572,7 +9572,7 @@ fn a_prepared_permanent_that_leaves_takes_its_copy_with_it() {
     assert!(!game.exile().contains(&copy));
 }
 
-/// CR 722.3a: a permanent with no prepare spell can't become prepared,
+/// CR 723.3a: a permanent with no prepare spell can't become prepared,
 /// whatever its text says: a card of one face, or of two whose second is
 /// an Adventure.
 #[test]
@@ -9593,7 +9593,7 @@ fn a_creature_with_no_prepare_spell_doesnt_become_prepared() {
     }
 }
 
-/// CR 722.2b: a permanent copying a preparation card has its prepare
+/// CR 723.2b: a permanent copying a preparation card has its prepare
 /// spell among the copied values, which the engine's don't keep: refused
 /// as it would enter prepared, not entered unprepared.
 #[test]
@@ -9658,7 +9658,7 @@ fn a_prepare_spell_that_is_a_creature_is_refused() {
     }
 }
 
-/// CR 701.27a, 712.8d–e, 712.18, 613.7g, 701.20a: Delver of Secrets
+/// CR 701.27a, 712.6c–d, 712.15, 613.7g, 701.20a: Delver of Secrets
 /// looks at the top card in its controller's upkeep and may reveal it;
 /// an instant revealed transforms it into Insectile Aberration, the same
 /// permanent with only its back face's characteristics but its front's
@@ -14881,7 +14881,7 @@ fn a_card_with_madness_is_exiled_as_it_is_discarded_and_may_be_cast() {
         if take {
             assert!(matches!(d, Decision::Pay { .. }), "{d:?}");
             assert!(!game.exile().contains(&walla));
-            // Taken back, the cast is the "may" asked again (CR 733.1).
+            // Taken back, the cast is the "may" asked again (CR 734.1).
             let d = step(&mut game, Answer::Pay(Payment::Cancel));
             assert_eq!(
                 d,
@@ -22273,7 +22273,7 @@ fn skeletal_scrying_exiles_x_cards_from_the_graveyard_and_draws_x() {
     assert_eq!(game.player(ME).life(), life - 2);
 }
 
-/// CR 601.2h, 733.1: an X more than the graveyard's cards can't be paid,
+/// CR 601.2h, 734.1: an X more than the graveyard's cards can't be paid,
 /// a cast the engine doesn't undo, so it refuses by name as the cards are
 /// to be paid, after the mana (CR 601.2g); an X it can pay is asked for.
 #[test]
@@ -23697,7 +23697,7 @@ fn silvertongue_in_second_main(gain: Option<&str>) -> Game {
     game
 }
 
-/// CR 603.4, 119.9, 722.3a: Scheming Silvertongue's "At the beginning of
+/// CR 603.4, 119.9, 723.3a: Scheming Silvertongue's "At the beginning of
 /// your second main phase, if you gained 2 or more life this turn, this
 /// creature becomes prepared." Vampire Spawn's 2 life is enough: it
 /// triggers, and once it resolves the Silvertongue is prepared, a copy of
@@ -26242,7 +26242,7 @@ fn a_card_transforming_into_a_planeswalker_is_refused() {
     );
 }
 
-/// CR 712.8a, 712.8d, 701.27a: a transforming card has only its front
+/// CR 712.6a, 712.6c, 701.27a: a transforming card has only its front
 /// face's characteristics until it transforms, so a back face the engine
 /// can't run is refused as the card would transform, not before.
 /// Concealing Curtains runs as a 0/4 Wall; its "{2}{B}: Transform this

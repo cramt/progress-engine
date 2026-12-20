@@ -3064,7 +3064,7 @@ impl Driver<'_> {
                 let did = self.suspend(i, p, cards[0].name(), *n)?;
                 self.did(i, did);
             }
-            // CR 722.3a, 722.3c: a permanent became prepared, the line
+            // CR 723.3a, 723.3c: a permanent became prepared, the line
             // naming its prepare spell: the engine's copy of it is made,
             // the stack resolved down to it. This line is the game's
             // `k`th preparing that spell, so it wants `k` copies made.
@@ -3099,7 +3099,7 @@ impl Driver<'_> {
                         }
                     });
                 }
-                self.did(i, format!("a copy of {spell} made in exile (CR 722.3c)"));
+                self.did(i, format!("a copy of {spell} made in exile (CR 723.3c)"));
             }
             // CR 702.170a, 116.2k: plot, a special action only in its
             // owner's main phase, so the turn's player's; the line names
@@ -6908,7 +6908,7 @@ impl Driver<'_> {
             return Ok(());
         };
         self.consumed.insert(k);
-        // CR 712.11b, 715.3a: the face cast is the one evaluated, and the
+        // CR 712.8b, 716.3a: the face cast is the one evaluated, and the
         // instruction is offered only the front.
         if self.text(&name)?.side_named(&name) == Side::Back {
             return Err(Stop::Unfollowed {
@@ -8678,7 +8678,7 @@ impl Driver<'_> {
                 },
                 _ => None,
             });
-        // The face the line names: an Adventure's is its own (CR 715.3b).
+        // The face the line names: an Adventure's is its own (CR 716.3b).
         let Some(text) = next.and_then(|n| {
             let t = self.text(&n).ok()?;
             Some(t.face(t.side_named(&n)).unwrap_or(t))
@@ -10184,7 +10184,7 @@ impl Driver<'_> {
     ) -> Result<Action, Stop> {
         // The face the line names, a two-faced card's back by its name;
         // a prepare spell's copy, cast for its mana cost, has that face
-        // alone (CR 722.3c).
+        // alone (CR 723.3c).
         let text = self.text(name)?;
         let side = match (text.layout(), kind) {
             (Some(TwoFaced::Prepare), Kind::Cast(Route::ManaCost)) => Side::Front,
@@ -10603,12 +10603,12 @@ impl Driver<'_> {
             }));
         }
         // A prepare spell is cast only as a prepared permanent's copy of
-        // it in exile (CR 722.3, 722.3c). One named as a card of its own
+        // it in exile (CR 723.3, 723.3c). One named as a card of its own
         // too (Scheming Silvertongue's Sign in Blood) may be either, which
         // the log doesn't say: the copy first, and, going back, a card in
         // hand, since only what follows tells them apart (a hand of
         // another size, a "prepares" line the permanent prepared already
-        // couldn't have, CR 722.3a).
+        // couldn't have, CR 723.3a).
         if kind == Kind::Cast(Route::ManaCost) {
             let text = self.text(name)?;
             let game = self.game();
@@ -10649,7 +10649,7 @@ impl Driver<'_> {
         }
         // An adventurer card on an adventure is cast from exile before one
         // in hand: the log doesn't say which, and a player who sent it on
-        // one cast it from there (CR 715.3d).
+        // one cast it from there (CR 716.3d).
         if kind == Kind::Cast(Route::ManaCost) {
             let text = self.text(name)?;
             let game = self.game();
@@ -11227,7 +11227,7 @@ impl Driver<'_> {
     /// lines, then the spell they paid for), and the replay can't tell
     /// why: MTGO says it lets no Wall of Roots be activated while a cost
     /// is paid, so it is no mana ability reversed with an abandoned spell
-    /// (CR 733.1). It may also be the engine missing a permanent the game
+    /// (CR 734.1). It may also be the engine missing a permanent the game
     /// had. So the replay stops there by name, not as a divergence of the
     /// engine's rules, and never follows it.
     fn counter_mana_repeated(
@@ -11982,7 +11982,7 @@ impl Driver<'_> {
             .collect();
         // A line saying a permanent of a name became prepared, the one
         // being followed (which resolved the copy) or the next, is this
-        // one entering prepared as a copy of that name (CR 722.3a): that
+        // one entering prepared as a copy of that name (CR 723.3a): that
         // name first, the rest still ways back.
         let prepared = self.entries[self.at..]
             .iter()

@@ -78,7 +78,7 @@ artist = "…"
 
 The corner holds at most one of `pt`, `loyalty` and `defense`, and only the
 one the card asks for: a creature or Vehicle (CR 208.1, 301.7a), a station
-card, whose power and toughness belong to its last striation (CR 721.2b), a
+card, whose power and toughness belong to its last striation (CR 722.2b), a
 planeswalker (CR 306.5a) or a battle (CR 310.4a). A creature without `pt` is
 an error.
 
@@ -253,13 +253,13 @@ do.
     a split card. Turning the image instead would give the front a size of
     its own in every output and a slot no sheet grid has.
 
-- **Adventure** (CR 715), **Omen** (CR 720) and **prepare** (CR 722): a card
+- **Adventure** (CR 716), **Omen** (CR 721) and **prepare** (CR 723): a card
   with a spell drawn inside its text box, `layout = "adventure"` or
   `"prepare"` with the spell
   in `[spell]`. The table is `[spell]` for both because the CR names both
   the same way, an inset frame holding a spell's alternative characteristics
-  (CR 715.2, 722.2a), and because neither is a face: the card has one image
-  and one set of normal characteristics (CR 715.2c, 722.2c), so `[back]`
+  (CR 716.2, 723.2a), and because neither is a face: the card has one image
+  and one set of normal characteristics (CR 716.2c, 723.2c), so `[back]`
   would wrongly promise a card back and `[right]` a split card's half. The
   top level stays the card, as with every other layout. One image, printed
   as Scryfall's images of Bonecrusher Giant, Murderous Rider, Brazen
@@ -267,7 +267,7 @@ do.
   Adventurous Eater, Blazing Firesinger, Abigale, Poet Laureate, Emeritus of
   Ideation and Lluwen, Exchange Student (Secrets of Strixhaven, `sos`, whose
   Scryfall layout is `prepare`) show:
-  - An Adventure opens the text box like a book (CR 715.1): its left page is
+  - An Adventure opens the text box like a book (CR 716.1): its left page is
     the Adventure, under a name bar with its cost and a type bar, each 3.8mm
     (45 of 1040 px) across the page's top in the spell's own colour with white
     type, the name bar lighter than the type bar, as Stomp's red, Swift End's
@@ -275,7 +275,7 @@ do.
     as Bring Back's does. The card's own text is the right page. The pages
     meet at the box's middle, each shaded toward the spine.
   - A prepare spell stands in a frame inset on the right of the box
-    (CR 722.1–722.2), the card's text on the left. Its name and type sit on
+    (CR 723.1–723.2), the card's text on the left. Its name and type sit on
     bars of the card's own shape, flat against the card's text and round at
     the frame's edge, their fills 3.55mm (42 px) deep and 0.7mm apart, in the
     spell's colour with white type, or silver for a spell of two colours as
@@ -302,10 +302,10 @@ do.
     | Printed prepare (Adventurous Eater) | 63.3–67.3% | 68.1–72.1% | 73.1–88.6% | 62.9–92.2% |
     | Ours | 63.2–67.0% | 68.0–71.8% | 73.0–88.7% | 62.5–92.6% |
 
-  - An Omen (CR 720, Tarkir: Dragonstorm) is `layout = "adventure"` with a
+  - An Omen (CR 721, Tarkir: Dragonstorm) is `layout = "adventure"` with a
     `[spell]` whose type line has the Omen subtype, as Scryfall gives every
     one of the 13 printed omen cards layout `adventure`: the rules print the
-    two alike (CR 715.1–715.2, 720.1–720.2) and the spell type is what tells
+    two alike (CR 716.1–716.2, 721.1–721.2) and the spell type is what tells
     them apart, so pasting Scryfall's layout and Oracle's `Instant — Omen` is
     enough. It is drawn as Marang River Regent, Twinmaw Stormbrood, Sagu
     Wildling, Scavenger Regent and Dirgur Island Dragon print it, not as an
@@ -320,7 +320,7 @@ do.
     Omen is, gets blended bars over a box tinted with the blend.
 
   What a card with a spell inset must be, each refused by name otherwise:
-  - The spell is an instant or a sorcery (CR 715.2, 720.2, 722.3c: a copy of
+  - The spell is an instant or a sorcery (CR 716.2, 721.2, 723.3c: a copy of
     it is cast), an Adventure's has the Adventure subtype and an Omen's the
     Omen subtype (CR 205.3k), as every printed one's does, so pasting
     Oracle's `Sorcery — Adventure` or `Instant — Omen` is enough. A spell
@@ -335,7 +335,7 @@ do.
   - Neither half is a Saga, Class, planeswalker or station layout: the two
     share one text box and no frame has room for both.
   - Only a permanent has a prepare spell: prepared is a permanent's
-    designation (CR 722.3a), so an instant or sorcery card with one is
+    designation (CR 723.3a), so an instant or sorcery card with one is
     refused. An adventurer may be any card, as Twice Upon a Time, a sorcery,
     and the Virtues, enchantments, are.
   - `[spell]` with `[back]` or `[right]`, `[spell]` without a layout, an
@@ -383,8 +383,8 @@ do.
 
     Text tops out at 8pt: the printed halves' lines stand 32.5 px apart,
     and ours come out 33–34.
-- **Meld** (CR 712.4, 701.42), `layout = "meld"`: one file holds the pair,
-  the card at the top level, the other in `[counterpart]` (CR 712.4a's
+- **Meld** (CR 713.1, 701.42), `layout = "meld"`: one file holds the pair,
+  the card at the top level, the other in `[counterpart]` (CR 713.1a's
   word) and the card their backs make in `[melded]`. One file a card, each
   back naming the melded card and its half, was the other way, and was
   turned down: both files would carry the melded card, free to disagree,
@@ -406,9 +406,9 @@ do.
     have ("…then meld them into Brisela, Voice of Nightmares."), and a file
     whose `[counterpart]` has it instead is told to swap them.
   - The melded card has no cost: its mana value is its fronts' together
-    (CR 202.3c, 712.8g). It may have a `color_indicator`, as The Brothers'
+    (CR 202.3c, 713.5c). It may have a `color_indicator`, as The Brothers'
     War's do; Eldritch Moon's are colourless. All three parts are
-    permanents, as melding puts the pair onto the battlefield (CR 712.4a,
+    permanents, as melding puts the pair onto the battlefield (CR 713.1a,
     701.42a). No battle is part of one.
   - Each front prints as printed fronts do (Gisela, Bruna, Urza, Lord
     Protector, The Mightstone and Weakstone, Phyrexian Dragon Engine): a
@@ -417,7 +417,7 @@ do.
     and toughness in grey beside the front's own, as Gisela's and Bruna's
     "9/10" and Dragon Engine's "9/9" are. The counterpart's "(Melds with
     …)" is Oracle text, so it goes in its `rules` like any reminder.
-  - The melded card is an oversized card face (CR 712.4), two cards on
+  - The melded card is an oversized card face (CR 713.1), two cards on
     their sides, 88 by 126mm, as Scryfall's 1040 by 1490 image of Urza,
     Planeswalker is. Printed ones are a card's frame grown to that size,
     text and all, so Mockery draws the melded face a card wide and as tall
@@ -443,8 +443,8 @@ do.
     "you turn your head 90° counterclockwise to view", a meld card's
     "90° clockwise"). Not measured here on a physical card.
 
-Insight reads every face's rules text, each as its own face (CR 712.8,
-709.3b), and an inset spell's as the face it is while cast (CR 715.3b). Matched against Scryfall's images of Fable of the Mirror-Breaker,
+Insight reads every face's rules text, each as its own face (CR 712.6,
+709.3b), and an inset spell's as the face it is while cast (CR 716.3b). Matched against Scryfall's images of Fable of the Mirror-Breaker,
 Delver of Secrets, Emeria's Call, Turntimber Symbiosis, Valki, God of Lies,
 Kazandu Mammoth, Agadeem's Awakening, Far // Away, Turn // Burn, Wear //
 Tear, Cut // Ribbons, Never // Return, Spring // Mind, Commit // Memory,
@@ -481,18 +481,18 @@ layout from the markers in it, never from a list of frames
 
 - **Plain**: one paragraph after another, art above, text below.
 - **Saga**, when a line opens with chapter numerals, `I — …` or `II, III —
-  …` (CR 714.2): the art stands down the right and the type line goes to the
-  foot (CR 714.1). The text column holds what comes before the chapters (the
+  …` (CR 715.2): the art stands down the right and the type line goes to the
+  foot (CR 715.1). The text column holds what comes before the chapters (the
   reminder, read ahead) across its top, then a section a chapter ability with
   its numerals as hexagons straddling the column's left edge, as printed
   Sagas' do, the sections sharing the height left over. They used to sit in
   a strip of their own inside the column, which cost the text 3 mm of its
   26 mm width. Lines after the last chapter are a Saga creature's other
   abilities, set with its power and toughness in a box below the type line
-  (CR 714.1a). The chapters must count up from I with none missed and none
+  (CR 715.1a). The chapters must count up from I with none missed and none
   out of place.
-- **Class**, when a line is a level bar, `{2}{U}: Level 2` (CR 716.2): the
-  art stands down the left, the type line at the foot (CR 716.1). The level 1
+- **Class**, when a line is a level bar, `{2}{U}: Level 2` (CR 717.2): the
+  art stands down the left, the type line at the foot (CR 717.1). The level 1
   section comes first, its reminder set smaller and ruled off; then each level
   bar, its cost on the left and "Level N" on the right, over its abilities.
   Levels count up from 2.
@@ -534,7 +534,7 @@ layout from the markers in it, never from a list of frames
   stay plain lines: a loyalty ability there is legal ("normally, only
   planeswalkers have loyalty abilities", CR 606.2), and a frame with no
   badges prints it as the activated ability it is.
-- **Station**, when a line opens `3+ | …` (CR 721.2): the standard layout,
+- **Station**, when a line opens `3+ | …` (CR 722.2): the standard layout,
   with each threshold a striation of the text box a step darker than the one
   above, its number on a disc at the box's left edge, and the lines after it
   belonging to it. What comes before the first threshold holds at all times,
@@ -543,7 +543,7 @@ layout from the markers in it, never from a list of frames
 
 A text with the markers of more than one of these is refused, and so are
 chapters on a card whose type line has no Saga and level bars on one with no
-Class: they print only on that frame (CR 714.1, 716.1), and either on another
+Class: they print only on that frame (CR 715.1, 717.1), and either on another
 card is a type line missing its subtype far more often than a card meant that
 way, as a power and toughness on a noncreature is. Station symbols need no
 type: a station card is any card printed with them (CR 702.184b). These follow

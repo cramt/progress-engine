@@ -206,7 +206,7 @@ pub enum Ability {
         keyword: Prefix,
         ability: Box<Ability>,
     },
-    /// "To solve — You control three or more artifacts.": CR 719.3a, "At
+    /// "To solve — You control three or more artifacts.": CR 720.3a, "At
     /// the beginning of your end step, if [condition] and this Case is not
     /// solved, this Case becomes solved."
     ToSolve(Condition),
@@ -1356,7 +1356,7 @@ pub enum State {
     /// "a face-up artifact card you own in exile".
     FaceUp,
     /// "if this creature isn't prepared": a preparation card whose copy of
-    /// its inset spell may be cast (CR 722.3).
+    /// its inset spell may be cast (CR 723.3).
     Prepared,
     /// "attacks while saddled": a designation until end of turn (CR 702.171b).
     Saddled,
@@ -1372,11 +1372,12 @@ pub enum State {
     Enchanted,
     /// "that's enchanted or equipped": with an Equipment attached (CR 301.5).
     Equipped,
-    /// "a land or double-faced card": a card with a Magic card face on each
-    /// side, or half an oversized face on one (CR 712.1).
+    /// "a land or double-faced card": a card with a full Magic card face on
+    /// each side (CR 712.1). A meld card, half an oversized face on its
+    /// back, isn't one (CR 713.1).
     DoubleFaced,
     /// "transformed permanents": double-faced permanents with their back
-    /// face up (CR 712.8e).
+    /// face up (CR 712.6d).
     Transformed,
     /// "target permanent or suspended card": a card in exile that has
     /// suspend and a time counter on it (CR 702.62b).
@@ -2899,7 +2900,7 @@ pub enum Effect {
         n: Amount,
         among: Objects,
     },
-    /// "end the turn" (CR 724.1).
+    /// "end the turn" (CR 725.1).
     EndTheTurn,
     /// "exiles cards from the top of their library until that player has
     /// exiled cards with total mana value 20 or greater".
@@ -2967,7 +2968,7 @@ pub enum Effect {
         then: Vec<Effect>,
     },
     /// "this creature becomes prepared": while it is, its controller may
-    /// cast a copy of its inset spell (CR 722.3).
+    /// cast a copy of its inset spell (CR 723.3).
     /// "double the value of X" (Unbound Flourishing): the X chosen for that
     /// spell becomes twice as much, after it was cast.
     DoubleX(Objects),
@@ -3360,7 +3361,7 @@ pub enum CastVerb {
     Cast,
     /// "you may cast it from your graveyard as an Adventure" (Mosswood
     /// Dreadknight): cast with the Adventure's alternative characteristics,
-    /// a choice made as the card is cast (CR 715.3) ([cast-it-from]).
+    /// a choice made as the card is cast (CR 716.3) ([cast-it-from]).
     CastAsAdventure,
 }
 
@@ -5021,7 +5022,7 @@ pub enum Event {
         what: Objects,
     },
     /// "Whenever an opponent becomes the monarch", "until an opponent becomes
-    /// the monarch": the player takes the designation (CR 725.1).
+    /// the monarch": the player takes the designation (CR 726.1).
     BecomesMonarch(Player),
     /// "Whenever you win a coin flip", "whenever a player wins a coin flip",
     /// "whenever you lose a coin flip": a flip with a call the player won or
@@ -5684,7 +5685,7 @@ pub enum Static {
         who: Player,
         n: u32,
     },
-    /// "As this creature transforms into ~, …": applied while it transforms (CR 712.20).
+    /// "As this creature transforms into ~, …": applied while it transforms (CR 701.27i).
     AsTransforms {
         what: Objects,
         into: Objects,
@@ -5733,7 +5734,7 @@ pub enum Static {
         of: Objects,
         still: Vec<Adj>,
     },
-    /// "This creature enters prepared.": a preparation card (CR 722) whose
+    /// "This creature enters prepared.": a preparation card (CR 723) whose
     /// copy of its inset spell may be cast while it is prepared.
     EntersPrepared(Objects),
     /// A "you may have" static followed by "When you do, …": a reflexive
@@ -5990,15 +5991,15 @@ pub enum Condition {
     },
     /// "you have the city's blessing".
     CitysBlessing(Player),
-    /// "you're the monarch", "an opponent is the monarch" (CR 725.1).
+    /// "you're the monarch", "an opponent is the monarch" (CR 726.1).
     IsMonarch(Player),
     /// "if you have the initiative" (Feywild Caretaker): the player holds
-    /// the designation (CR 726.1).
+    /// the designation (CR 727.1).
     HasInitiative(Player),
     /// "if you've completed a dungeon" (Nadaar, Selfless Paladin): the
     /// player completed one earlier this game (CR 309.7).
     CompletedDungeon(Player),
-    /// "there is no monarch": no player has the designation (CR 725.1).
+    /// "there is no monarch": no player has the designation (CR 726.1).
     NoMonarch,
     /// "it's night", "it's day", and with `None` "it's neither day nor
     /// night": the game's designation (CR 732.1) ([day-night]).

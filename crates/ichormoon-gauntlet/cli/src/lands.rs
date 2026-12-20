@@ -258,7 +258,7 @@ fn unconditional(card: &Card, listed: Palette) -> Palette {
 }
 
 /// How many chapters a Saga land has, which is how many turns it stays: the
-/// last chapter sacrifices it (CR 714.4).
+/// last chapter sacrifices it (CR 715.4).
 fn saga_chapters(card: &Card) -> Option<u8> {
     if !names(front(card), "saga") {
         return None;

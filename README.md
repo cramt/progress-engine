@@ -693,7 +693,7 @@ note: these lands make mana other than the card data lists, and this run reads t
 | A land with no mana ability (Maze of Ith) | a land drop that pays nothing, not even generic | HANDS.md hand 39 |
 | Castle Doom, Spire of Industry | `{C}` only | their colours need an artifact spell (CR 106.6) or an artifact in play |
 | Exotic Orchard | generic, no colour | its colour is whatever an opponent's lands could make (CR 106.7) |
-| A Saga land (Urza's Saga) | mana on the turn it is played and the next two | its last chapter sacrifices it (CR 714.4), with or without the effect declared |
+| A Saga land (Urza's Saga) | mana on the turn it is played and the next two | its last chapter sacrifices it (CR 715.4), with or without the effect declared |
 | A bounce land (Izzet Boilerworks) | one mana a turn | its second mana and the land it returns are **not modelled**, and named |
 
 A conditional palette is found in the oracle text — a mana ability saying
@@ -3639,7 +3639,7 @@ one land a turn, chosen by the file's `[land_drop]` list as README states it
 (first entry held wins, a tie to the card the decklist names first, a look
 that routes nothing breaking no tie), pays the line out of the lands it played
 and the rocks it cast, fires Urza's Saga's chapter III two turns after the drop
-and sacrifices it (CR 714), and activates Expedition Map for the Saga (CR 602,
+and sacrifices it (CR 715), and activates Expedition Map for the Saga (CR 602,
 118.3), before the drop when the Saga is what the drop would play, and
 Artificer's Intuition, whose cost discards a card the file's `[discard]` list
 names or is not paid at all (CR 118.3, 602.2b). Each route

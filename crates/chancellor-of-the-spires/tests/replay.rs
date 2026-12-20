@@ -98,7 +98,7 @@ fn pelakka() -> CardText {
 }
 
 /// A transforming double-faced card, likewise; its back face's mana
-/// value is its front's (CR 712.8e).
+/// value is its front's (CR 712.6d).
 fn delver() -> CardText {
     CardText::two_faced(
         "Delver of Secrets // Insectile Aberration".into(),
@@ -4430,7 +4430,7 @@ fn solitary_confinement_is_kept_by_the_discard_line_and_skips_the_draw() {
     assert_eq!(graveyard, ["Forest", "Solitary Confinement"]);
 }
 
-/// CR 712.12, 715.3, 715.3d: a log names the face of a two-faced card it
+/// CR 712.9, 716.3, 716.3d: a log names the face of a two-faced card it
 /// shows. Pelakka Caverns is played by its land face; Steam Clean is cast
 /// as an Adventure, bounces the Bears and goes to exile, and the Scalding
 /// Viper a later line casts is that card, cast from exile.
@@ -4537,7 +4537,7 @@ fn a_log_names_the_half_of_a_split_card_cast() {
     assert_eq!(graveyard, ["Fire // Ice", "Fire // Ice"]);
 }
 
-/// CR 722.3a, 722.3c: "[Goblin Glasswright] prepares Craft with Pride"
+/// CR 723.3a, 723.3c: "[Goblin Glasswright] prepares Craft with Pride"
 /// is the engine's copy made in exile as Glasswright enters, and the
 /// Craft with Pride a later line casts is that copy.
 #[test]
@@ -4631,7 +4631,7 @@ fn a_spell_two_permanents_prepared_is_not_cast_by_a_guess() {
     );
 }
 
-/// CR 722.3a, 722.2b: a "prepares" line right after Phantasmal Image
+/// CR 723.3a, 723.2b: a "prepares" line right after Phantasmal Image
 /// enters says what it copied, a preparation card, which the engine
 /// refuses to copy: the replay stops there by name, not having tried the
 /// Bears first.
@@ -4750,7 +4750,7 @@ fn a_prepare_line_the_engine_made_no_copy_for_diverges() {
     );
 }
 
-/// CR 701.20a, 701.27a, 701.27f: Delver of Secrets's upkeep trigger,
+/// CR 701.20a, 701.27a, 701.27g: Delver of Secrets's upkeep trigger,
 /// declined where no line reveals the card, and taken where "reveals
 /// [Lightning Bolt]." names the top card; the "transforms into" line is
 /// the engine's transform, and the attack after it is by Insectile
@@ -11719,7 +11719,7 @@ fn a_block_line_for_each_token_the_log_created_is_followed() {
     assert_eq!(on_battlefield(&game, "Grizzly Bears"), 0);
 }
 
-/// CR 712.11b, 715.3a: a line naming an Adventure cast with a resolving
+/// CR 712.8b, 716.3a: a line naming an Adventure cast with a resolving
 /// instruction, which the engine offers only the front of, stops by name:
 /// Steam Clean, Scalding Viper's.
 #[test]
@@ -12539,7 +12539,7 @@ fn a_line_crewing_a_vehicle_is_refused_by_name() {
     );
 }
 
-/// CR 702.146a, 712.11a: disturb casts its card transformed from a
+/// CR 702.146a, 712.8a: disturb casts its card transformed from a
 /// graveyard, which the engine carries and never offers, so a line casting
 /// Katilda's Rising Dawn with it stops by name, and a second Katilda cast
 /// by her front face plays until then.
@@ -13088,10 +13088,10 @@ fn two_modal_triggers_of_one_name_take_a_mode_each_from_their_own_lines() {
     assert_eq!(game.player(ALICE).life(), 20 - 1 - 1 + 2);
 }
 
-/// CR 722.3c: a spell named as a card of its own, Test Trick, cast while
+/// CR 723.3c: a spell named as a card of its own, Test Trick, cast while
 /// alice's Test Trick Goblin is prepared with it, is that copy, cast from
 /// exile before a card in hand as the log can't say which: the Goblin is
-/// unprepared, so the next "prepares" line can be (CR 722.3a).
+/// unprepared, so the next "prepares" line can be (CR 723.3a).
 #[test]
 fn a_spell_named_as_a_card_of_its_own_is_cast_from_a_prepared_copy_first() {
     let (_, r) = run("
@@ -13128,7 +13128,7 @@ fn a_spell_named_as_a_card_of_its_own_is_cast_from_a_prepared_copy_first() {
 }
 
 /// The same Test Trick cast from alice's hand, her Test Trick Goblin left
-/// prepared (CR 722.3c: she may cast the copy, or not): taken for the
+/// prepared (CR 723.3c: she may cast the copy, or not): taken for the
 /// copy, her hand would hold eight at her fifth turn's cleanup, and no
 /// line discards, so the replay goes back and casts the card in hand.
 #[test]

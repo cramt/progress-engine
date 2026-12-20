@@ -1,6 +1,6 @@
 # Prepared and paradigm
 
-Both put a copy of a spell in exile to be cast later (CR 722, CR 702.192),
+Both put a copy of a spell in exile to be cast later (CR 723, CR 702.192),
 so they share the questions of what the copy is and who may cast it.
 
 ### 1. A creature that enters prepared lets its controller cast a sorcery copy before anyone can respond, unless a trigger opens a window
@@ -15,10 +15,10 @@ is no longer prepared. Control: if P1 also controls Ayara, First of
 Locthwain, Ayara's trigger is on the stack when P1 gets priority, so P1
 can't cast the sorcery copy; P2 can exile Emeritus in response, and the
 Demonic Tutor copy ceases to exist with it.
-**Because:** CR 614.1d, CR 722.3a: entering prepared is part of the event
+**Because:** CR 614.1d, CR 723.3a: entering prepared is part of the event
 that puts it onto the battlefield, not a trigger. CR 117.3b: the active
 player gets priority after a resolution. CR 307.1: a sorcery needs an
-empty stack. CR 722.3c: the copy stays in exile only while the prepared
+empty stack. CR 723.3c: the copy stays in exile only while the prepared
 permanent remains on the battlefield.
 **Source:** [TR&CI 218: Prepared Deep Dive - A Comprehensive Guide of 20+ Rules & Card Interactions w/ Prepared](https://www.youtube.com/watch?v=Hz8RnBvXXtQ)
 **Engine:** prepared (`EntersPrepared` is carried unread today) and
@@ -35,7 +35,7 @@ until end of turn.
 **Then:** P2 may cast the Lightning Bolt copy; P1 may not while P2
 controls it. Once P2 casts it, the Emeritus is unprepared, and stays so
 when it returns to P1 at end of turn.
-**Because:** CR 722.3c: "the prepared permanent's controller may cast the
+**Because:** CR 723.3c: "the prepared permanent's controller may cast the
 copy", read at the time; Grave Researcher's ruling says ownership and who
 controlled it when it became prepared don't matter.
 **Source:** [TR&CI 218: Prepared Deep Dive - A Comprehensive Guide of 20+ Rules & Card Interactions w/ Prepared](https://www.youtube.com/watch?v=Hz8RnBvXXtQ)
@@ -57,10 +57,10 @@ exile), Emeritus of Woe, not prepared, and Skycoach Waypoint.
   Woe, still prepared, and the copy in exile is still Reanimate.
 - Skycoach Waypoint targeting a creature with no prepare spell (Llanowar
   Elves) does nothing.
-**Because:** CR 722.3a: prepared is a designation, gained only by a
-permanent with a prepare spell; CR 722.2a, CR 722.2b: the prepare spell's
+**Because:** CR 723.3a: prepared is a designation, gained only by a
+permanent with a prepare spell; CR 723.2a, CR 723.2b: the prepare spell's
 characteristics are copiable values, not an ability, so Darksteel
-Mutation doesn't remove them. CR 722.3c: the copy is made once, as the
+Mutation doesn't remove them. CR 723.3c: the copy is made once, as the
 permanent becomes prepared, and stays while it remains prepared. Grave
 Researcher's rulings say each of these.
 **Source:** [TR&CI 218: Prepared Deep Dive - A Comprehensive Guide of 20+ Rules & Card Interactions w/ Prepared](https://www.youtube.com/watch?v=Hz8RnBvXXtQ)
@@ -75,8 +75,8 @@ P1 controls Grave Researcher, prepared, and has Reanimate in hand.
 **Does:** P1 tries to cast the Reanimate copy from exile, and Reanimate
 from hand.
 **Then:** Neither can be cast.
-**Because:** CR 722.3c: the copy has only the prepare spell's
-characteristics, its name Reanimate among them. CR 722.5: Meddling Mage
+**Because:** CR 723.3c: the copy has only the prepare spell's
+characteristics, its name Reanimate among them. CR 723.5: Meddling Mage
 could name a prepare spell's name.
 **Source:** [TR&CI 218: Prepared Deep Dive - A Comprehensive Guide of 20+ Rules & Card Interactions w/ Prepared](https://www.youtube.com/watch?v=Hz8RnBvXXtQ)
 **Engine:** a card name chosen runs (Cabal Therapy); missing are "spells

@@ -588,7 +588,7 @@ fn fit(item: &mut Item, to: CardLayout, lost: &mut Vec<String>) -> Result<()> {
 }
 
 /// One card of a meld pair melds them, naming the card they meld into
-/// (CR 712.4a), and the top level is that card: it is given the line if it
+/// (CR 713.1a), and the top level is that card: it is given the line if it
 /// has none.
 fn melds_them(front: &mut Table, counterpart: &Item, melded: &Item) -> Result<()> {
     let line = meld_line(front, counterpart, melded);

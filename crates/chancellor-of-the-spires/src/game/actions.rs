@@ -22,7 +22,7 @@ impl Game {
                     .filter(|c| self.card(*c).is_some_and(|t| is_land(&t.type_line)))
                     .map(Action::PlayLand),
             );
-            // CR 712.12: a modal double-faced card played by its land face.
+            // CR 712.9: a modal double-faced card played by its land face.
             actions.extend(
                 player
                     .hand
@@ -130,10 +130,10 @@ impl Game {
             if castable(*c, known) {
                 actions.push(Action::Cast(*c));
             }
-            // CR 712.11b: a modal double-faced card cast by its back face,
-            // only that face evaluated (CR 712.11c); CR 715.3: an
+            // CR 712.8b: a modal double-faced card cast by its back face,
+            // only that face evaluated (CR 712.8c); CR 716.3: an
             // adventurer card as an Adventure, only its alternative
-            // characteristics (CR 715.3a).
+            // characteristics (CR 716.3a).
             if self
                 .two_faces(*c)
                 .is_some_and(|two| two.layout.casts_back() && castable(*c, &two.back))
@@ -268,14 +268,14 @@ impl Game {
                 actions.push(Action::Cast(c));
             }
         }
-        // CR 715.3d: an adventurer card cast from exile, though not as an
+        // CR 716.3d: an adventurer card cast from exile, though not as an
         // Adventure.
         for c in self.adventuring(p) {
             if self.known(c).is_some_and(|k| castable(c, k)) {
                 actions.push(Action::Cast(c));
             }
         }
-        // CR 722.3c: a prepared permanent's copy of its prepare spell.
+        // CR 723.3c: a prepared permanent's copy of its prepare spell.
         for c in self.prepared(p) {
             if self.known(c).is_some_and(|k| castable(c, k)) {
                 actions.push(Action::Cast(c));
@@ -1577,7 +1577,7 @@ impl Game {
     /// The payments toward a spell's or ability's mana, less a mana
     /// ability that would sacrifice a permanent the rest of its cost needs:
     /// that cost could then not be paid, and the whole activation or cast
-    /// would be reversed (CR 601.2h, 733.1), so it is never begun.
+    /// would be reversed (CR 601.2h, 734.1), so it is never begun.
     pub(super) fn payments_toward(
         &self,
         p: PlayerId,

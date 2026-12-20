@@ -4,4 +4,4 @@
 
 **Tree:** `Condition::HasInitiative(Player)`, beside `IsMonarch(Player)`
 
-**Status:** settled (b109): "A player who currently has the initiative designation is said to have the initiative" (CR 726.1), a state of the player as being the monarch is (CR 725.1). Taking it is the existing `Effect::Designation`; this is only the test. Near miss in `a_player_has_the_initiative`: "if you take the initiative" is not read as it. A fold of the two designations into one condition was not made: `IsMonarch` has 30 trees and `NoMonarch` beside it, and no card asks "there is no initiative".
+**Status:** settled (b109): "A player who currently has the initiative designation is said to have the initiative" (CR 727.1), a state of the player as being the monarch is (CR 726.1). Taking it is the existing `Effect::Designation`; this is only the test. Near miss in `a_player_has_the_initiative`: "if you take the initiative" is not read as it. A fold of the two designations into one condition was not made: `IsMonarch` has 30 trees and `NoMonarch` beside it, and no card asks "there is no initiative".

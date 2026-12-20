@@ -152,7 +152,7 @@ pub struct Face {
     pub defense: Option<String>,
     /// This face's own Oracle text, reminder text removed, kept only for a
     /// card with more than one face: a rules engine reads each face apart
-    /// (Chancellor of the Spires, CR 712.8), and one face's text is the
+    /// (Chancellor of the Spires, CR 712.6), and one face's text is the
     /// card's. `None` in an index built before faces kept it.
     #[facet(default, skip_serializing_if = Option::is_none)]
     pub oracle: Option<String>,

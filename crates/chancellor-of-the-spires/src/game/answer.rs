@@ -1676,7 +1676,7 @@ impl Game {
                         });
                     }
                     // A card in a hand has its front's characteristics, or
-                    // its halves' together (CR 712.8a, 709.4).
+                    // its halves' together (CR 712.6a, 709.4).
                     if !lower::printed(text).is_ok_and(|c| filter.matches(&c)) {
                         return Err(Rejected::Illegal(answer));
                     }

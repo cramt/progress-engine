@@ -108,7 +108,7 @@ enum Made {
     Token,
     /// A copy of a card, which exists only on the stack and the
     /// battlefield (CR 704.5e), or in exile as a prepared permanent's copy
-    /// of its prepare spell (CR 722.3c).
+    /// of its prepare spell (CR 723.3c).
     CardCopy,
 }
 
@@ -119,7 +119,7 @@ enum Made {
 pub struct CopyId(u32);
 
 /// The text an ability is printed on: a face of its card, which stays the
-/// ability's when its permanent transforms (CR 701.27f), or the copiable
+/// ability's when its permanent transforms (CR 701.27g), or the copiable
 /// values a copy effect gave its permanent (CR 707.2).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Printed {
@@ -133,7 +133,7 @@ pub enum Printed {
 enum Face {
     Hidden,
     One(Arc<Known>),
-    /// A card with two faces the engine plays (CR 709, 712, 715), each
+    /// A card with two faces the engine plays (CR 709, 712, 716), each
     /// read as a card of its own, and which characteristics it has.
     Two(Arc<TwoFaces>, Up),
 }
@@ -142,10 +142,10 @@ enum Face {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Up {
     /// The card's, in every zone but the stack and the battlefield: a
-    /// double-faced or adventurer card's front's (CR 712.8a, 715.4), a
+    /// double-faced or adventurer card's front's (CR 712.6a, 716.4), a
     /// split card's halves' together (CR 709.4).
     Card,
-    /// The face cast or played (CR 709.3b, 712.8f, 715.3b), or turned up
+    /// The face cast or played (CR 709.3b, 712.6e, 716.3b), or turned up
     /// by transforming (CR 701.27a).
     Face(Side),
 }
@@ -159,12 +159,12 @@ impl Face {
                 let back = known(back);
                 let front = match (&back.runs, layout) {
                     // A transforming card has only its front face's
-                    // characteristics until its back is up (CR 712.8a,
-                    // 712.8d). The engine turns the back up only by
+                    // characteristics until its back is up (CR 712.6a,
+                    // 712.6c). The engine turns the back up only by
                     // transforming it: it never casts one transformed
-                    // (CR 712.11a: disturb is dormant, a Siege's "cast
+                    // (CR 712.8a: disturb is dormant, a Siege's "cast
                     // transformed" refused) nor puts one onto the
-                    // battlefield transformed (CR 712.14a: no lowering of
+                    // battlefield transformed (CR 712.11a: no lowering of
                     // `Effect::Move` reads it). So a back the engine can't
                     // run is refused as it would transform (`transform`),
                     // not before.
@@ -326,7 +326,7 @@ impl Known {
         // A card the engine can't run still has a type line, mana value and
         // colours, which is all a card outside the battlefield is matched
         // by: a multi-faced card of a layout not played yet by its front
-        // face (CR 712.8a).
+        // face (CR 712.6a).
         let printed = match &lowered {
             Ok(l) => Some(l.chars.clone()),
             Err(_) => lower::printed(&text).ok(),
@@ -815,7 +815,7 @@ enum Enters {
     /// Vesuva's "You may have this land enter tapped as a copy of any land
     /// on the battlefield" (CR 614.1c, 707.5).
     AsCopy(AsCopy),
-    /// "This creature enters prepared." (CR 722.3a).
+    /// "This creature enters prepared." (CR 723.3a).
     Prepared,
 }
 
@@ -1130,7 +1130,7 @@ pub enum StackObject {
         /// The permanent it was activated from, "this artifact", or none
         /// for one activated from a hand (cycling, CR 702.29a).
         object: Option<ObjectId>,
-        /// The text the ability is printed on (CR 701.27f, 113.7a).
+        /// The text the ability is printed on (CR 701.27g, 113.7a).
         printed: Printed,
         ability: u16,
         controller: PlayerId,
@@ -1211,7 +1211,7 @@ enum Instructions {
 /// on and its index among that face's unread abilities, or a delayed one
 /// a resolving spell or ability created (CR 603.7a), by its place in
 /// `Game::delayed`. The face stays the one it triggered from when the
-/// permanent transforms (CR 701.27f).
+/// permanent transforms (CR 701.27g).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TriggerOf {
     Printed(Printed, u16),
@@ -2254,7 +2254,7 @@ pub enum Decision {
     },
     /// CR 601.2g–h: `spell` is on the stack and its total cost is
     /// determined; activate mana abilities, then pay `owed` from the pool,
-    /// or cancel the cast (CR 733.1). `owed` is as it may be paid: by mana
+    /// or cancel the cast (CR 734.1). `owed` is as it may be paid: by mana
     /// of any type where an effect says so (CR 609.4b).
     Pay {
         player: PlayerId,
@@ -2911,13 +2911,13 @@ pub enum Action {
     PlayLand(CardId),
     /// Begin casting a spell from hand, or a commander from the command
     /// zone (CR 601.2, 903.8). Listed when its timing allows (CR 117.1a).
-    /// A two-faced card is cast by its front (CR 712.11).
+    /// A two-faced card is cast by its front (CR 712.8).
     Cast(CardId),
     /// Play a modal double-faced card by its back face, a land (CR
-    /// 712.12, 305.1).
+    /// 712.9, 305.1).
     PlayBack(CardId),
-    /// Cast a modal double-faced card by its back face (CR 712.11b), or
-    /// an adventurer card as its Adventure (CR 715.3).
+    /// Cast a modal double-faced card by its back face (CR 712.8b), or
+    /// an adventurer card as its Adventure (CR 716.3).
     CastBack(CardId),
     /// Begin casting a spell for its card's alternative cost `n` (the
     /// index of the ability that allows it), from the zone that cost
@@ -2987,7 +2987,7 @@ pub enum Payment {
     /// has that much life (CR 119.4).
     SpendPayingLife(ManaPool, u32),
     /// Stop casting: the spell returns where it was, and the mana abilities
-    /// activated while casting it are reversed (CR 733.1–733.2).
+    /// activated while casting it are reversed (CR 734.1–734.2).
     Cancel,
 }
 
@@ -3351,10 +3351,10 @@ pub struct Game {
     /// which returns it then to the zone it was exiled from (CR 610.3).
     exiled_until: OrdMap<CardId, (ObjectId, ExiledFrom)>,
     /// Adventurer cards exiled as their Adventure resolved, each with the
-    /// player who may cast it from exile while it stays there (CR 715.3d).
+    /// player who may cast it from exile while it stays there (CR 716.3d).
     adventuring: OrdMap<CardId, PlayerId>,
     /// Each prepared permanent's copy of its prepare spell, in exile,
-    /// with that permanent (CR 722.3a, 722.3c).
+    /// with that permanent (CR 723.3a, 723.3c).
     prepared: OrdMap<CardId, ObjectId>,
     /// Suspended cards, in exile, and the time counters on each (CR
     /// 702.62b).
@@ -3408,7 +3408,7 @@ pub struct Game {
     /// were last checked (CR 903.9a).
     commanders_moved: Vector<CardId>,
     /// The game as it was before the spell being cast was proposed, to
-    /// return to if the cast is cancelled (CR 733.1).
+    /// return to if the cast is cancelled (CR 734.1).
     before_cast: Option<Box<Game>>,
     turn: u32,
     active: PlayerId,
@@ -3873,7 +3873,7 @@ impl Game {
     }
     /// What the card is now: the copiable values a copy effect gave its
     /// permanent, or else the face of the card that is up (CR 707.2,
-    /// 712.8).
+    /// 712.6).
     fn known(&self, c: CardId) -> Option<&Known> {
         self.known_arc(c).map(|k| &**k)
     }
@@ -3923,7 +3923,7 @@ impl Game {
         }
     }
     /// Turn a two-faced card's `side` up, as it is cast or played (CR
-    /// 709.3, 712.11b, 712.12) or transforms. A card with one face has
+    /// 709.3, 712.8b, 712.9) or transforms. A card with one face has
     /// only its front.
     fn turn_up(&mut self, c: CardId, side: Side) {
         if let Face::Two(_, up) = &mut self.cards[c.0 as usize].face {
@@ -3931,7 +3931,7 @@ impl Game {
         }
     }
     /// A two-faced card leaving the stack or the battlefield has its
-    /// card's characteristics again (CR 709.4, 712.8a, 715.4).
+    /// card's characteristics again (CR 709.4, 712.6a, 716.4).
     fn turn_to_card(&mut self, c: CardId) {
         if let Face::Two(_, up) = &mut self.cards[c.0 as usize].face {
             *up = Up::Card;
@@ -4153,7 +4153,7 @@ impl Game {
                 if self.madness_trigger(c) == Some(n)))
     }
     /// The adventurer cards in exile `p` may cast, their Adventure having
-    /// resolved (CR 715.3d).
+    /// resolved (CR 716.3d).
     pub fn adventuring(&self, p: PlayerId) -> impl Iterator<Item = CardId> + '_ {
         self.adventuring
             .iter()
@@ -4161,7 +4161,7 @@ impl Game {
             .map(|(c, _)| *c)
     }
     /// The copies of prepare spells in exile `p` may cast: each of a
-    /// prepared permanent `p` controls (CR 722.3c).
+    /// prepared permanent `p` controls (CR 723.3c).
     pub fn prepared(&self, p: PlayerId) -> Vec<CardId> {
         let chars = self.characteristics();
         self.prepared
@@ -4912,7 +4912,7 @@ impl Game {
     }
 
     /// As `refusal`, of one side of a card: a two-faced card's face (CR
-    /// 712.11c, 715.3a), a card with one face's only one.
+    /// 712.8c, 716.3a), a card with one face's only one.
     pub fn refusal_of(&self, c: CardId, side: Side) -> Option<Unrunnable> {
         let face = match &self.cards[c.0 as usize].face {
             Face::Two(two, _) => Some(&**two.face(side)),
@@ -5229,7 +5229,7 @@ fn says_madness(text: &str) -> bool {
 /// Abilities that work only from a hand or a graveyard, which nothing
 /// offers yet (CR 702.29a, 702.29e, 702.53a; unearth, scavenge and plot,
 /// CR 702.84a, 702.97a, 702.170a), disturb, which casts a card
-/// transformed from a graveyard (CR 702.146a, 712.11a), and flashback
+/// transformed from a graveyard (CR 702.146a, 712.8a), and flashback
 /// whose cost the engine can't pay (CR 702.34a).
 fn hand_keyword(k: &i::Keyword) -> bool {
     let name = k.name.to_lowercase();
@@ -6285,7 +6285,7 @@ struct LastKnown {
     chars: Chars,
     counters: OrdMap<Counter, u32>,
     card: CardId,
-    /// The text it had up: its face (CR 712.8d–e), or the copiable values
+    /// The text it had up: its face (CR 712.6c–d), or the copiable values
     /// it had as a copy (CR 707.2).
     printed: Printed,
     token: bool,

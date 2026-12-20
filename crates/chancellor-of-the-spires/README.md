@@ -138,7 +138,7 @@ on. Turn-based and state-based actions are never decisions.
   amount of the pool that pays `owed` exactly (CR 601.2h; which mana paid
   which symbol changes nothing modelled), and `Payment::Cancel`, which
   puts the game back as it was before the cast, mana abilities included
-  (CR 733.1). A cost no pool pays offers only `Cancel`.
+  (CR 734.1). A cost no pool pays offers only `Cancel`.
 - `Attackers { player, can, defenders }`: the active player declares
   attackers (CR 508.1), answered `Attack` with each attacker and the
   player it attacks, none for no attack; asked only when a creature can
@@ -160,29 +160,29 @@ on. Turn-based and state-based actions are never decisions.
 
 A card can have **two faces** (`deck::Oracle::TwoFaces`): a modal
 double-faced card (CR 712.3), a transforming one (CR 712.2) or an
-adventurer card (CR 715.1). Each face
+adventurer card (CR 716.1). Each face
 is read through Insight as a card of its own, its own name, cost, type
 line and text, and which is up is the card's state in the game, a
 `deck::Side` that only a card with two faces has (the game's `Face::Two`): its
 front in every zone but the stack and the battlefield, where it has only
-the front's characteristics (CR 712.8a, 715.4), and the face cast or
-played on them (CR 712.8f, 715.3b), turned back to the front as it
+the front's characteristics (CR 712.6a, 716.4), and the face cast or
+played on them (CR 712.6e, 716.3b), turned back to the front as it
 leaves. The layers then read the face up like any card. A modal card is
-played as a land by its land face (`PlayBack`, CR 712.12) or cast by
-either face, only that face evaluated (`CastBack`, CR 712.11b–c). An
-adventurer card is cast as its Adventure (`CastBack`, CR 715.3), with
-only the Adventure's characteristics on the stack (CR 715.3a–b); as it
+played as a land by its land face (`PlayBack`, CR 712.9) or cast by
+either face, only that face evaluated (`CastBack`, CR 712.8b–c). An
+adventurer card is cast as its Adventure (`CastBack`, CR 716.3), with
+only the Adventure's characteristics on the stack (CR 716.3a–b); as it
 resolves it is exiled, and its caster may then cast the creature from
-exile, though not as an Adventure again (CR 715.3d); countered, or with
+exile, though not as an Adventure again (CR 716.3d); countered, or with
 its targets gone, it goes to the graveyard as any spell does. A
 transforming card is cast and put onto the battlefield front face up
-(CR 712.11, 712.14) and turns over only as an instruction transforms it:
+(CR 712.8, 712.11) and turns over only as an instruction transforms it:
 "transform this creature", the same permanent with its other face's
 characteristics and a new timestamp, its back face's mana value its
-front's (CR 701.27a, 712.8e, 712.18, 613.7g), and what waits for it to
-transform into a face triggers (CR 701.27e). An ability names the face
+front's (CR 701.27a, 712.6d, 712.15, 613.7g), and what waits for it to
+transform into a face triggers (CR 701.27f). An ability names the face
 it is printed on, so one on the stack when its permanent transforms is
-still its own, and its "transform" does nothing then (CR 701.27f); one
+still its own, and its "transform" does nothing then (CR 701.27g); one
 whose back face the engine can't run is refused whole. Delver of
 Secrets's "look at the top card … You may reveal that card. If an
 instant or sorcery card is revealed this way" reveals the card looked at,
@@ -718,7 +718,7 @@ more this turn, right after the same line followed as one, is a stop of
 its own: real logs print three "puts a -0/-1 counter on [Wall of Roots]"
 lines for two Walls, and the replay can't say why (MTGO lets no Wall of
 Roots be activated while a cost is paid, so it is no activation reversed
-with an abandoned spell, CR 733.1), so it neither follows the line nor
+with an abandoned spell, CR 734.1), so it neither follows the line nor
 calls it a divergence.
 
 The cards the log puts onto the battlefield before the first turn
@@ -1409,7 +1409,7 @@ overload, Jirina and Plunder the Trollshaws); an activated ability's
 cost sacrificing other permanents a filter matches, the source among
 them, paid after its mana so a creature tapped for that mana can be one,
 and no mana ability offered toward it that would sacrifice what the
-cost still needs (CR 602.2b, 601.2g–h, 701.21a, 733.1: Siege-Gang
+cost still needs (CR 602.2b, 601.2g–h, 701.21a, 734.1: Siege-Gang
 Commander, Ravenous Baloth, Goblin Sledder and Dust Bowl, whose 7 games
 go on, two to the end, three to Chain of Vapor, Recurring Nightmare and
 Tempting Wurm, and two to lines the replay doesn't follow, a trigger
@@ -1892,7 +1892,7 @@ And preparation cards: one entering prepared has its controller make a
 copy of its prepare spell in exile, which they own and may cast while it
 stays there; the cast unprepares the permanent, and the copy, off the
 stack, or its permanent gone, ceases to exist. The prepare spell is never
-cast from hand (CR 722.3, 722.3a, 722.3c, 112.2a, 704.5e: Vastlands
+cast from hand (CR 723.3, 723.3a, 723.3c, 112.2a, 704.5e: Vastlands
 Scavenger's "This creature enters prepared.", whose game 961825724 goes
 to the end and whose others go on to Deduce and a Phantasmal Image
 copying it; Jadzi, Steward of Fate's "Jadzi enters prepared.", whose
@@ -2124,7 +2124,7 @@ Curiosity); the life each player has gained this turn, counted after
 what replaced each gain, and an intervening "if you gained 2 or more
 life this turn" read of the ability's controller, refused on a trigger
 that works from a graveyard, and a permanent becoming prepared by its
-own trigger if it is still there (CR 119.3, 603.4, 109.5, 722.3a:
+own trigger if it is still there (CR 119.3, 603.4, 109.5, 723.3a:
 Scheming Silvertongue); an adventurer's or a prepare card's face the
 colours of its own mana cost, which Scryfall gives only for the card,
 a colour indicator it does give kept and a mana symbol the rules don't
@@ -2342,7 +2342,7 @@ offered, the Vehicle no creature unless something else makes it one,
 and a line crewing it refused by name (CR 702.122a: Smuggler's Copter's
 "Crew 1"); and a transforming card whose back face the engine can't run
 played by its front, the back refused as the card would transform (CR
-712.8a, 701.27a), and disturb carried and never offered, a line casting
+712.6a, 701.27a), and disturb carried and never offered, a line casting
 with it stopping by name (CR 702.146a: Katilda, Dawnhart Martyr, whose
 back face's "If Katilda's Rising Dawn would be put into a graveyard from
 anywhere, exile it instead." waits, and Concealing Curtains); and an
@@ -2543,8 +2543,8 @@ ability's bullets, a line saying none of them a stop (Dread Presence);
 a spell cast by a name that is a prepared permanent's prepare spell, a
 card of its own too, cast as that permanent's copy, and going back, from
 the hand, when what follows says so (a hand of another size, a
-"prepares" line a permanent prepared already couldn't have: CR 722.3a,
-722.3c: Scheming Silvertongue's Sign in Blood, "Target player draws two
+"prepares" line a permanent prepared already couldn't have: CR 723.3a,
+723.3c: Scheming Silvertongue's Sign in Blood, "Target player draws two
 cards and loses 2 life."); a line of poison counters on a player after
 the attacking player's attack, the turn gone on through combat damage
 until the engine has them, and no more than the turn's lines show

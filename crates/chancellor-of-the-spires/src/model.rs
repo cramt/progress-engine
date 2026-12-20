@@ -1029,7 +1029,7 @@ impl State {
     /// copiable values become those of the face now up, with that face's
     /// static abilities and none of the other's, and it gets a new
     /// timestamp (CR 708.8, 613.7f, 613.7g). It stays the same object, so
-    /// what applied to it still does (CR 712.18).
+    /// what applied to it still does (CR 712.15).
     pub fn turn_over(&mut self, id: ObjectId, printed: Chars, statics: Vec<StaticAbility>) {
         if self.set_copiable(id, printed, statics) {
             let timestamp = Timestamp(self.tick());

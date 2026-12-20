@@ -158,7 +158,7 @@ impl fmt::Display for Refusal {
 /// A card's characteristics outside the battlefield as far as its type
 /// line, mana value and colours say, without its text: what a card in a
 /// hand or library is matched by when its text can't be lowered. A
-/// multi-faced card is its front face (CR 712.8a); a split card has each
+/// multi-faced card is its front face (CR 712.6a); a split card has each
 /// half's types and its mana value is theirs together (CR 709.4b, 709.4c).
 pub fn printed(c: &crate::deck::CardText) -> Result<Chars, Refusal> {
     let halves: Vec<&str> = match c.layout() {
@@ -526,7 +526,7 @@ impl Lowered {
 
 /// What the layers carry unread. A spell's instructions are an ability too
 /// (CR 113.3a), run as it resolves; a loyalty ability is activated (CR
-/// 606.1), a chapter ability triggered (CR 714.2b).
+/// 606.1), a chapter ability triggered (CR 715.2b).
 fn carried(a: &i::Ability) -> bool {
     match a {
         i::Ability::Triggered { .. }
@@ -2832,7 +2832,7 @@ pub enum Effect {
     SelfFromGraveyardToHand,
     /// "This creature becomes prepared": the ability's source, if it is
     /// still the permanent it was, gets the designation, as long as it has
-    /// a prepare spell and hasn't it already (CR 722.3a).
+    /// a prepare spell and hasn't it already (CR 723.3a).
     BecomesPrepared,
     /// "Put this card onto the battlefield attacking", of an ability that
     /// functions only in exile (`Triggered::from_exile`): the card, if it
@@ -3969,7 +3969,7 @@ pub enum TriggerEvent {
     BecomesTarget { filter: Filter, spell: bool },
     /// "When this creature transforms into ~": a permanent the filter
     /// matches transforms, the ability on the face it transformed into
-    /// (CR 701.27e).
+    /// (CR 701.27f).
     TransformsInto(Filter),
     /// "At the beginning of your upkeep": a step begins in a turn whose
     /// active player `whose` names, relative to the ability's controller
@@ -10429,7 +10429,7 @@ pub struct ActivationLimits {
     /// It moves its own card out of its owner's graveyard, so it
     /// functions only there (CR 113.6m: Eternal Dragon's "Return this
     /// card from your graveyard to your hand"), activated by that owner
-    /// with the card's front face's characteristics (CR 712.8a).
+    /// with the card's front face's characteristics (CR 712.6a).
     pub in_graveyard: bool,
 }
 

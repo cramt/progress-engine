@@ -22,7 +22,7 @@ pub struct Reading {
 }
 
 /// Every face's rules text, each read as its own face: a double-faced card's
-/// faces each have their own characteristics (CR 712.8), and so do a split
+/// faces each have their own characteristics (CR 712.6), and so do a split
 /// card's halves on the stack (CR 709.3b).
 pub fn read(card: &Card) -> Reading {
     let mut reading = Reading {

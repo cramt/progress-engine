@@ -1,15 +1,15 @@
 //! Rules text as Oracle text writes it, read into the layout it asks for.
 //!
 //! A card's layout comes from what its text says, never from a list of
-//! frames: chapter lines make a Saga's chapters (CR 714), level bars a Class's
-//! levels (CR 716), station symbols a Spacecraft's striations (CR 721), and
+//! frames: chapter lines make a Saga's chapters (CR 715), level bars a Class's
+//! levels (CR 717), station symbols a Spacecraft's striations (CR 722), and
 //! loyalty costs a planeswalker's loyalty abilities (CR 606). The numbering
 //! each implies is held so it cannot be out of order: a Saga's chapters are
 //! spans counted from I, a Class's levels count from 2, and a station card's
 //! thresholds only climb.
 //!
 //! The type line says which of those markers it has a frame for. Chapters
-//! belong to a Saga (CR 714.1) and level bars to a Class (CR 716.1), so either
+//! belong to a Saga (CR 715.1) and level bars to a Class (CR 717.1), so either
 //! on a card that is not one is refused, as a power and toughness on a
 //! noncreature is: it is a type line missing its subtype far more often than
 //! a card meant that way. A loyalty ability on a card that is not a
@@ -106,7 +106,7 @@ impl Planeswalker {
 
 /// A Saga's text box: what comes before the chapters (its reminder, read
 /// ahead), the chapters, and what follows them, which on a Saga creature is
-/// a text box of its own below the type line (CR 714.1a).
+/// a text box of its own below the type line (CR 715.1a).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Saga {
     pub before: Vec<Line>,
@@ -115,7 +115,7 @@ pub struct Saga {
 }
 
 /// One chapter ability. `I, II — …` is one ability with two chapter symbols
-/// (CR 714.2c), so a chapter covers a span of numbers; the first starts at I
+/// (CR 715.2c), so a chapter covers a span of numbers; the first starts at I
 /// and each the one after the last.
 #[derive(Debug, Clone, PartialEq)]
 struct Chapter {
@@ -136,7 +136,7 @@ impl Saga {
 }
 
 /// A Class's text box: its level 1 section, reminder and all, then a section
-/// for each level bar, level 2 upward (CR 716.2).
+/// for each level bar, level 2 upward (CR 717.2).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Class {
     pub before: Vec<Line>,
@@ -161,7 +161,7 @@ impl Class {
 
 /// A station card's text box: what holds at all times, the station keyword
 /// among it, then a striation per station symbol, each threshold above the
-/// last (CR 721.2).
+/// last (CR 722.2).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Station {
     pub before: Vec<Line>,

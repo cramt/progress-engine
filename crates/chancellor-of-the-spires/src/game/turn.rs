@@ -276,7 +276,7 @@ impl Game {
     }
 
     /// How many copies of a prepare spell named `name` the game has made
-    /// in exile (CR 722.3c), cast or not.
+    /// in exile (CR 723.3c), cast or not.
     pub fn prepare_copies_made(&self, name: &str) -> usize {
         self.cards
             .iter()
@@ -285,10 +285,10 @@ impl Game {
             .count()
     }
 
-    /// `id` becomes prepared (CR 722.3a): its controller creates a copy
+    /// `id` becomes prepared (CR 723.3a): its controller creates a copy
     /// of it in exile with only its prepare spell's characteristics,
-    /// which they own and may cast (CR 722.3c, 112.2a). A permanent with
-    /// no prepare spell, or prepared already, doesn't (CR 722.3a).
+    /// which they own and may cast (CR 723.3c, 112.2a). A permanent with
+    /// no prepare spell, or prepared already, doesn't (CR 723.3a).
     pub(super) fn prepare(&mut self, id: ObjectId) {
         if self.prepared.values().any(|o| *o == id) {
             return;
@@ -313,7 +313,7 @@ impl Game {
             // preparation card.
             (_, Made::Card, None) => return,
             // Values a copy effect gave it, or a token, may carry a
-            // prepare spell (CR 722.2b), which the engine's copiable
+            // prepare spell (CR 723.2b), which the engine's copiable
             // values don't keep.
             _ => {
                 self.halted = Some(refuse("a copy that may have a prepare spell"));
@@ -491,10 +491,10 @@ impl Game {
     }
 
     /// A permanent transforms, turned over to its other face, the same
-    /// object with a new timestamp (CR 701.27a, 712.18, 613.7g); one that
+    /// object with a new timestamp (CR 701.27a, 712.15, 613.7g); one that
     /// isn't a transforming double-faced card, or would transform into
-    /// an instant or sorcery face, doesn't (CR 701.27c–d). What waits for
-    /// it to transform triggers (CR 701.27e).
+    /// an instant or sorcery face, doesn't (CR 701.27d–e). What waits for
+    /// it to transform triggers (CR 701.27f).
     pub(super) fn transform(&mut self, id: ObjectId) {
         let card = self.permanents[&id].card;
         let Some(two) = self
@@ -1002,7 +1002,7 @@ impl Game {
         loop {
             // CR 704.5d, 111.7: a token in a zone other than the
             // battlefield ceases to exist; CR 704.5e: a copy of a card,
-            // but a prepared permanent's copy in exile (CR 722.3c).
+            // but a prepared permanent's copy in exile (CR 723.3c).
             let cards = self.cards.clone();
             let prepared = self.prepared.clone();
             let gone = |c: &CardId| match cards[c.0 as usize].made {
@@ -1370,7 +1370,7 @@ impl Game {
         );
         self.left_this_turn.push_back(chars.clone());
         self.battlefield.leave(id);
-        // CR 722.3c: its copy stays in exile only while it is on the
+        // CR 723.3c: its copy stays in exile only while it is on the
         // battlefield prepared; gone, the copy ceases to exist (CR 704.5e).
         let copies: Vec<CardId> = self
             .prepared
@@ -1381,7 +1381,7 @@ impl Game {
         for c in copies {
             self.prepared.remove(&c);
         }
-        // CR 712.8a: its front face in any other zone, and no copy: the
+        // CR 712.6a: its front face in any other zone, and no copy: the
         // copy effect applied to the object, which is gone (CR 400.7).
         self.turn_to_card(perm.card);
         self.cards[perm.card.0 as usize].copy = None;
