@@ -127,8 +127,9 @@ is about 110 requests, two minutes at the fetcher's one request a second.
   agent merge, and an equal allow and disallow resolve to allow, so the
   file permits crawling by the letter. The operator's own line plainly
   means "don't". This already applies to the existing two-player fetch, not
-  only to Commander. Ask the site's operator before fetching more, and
-  keep the logs uncommitted, as now.
+  only to Commander. On 2026-12-20 the operator was asked and is fine with
+  `chancellor-logs fetch` taking the logs, two-player and Commander alike.
+  Keep the logs uncommitted, as now.
 
 ## 2. Forge's headless simulator (a generator, another engine's opinion)
 
@@ -276,9 +277,8 @@ Rust can't read it, and nothing public collects it.
 1. **Fetch and parse the logsite's Commander formats.** This is the only
    multiplayer ground truth found, it costs no new infrastructure, and it
    is the existing parser plus four kinds of line. Commander damage totals
-   are the first engine-checkable numbers a log has printed. First ask the
-   operator whether more fetching is welcome (the `robots.txt` above).
-   Then make the replay set up N players, 40 life, 100 cards, commanders
+   are the first engine-checkable numbers a log has printed. The operator
+   has said fetching is fine (2026-12-20, *Terms* above). Make the replay set up N players, 40 life, 100 cards, commanders
    in the command zone (CR 903.6) and leaving (CR 800.4a). That gives a
    Commander milestone of its own, a few dozen games, run card by card as
    replay-500 is.

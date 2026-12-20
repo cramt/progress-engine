@@ -614,6 +614,8 @@ The engine's acceptance test will be real games replayed
 Magic Online's own logs of matches PDBot watched, from
 logs.pennydreadfulmagic.com, each line a play the client already judged
 legal.
+The site's operator is fine with `fetch` taking them (asked 2026-12-20),
+whatever its `robots.txt` says to crawlers in general.
 
 - `cargo run --release -p chancellor-of-the-spires --bin chancellor-logs -- fetch --max 3000`
   crawls the Freeform listing (all of it, about 1,660 matches), then Penny
