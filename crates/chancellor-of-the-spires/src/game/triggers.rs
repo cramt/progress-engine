@@ -635,7 +635,7 @@ impl Game {
             | Waiting::ChangeTarget { resume: at, .. }
             | Waiting::SearchNamed { resume: at, .. }
             | Waiting::Sacrifice {
-                then: AfterSacrifice::Resolving(at),
+                then: AfterSacrifice::Resolving(at) | AfterSacrifice::Each(at),
                 ..
             }
             | Waiting::ReturnToHand {

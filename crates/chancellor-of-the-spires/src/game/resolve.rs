@@ -913,6 +913,33 @@ impl Game {
                         }
                     }
                 }
+                Effect::ExileGraveyards { whose, into } => {
+                    let exiled: Vec<PlayerId> = (0..self.players.len())
+                        .map(|q| PlayerId(q as u8))
+                        .filter(|q| match whose {
+                            lower::Whose::Yours => *q == p,
+                            lower::Whose::Opponents => *q != p,
+                            lower::Whose::Each => true,
+                        })
+                        .filter(|q| !self.player(*q).left)
+                        .collect();
+                    let cards: Vec<CardId> = exiled
+                        .iter()
+                        .flat_map(|q| std::mem::take(&mut self.players[q.0 as usize].graveyard))
+                        .collect();
+                    at.found.insert(into, cards.to_vec());
+                    let linked = (!matches!(at.what, Instructions::Spell { .. }))
+                        .then_some(at.object)
+                        .flatten();
+                    for c in cards {
+                        self.put_in_exile(c);
+                        // CR 607.2a: linked to the permanent whose ability
+                        // exiled it.
+                        if let Some(source) = linked {
+                            self.exiled_with.insert(c, source);
+                        }
+                    }
+                }
                 Effect::ExileFromHand(whose) => {
                     // CR 101.4: in APNAP order; one with no card in hand
                     // has nothing to choose (CR 101.3).
@@ -1435,6 +1462,56 @@ impl Game {
                         then: AfterSacrifice::Resolving(resume),
                     };
                     return;
+                }
+                // CR 101.4: each chooses in APNAP order, then all
+                // sacrifice at once. One player with a choice to make is
+                // that player's sacrifice alone; several, choices the
+                // engine doesn't hold apart from the sacrifice yet.
+                Effect::EachSacrifices { whose, n, filter } => {
+                    let seats = self.players.len();
+                    let choosers: Vec<(PlayerId, u32)> = (0..seats)
+                        .map(|k| PlayerId(((self.active.0 as usize + k) % seats) as u8))
+                        .filter(|q| match whose {
+                            lower::Whose::Yours => *q == p,
+                            lower::Whose::Opponents => *q != p,
+                            lower::Whose::Each => true,
+                        })
+                        .filter(|q| !self.player(*q).left)
+                        .map(|q| {
+                            let legal = self.sacrificable(q, &filter).len() as u32;
+                            (q, self.amount(&at, n.clone()).min(legal))
+                        })
+                        .filter(|(_, count)| *count > 0)
+                        .collect();
+                    match choosers.as_slice() {
+                        [] => continue,
+                        [(q, count)] => {
+                            self.waiting = Waiting::Sacrifice {
+                                player: *q,
+                                spell: at.what.card(),
+                                count: *count,
+                                filter,
+                                then: AfterSacrifice::Each(resume),
+                            };
+                            return;
+                        }
+                        _ => {
+                            self.unknowable
+                                .borrow_mut()
+                                .get_or_insert_with(|| Rejected::Refused {
+                                    card: self
+                                        .face_name(at.what.card())
+                                        .unwrap_or("an instruction")
+                                        .to_string(),
+                                    refusal: Unrunnable::new(
+                                        "a sacrifice by several players at once",
+                                        "has more than one player choose what to sacrifice, \
+                                         which the game can't hold apart from the sacrifice yet",
+                                    ),
+                                });
+                            continue;
+                        }
+                    }
                 }
                 // CR 608.2d: its controller chooses as it resolves, as
                 // many as they control (CR 609.3).

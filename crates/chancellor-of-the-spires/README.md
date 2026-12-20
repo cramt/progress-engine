@@ -1331,11 +1331,11 @@ cast trigger now counts the caster's spells this turn that its filter
 matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
-Worked card by card from there, **on 2026-12-20 354 of the 500 replay to
-the end and 86.92% of their lines are followed** (27,517 of 31,659), 3
+Worked card by card from there, **on 2026-12-21 355 of the 500 replay to
+the end and 87.15% of their lines are followed** (27,591 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
-and 403 games have no card the engine refuses before any game (from 21). The
+and 405 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2778,6 +2778,17 @@ replay reading
 which from the player's next "puts
 [X] into their graveyard" or "puts 1 card on top of their library"
 line, naming the hidden cards it shows as they go.
+And an instruction of each opponent's or each player's: "each opponent
+sacrifices a creature of their choice", the one player with a choice
+sacrificing as an edict's would, several refused by name, since they
+choose in APNAP order before any sacrifices (CR 101.4); and "exile all
+opponents' graveyards" (CR 701.13a). The log prints such a sacrifice in
+some games and never Kaya's Guile's, so one whose line isn't the next
+is chosen by the lines after it, each other choice a way back. And
+entwine, the choice of every mode at once for its cost more (CR 702.42a,
+702.42b: Kaya's Guile's "Choose two — … Entwine {3}", whose four
+"Chosen mode:" lines are its entwine paid; one of its two games now
+replays to the end, the other plays on to Concealing Curtains).
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

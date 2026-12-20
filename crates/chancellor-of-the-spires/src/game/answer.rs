@@ -1034,6 +1034,11 @@ impl Game {
                 if let Some(StackObject::Spell { mode: m, .. }) = self.stack.back_mut() {
                     *m = *mode;
                 }
+                // CR 702.42a, 601.2f: every mode chosen pays entwine's cost.
+                let base = match &self.runs_of(card).entwine {
+                    Some((all, cost)) if all == mode => base.plus(cost),
+                    _ => base,
+                };
                 self.gift_or_kicker(player, card, base, from_command);
             }
             (
@@ -1390,7 +1395,9 @@ impl Game {
                 match then {
                     AfterSacrifice::SpellRest => self.cards_or_return(player, spell),
                     AfterSacrifice::Ability => self.return_for_ability(player, spell),
-                    AfterSacrifice::Resolving(resume) => self.follow(resume),
+                    AfterSacrifice::Resolving(resume) | AfterSacrifice::Each(resume) => {
+                        self.follow(resume)
+                    }
                 }
             }
             (

@@ -427,7 +427,11 @@ impl Game {
                 spell: *spell,
                 count: *count,
                 legal: self.sacrificable(*player, filter),
-                cost: !matches!(then, AfterSacrifice::Resolving(_)),
+                why: match then {
+                    AfterSacrifice::SpellRest | AfterSacrifice::Ability => Sacrificing::Cost,
+                    AfterSacrifice::Resolving(_) => Sacrificing::Instruction,
+                    AfterSacrifice::Each(_) => Sacrificing::EachPlayer,
+                },
             },
             Waiting::TapForCost {
                 player,

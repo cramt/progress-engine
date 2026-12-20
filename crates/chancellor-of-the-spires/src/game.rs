@@ -654,6 +654,9 @@ struct Runnable {
     overload: Option<(u16, Program)>,
     /// Kicker's cost, the additional cost it may be cast with (CR 702.33a).
     kicker: Option<ManaCost>,
+    /// Entwine (CR 702.42a): every mode of its spell, the choice in
+    /// `spell` it allows, and the additional cost that choice is cast with.
+    entwine: Option<(Modes, ManaCost)>,
     /// Buyback's cost, mana and the rest, the additional cost it may be
     /// cast with to return to its owner's hand as it resolves (CR
     /// 702.27a).
@@ -1408,6 +1411,10 @@ enum AfterSacrifice {
     /// An instruction the spell or ability is following, which goes on
     /// after it (CR 608.2c, 701.21a).
     Resolving(Resuming),
+    /// As `Resolving`, an instruction that has each of several players
+    /// sacrifice at once, this player the only one with a choice (CR
+    /// 101.4).
+    Each(Resuming),
 }
 
 /// What a return to hand is part of.
@@ -2269,6 +2276,20 @@ enum Waiting {
     Over(Outcome),
 }
 
+/// What a sacrifice is for (CR 701.21a).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sacrificing {
+    /// To pay a spell's or an activated ability's cost (CR 601.2h,
+    /// 602.2b).
+    Cost,
+    /// As an instruction of the spell's, or of its ability's, has one
+    /// player sacrifice as it resolves.
+    Instruction,
+    /// As an instruction that has each of several players sacrifice at
+    /// once (CR 101.4): "each opponent sacrifices a creature".
+    EachPlayer,
+}
+
 /// Who has to choose, and the legal answers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Decision {
@@ -2638,15 +2659,14 @@ pub enum Decision {
     },
     /// CR 601.2h, 701.21a: sacrifice exactly `count` of `legal`, the
     /// permanents `player` controls that the cost names, to pay for
-    /// `spell`, answered `Answer::Sacrifice`. Not `cost`, an instruction
-    /// of `spell`'s, or of its ability's, has them sacrifice as it
-    /// resolves.
+    /// `spell`, or as `spell`'s instruction says, as `why` says, answered
+    /// `Answer::Sacrifice`.
     Sacrifice {
         player: PlayerId,
         spell: CardId,
         count: u32,
         legal: Vec<ObjectId>,
-        cost: bool,
+        why: Sacrificing,
     },
     /// CR 601.2h, 602.2b, 701.26a: tap exactly `count` of `legal`, the
     /// untapped permanents `player` controls that the cost names, to pay
@@ -5535,6 +5555,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         from_graveyard: BTreeMap::new(),
         overload: None,
         kicker: None,
+        entwine: None,
         buyback: None,
         gift: false,
         ascend: None,
@@ -5556,6 +5577,10 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
     // its index, for the text overload changes (CR 702.96a).
     let mut paragraphs: Vec<(&[i::Objects], &[i::Effect])> = Vec::new();
     let mut overload: Option<(u16, lower::Alternative)> = None;
+    // The modal paragraph and entwine's cost, for the choice of every
+    // mode it allows (CR 702.42a).
+    let mut modal: Option<(&[i::Objects], &[i::Effect])> = None;
+    let mut entwine: Option<ManaCost> = None;
     // The quoted triggered abilities its abilities grant it that can't
     // run, refused as the ability granting one is (below).
     let mut quoted_refused: Vec<(lower::Quoted, Unrunnable)> = Vec::new();
@@ -5825,6 +5850,19 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                             }
                             Ok(cost) => runs.kicker = Some(cost),
                             Err(node) => runs.dormant.push(format!("kicker: {node}")),
+                        }
+                    } else if let Some(cost) = lower::entwine(k) {
+                        // One the engine can't pay for is carried and
+                        // never offered: the spell is cast for its modes.
+                        match cost {
+                            Ok(_) if entwine.is_some() => {
+                                return Err(Unrunnable::new(
+                                    "a second entwine",
+                                    "the game can't run two entwine abilities yet",
+                                ))
+                            }
+                            Ok(cost) => entwine = Some(cost),
+                            Err(node) => runs.dormant.push(format!("entwine: {node}")),
                         }
                     } else if let Some(buyback) = lower::buyback(k) {
                         // Never left dormant: a line saying it was paid
@@ -6145,6 +6183,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         "the game can't run a modal spell's other paragraph yet",
                     ));
                 }
+                modal = Some((bind, effects));
                 runs.spell = Some(SpellText::Modes(
                     modes
                         .into_iter()
@@ -6254,6 +6293,39 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                     format!("the game can't run its {node} ability yet"),
                 ));
             }
+        }
+    }
+    // CR 702.42a: entwine allows one more choice of modes, all of them,
+    // refused if chosen as the others are when the engine can't run it.
+    if let Some(cost) = entwine {
+        let (Some(SpellText::Modes(choices)), Some((bind, effects))) = (&mut runs.spell, modal)
+        else {
+            return Err(Unrunnable::new(
+                "entwine on a spell that isn't modal",
+                "the game can't run entwine on a spell with no modes",
+            ));
+        };
+        match lower::all_modes(bind, effects).expect("modal") {
+            Ok((all, program)) => {
+                let all = Modes::of(all).expect("lowered with at most 16 modes");
+                // "Choose two —" of two modes: entwine chooses no more.
+                if choices.iter().any(|(k, _)| *k == all) {
+                    runs.dormant
+                        .push("entwine: a spell that chooses every mode already".into());
+                } else {
+                    choices.push((
+                        all,
+                        program.map_err(|node| {
+                            Unrunnable::new(
+                                node.clone(),
+                                format!("the game can't run a spell's {node} yet"),
+                            )
+                        }),
+                    ));
+                    runs.entwine = Some((all, cost));
+                }
+            }
+            Err(node) => runs.dormant.push(format!("entwine: {node}")),
         }
     }
     // CR 702.96a: overload's text change, over the spell's one paragraph;

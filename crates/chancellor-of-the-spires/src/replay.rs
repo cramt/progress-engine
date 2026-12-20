@@ -24,8 +24,8 @@ use std::fmt;
 use crate::deck::{CardText, DeckCards, Side, TwoFaced};
 use crate::game::{
     self, Action, Activation, Answer, CardId, Decision, Format, Found, Game, Mana, ManaActivation,
-    ManaCost, ManaPool, Modes, Outcome, Payment, Rejected, Setup, StackObject, Step, Target,
-    TriggerOf, Unconceded, Unnameable, COMMANDER_DAMAGE, COMMANDER_LIFE, HAND_SIZE,
+    ManaCost, ManaPool, Modes, Outcome, Payment, Rejected, Sacrificing, Setup, StackObject, Step,
+    Target, TriggerOf, Unconceded, Unnameable, COMMANDER_DAMAGE, COMMANDER_LIFE, HAND_SIZE,
 };
 use crate::log::{self, Entry, Event, Object};
 use crate::lower::{self, CastFrom, CastWhen, PaidWith};
@@ -3824,6 +3824,7 @@ impl Driver<'_> {
                         let passing = game.turn() == turn
                             && match game.decision() {
                                 Decision::Priority { .. } => !game.stack().is_empty(),
+                                d @ Decision::Sacrifice { .. } => self.each_sacrifice_unprinted(&d),
                                 Decision::May { .. }
                                 | Decision::ChooseName { .. }
                                 | Decision::FromOutside { .. }
@@ -7982,18 +7983,41 @@ impl Driver<'_> {
     /// followed.
     fn sacrifice(&mut self) -> Followed {
         let game = self.game.as_ref().expect("set up");
-        let Decision::Sacrifice { cost, .. } = game.decision() else {
+        let d = game.decision();
+        let Decision::Sacrifice {
+            why, count, legal, ..
+        } = &d
+        else {
             unreachable!("waiting on a sacrifice")
         };
-        // An instruction's sacrifice the log prints line by line
-        // (`sacrificed`); one reached anywhere else is one it doesn't show.
-        if !cost {
-            return Err(Stop::Diverged(Divergence::Unlogged {
-                what: "a sacrifice".into(),
-            }));
-        }
         let at = self.at;
-        self.sacrifice_unprinted(at + 1, "to pay (CR 701.21a)")
+        match why {
+            Sacrificing::Cost => self.sacrifice_unprinted(at + 1, "to pay (CR 701.21a)"),
+            // One its line prints is that line's, reached there.
+            Sacrificing::EachPlayer if !self.each_sacrifice_unprinted(&d) => {
+                Err(Stop::Diverged(Divergence::Unlogged {
+                    what: "a sacrifice reached before the line that prints it".into(),
+                }))
+            }
+            // Of more than one, `sacrifice_unprinted` tries one set alone.
+            Sacrificing::EachPlayer if *count > 1 && legal.len() > *count as usize => {
+                Err(Stop::Unfollowed {
+                    event: "a sacrifice of several permanents no line prints".into(),
+                    card: None,
+                })
+            }
+            // The line being followed is followed again for each other
+            // choice.
+            Sacrificing::EachPlayer => {
+                self.sacrifice_unprinted(at, "as each player sacrificing did (CR 101.4)")
+            }
+            // An instruction's sacrifice the log prints line by line
+            // (`sacrificed`); one reached anywhere else is one it doesn't
+            // show.
+            Sacrificing::Instruction => Err(Stop::Diverged(Divergence::Unlogged {
+                what: "a sacrifice".into(),
+            })),
+        }
     }
 
     /// A sacrifice the log doesn't print, whose permanents are chosen by
@@ -8248,7 +8272,7 @@ impl Driver<'_> {
                 player: q,
                 count,
                 legal,
-                cost: false,
+                why: Sacrificing::Instruction | Sacrificing::EachPlayer,
                 ..
             } if q == p => (count as usize, legal),
             _ => {
@@ -9556,9 +9580,45 @@ impl Driver<'_> {
 
     /// Pass priority while something on the stack resolves this turn, and
     /// answer what `pass` answers, until a choice a line has to show.
+    /// An each-player sacrifice (CR 101.4) the line being followed, or
+    /// the first after it that isn't a trigger's or a chat's, doesn't
+    /// print as the player's: the log prints such a sacrifice in some
+    /// games ("sacrifices [Etali, Primal Storm].", Plaguecrafter's) and
+    /// not in others (Kaya's Guile's, never), so one with no line is
+    /// passed on, chosen by what later lines show, and one with its line
+    /// there is that line's (`sacrificed`). A sacrifice line further on is
+    /// another instruction's (a Diabolic Edict cast after).
+    fn each_sacrifice_unprinted(&self, d: &Decision) -> bool {
+        let Decision::Sacrifice {
+            why: Sacrificing::EachPlayer,
+            player,
+            ..
+        } = d
+        else {
+            return false;
+        };
+        let next = self.entries[self.at..]
+            .iter()
+            .enumerate()
+            .filter(|(k, _)| !self.consumed.contains(&(self.at + k)))
+            .map(|(_, e)| &e.event)
+            .find(|e| {
+                !matches!(
+                    e,
+                    Event::Trigger(_) | Event::Chat { .. } | Event::Watching { .. }
+                )
+            });
+        !matches!(next, Some(Event::Sacrifices { player: q, .. }) if self.seat(*q) == *player)
+    }
+
     fn until_choice(&mut self) -> Result<Decision, Stop> {
         let turn = self.game().turn();
         loop {
+            let d = self.game().decision();
+            if self.each_sacrifice_unprinted(&d) {
+                self.pass()?;
+                continue;
+            }
             let game = self.game();
             match game.decision() {
                 Decision::Priority { .. } if !game.stack().is_empty() && game.turn() == turn => {
@@ -9622,6 +9682,11 @@ impl Driver<'_> {
     fn until_made(&mut self, done: impl Fn(&Game) -> bool) -> Result<(), Stop> {
         let turn = self.game().turn();
         while !done(self.game()) {
+            let d = self.game().decision();
+            if self.each_sacrifice_unprinted(&d) {
+                self.pass()?;
+                continue;
+            }
             let game = self.game();
             match game.decision() {
                 Decision::Priority { .. } if !game.stack().is_empty() && game.turn() == turn => {
@@ -9704,7 +9769,7 @@ impl Driver<'_> {
                 return Ok(());
             }
             let passing = game.turn() == turn
-                && matches!(
+                && (matches!(
                     game.decision(),
                     Decision::Priority { .. }
                         | Decision::Targets { .. }
@@ -9744,7 +9809,7 @@ impl Driver<'_> {
                         | Decision::RevealOrEnterTapped { .. }
                         | Decision::EnterAsCopy { .. }
                         | Decision::LegendRule { .. }
-                );
+                ) || self.each_sacrifice_unprinted(&game.decision()));
             if !passing {
                 return Err(Stop::Diverged(Divergence::Unreplaced {
                     card: name.to_string(),
@@ -9794,7 +9859,7 @@ impl Driver<'_> {
                 return Ok(());
             }
             let passing = game.turn() == turn
-                && matches!(
+                && (matches!(
                     game.decision(),
                     Decision::Priority { .. }
                         | Decision::Targets { .. }
@@ -9834,7 +9899,7 @@ impl Driver<'_> {
                         | Decision::RevealOrEnterTapped { .. }
                         | Decision::EnterAsCopy { .. }
                         | Decision::LegendRule { .. }
-                );
+                ) || self.each_sacrifice_unprinted(&game.decision()));
             if !passing {
                 return Err(Stop::Diverged(Divergence::Unprevented {
                     card: name.to_string(),
@@ -9897,6 +9962,7 @@ impl Driver<'_> {
                 // What is on the stack resolves, or the turn goes on to
                 // what triggers it, combat damage.
                 Decision::Priority { .. } if game.turn() == turn => self.pass()?,
+                d @ Decision::Sacrifice { .. } if self.each_sacrifice_unprinted(&d) => self.pass()?,
                 // An attack the log shows after this line can't come
                 // before it: the trigger never came, which an earlier
                 // choice may explain (a search finding Valakut).
@@ -11032,12 +11098,27 @@ impl Driver<'_> {
             _ => false,
         };
         self.act(Answer::Act(cast_it))?;
-        if let Decision::Mode { modes, .. } = self.game().decision() {
+        if let Decision::Mode { modes, card, .. } = self.game().decision() {
             let k = mode.ok_or_else(|| {
                 Stop::Diverged(Divergence::Unlogged {
                     what: format!("the mode of {name}"),
                 })
             })?;
+            // Every mode of a card whose entwine is carried and never
+            // offered (CR 702.42a): that entwine, refused by name.
+            let entwine = self
+                .game()
+                .dormant(card)
+                .iter()
+                .find(|d| d.starts_with("entwine"))
+                .cloned();
+            if let (false, Some(node)) = (modes.contains(&k), entwine) {
+                return Err(Stop::Refused {
+                    card: name.to_string(),
+                    node,
+                    why: "its modes are all chosen, by an entwine the game can't run yet".into(),
+                });
+            }
             if !modes.contains(&k) {
                 return Err(Stop::Diverged(Divergence::NeverOffered {
                     what: format!("{k} of {name}"),
@@ -13038,6 +13119,7 @@ impl Driver<'_> {
             let passing = game.turn() == turn
                 && match game.decision() {
                     Decision::Priority { .. } => !game.stack().is_empty(),
+                    d @ Decision::Sacrifice { .. } => self.each_sacrifice_unprinted(&d),
                     Decision::May { .. }
                     | Decision::ChooseName { .. }
                     | Decision::FromOutside { .. }

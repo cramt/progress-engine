@@ -308,6 +308,7 @@ fn trick_goblin() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Kaya's Guile",
     "Consider",
     "Damn",
     "Gladecover Scout",
@@ -6265,6 +6266,133 @@ fn an_edict_has_the_opponent_of_its_caster_sacrifice_too() {
     let game = r.game.expect("set up");
     assert_eq!(on_battlefield(&game, "Grizzly Bears"), 0);
     assert_eq!(on_battlefield(&game, "Forest"), 2);
+}
+
+/// CR 101.4: Kaya's Guile's "Each opponent sacrifices a creature of
+/// their choice", which the log never prints, is the creature no later
+/// line names: bob's Grizzly Bears, his Llanowar Elves attacking after.
+#[test]
+fn an_each_opponent_sacrifice_the_log_never_prints_is_chosen_by_later_lines() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Llanowar Elves].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Swamp].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Grizzly Bears].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice casts [Kaya's Guile].
+        Chosen mode: Each opponent sacrifices a creature of their choice.
+        Chosen mode: You gain 4 life.
+        Turn 3: bob
+        bob draws a card.
+        alice is being attacked by [Llanowar Elves]
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Grizzly Bears"), 0);
+    assert_eq!(on_battlefield(&game, "Llanowar Elves"), 1);
+    assert_eq!(game.player(PlayerId(0)).life(), 24);
+}
+
+/// A sacrifice line later in the turn is another instruction's: Kaya's
+/// Guile's unprinted sacrifice takes bob's Grizzly Bears, and the
+/// Diabolic Edict alice casts after it his Llanowar Elves, its line.
+#[test]
+fn an_unprinted_each_opponent_sacrifice_leaves_a_later_edicts_line_to_it() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Llanowar Elves].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Swamp].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Grizzly Bears].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Plains].
+        Turn 3: bob
+        bob draws a card.
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Swamp].
+        Turn 4: bob
+        bob draws a card.
+        Turn 5: alice
+        alice draws a card.
+        alice plays [Swamp].
+        alice casts [Kaya's Guile].
+        Chosen mode: Each opponent sacrifices a creature of their choice.
+        Chosen mode: You gain 4 life.
+        alice casts [Diabolic Edict] targeting bob.
+        bob sacrifices [Llanowar Elves].
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Grizzly Bears"), 0);
+    assert_eq!(on_battlefield(&game, "Llanowar Elves"), 0);
+}
+
+/// The same sacrifice printed, "bob sacrifices [Llanowar Elves].", is
+/// that line's.
+#[test]
+fn an_each_opponent_sacrifice_the_log_prints_is_its_line() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Llanowar Elves].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Swamp].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Grizzly Bears].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice casts [Kaya's Guile].
+        Chosen mode: Each opponent sacrifices a creature of their choice.
+        Chosen mode: You gain 4 life.
+        bob sacrifices [Llanowar Elves].
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Grizzly Bears"), 1);
+    assert_eq!(on_battlefield(&game, "Llanowar Elves"), 0);
 }
 
 /// An instruction's sacrifice the log never shows is a stop, never

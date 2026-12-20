@@ -2799,6 +2799,23 @@ pub enum Effect {
         who: Who,
         into: Slot,
     },
+    /// "Exile all opponents' graveyards": every card in the graveyards of
+    /// the players `whose` names, relative to the controller, moved to
+    /// exile (CR 701.13a, 406.2), bound to `into`.
+    ExileGraveyards {
+        whose: Whose,
+        into: Slot,
+    },
+    /// "Each opponent sacrifices a creature of their choice": each of the
+    /// players `whose` names, relative to the controller, sacrifices `n`
+    /// of their own the filter matches, as many as they can (CR 701.21a,
+    /// 101.3), each choosing in APNAP order and all sacrificing at once
+    /// (CR 101.4).
+    EachSacrifices {
+        whose: Whose,
+        n: Amount,
+        filter: Filter,
+    },
     /// "Each opponent exiles a card from their hand": each of those
     /// players, in APNAP order, chooses one card of their own hand, and
     /// then the chosen cards are exiled at once (CR 101.4, 701.13a).
@@ -4467,6 +4484,34 @@ pub fn modes(
         .enumerate()
         .map(|(k, m)| (vec![k as u8], with_found(m)))
         .collect()))
+}
+
+/// Every mode of a modal spell chosen at once, as an entwined one is (CR
+/// 702.42a), its modes' instructions in the order written (CR 702.42b),
+/// lowered as `modes` lowers any choice of them. `None` if the spell
+/// isn't modal; the node it can't be lowered at otherwise.
+#[allow(clippy::type_complexity)]
+pub fn all_modes(
+    bind: &[Objects],
+    effects: &[i::Effect],
+) -> Option<Result<(Vec<u8>, Result<Program, String>), String>> {
+    let (found, modal) = match effects {
+        [i::Effect::With { then, .. }] => (true, then.as_slice()),
+        _ => (false, effects),
+    };
+    let [i::Effect::Modal { modes, .. }] = modal else {
+        return None;
+    };
+    if found {
+        return Some(Err("every mode of a spell binding what a mode finds".into()));
+    }
+    if modes.len() > 16 {
+        return Some(Err("a modal spell of more than 16 modes".to_string()));
+    }
+    let apart: Vec<Result<Program, String>> = modes.iter().map(|m| spell(bind, m)).collect();
+    let all: Vec<u8> = (0..modes.len() as u8).collect();
+    let lowered = joined(bind, modes, &apart, &all);
+    Some(Ok((all, lowered)))
 }
 
 /// The modes `chosen` of a modal spell lowered as one spell, their
@@ -6566,6 +6611,20 @@ impl<'a> Scope<'a> {
                     random,
                 }
             }
+            i::Effect::ExileZone(i::Zone::Graveyard(
+                each @ (i::Player::Each | i::Player::EachOpponent),
+            )) => {
+                let into = self.new_slot();
+                self.exiled = Some(into);
+                self.exiles += 1;
+                Effect::ExileGraveyards {
+                    whose: match each {
+                        i::Player::Each => Whose::Each,
+                        _ => Whose::Opponents,
+                    },
+                    into,
+                }
+            }
             i::Effect::ExileZone(i::Zone::Graveyard(who)) => {
                 let into = self.new_slot();
                 self.exiled = Some(into);
@@ -7094,20 +7153,34 @@ impl<'a> Scope<'a> {
                     Quant::N(k) => self.resolved_amount(k)?,
                     q => return Err(format!("sacrificing {}", short(q))),
                 };
-                let who = match who {
-                    i::Player::DefendingPlayer => Who::Defending,
-                    w => self.who(w)?,
-                };
                 // "A creature of their choice": the player who sacrifices
                 // chooses, as they would unless it said otherwise.
-                let mut what = what.clone();
-                what.filter
+                let mut chosen = what.clone();
+                chosen
+                    .filter
                     .posts
                     .retain(|p| !matches!(p, Post::ChosenBy(i::Player::That)));
-                Effect::SacrificeChosen {
-                    who,
-                    n,
-                    filter: sacrificed(&what)?,
+                let whose = match who {
+                    i::Player::Each => Some(Whose::Each),
+                    i::Player::EachOpponent => Some(Whose::Opponents),
+                    _ => None,
+                };
+                if let Some(whose) = whose {
+                    Effect::EachSacrifices {
+                        whose,
+                        n,
+                        filter: sacrificed(&chosen)?,
+                    }
+                } else {
+                    let who = match who {
+                        i::Player::DefendingPlayer => Who::Defending,
+                        w => self.who(w)?,
+                    };
+                    Effect::SacrificeChosen {
+                        who,
+                        n,
+                        filter: sacrificed(&chosen)?,
+                    }
                 }
             }
             i::Effect::Move {
@@ -11899,6 +11972,22 @@ pub fn kicker(k: &i::Keyword) -> Option<Result<crate::mana::ManaCost, String>> {
     Some(match cost.as_slice() {
         [i::Cost::Mana(m)] => crate::mana::ManaCost::from_symbols(m),
         _ => Err("kicker with a cost other than mana".into()),
+    })
+}
+
+/// "Entwine {3}": the additional cost a modal spell may be cast with to
+/// choose all its modes (CR 702.42a). `None` if the keyword isn't
+/// entwine; the node it can't lower if its cost is more than mana.
+pub fn entwine(k: &i::Keyword) -> Option<Result<crate::mana::ManaCost, String>> {
+    if !k.name.eq_ignore_ascii_case("entwine") {
+        return None;
+    }
+    let Some(i::KeywordParam::Cost(cost)) = &k.param else {
+        return Some(Err("entwine without a cost".into()));
+    };
+    Some(match cost.as_slice() {
+        [i::Cost::Mana(m)] => crate::mana::ManaCost::from_symbols(m),
+        _ => Err("entwine with a cost other than mana".into()),
     })
 }
 

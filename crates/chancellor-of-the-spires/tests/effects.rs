@@ -1189,6 +1189,13 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black, Color::Red],
             None,
         ),
+        "Kaya's Quick Guile" => (
+            "Instant",
+            "{W}",
+            "Choose two —\n• Each opponent sacrifices a creature of their choice.\n• Exile all opponents' graveyards.\n• Create a 1/1 white and black Spirit creature token with flying.\n• You gain 4 life.\nEntwine {1} (Choose all if you pay the entwine cost.)",
+            vec![Color::White, Color::Black],
+            None,
+        ),
         "Atarka's Quick Command" => (
             "Instant",
             "{R}",
@@ -11313,6 +11320,180 @@ fn kolaghans_command_chooses_two_modes_and_follows_both() {
     assert_eq!(creature(&game, "Flying Men"), None);
 }
 
+/// CR 702.42a, 702.42b: Kaya's Guile with entwine offers every mode at
+/// once beside each pair, and that choice costs entwine's {1} more; it
+/// follows all four in the order written: their Flying Men sacrificed, a
+/// Spirit token, 4 life.
+#[test]
+fn an_entwined_spell_chooses_every_mode_and_pays_more() {
+    let mut game = deal_both(
+        &[("Plains", 30), ("Kaya's Quick Guile", 30)],
+        &[("Island", 40), ("Flying Men", 20)],
+        &[("Plains", 2), ("Kaya's Quick Guile", 1)],
+        &[("Island", 1), ("Flying Men", 1)],
+    );
+    play(&mut game, "Plains");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    cast_as(&mut game, THEM, "Flying Men", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Plains");
+    let guile = in_hand(&game, ME, "Kaya's Quick Guile").unwrap();
+    let Decision::Mode { modes: offered, .. } = step(&mut game, Answer::Act(Action::Cast(guile)))
+    else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(offered.len(), 7, "each pair, and all four: {offered:?}");
+    assert!(offered.contains(&modes(&[0, 1, 2, 3])));
+    assert!(
+        game.clone().step(Answer::Mode(modes(&[0, 1, 2]))).is_err(),
+        "three is neither two nor all"
+    );
+    let Decision::Pay { owed, .. } = game.clone().step(Answer::Mode(modes(&[0, 3]))).unwrap()
+    else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(owed.to_string(), "{W}", "two modes pay no entwine");
+    let life = game.player(ME).life();
+    let mut d = step(&mut game, Answer::Mode(modes(&[0, 1, 2, 3])));
+    let Decision::Pay { owed, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(owed.to_string(), "{1}{W}");
+    while let Decision::Pay { actions, .. } = d {
+        d = step(&mut game, Answer::Pay(actions[0]));
+    }
+    let d = resolve(&mut game);
+    let Decision::Sacrifice {
+        player, legal, why, ..
+    } = d
+    else {
+        panic!("{d:?}")
+    };
+    assert_eq!((player, why), (THEM, Sacrificing::EachPlayer));
+    step(&mut game, Answer::Sacrifice(legal));
+    assert_eq!(creature(&game, "Flying Men"), None, "sacrificed");
+    assert!(
+        game.player(THEM).graveyard().is_empty(),
+        "then their graveyard exiled, Flying Men with it"
+    );
+    assert_eq!(named(&game, game.exile(), "Flying Men"), 1);
+    assert_eq!(game.player(ME).life(), life + 4);
+    assert!(
+        game.permanents().keys().any(|o| game.is_token(*o)),
+        "a Spirit token"
+    );
+}
+
+/// CR 701.13a: Kaya's Guile's "Exile all opponents' graveyards" exiles
+/// their Bolted Flying Men and leaves my Lightning Bolt where it is.
+#[test]
+fn exiling_opponents_graveyards_leaves_mine() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 20),
+            ("Mountain", 20),
+            ("Lightning Bolt", 10),
+            ("Kaya's Quick Guile", 10),
+        ],
+        &[("Island", 40), ("Flying Men", 20)],
+        &[
+            ("Plains", 1),
+            ("Mountain", 1),
+            ("Lightning Bolt", 1),
+            ("Kaya's Quick Guile", 1),
+        ],
+        &[("Island", 1), ("Flying Men", 1)],
+    );
+    play(&mut game, "Mountain");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    cast_as(&mut game, THEM, "Flying Men", None);
+    resolve(&mut game);
+    let men = creature(&game, "Flying Men").expect("theirs");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    cast(&mut game, "Lightning Bolt", Some(vec![Target::Object(men)]));
+    resolve(&mut game);
+    assert_eq!(named(&game, game.player(THEM).graveyard(), "Flying Men"), 1);
+    play(&mut game, "Plains");
+    let guile = in_hand(&game, ME, "Kaya's Quick Guile").unwrap();
+    step(&mut game, Answer::Act(Action::Cast(guile)));
+    let mut d = step(&mut game, Answer::Mode(modes(&[1, 3])));
+    while let Decision::Pay { actions, .. } = d {
+        d = step(&mut game, Answer::Pay(actions[0]));
+    }
+    resolve(&mut game);
+    assert!(game.player(THEM).graveyard().is_empty());
+    assert_eq!(named(&game, game.exile(), "Flying Men"), 1);
+    assert_eq!(
+        named(&game, game.player(ME).graveyard(), "Lightning Bolt"),
+        1
+    );
+}
+
+/// CR 101.4: "Each opponent sacrifices a creature of their choice" with
+/// two opponents who each control a creature has both choose before
+/// either sacrifices, which the engine refuses by name.
+#[test]
+fn each_opponent_sacrificing_with_two_choosing_is_refused_by_name() {
+    let mine = deck(&[("Plains", 30), ("Kaya's Quick Guile", 30)]);
+    let theirs = || deck(&[("Island", 40), ("Flying Men", 20)]);
+    let third = PlayerId(2);
+    let mut game = (0..500)
+        .map(|seed| {
+            Game::start(Setup {
+                format: Format::Constructed,
+                decks: vec![mine.clone(), theirs(), theirs()],
+                mulligans: false,
+                seed,
+            })
+            .unwrap()
+        })
+        .find(|g| {
+            named(g, g.player(ME).hand(), "Plains") >= 2
+                && named(g, g.player(ME).hand(), "Kaya's Quick Guile") >= 1
+                && [THEM, third].iter().all(|q| {
+                    named(g, g.player(*q).hand(), "Island") >= 1
+                        && named(g, g.player(*q).hand(), "Flying Men") >= 1
+                })
+        })
+        .expect("a seed deals them");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Plains");
+    for q in [THEM, third] {
+        pass_until(&mut game, q, Step::PrecombatMain);
+        play_as(&mut game, q, "Island");
+        cast_as(&mut game, q, "Flying Men", None);
+        for _ in 0..3 {
+            step(&mut game, Answer::Act(Action::Pass));
+        }
+    }
+    assert_eq!(
+        game.permanents()
+            .values()
+            .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Flying Men"))
+            .count(),
+        2
+    );
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let guile = in_hand(&game, ME, "Kaya's Quick Guile").unwrap();
+    step(&mut game, Answer::Act(Action::Cast(guile)));
+    let mut d = step(&mut game, Answer::Mode(modes(&[0, 2])));
+    while let Decision::Pay { actions, .. } = d {
+        d = step(&mut game, Answer::Pay(actions[0]));
+    }
+    for _ in 0..2 {
+        step(&mut game, Answer::Act(Action::Pass));
+    }
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { refusal, .. }) => {
+            assert_eq!(refusal.node, "a sacrifice by several players at once")
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
 /// CR 700.2a, 608.2c: Atarka's Command choosing its damage and its
 /// anthem deals 3 damage to each opponent and gives my creatures +1/+1;
 /// a pair with a mode the engine can't run is offered and refused by
@@ -14662,13 +14843,13 @@ fn phyrexian_negator_has_its_controller_sacrifice_that_many_permanents() {
             player,
             count,
             legal,
-            cost,
+            why,
             ..
         } = d
         else {
             panic!("the first trigger's sacrifice: {d:?}")
         };
-        assert_eq!((player, count, cost), (ME, 3, false));
+        assert_eq!((player, count, why), (ME, 3, Sacrificing::Instruction));
         assert_eq!(legal.len(), swamps + 1, "my Swamps and the Negator");
         assert_eq!(
             game.resolving(),
@@ -14754,13 +14935,13 @@ fn annihilator_has_the_defending_player_sacrifice_a_permanent() {
         player,
         count,
         legal,
-        cost,
+        why,
         ..
     } = d
     else {
         panic!("annihilator's sacrifice: {d:?}")
     };
-    assert_eq!((player, count, cost), (THEM, 1, false));
+    assert_eq!((player, count, why), (THEM, 1, Sacrificing::Instruction));
     let theirs = |game: &Game| {
         game.permanents()
             .iter()
