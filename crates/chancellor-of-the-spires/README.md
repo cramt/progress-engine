@@ -1313,6 +1313,25 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
+`chancellor-logs milestone --commander` writes the Commander milestone,
+[`milestones/commander-60.txt`](milestones/commander-60.txt): every
+cached game of PDBot's Commander rooms that `replay --commander` plays
+past the setup, there being too few to choose among. `replay --commander`
+reports it as `replay` does replay-500, with its commander-damage checks
+(CR 903.10a), and `gate` holds it to a `replay --commander --json` run
+the way it holds replay-500 to a `replay --json` one; each run reports
+only the milestone whose games it plays. **commander-60 is 60 games and
+2,614 cards. At its writing (2026-12-20) 14 of the games parse into
+events whole and Insight reads every card in 1; none replays to the end,
+1,644 of their 21,478 lines are followed (7.65%), and of their 203
+commander-damage lines the 1 reached agrees with the engine and none
+diverges**, the other 202 lying after their game's stop. The top of its
+worklist is Restless Ridgeline's binder of another target and a land
+played as a player's name ("plays P4"), 3 games each, then Land Tax, Myr
+Retriever, Norin the Wary, Path of Ancestry, Treasure Map and Urza's Saga
+(2 each); its two divergences are Howling Moon's and Hedge Maze's
+(*Commander* above).
+
 Worked card by card from there, **on 2026-12-20 354 of the 500 replay to
 the end and 86.71% of their lines are followed** (27,453 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a

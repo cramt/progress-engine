@@ -50,7 +50,7 @@ mod native {
     /// The margin keeps it under that whatever the clock does.
     const GAP: Duration = Duration::from_millis(1050);
 
-    const USAGE: &str = "usage: chancellor-logs fetch [--formats Freeform,PennyDreadful] [--max N] | chancellor-logs arena pull [--host H] | chancellor-logs arena show MATCH | chancellor-logs arena fixture MATCH --game N --states K --out PREFIX | chancellor-logs coverage [--arena | --commander] [--bulk F] [--top N] | chancellor-logs replay [--arena | --commander] [--bulk F] [--top N] [--game ID] [--finished F] [--lines F] [--json F] | chancellor-logs gate BASELINE.json AFTER.json [--allow F]... [--bulk F] | chancellor-logs milestone [--bulk F] [--games N] | chancellor-logs card NAME... | chancellor-logs fixture GAME --lines K --out PREFIX";
+    const USAGE: &str = "usage: chancellor-logs fetch [--formats Freeform,PennyDreadful] [--max N] | chancellor-logs arena pull [--host H] | chancellor-logs arena show MATCH | chancellor-logs arena fixture MATCH --game N --states K --out PREFIX | chancellor-logs coverage [--arena | --commander] [--bulk F] [--top N] | chancellor-logs replay [--arena | --commander] [--bulk F] [--top N] [--game ID] [--finished F] [--lines F] [--json F] | chancellor-logs gate BASELINE.json AFTER.json [--allow F]... [--bulk F] | chancellor-logs milestone [--commander] [--bulk F] [--games N] | chancellor-logs card NAME... | chancellor-logs fixture GAME --lines K --out PREFIX";
 
     pub fn main() -> Result<()> {
         let args: Vec<String> = std::env::args().skip(1).collect();
@@ -646,24 +646,35 @@ mod native {
     /// `milestones/replay-<N>.txt`. A game that stops at the setup is left
     /// out: those are the log's shape (one player named, a game begun
     /// late), which no work on the engine changes.
+    ///
+    /// With `--commander` it chooses among the Commander rooms' games, all
+    /// of them unless `--games` says fewer, and writes
+    /// `milestones/commander-<N>.txt`.
     fn milestone(args: &[String]) -> Result<()> {
         let mut bulk = corpus::cache("oracle-cards.jsonl");
-        let mut want = 500;
+        let mut want = None;
+        let mut rooms = Rooms::TwoPlayer;
         let mut it = args.iter();
         while let Some(a) = it.next() {
             match a.as_str() {
                 "--bulk" => bulk = it.next().context("--bulk needs a path")?.clone(),
-                "--games" => want = it.next().context("--games needs a number")?.parse()?,
+                "--games" => want = Some(it.next().context("--games needs a number")?.parse()?),
+                "--commander" => rooms = Rooms::Commander,
                 other => bail!("unknown argument {other}\n{USAGE}"),
             }
         }
+        let want = match (want, rooms) {
+            (Some(n), _) => n,
+            (None, Rooms::TwoPlayer) => 500,
+            (None, Rooms::Commander) => usize::MAX,
+        };
         let mut names = Names::load(&bulk)?;
         let (texts, modern) = cards_and_lands(&bulk)?;
         let mut candidates: Vec<(u64, BTreeSet<String>)> = Vec::new();
         let mut setup = 0;
         let mut turnless = 0;
         each_replayed(
-            Source::Mtgo(Rooms::TwoPlayer),
+            Source::Mtgo(rooms),
             &mut names,
             &texts,
             &modern,
@@ -697,15 +708,30 @@ mod native {
         chosen.sort();
         let dir = milestones_dir();
         fs::create_dir_all(&dir)?;
-        let path = dir.join(format!("replay-{want}.txt"));
-        let mut out = format!(
-            "# Chancellor's replay milestone (README, \"The milestone\"): {} games and the {} cards\n\
-             # they use, chosen greedily from the cached games the replay plays, each time the game\n\
-             # needing the fewest cards not yet in the pool. Written by\n\
-             # `chancellor-logs milestone --games {want}`; only Magic Online's game ids, nothing of the logs.\n",
-            chosen.len(),
-            pool.len()
-        );
+        let (path, mut out) = match rooms {
+            Rooms::TwoPlayer => (
+                dir.join(format!("replay-{want}.txt")),
+                format!(
+                    "# Chancellor's replay milestone (README, \"The milestone\"): {} games and the {} cards\n\
+                     # they use, chosen greedily from the cached games the replay plays, each time the game\n\
+                     # needing the fewest cards not yet in the pool. Written by\n\
+                     # `chancellor-logs milestone --games {want}`; only Magic Online's game ids, nothing of the logs.\n",
+                    chosen.len(),
+                    pool.len()
+                ),
+            ),
+            Rooms::Commander => (
+                dir.join(format!("commander-{}.txt", chosen.len())),
+                format!(
+                    "# Chancellor's Commander milestone (README, \"The milestone\"): {} games and the {} cards\n\
+                     # they use, every cached game of PDBot's Commander rooms the replay plays past the setup.\n\
+                     # Written by `chancellor-logs milestone --commander`; `replay --commander` reports it.\n\
+                     # Only Magic Online's game ids, nothing of the logs.\n",
+                    chosen.len(),
+                    pool.len()
+                ),
+            ),
+        };
         for id in &chosen {
             out.push_str(&format!("game {id}\n"));
         }
@@ -878,6 +904,8 @@ mod native {
                     run.lines += g.entries.len();
                     run.followed += these;
                     run.checks.add(checked);
+                    run.whole.0 += g.unrecognised().next().is_none() as usize;
+                    run.whole.1 += names.whole(g) as usize;
                     if !replayed.unseen.is_empty() {
                         run.unseen.0 += 1;
                         run.unseen.1 += (replayed.end == End::Finished) as usize;
@@ -994,13 +1022,23 @@ mod native {
         if checks.agreed + checks.diverged + checks.unreached > 0 {
             println!("{}", checks.line());
         }
-        for (ms, run) in milestones.iter().zip(&within) {
+        // A milestone of the other rooms' games is the other run's to
+        // report.
+        for (ms, run) in milestones
+            .iter()
+            .zip(&within)
+            .filter(|(_, run)| run.seen > 0)
+        {
             println!(
                 "\nmilestone {}: {} games, {} cards; {} of the games replayed here",
                 ms.name,
                 ms.games.len(),
                 ms.cards.len(),
                 run.seen
+            );
+            println!(
+                "  parse into events whole: {}; and Insight reads every card: {}",
+                run.whole.0, run.whole.1
             );
             println!(
                 "  replayed to the end: {} ({})",
@@ -1176,18 +1214,21 @@ mod native {
             let (texts, modern) = cards_and_lands(&bulk)?;
             let mut rerun: HashMap<u64, End> = HashMap::new();
             let mut turnless = 0;
-            each_replayed(
-                Source::Mtgo(Rooms::TwoPlayer),
-                &mut names,
-                &texts,
-                &modern,
-                Some(&games),
-                r::BACKTRACKS * RERUN,
-                &mut turnless,
-                |_, g, replayed, _| {
-                    rerun.insert(g.id, replayed.end.clone());
-                },
-            )?;
+            // A milestone's games may be either rooms'.
+            for rooms in [Rooms::TwoPlayer, Rooms::Commander] {
+                each_replayed(
+                    Source::Mtgo(rooms),
+                    &mut names,
+                    &texts,
+                    &modern,
+                    Some(&games),
+                    r::BACKTRACKS * RERUN,
+                    &mut turnless,
+                    |_, g, replayed, _| {
+                        rerun.insert(g.id, replayed.end.clone());
+                    },
+                )?;
+            }
             for breach in gave_up {
                 let Breach::GivesUp { game, at, .. } = &breach else {
                     unreachable!("partitioned")
@@ -1257,6 +1298,9 @@ mod native {
         /// only refused card of.
         refused: HashMap<String, (usize, usize)>,
         checks: Checks,
+        /// Games that parse into events whole, and those whose every card
+        /// Insight reads whole too.
+        whole: (usize, usize),
     }
 
     /// A game's commander-damage lines (CR 903.10a), each a check of the
