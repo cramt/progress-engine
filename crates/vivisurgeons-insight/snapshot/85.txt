@@ -118,7 +118,7 @@ cost: {4}{W}
 > At the beginning of each end step, if you attacked with a Hero this turn or a Hero entered the battlefield under your control this turn, draw a card.
 = Keywords([Keyword { name: "flash", param: None }])
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("hero")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), has: [], per: None }])
-= Triggered { trigger: InterveningIf(At(EndStep(Each)), Or([AttackedWithThisTurn(Objects { quant: One, filter: Filter { alts: [[Subtype("hero")]], kind: None, posts: [], or: None } }), DidThisTurn(Enters { what: Objects { quant: One, filter: Filter { alts: [[Subtype("hero")]], kind: None, posts: [], or: None } }, under: Some(You), state: None })])), effect: [Draw { who: You, n: N(1) }], limits: [] }
+= Triggered { trigger: InterveningIf(At(EndStep(EachTurns)), Or([AttackedWithThisTurn(Objects { quant: One, filter: Filter { alts: [[Subtype("hero")]], kind: None, posts: [], or: None } }), DidThisTurn(Enters { what: Objects { quant: One, filter: Filter { alts: [[Subtype("hero")]], kind: None, posts: [], or: None } }, under: Some(You), state: None })])), effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Axebane Ferox
 face: Axebane Ferox

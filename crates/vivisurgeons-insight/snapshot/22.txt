@@ -559,7 +559,7 @@ cost: {1}{U}{U}
 > At the beginning of each end step, if you've drawn three or more cards this turn, create a 3/3 blue Angel creature token with flying.
 > {3}{U}{U}: Until end of turn, whenever Lyra deals combat damage to a player, draw two cards.
 = Keywords([Keyword { name: "flying", param: None }])
-= Triggered { trigger: InterveningIf(At(EndStep(Each)), AmountIs { n: CardsDrawnThisTurn(You), op: Ge, value: N(3) }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), colors: [Blue], types: ["angel", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
+= Triggered { trigger: InterveningIf(At(EndStep(EachTurns)), AmountIs { n: CardsDrawnThisTurn(You), op: Ge, value: N(3) }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), colors: [Blue], types: ["angel", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
 = Activated { cost: [Mana(Mana(["3", "U", "U"]))], effect: [During { dur: UntilEndOfTurn, then: [DelayedWhenever { event: DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), then: [Draw { who: You, n: N(2) }] }] }], limits: [] }
 
 ## Magus of the Will

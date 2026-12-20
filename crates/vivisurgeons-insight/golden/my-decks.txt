@@ -573,7 +573,7 @@ cost: {5}{B}{G}
 > At the beginning of each upkeep, create a 1/1 black and green Pest creature token with "When this token dies, you gain 1 life."
 > Pay 10 life: Untap all lands you control. Activate only once each turn.
 = Keywords([Keyword { name: "flying", param: None }])
-= Triggered { trigger: At(Upkeep(Each)), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Black, Green], types: ["pest", "creature"], keywords: [], abilities: [Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [GainLife { who: You, n: N(1) }], limits: [] }], named: None, attacking: None } }], limits: [] }
+= Triggered { trigger: At(Upkeep(EachTurns)), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Black, Green], types: ["pest", "creature"], keywords: [], abilities: [Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [GainLife { who: You, n: N(1) }], limits: [] }], named: None, attacking: None } }], limits: [] }
 = Activated { cost: [PayLife(N(10))], effect: [Untap(Objects { quant: All, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } })], limits: [TimesPerTurn(1)] }
 
 ## Benevolent Hydra
@@ -2051,7 +2051,7 @@ cost: {2}{B}{G}
 > Trample
 > At the beginning of each end step, if you gained life this turn, this creature becomes prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)
 = Keywords([Keyword { name: "trample", param: None }])
-= Triggered { trigger: InterveningIf(At(EndStep(Each)), DidThisTurn(GainsLife(You))), effect: [BecomesPrepared(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
+= Triggered { trigger: InterveningIf(At(EndStep(EachTurns)), DidThisTurn(GainsLife(You))), effect: [BecomesPrepared(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Eccentric Pestfinder // Turn Stones
 face: Turn Stones
@@ -4609,7 +4609,7 @@ cost: {1}{W}
 > Flying
 > At the beginning of each end step, if you put a counter on a creature this turn, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
 = Keywords([Keyword { name: "flying", param: None }])
-= Triggered { trigger: InterveningIf(At(EndStep(Each)), DidThisTurn(CountersPut { by: Some(Player(You)), counters: Objects { quant: One, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [], or: None } }, on: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } })), effect: [Action { by: None, name: "investigate", n: None }], limits: [] }
+= Triggered { trigger: InterveningIf(At(EndStep(EachTurns)), DidThisTurn(CountersPut { by: Some(Player(You)), counters: Objects { quant: One, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [], or: None } }, on: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } })), effect: [Action { by: None, name: "investigate", n: None }], limits: [] }
 
 ## Lose Focus
 face: Lose Focus
@@ -5539,7 +5539,7 @@ face: Ophiomancer
 type: Creature — Human Shaman
 cost: {2}{B}
 > At the beginning of each upkeep, if you control no Snakes, create a 1/1 black Snake creature token with deathtouch.
-= Triggered { trigger: InterveningIf(At(Upkeep(Each)), YouDontControl(Objects { quant: Plural, filter: Filter { alts: [[Subtype("snake")]], kind: None, posts: [], or: None } })), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Black], types: ["snake", "creature"], keywords: [Keyword { name: "deathtouch", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), YouDontControl(Objects { quant: Plural, filter: Filter { alts: [[Subtype("snake")]], kind: None, posts: [], or: None } })), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Black], types: ["snake", "creature"], keywords: [Keyword { name: "deathtouch", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Oran-Rief, the Vastwood
 face: Oran-Rief, the Vastwood
@@ -5738,7 +5738,7 @@ type: Creature — Dryad Druid
 cost: {2}{G}
 > At the beginning of each upkeep, if you don't control a Pest creature token, create a 1/1 black and green Pest creature token with "When this token dies, you gain 1 life."
 > If you would gain life, you gain that much life plus 1 instead.
-= Triggered { trigger: InterveningIf(At(Upkeep(Each)), YouDontControl(Objects { quant: One, filter: Filter { alts: [[Subtype("pest"), Type("creature")]], kind: Some(Token), posts: [], or: None } })), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Black, Green], types: ["pest", "creature"], keywords: [], abilities: [Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [GainLife { who: You, n: N(1) }], limits: [] }], named: None, attacking: None } }], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), YouDontControl(Objects { quant: One, filter: Filter { alts: [[Subtype("pest"), Type("creature")]], kind: Some(Token), posts: [], or: None } })), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Black, Green], types: ["pest", "creature"], keywords: [], abilities: [Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [GainLife { who: You, n: N(1) }], limits: [] }], named: None, attacking: None } }], limits: [] }
 = Static([Replacement { event: GainsLife(You), instead: [GainLife { who: You, n: Plus(ThatMany, 1) }] }])
 
 ## Petrified Field
@@ -7166,7 +7166,7 @@ cost: {3}{R}{R}
 > At the beginning of each end step, if you cycled two or more cards this turn, return this card from your graveyard to your hand.
 = Keywords([Keyword { name: "flying", param: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Card), posts: [WithAbilityOf(Cycling), In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }], limits: [] }
-= Triggered { trigger: InterveningIf(At(EndStep(Each)), DidThisTurn(Cycles { who: You, what: Some(Objects { quant: AtLeast(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }) })), effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }], limits: [] }
+= Triggered { trigger: InterveningIf(At(EndStep(EachTurns)), DidThisTurn(Cycles { who: You, what: Some(Objects { quant: AtLeast(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }) })), effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
 ## Spellseeker
 face: Spellseeker
@@ -7877,7 +7877,7 @@ cost: {4}{G}
 > At the beginning of each upkeep, create a 1/1 green Saproling creature token.
 > Saprolings you control get +2/+2 as long as you have the city's blessing.
 = Keywords([Keyword { name: "ascend", param: None }])
-= Triggered { trigger: At(Upkeep(Each)), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["saproling", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
+= Triggered { trigger: At(Upkeep(EachTurns)), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["saproling", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 = Static([AsLongAs { order: Trailing, cond: CitysBlessing(You), then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("saproling")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), has: [], per: None }] }])
 
 ## Terramorphic Expanse

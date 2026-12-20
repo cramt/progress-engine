@@ -569,7 +569,7 @@ face: Khabál Ghoul
 type: Creature — Zombie
 cost: {2}{B}
 > At the beginning of each end step, put a +1/+1 counter on this creature for each creature that died this turn.
-= Triggered { trigger: At(EndStep(Each)), effect: [PutCounters { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [DiedThisTurn], or: None } }), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+= Triggered { trigger: At(EndStep(EachTurns)), effect: [PutCounters { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [DiedThisTurn], or: None } }), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Knight of New Alara
 face: Knight of New Alara
@@ -1138,7 +1138,7 @@ cost: {1}{W}{W}
 > At end of combat, exile all creatures blocked by this creature.
 > When this creature leaves the battlefield, return all cards exiled with it to the battlefield under their owners' control.
 = Keywords([Keyword { name: "defender", param: None }])
-= Triggered { trigger: At(EndOfCombat(Each)), effect: [Exile(Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockWith { other: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, how: BlockedBy }], or: None } })], limits: [] }
+= Triggered { trigger: At(EndOfCombat(EachTurns)), effect: [Exile(Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockWith { other: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, how: BlockedBy }], or: None } })], limits: [] }
 = Triggered { trigger: When(Leaves { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: Battlefield }), effect: [Move { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: Some(OwnerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })), order: None }], limits: [] }
 
 ## Wanderwine Hub

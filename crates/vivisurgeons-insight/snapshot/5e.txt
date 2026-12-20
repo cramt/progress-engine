@@ -429,7 +429,7 @@ face: Gatstaf Arsonists
 type: Creature — Human Werewolf
 cost: {4}{R}
 > At the beginning of each upkeep, if no spells were cast last turn, transform this creature.
-= Triggered { trigger: InterveningIf(At(Upkeep(Each)), NoSpellsCastLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), NoSpellsCastLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Gatstaf Arsonists // Gatstaf Ravagers
 face: Gatstaf Ravagers
@@ -437,7 +437,7 @@ type: Creature — Werewolf
 > Menace (This creature can't be blocked except by two or more creatures.)
 > At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
 = Keywords([Keyword { name: "menace", param: None }])
-= Triggered { trigger: InterveningIf(At(Upkeep(Each)), TwoSpellsCastByAPlayerLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), TwoSpellsCastByAPlayerLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Gift of the Deity
 face: Gift of the Deity

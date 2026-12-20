@@ -380,7 +380,7 @@ cost: {2}{W}{W}
 > At the beginning of each end step, remove all depletion counters from this enchantment.
 = Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Player(You)] }, instead: [PutCounters { n: ThatMany, kind: "depletion", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }])
 = Triggered { trigger: State(AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("depletion"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), op: Ge, value: N(4) }), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
-= Triggered { trigger: At(EndStep(Each)), effect: [RemoveAllCountersOf { kind: "depletion", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+= Triggered { trigger: At(EndStep(EachTurns)), effect: [RemoveAllCountersOf { kind: "depletion", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Frontline Rebel
 face: Frontline Rebel
@@ -935,7 +935,7 @@ cost: {1}{R}{R}
 > Haste (This creature can attack and {T} as soon as it comes under your control.)
 > At the beginning of the end step, return this creature to its owner's hand. (Return it only if it's on the battlefield.)
 = Keywords([Keyword { name: "haste", param: None }])
-= Triggered { trigger: At(EndStep(Each)), effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] }
+= Triggered { trigger: At(EndStep(EachTurns)), effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
 ## Watchdog
 face: Watchdog

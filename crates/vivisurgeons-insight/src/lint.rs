@@ -1020,6 +1020,18 @@ mod tests {
         assert_eq!(kinds(each(Player::You)), [Kind::DanglingThatPlayer]);
         // "Target player gains 1 life for each artifact they control".
         assert_eq!(kinds(each(Player::Target)), []);
+        // "Each player's end step" names the active player for "that
+        // player"; "each end step" names nobody, so only the effect's own
+        // player can answer it ([each-step-names-no-player]).
+        let step = |whose: &str| {
+            let text = format!(
+                "At the beginning of {whose} end step, you gain 1 life for each artifact that player controls."
+            );
+            kinds(read("Test", "Enchantment", &text, 0))
+        };
+        assert_eq!(step("each player's"), []);
+        assert_eq!(step("each"), [Kind::DanglingThatPlayer]);
+        assert_eq!(step("the"), [Kind::DanglingThatPlayer]);
     }
 
     /// The face's `n`-th ability, read and bound.

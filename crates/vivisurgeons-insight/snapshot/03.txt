@@ -942,7 +942,7 @@ cost: {2}
 > Equipped creature has first strike as long as it's blocking or blocked by a Goblin or Orc.
 > Equip {2}
 = Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [Keyword { name: "haste", param: None }], per: None }])
-= Triggered { trigger: At(Combat(Each)), effect: [Untap(Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [] }
+= Triggered { trigger: At(Combat(EachTurns)), effect: [Untap(Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [] }
 = BROKE at "a" after: equipped creature has first strike as long as it's blocking or blocked by
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["2"]))])) }])
 

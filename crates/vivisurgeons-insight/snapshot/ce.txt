@@ -165,7 +165,7 @@ face: Brooding Saurian
 type: Creature — Lizard
 cost: {2}{G}{G}
 > At the beginning of each end step, each player gains control of all nontoken permanents they own.
-= Triggered { trigger: At(EndStep(Each)), effect: [Performed { by: Each, effect: GainControl { what: Objects { quant: All, filter: Filter { alts: [[State(Nontoken)]], kind: Some(Permanent), posts: [Owner(That)], or: None } }, dur: Permanent } }], limits: [] }
+= Triggered { trigger: At(EndStep(EachTurns)), effect: [Performed { by: Each, effect: GainControl { what: Objects { quant: All, filter: Filter { alts: [[State(Nontoken)]], kind: Some(Permanent), posts: [Owner(That)], or: None } }, dur: Permanent } }], limits: [] }
 
 ## Cavalry Drillmaster
 face: Cavalry Drillmaster
@@ -826,7 +826,7 @@ face: Thran Quarry
 type: Land
 > At the beginning of the end step, if you control no creatures, sacrifice this land.
 > {T}: Add one mana of any color.
-= Triggered { trigger: InterveningIf(At(EndStep(Each)), YouDontControl(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+= Triggered { trigger: InterveningIf(At(EndStep(EachTurns)), YouDontControl(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
 
 ## Triceraton Regenta

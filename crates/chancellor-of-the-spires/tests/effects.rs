@@ -5265,8 +5265,9 @@ fn a_leaving_trigger_with_an_intervening_if_is_refused() {
 /// CR 102.1, 603.2b: "that player" of a step trigger is the player whose
 /// turn it is only in a step of each player's or each opponent's, and only
 /// where the instructions name no player for each of several, who "that
-/// player" is there. Both of those refuse it by name, and the same
-/// instruction in a step of each player's runs.
+/// player" is there. "Each upkeep" is the same steps but names no player
+/// ([each-step-names-no-player]). All of those refuse it by name, and the
+/// same instruction in a step of each player's runs.
 #[test]
 fn that_player_of_a_step_is_refused_where_it_could_be_another() {
     let with = |text: &str| CardText {
@@ -5278,6 +5279,7 @@ fn that_player_of_a_step_is_refused_where_it_could_be_another() {
     for text in [
         "At the beginning of each player's upkeep, each opponent loses 1 life unless that player pays {1}.",
         "At the beginning of your upkeep, that player discards a card at random.",
+        "At the beginning of each upkeep, that player discards a card at random.",
     ] {
         let (refused, _) = Game::reads(&with(text));
         assert_eq!(refused.expect(text).node, "Player::That", "{text}");

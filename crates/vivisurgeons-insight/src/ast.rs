@@ -5168,7 +5168,14 @@ pub enum CombatPoint {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Whose {
     Yours,
+    /// "each player's upkeep": every turn's, and the step names its player,
+    /// the active player, whom a later "that player" is.
     Each,
+    /// "each upkeep", and a printed trigger's "the end step": every turn's,
+    /// the same steps as `Each` (CR 500.1, 102.1), but naming no player, so
+    /// a "that player" in the effect is the one the effect names
+    /// ([each-step-names-no-player]).
+    EachTurns,
     EachOpponent,
     /// "the end step": this turn's.
     The,

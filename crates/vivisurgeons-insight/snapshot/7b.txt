@@ -101,7 +101,7 @@ type: Enchantment
 cost: {B}
 > At the beginning of each end step, if an opponent lost 2 or more life this turn, you may put a quest counter on this enchantment. (Damage causes loss of life.)
 > Whenever a card is put into an opponent's graveyard from anywhere, if this enchantment has three or more quest counters on it, you may have that player lose 2 life. If you do, you gain 2 life.
-= Triggered { trigger: InterveningIf(At(EndStep(Each)), AmountIs { n: LifeLostThisTurn(AnOpponent), op: Ge, value: N(2) }), effect: [May { who: You, then: [PutCounters { n: N(1), kind: "quest", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }], limits: [] }
+= Triggered { trigger: InterveningIf(At(EndStep(EachTurns)), AmountIs { n: LifeLostThisTurn(AnOpponent), op: Ge, value: N(2) }), effect: [May { who: You, then: [PutCounters { n: N(1), kind: "quest", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }], limits: [] }
 = Triggered { trigger: InterveningIf(When(PutInto { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, to: Graveyard(AnOpponent), from: Anywhere }), AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("quest"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), op: Ge, value: N(3) }), effect: [May { who: You, then: [LoseLife { who: That, n: N(2) }] }, IfYouDo([GainLife { who: You, n: N(2) }])], limits: [] }
 
 ## Bola Warrior

@@ -532,7 +532,7 @@ cost: {1}{W}
 > First strike, lifelink
 > At the beginning of the end step, if you gained 3 or more life this turn, transform this creature.
 = Keywords([Keyword { name: "first strike", param: None }, Keyword { name: "lifelink", param: None }])
-= Triggered { trigger: InterveningIf(At(EndStep(Each)), AmountIs { n: LifeGainedThisTurn(You), op: Ge, value: N(3) }), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
+= Triggered { trigger: InterveningIf(At(EndStep(EachTurns)), AmountIs { n: LifeGainedThisTurn(You), op: Ge, value: N(3) }), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Lone Rider // It That Rides as One
 face: It That Rides as One
@@ -659,7 +659,7 @@ cost: {2}{B}
 > When Oath of Liliana enters, each opponent sacrifices a creature of their choice.
 > At the beginning of each end step, if a planeswalker entered the battlefield under your control this turn, create a 2/2 black Zombie creature token.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Sacrifice { who: EachOpponent, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }], limits: [] }
-= Triggered { trigger: InterveningIf(At(EndStep(Each)), DidThisTurn(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } }, under: Some(You), state: None })), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Black], types: ["zombie", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
+= Triggered { trigger: InterveningIf(At(EndStep(EachTurns)), DidThisTurn(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } }, under: Some(You), state: None })), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Black], types: ["zombie", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Overgrown Tomb
 face: Overgrown Tomb
@@ -731,7 +731,7 @@ cost: {3}{W}
 > Flying
 > At the beginning of each end step, put X +1/+1 counters on each creature you control, where X is the number of creatures that died under your control this turn.
 = Keywords([Keyword { name: "flying", param: None }])
-= Triggered { trigger: At(EndStep(Each)), effect: [Where { then: [PutCounters { n: X, kind: "+1/+1", on: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [DiedUnderControlThisTurn(You)], or: None } }) }], limits: [] }
+= Triggered { trigger: At(EndStep(EachTurns)), effect: [Where { then: [PutCounters { n: X, kind: "+1/+1", on: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [DiedUnderControlThisTurn(You)], or: None } }) }], limits: [] }
 
 ## Prophetic Bolt
 face: Prophetic Bolt
@@ -747,7 +747,7 @@ cost: {2}{R}
 > If an instant or sorcery source you control would deal damage to a permanent or player, it deals that much damage plus 2 to that permanent or player instead.
 > At the beginning of each end step, discard your hand.
 = Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Source), posts: [Controller(You)], or: None } }, /* it2 */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: Some(Filter { alts: [], kind: Some(Player), posts: [], or: None }) } }], ability: Static([Replacement { event: DealsDamageTo { what: Objects { quant: Introduced(1) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Objects(Objects { quant: Introduced(0) /* it2 */, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, instead: [ThatDamage { source: Objects { quant: Bound(1) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: Plus(ThatDamage, 2), to: Some([Objects(Objects { quant: Bound(0) /* it2 */, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: Some(Filter { alts: [], kind: Some(Player), posts: [], or: None }) } })]) }] }]) }
-= Triggered { trigger: At(EndStep(Each)), effect: [DiscardHand(You)], limits: [] }
+= Triggered { trigger: At(EndStep(EachTurns)), effect: [DiscardHand(You)], limits: [] }
 
 ## Raucous Entertainer
 face: Raucous Entertainer

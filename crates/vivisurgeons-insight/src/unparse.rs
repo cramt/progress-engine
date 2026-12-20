@@ -919,7 +919,9 @@ fn activator_window(l: &Limit) -> Option<Out> {
         Limit::OnlyDuringYourTurn => "during their turn",
         Limit::OnlyDuringYourUpkeep => "during their upkeep",
         Limit::OnlyIf(Condition::InStep(Step::DrawStep(Whose::Yours))) => "during their draw step",
-        Limit::OnlyIf(Condition::InStep(Step::Upkeep(Whose::Each))) => "during any upkeep step",
+        Limit::OnlyIf(Condition::InStep(Step::Upkeep(Whose::EachTurns))) => {
+            "during any upkeep step"
+        }
         _ => return None,
     };
     Some(out(|o| o.w(said)))
@@ -12740,7 +12742,7 @@ fn at_step(o: &mut Out, s: &Step, printed: bool) {
             step(o, s);
         }
     });
-    if matches!(s, Step::EndOfCombat(Whose::Each | Whose::The)) {
+    if matches!(s, Step::EndOfCombat(Whose::EachTurns | Whose::The)) {
         syn::at_end_of_combat(o, said);
     } else {
         o.add(said);
@@ -12748,9 +12750,9 @@ fn at_step(o: &mut Out, s: &Step, printed: bool) {
 }
 
 /// A printed trigger's step: "the end step" there is each end step
-/// ([printed-the-step]), so `EndStep(Each)` also renders "the end step".
+/// ([printed-the-step]), so `EndStep(EachTurns)` also renders "the end step".
 fn printed_step(o: &mut Out, s: &Step) {
-    if matches!(s, Step::EndStep(Whose::Each)) {
+    if matches!(s, Step::EndStep(Whose::EachTurns)) {
         syn::printed_each_step(o);
         o.w("end step");
         return;
@@ -12794,8 +12796,8 @@ fn step(o: &mut Out, s: &Step) {
         syn::your_postcombat_main_phase(o);
         return;
     }
-    if *w == Whose::Each {
-        syn::each_step(o);
+    if *w == Whose::EachTurns {
+        o.w("each");
         if matches!(s, Step::PrecombatMain(_)) {
             syn::precombat_main(o);
         } else {
@@ -12822,7 +12824,8 @@ fn step(o: &mut Out, s: &Step) {
     }
     o.w(match w {
         Whose::Yours => "your",
-        Whose::Each => "each",
+        Whose::Each => "each player's",
+        Whose::EachTurns => unreachable!("said above"),
         Whose::EachOpponent => "each opponent's",
         Whose::The => "the",
         Whose::Next => "the next",

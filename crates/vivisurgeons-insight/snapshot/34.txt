@@ -280,7 +280,7 @@ face: Deathreap Ritual
 type: Enchantment
 cost: {2}{B}{G}
 > Morbid — At the beginning of each end step, if a creature died this turn, you may draw a card.
-= Labelled { label: "morbid", ability: Triggered { trigger: InterveningIf(At(EndStep(Each)), DidThisTurn(Dies(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }))), effect: [May { who: You, then: [Draw { who: You, n: N(1) }] }], limits: [] } }
+= Labelled { label: "morbid", ability: Triggered { trigger: InterveningIf(At(EndStep(EachTurns)), DidThisTurn(Dies(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }))), effect: [May { who: You, then: [Draw { who: You, n: N(1) }] }], limits: [] } }
 
 ## Dihada's Ploy
 face: Dihada's Ploy

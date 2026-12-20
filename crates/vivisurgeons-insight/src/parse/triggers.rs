@@ -16,7 +16,7 @@ pub(super) fn whose_step(p: &mut P) -> Option<Whose> {
         |p| p.one_of(&["enchanted player 's", "enchanted opponent 's"]).map(|_| Whose::EnchantedPlayers),
         |p| p.words("the chosen player 's").map(|_| Whose::ChosenPlayers),
         |p| p.words("each player 's").map(|_| Whose::Each),
-        |p| p.word("each").map(|_| Whose::Each),
+        |p| p.word("each").map(|_| Whose::EachTurns),
         |p| p.words("that player 's").map(|_| Whose::ThatPlayers),
         |p| p.word("that").map(|_| Whose::That),
         |p| p.words("the next turn 's").map(|_| Whose::NextTurns),
@@ -115,11 +115,11 @@ pub(super) fn step_of(s: Step, w: Whose) -> Step {
 /// The step of a printed trigger ("At the beginning of the end step, …"):
 /// "the" there is every such step, each turn, not this turn's only (CR
 /// 603.2: the ability triggers each time its event occurs), so it is
-/// `Whose::Each`. `Whose::The` is left to delayed triggers, which happen
+/// `Whose::EachTurns`. `Whose::The` is left to delayed triggers, which happen
 /// once ([printed-the-step]).
 pub(super) fn printed_step(p: &mut P) -> Option<Step> {
     step(p).map(|s| match s {
-        Step::EndStep(Whose::The) => Step::EndStep(Whose::Each),
+        Step::EndStep(Whose::The) => Step::EndStep(Whose::EachTurns),
         s => s,
     })
 }
@@ -657,7 +657,7 @@ pub(super) fn trigger(p: &mut P) -> Option<Trigger> {
         |p| { p.words("at the beginning of")?; printed_step(p).map(Trigger::At) },
         // "At end of combat, …": as each end of combat step begins (CR
         // 511.2), printed so every one ([printed-the-step]).
-        |p| p.words("at end of combat").map(|_| Trigger::At(Step::EndOfCombat(Whose::Each))),
+        |p| p.words("at end of combat").map(|_| Trigger::At(Step::EndOfCombat(Whose::EachTurns))),
         |p| {
             p.one_of(&["whenever", "when"])?;
             let e = event(p)?;

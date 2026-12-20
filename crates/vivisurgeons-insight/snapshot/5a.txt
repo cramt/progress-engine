@@ -64,7 +64,7 @@ face: Awakening
 type: Enchantment
 cost: {2}{G}{G}
 > At the beginning of each upkeep, untap all creatures and lands.
-= Triggered { trigger: At(Upkeep(Each)), effect: [Untap(Objects { quant: All, filter: Filter { alts: [[Type("creature")], [Type("land")]], kind: None, posts: [], or: None } })], limits: [] }
+= Triggered { trigger: At(Upkeep(EachTurns)), effect: [Untap(Objects { quant: All, filter: Filter { alts: [[Type("creature")], [Type("land")]], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Bellowing Mauler
 face: Bellowing Mauler

@@ -654,7 +654,7 @@ face: Ophiomancer
 type: Creature — Human Shaman
 cost: {2}{B}
 > At the beginning of each upkeep, if you control no Snakes, create a 1/1 black Snake creature token with deathtouch.
-= Triggered { trigger: InterveningIf(At(Upkeep(Each)), YouDontControl(Objects { quant: Plural, filter: Filter { alts: [[Subtype("snake")]], kind: None, posts: [], or: None } })), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Black], types: ["snake", "creature"], keywords: [Keyword { name: "deathtouch", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), YouDontControl(Objects { quant: Plural, filter: Filter { alts: [[Subtype("snake")]], kind: None, posts: [], or: None } })), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Black], types: ["snake", "creature"], keywords: [Keyword { name: "deathtouch", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Otherworldly Journey
 face: Otherworldly Journey
@@ -774,13 +774,13 @@ face: Reckless Waif
 type: Creature — Human Rogue Werewolf
 cost: {R}
 > At the beginning of each upkeep, if no spells were cast last turn, transform this creature.
-= Triggered { trigger: InterveningIf(At(Upkeep(Each)), NoSpellsCastLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), NoSpellsCastLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Reckless Waif // Merciless Predator
 face: Merciless Predator
 type: Creature — Werewolf
 > At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
-= Triggered { trigger: InterveningIf(At(Upkeep(Each)), TwoSpellsCastByAPlayerLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), TwoSpellsCastByAPlayerLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Reduce to Ashes
 face: Reduce to Ashes

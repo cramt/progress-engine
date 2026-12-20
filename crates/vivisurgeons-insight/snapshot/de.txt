@@ -814,7 +814,7 @@ face: Sire of Insanity
 type: Creature — Demon
 cost: {4}{B}{R}
 > At the beginning of each end step, each player discards their hand.
-= Triggered { trigger: At(EndStep(Each)), effect: [DiscardHand(Each)], limits: [] }
+= Triggered { trigger: At(EndStep(EachTurns)), effect: [DiscardHand(Each)], limits: [] }
 
 ## Skullscorch
 face: Skullscorch

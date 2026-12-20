@@ -59,7 +59,7 @@ face: Baleful Force
 type: Creature — Elemental
 cost: {5}{B}{B}{B}
 > At the beginning of each upkeep, you draw a card and you lose 1 life.
-= Triggered { trigger: At(Upkeep(Each)), effect: [Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }], limits: [] }
+= Triggered { trigger: At(Upkeep(EachTurns)), effect: [Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }], limits: [] }
 
 ## Ballista Charger
 face: Ballista Charger
@@ -860,7 +860,7 @@ type: Creature — Zombie
 cost: {3}{B}
 > At the beginning of each end step, put a corpse counter on this creature for each creature that died this turn.
 > Remove a corpse counter from this creature: Regenerate this creature.
-= Triggered { trigger: At(EndStep(Each)), effect: [PutCounters { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [DiedThisTurn], or: None } }), kind: "corpse", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+= Triggered { trigger: At(EndStep(EachTurns)), effect: [PutCounters { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [DiedThisTurn], or: None } }), kind: "corpse", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Activated { cost: [RemoveCounters { n: N(1), kind: "corpse", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [Regenerate(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Scout the Borders

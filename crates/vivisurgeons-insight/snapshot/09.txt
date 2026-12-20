@@ -1119,7 +1119,7 @@ type: Creature — Elf Warrior
 cost: {4}{G}{G}
 > At the beginning of each upkeep, create a 1/1 green Elf Warrior creature token.
 > Whenever another Elf you control enters, you gain life equal to its toughness.
-= Triggered { trigger: At(Upkeep(Each)), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["elf", "warrior", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
+= Triggered { trigger: At(Upkeep(EachTurns)), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["elf", "warrior", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 = Let { bind: [/* trigger */ Objects { quant: Another, filter: Filter { alts: [[Subtype("elf")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainLife { who: You, n: ToughnessOf(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }], limits: [] } }
 
 ## Yidris, Maelstrom Wielder

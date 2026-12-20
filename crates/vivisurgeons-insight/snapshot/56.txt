@@ -144,7 +144,7 @@ face: Breakneck Rider
 type: Creature — Human Scout Werewolf
 cost: {1}{R}{R}
 > At the beginning of each upkeep, if no spells were cast last turn, transform this creature.
-= Triggered { trigger: InterveningIf(At(Upkeep(Each)), NoSpellsCastLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), NoSpellsCastLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Breakneck Rider // Neck Breaker
 face: Neck Breaker
@@ -152,7 +152,7 @@ type: Creature — Werewolf
 > Attacking creatures you control get +1/+0 and have trample.
 > At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), has: [Keyword { name: "trample", param: None }], per: None }])
-= Triggered { trigger: InterveningIf(At(Upkeep(Each)), TwoSpellsCastByAPlayerLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), TwoSpellsCastByAPlayerLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Brutalizer Exarch
 face: Brutalizer Exarch
@@ -536,7 +536,7 @@ cost: {1}{U}
 = LevelPt(Pt { power: N(2), toughness: N(4), signed: false })
 = LevelHeader { from: 7, to: None }
 = LevelPt(Pt { power: N(3), toughness: N(5), signed: false })
-= Triggered { trigger: InterveningIf(At(EndStep(Each)), NotYourTurn), effect: [ExtraTurn { who: You, n: N(1), after: ThisOne }], limits: [] }
+= Triggered { trigger: InterveningIf(At(EndStep(EachTurns)), NotYourTurn), effect: [ExtraTurn { who: You, n: N(1), after: ThisOne }], limits: [] }
 
 ## Lightning Javelin
 face: Lightning Javelin

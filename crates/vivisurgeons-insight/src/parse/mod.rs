@@ -569,7 +569,7 @@ fn activator_window(p: &mut P) -> Option<Limit> {
         |p| p.words("their turn").map(|_| Limit::OnlyDuringYourTurn),
         |p| p.words("their upkeep").map(|_| Limit::OnlyDuringYourUpkeep),
         |p| p.words("their draw step").map(|_| Limit::OnlyIf(Condition::InStep(Step::DrawStep(Whose::Yours)))),
-        |p| p.words("any upkeep step").map(|_| Limit::OnlyIf(Condition::InStep(Step::Upkeep(Whose::Each)))),
+        |p| p.words("any upkeep step").map(|_| Limit::OnlyIf(Condition::InStep(Step::Upkeep(Whose::EachTurns)))),
     )
 }
 
@@ -907,7 +907,7 @@ pub fn ability(p: &mut P, spell: bool) -> Option<Ability> {
             // "At the beginning of each player's upkeep, if this card is
             // suspended" (Curse of the Cabal) names no next step: a printed
             // trigger that works while the card is in exile.
-            if spell && matches!(trigger, Trigger::At(_)) && !matches!(trigger, Trigger::At(Step::Upkeep(Whose::Each | Whose::Yours))) { return None; }
+            if spell && matches!(trigger, Trigger::At(_)) && !matches!(trigger, Trigger::At(Step::Upkeep(Whose::Each | Whose::EachTurns | Whose::Yours))) { return None; }
             p.tok(&Tok::Comma)?;
             alt!(p;
                 |p| {

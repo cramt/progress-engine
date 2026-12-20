@@ -560,7 +560,7 @@ cost: {1}{W}
 > Flying
 > At the beginning of each end step, if you put a counter on a creature this turn, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
 = Keywords([Keyword { name: "flying", param: None }])
-= Triggered { trigger: InterveningIf(At(EndStep(Each)), DidThisTurn(CountersPut { by: Some(Player(You)), counters: Objects { quant: One, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [], or: None } }, on: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } })), effect: [Action { by: None, name: "investigate", n: None }], limits: [] }
+= Triggered { trigger: InterveningIf(At(EndStep(EachTurns)), DidThisTurn(CountersPut { by: Some(Player(You)), counters: Objects { quant: One, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [], or: None } }, on: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } })), effect: [Action { by: None, name: "investigate", n: None }], limits: [] }
 
 ## Lord of the Void
 face: Lord of the Void
@@ -674,7 +674,7 @@ cost: {3}{U}{R}{W}
 > At the beginning of each end step, bolster 1. (Choose a creature with the least toughness among creatures you control and put a +1/+1 counter on it.)
 > When Optimus Prime dies, return it to the battlefield converted under its owner's control.
 = Keywords([Keyword { name: "more than meets the eye", param: Some(Cost([Mana(Mana(["2", "U", "R", "W"]))])) }])
-= Triggered { trigger: At(EndStep(Each)), effect: [Action { by: None, name: "bolster", n: Some(N(1)) }], limits: [] }
+= Triggered { trigger: At(EndStep(EachTurns)), effect: [Action { by: None, name: "bolster", n: Some(N(1)) }], limits: [] }
 = BROKE at "converted" after: when ~ dies , return it to the battlefield
 
 ## Optimus Prime, Hero // Optimus Prime, Autobot Leader
@@ -1037,6 +1037,6 @@ cost: {5}{G}{G}
 > At the beginning of each combat, double the power and toughness of each creature you control until end of turn.
 > {G/P}{G/P}, Sacrifice two other creatures: Put an indestructible counter on Zopandrel. ({G/P} can be paid with either {G} or 2 life.)
 = Keywords([Keyword { name: "reach", param: None }])
-= Triggered { trigger: At(Combat(Each)), effect: [Double { stats: [Power, Toughness], of: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, dur: UntilEndOfTurn }], limits: [] }
+= Triggered { trigger: At(Combat(EachTurns)), effect: [Double { stats: [Power, Toughness], of: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, dur: UntilEndOfTurn }], limits: [] }
 = Activated { cost: [Mana(Mana(["G/P", "G/P"])), Sacrifice(Objects { quant: N(N(2)), filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [], or: None } })], effect: [PutCounters { n: N(1), kind: "indestructible", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 

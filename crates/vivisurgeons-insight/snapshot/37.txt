@@ -469,7 +469,7 @@ cost: {2}{U}
 > When the twelfth hour counter is put on this artifact, shuffle your hand and graveyard into your library, then draw seven cards. Exile this artifact.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["U"])))], limits: [] }
 = Activated { cost: [Mana(Mana(["2", "U"]))], effect: [PutCounters { n: N(1), kind: "hour", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
-= Triggered { trigger: At(Upkeep(Each)), effect: [PutCounters { n: N(1), kind: "hour", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+= Triggered { trigger: At(Upkeep(EachTurns)), effect: [PutCounters { n: N(1), kind: "hour", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Triggered { trigger: When(NthCounterPutOn { n: 12, kind: "hour", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [ShuffleZones { who: You, zones: [Hand(You), Graveyard(You)] }, Draw { who: You, n: N(7) }, Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Minamo, School at Water's Edge
@@ -1020,7 +1020,7 @@ cost: {2}{B}
 > Morbid — At the beginning of each end step, if a creature died this turn, put a +1/+1 counter on this creature.
 = Keywords([Keyword { name: "indestructible", param: None }])
 = Keywords([Keyword { name: "shadow", param: None }])
-= Labelled { label: "morbid", ability: Triggered { trigger: InterveningIf(At(EndStep(Each)), DidThisTurn(Dies(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }))), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }
+= Labelled { label: "morbid", ability: Triggered { trigger: InterveningIf(At(EndStep(EachTurns)), DidThisTurn(Dies(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }))), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }
 
 ## Verdant Confluence
 face: Verdant Confluence

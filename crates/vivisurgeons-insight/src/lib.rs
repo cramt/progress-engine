@@ -5140,6 +5140,24 @@ mod round_nine_d {
     /// One Thousand Lashes, Unstable Mutation: "the upkeep of enchanted
     /// creature's controller" is that player's upkeep ([upkeep-of-controller]).
     #[test]
+    fn each_step_names_no_player_unlike_each_players() {
+        // [each-step-names-no-player]: the same steps (CR 500.1, 102.1),
+        // but only "each player's" names the player whose step it is.
+        for (text, whose) in [
+            ("At the beginning of each end step, each opponent loses life equal to the life that player lost this turn.", "EndStep(EachTurns)"),
+            ("At the beginning of the end step, each opponent loses life equal to the life that player lost this turn.", "EndStep(EachTurns)"),
+            ("At the beginning of each upkeep, each player draws a card.", "Upkeep(EachTurns)"),
+            ("At the beginning of each combat, each player draws a card.", "Combat(EachTurns)"),
+            ("At the beginning of each player's end step, that player loses 1 life.", "EndStep(Each)"),
+            ("At the beginning of each player's upkeep, that player loses 1 life.", "Upkeep(Each)"),
+            ("At the beginning of each player's draw step, that player draws an additional card.", "DrawStep(Each)"),
+        ] {
+            let s = bound_tree("Enchantment", text);
+            assert!(s.contains(&format!("At({whose})")), "{text}: {s}");
+        }
+    }
+
+    #[test]
     fn step_of_enchanted_permanents_controller() {
         let s = bound_tree(
             "Enchantment — Aura",

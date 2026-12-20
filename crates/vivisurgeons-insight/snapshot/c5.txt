@@ -379,7 +379,7 @@ cost: {5}{W}{W}
 > Flying, lifelink
 > At the beginning of each combat, if you have more life than an opponent, this creature gains double strike until end of turn.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "lifelink", param: None }])
-= Triggered { trigger: InterveningIf(At(Combat(Each)), HasMore { who: You, what: Life, than: AnOpponent }), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "double strike", param: None }], dur: UntilEndOfTurn }], limits: [] }
+= Triggered { trigger: InterveningIf(At(Combat(EachTurns)), HasMore { who: You, what: Life, than: AnOpponent }), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "double strike", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Godo, Bandit Warlord
 face: Godo, Bandit Warlord

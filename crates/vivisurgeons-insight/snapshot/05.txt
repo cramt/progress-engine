@@ -897,7 +897,7 @@ face: Sygg, River Cutthroat
 type: Legendary Creature — Merfolk Rogue
 cost: {U/B}{U/B}
 > At the beginning of each end step, if an opponent lost 3 or more life this turn, you may draw a card. (Damage causes loss of life.)
-= Triggered { trigger: InterveningIf(At(EndStep(Each)), AmountIs { n: LifeLostThisTurn(AnOpponent), op: Ge, value: N(3) }), effect: [May { who: You, then: [Draw { who: You, n: N(1) }] }], limits: [] }
+= Triggered { trigger: InterveningIf(At(EndStep(EachTurns)), AmountIs { n: LifeLostThisTurn(AnOpponent), op: Ge, value: N(3) }), effect: [May { who: You, then: [Draw { who: You, n: N(1) }] }], limits: [] }
 
 ## Temple Bell
 face: Temple Bell
@@ -1054,7 +1054,7 @@ face: Wound Reflection
 type: Enchantment
 cost: {5}{B}
 > At the beginning of each end step, each opponent loses life equal to the life they lost this turn. (Damage causes loss of life.)
-= Triggered { trigger: At(EndStep(Each)), effect: [LoseLife { who: EachOpponent, n: LifeLostThisTurn(That) }], limits: [] }
+= Triggered { trigger: At(EndStep(EachTurns)), effect: [LoseLife { who: EachOpponent, n: LifeLostThisTurn(That) }], limits: [] }
 
 ## Zodiac Snake
 face: Zodiac Snake

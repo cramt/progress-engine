@@ -317,7 +317,7 @@ cost: {2}{U/B}{U/B}
 > At the beginning of each end step, if three or more cards were put into your graveyard from anywhere other than the battlefield this turn, draw a card.
 = Keywords([Keyword { name: "flying", param: None }])
 = BROKE at "being" after: whenever you attack , surveil x , where x is the number of opponents
-= Triggered { trigger: InterveningIf(At(EndStep(Each)), DidThisTurn(PutInto { what: Objects { quant: AtLeast(N(3)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, to: Graveyard(You), from: AnywhereOtherThan(Battlefield) })), effect: [Draw { who: You, n: N(1) }], limits: [] }
+= Triggered { trigger: InterveningIf(At(EndStep(EachTurns)), DidThisTurn(PutInto { what: Objects { quant: AtLeast(N(3)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, to: Graveyard(You), from: AnywhereOtherThan(Battlefield) })), effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Diviner's Portent
 face: Diviner's Portent

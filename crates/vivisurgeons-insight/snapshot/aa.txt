@@ -843,7 +843,7 @@ cost: {2}{W/B}{W/B}
 > Extort (Whenever you cast a spell, you may pay {W/B}. If you do, each opponent loses 1 life and you gain that much life.)
 > At the beginning of each end step, if you gained 4 or more life this turn, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
 = Keywords([Keyword { name: "extort", param: None }])
-= Triggered { trigger: InterveningIf(At(EndStep(Each)), AmountIs { n: LifeGainedThisTurn(You), op: Ge, value: N(4) }), effect: [Action { by: None, name: "investigate", n: None }], limits: [] }
+= Triggered { trigger: InterveningIf(At(EndStep(EachTurns)), AmountIs { n: LifeGainedThisTurn(You), op: Ge, value: N(4) }), effect: [Action { by: None, name: "investigate", n: None }], limits: [] }
 
 ## Tale of Momo
 face: Tale of Momo
@@ -882,7 +882,7 @@ cost: {4}{G}
 > At the beginning of each upkeep, create a 1/1 green Saproling creature token.
 > Saprolings you control get +2/+2 as long as you have the city's blessing.
 = Keywords([Keyword { name: "ascend", param: None }])
-= Triggered { trigger: At(Upkeep(Each)), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["saproling", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
+= Triggered { trigger: At(Upkeep(EachTurns)), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["saproling", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 = Static([AsLongAs { order: Trailing, cond: CitysBlessing(You), then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("saproling")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), has: [], per: None }] }])
 
 ## The Wondrous Wasp
@@ -901,7 +901,7 @@ face: The Wretched
 type: Creature — Demon
 cost: {3}{B}{B}
 > At end of combat, gain control of all creatures blocking this creature for as long as you control this creature.
-= Triggered { trigger: At(EndOfCombat(Each)), effect: [GainControl { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockWith { other: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, how: Blocks }], or: None } }, dur: ForAsLongAs(YouControl(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }], limits: [] }
+= Triggered { trigger: At(EndOfCombat(EachTurns)), effect: [GainControl { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [BlockWith { other: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, how: Blocks }], or: None } }, dur: ForAsLongAs(YouControl(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }], limits: [] }
 
 ## Triarch Stalker
 face: Triarch Stalker

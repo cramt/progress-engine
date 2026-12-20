@@ -4425,6 +4425,9 @@ pub fn triggered(
         t => (t.clone(), None),
     };
     let trigger = &trigger;
+    // "Each player's upkeep" names its player, "each upkeep" none
+    // ([each-step-names-no-player]); both begin on every turn.
+    let mut step_names_player = false;
     let event = match trigger {
         i::Trigger::When(e) => when(e, &bound)?,
         i::Trigger::At(step) => {
@@ -4437,9 +4440,10 @@ pub fn triggered(
                 i::Step::EndStep(w) => (TurnStep::End, w),
                 _ => return Err(trigger_node(trigger)),
             };
+            step_names_player = matches!(whose, i::Whose::Each | i::Whose::EachOpponent);
             let whose = match whose {
                 i::Whose::Yours => Whose::Yours,
-                i::Whose::Each => Whose::Each,
+                i::Whose::Each | i::Whose::EachTurns => Whose::Each,
                 i::Whose::EachOpponent => Whose::Opponents,
                 _ => return Err(trigger_node(trigger)),
             };
@@ -4568,20 +4572,14 @@ pub fn triggered(
     // "At the beginning of each player's upkeep, that player …": the
     // player whose turn it is (CR 102.1, 603.2b), in a step of each
     // player's or each opponent's. Not in a step of yours, whose player is
-    // "you", nor beside a player the instructions name for each of
+    // "you", nor in "each upkeep", which names no player, nor beside a player the instructions name for each of
     // several, whom "that player" is (Archfiend of Despair's "each opponent
     // loses life equal to the life that player lost this turn"), which
     // `who` then refuses.
     // Any "each" in their text: the players' (`Each`, `EachOpponent`,
     // `EachOf`, …) and, conservatively, every other.
     let names_each = || format!("{effect:?}").contains("Each");
-    let step_player = matches!(
-        event,
-        TriggerEvent::Begins {
-            whose: Whose::Each | Whose::Opponents,
-            ..
-        }
-    ) && !names_each();
+    let step_player = step_names_player && !names_each();
     scope.caster = step_player
         || matches!(
             event,

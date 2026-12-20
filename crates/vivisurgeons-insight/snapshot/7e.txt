@@ -165,7 +165,7 @@ face: Celestial Force
 type: Creature — Elemental
 cost: {5}{W}{W}{W}
 > At the beginning of each upkeep, you gain 3 life.
-= Triggered { trigger: At(Upkeep(Each)), effect: [GainLife { who: You, n: N(3) }], limits: [] }
+= Triggered { trigger: At(Upkeep(EachTurns)), effect: [GainLife { who: You, n: N(3) }], limits: [] }
 
 ## Chariot of Victory
 face: Chariot of Victory

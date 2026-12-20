@@ -1037,7 +1037,7 @@ cost: {5}{U}{U}
 > At the beginning of each combat, other Clues you control become 6/6 Plant creatures in addition to their other types until end of turn.
 > {2}, Sacrifice this creature: Draw a card.
 = Keywords([Keyword { name: "ward", param: Some(Cost([Mana(Mana(["2"]))])) }])
-= Triggered { trigger: At(Combat(Each)), effect: [Becomes { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Subtype("clue")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(6), toughness: N(6), signed: false }), types: [Subtype("plant"), Type("creature")], gains: [], keeps: OtherTypes, dur: UntilEndOfTurn }], limits: [] }
+= Triggered { trigger: At(Combat(EachTurns)), effect: [Becomes { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Subtype("clue")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(6), toughness: N(6), signed: false }), types: [Subtype("plant"), Type("creature")], gains: [], keeps: OtherTypes, dur: UntilEndOfTurn }], limits: [] }
 = Activated { cost: [Mana(Mana(["2"])), Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Tatyova, Benthic Druid

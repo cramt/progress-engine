@@ -285,7 +285,7 @@ cost: {2}{B}{R}
 > At the beginning of each end step, if you control no other colorless creatures, return this creature to its owner's hand.
 = Keywords([Keyword { name: "devoid", param: None }])
 = Keywords([Keyword { name: "haste", param: None }])
-= Triggered { trigger: InterveningIf(At(EndStep(Each)), YouDontControl(Objects { quant: Plural, filter: Filter { alts: [[State(Other), Color(Colorless), Type("creature")]], kind: None, posts: [], or: None } })), effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] }
+= Triggered { trigger: InterveningIf(At(EndStep(EachTurns)), YouDontControl(Objects { quant: Plural, filter: Filter { alts: [[State(Other), Color(Colorless), Type("creature")]], kind: None, posts: [], or: None } })), effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
 ## Dwarven Castle Guard
 face: Dwarven Castle Guard

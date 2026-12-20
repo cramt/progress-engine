@@ -815,7 +815,7 @@ type: Enchantment
 cost: {B}
 > At the beginning of each end step, if an opponent lost 2 or more life this turn, you may put a quest counter on this enchantment. (Damage causes loss of life.)
 > Whenever a card is put into an opponent's graveyard from anywhere, if this enchantment has three or more quest counters on it, you may have that player lose 2 life. If you do, you gain 2 life.
-= Triggered { trigger: InterveningIf(At(EndStep(Each)), AmountIs { n: LifeLostThisTurn(AnOpponent), op: Ge, value: N(2) }), effect: [May { who: You, then: [PutCounters { n: N(1), kind: "quest", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }], limits: [] }
+= Triggered { trigger: InterveningIf(At(EndStep(EachTurns)), AmountIs { n: LifeLostThisTurn(AnOpponent), op: Ge, value: N(2) }), effect: [May { who: You, then: [PutCounters { n: N(1), kind: "quest", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }], limits: [] }
 = Triggered { trigger: InterveningIf(When(PutInto { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, to: Graveyard(AnOpponent), from: Anywhere }), AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("quest"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), op: Ge, value: N(3) }), effect: [May { who: You, then: [LoseLife { who: That, n: N(2) }] }, IfYouDo([GainLife { who: You, n: N(2) }])], limits: [] }
 
 ## Bloodfell Caves
@@ -4477,7 +4477,7 @@ cost: {2}{U}
 > When the twelfth hour counter is put on this artifact, shuffle your hand and graveyard into your library, then draw seven cards. Exile this artifact.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["U"])))], limits: [] }
 = Activated { cost: [Mana(Mana(["2", "U"]))], effect: [PutCounters { n: N(1), kind: "hour", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
-= Triggered { trigger: At(Upkeep(Each)), effect: [PutCounters { n: N(1), kind: "hour", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+= Triggered { trigger: At(Upkeep(EachTurns)), effect: [PutCounters { n: N(1), kind: "hour", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Triggered { trigger: When(NthCounterPutOn { n: 12, kind: "hour", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [ShuffleZones { who: You, zones: [Hand(You), Graveyard(You)] }, Draw { who: You, n: N(7) }, Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Minamo, School at Water's Edge
@@ -5052,7 +5052,7 @@ face: Ophiomancer
 type: Creature — Human Shaman
 cost: {2}{B}
 > At the beginning of each upkeep, if you control no Snakes, create a 1/1 black Snake creature token with deathtouch.
-= Triggered { trigger: InterveningIf(At(Upkeep(Each)), YouDontControl(Objects { quant: Plural, filter: Filter { alts: [[Subtype("snake")]], kind: None, posts: [], or: None } })), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Black], types: ["snake", "creature"], keywords: [Keyword { name: "deathtouch", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), YouDontControl(Objects { quant: Plural, filter: Filter { alts: [[Subtype("snake")]], kind: None, posts: [], or: None } })), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Black], types: ["snake", "creature"], keywords: [Keyword { name: "deathtouch", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Opposition Agent
 face: Opposition Agent
@@ -7840,7 +7840,7 @@ cost: {1}{R}
 > Each nonland card in your graveyard has escape. The escape cost is equal to the card's mana cost plus exile three other cards from your graveyard. (You may cast cards from your graveyard for their escape cost.)
 > At the beginning of the end step, sacrifice this enchantment.
 = Let { bind: [/* it */ Objects { quant: Each, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }], ability: Static([Modify { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "escape", param: None }], per: None }, KeywordCost { keyword: "escape", cost: [ManaCostOf(Objects { quant: Itself, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }), Exile(Objects { quant: N(N(3)), filter: Filter { alts: [[State(Other)]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } })] }]) }
-= Triggered { trigger: At(EndStep(Each)), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+= Triggered { trigger: At(EndStep(EachTurns)), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Unearth
 face: Unearth
@@ -7865,7 +7865,7 @@ face: Unnatural Growth
 type: Enchantment
 cost: {1}{G}{G}{G}{G}
 > At the beginning of each combat, double the power and toughness of each creature you control until end of turn.
-= Triggered { trigger: At(Combat(Each)), effect: [Double { stats: [Power, Toughness], of: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, dur: UntilEndOfTurn }], limits: [] }
+= Triggered { trigger: At(Combat(EachTurns)), effect: [Double { stats: [Power, Toughness], of: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, dur: UntilEndOfTurn }], limits: [] }
 
 ## Untimely Malfunction
 face: Untimely Malfunction

@@ -455,7 +455,7 @@ face: Liliana's Scrounger
 type: Creature — Human Wizard
 cost: {2}{B}
 > At the beginning of each end step, if a creature died this turn, you may put a loyalty counter on a Liliana planeswalker you control.
-= Triggered { trigger: InterveningIf(At(EndStep(Each)), DidThisTurn(Dies(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }))), effect: [May { who: You, then: [PutCounters { n: N(1), kind: "loyalty", on: Objects { quant: One, filter: Filter { alts: [[Subtype("liliana"), Type("planeswalker")]], kind: None, posts: [Controller(You)], or: None } } }] }], limits: [] }
+= Triggered { trigger: InterveningIf(At(EndStep(EachTurns)), DidThisTurn(Dies(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }))), effect: [May { who: You, then: [PutCounters { n: N(1), kind: "loyalty", on: Objects { quant: One, filter: Filter { alts: [[Subtype("liliana"), Type("planeswalker")]], kind: None, posts: [Controller(You)], or: None } } }] }], limits: [] }
 
 ## Lochmere Serpent
 face: Lochmere Serpent

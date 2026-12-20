@@ -521,7 +521,7 @@ cost: {2}{G}
 > Whenever an opponent casts a spell during your turn, draw a card.
 > At the beginning of each upkeep, if no spells were cast last turn, transform this creature.
 = Triggered { trigger: When(While { event: Casts { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }, cond: ItsYourTurn }), effect: [Draw { who: You, n: N(1) }], limits: [] }
-= Triggered { trigger: InterveningIf(At(Upkeep(Each)), NoSpellsCastLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), NoSpellsCastLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Hermit of the Natterknolls // Lone Wolf of the Natterknolls
 face: Lone Wolf of the Natterknolls
@@ -529,7 +529,7 @@ type: Creature — Werewolf
 > Whenever an opponent casts a spell during your turn, draw two cards.
 > At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
 = Triggered { trigger: When(While { event: Casts { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }, cond: ItsYourTurn }), effect: [Draw { who: You, n: N(2) }], limits: [] }
-= Triggered { trigger: InterveningIf(At(Upkeep(Each)), TwoSpellsCastByAPlayerLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), TwoSpellsCastByAPlayerLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Hexplate Golem
 face: Hexplate Golem

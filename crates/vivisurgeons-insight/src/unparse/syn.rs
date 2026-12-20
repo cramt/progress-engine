@@ -2063,17 +2063,6 @@ pub fn a_any(o: &mut Out) {
     any_of(o, &["a", "any"]);
 }
 
-/// "each upkeep", "each player's upkeep": every step is the active
-/// player's (CR 102.1, the player whose turn it is), so each one is
-/// some player's.
-pub fn each_step(o: &mut Out) {
-    any_of(o, &["each", "each player's"]);
-}
-
-/// Named rewrite [printed-the-step]: a printed trigger's "At the
-/// beginning of the end step" (Nalfeshnee, Biovisionary) is "each end
-/// step": a triggered ability triggers whenever its event occurs (CR
-/// 603.2), on every turn.
 /// Named rewrite [one-of-each]: "instead create one of each" (Academy
 /// Manufactor) is "instead create that many Clue tokens, that many Food
 /// tokens, and that many Treasure tokens", the Scryfall ruling's words,
@@ -2241,8 +2230,12 @@ pub fn legendary_token_name(o: &mut Out, spelled: Out, name_first: Out) {
     alt(o, vec![spelled, name_first]);
 }
 
+/// Named rewrite [printed-the-step]: a printed trigger's "At the
+/// beginning of the end step" (Nalfeshnee, Biovisionary) is "each end
+/// step": a triggered ability triggers whenever its event occurs (CR
+/// 603.2), on every turn.
 pub fn printed_each_step(o: &mut Out) {
-    any_of(o, &["each", "each player's", "the"]);
+    any_of(o, &["each", "the"]);
 }
 
 /// "is put into a graveyard", "… from anywhere": an event that names

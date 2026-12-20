@@ -172,7 +172,7 @@ cost: {2}{R}{R}{R}{G}
 > Flying
 > At the beginning of each upkeep, create a 1/1 red and green Dragon creature token with flying and devour 2. (As the token enters, you may sacrifice any number of creatures. It enters with twice that many +1/+1 counters on it.)
 = Keywords([Keyword { name: "flying", param: None }])
-= Triggered { trigger: At(Upkeep(Each)), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Red, Green], types: ["dragon", "creature"], keywords: [Keyword { name: "flying", param: None }, Keyword { name: "devour", param: Some(N(N(2))) }], abilities: [], named: None, attacking: None } }], limits: [] }
+= Triggered { trigger: At(Upkeep(EachTurns)), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Red, Green], types: ["dragon", "creature"], keywords: [Keyword { name: "flying", param: None }, Keyword { name: "devour", param: Some(N(N(2))) }], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Dragon-Scarred Bear
 face: Dragon-Scarred Bear
@@ -327,7 +327,7 @@ cost: {3}{B}
 > At the beginning of the end step, sacrifice this creature.
 > At the beginning of your upkeep, if this card is in your graveyard, you may exile a black creature card other than this card from your graveyard. If you do, return this card to the battlefield.
 = Keywords([Keyword { name: "haste", param: None }])
-= Triggered { trigger: At(EndStep(Each)), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+= Triggered { trigger: At(EndStep(EachTurns)), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Triggered { trigger: InterveningIf(At(Upkeep(Yours)), In { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Graveyard(You) }), effect: [May { who: You, then: [Exile(Objects { quant: One, filter: Filter { alts: [[Color(Black), Type("creature")]], kind: Some(Card), posts: [OtherThanSelf, In(Graveyard(You))], or: None } })] }, IfYouDo([Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }])], limits: [] }
 
 ## Invert the Skies
@@ -905,7 +905,7 @@ cost: {G}
 > {1}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn.
 > At the beginning of each upkeep, if no spells were cast last turn, transform this creature.
 = Activated { cost: [Mana(Mana(["1", "G"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [TimesPerTurn(1)] }
-= Triggered { trigger: InterveningIf(At(Upkeep(Each)), NoSpellsCastLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), NoSpellsCastLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Wolfbitten Captive // Krallenhorde Killer
 face: Krallenhorde Killer
@@ -913,7 +913,7 @@ type: Creature — Werewolf
 > {3}{G}: This creature gets +4/+4 until end of turn. Activate only once each turn.
 > At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
 = Activated { cost: [Mana(Mana(["3", "G"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(4), toughness: N(4), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [TimesPerTurn(1)] }
-= Triggered { trigger: InterveningIf(At(Upkeep(Each)), TwoSpellsCastByAPlayerLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), TwoSpellsCastByAPlayerLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Wretched Confluence
 face: Wretched Confluence
