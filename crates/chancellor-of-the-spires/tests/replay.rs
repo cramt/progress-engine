@@ -10,7 +10,7 @@ use chancellor_of_the_spires::game::{Action, Answer, CardId, Decision, StackObje
 use chancellor_of_the_spires::log;
 use chancellor_of_the_spires::model::{pt, Color, Counter, PlayerId};
 use chancellor_of_the_spires::replay::{
-    replay, Divergence, End, Replay, SetupStop, Stop, UnseenLand,
+    replay, replay_searching, Divergence, End, Replay, SetupStop, Stop, UnseenLand,
 };
 use chip_scryfall::index::IndexFile;
 
@@ -13473,4 +13473,200 @@ fn a_may_pay_whose_payment_the_engine_refuses_is_declined() {
         bob has conceded from the game.
     ");
     assert_eq!(r.end.stop().map(Stop::kind), None, "{:?}", r.end);
+}
+
+/// Valakut's shape: a creature counting Islands as one enters, so the
+/// Polluted Delta that found a Swamp turns earlier should have found an
+/// Island.
+fn isle_imp() -> CardText {
+    CardText {
+        pt: Some(pt(1, 1)),
+        ..face(
+            "Test Isle Imp",
+            "Creature — Imp",
+            "{B}",
+            "Whenever an Island you control enters, if you control two or more other Islands, you gain 1 life.",
+            &[Color::Black],
+        )
+    }
+}
+
+/// The same, triggering on a land becoming tapped too (City of Brass's
+/// event), which a payment tapping one explains.
+fn tapping_isle_imp() -> CardText {
+    CardText {
+        pt: Some(pt(1, 1)),
+        ..face(
+            "Test Isle Imp",
+            "Creature — Imp",
+            "{B}",
+            "Whenever an Island you control enters, if you control two or more other Islands, you gain 1 life.\n\
+             Whenever a Plains you control becomes tapped, you lose 1 life.",
+            &[Color::Black],
+        )
+    }
+}
+
+/// The Delta's find first tried is a Swamp, the colour alice's spells
+/// need; three Test Tricks after it are each paid one of several ways.
+const ISLE_IMP_LOG: &str = "
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        alice casts [Test Isle Imp].
+        Turn 1: bob
+        bob plays [Plains].
+        Turn 2: alice
+        alice plays [Polluted Delta].
+        alice activates an ability of [Polluted Delta] ( Search your library for an Island or Swamp card, put it onto the battlefield, then shuffle.).
+        alice casts [Test Trick].
+        Turn 2: bob
+        bob plays [Plains].
+        Turn 3: alice
+        alice plays [Island].
+        alice casts [Test Trick].
+        alice casts [Test Trick].
+        Turn 3: bob
+        bob plays [Plains].
+        Turn 4: alice
+        alice plays [Island].
+        alice puts a triggered ability from [Test Isle Imp] onto the stack (Whenever an Island you control enters, if you control two or more other Islands, you gain 1 life.).
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ";
+
+/// As `ISLE_IMP_LOG`, Karplusan Forest among the lands that pay the
+/// Test Tricks, its coloured mana dealing alice 1 damage.
+const PAINFUL_ISLE_IMP_LOG: &str = "
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        alice casts [Test Isle Imp].
+        Turn 1: bob
+        bob plays [Plains].
+        Turn 2: alice
+        alice plays [Polluted Delta].
+        alice activates an ability of [Polluted Delta] ( Search your library for an Island or Swamp card, put it onto the battlefield, then shuffle.).
+        Turn 2: bob
+        bob plays [Plains].
+        Turn 3: alice
+        alice plays [Karplusan Forest].
+        alice casts [Test Trick].
+        alice casts [Test Trick].
+        Turn 3: bob
+        bob plays [Plains].
+        Turn 4: alice
+        alice plays [Island].
+        alice casts [Test Trick].
+        alice casts [Test Trick].
+        Turn 4: bob
+        bob plays [Plains].
+        Turn 5: alice
+        alice plays [Island].
+        alice puts a triggered ability from [Test Isle Imp] onto the stack (Whenever an Island you control enters, if you control two or more other Islands, you gain 1 life.).
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ";
+
+fn isle_imp_replay(imp: fn() -> CardText, backtracks: usize) -> Replay {
+    isle_imp_replay_of(ISLE_IMP_LOG, imp, backtracks)
+}
+
+fn isle_imp_replay_of(log_lines: &str, imp: fn() -> CardText, backtracks: usize) -> Replay {
+    let body: String = log_lines
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .map(|l| {
+            if l.starts_with("Winner:") {
+                format!("{l}\n")
+            } else {
+                format!("[12:00:00] {l}\n")
+            }
+        })
+        .collect();
+    let text = format!("Freeform\ntest\nTourney\nalice,bob\n== Game 1 (1) ==\n[Time] 0\n{body}");
+    let m = log::parse(&text).unwrap();
+    let g = m.games[0].clone();
+    replay_searching(
+        &m,
+        &g,
+        &mut |n| match n {
+            "Test Isle Imp" => Some(imp()),
+            n => cards(n),
+        },
+        &[],
+        backtracks,
+    )
+}
+
+/// A trigger that never came, of a card no tapping triggers, is no
+/// reason to pay the spells since the search otherwise: going back goes
+/// straight to the Delta and finds the Island in two retries, where
+/// trying the Test Tricks' other payments first takes 24.
+#[test]
+fn an_untriggered_count_goes_back_to_the_search_past_the_payments() {
+    let r = isle_imp_replay(isle_imp, 8);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did == "chose again: found Island, from the hidden library"),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// Of a card a tapping triggers, a payment is a reason still: the
+/// payments' other ways are tried first, and eight retries run out
+/// before the Delta's (24 do).
+#[test]
+fn an_untriggered_card_that_triggers_on_tapping_goes_back_to_the_payments() {
+    let r = isle_imp_replay(tapping_isle_imp, 8);
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::GaveUp(_),
+                ..
+            }
+        ),
+        "{:?}",
+        r.end
+    );
+    assert!(
+        !r.trace.iter().any(|t| t.did.contains("found Island")),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// Of ways of paying that differ in more than which lands tap, here in
+/// Karplusan Forest's 1 damage, any is reason still: damage, life paid,
+/// a counter or a sacrifice can trigger as a tapping does, so the
+/// payments' other ways are tried before the Delta's, and eight retries
+/// run out.
+#[test]
+fn an_untriggered_count_goes_back_to_a_payment_that_deals_damage() {
+    let r = isle_imp_replay_of(PAINFUL_ISLE_IMP_LOG, isle_imp, 8);
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::GaveUp(_),
+                ..
+            }
+        ),
+        "{:?}",
+        r.end
+    );
+    assert!(
+        !r.trace.iter().any(|t| t.did.contains("found Island")),
+        "{:?}",
+        r.trace
+    );
 }

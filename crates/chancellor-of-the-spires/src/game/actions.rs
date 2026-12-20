@@ -798,6 +798,50 @@ impl Game {
         }
     }
 
+    /// Whether a card, wherever it is, has a triggered ability that
+    /// triggers on its becoming tapped or being tapped for mana, or on
+    /// any of a filter's: `None` for a card whose text is unknown or the
+    /// engine doesn't run, which can't be told either way.
+    pub fn card_triggers_on_tapping(&self, card: CardId) -> Option<bool> {
+        match &self.known(card)?.runs {
+            Ok(r) => Some(r.triggered.values().any(|t| {
+                t.event.parts().iter().any(|e| {
+                    matches!(
+                        e,
+                        TriggerEvent::BecomesTapped(_) | TriggerEvent::TappedForMana(_)
+                    )
+                })
+            })),
+            Err(_) => None,
+        }
+    }
+
+    /// Whether a mana activation does nothing to the game but tap and add
+    /// or spend mana: no life paid or damage dealt (Mana Confluence, a
+    /// painland), no counter put on or taken off (Wall of Roots, Gemstone
+    /// Mine) and nothing sacrificed (Treasure), any of which can trigger
+    /// or end a creature. One of an ability the engine can't read can't
+    /// be told to.
+    pub fn mana_activation_only_taps(&self, a: &ManaActivation) -> bool {
+        if a.sacrifices.is_some() {
+            return false;
+        }
+        match a.ability {
+            Ability::Intrinsic(_) => true,
+            Ability::Unread(_) | Ability::Granted { .. } => {
+                self.mana_def(a.source, a.ability).is_some_and(|d| {
+                    d.life == 0
+                        && d.damage_to_you == 0
+                        && d.counter.is_none()
+                        && d.remove_counter.is_none()
+                        && !d.sacrificed_when_none
+                        && d.sacrifice.is_none()
+                })
+            }
+            Ability::Keyword(_) | Ability::Static(_) => false,
+        }
+    }
+
     /// Whether this mana activation's ability adds mana for each permanent
     /// a filter matches and `other` is one of them (Gaea's Cradle and a
     /// creature): mana counted as it is activated (CR 608.2h, 605.3b), so

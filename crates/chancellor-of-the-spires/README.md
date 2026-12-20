@@ -1158,8 +1158,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-20 342 of the 500 replay to
-the end and 85.53% of their lines are followed** (27,077 of 31,659), 3
+Worked card by card from there, **on 2026-12-20 343 of the 500 replay to
+the end and 85.60% of their lines are followed** (27,099 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
 and 392 games have no card the engine refuses before any game (from 21). The
@@ -2717,7 +2717,16 @@ permanent of its name (Sokenzan, Crucible of Defiance's channel in
 response to Scrawling Crawler's trigger), and a "you may pay" whose
 payment would do what the engine refuses (Ashling's transforming into a
 back face it can't run) declined with no way to go back to, never the
-payment called illegal. One divergence was the engine's own, found by the full
+payment called illegal, and a trigger line that never came, or one the
+log doesn't show, gone back for to the searches, targets and choices
+before it, but to a spell's payment only where the trigger's card may
+trigger on a tapping (City of Brass) or the ways of paying differ in
+more than which permanents tap, in life, damage, a counter or a
+sacrifice (Valakut, the Molten Pinnacle's "Whenever a Mountain you
+control enters, if you control at least five other Mountains, you may
+have this land deal 3 damage to any target.", whose game goes to the
+end once the Stomping Ground Nature's Lore found 33 lines before it is
+reached past the payments since). One divergence was the engine's own, found by the full
 run: a resolved effect's fixed set held a creature that had left the
 battlefield, and the layers panicked reading it (CR 400.7, fixed). The
 top of the worklist now: Adeline, Cunning Nightbonder, Fact or Fiction

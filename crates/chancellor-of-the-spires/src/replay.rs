@@ -489,8 +489,18 @@ struct Checkpoint {
 /// are reason to go back and make it otherwise.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Back {
-    /// A payment or a search: a later spell or play it leaves impossible.
+    /// A payment, a search, a target, a mana colour, a card chosen: a
+    /// later spell or play it leaves impossible, or a trigger the log
+    /// does or doesn't show (Valakut's five other Mountains, one of them
+    /// a Stomping Ground Nature's Lore found).
     Unplayable,
+    /// A payment whose ways differ only in which permanents tap
+    /// (`Game::mana_activation_only_taps`): what `Unplayable` is reason
+    /// for, but of triggers only one of a card that triggers on a tapping
+    /// (City of Brass). Valakut's trigger that never came is reason to go
+    /// back to the searches for its Mountains, not to the lands that paid
+    /// for each spell since.
+    Paid,
     /// A "may" the log shows no answer to, whose answer is known only
     /// from what follows: any line that can't be followed.
     Any,
@@ -517,6 +527,10 @@ enum Back {
 #[derive(Clone, Copy)]
 struct Reasons {
     triggers: bool,
+    /// A trigger the log does or doesn't show.
+    trigger: bool,
+    /// Such a trigger of a card that may trigger on a tapping
+    /// (`Driver::may_trigger_on_tapping`).
     tapped_trigger: bool,
     unpayable: bool,
     cards: bool,
@@ -536,10 +550,13 @@ impl Reasons {
     /// Whether a choice of this kind could have caused the stop.
     fn cause(self, b: Back) -> bool {
         match b {
-            // A land tapped to pay can trigger (City of Brass): a trigger
-            // the log doesn't show, or one it shows that never came, is
-            // reason to pay otherwise.
-            Back::Unplayable => self.unpayable || self.tapped_trigger,
+            // A find entering or a target leaving can trigger: a trigger
+            // the log doesn't show, or one it shows that never came.
+            Back::Unplayable => self.unpayable || self.trigger,
+            // A land tapped to pay can trigger (City of Brass): of ways of
+            // paying that differ in nothing else, only that is reason to
+            // pay otherwise for a trigger.
+            Back::Paid => self.unpayable || self.tapped_trigger,
             Back::Any => true,
             // Or a cost it can't pay once what is on the stack resolves
             // (Chill's tax on a red spell).
@@ -548,11 +565,13 @@ impl Reasons {
             // another pile may have left none.
             Back::Cards => self.cards || self.unseen_in_graveyard,
             Back::Combat => self.unpayable || self.triggers,
-            Back::TappedTrigger => self.tapped_trigger,
+            Back::TappedTrigger => self.trigger,
         }
     }
 
-    fn of(stop: &Stop) -> Reasons {
+    /// `taps` says whether a card of a name may trigger on being tapped
+    /// (City of Brass), which a payment tapping it or not explains.
+    fn of(stop: &Stop, taps: &dyn Fn(&str) -> bool) -> Reasons {
         // What resolving first would show and the log doesn't:
         // a trigger, a choice (Duress's, answered with a
         // Lightning Bolt), or a discard (Gerrard's Verdict's,
@@ -574,10 +593,16 @@ impl Reasons {
                     | Divergence::UnloggedDiscard { .. }
             )
         ) || matches!(stop, Stop::Unfollowed { event, .. } if event == RESOLVED_NOT_REMOVED);
-        let tapped_trigger = matches!(
+        let trigger = matches!(
             stop,
             Stop::Diverged(Divergence::UnloggedTrigger { .. } | Divergence::Untriggered { .. })
         );
+        let tapped_trigger = match stop {
+            Stop::Diverged(
+                Divergence::UnloggedTrigger { card } | Divergence::Untriggered { card },
+            ) => taps(card),
+            _ => false,
+        };
         // A permanent tapped to pay can't then attack, block or
         // be tapped again: a play never offered is reason to
         // go back too.
@@ -625,6 +650,7 @@ impl Reasons {
         };
         Reasons {
             triggers,
+            trigger,
             tapped_trigger,
             unpayable,
             cards,
@@ -1027,13 +1053,15 @@ impl Driver<'_> {
                     return End::Finished;
                 }
                 Err(stop) => {
+                    let taps = |n: &str| self.may_trigger_on_tapping(n);
                     let Reasons {
                         triggers,
+                        trigger,
                         tapped_trigger,
                         unpayable,
                         cards,
                         unseen_in_graveyard,
-                    } = Reasons::of(&stop);
+                    } = Reasons::of(&stop, &taps);
                     let refused = matches!(stop, Stop::Refused { .. } | Stop::Unfollowed { .. });
                     if unseen_in_graveyard && refused_at.as_ref().is_none_or(|f| i > f.0) {
                         refused_at = Some((
@@ -1074,6 +1102,7 @@ impl Driver<'_> {
                     // for its own stop.
                     let own = Reasons {
                         triggers,
+                        trigger,
                         tapped_trigger,
                         unpayable,
                         cards,
@@ -1082,7 +1111,7 @@ impl Driver<'_> {
                     let far = furthest
                         .as_ref()
                         .filter(|f| f.0 > i)
-                        .map(|f| Reasons::of(&f.1));
+                        .map(|f| Reasons::of(&f.1, &|n| self.may_trigger_on_tapping(n)));
                     let shared_now = shared;
                     // The latest choice that could have caused this; any
                     // after it are of a game gone back from.
@@ -5630,6 +5659,7 @@ impl Driver<'_> {
         };
         if !rest.is_empty() {
             let game = self.game().clone();
+            let back = paid_back(&game, &payments);
             self.checkpoints.push(Checkpoint {
                 game,
                 entry: i,
@@ -5637,7 +5667,7 @@ impl Driver<'_> {
                 resume: i + 1,
                 others: rest.iter().cloned().map(Retry::Pay).collect(),
                 knew: self.knew(),
-                back: Back::Unplayable,
+                back,
             });
         }
         pay_with(self.game(), first)?;
@@ -7959,6 +7989,21 @@ impl Driver<'_> {
         });
     }
 
+    /// Whether a card of this name may trigger on a tapping a payment
+    /// makes or doesn't: one of the game's cards of the name that does,
+    /// or whose text the engine can't run, or none of them in the game to
+    /// read (a card a search found that no line names yet).
+    fn may_trigger_on_tapping(&self, name: &str) -> bool {
+        let Some(game) = self.game.as_ref() else {
+            return true;
+        };
+        let mut named = (0..game.card_count())
+            .map(|c| CardId(c as u32))
+            .filter(|c| game.card(*c).is_some_and(|t| t.is_called(name)))
+            .peekable();
+        named.peek().is_none() || named.any(|c| game.card_triggers_on_tapping(c) != Some(false))
+    }
+
     /// A trigger line of a permanent that triggers on becoming tapped
     /// (City of Brass), with nothing on the stack: it was tapped for mana,
     /// which the log never shows, and the mana floats. Whether it was.
@@ -8209,6 +8254,7 @@ impl Driver<'_> {
             };
             if !rest.is_empty() {
                 let game = self.game().clone();
+                let back = paid_back(&game, &payments);
                 self.checkpoints.push(Checkpoint {
                     game,
                     entry: self.at,
@@ -8216,7 +8262,7 @@ impl Driver<'_> {
                     resume: self.at,
                     others: rest.iter().cloned().map(Retry::Pay).collect(),
                     knew: self.knew(),
-                    back: Back::Unplayable,
+                    back,
                 });
             }
             pay_with(self.game(), first)?;
@@ -13263,6 +13309,21 @@ fn describe(payment: &Paid) -> String {
 struct Paid {
     mana: Vec<ManaActivation>,
     life: u32,
+}
+
+/// What a choice among these payments is gone back to for: `Back::Paid`
+/// if they differ only in which permanents tap, otherwise
+/// `Back::Unplayable`, since life paid (a Phyrexian symbol), damage, a
+/// counter or a sacrifice can trigger too.
+fn paid_back(game: &Game, payments: &[Paid]) -> Back {
+    if payments
+        .iter()
+        .all(|p| p.life == 0 && p.mana.iter().all(|a| game.mana_activation_only_taps(a)))
+    {
+        Back::Paid
+    } else {
+        Back::Unplayable
+    }
 }
 
 /// The payments of `owed`, those paying the least life for its Phyrexian
