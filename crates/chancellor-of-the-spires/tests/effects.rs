@@ -252,7 +252,7 @@ fn invented(name: &str) -> Option<CardText> {
             "{B}",
             "Whenever a Swamp you control enters, choose one —\n\
              • You gain 1 life.\n\
-             • Players can't gain life this turn.",
+             • Your opponents can't gain life this turn.",
             vec![Color::Black],
             Some(pt(1, 1)),
         ),
@@ -285,7 +285,7 @@ fn invented(name: &str) -> Option<CardText> {
             "{B}",
             "{B}: Choose one —\n\
              • You gain 1 life.\n\
-             • Players can't gain life this turn.",
+             • Your opponents can't gain life this turn.",
             vec![Color::Black],
             Some(pt(1, 1)),
         ),
@@ -1580,6 +1580,22 @@ fn invented(name: &str) -> Option<CardText> {
             "Instant",
             "{0}",
             "Target player draws a card.",
+            vec![],
+            None,
+        ),
+        // Life gained at instant speed.
+        "Test Salve" => (
+            "Instant",
+            "{0}",
+            "You gain 3 life.",
+            vec![],
+            None,
+        ),
+        // A life total set higher, at instant speed.
+        "Test Rally" => (
+            "Instant",
+            "{0}",
+            "Your life total becomes 30.",
             vec![],
             None,
         ),
@@ -30308,4 +30324,52 @@ fn spell_queller_leaving_with_nothing_exiled_does_nothing() {
     assert!(game.stack().is_empty(), "no spell to target");
     pass_until(&mut game, THEM, Step::PrecombatMain);
     assert_eq!(bolt_queller(&mut game), None);
+}
+
+/// CR 119.7, 514.2: Skullcrack's "Players can't gain life this turn.
+/// Damage can't be prevented this turn. Skullcrack deals 3 damage to
+/// target player or planeswalker." Test Salve gains me nothing the turn
+/// it resolves, and 3 the next. A life total set higher that turn stays
+/// (CR 119.5), one set lower is set: Zero Sway's 1.
+#[test]
+fn skullcrack_stops_life_gain_until_the_turn_ends() {
+    let mut game = deal(
+        &[
+            ("Mountain", 26),
+            ("Skullcrack", 8),
+            ("Test Salve", 16),
+            ("Test Rally", 5),
+            ("Zero Sway", 5),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 2),
+            ("Skullcrack", 1),
+            ("Test Salve", 2),
+            ("Test Rally", 1),
+            ("Zero Sway", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Skullcrack", Some(vec![Target::Player(THEM)]));
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 17);
+    let salve = in_hand(&game, ME, "Test Salve").expect("dealt");
+    cast(&mut game, "Test Salve", None);
+    resolve(&mut game);
+    assert!(game.player(ME).graveyard().contains(&salve), "resolved");
+    assert_eq!(game.player(ME).life(), 20);
+    cast(&mut game, "Test Rally", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 20);
+    cast(&mut game, "Zero Sway", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 1);
+    assert_eq!(game.player(THEM).life(), 1);
+    my_next_main(&mut game);
+    cast(&mut game, "Test Salve", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 4);
 }

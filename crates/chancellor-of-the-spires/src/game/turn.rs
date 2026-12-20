@@ -763,6 +763,7 @@ impl Game {
                     self.battlefield.end(&ended);
                     self.damage_multipliers.clear();
                     self.unpreventable = false;
+                    self.no_life_gain = false;
                     self.cant_cast.clear();
                     self.shields.clear();
                     self.next_shields.clear();

@@ -1158,11 +1158,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-20 348 of the 500 replay to
-the end and 86.38% of their lines are followed** (27,347 of 31,659), 3
+Worked card by card from there, **on 2026-12-20 349 of the 500 replay to
+the end and 86.41% of their lines are followed** (27,358 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
-and 399 games have no card the engine refuses before any game (from 21). The
+and 400 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2543,7 +2543,12 @@ resolves refused by name, nothing cast with none (CR 701.13a, 607.2a,
 with mana value 4 or less." and "When this creature leaves the
 battlefield, the exiled card's owner may cast that card without paying
 its mana cost.", of whose two games one replays to the end and the other
-goes on to All Aboard).
+goes on to All Aboard); and "players can't gain life this turn", no gain
+by any effect until cleanup and nothing replacing one, a life total set
+higher left as it is (CR 119.7, 119.5, 514.2: Skullcrack's "Players
+can't gain life this turn. Damage can't be prevented this turn.
+Skullcrack deals 3 damage to target player or planeswalker.", cast in
+answer to Kitchen Finks's gain, whose game replays to the end).
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

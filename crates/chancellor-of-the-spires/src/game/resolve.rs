@@ -1900,6 +1900,7 @@ impl Game {
                 }
                 Effect::MultiplyDamageThisTurn { by } => self.damage_multipliers.push((p, by)),
                 Effect::DamageCantBePreventedThisTurn => self.unpreventable = true,
+                Effect::PlayersCantGainLifeThisTurn => self.no_life_gain = true,
                 // CR 608.2b: a target player who is an illegal target is
                 // spared. CR 508.5: the defending player is the one the
                 // source attacks, or attacked before it left combat; a

@@ -3013,6 +3013,9 @@ pub enum Effect {
     /// "Damage can't be prevented this turn" (Stomp): until cleanup (CR
     /// 514.2), prevention effects prevent no damage (CR 615.12).
     DamageCantBePreventedThisTurn,
+    /// Skullcrack's "Players can't gain life this turn.": until cleanup
+    /// (CR 514.2), no player gains life, by any effect (CR 119.7).
+    PlayersCantGainLifeThisTurn,
     /// "Defending player can't cast spells this turn": the player casts
     /// no spell until cleanup, by any permission (CR 101.2, 514.2).
     CantCastThisTurn(Who),
@@ -6782,6 +6785,11 @@ impl<'a> Scope<'a> {
             i::Effect::DamageCantBePrevented(i::Duration::ThisTurn) => {
                 Effect::DamageCantBePreventedThisTurn
             }
+            i::Effect::PlayerRestrict {
+                who: i::Player::Each,
+                rule: i::PlayerRule::CantGainLife,
+                dur: i::Duration::ThisTurn,
+            } => Effect::PlayersCantGainLifeThisTurn,
             // Xantid Swarm's "defending player can't cast spells this
             // turn": every spell, however it would be cast (CR 101.2).
             i::Effect::PlayerRestrict {

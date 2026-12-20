@@ -3229,6 +3229,8 @@ pub struct Game {
     /// "Damage can't be prevented this turn": the prevention effects apply
     /// and prevent nothing (CR 615.12), until cleanup (CR 514.2).
     unpreventable: bool,
+    /// No player gains life until cleanup (CR 119.7, 514.2).
+    no_life_gain: bool,
     /// "Defending player can't cast spells this turn": the players who
     /// cast nothing until cleanup, whatever lets them (CR 101.2, 514.2).
     cant_cast: OrdSet<PlayerId>,
@@ -3598,6 +3600,7 @@ impl Game {
             until_end_of_turn: Vec::new(),
             damage_multipliers: Vec::new(),
             unpreventable: false,
+            no_life_gain: false,
             cant_cast: OrdSet::new(),
             shields: Vec::new(),
             next_shields: Vec::new(),
@@ -3755,7 +3758,8 @@ impl Game {
     /// the engine reads, so the order they apply in, the affected
     /// player's choice (CR 616.1), can't change the total.
     fn gain_life(&mut self, q: PlayerId, n: u32) {
-        if n == 0 {
+        // CR 119.7: a gain does nothing, and nothing replaces it.
+        if n == 0 || self.no_life_gain {
             return;
         }
         let mut more = 0;
