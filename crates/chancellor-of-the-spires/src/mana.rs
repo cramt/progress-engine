@@ -126,6 +126,13 @@ impl ManaPool {
         out
     }
 
+    /// Of each type, what both have together.
+    pub fn plus(&self, other: &ManaPool) -> ManaPool {
+        let mut out = *self;
+        out.add_all(other);
+        out
+    }
+
     /// `other` taken out; the caller has checked `contains`.
     pub fn minus(&self, other: &ManaPool) -> ManaPool {
         let mut left = *self;
@@ -466,6 +473,14 @@ pub enum Adds {
     /// colorless among them only for "any type" (CR 106.1b). The filter
     /// is read from the source, so "you" is its controller.
     CouldProduce { filter: Filter, any_type: bool },
+    /// "Double the amount of each type of unspent mana you have" (Doubling
+    /// Cube): as much of each type as its controller's pool holds once its
+    /// cost is paid, held mana counted with the rest. The mana made pays
+    /// for anything: a restriction, a rider such as "that spell can't be
+    /// countered" (`SpendUses`) and a trigger when it is spent are not
+    /// the mana's type, so the new mana has none of them (CR 106.6 and its
+    /// example).
+    EachTypeUnspent,
 }
 
 /// An activated mana ability the engine can run (CR 605.1a): its cost is
@@ -576,13 +591,15 @@ impl ManaAbility {
     /// The mana each way of activating it can add, for a player with this
     /// commander colour identity (`None`: no commander), with `count`
     /// saying how many permanents a filter matches now and `could` the
-    /// types of mana they could produce (CR 106.7).
+    /// types of mana they could produce (CR 106.7), and `unspent` the mana
+    /// in its controller's pool, held mana with the rest.
     pub fn options(
         &self,
         identity: Option<&[Color]>,
         played_land: bool,
         count: impl Fn(&Filter) -> u32,
         could: impl Fn(&Filter) -> BTreeSet<Mana>,
+        unspent: ManaPool,
     ) -> Vec<ManaPool> {
         let adds = match &self.played_land_instead {
             Some(instead) if played_land => instead,
@@ -603,6 +620,9 @@ impl ManaAbility {
                     .collect()
             }
             Adds::AnyColor => one_of_each_color(1),
+            // Before its cost is paid: `Game::mana_options` takes what
+            // each way of paying it spends back out.
+            Adds::EachTypeUnspent => vec![unspent],
             Adds::CommanderIdentity => identity
                 .unwrap_or(&[])
                 .iter()
@@ -1018,6 +1038,7 @@ pub(crate) fn adds(add: &i::ManaAdd) -> Result<Adds, String> {
             pick: i::Pick::AnyCombination,
             within: None,
         } if *n <= 5 => Adds::Options(any_combination(*n)),
+        i::ManaAdd::EachTypeUnspent => Adds::EachTypeUnspent,
         other => return Err(format!("adding mana by {}", short(other))),
     })
 }

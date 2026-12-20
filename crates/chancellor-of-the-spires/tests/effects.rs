@@ -30714,3 +30714,73 @@ fn a_quoted_trigger_that_cant_run_leaves_only_its_granter_dormant() {
         "{dormant:?}"
     );
 }
+
+/// CR 106.6 and its example: Doubling Cube's "{3}, {T}: Double the amount
+/// of each type of unspent mana you have" is a mana ability (CR 605.1a,
+/// and its ruling), and doubles what its {3} left, held mana counted with
+/// the rest. Secluded Courtyard's {G}, spent only on a Human, and the
+/// {W} the {3} leaves of four Plains's become {W}{W}{G} that pays for
+/// anything and the {G} still held: the restriction isn't the mana's type.
+#[test]
+fn doubling_cube_doubles_each_type_and_the_new_mana_has_no_restriction() {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Secluded Courtyard", 5),
+            ("Doubling Cube", 5),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 4),
+            ("Secluded Courtyard", 1),
+            ("Doubling Cube", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Doubling Cube", None);
+    resolve(&mut game);
+    let cube = creature(&game, "Doubling Cube").expect("on the battlefield");
+    for _ in 0..2 {
+        my_next_main(&mut game);
+        play(&mut game, "Plains");
+    }
+    my_next_main(&mut game);
+    courtyard_for(&mut game, "Human", "{G}");
+    let courtyard = creature(&game, "Secluded Courtyard").unwrap();
+    for _ in 0..4 {
+        let Decision::Priority { actions, .. } = game.decision() else {
+            panic!("{:?}", game.decision())
+        };
+        let a = actions
+            .iter()
+            .find(|a| {
+                matches!(a, Action::Mana(m)
+                    if m.source != cube && m.source != courtyard && m.adds.to_string() == "{W}")
+            })
+            .copied()
+            .expect("an untapped Plains");
+        step(&mut game, Answer::Act(a));
+    }
+    assert_eq!(game.player(ME).pool().to_string(), "{W}{W}{W}{W}");
+    assert_eq!(game.player(ME).held().to_string(), "{G}");
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let doubling: Vec<_> = actions
+        .iter()
+        .filter_map(|a| match a {
+            Action::Mana(m) if m.source == cube => Some(*m),
+            _ => None,
+        })
+        .collect();
+    let [a] = doubling.as_slice() else {
+        panic!("{doubling:?}")
+    };
+    assert_eq!(a.pays.to_string(), "{W}{W}{W}");
+    assert_eq!(a.adds.to_string(), "{W}{G}");
+    step(&mut game, Answer::Act(Action::Mana(*a)));
+    assert_eq!(game.player(ME).pool().to_string(), "{W}{W}{G}");
+    assert_eq!(game.player(ME).held().to_string(), "{G}");
+}

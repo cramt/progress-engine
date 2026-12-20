@@ -1235,6 +1235,7 @@ impl Game {
                                         &std::cell::RefCell::default(),
                                     )
                                 },
+                                player.pool.plus(&player.held()),
                             ),
                             a.sacrifice.as_ref(),
                             a.tap_others.as_ref(),
@@ -1289,10 +1290,24 @@ impl Game {
                             .collect()
                     }
                 };
+                // CR 106.6: a doubling doubles the mana its cost left, so
+                // each way of paying takes its own out; one the pool can't
+                // pay yet isn't offered, since what it would double isn't
+                // there to plan with.
+                let doubles = self
+                    .mana_def(id, *ability)
+                    .is_some_and(|d| d.adds == m::Adds::EachTypeUnspent);
                 let mut seen = BTreeSet::new();
-                for mut adds in options {
-                    adds.add_all(&extra);
+                for options_adds in options {
                     for pays in &ways {
+                        let mut adds = options_adds;
+                        if doubles {
+                            if !player.pool.contains(pays) {
+                                continue;
+                            }
+                            adds = adds.minus(pays);
+                        }
+                        adds.add_all(&extra);
                         for sacrifices in &sacrificed {
                             for taps in &tapped {
                                 if seen.insert((adds, *pays, *sacrifices, *taps)) {
@@ -1388,6 +1403,7 @@ impl Game {
                     controller.lands_played > 0,
                     |f| self.count(f, *o, c, all),
                     |f| self.could_produce(f, *o, c, all, &deeper, unread),
+                    controller.pool.plus(&controller.held()),
                 );
                 out.extend(
                     options
