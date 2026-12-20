@@ -11421,7 +11421,7 @@ impl Driver<'_> {
             if let Ok(text) = self.text(&land) {
                 let subtypes = text.type_line.split('—').nth(1).unwrap_or("");
                 for (k, c) in colours.iter().enumerate() {
-                    let basic = ["Plains", "Island", "Swamp", "Mountain", "Forest"][k];
+                    let basic = BASIC_LAND_TYPES[k];
                     made[k] |= text.identity.contains(c)
                         || subtypes.split_whitespace().any(|t| t == basic);
                 }
@@ -11475,11 +11475,7 @@ impl Driver<'_> {
         let mut unexplained = BTreeSet::new();
         if let Some(c) = hidden_card.filter(|_| hidden > 0) {
             let demand = self.demand[p.0 as usize];
-            let mut basics: Vec<(usize, &str)> =
-                ["Plains", "Island", "Swamp", "Mountain", "Forest"]
-                    .into_iter()
-                    .enumerate()
-                    .collect();
+            let mut basics: Vec<(usize, &str)> = BASIC_LAND_TYPES.into_iter().enumerate().collect();
             // A colour the player's spells need that no land the log shows
             // them playing makes was most likely fetched: Goblins casting
             // Tranquil Domain off Mountains, Rishadan Port and a Wooded
@@ -11605,9 +11601,59 @@ impl Driver<'_> {
             // Valakut, shown only by six triggers where one would have
             // made four. A card found into a hand would still have to be
             // cast or played to act there.
-            if enters {
-                names.sort_by_key(|n| !unexplained.contains(n));
+            //
+            // Then, for a find that enters, any permanent of theirs later
+            // lines show triggering: how many triggers a land's entering
+            // makes is how many of them there are, as two Valakuts each
+            // triggering for one Cinder Glade show Hour of Promise found
+            // both. And a find that enters with more of the basic land
+            // types those permanents' text names comes first (a find into
+            // a hand is named when a line plays it): Valakut's "five other
+            // Mountains" is a Fabled Passage's Mountain, a Nature's Lore's
+            // Stomping Ground. Going back through every earlier find for
+            // the one combination that makes the count runs out of tries.
+            let triggering: BTreeSet<String> = self
+                .entries
+                .iter()
+                .skip(self.at)
+                .filter_map(|e| match &e.event {
+                    Event::Trigger(t) if self.seat(t.player) == p => match &t.source {
+                        log::Source::Card(c) => Some(c.name().to_string()),
+                        log::Source::Named(_) => None,
+                    },
+                    _ => None,
+                })
+                .collect();
+            let mut counted: Vec<&str> = Vec::new();
+            for n in &triggering {
+                let Ok(text) = self.text(n) else { continue };
+                let rules = text.rules_text();
+                for t in BASIC_LAND_TYPES {
+                    if names_land_type(&rules, t) && !counted.contains(&t) {
+                        counted.push(t);
+                    }
+                }
             }
+            let mut has: BTreeMap<String, usize> = BTreeMap::new();
+            for n in &names {
+                let Ok(text) = self.text(n) else { continue };
+                let subtypes = text.type_line.split('—').nth(1).unwrap_or("");
+                let k = counted
+                    .iter()
+                    .filter(|t| subtypes.split_whitespace().any(|s| s == **t))
+                    .count();
+                has.insert(n.clone(), k);
+            }
+            // A land the log never names stays the last explanation,
+            // however it would count.
+            names.sort_by_key(|n| {
+                (
+                    self.hypothesis(n),
+                    enters && !unexplained.contains(n),
+                    enters && !triggering.contains(n),
+                    std::cmp::Reverse(has.get(n).copied().filter(|_| enters)),
+                )
+            });
             for n in names {
                 let Ok(text) = self.text(&n) else { continue };
                 let did = if !self.hypothesis(&text.name) {
@@ -13498,6 +13544,18 @@ fn is_called(game: &Game, id: &ObjectId, called: &Called) -> bool {
     }
 }
 
+/// The basic land types (CR 205.3i).
+const BASIC_LAND_TYPES: [&str; 5] = ["Plains", "Island", "Swamp", "Mountain", "Forest"];
+
+/// Whether rules text names a basic land type as a word, singular or
+/// plural: Valakut's "a Mountain" and "five other Mountains", never the
+/// "Mountainwalk" or "Forestcycling" that carries none.
+fn names_land_type(rules: &str, t: &str) -> bool {
+    rules
+        .split(|c: char| !c.is_alphabetic())
+        .any(|w| w == t || w.strip_suffix('s') == Some(t))
+}
+
 /// "Morph {2}{W}{W}": a card that can be cast face down.
 fn has_morph(text: &CardText) -> bool {
     matches!(&text.oracle, crate::deck::Oracle::OneFace(t)
@@ -13982,6 +14040,19 @@ fn coin_side(w: &str) -> Option<bool> {
 mod tests {
     use super::*;
     use crate::game::{Mana, Taps};
+
+    /// Valakut's "a Mountain" and "five other Mountains" name the type;
+    /// landwalk and landcycling, one word with it, don't.
+    #[test]
+    fn rules_text_names_a_land_type_as_a_word() {
+        let valakut = "Whenever a Mountain you control enters, if you control at least five other Mountains, you may have this land deal 3 damage to any target.";
+        assert!(names_land_type(valakut, "Mountain"));
+        assert!(names_land_type("five other Mountains", "Mountain"));
+        assert!(!names_land_type(valakut, "Forest"));
+        assert!(!names_land_type("Mountainwalk", "Mountain"));
+        assert!(!names_land_type("Forestcycling {2}", "Forest"));
+        assert!(names_land_type("Plains you control", "Plains"));
+    }
 
     /// Glaring Fleshraker's two triggers: the first's text holds a colon,
     /// in the ability its token has, which is no cost to leave out.

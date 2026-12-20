@@ -13486,8 +13486,25 @@ fn a_may_pay_whose_payment_the_engine_refuses_is_declined() {
 
 /// Valakut's shape: a creature counting Islands as one enters, so the
 /// Polluted Delta that found a Swamp turns earlier should have found an
-/// Island.
+/// Island. Its text names a Swamp too, in an ability no line uses, so the
+/// land types it names don't tell the Delta's two finds apart and the
+/// Swamp, the colour alice's spells need, is still tried first.
 fn isle_imp() -> CardText {
+    CardText {
+        pt: Some(pt(1, 1)),
+        ..face(
+            "Test Isle Imp",
+            "Creature — Imp",
+            "{B}",
+            "Whenever an Island you control enters, if you control two or more other Islands, you gain 1 life.\n\
+             {5}, Sacrifice a Swamp: You gain 1 life.",
+            &[Color::Black],
+        )
+    }
+}
+
+/// `isle_imp` naming only the Islands it counts.
+fn island_counting_imp() -> CardText {
     CardText {
         pt: Some(pt(1, 1)),
         ..face(
@@ -13510,7 +13527,8 @@ fn tapping_isle_imp() -> CardText {
             "Creature — Imp",
             "{B}",
             "Whenever an Island you control enters, if you control two or more other Islands, you gain 1 life.\n\
-             Whenever a Plains you control becomes tapped, you lose 1 life.",
+             Whenever a Plains you control becomes tapped, you lose 1 life.\n\
+             {5}, Sacrifice a Swamp: You gain 1 life.",
             &[Color::Black],
         )
     }
@@ -13611,6 +13629,177 @@ fn isle_imp_replay_of(log_lines: &str, imp: fn() -> CardText, backtracks: usize)
         &[],
         backtracks,
     )
+}
+
+/// A permanent later lines show triggering that counts a basic land
+/// type ("two or more other Islands") makes a find of that type the first
+/// tried: the Delta finds the Island with no going back at all.
+#[test]
+fn a_land_type_a_later_trigger_counts_is_found_first() {
+    let r = isle_imp_replay(island_counting_imp, 0);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did == "found Island, from the hidden library"),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// A land whose own trigger counts what enters: a find putting a Test
+/// Beacon onto the battlefield is what makes the Mountain played after it
+/// trigger twice. alice played a Beacon from her hand, so no line leaves
+/// one unexplained; the Beacon the later lines show triggering is still
+/// tried before the Mountain its text names, which would have triggered
+/// the first Beacon unlogged as it entered.
+fn beacon() -> CardText {
+    face(
+        "Test Beacon",
+        "Land",
+        "",
+        "Whenever a Mountain you control enters, you gain 1 life.",
+        &[],
+    )
+}
+
+fn finder() -> CardText {
+    face(
+        "Test Finder",
+        "Land",
+        "",
+        "{T}, Sacrifice this land: Search your library for a land card, put it onto the battlefield, then shuffle.",
+        &[],
+    )
+}
+
+const BEACON_LOG: &str = "
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Test Beacon].
+        Turn 1: bob
+        bob plays [Plains].
+        Turn 2: alice
+        alice plays [Test Finder].
+        alice activates an ability of [Test Finder] (Search your library for a land card, put it onto the battlefield, then shuffle.)
+        Turn 2: bob
+        bob plays [Plains].
+        Turn 3: alice
+        alice plays [Mountain].
+        alice puts a triggered ability from [Test Beacon] onto the stack (Whenever a Mountain you control enters, you gain 1 life.).
+        alice puts a triggered ability from [Test Beacon] onto the stack (Whenever a Mountain you control enters, you gain 1 life.).
+        bob has conceded from the game.
+    ";
+
+fn beacon_replay(backtracks: usize) -> Replay {
+    let body: String = BEACON_LOG
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .map(|l| format!("[12:00:00] {l}\n"))
+        .collect();
+    let text = format!("Freeform\ntest\nTourney\nalice,bob\n== Game 1 (1) ==\n[Time] 0\n{body}");
+    let m = log::parse(&text).unwrap();
+    let g = m.games[0].clone();
+    assert_eq!(g.unrecognised().count(), 0, "{:?}", g.entries);
+    replay_searching(
+        &m,
+        &g,
+        &mut |n| match n {
+            "Test Beacon" => Some(beacon()),
+            "Test Finder" => Some(finder()),
+            n => cards(n),
+        },
+        &[],
+        backtracks,
+    )
+}
+
+/// Hour of Promise's two Valakuts, each triggering for the Cinder Glade
+/// after: a search's find that enters is first a permanent later lines
+/// show triggering, with no going back.
+#[test]
+fn a_find_that_enters_is_first_what_later_lines_show_triggering() {
+    let r = beacon_replay(0);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did == "found Test Beacon, from the hidden library"),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// As `run_with`, going back at most `backtracks` times.
+fn searching(
+    lines: &str,
+    cards: &mut dyn FnMut(&str) -> Option<CardText>,
+    backtracks: usize,
+) -> Replay {
+    let body: String = lines
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .map(|l| format!("[12:00:00] {l}\n"))
+        .collect();
+    let text = format!("Freeform\ntest\nTourney\nalice,bob\n== Game 1 (1) ==\n[Time] 0\n{body}");
+    let m = log::parse(&text).unwrap();
+    let g = m.games[0].clone();
+    assert_eq!(g.unrecognised().count(), 0, "{:?}", g.entries);
+    replay_searching(&m, &g, cards, &[], backtracks)
+}
+
+/// A find into a hand isn't ordered by the land types a later trigger
+/// counts: a line playing it names it, so the Swamp alice's spells need
+/// is still the first tried, though the Test Isle Imp counts Islands.
+#[test]
+fn a_find_into_a_hand_keeps_the_colour_its_player_needs_first() {
+    let tutor = face(
+        "Test Tutor",
+        "Sorcery",
+        "{B}",
+        "Search your library for a land card, put it into your hand, then shuffle.",
+        &[Color::Black],
+    );
+    let r = searching(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        alice casts [Test Isle Imp].
+        Turn 1: bob
+        bob plays [Plains].
+        Turn 2: alice
+        alice plays [Island].
+        alice casts [Test Tutor].
+        Turn 2: bob
+        bob plays [Plains].
+        Turn 3: alice
+        alice plays [Island].
+        Turn 3: bob
+        bob plays [Plains].
+        Turn 4: alice
+        alice plays [Island].
+        alice puts a triggered ability from [Test Isle Imp] onto the stack (Whenever an Island you control enters, if you control two or more other Islands, you gain 1 life.).
+        bob has conceded from the game.
+        ",
+        &mut |n| match n {
+            "Test Isle Imp" => Some(island_counting_imp()),
+            "Test Tutor" => Some(tutor.clone()),
+            n => cards(n),
+        },
+        0,
+    );
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did == "found Swamp, from the hidden library"),
+        "{:?}",
+        r.trace
+    );
 }
 
 /// A trigger that never came, of a card no tapping triggers, is no

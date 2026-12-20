@@ -1166,8 +1166,8 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-20 350 of the 500 replay to
-the end and 86.45% of their lines are followed** (27,368 of 31,659), 3
+Worked card by card from there, **on 2026-12-20 353 of the 500 replay to
+the end and 86.57% of their lines are followed** (27,408 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
 and 400 games have no card the engine refuses before any game (from 21). The
@@ -2818,7 +2818,15 @@ sacrifice (Valakut, the Molten Pinnacle's "Whenever a Mountain you
 control enters, if you control at least five other Mountains, you may
 have this land deal 3 damage to any target.", whose game goes to the
 end once the Stomping Ground Nature's Lore found 33 lines before it is
-reached past the payments since). One divergence was the engine's own, found by the full
+reached past the payments since), and a search's find that enters the
+battlefield tried first as a permanent of its player's that later
+lines show triggering, then as the one with the most of the basic land
+types those permanents' text names, a land the log never names still
+last (CR 205.3i: Hour of Promise's two Valakuts, each triggering for the
+Cinder Glade after, and the Mountains a Fabled Passage and a Topiary
+Stomper found for Valakut's five, three of its games now replaying
+to the end, where going back through every earlier find ran out of
+tries). One divergence was the engine's own, found by the full
 run: a resolved effect's fixed set held a creature that had left the
 battlefield, and the layers panicked reading it (CR 400.7, fixed). The
 top of the worklist now: Adeline, Cunning Nightbonder, Fact or Fiction
