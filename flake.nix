@@ -76,7 +76,10 @@
           # Insight's semantics/ rows are the only Markdown a test reads
           # (semantics_names checks their node names against src/); the rest
           # are prose, and an edit to one should not rebuild a crate.
-          && ((builtins.match ".*\\.(json|jsonl|txt|ts|typ)$" path != null)
+          #
+          # .tsv is the card text Chancellor's arena fixtures carry beside
+          # their logs (tests/arena/*.cards.tsv).
+          && ((builtins.match ".*\\.(json|jsonl|tsv|txt|ts|typ)$" path != null)
             || (builtins.match ".*/crates/mirage-mockery/core/symbols/.*\\.svg$" path != null)
             || (builtins.match ".*/crates/vivisurgeons-insight/semantics(/.*)?$" path != null)
             || (craneLib.filterCargoSources path type));
