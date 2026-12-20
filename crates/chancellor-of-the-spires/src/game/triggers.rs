@@ -921,6 +921,7 @@ impl Game {
                                 by,
                                 spells,
                                 targeting,
+                                from_graveyard,
                             },
                             Event::Cast { card, controller },
                         ) => {
@@ -966,9 +967,30 @@ impl Game {
                                 .as_ref()
                                 .filter(|c| spells.matches(c))
                                 .map(|c| c.mana_value);
+                            // CR 601.2a: where it was put on the stack
+                            // from, which only the stack still holds.
+                            let from = || match self.stack.iter().find(
+                                |s| matches!(s, StackObject::Spell { card: c, .. } if c == card),
+                            ) {
+                                Some(StackObject::Spell { from_graveyard, .. }) => *from_graveyard,
+                                _ => {
+                                    self.unknowable.borrow_mut().get_or_insert_with(|| {
+                                        Rejected::Refused {
+                                            card: self.face_name(*card).unwrap_or("a spell").to_string(),
+                                            refusal: Unrunnable::new(
+                                                "a spell cast that isn't on the stack",
+                                                "a spell was cast that the stack doesn't hold, and a \
+                                                 triggered ability asks where it was cast from",
+                                            ),
+                                        }
+                                    });
+                                    false
+                                }
+                            };
                             (caster
                                 && mana_value.is_some()
-                                && targeting.as_ref().is_none_or(targets))
+                                && targeting.as_ref().is_none_or(targets)
+                                && (!from_graveyard || from()))
                             .then_some((None, mana_value))
                             .into_iter()
                             .collect()

@@ -3783,11 +3783,14 @@ pub enum TriggerEvent {
     /// only a spell one of whose targets, chosen as it was cast (CR
     /// 601.2c), is a permanent that filter matches, read from the
     /// trigger's source, once however many of its slots name one (CR
-    /// 603.2c).
+    /// 603.2c). With `from_graveyard`, Ash Zealot's "a spell from a
+    /// graveyard": only one put on the stack from a graveyard as it was
+    /// cast (CR 601.2a).
     Casts {
         by: CastBy,
         spells: CardFilter,
         targeting: Option<Filter>,
+        from_graveyard: bool,
     },
     /// "Whenever a source you control deals damage to an opponent": a
     /// spell or permanent its controller controls deals damage to a
@@ -4806,6 +4809,18 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
                 [Post::Targets(o)] => Some(entering(o)?),
                 _ => return Err("a spell that targets two kinds of object".into()),
             };
+            // "A spell from a graveyard": where it was cast from is the
+            // stack's to say, not the card's characteristics, so it too
+            // is kept apart. Any graveyard only: one player's isn't read.
+            let (from, rest): (Vec<&Post>, Vec<&Post>) = rest
+                .into_iter()
+                .partition(|p| matches!(p, Post::CastFrom(_)));
+            let from_graveyard = match from.as_slice() {
+                [] => false,
+                [Post::CastFrom(i::Zone::AGraveyard)] => true,
+                [p] => return Err(format!("a spell cast {}", short(*p))),
+                _ => return Err("a spell cast from two zones".into()),
+            };
             let what = Objects {
                 quant: what.quant.clone(),
                 filter: i::Filter {
@@ -4822,6 +4837,7 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
                 },
                 spells: spell_filter(&what)?,
                 targeting,
+                from_graveyard,
             }
         }
         _ => return Err(format!("Trigger::When(Event::{})", short(e))),
@@ -5268,6 +5284,7 @@ pub fn keyword_trigger(k: &i::Keyword) -> Option<Triggered> {
                     CardType::Creature,
                 ))])]),
                 targeting: None,
+                from_graveyard: false,
             },
             program: Program {
                 targets: Vec::new(),

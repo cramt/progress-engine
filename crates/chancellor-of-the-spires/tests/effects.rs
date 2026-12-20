@@ -28980,3 +28980,53 @@ fn a_combat_damage_trigger_ignores_damage_outside_combat() {
     assert_eq!(game.player(THEM).life(), 18);
     assert_eq!(game.player(ME).life(), 21, "its combat damage triggers");
 }
+
+/// CR 601.2a, 702.34a: Ash Zealot's "Whenever a player casts a spell from
+/// a graveyard, this creature deals 3 damage to that player." doesn't
+/// trigger on my Think Twice cast from my hand, and does on its
+/// flashback, from my graveyard, dealing me 3.
+#[test]
+fn ash_zealot_punishes_a_spell_cast_from_a_graveyard() {
+    let mut game = deal_both(
+        &[("Island", 40), ("Think Twice", 20)],
+        &[("Mountain", 40), ("Ash Zealot", 20)],
+        &[("Island", 4), ("Think Twice", 1)],
+        &[("Mountain", 2), ("Ash Zealot", 1)],
+    );
+    play(&mut game, "Island");
+    for k in 0..2 {
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Mountain");
+        if k == 1 {
+            cast_as(&mut game, THEM, "Ash Zealot", None);
+            resolve(&mut game);
+        }
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        play(&mut game, "Island");
+    }
+    assert!(creature(&game, "Ash Zealot").is_some());
+    cast(&mut game, "Think Twice", None);
+    assert_eq!(game.stack().len(), 1, "from my hand: no trigger");
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 20);
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    let twice = *game
+        .player(ME)
+        .graveyard()
+        .iter()
+        .find(|c| game.card(**c).is_some_and(|t| t.name == "Think Twice"))
+        .unwrap();
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let flashback = *actions
+        .iter()
+        .find(|a| matches!(a, Action::CastAlternative(c, _) if *c == twice))
+        .expect("flashback offered");
+    let d = step(&mut game, Answer::Act(flashback));
+    pay_all(&mut game, d);
+    assert_eq!(game.stack().len(), 2, "the spell and the Zealot's trigger");
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 17);
+}
