@@ -968,6 +968,7 @@ impl Game {
                                 spells,
                                 targeting,
                                 from_graveyard,
+                                nth,
                             },
                             Event::Cast { card, controller },
                         ) => {
@@ -1033,8 +1034,29 @@ impl Game {
                                     false
                                 }
                             };
+                            // `cast_done` recorded this spell last, so the
+                            // caster's spells this turn that the filter
+                            // matches end with it.
+                            let counted = || {
+                                nth.is_none_or(|nth| {
+                                    let turn = match nth.turns {
+                                        lower::CastBy::Anyone => true,
+                                        lower::CastBy::You => self.active() == chars.controller,
+                                        lower::CastBy::Opponents => {
+                                            self.active() != chars.controller
+                                        }
+                                    };
+                                    turn && self
+                                        .cast_this_turn
+                                        .iter()
+                                        .filter(|(q, c)| q == controller && spells.matches(c))
+                                        .count()
+                                        == nth.n as usize
+                                })
+                            };
                             (caster
                                 && mana_value.is_some()
+                                && counted()
                                 && targeting.as_ref().is_none_or(targets)
                                 && (!from_graveyard || from()))
                             .then_some((None, mana_value))

@@ -4042,11 +4042,14 @@ pub enum TriggerEvent {
     /// 603.2c). With `from_graveyard`, Ash Zealot's "a spell from a
     /// graveyard": only one put on the stack from a graveyard as it was
     /// cast (CR 601.2a).
+    /// With `nth`, Howling Moon's "their second spell each turn": only the
+    /// spell that is its caster's `n`th this turn that `spells` matches.
     Casts {
         by: CastBy,
         spells: CardFilter,
         targeting: Option<Filter>,
         from_graveyard: bool,
+        nth: Option<NthSpell>,
     },
     /// "Whenever a source you control deals damage to an opponent": a
     /// spell or permanent its controller controls deals damage to a
@@ -5157,23 +5160,57 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
                 [p] => return Err(format!("a spell cast {}", short(*p))),
                 _ => return Err("a spell cast from two zones".into()),
             };
+            let by = match who {
+                i::Player::You => CastBy::You,
+                i::Player::APlayer | i::Player::Each => CastBy::Anyone,
+                i::Player::AnOpponent | i::Player::EachOpponent => CastBy::Opponents,
+                _ => return Err(format!("Trigger::When(Event::{})", short(e))),
+            };
+            // The count is the caster's own: "you cast your second", "an
+            // opponent casts their second". Anyone else's would count
+            // another player's spells.
+            let own = |of: &i::Player| {
+                matches!((who, of), (i::Player::You, i::Player::You))
+                    || (by != CastBy::You && *of == i::Player::That)
+            };
+            let turns = |t: &i::Player| match t {
+                i::Player::You => Some(CastBy::You),
+                i::Player::EachOpponent | i::Player::AnOpponent => Some(CastBy::Opponents),
+                _ => None,
+            };
+            let nth = match &what.quant {
+                Quant::One => None,
+                Quant::NthEachTurn { n, of } if own(of) => Some(NthSpell {
+                    n: *n,
+                    turns: CastBy::Anyone,
+                }),
+                Quant::NthDuringTurns { n, of, turns: t } if own(of) => Some(NthSpell {
+                    n: *n,
+                    turns: turns(t).ok_or_else(|| format!("a spell cast during {t:?}'s turns"))?,
+                }),
+                q => return Err(format!("a spell cast counted as {}", short(q))),
+            };
+            // The count reads the filter on the spells' characteristics
+            // only: what earlier spells targeted or were cast from isn't
+            // recorded.
+            if nth.is_some() && (targeting.is_some() || from_graveyard) {
+                return Err(
+                    "a spell cast counted by what it targets or where it was cast from".into(),
+                );
+            }
             let what = Objects {
-                quant: what.quant.clone(),
+                quant: Quant::One,
                 filter: i::Filter {
                     posts: rest.into_iter().cloned().collect(),
                     ..what.filter.clone()
                 },
             };
             TriggerEvent::Casts {
-                by: match who {
-                    i::Player::You => CastBy::You,
-                    i::Player::APlayer | i::Player::Each => CastBy::Anyone,
-                    i::Player::AnOpponent | i::Player::EachOpponent => CastBy::Opponents,
-                    _ => return Err(format!("Trigger::When(Event::{})", short(e))),
-                },
+                by,
                 spells: spell_filter(&what)?,
                 targeting,
                 from_graveyard,
+                nth,
             }
         }
         _ => return Err(format!("Trigger::When(Event::{})", short(e))),
@@ -5634,6 +5671,7 @@ pub fn keyword_trigger(k: &i::Keyword) -> Option<Triggered> {
                 ))])]),
                 targeting: None,
                 from_graveyard: false,
+                nth: None,
             },
             program: Program {
                 targets: Vec::new(),
@@ -12642,6 +12680,17 @@ pub enum CastBy {
     Anyone,
     You,
     Opponents,
+}
+
+/// "Their second spell each turn", "your first spell during each
+/// opponent's turn": the spell that is its caster's `n`th this turn of
+/// those the trigger's filter matches, in a turn whose active player
+/// `turns` names relative to the trigger's controller (`Anyone` for every
+/// turn), and no spell in the others.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct NthSpell {
+    pub n: u32,
+    pub turns: CastBy,
 }
 
 /// Who a discard or a cycle trigger waits for, relative to its controller.

@@ -1266,23 +1266,19 @@ refuses, whatever else it names: the games are few and long, and every
 commander-damage line before the stop is a check.
 
 **Of the 104 Commander games, 88 are replayed (16 have no first turn);
-none to the end, and 1,680 of their 25,256 lines are followed (6.65%).
+none to the end, and 1,683 of their 25,256 lines are followed (6.66%).
 The one commander-damage line reached agrees with the engine (Magda,
 Brazen Outlaw's 2), and 222 lie after their game's stop**, measured
 2026-12-20. 28 games stop at the setup: the two-player rooms (14), a
 single player named (8), a first round missing a player (3), no
 commander line in the log (2) and a log begun late (1). Of the other 60,
-51 stop at one of 43 cards the engine or Insight refuses, Restless
+52 stop at one of 44 cards the engine or Insight refuses, Restless
 Ridgeline in 3 games, Urza's Saga, Treasure Map, Path of Ancestry, Norin
 the Wary, Myr Retriever and Land Tax in 2 each and the rest in 1, by node
 Insight breaking on the text (8), "no maximum hand size" (3) and a
 binder of another target (3) first; 7 at a
-line the replay doesn't follow ("plays P4", a cast kicked); and 2
-diverge. One is the engine's: Howling Moon's "Whenever an opponent casts
-their second spell each turn" triggers on an opponent's first spell, the
-"second" lost in lowering. The other is the replay's: a Misty
-Rainforest's find taken for an Island where the next line shows Hedge
-Maze's trigger, a land the find's choices only try once it is played. `tests/commander.rs` replays
+line the replay doesn't follow ("plays P4", a cast kicked); and none
+diverges. `tests/commander.rs` replays
 `tests/commander/three-player.txt`, a real game's first 29 lines cut by
 `chancellor-logs fixture` with its players as `P1` to `P3`, to its
 commander-damage check, and hand-written games for a concession, a
@@ -1323,14 +1319,17 @@ the way it holds replay-500 to a `replay --json` one; each run reports
 only the milestone whose games it plays. **commander-60 is 60 games and
 2,614 cards. At its writing (2026-12-20) 14 of the games parse into
 events whole and Insight reads every card in 1; none replays to the end,
-1,644 of their 21,478 lines are followed (7.65%), and of their 203
+1,683 of their 21,478 lines are followed (7.84%), and of their 203
 commander-damage lines the 1 reached agrees with the engine and none
 diverges**, the other 202 lying after their game's stop. The top of its
 worklist is Restless Ridgeline's binder of another target and a land
 played as a player's name ("plays P4"), 3 games each, then Land Tax, Myr
 Retriever, Norin the Wary, Path of Ancestry, Treasure Map and Urza's Saga
-(2 each); its two divergences are Howling Moon's and Hedge Maze's
-(*Commander* above).
+(2 each), and none of its games diverges. Howling Moon's "Whenever an opponent casts their second spell each turn"
+triggered on an opponent's first spell, the "second" lost in lowering; a
+cast trigger now counts the caster's spells this turn that its filter
+matches, "their second spell each turn" and "your first spell during
+each opponent's turn" alike, and refuses any other count by name.
 
 Worked card by card from there, **on 2026-12-20 354 of the 500 replay to
 the end and 86.92% of their lines are followed** (27,517 of 31,659), 3

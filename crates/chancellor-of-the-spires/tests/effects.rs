@@ -190,6 +190,22 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // An nth spell counted among those its filter matches only.
+        "Test Second Creature" => (
+            "Enchantment",
+            "{0}",
+            "Whenever an opponent casts their second creature spell each turn, create a 2/2 green Wolf creature token.",
+            vec![Color::Green],
+            None,
+        ),
+        // An nth spell counted only in the turns it names.
+        "Test Their Turn" => (
+            "Enchantment",
+            "{0}",
+            "Whenever you cast your first spell during each opponent's turn, create a 2/2 green Wolf creature token.",
+            vec![Color::Green],
+            None,
+        ),
         // A destruction of artifacts and creatures at once.
         "Test Vengeance" => (
             "Sorcery",
@@ -27281,6 +27297,146 @@ fn raven_eagle_triggers_on_my_second_card_of_a_turn_only() {
     assert!(game.stack().is_empty());
     assert_eq!(game.player(ME).life(), 18 + 1);
     assert_eq!(game.player(THEM).life(), 19);
+}
+
+/// Resolve the whole stack, a scry keeping its cards on top.
+fn resolve_all(game: &mut Game) {
+    while !game.stack().is_empty() {
+        if let Decision::Scry { cards, .. } = resolve(game) {
+            step(
+                game,
+                Answer::Scry {
+                    top: cards,
+                    bottom: vec![],
+                },
+            );
+        }
+    }
+}
+
+/// Howling Moon's "Whenever an opponent casts their second spell each
+/// turn, create a 2/2 green Wolf creature token": their Lightning Bolt is
+/// their first spell and the Ornithopter after it their second, so it
+/// makes one Wolf, and the next Ornithopter, a third, none. Test Second
+/// Creature counts creature spells only, so the Bolt is none of them and
+/// the second Ornithopter is its second (CR 601.2i). My Opt in their
+/// upkeep is a spell of mine, which neither counts.
+#[test]
+fn howling_moon_triggers_on_an_opponents_second_spell_of_a_turn_only() {
+    let mut game = deal_both(
+        &[
+            ("Forest", 24),
+            ("Island", 12),
+            ("Howling Moon", 8),
+            ("Test Second Creature", 8),
+            ("Opt", 8),
+        ],
+        &[
+            ("Mountain", 30),
+            ("Ornithopter", 15),
+            ("Lightning Bolt", 15),
+        ],
+        &[
+            ("Forest", 3),
+            ("Howling Moon", 1),
+            ("Test Second Creature", 1),
+            ("Island", 1),
+            ("Opt", 1),
+        ],
+        &[("Mountain", 3), ("Ornithopter", 3), ("Lightning Bolt", 1)],
+    );
+    let wolves = |game: &Game| {
+        game.permanents()
+            .values()
+            .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Wolf Token"))
+            .count()
+    };
+    for _ in 0..3 {
+        play(&mut game, "Forest");
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Mountain");
+        pass_until(&mut game, ME, Step::PrecombatMain);
+    }
+    cast(&mut game, "Howling Moon", None);
+    resolve(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Test Second Creature", None);
+    resolve(&mut game);
+    assert!(game.stack().is_empty());
+    pass_until(&mut game, THEM, Step::Upkeep);
+    step(&mut game, Answer::Act(Action::Pass));
+    cast(&mut game, "Opt", None);
+    assert_eq!(game.stack().len(), 1, "my spell is no opponent's");
+    resolve_all(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Player(ME)]),
+    );
+    resolve(&mut game);
+    assert!(game.stack().is_empty(), "a first spell triggers nothing");
+    cast_as(&mut game, THEM, "Ornithopter", None);
+    assert_eq!(
+        game.stack().len(),
+        2,
+        "Howling Moon's trigger over the spell"
+    );
+    resolve_all(&mut game);
+    assert_eq!(wolves(&game), 1);
+    cast_as(&mut game, THEM, "Ornithopter", None);
+    assert_eq!(
+        game.stack().len(),
+        2,
+        "the second creature spell's trigger only"
+    );
+    resolve_all(&mut game);
+    assert_eq!(wolves(&game), 2);
+    cast_as(&mut game, THEM, "Ornithopter", None);
+    assert_eq!(
+        game.stack().len(),
+        1,
+        "a third spell and creature spell, no trigger"
+    );
+}
+
+/// Test Their Turn's "Whenever you cast your first spell during each
+/// opponent's turn": my Opt in my own turn is no such spell, my first in
+/// their turn is, and my second there isn't.
+#[test]
+fn a_first_spell_during_an_opponents_turn_counts_in_their_turns_only() {
+    let mut game = deal(
+        &[("Island", 20), ("Test Their Turn", 10), ("Opt", 30)],
+        &[("Island", 60)],
+        &[("Island", 3), ("Test Their Turn", 1), ("Opt", 3)],
+    );
+    let wolves = |game: &Game| {
+        game.permanents()
+            .values()
+            .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Wolf Token"))
+            .count()
+    };
+    play(&mut game, "Island");
+    cast(&mut game, "Test Their Turn", None);
+    resolve(&mut game);
+    for _ in 0..2 {
+        my_next_main(&mut game);
+        play(&mut game, "Island");
+    }
+    cast(&mut game, "Opt", None);
+    assert_eq!(game.stack().len(), 1, "a spell in my own turn");
+    resolve_all(&mut game);
+    pass_until(&mut game, THEM, Step::Upkeep);
+    step(&mut game, Answer::Act(Action::Pass));
+    cast(&mut game, "Opt", None);
+    assert_eq!(game.stack().len(), 2, "my first spell in their turn");
+    resolve_all(&mut game);
+    assert_eq!(wolves(&game), 1);
+    // The active player gets priority after each resolution (CR 117.3b).
+    step(&mut game, Answer::Act(Action::Pass));
+    cast(&mut game, "Opt", None);
+    assert_eq!(game.stack().len(), 1, "my second spell in their turn");
 }
 
 /// Their two Llanowar Elves and Grizzly Bears, and in my hand a Mountain,
