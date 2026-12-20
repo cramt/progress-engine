@@ -2772,8 +2772,11 @@ hexproof creature, whose two games now play on past it); a target "each"
 can't replace, "any target" or "up to two target creatures", carried
 and never offered, and a line casting the card for it refused by name.
 And surveil, the cards looked at put into the graveyard or back on top
-(CR 701.25a, 701.25c: Underground Mortuary's and Search for Azcanta's
-"surveil 1"), the replay reading which from the player's next "puts
+(CR 701.25a: Underground Mortuary's "When this land enters, surveil 1.";
+Search for Azcanta still stops at its "Then if you have seven or more
+cards in your graveyard, you may transform Search for Azcanta."), the
+replay reading
+which from the player's next "puts
 [X] into their graveyard" or "puts 1 card on top of their library"
 line, naming the hidden cards it shows as they go.
 And
