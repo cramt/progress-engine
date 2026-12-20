@@ -50,7 +50,7 @@ mod native {
     /// The margin keeps it under that whatever the clock does.
     const GAP: Duration = Duration::from_millis(1050);
 
-    const USAGE: &str = "usage: chancellor-logs fetch [--formats Freeform,PennyDreadful] [--max N] | chancellor-logs arena pull [--host H] | chancellor-logs arena show MATCH | chancellor-logs arena fixture MATCH --game N --states K --out PREFIX | chancellor-logs coverage [--arena] [--bulk F] [--top N] | chancellor-logs replay [--arena] [--bulk F] [--top N] [--game ID] [--finished F] [--lines F] [--json F] | chancellor-logs gate BASELINE.json AFTER.json [--allow F]... [--bulk F] | chancellor-logs milestone [--bulk F] [--games N] | chancellor-logs card NAME...";
+    const USAGE: &str = "usage: chancellor-logs fetch [--formats Freeform,PennyDreadful] [--max N] | chancellor-logs arena pull [--host H] | chancellor-logs arena show MATCH | chancellor-logs arena fixture MATCH --game N --states K --out PREFIX | chancellor-logs coverage [--arena | --commander] [--bulk F] [--top N] | chancellor-logs replay [--arena | --commander] [--bulk F] [--top N] [--game ID] [--finished F] [--lines F] [--json F] | chancellor-logs gate BASELINE.json AFTER.json [--allow F]... [--bulk F] | chancellor-logs milestone [--bulk F] [--games N] | chancellor-logs card NAME...";
 
     pub fn main() -> Result<()> {
         let args: Vec<String> = std::env::args().skip(1).collect();
@@ -75,22 +75,39 @@ mod native {
     /// Arena matches `arena pull` keeps.
     #[derive(Clone, Copy, PartialEq, Eq)]
     enum Source {
-        Mtgo,
+        Mtgo(Rooms),
         Arena,
+    }
+
+    /// Which of PDBot's rooms a Magic Online command reads: the
+    /// two-player ones the corpus began with, or only the Commander ones
+    /// (`--commander`), whose games are another milestone's and would
+    /// otherwise move every two-player number.
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum Rooms {
+        TwoPlayer,
+        Commander,
+    }
+
+    impl Rooms {
+        fn holds(self, m: &log::Match) -> bool {
+            m.is_commander() == (self == Rooms::Commander)
+        }
     }
 
     /// Every match of the source, read into the log's form, and how many
     /// of its files didn't read.
     fn load_matches(source: Source) -> Result<(Vec<log::Match>, usize)> {
         match source {
-            Source::Mtgo => {
+            Source::Mtgo(rooms) => {
                 let dir = cache_dir();
                 let mut out = Vec::new();
                 let mut malformed = 0;
                 for id in cached(&dir)? {
                     let text = fs::read(dir.join(format!("{id}.txt")))?;
                     match log::parse(&String::from_utf8_lossy(&text)) {
-                        Ok(m) => out.push(m),
+                        Ok(m) if rooms.holds(&m) => out.push(m),
+                        Ok(_) => {}
                         Err(e) => {
                             eprintln!("{id}: {e}");
                             malformed += 1;
@@ -510,8 +527,11 @@ mod native {
                 // Arena's games are few, so each is replayed whatever
                 // Insight reads of it: a card it can't read is refused by
                 // name at the line that needs it.
+                // A Commander game too, whose cards are many and seldom all
+                // read.
                 let readable = match source {
-                    Source::Mtgo => names.whole(g),
+                    Source::Mtgo(Rooms::TwoPlayer) => names.whole(g),
+                    Source::Mtgo(Rooms::Commander) => g.unrecognised().next().is_none(),
                     Source::Arena => g.unrecognised().next().is_none(),
                 };
                 if only.is_some_and(|o| !o.contains(&g.id)) || !readable {
@@ -640,7 +660,7 @@ mod native {
         let mut setup = 0;
         let mut turnless = 0;
         each_replayed(
-            Source::Mtgo,
+            Source::Mtgo(Rooms::TwoPlayer),
             &mut names,
             &texts,
             &modern,
@@ -732,7 +752,7 @@ mod native {
         let mut lines_to: Option<String> = None;
         // Where to write each milestone game's end, for `gate`.
         let mut json_to: Option<String> = None;
-        let mut source = Source::Mtgo;
+        let mut source = Source::Mtgo(Rooms::TwoPlayer);
         let mut it = args.iter();
         while let Some(a) = it.next() {
             match a.as_str() {
@@ -745,6 +765,7 @@ mod native {
                 "--lines" => lines_to = Some(it.next().context("--lines needs a path")?.clone()),
                 "--json" => json_to = Some(it.next().context("--json needs a path")?.clone()),
                 "--arena" => source = Source::Arena,
+                "--commander" => source = Source::Mtgo(Rooms::Commander),
                 other => bail!("unknown argument {other}\n{USAGE}"),
             }
         }
@@ -940,10 +961,12 @@ mod native {
             std::fs::write(&path, json).with_context(|| format!("writing {path}"))?;
         }
         let which = match source {
-            Source::Mtgo => {
+            Source::Mtgo(Rooms::TwoPlayer) => {
                 "those that parse into events whole, whose every card Insight reads whole,"
             }
-            Source::Arena => "those that parse into events whole, whatever Insight reads of them,",
+            Source::Mtgo(Rooms::Commander) | Source::Arena => {
+                "those that parse into events whole, whatever Insight reads of them,"
+            }
         };
         println!(
             "{eligible} of {games} games replayed: {which} and that reach a first turn ({turnless} more don't: empty logs and concessions during the mulligans)"
@@ -1139,7 +1162,7 @@ mod native {
             let mut rerun: HashMap<u64, End> = HashMap::new();
             let mut turnless = 0;
             each_replayed(
-                Source::Mtgo,
+                Source::Mtgo(Rooms::TwoPlayer),
                 &mut names,
                 &texts,
                 &modern,
@@ -1267,13 +1290,14 @@ mod native {
     fn coverage(args: &[String]) -> Result<()> {
         let mut bulk = corpus::cache("oracle-cards.jsonl");
         let mut top = 25;
-        let mut source = Source::Mtgo;
+        let mut source = Source::Mtgo(Rooms::TwoPlayer);
         let mut it = args.iter();
         while let Some(a) = it.next() {
             match a.as_str() {
                 "--bulk" => bulk = it.next().context("--bulk needs a path")?.clone(),
                 "--top" => top = it.next().context("--top needs a number")?.parse()?,
                 "--arena" => source = Source::Arena,
+                "--commander" => source = Source::Mtgo(Rooms::Commander),
                 other => bail!("unknown argument {other}\n{USAGE}"),
             }
         }

@@ -632,6 +632,9 @@ whatever its `robots.txt` says to crawlers in general.
   (24 of four, 9 of three, 7 of two, 10 of one) and Duel Commander 2 (two
   players, 5 games), as
   [the research](../../docs/research/commander-game-logs.md) counted them.
+  `coverage --commander` and `replay --commander` read only those rooms'
+  logs, and the bare commands only the others, so neither moves the
+  other's numbers.
 - `log::parse` reads an export into typed events: the header, each game's
   entries with their turn (`Turn 3: alice`) and an actor that is always one
   of the match's players, cards, hidden permanents ("face-down creature
@@ -660,6 +663,26 @@ matches, Insight reads every card in 6,883 (75.1%)**, and 6,570 (71.7%) both
 parse whole and are read whole. The cards still blocking a game are 414, none
 holding up more than 30 games (Shallow Grave, Shining Shoal), 85 of them one
 game each; they are round 2 of Insight's mtgo-logs milestone.
+
+A Commander game prints four kinds of line no two-player game does, and
+`log::parse` reads each as an event: the commanders chosen before the
+mulligans (`ChoosesCommander`, one or a partner pair, `Commanders`), the
+combat damage a commander has dealt a player so far
+(`CommanderDamage`, CR 903.10a), the defending player of each attack
+("is being attacked by", which the two-player logs already printed), and
+leaving the game: a concession, a loss to commander damage
+(`LosesToCommanderDamage`, CR 704.6c), a disconnection time-out
+(`TimedOut`), "is now a watcher" (`NowWatching`) and the votes to eject a
+player (`VotesToEject`). **Of the 104 Commander games, 49 (47.1%) parse
+into events whole, from 11 (10.6%), and the unread lines are 228 in 128
+kinds, from 886 in 136**, measured 2026-12-20. The four the research
+counted were 644 of those lines: the commander choice (283, and 18 of
+partners), commander damage (219) and "is now a watcher" (124). None left
+is more than 14 lines ("has no creature tokens to copy", a token's
+creator printed as a player). Insight reads every card in 18 games, 17 of
+them parsed whole too: the commanders are cards the log names now, and
+the worklist is led by Surveyor's Scope and Jacob Hauken, Inspector (5
+games each).
 
 ### Replay
 

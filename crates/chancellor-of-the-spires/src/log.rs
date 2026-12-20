@@ -31,6 +31,17 @@ pub struct Match {
     pub deck_sizes: Option<Vec<usize>>,
 }
 
+/// PDBot's names for the Commander rooms (its `DetermineFormat`): the
+/// games played by CR 903's rules, or a variant of them.
+pub const COMMANDER_FORMATS: [&str; 3] = ["Commander", "PennyDreadfulCommander", "DuelCommander"];
+
+impl Match {
+    /// Played in one of PDBot's Commander rooms.
+    pub fn is_commander(&self) -> bool {
+        COMMANDER_FORMATS.contains(&self.format.as_str())
+    }
+}
+
 /// A player of the match, as an index into [`Match::players`]. Every
 /// event's actor is one: a line whose subject isn't a player of the match
 /// is unrecognised, never a player made up on the spot.
@@ -193,6 +204,23 @@ pub enum Source {
 pub enum Defender {
     Player(Player),
     Permanent { controller: Player, card: Card },
+}
+
+/// A player's commanders (CR 903.3): one, or two with partner (CR
+/// 702.124a), the only ways a deck has them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Commanders {
+    One(Card),
+    Partners(Card, Card),
+}
+
+impl Commanders {
+    pub fn cards(&self) -> Vec<&Card> {
+        match self {
+            Commanders::One(c) => vec![c],
+            Commanders::Partners(a, b) => vec![a, b],
+        }
+    }
 }
 
 /// The attackers, or only how many when the log says "17 cards".
@@ -794,7 +822,43 @@ pub enum Event {
     },
     Shuffles(Player),
 
+    // Commander (CR 903).
+    /// "chooses [X] as their commander.", or "chooses [X] and [Y] as their
+    /// commanders." for partners (CR 702.124), before the mulligans.
+    ChoosesCommander {
+        player: Player,
+        commanders: Commanders,
+    },
+    /// "has been dealt 7 total damage by bob's commander, [X].": the
+    /// combat damage that commander has dealt them this game, all of it
+    /// (CR 903.10a).
+    CommanderDamage {
+        player: Player,
+        total: u32,
+        owner: Player,
+        commander: Card,
+    },
+
     // The end.
+    /// "loses the game due to being dealt 21 or more damage by [X]." (CR
+    /// 704.6c, 903.10a).
+    LosesToCommanderDamage {
+        player: Player,
+        commander: Card,
+    },
+    /// "has lost the game due to disconnection time out.": Magic Online's
+    /// own rule, outside the game's, as running out of time is.
+    TimedOut(Player),
+    /// "is now a watcher.": a player who has left a game that goes on
+    /// (CR 800.4) stays to watch it.
+    NowWatching(Player),
+    /// "has voted to eject bob. 2 more votes are required for ejection.":
+    /// Magic Online's vote to remove a player, nothing in the game.
+    VotesToEject {
+        player: Player,
+        against: Player,
+        needed: u32,
+    },
     Concedes(Player),
     Wins(Player),
     Loses(Player),
@@ -882,12 +946,19 @@ impl Event {
             | FailsToFind { .. }
             | Shuffles(_)
             | Concedes(_)
+            | TimedOut(_)
+            | NowWatching(_)
+            | VotesToEject { .. }
             | Wins(_)
             | Loses(_)
             | LosesToInaction(_)
             | OutOfTime(_)
             | State(_)
             | Unrecognised(_) => {}
+            ChoosesCommander { commanders, .. } => o.extend(commanders.cards()),
+            CommanderDamage { commander, .. } | LosesToCommanderDamage { commander, .. } => {
+                o.push(commander)
+            }
             Casts(c) => {
                 of_object(&c.card, o);
                 o.extend(&c.revealing);
@@ -1927,6 +1998,8 @@ impl Reader {
                 bearer: None,
             }),
             "has conceded from the game." => Some(Concedes(p)),
+            "has lost the game due to disconnection time out." => Some(TimedOut(p)),
+            "is now a watcher." => Some(NowWatching(p)),
             "wins the game." => Some(Wins(p)),
             "loses the game." => Some(Loses(p)),
             "has lost the game due to inaction." => Some(LosesToInaction(p)),
@@ -2056,6 +2129,15 @@ impl Reader {
                 })
             }
             "loses" => {
+                if let Some(r) =
+                    rest.strip_prefix("the game due to being dealt 21 or more damage by ")
+                {
+                    let (commander, r) = card(r)?;
+                    return (r == ".").then_some(LosesToCommanderDamage {
+                        player: p,
+                        commander,
+                    });
+                }
                 let n = rest.strip_suffix(" life.")?;
                 Some(LosesLife {
                     player: p,
@@ -2284,6 +2366,30 @@ impl Reader {
                     player: p,
                     card,
                     from,
+                })
+            }
+            "has" => {
+                if let Some(r) = rest.strip_prefix("been dealt ") {
+                    let (n, r) = r.split_once(" total damage by ")?;
+                    let (owner, r) = self.possessive(r)?;
+                    let (commander, r) = card(r.strip_prefix("commander, ")?)?;
+                    return (r == ".").then_some(CommanderDamage {
+                        player: p,
+                        total: n.parse().ok()?,
+                        owner,
+                        commander,
+                    });
+                }
+                let (against, r) = self.player(rest.strip_prefix("voted to eject ")?)?;
+                let (n, r) = r.strip_prefix(". ")?.split_once(' ')?;
+                matches!(
+                    r,
+                    "more votes are required for ejection." | "more vote is required for ejection."
+                )
+                .then_some(VotesToEject {
+                    player: p,
+                    against,
+                    needed: n.parse().ok()?,
                 })
             }
             "is" => {
@@ -2703,6 +2809,21 @@ impl Reader {
 
     /// After "chooses ".
     fn chooses(&self, p: Player, s: &str) -> Option<Event> {
+        if let Some(r) = s.strip_suffix(" as their commander.") {
+            let (c, r) = card(r)?;
+            return r.is_empty().then_some(Event::ChoosesCommander {
+                player: p,
+                commanders: Commanders::One(c),
+            });
+        }
+        if let Some(r) = s.strip_suffix(" as their commanders.") {
+            let (a, r) = card(r)?;
+            let (b, r) = card(r.strip_prefix(" and ")?)?;
+            return r.is_empty().then_some(Event::ChoosesCommander {
+                player: p,
+                commanders: Commanders::Partners(a, b),
+            });
+        }
         if let Some(r) = s.strip_prefix("not to use ") {
             let (card, r) = card(r)?;
             return (r == "'s ability.").then_some(Event::UsesAbility {
@@ -2816,6 +2937,89 @@ mod tests {
             target: t,
             note: None,
         }
+    }
+
+    /// CR 903: the lines only a Commander game prints, the four the
+    /// research found blocking its logs (docs/research/commander-game-logs.md).
+    #[test]
+    fn a_commander_games_own_lines() {
+        let m = parse(
+            "Commander\r\nno combos\r\nBuggedCardObserver\r\nalice,bob,carol\r\n\r\n\
+             == Game 1 (956024812) ==\r\n\
+             [20:04:50] alice chooses [Etali, Primal Conqueror] as their commander.\r\n\
+             [20:04:50] bob chooses [Bruse Tarl, Boorish Herder] and [Kodama of the East Tree] as their commanders.\r\n\
+             [20:05:00] Turn 1: alice\r\n\
+             [20:06:00] bob is being attacked by [Etali, Primal Conqueror]\r\n\
+             carol is being attacked by [Grizzly Bears]\r\n\
+             [20:06:05] bob has been dealt 7 total damage by alice's commander, [Etali, Primal Conqueror].\r\n\
+             [20:07:00] carol loses the game due to being dealt 21 or more damage by [Etali, Primal Conqueror].\r\n\
+             [20:07:00] carol is now a watcher.\r\n\
+             [20:08:00] alice has voted to eject bob. 1 more vote is required for ejection.\r\n\
+             [20:08:00] carol has voted to eject bob. 2 more votes are required for ejection.\r\n\
+             [20:09:00] bob has lost the game due to disconnection time out.\r\n",
+        )
+        .unwrap();
+        assert!(m.is_commander());
+        let (alice, bob, carol) = (Player(0), Player(1), Player(2));
+        let events: Vec<Event> = m.games[0].entries.iter().map(|e| e.event.clone()).collect();
+        assert_eq!(
+            events,
+            vec![
+                Event::ChoosesCommander {
+                    player: alice,
+                    commanders: Commanders::One(c("Etali, Primal Conqueror")),
+                },
+                Event::ChoosesCommander {
+                    player: bob,
+                    commanders: Commanders::Partners(
+                        c("Bruse Tarl, Boorish Herder"),
+                        c("Kodama of the East Tree")
+                    ),
+                },
+                Event::TurnBegins(Turn {
+                    number: 1,
+                    active: alice,
+                    extra: false,
+                }),
+                Event::Attacked {
+                    defender: Defender::Player(bob),
+                    attackers: Attackers::Seen(vec![Object::Card(c("Etali, Primal Conqueror"))]),
+                },
+                Event::Attacked {
+                    defender: Defender::Player(carol),
+                    attackers: Attackers::Seen(vec![Object::Card(c("Grizzly Bears"))]),
+                },
+                Event::CommanderDamage {
+                    player: bob,
+                    total: 7,
+                    owner: alice,
+                    commander: c("Etali, Primal Conqueror"),
+                },
+                Event::LosesToCommanderDamage {
+                    player: carol,
+                    commander: c("Etali, Primal Conqueror"),
+                },
+                Event::NowWatching(carol),
+                Event::VotesToEject {
+                    player: alice,
+                    against: bob,
+                    needed: 1,
+                },
+                Event::VotesToEject {
+                    player: carol,
+                    against: bob,
+                    needed: 2,
+                },
+                Event::TimedOut(bob),
+            ]
+        );
+        assert_eq!(
+            m.games[0].entries[1].event.cards(),
+            vec![
+                &c("Bruse Tarl, Boorish Herder"),
+                &c("Kodama of the East Tree")
+            ]
+        );
     }
 
     #[test]
