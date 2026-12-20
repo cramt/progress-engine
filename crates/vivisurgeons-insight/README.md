@@ -91,7 +91,7 @@ reports every one. The lists in `milestones/` say where they came from, and
 | My decks: every card in the 20 decks of cramt/mtg | 1201/1207 (99.5%) | 2498/2504 (99.8%) | reopened by 3 new decks; 1023 cards pinned |
 | Standard after the early-2027 rotation | 3190/3517 (90.7%) | 6714/7055 (95.2%) | |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
-| MTGO logs: the cards that keep the most cached Magic Online games from Chancellor's replay | 146/146 | 298/298 | done |
+| MTGO logs: every card that keeps a cached Magic Online game from Chancellor's replay | 146/554 (26.4%) | 803/1235 (65.0%) | round 1's 149 done; round 2 (2026-12-20) adds the 414 still blocking a game |
 | All of Standard | 4563/5157 (88.5%) | 9795/10421 (94.0%) | |
 | EDHREC top 2000 | 1890/1987 (95.1%) | 3738/3847 (97.2%) | |
 | EDHREC top 5000 | 4431/4977 (89.0%) | 9500/10087 (94.2%) | |

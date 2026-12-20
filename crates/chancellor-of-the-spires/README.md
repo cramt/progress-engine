@@ -645,6 +645,12 @@ Kellan, Planar Trailblazer (237) and Thran Portal (221); 19 names aren't in
 the bulk file, mostly tokens the log doesn't call tokens (Ragavan, Marit
 Lage), dungeons, and digital-only cards.
 
+After Insight's mtgo-logs milestone, **on 2026-12-20, of 9,166 games in 4,000
+matches, Insight reads every card in 6,883 (75.1%)**, and 6,570 (71.7%) both
+parse whole and are read whole. The cards still blocking a game are 414, none
+holding up more than 30 games (Shallow Grave, Shining Shoal), 85 of them one
+game each; they are round 2 of Insight's mtgo-logs milestone.
+
 ### Replay
 
 `chancellor-logs replay [--top N] [--game ID] [--finished F] [--lines F] [--json F]` plays the cached games
