@@ -206,6 +206,64 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             None,
         ),
+        // Temporal Manipulation, Time Warp, Seize the Day, Meditate and
+        // Fatigue for no mana; an "additional combat phase" at instant
+        // speed; and a combat phase skipped by a spell.
+        "Test Time Walk" => ("Sorcery", "{0}", "Take an extra turn after this one.", vec![Color::Blue], None),
+        "Test Time Warp" => ("Sorcery", "{0}", "Target player takes an extra turn after this one.", vec![Color::Blue], None),
+        "Test Seize" => (
+            "Sorcery",
+            "{0}",
+            "Untap target creature. After this main phase, there is an additional combat phase followed by an additional main phase.",
+            vec![Color::Red],
+            None,
+        ),
+        "Test Relentless" => (
+            "Sorcery",
+            "{0}",
+            "Untap all creatures that attacked this turn. After this main phase, there is an additional combat phase followed by an additional main phase.",
+            vec![Color::Red],
+            None,
+        ),
+        "Test Postcombat" => (
+            "Enchantment",
+            "{0}",
+            "At the beginning of your postcombat main phase, you gain 1 life.",
+            vec![Color::White],
+            None,
+        ),
+        "Test Second Main" => (
+            "Enchantment",
+            "{0}",
+            "At the beginning of your second main phase, you gain 10 life.",
+            vec![Color::White],
+            None,
+        ),
+        "Test Combat Now" => (
+            "Instant",
+            "{0}",
+            "There's an additional combat phase after this phase.",
+            vec![Color::Red],
+            None,
+        ),
+        "Test Two Turns" => ("Sorcery", "{0}", "You skip your next two turns.", vec![Color::Blue], None),
+        "Test No Untap" => (
+            "Sorcery",
+            "{1}",
+            "Target player skips their next untap step.",
+            vec![Color::Blue],
+            None,
+        ),
+        "Test Assault" => (
+            "Instant",
+            "{0}",
+            "After this main phase, there is an additional combat phase followed by an additional main phase.",
+            vec![Color::Red],
+            None,
+        ),
+        "Test Meditate" => ("Instant", "{0}", "Draw four cards. You skip your next turn.", vec![Color::Blue], None),
+        "Test Fatigue" => ("Sorcery", "{0}", "Target player skips their next draw step.", vec![Color::Blue], None),
+        "Test Blinding" => ("Sorcery", "{0}", "Target player skips their next combat phase.", vec![Color::White], None),
         // A destruction of artifacts and creatures at once.
         "Test Vengeance" => (
             "Sorcery",
@@ -27618,6 +27676,317 @@ fn a_first_spell_during_an_opponents_turn_counts_in_their_turns_only() {
     step(&mut game, Answer::Act(Action::Pass));
     cast(&mut game, "Opt", None);
     assert_eq!(game.stack().len(), 1, "my second spell in their turn");
+}
+
+/// Pass through the rest of this turn: the steps it stopped in, and whose
+/// turn is next.
+fn rest_of_turn(game: &mut Game) -> (Vec<Step>, PlayerId) {
+    let turn = game.turn();
+    let mut seen: Vec<Step> = Vec::new();
+    for _ in 0..1000 {
+        if game.turn() != turn {
+            return (seen, game.active());
+        }
+        if seen.last() != Some(&game.step_now()) {
+            seen.push(game.step_now());
+        }
+        match game.decision() {
+            Decision::Discard { count, hand, .. } => {
+                step(game, Answer::Discard(hand[..count].to_vec()));
+            }
+            Decision::Attackers { .. } => {
+                step(game, Answer::Attack(vec![]));
+            }
+            Decision::Blockers { .. } => {
+                step(game, Answer::Block(vec![]));
+            }
+            Decision::Order { triggers, .. } => {
+                step(game, Answer::Order((0..triggers.len()).collect()));
+            }
+            d => {
+                if let Err(e) = game.step(Answer::Act(Action::Pass)) {
+                    panic!("{e} at {d:?}")
+                }
+            }
+        }
+    }
+    panic!("turn {turn} never ended")
+}
+
+/// Temporal Manipulation's "Take an extra turn after this one" and Time
+/// Warp's "Target player takes an extra turn after this one", in that
+/// order of resolving: the most recently created turn is taken first, and
+/// the turn order then resumes after the turn they were added to (CR
+/// 500.7).
+#[test]
+fn extra_turns_are_taken_latest_first_then_the_order_resumes() {
+    let mut game = deal(
+        &[
+            ("Island", 30),
+            ("Test Time Warp", 15),
+            ("Test Time Walk", 15),
+        ],
+        &[("Island", 60)],
+        &[("Test Time Warp", 1), ("Test Time Walk", 1)],
+    );
+    assert_eq!((game.turn(), game.active()), (1, ME));
+    cast(
+        &mut game,
+        "Test Time Warp",
+        Some(vec![Target::Player(THEM)]),
+    );
+    resolve(&mut game);
+    cast(&mut game, "Test Time Walk", None);
+    resolve(&mut game);
+    let order: Vec<PlayerId> = (0..4).map(|_| rest_of_turn(&mut game).1).collect();
+    assert_eq!(order, [ME, THEM, THEM, ME], "turns 2 to 5");
+    assert_eq!(game.turn(), 5);
+}
+
+/// Seize the Day's "Untap target creature. After this main phase, there
+/// is an additional combat phase followed by an additional main phase.":
+/// cast in the postcombat main phase, a second combat and main phase come
+/// before the ending phase, and the untapped creature attacks again (CR
+/// 500.8, 505.1a).
+#[test]
+fn an_additional_combat_comes_after_this_main_phase() {
+    let mut game = deal(
+        &[("Island", 30), ("Memnite", 15), ("Test Seize", 15)],
+        &[("Island", 60)],
+        &[("Memnite", 1), ("Test Seize", 1)],
+    );
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = creature(&game, "Memnite").expect("Memnite");
+    my_next_main(&mut game);
+    let attack = |game: &mut Game| {
+        let (can, defenders) = to_attackers(game);
+        assert_eq!(can, [memnite]);
+        step(game, Answer::Attack(vec![(memnite, defenders[0])]));
+        through_combat(game);
+    };
+    attack(&mut game);
+    assert_eq!(game.step_now(), Step::PostcombatMain);
+    assert_eq!(game.player(THEM).life(), 19);
+    cast(&mut game, "Test Seize", Some(vec![Target::Object(memnite)]));
+    resolve(&mut game);
+    assert!(!game.permanents()[&memnite].tapped, "untapped");
+    attack(&mut game);
+    assert_eq!(game.player(THEM).life(), 18);
+    let (steps, next) = rest_of_turn(&mut game);
+    assert_eq!(steps, [Step::PostcombatMain, Step::End]);
+    assert_eq!(next, THEM);
+}
+
+/// Relentless Assault's "Untap all creatures that attacked this turn":
+/// my Memnite, declared as an attacker this turn, untaps; theirs, which
+/// attacked in their turn and is still tapped, doesn't (CR 508.1a).
+#[test]
+fn creatures_that_attacked_this_turn_are_those_declared_this_turn() {
+    let mut game = deal_both(
+        &[("Island", 30), ("Memnite", 15), ("Test Relentless", 15)],
+        &[("Island", 45), ("Memnite", 15)],
+        &[("Memnite", 1), ("Test Relentless", 1)],
+        &[("Memnite", 1)],
+    );
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let mine = creature(&game, "Memnite").expect("my Memnite");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Memnite", None);
+    resolve(&mut game);
+    let theirs = game
+        .permanents()
+        .iter()
+        .find(|(id, p)| **id != mine && game.card(p.card).is_some_and(|t| t.name == "Memnite"))
+        .map(|(id, _)| *id)
+        .expect("their Memnite");
+    my_next_main(&mut game);
+    pass_until(&mut game, THEM, Step::BeginningOfCombat);
+    let (can, _) = to_attackers(&mut game);
+    assert_eq!(can, [theirs]);
+    step(&mut game, Answer::Attack(vec![(theirs, ME)]));
+    through_combat(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    assert!(game.permanents()[&theirs].tapped, "it attacked last turn");
+    let (_, defenders) = to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(mine, defenders[0])]));
+    through_combat(&mut game);
+    assert!(game.permanents()[&mine].tapped);
+    cast(&mut game, "Test Relentless", None);
+    resolve(&mut game);
+    assert!(!game.permanents()[&mine].tapped, "it attacked this turn");
+    assert!(game.permanents()[&theirs].tapped, "it didn't");
+    assert_eq!(
+        rest_of_turn(&mut game).0[..2],
+        [Step::PostcombatMain, Step::BeginningOfCombat]
+    );
+}
+
+/// With an additional combat and main phase after the first main phase,
+/// the turn has two postcombat main phases, each beginning "your
+/// postcombat main phase" (CR 505.1a), and the first of them is its
+/// second main phase, the only one (CR 505.1b).
+#[test]
+fn every_main_phase_after_the_first_is_postcombat_and_one_is_the_second() {
+    let mut game = deal(
+        &[
+            ("Island", 20),
+            ("Memnite", 10),
+            ("Test Seize", 10),
+            ("Test Postcombat", 10),
+            ("Test Second Main", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Memnite", 1),
+            ("Test Seize", 1),
+            ("Test Postcombat", 1),
+            ("Test Second Main", 1),
+        ],
+    );
+    for name in ["Memnite", "Test Postcombat", "Test Second Main"] {
+        cast(&mut game, name, None);
+        resolve(&mut game);
+    }
+    let memnite = creature(&game, "Memnite").expect("Memnite");
+    cast(&mut game, "Test Seize", Some(vec![Target::Object(memnite)]));
+    resolve(&mut game);
+    rest_of_turn(&mut game);
+    assert_eq!(game.player(ME).life(), 20 + 1 + 10 + 1);
+}
+
+/// "After this main phase" outside a main phase adds none: Relentless
+/// Assault's ruling, "creates an additional combat and main phase only if
+/// it resolves during a main phase".
+#[test]
+fn an_additional_phase_after_this_main_phase_outside_one_adds_none() {
+    let mut game = deal(
+        &[("Island", 30), ("Test Assault", 30)],
+        &[("Island", 60)],
+        &[("Test Assault", 1)],
+    );
+    pass_until(&mut game, ME, Step::BeginningOfCombat);
+    cast(&mut game, "Test Assault", None);
+    resolve(&mut game);
+    let (steps, _) = rest_of_turn(&mut game);
+    let combats = steps
+        .iter()
+        .filter(|s| **s == Step::BeginningOfCombat)
+        .count();
+    let mains = steps.iter().filter(|s| s.is_main()).count();
+    assert_eq!((combats, mains), (1, 1), "{steps:?}");
+}
+
+/// "There's an additional combat phase after this phase", Moraug's, said
+/// in the upkeep: a combat phase between the beginning phase and the
+/// first main phase, which is still the precombat one (CR 500.8, 505.1a).
+#[test]
+fn an_additional_combat_after_this_phase_follows_the_beginning_phase() {
+    let mut game = deal(
+        &[("Island", 30), ("Test Combat Now", 30)],
+        &[("Island", 60)],
+        &[("Test Combat Now", 2)],
+    );
+    my_next_main(&mut game);
+    pass_until(&mut game, THEM, Step::End);
+    pass_until(&mut game, ME, Step::Upkeep);
+    cast(&mut game, "Test Combat Now", None);
+    resolve(&mut game);
+    let (steps, _) = rest_of_turn(&mut game);
+    let combat = steps.iter().position(|s| *s == Step::BeginningOfCombat);
+    let first_main = steps.iter().position(|s| *s == Step::PrecombatMain);
+    assert!(combat < first_main, "{steps:?}");
+    assert_eq!(
+        steps
+            .iter()
+            .filter(|s| **s == Step::BeginningOfCombat)
+            .count(),
+        2
+    );
+}
+
+/// Meditate's "Draw four cards. You skip your next turn.": my next turn is
+/// proceeded past as though it didn't exist (CR 500.11, 614.10).
+#[test]
+fn a_skipped_turn_is_passed_over() {
+    let mut game = deal(
+        &[("Island", 30), ("Test Meditate", 30)],
+        &[("Island", 60)],
+        &[("Test Meditate", 1)],
+    );
+    let hand = game.player(ME).hand().len();
+    cast(&mut game, "Test Meditate", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).hand().len(), hand - 1 + 4);
+    let order: Vec<PlayerId> = (0..3).map(|_| rest_of_turn(&mut game).1).collect();
+    assert_eq!(order, [THEM, THEM, ME], "turns 2 to 4, mine skipped");
+    assert_eq!(game.turn(), 4);
+}
+
+/// Eater of Days' "you skip your next two turns": two of mine (CR
+/// 614.10a), and Yosei's "skips their next untap step" leaves my tapped
+/// Island tapped through it.
+#[test]
+fn two_turns_skipped_and_an_untap_step_skipped() {
+    let mut game = deal(
+        &[
+            ("Island", 30),
+            ("Test Two Turns", 15),
+            ("Test No Untap", 15),
+        ],
+        &[("Island", 60)],
+        &[("Island", 1), ("Test Two Turns", 1), ("Test No Untap", 1)],
+    );
+    play(&mut game, "Island");
+    cast(&mut game, "Test No Untap", Some(vec![Target::Player(ME)]));
+    resolve(&mut game);
+    let island = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Island"))
+        .map(|(id, _)| *id)
+        .expect("my Island");
+    assert!(game.permanents()[&island].tapped, "it paid");
+    cast(&mut game, "Test Two Turns", None);
+    resolve(&mut game);
+    let order: Vec<PlayerId> = (0..4).map(|_| rest_of_turn(&mut game).1).collect();
+    assert_eq!(order, [THEM, THEM, THEM, ME], "turns 2 to 5");
+    pass_until(&mut game, ME, Step::Upkeep);
+    assert!(
+        game.permanents()[&island].tapped,
+        "its untap step was skipped"
+    );
+    my_next_main(&mut game);
+    assert!(!game.permanents()[&island].tapped, "the next one wasn't");
+}
+
+/// Fatigue's "Target player skips their next draw step", and a "skips
+/// their next combat phase": each skips one occurrence, their own, and
+/// the next one comes as usual (CR 614.10, 614.10a).
+#[test]
+fn a_skipped_step_or_phase_is_the_skipping_players_next_only() {
+    let mut game = deal(
+        &[("Island", 30), ("Test Fatigue", 15), ("Test Blinding", 15)],
+        &[("Island", 60)],
+        &[("Test Fatigue", 1), ("Test Blinding", 1)],
+    );
+    cast(&mut game, "Test Fatigue", Some(vec![Target::Player(THEM)]));
+    resolve(&mut game);
+    cast(&mut game, "Test Blinding", Some(vec![Target::Player(THEM)]));
+    resolve(&mut game);
+    let (mine, _) = rest_of_turn(&mut game);
+    assert!(mine.contains(&Step::End), "{mine:?}");
+    let library = game.player(THEM).library().len();
+    let (theirs, _) = rest_of_turn(&mut game);
+    assert!(!theirs.contains(&Step::Draw), "{theirs:?}");
+    assert!(!theirs.contains(&Step::BeginningOfCombat), "{theirs:?}");
+    assert!(theirs.contains(&Step::PostcombatMain), "{theirs:?}");
+    assert_eq!(game.player(THEM).library().len(), library);
+    let (mine, _) = rest_of_turn(&mut game);
+    assert!(mine.contains(&Step::Draw) && mine.contains(&Step::BeginningOfCombat));
+    let (theirs, _) = rest_of_turn(&mut game);
+    assert!(theirs.contains(&Step::Draw) && theirs.contains(&Step::BeginningOfCombat));
 }
 
 /// Their two Llanowar Elves and Grizzly Bears, and in my hand a Mountain,

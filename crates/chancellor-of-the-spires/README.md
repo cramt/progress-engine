@@ -218,7 +218,26 @@ Mimic's Shapeshifter Rogue): each is one more case of the same copy.
 Covered: every step of the turn with priority, all players passing with
 the stack empty ending the step (CR 117.4, 500.2) and with it non-empty
 resolving the top (CR 405.5, 608.1), after which the active player gets
-priority (CR 117.3b); untap (CR 502.3); the starting player skipping their
+priority (CR 117.3b); the turn as a structure effects add to, not a
+fixed sequence (`game::plan`): extra turns directly after this one, the
+most recently created taken first and the turn order resuming after
+them (CR 500.7: Time Warp, Temporal Manipulation, Capture of Jingzhou,
+Walk the Aeons, Karn's Temporal Sundering), phases added directly after
+this phase or this main phase, each main phase after the first a
+postcombat one and "second main phase" counted (CR 500.8, 505.1a,
+505.1b: Seize the Day, Relentless Assault, Aggravated Assault), none
+outside a main phase for "after this main phase", as their rulings say,
+with
+"creatures that attacked this turn" those declared as attackers in any
+of its combats (CR 508.1a, 508.4), a step added after a phase in a phase of its
+own whose other steps are skipped (CR 500.10, Obeka's, which Insight
+doesn't read yet), and each "skip your next" turn, untap, upkeep or draw
+step or combat phase spent on that player's next occurrence not skipped
+already (CR 500.11, 614.10, 614.10a: Meditate, Fatigue, Blinding Angel),
+the game refusing by name a step two skip effects apply to, its
+player's choice (CR 616.1e),
+a player who has left beginning no turn, extra or not (CR 800.4k); untap
+(CR 502.3); the starting player skipping their
 first draw in a two-player game and no one in a larger one (CR 103.8a,
 103.8c); one land a turn, only in your main phase with priority and the
 stack empty, and another for each "You may play an additional land on
@@ -1331,11 +1350,11 @@ cast trigger now counts the caster's spells this turn that its filter
 matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
-Worked card by card from there, **on 2026-12-21 355 of the 500 replay to
-the end and 87.15% of their lines are followed** (27,591 of 31,659), 3
+Worked card by card from there, **on 2026-12-21 356 of the 500 replay to
+the end and 87.16% of their lines are followed** (27,595 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
-and 405 games have no card the engine refuses before any game (from 21). The
+and 406 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);

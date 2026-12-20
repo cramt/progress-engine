@@ -552,6 +552,14 @@ fn cards(name: &str) -> Option<CardText> {
             ..face("Test Gizmo", "Artifact", "{0}", "", &[])
         }),
         "Test Trick" => Some(face("Test Trick", "Instant", "{1}", "You gain 1 life.", &[])),
+        // Relentless Assault for no mana.
+        "Test Fury" => Some(face(
+            "Test Fury",
+            "Sorcery",
+            "{0}",
+            "Untap all creatures that attacked this turn. After this main phase, there is an additional combat phase followed by an additional main phase.",
+            &[Color::Red],
+        )),
         "Test Survey" => Some(face("Test Survey", "Sorcery", "{U}", "Surveil 2.", &[Color::Blue])),
         "Test Overkill" => Some(face(
             "Test Overkill",
@@ -1876,6 +1884,38 @@ fn an_attack_and_a_block_replay() {
         r.end.stop(),
         Some(Stop::Diverged(Divergence::NeverOffered { .. }))
     ));
+}
+
+/// A second attack in a turn, after Relentless Assault's "After this main
+/// phase, there is an additional combat phase" (CR 500.8): the attack
+/// line after the postcombat main phase's spell is that combat's, once
+/// the spell resolves, and without the spell it is one no step is left
+/// for.
+#[test]
+fn an_attack_in_an_additional_combat_replays() {
+    let lines = "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Mountain].
+        alice casts [Raging Goblin].
+        bob is being attacked by [Raging Goblin]
+        alice casts [Test Fury].
+        bob is being attacked by [Raging Goblin]
+        Turn 1: bob
+        alice has conceded from the game.
+    ";
+    let (_, r) = run(lines);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert_eq!(r.game.unwrap().player(BOB).life(), 18);
+    let (_, r) = run(&lines.replace("alice casts [Test Fury].\n", ""));
+    assert!(
+        matches!(
+            r.end.stop(),
+            Some(Stop::Diverged(Divergence::NeverOffered { .. }))
+        ),
+        "{:?}",
+        r.end
+    );
 }
 
 /// CR 509.1a: each blocker blocks one attacker, so both Raging Goblins

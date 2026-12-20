@@ -331,13 +331,16 @@ refuses it by name: an Insight node with no lowering, "keyword champion",
    self-referential statics, applied to cards in every zone. **Medium to
    large**: every filter over a non-battlefield zone has to read derived
    characteristics, not printed ones.
-3. **Obeka, Splitter of Seconds: extra steps (CR 500.10).** "You get that
-   many additional upkeep steps after this phase." `Step::next` is a fixed
-   sequence from untap to cleanup, with no extra step, phase, combat or
-   turn. The turn has to become a queue that effects insert into, and every
-   check of "the step now" and "the first upkeep" (Reset's CR 503.2) has to
-   read the queue. **Medium**. It is also the valuable one: every
-   extra-turn and extra-combat card needs the same queue.
+3. **Obeka, Splitter of Seconds: extra steps (CR 500.10). Restructured.**
+   "You get that many additional upkeep steps after this phase." The
+   turn was a fixed sequence from untap to cleanup; it is now
+   `game::plan::Turns`, the phases still to come with their steps, the
+   extra turns waiting and the skips owed, which effects add to. A step
+   after a phase comes in a phase of its own with its other steps
+   skipped, as the rule's example has it, and is tested on the plan.
+   Obeka itself waits on Insight, which breaks at "upkeep"; the
+   extra-turn, extra-combat and skip cards that Insight reads run on the
+   same structure (the crate's README, *Covered*).
 4. **Spy Kit: an object with many names (CR 612.7).** "Has all names of
    nonlegendary creature cards" gives an object a set of names, and a
    characteristic name is one string now. The legend rule (CR 704.5j),
@@ -365,7 +368,7 @@ refuses it by name: an Insight node with no lowering, "keyword champion",
 | Karn Liberated | CR 104.6, 728 | reads (since 094110ff) | a new `Game` set up from the old one's cards, the exempt ones in exile, its instructions before the first untap step; a game is a value, so this is a constructor, not a change of shape | representable as-is; carried dormant |
 | Aven Mindcensor | CR 701.23f | reads (since 094110ff) | a search of the top N cards: the `Search` decision over a prefix of the library | representable as-is; refused by name |
 | Tibalt's Trickery | CR 201.2c | reads (since 094110ff) | a number chosen at random from the seeded RNG, "a different name than" | representable as-is; refused by name |
-| Obeka, Splitter of Seconds | CR 500.10 | breaks ("additional upkeep steps") | extra steps | **needs restructuring** (above) |
+| Obeka, Splitter of Seconds | CR 500.10 | breaks ("additional upkeep steps") | extra steps, which `game::plan` now holds | representable as-is (restructured, above); refused at Insight's break |
 | Spy Kit | CR 612.7 | breaks | a set of names | **needs restructuring** (above) |
 | Drain Power | CR 106.13 | breaks | another player activating mana abilities as a spell resolves, then that pool moved | representable as-is (a decision during resolution) |
 | Soulfire Eruption | CR 608.2f's example | reads | any number of targets, each with its own exile and damage | representable as-is |

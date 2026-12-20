@@ -2672,6 +2672,28 @@ fn countered_instead<'a>(
 /// was put on the stack (CR 601.2c, 603.3d).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Effect {
+    /// "Take an extra turn after this one", "target player takes an extra
+    /// turn after this one": `who` takes `n` extra turns directly after
+    /// this one, added one at a time (CR 500.7).
+    ExtraTurns {
+        who: Who,
+        n: u32,
+    },
+    /// "After this main phase, there is an additional combat phase
+    /// followed by an additional main phase": `phases`, in order, added
+    /// directly after the phase `after` names (CR 500.8).
+    AdditionalPhases {
+        after: AfterPhase,
+        phases: Vec<AddedPhase>,
+    },
+    /// "You skip your next turn", "target player skips their next draw
+    /// step": `who` skips their next `n` occurrences of `what` not
+    /// skipped already (CR 614.10, 614.10a).
+    Skip {
+        who: Who,
+        what: Skippable,
+        n: u32,
+    },
     /// Suspend's "remove a time counter from it", of the suspended card
     /// whose ability this is (CR 702.62a).
     RemoveTimeCounter,
@@ -3750,6 +3772,10 @@ pub enum On {
     /// as those objects, so one that left is no longer among them (CR
     /// 400.7, 603.7c).
     Made(Slot),
+    /// Relentless Assault's "all creatures that attacked this turn": those
+    /// of `each` declared as attackers this turn, which no characteristic
+    /// says (CR 508.1a, 508.4).
+    EachThatAttacked(Box<On>),
     /// "Each nonland permanent without a fate counter on it": those of
     /// `each` with or without the counters, read from the battlefield
     /// (CR 109.3).
@@ -4228,9 +4254,11 @@ pub enum TurnStep {
     /// 505.1a).
     FirstMain,
     /// "At the beginning of your second main phase": the turn's second
-    /// main phase (CR 505.1b). The engine makes no additional combat
-    /// phase, so it is the postcombat main phase (CR 505.1a).
+    /// main phase, counted (CR 505.1b).
     SecondMain,
+    /// "At the beginning of your postcombat main phase": each main phase
+    /// after the first (CR 505.1a).
+    PostcombatMain,
     End,
 }
 
@@ -4645,6 +4673,7 @@ pub fn triggered(
                 i::Step::Combat(w) => (TurnStep::BeginningOfCombat, w),
                 i::Step::PrecombatMain(w) => (TurnStep::FirstMain, w),
                 i::Step::SecondMain(w) => (TurnStep::SecondMain, w),
+                i::Step::PostcombatMain(w) => (TurnStep::PostcombatMain, w),
                 i::Step::EndStep(w) => (TurnStep::End, w),
                 _ => return Err(trigger_node(trigger)),
             };
@@ -6324,6 +6353,18 @@ impl<'a> Scope<'a> {
     /// One object, or "each other Human you control", "all creatures":
     /// each permanent a filter matches, read from the ability's source.
     fn on(&mut self, o: &Objects) -> Result<On, String> {
+        if matches!(o.quant, Quant::Each | Quant::All | Quant::Plural) {
+            let attacked = o
+                .filter
+                .posts
+                .iter()
+                .position(|p| matches!(p, Post::Attacked { this_combat: false }));
+            if let Some(k) = attacked {
+                let mut rest = o.clone();
+                rest.filter.posts.remove(k);
+                return Ok(On::EachThatAttacked(Box::new(self.on(&rest)?)));
+            }
+        }
         // "With mana value equal to the number of fuse counters on this
         // artifact": a mana value compared with an amount counted as the
         // instruction is followed, not a number.
@@ -6920,6 +6961,44 @@ impl<'a> Scope<'a> {
                 }
                 Effect::CollectEvidence(*n)
             }
+            i::Effect::ExtraTurn {
+                who,
+                n: i::Amount::N(k),
+                after: i::TurnRef::ThisOne,
+            } => Effect::ExtraTurns {
+                who: self.who(who)?,
+                n: *k,
+            },
+            i::Effect::AdditionalPhases { after, phases } => Effect::AdditionalPhases {
+                after: match after {
+                    Some(i::PhaseKind::Main) => AfterPhase::ThisMainPhase,
+                    None => AfterPhase::ThisPhase,
+                    Some(other) => {
+                        return Err(format!("an additional phase after this {other:?} phase"))
+                    }
+                },
+                phases: phases
+                    .iter()
+                    .map(|p| match p {
+                        i::PhaseKind::Combat => AddedPhase::Combat,
+                        i::PhaseKind::Main => AddedPhase::Main,
+                    })
+                    .collect(),
+            },
+            i::Effect::Skip {
+                who,
+                what: i::Skipped::Next { n, of },
+            } => Effect::Skip {
+                who: self.who(who)?,
+                what: match of {
+                    i::Occurrence::Turn => Skippable::Turn,
+                    i::Occurrence::UntapStep => Skippable::UntapStep,
+                    i::Occurrence::UpkeepStep => Skippable::UpkeepStep,
+                    i::Occurrence::DrawStep => Skippable::DrawStep,
+                    i::Occurrence::CombatPhase => Skippable::CombatPhase,
+                },
+                n: *n,
+            },
             i::Effect::Untap(what) => match what.quant {
                 Quant::UpTo(i::Amount::N(n)) => {
                     let all = Objects {
@@ -12769,6 +12848,33 @@ pub enum CastBy {
     Anyone,
     You,
     Opponents,
+}
+
+/// The phase an effect adds phases after: "this phase", or "this main
+/// phase", which the current one must be.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AfterPhase {
+    ThisPhase,
+    ThisMainPhase,
+}
+
+/// A phase an effect adds (CR 500.8).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AddedPhase {
+    Combat,
+    /// A main phase, which after the turn's first is a postcombat one (CR
+    /// 505.1a).
+    Main,
+}
+
+/// What a skip effect can make a player skip (CR 614.10).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Skippable {
+    Turn,
+    UntapStep,
+    UpkeepStep,
+    DrawStep,
+    CombatPhase,
 }
 
 /// "Their second spell each turn", "your first spell during each

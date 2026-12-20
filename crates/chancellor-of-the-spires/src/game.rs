@@ -943,25 +943,6 @@ impl Step {
     pub fn is_main(self) -> bool {
         matches!(self, Step::PrecombatMain | Step::PostcombatMain)
     }
-
-    /// The step after this one in the turn, or `None` after cleanup.
-    fn next(self) -> Option<Step> {
-        Some(match self {
-            Step::Untap => Step::Upkeep,
-            Step::Upkeep => Step::Draw,
-            Step::Draw => Step::PrecombatMain,
-            Step::PrecombatMain => Step::BeginningOfCombat,
-            Step::BeginningOfCombat => Step::DeclareAttackers,
-            Step::DeclareAttackers => Step::DeclareBlockers,
-            Step::DeclareBlockers => Step::FirstStrikeDamage,
-            Step::FirstStrikeDamage => Step::CombatDamage,
-            Step::CombatDamage => Step::EndOfCombat,
-            Step::EndOfCombat => Step::PostcombatMain,
-            Step::PostcombatMain => Step::End,
-            Step::End => Step::Cleanup,
-            Step::Cleanup => return None,
-        })
-    }
 }
 
 #[derive(Clone, Debug)]
@@ -3355,6 +3336,11 @@ pub struct Game {
     /// existed there (CR 608.2h), for void's "if a nonland permanent left
     /// the battlefield this turn".
     left_this_turn: Vector<Chars>,
+    /// The permanents declared as attackers this turn, in any of its
+    /// combats (CR 508.1a), and no creature put onto the battlefield
+    /// attacking, which never attacked (CR 508.4): "creatures that
+    /// attacked this turn".
+    attacked_this_turn: OrdSet<ObjectId>,
     /// The permanents that have left the battlefield so far in the one
     /// event leaving now, a destruction of several or a round of
     /// state-based actions (CR 704.3), or `None` outside one: a dies
@@ -3516,6 +3502,8 @@ pub struct Game {
     turn: u32,
     active: PlayerId,
     step: Step,
+    /// What is still to come in this turn and the turns after it.
+    turns: plan::Turns,
     waiting: Waiting,
     /// Where the setup's shuffles left it, for mulligans and, later,
     /// searches.
@@ -3726,6 +3714,7 @@ impl Game {
             cost_sacrificed: OrdMap::new(),
             bottomed: 0,
             left_this_turn: Vector::new(),
+            attacked_this_turn: OrdSet::new(),
             together: None,
             died_together: Vec::new(),
             lost_together: None,
@@ -3777,6 +3766,7 @@ impl Game {
             turn: 0,
             active: PlayerId(0),
             step: Step::Untap,
+            turns: plan::Turns::new(PlayerId(0)),
             waiting: Waiting::Over(Outcome::Draw),
             rng,
         };
@@ -3982,6 +3972,12 @@ impl Game {
     }
     pub fn step_now(&self) -> Step {
         self.step
+    }
+    /// Whether this turn has a declare attackers step now or still to come
+    /// (CR 500.8: an additional combat phase has one).
+    pub fn attackers_to_come(&self) -> bool {
+        self.step == Step::DeclareAttackers
+            || self.turns.to_come().any(|s| s == Step::DeclareAttackers)
     }
     pub fn players(&self) -> &[Player] {
         &self.players
@@ -6740,6 +6736,7 @@ mod cast;
 mod combat;
 mod decision;
 mod enter;
+mod plan;
 mod resolve;
 mod triggers;
 mod turn;

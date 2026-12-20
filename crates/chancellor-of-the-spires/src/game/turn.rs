@@ -3,6 +3,33 @@
 
 use super::*;
 
+/// Every kind of step, for what is read of each before the plan is walked.
+const STEPS: [Step; 13] = [
+    Step::Untap,
+    Step::Upkeep,
+    Step::Draw,
+    Step::PrecombatMain,
+    Step::BeginningOfCombat,
+    Step::DeclareAttackers,
+    Step::DeclareBlockers,
+    Step::FirstStrikeDamage,
+    Step::CombatDamage,
+    Step::EndOfCombat,
+    Step::PostcombatMain,
+    Step::End,
+    Step::Cleanup,
+];
+
+/// The next player after `p` in turn order who is still in the game
+/// (CR 800.4k).
+fn next_in_game(players: &[Player], p: PlayerId) -> PlayerId {
+    let n = players.len();
+    (1..=n)
+        .map(|i| PlayerId(((p.0 as usize + i) % n) as u8))
+        .find(|q| !players[q.0 as usize].left)
+        .unwrap_or(p)
+}
+
 impl Game {
     /// A permanent becomes a copy where it is (CR 707.4), its layer 1
     /// values the copy's from now on (CR 613.2a). Copiable values the
@@ -624,11 +651,7 @@ impl Game {
 
     /// The next player after `p` in turn order who is still in the game.
     pub(super) fn next_in_game(&self, p: PlayerId) -> PlayerId {
-        let n = self.players.len();
-        (1..=n)
-            .map(|i| PlayerId(((p.0 as usize + i) % n) as u8))
-            .find(|q| !self.player(*q).left)
-            .unwrap_or(p)
+        next_in_game(&self.players, p)
     }
 
     pub(super) fn begin_turn(&mut self, p: PlayerId) {
@@ -636,6 +659,7 @@ impl Game {
         self.battlefield.active = Some(p);
         self.bottomed = 0;
         self.left_this_turn.clear();
+        self.attacked_this_turn = OrdSet::new();
         self.cast_this_turn.clear();
         self.unstunned.clear();
         self.returned = 0;
@@ -656,7 +680,53 @@ impl Game {
             player.gained_life = 0;
             player.drawn = Vector::new();
         }
-        self.run_from(Step::Untap);
+        self.turns.begin_turn();
+        if let Some(first) = self.next_step() {
+            self.run_from(first);
+        }
+    }
+
+    /// The turn's next step, past those left out as each would begin;
+    /// `None` once the turn's are done.
+    fn next_step(&mut self) -> Option<Step> {
+        // Nothing changes while the plan is walked, so why each kind of
+        // step would be left out is read once.
+        let left_out: Vec<(Step, plan::LeftOut)> = STEPS
+            .iter()
+            .filter_map(|s| self.left_out(*s).map(|why| (*s, why)))
+            .collect();
+        let active = self.active;
+        let why = |s: Step| left_out.iter().find(|(t, _)| *t == s).map(|(_, w)| *w);
+        loop {
+            match self.turns.next_step(active, why) {
+                Ok(next) => return next,
+                Err(s) => {
+                    self.halted.get_or_insert(Rejected::Refused {
+                        card: format!("a skip of {s:?}"),
+                        refusal: Unrunnable::new(
+                            "two skips of one step",
+                            "two skip effects apply to the same step, and which one applies is its \
+                             player's choice (CR 616.1e)",
+                        ),
+                    });
+                }
+            }
+        }
+    }
+
+    /// Why `s` is left out as it would begin, if it is: CR 103.8a, in a
+    /// two-player game the starting player skips their first draw step (in
+    /// other multiplayer games no one does, CR 103.8c); CR 614.10, a skip
+    /// a permanent of the active player's says; the combat steps
+    /// `skips` leaves out by rule.
+    fn left_out(&self, s: Step) -> Option<plan::LeftOut> {
+        if s == Step::Draw && self.turn == 1 && self.players.len() == 2 {
+            return Some(plan::LeftOut::ByRule);
+        }
+        if s == Step::Draw && self.you_have(self.active, ForYou::SkipDrawStep) {
+            return Some(plan::LeftOut::BySkip);
+        }
+        self.skips(s).then_some(plan::LeftOut::ByRule)
     }
 
     /// Begin `step` and run the turn-based actions and the steps no one
@@ -793,10 +863,14 @@ impl Game {
                     self.trigger_on(Event::Begins(TurnStep::FirstMain));
                     return self.give_priority(self.active, 0);
                 }
-                // CR 505.1b: the turn's second main phase, the engine
-                // making no additional one (CR 505.1a).
+                // CR 505.1a: every main phase after the first is a
+                // postcombat one; CR 505.1b: "second main phase" counts
+                // them.
                 Step::PostcombatMain => {
-                    self.trigger_on(Event::Begins(TurnStep::SecondMain));
+                    self.trigger_on(Event::Begins(TurnStep::PostcombatMain));
+                    if self.turns.mains() == 2 {
+                        self.trigger_on(Event::Begins(TurnStep::SecondMain));
+                    }
                     return self.give_priority(self.active, 0);
                 }
                 _ => return self.give_priority(self.active, 0),
@@ -834,21 +908,13 @@ impl Game {
             self.battlefield.attacking.clear();
             self.battlefield.blocking.clear();
         }
-        let mut next = step.next();
-        while let Some(s) = next.filter(|s| self.skips(*s)) {
-            next = s.next();
-        }
-        match next {
-            // CR 103.8a: in a two-player game the starting player skips
-            // their first draw step. In other multiplayer games no one
-            // does (CR 103.8c).
-            Some(Step::Draw) if self.turn == 1 && self.players.len() == 2 => {
-                Some(Step::PrecombatMain)
-            }
+        match self.next_step() {
             Some(next) => Some(next),
             None => {
-                // CR 800.4k: a player who left begins no turn.
-                let next = self.next_in_game(self.active);
+                let players = &self.players;
+                let next = self
+                    .turns
+                    .next_turn(|p| next_in_game(players, p), |p| players[p.0 as usize].left);
                 self.begin_turn(next);
                 None
             }

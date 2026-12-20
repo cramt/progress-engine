@@ -522,6 +522,7 @@ impl Game {
         for (a, d) in declared {
             combat.attackers.insert(*a, *d);
             combat.defended.insert(*a, *d);
+            self.attacked_this_turn.insert(*a);
             if !chars[a].has(Keyword::Vigilance) {
                 self.tap(*a);
             }

@@ -2953,7 +2953,9 @@ impl Driver<'_> {
                 let turn = self.game().turn();
                 let (can, must) = loop {
                     let game = self.game();
-                    if game.turn() != turn || game.step_now() > Step::DeclareAttackers {
+                    // A spell still on the stack may add a combat (CR 500.8).
+                    let none_to_come = !game.attackers_to_come() && game.stack().is_empty();
+                    if game.turn() != turn || none_to_come {
                         return Err(Stop::Diverged(Divergence::NeverOffered {
                             what: "an attack".into(),
                         }));

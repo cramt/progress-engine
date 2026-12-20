@@ -848,6 +848,40 @@ impl Game {
                         }
                     }
                 }
+                // CR 500.7: added one at a time, each taken before those
+                // added earlier.
+                Effect::ExtraTurns { who: w, n } => {
+                    if let Some(q) = who(w) {
+                        for _ in 0..n {
+                            self.turns.add_turn(q);
+                        }
+                    }
+                }
+                // CR 500.8; an added main phase is a postcombat one (CR
+                // 505.1a). "After this main phase" outside one adds none:
+                // Relentless Assault's ruling (2025-09-19), "only if it
+                // resolves during a main phase", and Seize the Day's.
+                Effect::AdditionalPhases { after, .. }
+                    if after == lower::AfterPhase::ThisMainPhase
+                        && !self.turns.phase().is_main() => {}
+                Effect::AdditionalPhases { phases, .. } => {
+                    let kinds: Vec<plan::PhaseKind> = phases
+                        .iter()
+                        .map(|p| match p {
+                            lower::AddedPhase::Combat => plan::PhaseKind::Combat,
+                            lower::AddedPhase::Main => plan::PhaseKind::PostcombatMain,
+                        })
+                        .collect();
+                    self.turns.add_phases(&kinds);
+                }
+                // CR 614.10a: each skip is spent on one occurrence.
+                Effect::Skip { who: w, what, n } => {
+                    if let Some(q) = who(w) {
+                        for _ in 0..n {
+                            self.turns.owe_skip(q, what);
+                        }
+                    }
+                }
                 // CR 121.2c: the active player's draws, then each other
                 // player's in turn order, of those still in the game.
                 Effect::EachDraws { n } => {
@@ -3860,6 +3894,11 @@ impl Game {
                 .flatten()
                 .copied()
                 .filter(|o| self.permanents.contains_key(o))
+                .collect(),
+            lower::On::EachThatAttacked(each) => self
+                .objects_on(at, each)
+                .into_iter()
+                .filter(|o| self.attacked_this_turn.contains(o))
                 .collect(),
             lower::On::EachCounted { each, counters } => self
                 .objects_on(at, each)
