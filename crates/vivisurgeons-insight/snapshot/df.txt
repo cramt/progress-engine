@@ -699,7 +699,7 @@ face: Pardic Miner
 type: Creature — Dwarf
 cost: {1}{R}
 > Sacrifice this creature: Target player can't play lands this turn.
-= BROKE at "play" after: sacrifice this creature : target player can't
+= Activated { cost: [Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [PlayerRestrict { who: Target, rule: CantPlayLands(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }), dur: ThisTurn }], limits: [] }
 
 ## Patron of the Orochi
 face: Patron of the Orochi

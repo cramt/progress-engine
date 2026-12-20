@@ -350,7 +350,7 @@ face: Golgothian Sylex
 type: Artifact
 cost: {4}
 > {1}, {T}: Each nontoken permanent with a name originally printed in the Antiquities expansion is sacrificed by its controller.
-= BROKE at "originally" after: {1} , {T} : each nontoken permanent with a name
+= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [Sacrifice { who: Each, what: Objects { quant: All, filter: Filter { alts: [[State(Nontoken)]], kind: Some(Permanent), posts: [NameOriginallyPrintedIn(Antiquities), Controller(That)], or: None } } }], limits: [] }
 
 ## Green Sun's Zenith
 face: Green Sun's Zenith

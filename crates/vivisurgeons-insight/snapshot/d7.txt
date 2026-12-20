@@ -1216,9 +1216,9 @@ cost: {2}{B}{B}{B}
 > Players can't play lands.
 > Lands can't enter the battlefield.
 > At the beginning of each upkeep, any player may sacrifice two lands of their choice or have this enchantment deal 5 damage to that player. If a player does either, destroy this enchantment.
-= BROKE at "." after: players can't play lands
+= Static([PlayerRestrict { who: Each, rules: [CantPlayLands(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } })] }])
 = Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }, rule: CantEnterBattlefield }])
-= BROKE at "either" after: at the beginning of each upkeep , any player may sacrifice two lands of their choice or have this enchantment deal 5 damage to that player . if a player does
+= Triggered { trigger: At(Upkeep(EachTurns)), effect: [May { who: Each, then: [Or([Sacrifice { who: Each, what: Objects { quant: N(N(2)), filter: Filter { alts: [[Type("land")]], kind: None, posts: [ChosenBy(That)], or: None } } }, Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(5), to: [Player(That)] }])] }, IfYouDo([Destroy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, no_regen: false }])], limits: [] }
 
 ## Wrangle
 face: Wrangle

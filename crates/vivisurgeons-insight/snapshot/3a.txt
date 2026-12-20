@@ -45,7 +45,7 @@ face: Apocalypse Chime
 type: Artifact
 cost: {2}
 > {2}, {T}, Sacrifice this artifact: Destroy all nontoken permanents with a name originally printed in the Homelands expansion. They can't be regenerated.
-= BROKE at "originally" after: {2} , {T} , sacrifice this artifact : destroy all nontoken permanents with a name
+= Activated { cost: [Mana(Mana(["2"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Destroy { what: Objects { quant: All, filter: Filter { alts: [[State(Nontoken)]], kind: Some(Permanent), posts: [NameOriginallyPrintedIn(Homelands)], or: None } }, no_regen: true }], limits: [] }
 
 ## Armix, Filigree Thrasher
 face: Armix, Filigree Thrasher
@@ -179,8 +179,8 @@ type: Artifact
 cost: {2}
 > Whenever one or more other nontoken permanents with a name originally printed in the Arabian Nights expansion are on the battlefield, their controllers sacrifice them.
 > Players can't cast spells or play lands with a name originally printed in the Arabian Nights expansion.
-= BROKE at "originally" after: whenever one or more other nontoken permanents with a name
-= BROKE at "with" after: players can't cast spells or play lands
+= BROKE at "on" after: whenever one or more other nontoken permanents with a name originally printed in the arabian nights expansion are
+= BROKE at "." after: players can't cast spells or play lands with a name originally printed in the arabian nights expansion
 
 ## Coastal Piracy
 face: Coastal Piracy

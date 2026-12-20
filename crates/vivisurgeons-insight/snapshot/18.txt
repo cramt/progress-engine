@@ -504,7 +504,7 @@ cost: {W}
 > When this enchantment enters, each player chooses five lands they control and sacrifices the rest.
 > Players can't play lands as long as ten or more lands are on the battlefield.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [With { bind: [/* chosen */ Objects { quant: NFromEach(N(5)), filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(That)], or: None } }], then: [Performed { by: Each, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, Sacrifice { who: Each, what: Objects { quant: Rest { of: 0 } /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }], limits: [] }
-= BROKE at "ten" after: players can't play lands as long as
+= Static([AsLongAs { order: Trailing, cond: In { what: Objects { quant: AtLeast(N(10)), filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }, zone: Battlefield }, then: [PlayerRestrict { who: Each, rules: [CantPlayLands(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } })] }] }])
 
 ## Lotusguard Disciple
 face: Lotusguard Disciple
@@ -882,7 +882,7 @@ face: Tide of War
 type: Enchantment
 cost: {4}{R}{R}
 > Whenever one or more creatures block, flip a coin. If you win the flip, each blocking creature is sacrificed by its controller. If you lose the flip, each blocked creature is sacrificed by its controller.
-= BROKE at "sacrificed" after: whenever one or more creatures block , flip a coin . if you win the flip , each blocking creature is
+= Triggered { trigger: When(Blocks(Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [FlipCoin, If { order: Leading, cond: WonFlip(true), then: [Sacrifice { who: Each, what: Objects { quant: All, filter: Filter { alts: [[State(Blocking), Type("creature")]], kind: None, posts: [Controller(That)], or: None } } }] }, If { order: Leading, cond: WonFlip(false), then: [Sacrifice { who: Each, what: Objects { quant: All, filter: Filter { alts: [[State(Blocked), Type("creature")]], kind: None, posts: [Controller(That)], or: None } } }] }], limits: [] }
 
 ## Toby, Beastie Befriender
 face: Toby, Beastie Befriender

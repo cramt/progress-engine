@@ -5264,6 +5264,15 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             syn::not_in(o, that_isnt, not);
         }
         Post::DifferentNames => o.w("with different names"),
+        Post::NameOriginallyPrintedIn(set) => {
+            o.w("with a name originally printed in the");
+            o.w(match set {
+                OriginalSet::ArabianNights => "arabian nights",
+                OriginalSet::Antiquities => "antiquities",
+                OriginalSet::Homelands => "homelands",
+            });
+            o.w("expansion");
+        }
         Post::DifferentNameThan(x) => {
             o.w("with a different name than");
             objects(o, x);
@@ -7968,6 +7977,11 @@ fn player_rule(o: &mut Out, r: &PlayerRule) {
             o.w("cast");
             objects(o, x);
         }
+        // A land played leaves the zone it is named in.
+        PlayerRule::CantPlayLands(x) => {
+            o.w("play");
+            zone_from(true, || objects(o, x));
+        }
         PlayerRule::CantActivateAbilitiesOf(x) => {
             o.w("activate abilities of");
             objects(o, x);
@@ -8845,6 +8859,25 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
         Effect::TapOrUntap(x) => {
             o.w("tap or untap");
             objects(o, x);
+        }
+        Effect::Sacrifice {
+            who: Player::Each,
+            what,
+        } if what.quant == Quant::All
+            && what.filter.posts.last() == Some(&Post::Controller(Player::That)) =>
+        {
+            let active = out(|o| {
+                subj(o, &Player::Each, "sacrifice", cx);
+                objects(o, what);
+            });
+            let mut each = what.clone();
+            each.quant = Quant::Each;
+            each.filter.posts.pop();
+            let passive = out(|o| {
+                objects(o, &each);
+                o.w("is sacrificed by its controller");
+            });
+            syn::sacrificed_by_controller(o, active, passive);
         }
         Effect::Sacrifice { who, what } => {
             subj(o, who, "sacrifice", cx);

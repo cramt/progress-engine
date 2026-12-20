@@ -993,7 +993,7 @@ cost: {6}
 > Each opponent who controls more creatures than you can't cast creature spells. The same is true for artifacts and enchantments.
 > Each opponent who controls more lands than you can't play lands.
 = BROKE at "is" after: each opponent who controls more creatures than you can't cast creature spells . the same
-= BROKE at "play" after: each opponent who controls more lands than you can't
+= Static([PlayerRestrict { who: Who { who: EachOpponent, posts: [ControlsMoreThan { what: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None }, than: You }] }, rules: [CantPlayLands(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } })] }])
 
 ## Wave of Rats
 face: Wave of Rats

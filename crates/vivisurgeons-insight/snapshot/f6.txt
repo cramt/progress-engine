@@ -910,7 +910,7 @@ cost: {W}{W}
 > Your opponents can't play land cards from graveyards.
 = Keywords([Keyword { name: "flying", param: None }])
 = BROKE at "can't" after: lands on the battlefield and land cards in graveyards
-= BROKE at "graveyards" after: your opponents can't play land cards from
+= Static([PlayerRestrict { who: EachOpponent, rules: [CantPlayLands(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [In(AGraveyard)], or: None } })] }])
 
 ## Transcendent Master
 face: Transcendent Master

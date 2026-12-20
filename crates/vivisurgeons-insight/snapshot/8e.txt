@@ -898,7 +898,7 @@ type: Instant
 cost: {2}{R}
 > Target player can't play lands this turn.
 > Draw a card at the beginning of the next turn's upkeep.
-= BROKE at "." after: target player can't play lands this turn
+= Spell([PlayerRestrict { who: Target, rule: CantPlayLands(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }), dur: ThisTurn }])
 = Spell([Delayed { step: Upkeep(NextTurns), then: [Draw { who: You, n: N(1) }] }])
 
 ## Sphinx of the Steel Wind

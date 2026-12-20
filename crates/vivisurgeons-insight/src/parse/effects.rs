@@ -2683,6 +2683,17 @@ fn effect_more(p: &mut P) -> Option<Effect> {
         |p| p.words("flip a coin").map(|_| Effect::FlipCoin),
         |p| { p.words("clash with")?; player(p).map(Effect::Clash) },
         |p| p.words("end the turn").map(|_| Effect::EndTheTurn),
+        // "Each nontoken permanent with … is sacrificed by its controller"
+        // (Golgothian Sylex): each player sacrifices those they control
+        // (CR 701.21a) ([sacrificed-by-controller]).
+        |p| {
+            let mut what = objects(p)?;
+            if what.quant != Quant::Each { return None; }
+            p.words("is sacrificed by its controller")?;
+            what.quant = Quant::All;
+            what.filter.posts.push(Post::Controller(Player::That));
+            Some(Effect::Sacrifice { who: Player::Each, what })
+        },
         // "Restart the game, leaving in exile all non-Aura permanent cards
         // exiled with ~" ([restart-the-game]).
         |p| {

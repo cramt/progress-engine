@@ -1129,7 +1129,7 @@ type: Instant
 cost: {2}{R}
 > Target player can't play lands this turn.
 > Draw a card.
-= BROKE at "." after: target player can't play lands this turn
+= Spell([PlayerRestrict { who: Target, rule: CantPlayLands(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }), dur: ThisTurn }])
 = Spell([Draw { who: You, n: N(1) }])
 
 ## Turn // Burn

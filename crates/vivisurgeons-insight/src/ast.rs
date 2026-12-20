@@ -1686,6 +1686,12 @@ pub enum Post {
     NotIn(Zone),
     /// "lands with different names".
     DifferentNames,
+    /// "with a name originally printed in the Antiquities expansion"
+    /// (Golgothian Sylex, City in a Bottle, Apocalypse Chime): its name is
+    /// one of those the Comprehensive Rules list for that set (CR 206.3),
+    /// which is no expansion symbol of the printing in hand
+    /// ([originally-printed-in]).
+    NameOriginallyPrintedIn(OriginalSet),
     /// "a nonland card with a different name than that spell" (Tibalt's
     /// Trickery): the object has a name and shares none with these
     /// objects, even where one of them has no name; an object with no name
@@ -3403,6 +3409,10 @@ pub enum Payment {
 pub enum PlayerRule {
     LifeTotalCantChange,
     CantCast(Objects),
+    /// "Players can't play lands." (Worms of the Earth): the special action
+    /// of playing a land (CR 116.2a, 305.1), not the land entering the
+    /// battlefield some other way ([cant-play-lands]).
+    CantPlayLands(Objects),
     CantActivateAbilitiesOf(Objects),
     /// "can't draw more than one card each turn".
     CantDrawMoreThanEachTurn(u32),
@@ -3592,6 +3602,16 @@ pub enum ManaAdd {
     /// has none of them (CR 106.6 and its example)
     /// ([double-unspent-mana]).
     EachTypeUnspent,
+}
+
+/// The sets whose names the Comprehensive Rules list for "a name
+/// originally printed in the … expansion" (CR 206.3a–c); no other set is
+/// said so.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OriginalSet {
+    ArabianNights,
+    Antiquities,
+    Homelands,
 }
 
 /// How the colors of added mana are picked.

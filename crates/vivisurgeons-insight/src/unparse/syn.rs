@@ -363,6 +363,15 @@ pub fn passive_be(o: &mut Out, n: Num) {
 /// "this enchantment has no charge counters on it" and "there are no
 /// charge counters on this enchantment": one object's counters, said
 /// with it as subject or with "there are".
+/// Named rewrite [sacrificed-by-controller]: "each player sacrifices
+/// all nontoken permanents … they control" and "each nontoken permanent
+/// … is sacrificed by its controller": a permanent is sacrificed only by
+/// its controller (CR 701.21a), so each says every such permanent's
+/// controller sacrifices it, at once.
+pub fn sacrificed_by_controller(o: &mut Out, active: Out, passive: Out) {
+    alt(o, vec![active, passive]);
+}
+
 /// Named rewrite [damage-would-be-dealt]: "damage would be dealt to
 /// this creature" is "a source would deal damage to this creature"
 /// (CR 120.1: damage is dealt by a source).
@@ -2394,7 +2403,9 @@ pub fn any_player_may(o: &mut Out, each: Out, any: Out) {
 /// player does": whether any of the group took the option.
 pub fn group_did(o: &mut Out, usual: Out, did: bool) {
     let forms: &[&str] = if did {
-        &["a player does"]
+        // "either" after an option of two instructions (Worms of the
+        // Earth) says nothing more: taking either is taking it.
+        &["a player does", "a player does either"]
     } else {
         &["no one does", "no player does"]
     };

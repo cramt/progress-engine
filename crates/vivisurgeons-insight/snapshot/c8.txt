@@ -617,7 +617,7 @@ face: Memory Vessel
 type: Artifact
 cost: {3}{R}{R}
 > {T}, Exile this artifact: Each player exiles the top seven cards of their library. Until your next turn, players may play cards they exiled this way, and they can't play cards from their hand. Activate only as a sorcery.
-= BROKE at "play" after: {T} , exile this artifact : each player exiles the top seven cards of their library . until your next turn , players may play cards they exiled this way , and they can't
+= BROKE at "." after: {T} , exile this artifact : each player exiles the top seven cards of their library . until your next turn , players may play cards they exiled this way , and they can't play cards from their hand
 
 ## Mirkwood Pathmaker
 face: Mirkwood Pathmaker

@@ -1774,6 +1774,18 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             Some(Post::With(Compare { stat, op, value: stat_of(stat, antecedent()) }))
         },
         |p| p.words("with different names").map(|_| Post::DifferentNames),
+        // "with a name originally printed in the Antiquities expansion"
+        // (CR 206.3) ([originally-printed-in]).
+        |p| {
+            p.words("with a name originally printed in the")?;
+            let set = alt!(p;
+                |p| p.words("arabian nights").map(|_| OriginalSet::ArabianNights),
+                |p| p.word("antiquities").map(|_| OriginalSet::Antiquities),
+                |p| p.word("homelands").map(|_| OriginalSet::Homelands),
+            )?;
+            p.word("expansion")?;
+            Some(Post::NameOriginallyPrintedIn(set))
+        },
         // "three or more creatures with different powers".
         |p| {
             p.words("with different")?;

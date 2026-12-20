@@ -1056,7 +1056,7 @@ cost: {4}{R}{R}
 > At the beginning of your upkeep, sacrifice this enchantment unless you sacrifice a land.
 > Players can't play lands.
 = Triggered { trigger: At(Upkeep(Yours)), effect: [Unless { effect: Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, who: You, cost: [Sacrifice(Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } })] }], limits: [] }
-= BROKE at "." after: players can't play lands
+= Static([PlayerRestrict { who: Each, rules: [CantPlayLands(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } })] }])
 
 ## Thirsting Bloodlord
 face: Thirsting Bloodlord

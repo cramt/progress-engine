@@ -155,7 +155,7 @@ cost: {2}{W}
 > Players can't cast spells with the same name as a nontoken permanent.
 > Players can't play nonbasic lands with the same name as a nontoken permanent.
 = Static([PlayerRestrict { who: Each, rules: [CantCast(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [SameNameAs(Objects { quant: One, filter: Filter { alts: [[State(Nontoken)]], kind: Some(Permanent), posts: [], or: None } })], or: None } })] }])
-= BROKE at "same" after: players can't play nonbasic lands with the
+= Static([PlayerRestrict { who: Each, rules: [CantPlayLands(Objects { quant: Plural, filter: Filter { alts: [[Non("basic"), Type("land")]], kind: None, posts: [SameNameAs(Objects { quant: One, filter: Filter { alts: [[State(Nontoken)]], kind: Some(Permanent), posts: [], or: None } })], or: None } })] }])
 
 ## Council Guardian
 face: Council Guardian

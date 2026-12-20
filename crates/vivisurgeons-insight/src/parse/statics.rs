@@ -1031,6 +1031,9 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
             while let Some(r) = p.attempt(|p| { p.word("or")?; player_rule_bare(p) }) {
                 rules.push(r);
             }
+            if shared_qualifier(&rules) {
+                return None;
+            }
             let mut v = vec![Static::PlayerRestrict { who, rules }];
             // "You can't lose the game and your opponents can't win the
             // game": two players' rules in one sentence ([cant-lose-win]).
@@ -2302,6 +2305,24 @@ pub(super) fn statics(p: &mut P) -> Option<Vec<Static>> {
     (!v.is_empty()).then_some(v)
 }
 
+/// "can't cast spells or play lands with a name originally printed in …"
+/// (City in a Bottle), "can't play lands or cast spells from your hand":
+/// the qualifier after the last rule's noun is said once for both, so a
+/// bare noun before it is not every spell or land. Neither rule can say
+/// that alone, so the sentence is left unread rather than read as
+/// forbidding every spell or every land ([cant-play-lands]).
+fn shared_qualifier(rules: &[PlayerRule]) -> bool {
+    let noun = |r: &PlayerRule| match r {
+        PlayerRule::CantCast(o) | PlayerRule::CantPlayLands(o) => Some(o.filter.posts.is_empty()),
+        _ => None,
+    };
+    rules.len() > 1
+        && noun(rules.last().expect("two or more")) == Some(false)
+        && rules[..rules.len() - 1]
+            .iter()
+            .any(|r| noun(r) == Some(true))
+}
+
 /// What a player can't do: "can't cast spells", "can't activate abilities of …".
 pub(super) fn player_rule(p: &mut P) -> Option<PlayerRule> {
     p.word("can't")?;
@@ -2340,6 +2361,12 @@ pub(super) fn player_rule_bare(p: &mut P) -> Option<PlayerRule> {
         },
         |p| p.words("search libraries").map(|_| PlayerRule::CantSearchLibraries),
         |p| { p.word("cast")?; objects(p).map(PlayerRule::CantCast) },
+        // "can't play lands" ([cant-play-lands]).
+        |p| {
+            p.word("play")?;
+            let o = objects(p)?;
+            (o.filter.alts.iter().all(|a| a.contains(&Adj::Type("land".into()))) && !o.filter.alts.is_empty()).then_some(PlayerRule::CantPlayLands(o))
+        },
         |p| { p.words("activate abilities of")?; objects(p).map(PlayerRule::CantActivateAbilitiesOf) },
         |p| {
             p.words("draw more than")?;

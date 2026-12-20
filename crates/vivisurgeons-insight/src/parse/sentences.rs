@@ -892,7 +892,12 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
         // player controls can't attack you" (Orzhov Advokist) is each such
         // player, which one branch can't say ([any-player-may]).
         |p| {
-            p.words("if a player does ,")?;
+            p.words("if a player does")?;
+            // "If a player does either, destroy this enchantment" (Worms
+            // of the Earth): the option was one of two instructions, and
+            // taking either is taking it ([any-player-may]).
+            p.attempt(|p| p.word("either"));
+            p.tok(&Tok::Comma)?;
             let then = clauses(p)?;
             (!says_that_player(&then)).then(|| vec![Effect::IfYouDo(then)])
         },

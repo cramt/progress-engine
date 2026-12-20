@@ -2512,6 +2512,9 @@ impl Walk for PlayerRule {
             PlayerRule::CantCast(f0) => {
                 Walk::walk(f0, v);
             }
+            PlayerRule::CantPlayLands(f0) => {
+                Walk::walk(f0, v);
+            }
             PlayerRule::CantActivateAbilitiesOf(f0) => {
                 Walk::walk(f0, v);
             }
@@ -3030,8 +3033,8 @@ impl Walk for Static {
             Static::HasFullTextOf { what, of, and_text } => {
                 Walk::walk(what, v);
                 Walk::walk(of, v);
-                for a in and_text.iter_mut() {
-                    Walk::walk(a, v);
+                for x0 in (and_text).iter_mut() {
+                    Walk::walk(x0, v);
                 }
             }
             Static::Restrict { what, rule } => {
@@ -3052,14 +3055,14 @@ impl Walk for Static {
                 Walk::walk(what, v);
                 Walk::walk(n, v);
             }
-            Static::CostFloor { what, .. } => {
-                Walk::walk(what, v);
-            }
             Static::CostChange { what, per, .. } => {
                 Walk::walk(what, v);
                 if let Some(x0) = (per).as_mut() {
                     Walk::walk(x0, v);
                 }
+            }
+            Static::CostFloor { what, .. } => {
+                Walk::walk(what, v);
             }
             Static::AbilityCostChange { of, targeting, .. } => {
                 Walk::walk(of, v);
