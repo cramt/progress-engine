@@ -482,6 +482,11 @@ impl Game {
                 pays_for: *pays_for,
                 actions: self.payments(*player, owed),
             },
+            Waiting::PayEnergy { player, at } => Decision::PayEnergy {
+                player: *player,
+                card: at.what.card(),
+                max: self.player(*player).energy,
+            },
             Waiting::MayPayX { player, at, .. } => Decision::MayPayX {
                 player: *player,
                 card: at.what.card(),

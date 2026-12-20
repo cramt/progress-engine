@@ -2895,6 +2895,27 @@ impl Driver<'_> {
                 self.removed_by_own_ability(counters)?;
                 self.did(i, "the counters came off as its ability resolved");
             }
+            // Energy paid as a spell resolves, which `pay_energy` reads
+            // for the amount (CR 107.14). Only once the engine asks for
+            // it: energy paid as a cost is printed before its cast or
+            // activation, and is no line this arm reads.
+            RemovesCounters { player, counters }
+                if !counters.is_empty()
+                    && counters
+                        .iter()
+                        .all(|c| c.kind == "energy" && matches!(c.on, log::Target::Player(_)))
+                    && (self.consumed.contains(&i)
+                        || matches!(self.game().decision(),
+                            Decision::PayEnergy { player: q, .. } if q == self.seat(*player))) =>
+            {
+                if !self.until_consumed(i)? {
+                    return Err(Stop::Unfollowed {
+                        event: "energy counters removed from a player".into(),
+                        card: None,
+                    });
+                }
+                self.did(i, "the energy paid (CR 107.14)");
+            }
             // A counter taken off as a mana ability's cost (Gemstone Mine),
             // which the log prints as it is activated.
             RemovesCounters { player, counters } => {
@@ -3150,7 +3171,8 @@ impl Driver<'_> {
                             | Decision::Order { .. }
                             | Decision::TriggerMode { .. }
                             | Decision::PayUnless { .. }
-                            | Decision::MayPayX { .. } => true,
+                            | Decision::MayPayX { .. }
+                            | Decision::PayEnergy { .. } => true,
                             _ => false,
                         };
                     if !passing {
@@ -3197,7 +3219,8 @@ impl Driver<'_> {
                             | Decision::Order { .. }
                             | Decision::TriggerMode { .. }
                             | Decision::PayUnless { .. }
-                            | Decision::MayPayX { .. } => true,
+                            | Decision::MayPayX { .. }
+                            | Decision::PayEnergy { .. } => true,
                             _ => false,
                         };
                     if !passing {
@@ -3494,6 +3517,7 @@ impl Driver<'_> {
                                 | Decision::ChangeTarget { .. }
                                 | Decision::PayUnless { .. }
                                 | Decision::MayPayX { .. }
+                                | Decision::PayEnergy { .. }
                                 | Decision::DiscardUnless { .. }
                                 | Decision::SacrificeUnless { .. }
                                 | Decision::ReturnUnless { .. }
@@ -4640,6 +4664,7 @@ impl Driver<'_> {
                 ..
             } => self.may_pay(player, card, owed),
             Decision::MayPayX { player, card } => self.may_pay_x(player, card),
+            Decision::PayEnergy { player, card, max } => self.pay_energy(player, card, max),
             Decision::PayAttack { player, owed, .. } => self.pay_attack(player, owed, "an attack"),
             Decision::Exert { player, can } => self.exert(player, can),
             Decision::PayLifeOr {
@@ -8303,6 +8328,60 @@ impl Driver<'_> {
         Ok(())
     }
 
+    /// `card`'s "you may pay any amount of {E}" for `p`, who has `max`:
+    /// the energy the log's line removes from them, this one or the next
+    /// past the line showing what they got, or none if that line is
+    /// another (CR 107.14). Energy the log never shows removed wasn't paid.
+    fn pay_energy(&mut self, p: PlayerId, card: CardId, max: u32) -> Followed {
+        let name = self.name_of(card);
+        let energy_on_p = |counters: &[log::Counted], seat: &dyn Fn(log::Player) -> PlayerId| {
+            !counters.is_empty()
+                && counters.iter().all(|c| {
+                    c.kind == "energy" && matches!(c.on, log::Target::Player(q) if seat(q) == p)
+                })
+        };
+        let seat = |q: log::Player| self.seat(q);
+        let next = self
+            .entries
+            .iter()
+            .enumerate()
+            .skip(self.at)
+            .filter(|(k, _)| !self.consumed.contains(k))
+            .find(|(_, e)| {
+                !matches!(&e.event, Event::PutsCounters { counters, .. } if energy_on_p(counters, &seat))
+            });
+        let paid = match next {
+            Some((k, e)) => match &e.event {
+                Event::RemovesCounters { player, counters }
+                    if self.seat(*player) == p && energy_on_p(counters, &seat) =>
+                {
+                    Some((k, counters.iter().map(|c| c.count).sum::<u32>()))
+                }
+                _ => None,
+            },
+            None => None,
+        };
+        let n = paid.map_or(0, |(_, n)| n); // zero: no line removes their energy, so none was paid
+        if n > max {
+            return Err(Stop::Diverged(Divergence::NeverOffered {
+                what: format!(
+                    "{n} energy paid for {name}, of the {max} player {} has",
+                    p.0
+                ),
+            }));
+        }
+        if let Some((k, _)) = paid {
+            self.consumed.insert(k);
+        }
+        self.act(Answer::X(n))?;
+        let at = self.at;
+        self.did(
+            at,
+            format!("paid {n} of {max} energy for {name} (CR 107.14)"),
+        );
+        Ok(())
+    }
+
     /// A "you may pay {X}. If you do, create X …" (Decree of Justice):
     /// the log never prints the X, only the tokens made, so it is the
     /// least X whose payment makes as many of the tokens a line of this
@@ -8784,6 +8863,7 @@ impl Driver<'_> {
                 | Decision::ChangeTarget { .. }
                 | Decision::PayUnless { .. }
                 | Decision::MayPayX { .. }
+                | Decision::PayEnergy { .. }
                 | Decision::DiscardUnless { .. }
                 | Decision::SacrificeUnless { .. }
                 | Decision::ReturnUnless { .. }
@@ -8844,6 +8924,7 @@ impl Driver<'_> {
                 | Decision::ChangeTarget { .. }
                 | Decision::PayUnless { .. }
                 | Decision::MayPayX { .. }
+                | Decision::PayEnergy { .. }
                 | Decision::DiscardUnless { .. }
                 | Decision::SacrificeUnless { .. }
                 | Decision::ReturnUnless { .. }
@@ -8921,6 +9002,7 @@ impl Driver<'_> {
                         | Decision::ChangeTarget { .. }
                         | Decision::PayUnless { .. }
                         | Decision::MayPayX { .. }
+                        | Decision::PayEnergy { .. }
                         | Decision::DiscardUnless { .. }
                         | Decision::SacrificeUnless { .. }
                         | Decision::ReturnUnless { .. }
@@ -9008,6 +9090,7 @@ impl Driver<'_> {
                         | Decision::ChangeTarget { .. }
                         | Decision::PayUnless { .. }
                         | Decision::MayPayX { .. }
+                        | Decision::PayEnergy { .. }
                         | Decision::DiscardUnless { .. }
                         | Decision::SacrificeUnless { .. }
                         | Decision::ReturnUnless { .. }
@@ -9115,7 +9198,7 @@ impl Driver<'_> {
                 | Decision::CollectEvidence { .. }
                 | Decision::ChangeTarget { .. }
                 | Decision::PayUnless { .. }
-                | Decision::MayPayX { .. }
+                | Decision::MayPayX { .. } | Decision::PayEnergy { .. }
                 | Decision::DiscardUnless { .. }
                 | Decision::SacrificeUnless { .. }
                 | Decision::ReturnUnless { .. }
@@ -12172,6 +12255,7 @@ impl Driver<'_> {
                     | Decision::ChangeTarget { .. }
                     | Decision::PayUnless { .. }
                     | Decision::MayPayX { .. }
+                    | Decision::PayEnergy { .. }
                     | Decision::PayLifeOr { .. }
                     | Decision::Reveal { .. }
                     | Decision::ChooseAmong { .. }

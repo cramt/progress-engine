@@ -1475,6 +1475,15 @@ impl Game {
                     Payment::SpendPayingLife(..) => unreachable!("its life paid"),
                 }
             }
+            (Waiting::PayEnergy { player, at }, Answer::X(n))
+                if *n <= self.player(player).energy =>
+            {
+                let mut at = at;
+                self.players[player.0 as usize].energy -= *n;
+                at.paid.get_or_insert_with(Default::default).energy = Some(*n);
+                *at.next.last_mut().expect("a cursor") += 1;
+                self.follow(at);
+            }
             (Waiting::MayPayX { at, .. }, Answer::May(false)) => {
                 let mut at = at;
                 *at.next.last_mut().expect("a cursor") += 1;

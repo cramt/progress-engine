@@ -207,6 +207,7 @@ impl Game {
             paid: sacrificed.map(|o| {
                 Box::new(Paid {
                     x: None,
+                    energy: None,
                     sacrificed: Some(o),
                 })
             }),
@@ -2537,6 +2538,14 @@ impl Game {
                     };
                     return;
                 }
+                Effect::PayEnergy { who: w } => {
+                    let Some(q) = who(w) else { continue };
+                    self.waiting = Waiting::PayEnergy {
+                        player: q,
+                        at: here,
+                    };
+                    return;
+                }
                 Effect::MayPayX {
                     who: w,
                     symbols,
@@ -3311,6 +3320,25 @@ impl Game {
                                 "reads the X of a \"you may pay {X}\" not paid",
                             ),
                         });
+                    0
+                }
+            },
+            lower::Amount::EnergyPaid => match at.paid.as_ref().and_then(|p| p.energy) {
+                Some(n) => n,
+                None => {
+                    self.unknowable
+                        .borrow_mut()
+                        .get_or_insert_with(|| Rejected::Refused {
+                            card: self
+                                .face_name(at.what.card())
+                                .unwrap_or("an instruction")
+                                .to_string(),
+                            refusal: Unrunnable::new(
+                                "energy no payment set",
+                                "reads the energy of a \"pay any amount of {E}\" not paid",
+                            ),
+                        });
+                    // zero: refused above; the game stops at the refusal
                     0
                 }
             },

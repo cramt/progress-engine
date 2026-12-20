@@ -1542,6 +1542,40 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // "That much" after energy paid where the life the trigger saw lost is an
+        // amount too.
+        "Test Charged Striker" => (
+            "Creature — Human",
+            "{1}",
+            "Whenever an opponent loses life, you may pay any amount of {E}. This creature deals that much damage to any target.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        // "That much" life after energy paid where the life the trigger
+        // saw lost is an amount too.
+        "Test Charged Healer" => (
+            "Creature — Human",
+            "{1}",
+            "Whenever an opponent loses life, you may pay any amount of {E}. You gain that much life.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        // A target another player chooses.
+        "Test Offered Victim" => (
+            "Sorcery",
+            "{1}",
+            "Target opponent chooses target creature. Destroy that creature.",
+            vec![],
+            None,
+        ),
+        // Two payments of any amount of {E} in one spell.
+        "Test Twin Discharge" => (
+            "Instant",
+            "{1}",
+            "Choose target creature. You get {E}{E}{E}, then you may pay any amount of {E}. You may pay any amount of {E}. This spell deals that much damage to that creature.",
+            vec![],
+            None,
+        ),
         _ => return None,
     };
     Some(CardText {
@@ -29781,4 +29815,45 @@ fn serra_ascendant_is_off_again_below_thirty() {
     resolve(&mut game);
     assert_eq!(game.player(ME).life(), 27);
     assert_eq!(game.characteristics()[&serra].pt, Some(pt(1, 1)));
+}
+
+/// "That much" after "you may pay any amount of {E}" in a trigger whose
+/// event has an amount of its own could be either: refused by name.
+#[test]
+fn that_much_of_an_event_or_the_energy_paid_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Charged Striker"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "\"that much\" of the event or the energy paid"
+    );
+}
+
+/// Two payments of any amount of {E}: which one "that much" reads isn't
+/// said, so the spell is refused by name.
+#[test]
+fn energy_paid_by_two_instructions_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Twin Discharge"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "energy paid by two instructions"
+    );
+}
+
+/// The same for "you gain that much life", which reads its amount apart.
+#[test]
+fn that_much_life_of_an_event_or_the_energy_paid_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Charged Healer"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "\"that much\" of the event or the energy paid"
+    );
+}
+
+/// A target another player chooses is no target its controller chose
+/// as the spell was cast: refused, not read as one.
+#[test]
+fn a_target_another_player_chooses_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Offered Victim"));
+    let refused = refused.expect("refused");
+    assert!(refused.node.contains("a choice by Player::"), "{refused:?}");
 }

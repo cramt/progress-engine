@@ -509,6 +509,7 @@ const INDEXED: &[&str] = &[
     "Kinscaer Sentry",
     "Student of Warfare",
     "Tune the Narrative",
+    "Galvanic Discharge",
 ];
 
 fn index() -> &'static IndexFile {
@@ -13913,5 +13914,103 @@ fn more_energy_than_the_spell_gives_diverges() {
         ),
         "{:?}",
         r.end
+    );
+}
+
+/// CR 107.14, 601.2c: Galvanic Discharge's "Choose target creature or
+/// planeswalker" is its target, chosen as it is cast; it gives three
+/// energy, then "you may pay any amount of {E}", the line after showing
+/// how many came off, and deals that much damage to the Grizzly Bears.
+const DISCHARGE_LOG: &str = "
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob plays [Forest].
+        Turn 2: alice
+        alice plays [Mountain].
+        Turn 2: bob
+        bob plays [Forest].
+        bob casts [Grizzly Bears].
+        Turn 3: alice
+        alice casts [Galvanic Discharge] targeting [Grizzly Bears].
+        alice puts three energy counters on alice.
+        PAID
+        Turn 3: bob
+        bob plays [Forest].
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ";
+
+fn bears_on_battlefield(r: &Replay) -> bool {
+    let game = r.game.as_ref().expect("played");
+    game.permanents().values().any(|p| {
+        game.card(p.card)
+            .is_some_and(|c| c.is_called("Grizzly Bears"))
+    })
+}
+
+#[test]
+fn energy_paid_is_the_damage_dealt() {
+    let (_, r) =
+        run(&DISCHARGE_LOG.replace("PAID", "alice removes two energy counters from alice."));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert_eq!(r.game.as_ref().unwrap().player(PlayerId(0)).energy(), 1);
+    assert!(!bears_on_battlefield(&r), "{:?}", r.trace);
+}
+
+#[test]
+fn energy_paid_short_of_toughness_leaves_the_creature() {
+    let (_, r) = run(&DISCHARGE_LOG.replace("PAID", "alice removes an energy counter from alice."));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert_eq!(r.game.as_ref().unwrap().player(PlayerId(0)).energy(), 2);
+    assert!(bears_on_battlefield(&r), "{:?}", r.trace);
+}
+
+/// No line removing energy: none was paid, and no damage dealt.
+#[test]
+fn no_energy_removed_is_none_paid() {
+    let (_, r) = run(&DISCHARGE_LOG.replace("PAID", ""));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert_eq!(r.game.as_ref().unwrap().player(PlayerId(0)).energy(), 3);
+    assert!(bears_on_battlefield(&r), "{:?}", r.trace);
+}
+
+/// More energy than the player has is no payment the engine offers.
+#[test]
+fn more_energy_than_they_have_diverges() {
+    let (_, r) =
+        run(&DISCHARGE_LOG.replace("PAID", "alice removes four energy counters from alice."));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Diverged(Divergence::NeverOffered { what }),
+                ..
+            } if what.contains("energy paid")
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// Energy removed when no instruction asks for a payment (a cost's, the
+/// engine running no {E} cost yet) is no line the payment arm reads: it
+/// stops the replay by name.
+#[test]
+fn energy_removed_with_no_payment_asked_stops() {
+    let (_, r) = run(&ENERGY_LOG.replace(
+        "COUNT energy counters on alice.",
+        "two energy counters on alice.\n        alice removes an energy counter from alice.",
+    ));
+    let End::Stopped { entry, stop } = &r.end else {
+        panic!("{:?}", r.trace)
+    };
+    assert_eq!(*entry, 7, "{:?}", r.trace);
+    assert!(
+        matches!(stop, Stop::Unfollowed { event, .. } if event != "energy counters removed from a player"),
+        "{stop:?}"
     );
 }

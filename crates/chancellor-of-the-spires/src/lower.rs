@@ -2726,6 +2726,13 @@ pub enum Effect {
         who: Who,
         n: Amount,
     },
+    /// Galvanic Discharge's "you may pay any amount of {E}": `who`
+    /// chooses how many of their energy counters to remove, each {E}
+    /// one (CR 107.14), none declining the "may"; `Amount::EnergyPaid`
+    /// reads how many after.
+    PayEnergy {
+        who: Who,
+    },
     /// Providence's "your life total becomes 26", Blessed Wind's "Target
     /// player's life total becomes 20": the player gains or loses what
     /// makes it that (CR 119.5).
@@ -3605,6 +3612,9 @@ pub enum Amount {
     /// source, or as it last existed if it is gone, sacrificed to pay for
     /// the ability (CR 608.2h).
     CountersOnItself(Counter),
+    /// "That much" after "you may pay any amount of {E}": the energy
+    /// `Effect::PayEnergy` removed as this resolves.
+    EnergyPaid,
     /// "Twice the number of …".
     Times(u32, Box<Amount>),
     /// "The number of nonbasic lands that player controls", of damage
@@ -5552,6 +5562,9 @@ struct Scope<'a> {
     /// The `Let` binder an activated ability's cost sacrifices, "Sacrifice
     /// a creature", which "the sacrificed creature" names.
     sacrificed: Option<usize>,
+    /// Whether an instruction before has paid any amount of {E}, which
+    /// "that much" and "the amount of {E} paid this way" read.
+    energy_paid: bool,
 }
 
 impl<'a> Scope<'a> {
@@ -5594,6 +5607,7 @@ impl<'a> Scope<'a> {
             own_death: false,
             exiled_died: false,
             sacrificed: None,
+            energy_paid: false,
         }
     }
 
@@ -6338,7 +6352,9 @@ impl<'a> Scope<'a> {
                     }
                     i::Amount::PowerOf(o) => Amount::PowerOf(self.obj(o)?),
                     i::Amount::ToughnessOf(o) => Amount::ToughnessOf(self.obj(o)?),
-                    // "You gain that much life": the event's amount.
+                    // "You gain that much life": the event's amount, or
+                    // the energy paid, which `resolved_amount` tells apart.
+                    i::Amount::ThatMany if self.energy_paid => self.resolved_amount(k)?,
                     i::Amount::ThatMany if self.amount => Amount::ThatMuch,
                     // "… and you gain X life, where X is …" (Valley
                     // Rotcaller).
@@ -7774,6 +7790,34 @@ impl<'a> Scope<'a> {
                 },
                 p => self.who(p)?,
             }),
+            // Galvanic Discharge's "Choose target creature or
+            // planeswalker": the target is chosen as the spell is cast
+            // (CR 115.1a, 601.2c), and nothing is done as it resolves.
+            i::Effect::Choose(i::Choice::Objects(o))
+                if matches!(o.quant, Quant::Introduced(_) | Quant::Bound(_))
+                    && o.filter == i::Filter::default() =>
+            {
+                return match self.obj(o)? {
+                    Obj::Target(_) => Ok(vec![]),
+                    _ => Err("a choice of other than a target".into()),
+                };
+            }
+            // "You may pay any amount of {E}": the payer chooses how
+            // much, each {E} one counter removed (CR 107.14), none being
+            // the "may" declined.
+            i::Effect::May { who, then }
+                if matches!(then.as_slice(), [i::Effect::Pay { who: payer, cost }]
+                    if payer == who
+                        && matches!(cost.as_slice(), [i::Cost::PayEnergy(i::Amount::AnyAmount)])) =>
+            {
+                if self.energy_paid {
+                    return Err("energy paid by two instructions".into());
+                }
+                self.energy_paid = true;
+                Effect::PayEnergy {
+                    who: self.who(who)?,
+                }
+            }
             // "Each opponent may put any number of artifact, creature,
             // enchantment, and/or land cards from their hand onto the
             // battlefield" (Tempting Wurm): no card is a choice "any
@@ -8191,6 +8235,11 @@ impl<'a> Scope<'a> {
                 // one.
                 i::Effect::Action { .. } if *by != i::Player::You => {
                     return Err(format!("a keyword action by Player::{}", short(by)))
+                }
+                // "An opponent chooses target creature they control": a
+                // target the spell's controller doesn't choose (CR 601.2c).
+                i::Effect::Choose(_) if *by != i::Player::You => {
+                    return Err(format!("a choice by Player::{}", short(by)))
                 }
                 _ => return self.effect(effect),
             },
@@ -8848,6 +8897,7 @@ impl<'a> Scope<'a> {
                 };
                 let n = match k {
                     i::Amount::N(k) => Amount::N(*k),
+                    i::Amount::ThatMany if self.energy_paid => self.resolved_amount(k)?,
                     i::Amount::ThatMany if self.amount => Amount::ThatMuch,
                     other => return Err(format!("the top {} cards exiled", short(other))),
                 };
@@ -9469,6 +9519,13 @@ impl<'a> Scope<'a> {
 
     fn resolved_amount(&self, k: &i::Amount) -> Result<Amount, String> {
         Ok(match k {
+            // Two amounts "that much" could name.
+            i::Amount::ThatMany if self.amount && self.energy_paid => {
+                return Err("\"that much\" of the event or the energy paid".into())
+            }
+            i::Amount::ThatMany | i::Amount::EnergyPaidThisWay if self.energy_paid => {
+                Amount::EnergyPaid
+            }
             i::Amount::ThatMany if self.amount => Amount::ThatMuch,
             i::Amount::X if self.x.is_some() => self.x.clone().expect("an X"),
             // The X a cost set (CR 107.3a): a spell's, Blazing Shoal's by

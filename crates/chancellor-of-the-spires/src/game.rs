@@ -1331,6 +1331,9 @@ struct Paid {
     /// The X chosen and paid for a "you may pay {X}. If you do" (CR
     /// 107.3f), which the instructions after it read.
     x: Option<u32>,
+    /// The energy paid for a "you may pay any amount of {E}" (CR
+    /// 107.14), none included.
+    energy: Option<u32>,
     /// The one permanent an activated ability's cost sacrificed, "the
     /// sacrificed creature" (CR 602.2b, 601.2h), read as it last existed
     /// (CR 608.2h).
@@ -2083,6 +2086,13 @@ enum Waiting {
         pays_for: bool,
         at: Resuming,
     },
+    /// CR 107.14: `player` chooses how many of their energy counters
+    /// to pay for the "you may pay any amount of {E}" instruction `at`
+    /// points to.
+    PayEnergy {
+        player: PlayerId,
+        at: Resuming,
+    },
     /// CR 107.3f, 118.12: `player` chooses the X for the "you may pay
     /// {X}" instruction `at` points to, `symbols` {X} and `base` besides,
     /// or declines it.
@@ -2623,6 +2633,14 @@ pub enum Decision {
         owed: ManaCost,
         pays_for: bool,
         actions: Vec<Payment>,
+    },
+    /// CR 107.14: how many of their `max` energy counters `player` pays
+    /// for `card`'s "you may pay any amount of {E}" as it resolves,
+    /// answered `Answer::X`, 0 for none.
+    PayEnergy {
+        player: PlayerId,
+        card: CardId,
+        max: u32,
     },
     /// CR 107.3f, 118.12: choose the X for `card`'s "you may pay {X}" as
     /// it resolves, answered `Answer::X`, or decline it, `Answer::May`
