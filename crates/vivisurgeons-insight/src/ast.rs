@@ -3584,6 +3584,14 @@ pub enum ManaAdd {
     },
     /// "adds an additional {G}": on top of the mana that triggered it.
     Additional(Box<ManaAdd>),
+    /// "Double the amount of each type of unspent mana you have" (Doubling
+    /// Cube): as much of each type, a color or colorless, as its
+    /// controller's pool holds as it resolves, restricted or not. A
+    /// restriction on spending, a rider on what it is spent on and a
+    /// trigger when it is spent are not the mana's type, so the mana made
+    /// has none of them (CR 106.6 and its example)
+    /// ([double-unspent-mana]).
+    EachTypeUnspent,
 }
 
 /// How the colors of added mana are picked.

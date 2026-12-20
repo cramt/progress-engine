@@ -8746,6 +8746,9 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             subj(o, who, "lose", cx);
             life(o, n);
         }
+        Effect::AddMana(ManaAdd::EachTypeUnspent) => {
+            o.w("double the amount of each type of unspent mana you have")
+        }
         Effect::AddMana(m) => {
             o.w("add");
             mana_add(o, m);
@@ -11653,6 +11656,10 @@ fn performed_said(o: &mut Out, e: &Effect, n: Num) {
             o.verb("choose", n);
             choice(o, c);
         }
+        Effect::AddMana(ManaAdd::EachTypeUnspent) => {
+            o.verb("double", n);
+            o.w("the amount of each type of unspent mana you have");
+        }
         Effect::AddMana(m) => {
             o.verb("add", n);
             mana_add(o, m);
@@ -12578,6 +12585,7 @@ fn mana_add(o: &mut Out, m: &ManaAdd) {
             o.w("an additional");
             mana_add(o, m);
         }
+        ManaAdd::EachTypeUnspent => o.w("as much of each type of unspent mana as you have"),
     }
 }
 

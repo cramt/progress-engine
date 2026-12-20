@@ -219,7 +219,7 @@ face: Doubling Cube
 type: Artifact
 cost: {2}
 > {3}, {T}: Double the amount of each type of unspent mana you have.
-= BROKE at "of" after: {3} , {T} : double the amount
+= Activated { cost: [Mana(Mana(["3"])), Tap], effect: [AddMana(EachTypeUnspent)], limits: [] }
 
 ## Dramatist's Puppet
 face: Dramatist's Puppet

@@ -1240,6 +1240,9 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             p.words("as steps and phases end")?;
             Some(Effect::KeepsMana { who, mana })
         },
+        // "Double the amount of each type of unspent mana you have"
+        // (Doubling Cube) ([double-unspent-mana]).
+        |p| p.words("double the amount of each type of unspent mana you have").map(|_| Effect::AddMana(ManaAdd::EachTypeUnspent)),
         |p| {
             p.words("double the")?;
             let stats = alt!(p;
