@@ -128,6 +128,37 @@ fn delver() -> CardText {
     .unwrap()
 }
 
+/// Ashling, Rekindled, as Scryfall has it: a back face the engine can't
+/// run, its mana spent only on spells of mana value 4 or greater.
+fn ashling() -> CardText {
+    CardText::two_faced(
+        "Ashling, Rekindled // Ashling, Rimebound".into(),
+        TwoFaced::Transforming,
+        CardText {
+            pt: Some(pt(1, 3)),
+            ..face(
+                "Ashling, Rekindled",
+                "Legendary Creature — Elemental Sorcerer",
+                "{1}{R}",
+                "Whenever this creature enters or transforms into Ashling, Rekindled, you may discard a card. If you do, draw a card.\nAt the beginning of your first main phase, you may pay {U}. If you do, transform Ashling.",
+                &[Color::Red],
+            )
+        },
+        CardText {
+            pt: Some(pt(1, 3)),
+            mana_value: 2,
+            ..face(
+                "Ashling, Rimebound",
+                "Legendary Creature — Elemental Wizard",
+                "",
+                "Whenever this creature transforms into Ashling, Rimebound and at the beginning of your first main phase, add two mana of any one color. Spend this mana only to cast spells with mana value 4 or greater.\nAt the beginning of your first main phase, you may pay {R}. If you do, transform Ashling.",
+                &[Color::Blue],
+            )
+        },
+    )
+    .unwrap()
+}
+
 /// Thing in the Ice, as Scryfall has it.
 fn thing_in_the_ice() -> CardText {
     CardText::two_faced(
@@ -596,6 +627,7 @@ fn cards(name: &str) -> Option<CardText> {
         "Pelakka Predation" | "Pelakka Caverns" => Some(pelakka()),
         "Scalding Viper" | "Steam Clean" => Some(scalding_viper()),
         "Delver of Secrets" | "Insectile Aberration" => Some(delver()),
+        "Ashling, Rekindled" | "Ashling, Rimebound" => Some(ashling()),
         "Thing in the Ice" | "Awoken Horror" => Some(thing_in_the_ice()),
         "Katilda, Dawnhart Martyr" | "Katilda's Rising Dawn" => Some(katilda()),
         "Goblin Glasswright" | "Craft with Pride" => Some(glasswright()),
@@ -13333,4 +13365,35 @@ fn a_card_discarded_for_its_own_ability_is_activated_from_a_hand() {
         r.end.stop().map(Stop::kind),
         Some("diverged: NeverOffered".to_string())
     );
+}
+
+/// CR 505.1a, 118.12: Ashling, Rekindled's "you may pay {U}. If you do,
+/// transform Ashling." at alice's first main phase, with an Island to pay
+/// it and no line saying it transformed, is declined. Paying would turn up
+/// a back face the engine refuses, which is no way to go back to, never
+/// the payment called illegal.
+#[test]
+fn a_may_pay_whose_payment_the_engine_refuses_is_declined() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Island].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Ashling, Rekindled].
+        alice puts a triggered ability from [Ashling, Rekindled] onto the stack (Whenever this creature enters or transforms into Ashling, Rekindled, you may discard a card. If you ...).
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 3: alice
+        alice draws a card.
+        alice puts a triggered ability from [Ashling, Rekindled] onto the stack (At the beginning of your first main phase, you may pay {U}. If you do, transform Ashling.).
+        alice plays [Island].
+        bob has conceded from the game.
+    ");
+    assert_eq!(r.end.stop().map(Stop::kind), None, "{:?}", r.end);
 }

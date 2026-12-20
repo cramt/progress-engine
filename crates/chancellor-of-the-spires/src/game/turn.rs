@@ -787,6 +787,12 @@ impl Game {
                     self.trigger_on(Event::Begins(TurnStep::BeginningOfCombat));
                     return self.give_priority(self.active, 0);
                 }
+                // CR 505.1a: the turn's first main phase, its only
+                // precombat one.
+                Step::PrecombatMain => {
+                    self.trigger_on(Event::Begins(TurnStep::FirstMain));
+                    return self.give_priority(self.active, 0);
+                }
                 // CR 505.1b: the turn's second main phase, the engine
                 // making no additional one (CR 505.1a).
                 Step::PostcombatMain => {

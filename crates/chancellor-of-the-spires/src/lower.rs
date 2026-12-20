@@ -3942,6 +3942,10 @@ pub enum TurnStep {
     Upkeep,
     Draw,
     BeginningOfCombat,
+    /// "At the beginning of your first main phase", or "precombat main
+    /// phase": the turn's first main phase, its only precombat one (CR
+    /// 505.1a).
+    FirstMain,
     /// "At the beginning of your second main phase": the turn's second
     /// main phase (CR 505.1b). The engine makes no additional combat
     /// phase, so it is the postcombat main phase (CR 505.1a).
@@ -4309,6 +4313,7 @@ pub fn triggered(
                 i::Step::Upkeep(w) => (TurnStep::Upkeep, w),
                 i::Step::DrawStep(w) => (TurnStep::Draw, w),
                 i::Step::Combat(w) => (TurnStep::BeginningOfCombat, w),
+                i::Step::PrecombatMain(w) => (TurnStep::FirstMain, w),
                 i::Step::SecondMain(w) => (TurnStep::SecondMain, w),
                 i::Step::EndStep(w) => (TurnStep::End, w),
                 _ => return Err(trigger_node(trigger)),

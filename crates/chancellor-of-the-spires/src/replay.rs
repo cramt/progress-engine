@@ -8109,18 +8109,26 @@ impl Driver<'_> {
         let payments = solve(&owed, pool, game.player(p).life(), &unlogged_mana(game, p));
         if let Some(first) = payments.first() {
             let mut paid = self.game().clone();
-            pay_with(&mut paid, first)?;
-            self.checkpoints.push(Checkpoint {
-                game: paid,
-                entry: self.at,
-                trace: self.trace.len(),
-                resume: self.at,
-                others: vec![Retry::Take(format!(
-                    "paid {owed} for {name}'s \"you may pay\" (CR 118.12)"
-                ))],
-                knew: self.knew(),
-                back: Back::Any,
-            });
+            match pay_with(&mut paid, first) {
+                Ok(()) => self.checkpoints.push(Checkpoint {
+                    game: paid,
+                    entry: self.at,
+                    trace: self.trace.len(),
+                    resume: self.at,
+                    others: vec![Retry::Take(format!(
+                        "paid {owed} for {name}'s \"you may pay\" (CR 118.12)"
+                    ))],
+                    knew: self.knew(),
+                    back: Back::Any,
+                }),
+                // Paying does what the engine refuses (Ashling, Rekindled
+                // transforming into a back face it can't run): no way to go
+                // back to, as no retry the engine refuses is, and declining
+                // is still followed. A later line only paying explains has
+                // nothing to go back to, and diverges there.
+                Err(Stop::Refused { .. }) => {}
+                Err(other) => return Err(other),
+            }
         }
         self.act(Answer::Pay(Payment::Cancel))?;
         let at = self.at;
@@ -13120,9 +13128,17 @@ fn pay_with(game: &mut Game, payment: &Paid) -> Followed {
         .ok_or_else(|| Stop::Illegal {
             what: "a payment the solver found doesn't pay".into(),
         })?;
-    game.step(Answer::Pay(spend))
-        .map_err(|_| illegal(Answer::Pay(spend)))?;
-    Ok(())
+    match game.step(Answer::Pay(spend)) {
+        Ok(_) => Ok(()),
+        // Paid, what follows is something the engine refuses: that, by
+        // name, not the payment called illegal.
+        Err(Rejected::Refused { card, refusal }) => Err(Stop::Refused {
+            card,
+            node: refusal.node,
+            why: refusal.why,
+        }),
+        Err(Rejected::Illegal(_)) => Err(illegal(Answer::Pay(spend))),
+    }
 }
 
 /// The mana abilities a payment may activate without a line saying so:

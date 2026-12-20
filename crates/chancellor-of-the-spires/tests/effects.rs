@@ -1693,6 +1693,32 @@ fn two_faced(name: &str) -> Option<CardText> {
                 Some(pt(3, 4)),
             ),
         ),
+        "Ashling, Rekindled // Ashling, Rimebound" => (
+            TwoFaced::Transforming,
+            face(
+                "Ashling, Rekindled",
+                "Legendary Creature — Elemental Sorcerer",
+                "{1}{R}",
+                "Whenever this creature enters or transforms into Ashling, Rekindled, you may \
+                 discard a card. If you do, draw a card.\nAt the beginning of your first main \
+                 phase, you may pay {U}. If you do, transform Ashling.",
+                2,
+                Some(Color::Red),
+                Some(pt(1, 3)),
+            ),
+            face(
+                "Ashling, Rimebound",
+                "Legendary Creature — Elemental Wizard",
+                "",
+                "Whenever this creature transforms into Ashling, Rimebound and at the beginning \
+                 of your first main phase, add two mana of any one color. Spend this mana only \
+                 to cast spells with mana value 4 or greater.\nAt the beginning of your first \
+                 main phase, you may pay {R}. If you do, transform Ashling.",
+                2,
+                Some(Color::Blue),
+                Some(pt(1, 3)),
+            ),
+        ),
         "Katilda, Dawnhart Martyr // Katilda's Rising Dawn" => (
             TwoFaced::Transforming,
             face(
@@ -29139,4 +29165,70 @@ fn each_player_drawing_a_count_is_refused() {
         refused.expect("refused").node,
         "each player drawing an amount of X"
     );
+}
+
+/// CR 505.1a: Ashling, Rekindled's "At the beginning of your first main
+/// phase, you may pay {U}. If you do, transform Ashling." triggers as my
+/// precombat main phase begins, and not as my second one does. Declined,
+/// Ashling stays as it is; paid, it would transform into a back face the
+/// engine can't run, which it refuses by name.
+#[test]
+fn ashling_triggers_at_the_beginning_of_my_first_main_phase() {
+    const ASHLING: &str = "Ashling, Rekindled // Ashling, Rimebound";
+    for pays in [false, true] {
+        let mut game = deal(
+            &[("Mountain", 20), ("Island", 20), (ASHLING, 20)],
+            &[("Forest", 60)],
+            &[("Mountain", 1), ("Island", 1), (ASHLING, 1)],
+        );
+        play(&mut game, "Mountain");
+        my_next_main(&mut game);
+        play(&mut game, "Island");
+        cast(&mut game, ASHLING, None);
+        let d = resolve(&mut game);
+        // Its enters trigger's "you may discard a card", declined.
+        assert!(matches!(d, Decision::Priority { .. }), "{d:?}");
+        resolve(&mut game);
+        if let Decision::May { .. } = game.decision() {
+            step(&mut game, Answer::May(false));
+        }
+        assert!(game.stack().is_empty());
+        pass_until(&mut game, ME, Step::PostcombatMain);
+        assert!(game.stack().is_empty());
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        assert!(game.stack().is_empty());
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        assert_eq!(game.stack().len(), 1);
+        let card = game.permanents()[&creature(&game, ASHLING).expect("there")].card;
+        let d = resolve(&mut game);
+        let Decision::PayUnless {
+            player, actions, ..
+        } = d
+        else {
+            panic!("{d:?}")
+        };
+        assert_eq!(player, ME);
+        if !pays {
+            step(&mut game, Answer::Pay(Payment::Cancel));
+            assert!(game.stack().is_empty());
+            assert_eq!(game.side_up(card), Side::Front);
+            continue;
+        }
+        let mut actions = actions;
+        let refused = loop {
+            let pay = actions
+                .iter()
+                .find(|a| matches!(a, Payment::Spend(_)))
+                .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+                .copied()
+                .expect("an Island untapped");
+            match game.step(Answer::Pay(pay)) {
+                Ok(Decision::PayUnless { actions: a, .. }) => actions = a,
+                Err(Rejected::Refused { card, refusal }) => break (card, refusal),
+                other => panic!("{other:?}"),
+            }
+        };
+        assert_eq!(refused.0, "Ashling, Rekindled");
+        assert_eq!(game.side_up(card), Side::Front);
+    }
 }
