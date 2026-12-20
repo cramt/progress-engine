@@ -1435,6 +1435,10 @@ enum Event {
         by: EventPlayer,
         amount: u32,
     },
+    /// These permanents dealt combat damage to a player in one combat
+    /// damage step, all at once (CR 510.2): one event, however many of
+    /// them or players.
+    CombatDamagedPlayers(Vec<ObjectId>),
     /// This permanent dealt damage to this player, combat damage or not.
     DamagedPlayer {
         source: ObjectId,

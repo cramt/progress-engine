@@ -785,6 +785,11 @@ impl Game {
         for (player, amount) in lost {
             self.trigger_on(Event::LostLife { player, amount });
         }
+        let mut struck_players: Vec<ObjectId> = hit_players.iter().map(|(s, _, _)| *s).collect();
+        struck_players.dedup();
+        if !struck_players.is_empty() {
+            self.trigger_on(Event::CombatDamagedPlayers(struck_players));
+        }
         for (s, controller, player) in hit_players {
             self.trigger_on(Event::DamagedPlayer {
                 source: s,

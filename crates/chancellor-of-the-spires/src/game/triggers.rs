@@ -695,6 +695,15 @@ impl Game {
                             .into_iter()
                             .collect(),
                         (
+                            TriggerEvent::OneOrMoreDealCombatDamageToPlayer(f),
+                            Event::CombatDamagedPlayers(sources),
+                        ) => sources
+                            .iter()
+                            .any(|s| all.contains_key(s) && f.matches(&seen(*s)))
+                            .then_some((None, None))
+                            .into_iter()
+                            .collect(),
+                        (
                             TriggerEvent::DealsDamageToPlayer {
                                 what,
                                 combat,

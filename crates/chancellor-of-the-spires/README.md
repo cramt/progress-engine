@@ -1158,11 +1158,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-20 339 of the 500 replay to
-the end and 84.95% of their lines are followed** (26,893 of 31,659), 3
+Worked card by card from there, **on 2026-12-20 340 of the 500 replay to
+the end and 85.14% of their lines are followed** (26,956 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
-and 388 games have no card the engine refuses before any game (from 21). The
+and 389 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2448,7 +2448,13 @@ Scrawling Crawler's "At the beginning of your upkeep, each player draws
 a card.", whose 2 games go on, one to the end); and the beginning of
 the first main phase, the turn's only precombat one (CR 505.1a: Ashling,
 Rekindled's "At the beginning of your first main phase, you may pay {U}.
-If you do, transform Ashling.", whose 2 games go on, one to the end).
+If you do, transform Ashling.", whose 2 games go on, one to the end); and
+"one or more creatures you control deal combat damage to a player", once
+for a combat damage step however many of them did, "that player"
+refused, as the step names none (CR 510.2, 603.2c: Professional
+Face-Breaker's "Whenever one or more creatures you control deal combat
+damage to a player, create a Treasure token.", whose game goes to the
+end).
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

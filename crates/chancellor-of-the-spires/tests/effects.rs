@@ -29232,3 +29232,97 @@ fn ashling_triggers_at_the_beginning_of_my_first_main_phase() {
         assert_eq!(game.side_up(card), Side::Front);
     }
 }
+
+/// CR 510.2, 603.2c: Professional Face-Breaker's "Whenever one or more
+/// creatures you control deal combat damage to a player, create a Treasure
+/// token." triggers once for a combat damage step however many of my
+/// creatures dealt it: two Face-Breakers unblocked make two Treasures, one
+/// for each one's ability, not four. Their Jackal Pup's damage to me is no
+/// creature of mine, and makes none.
+#[test]
+fn professional_face_breaker_triggers_once_for_one_or_more() {
+    const BREAKER: &str = "Professional Face-Breaker";
+    let mut game = deal_both(
+        &[("Mountain", 58), (BREAKER, 2)],
+        &[("Mountain", 30), ("Jackal Pup", 30)],
+        &[("Mountain", 5), (BREAKER, 2)],
+        &[("Mountain", 1), ("Jackal Pup", 1)],
+    );
+    let treasures = |game: &Game| {
+        game.permanents()
+            .values()
+            .filter(|p| {
+                game.card(p.card)
+                    .is_some_and(|t| t.name == "Treasure Token")
+            })
+            .count()
+    };
+    play(&mut game, "Mountain");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(&mut game, THEM, "Jackal Pup", None);
+    resolve(&mut game);
+    let pup = creature(&game, "Jackal Pup").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, BREAKER, None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(pup, ME)]));
+    through_combat(&mut game);
+    assert_eq!(game.player(ME).life(), 18);
+    assert_eq!(treasures(&game), 0, "their creature, not mine");
+    for _ in 0..3 {
+        my_next_main(&mut game);
+        play(&mut game, "Mountain");
+    }
+    cast(&mut game, BREAKER, None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let breakers: Vec<_> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == BREAKER))
+        .map(|(id, _)| *id)
+        .collect();
+    assert_eq!(breakers.len(), 2);
+    to_attackers(&mut game);
+    step(
+        &mut game,
+        Answer::Attack(breakers.iter().map(|b| (*b, THEM)).collect()),
+    );
+    let mut ordered = None;
+    while game.step_now() <= Step::EndOfCombat {
+        match game.decision() {
+            Decision::Blockers { .. } => step(&mut game, Answer::Block(vec![])),
+            Decision::Order { triggers, .. } => {
+                ordered = Some(triggers.len());
+                step(&mut game, Answer::Order((0..triggers.len()).collect()))
+            }
+            _ => step(&mut game, Answer::Act(Action::Pass)),
+        };
+    }
+    assert_eq!(ordered, Some(2), "one trigger for each Face-Breaker");
+    assert_eq!(game.player(THEM).life(), 16);
+    assert_eq!(treasures(&game), 2);
+}
+
+/// "That player" of a "one or more … deal combat damage to a player"
+/// trigger is refused by name: the step's one event may be damage to
+/// several players, and names none.
+#[test]
+fn that_player_of_one_or_more_dealing_combat_damage_is_refused() {
+    let text = CardText {
+        oracle: Oracle::OneFace(
+            "Whenever one or more creatures you control deal combat damage to a player, that player discards a card."
+                .into(),
+        ),
+        ..card("Raging Goblin")
+    };
+    let (refused, _) = Game::reads(&text);
+    let refused = refused.expect("refused");
+    assert_eq!(refused.node, "Player::That");
+}

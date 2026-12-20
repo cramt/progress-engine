@@ -3860,6 +3860,12 @@ pub enum TriggerEvent {
         combat: bool,
         opponent: bool,
     },
+    /// "Whenever one or more creatures you control deal combat damage to a
+    /// player": a permanent the filter matches among those that dealt
+    /// combat damage to a player in one combat damage step, once for the
+    /// step however many did (CR 510.2, 603.2c). The event names no
+    /// player, so "that player" is refused.
+    OneOrMoreDealCombatDamageToPlayer(Filter),
     /// "Whenever this creature deals damage": a permanent the filter
     /// matches deals damage to anything, the amount all it dealt at once
     /// (CR 120.3, 510.2); with `combat`, "deals combat damage", only
@@ -4794,6 +4800,14 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
         // (Sword of Fire and Ice): the creature the source is attached to
         // just after the damage is dealt (CR 510.2, 603.10), which it
         // still is. Not as it dies or leaves, when it no longer is.
+        i::Event::DealsCombatDamageToPlayer(what)
+            if what.quant == Quant::AtLeast(i::Amount::N(1)) =>
+        {
+            TriggerEvent::OneOrMoreDealCombatDamageToPlayer(objects(&Objects {
+                quant: Quant::All,
+                filter: what.filter.clone(),
+            })?)
+        }
         i::Event::DealsCombatDamageToPlayer(what) => TriggerEvent::DealsDamageToPlayer {
             what: match what.quant {
                 Quant::Enchanted | Quant::Equipped => objects(what)?,
