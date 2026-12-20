@@ -372,6 +372,13 @@ pub fn sacrificed_by_controller(o: &mut Out, active: Out, passive: Out) {
     alt(o, vec![active, passive]);
 }
 
+/// Named rewrite [card-you-exiled]: "the card you exiled" (Flesh) is "the
+/// card exiled this way", said where an instruction before it in the same
+/// ability exiled one: the controller exiled it, by that instruction.
+pub fn card_you_exiled(o: &mut Out, this_way: Out) {
+    alt(o, vec![this_way, of("you exiled")]);
+}
+
 /// Named rewrite [damage-would-be-dealt]: "damage would be dealt to
 /// this creature" is "a source would deal damage to this creature"
 /// (CR 120.1: damage is dealt by a source).

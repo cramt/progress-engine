@@ -402,7 +402,7 @@ type: Sorcery
 cost: {3}{B}{G}
 > Exile target creature card from a graveyard. Put X +1/+1 counters on target creature, where X is the power of the card you exiled.
 > Fuse (You may cast one or both halves of this card from your hand.)
-= BROKE at "." after: exile target creature card from a graveyard . put x <pt> counters on target creature , where x is the power of the card you exiled
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(AGraveyard)], or: None } }], ability: Spell([Exile(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Where { then: [PutCounters { n: X, kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], x: PowerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Exiled)], or: None } }) }]) }
 = Keywords([Keyword { name: "fuse", param: None }])
 
 ## Flesh // Blood

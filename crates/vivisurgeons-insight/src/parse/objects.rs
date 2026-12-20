@@ -2211,8 +2211,13 @@ pub(super) fn pronoun(p: &mut P) -> Option<Objects> {
             let start = p.i;
             p.one_of(&["that", "those", "the"])?;
             // "the exiled card", "the token", "those creatures".
-            let marked = p.attempt(marked);
+            let mut marked = p.attempt(marked);
             let mut f = filter(p)?;
+            // "the card you exiled" (Flesh): the card exiled this way, by
+            // the instruction before ([card-you-exiled]).
+            if marked.is_none() && f.kind == Some(Noun::Card) && exiled_earlier(&p.t[..start]) && p.attempt(|p| p.words("you exiled")).is_some() {
+                marked = Some(Marked::Exiled);
+            }
             match marked {
                 // Isochron Scepter's "{2}, {T}: You may copy the exiled card":
                 // nothing in this ability exiled it, so it is the card its

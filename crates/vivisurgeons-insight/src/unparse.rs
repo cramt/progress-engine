@@ -5224,6 +5224,14 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             player(o, who);
             o.verb("have", player_num(who));
         }
+        Post::Marked(Marked::Exiled) => {
+            let this_way = out(|o| {
+                syn::that_was(o);
+                o.w(marked_word(Marked::Exiled));
+                o.w("this way");
+            });
+            syn::card_you_exiled(o, this_way);
+        }
         Post::Marked(m) => {
             syn::that_was(o);
             o.w(marked_word(*m));
