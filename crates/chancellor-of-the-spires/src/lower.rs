@@ -3056,6 +3056,10 @@ pub enum Effect {
         /// equal to the number of lands you control": the amount counted
         /// as the instruction is followed (CR 608.2h).
         mana_value: Option<(Cmp, Amount)>,
+        /// Kinscaer Sentry's "onto the battlefield tapped and attacking"
+        /// (CR 508.4): attacking the player its controller attacks, never
+        /// declared an attacker.
+        attacking: bool,
     },
     /// "Each opponent may put any number of artifact, creature,
     /// enchantment, and/or land cards from their hand": each player
@@ -8522,6 +8526,18 @@ impl<'a> Scope<'a> {
                         self.resolved_amount(value)
                             .map_err(|e| format!("{} with a mana value counted: {e}", node()))?,
                     )),
+                    // "with mana value X or less …, where X is the number
+                    // of attacking creatures you control": the X a `Where`
+                    // counts.
+                    [Post::With(i::Compare {
+                        stat: i::Stat::ManaValue,
+                        op,
+                        value: value @ i::Amount::X,
+                    })] if self.x.is_some() => Some((
+                        cmp(*op),
+                        self.resolved_amount(value)
+                            .map_err(|e| format!("{} with a mana value counted: {e}", node()))?,
+                    )),
                     _ => return Err(format!("{} with a mana value", node())),
                 };
                 Effect::PutFromHand {
@@ -8534,6 +8550,32 @@ impl<'a> Scope<'a> {
                     })?,
                     tapped: *tapped,
                     mana_value,
+                    attacking: false,
+                }
+            }
+            // CR 508.4: "put … from your hand onto the battlefield tapped
+            // and attacking", the card the put instruction chooses.
+            i::Effect::EntersAttacking(m)
+                if matches!(&**m, i::Effect::Move {
+                    what,
+                    from: None,
+                    to: i::Zone::Battlefield,
+                    ..
+                } if what.filter.posts.last() == Some(&Post::In(i::Zone::Hand(i::Player::You)))) =>
+            {
+                match self.effect(m)?.as_slice() {
+                    [Effect::PutFromHand {
+                        filter,
+                        tapped,
+                        mana_value,
+                        attacking: false,
+                    }] => Effect::PutFromHand {
+                        filter: filter.clone(),
+                        tapped: *tapped,
+                        mana_value: mana_value.clone(),
+                        attacking: true,
+                    },
+                    _ => return Err("EntersAttacking of other than a card put from a hand".into()),
                 }
             }
             _ => return Err(node()),

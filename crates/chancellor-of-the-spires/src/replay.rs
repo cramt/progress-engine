@@ -1610,6 +1610,45 @@ impl Driver<'_> {
             } => {
                 let (p, q) = (self.seat(*player), self.seat(*q));
                 let name = card.name();
+                // A card, not a token another trigger created attacking
+                // (Geist of Saint Traft's Angel), and a trigger of theirs
+                // on top that puts a card from a hand attacking as it
+                // resolves (Kinscaer Sentry's): the line is its, the card
+                // one more attacker of that name, one already attacking
+                // (the Sentry whose trigger it is) not the card put.
+                let game = self.game();
+                let top = match game.stack().back().filter(|_| !card.is_token()) {
+                    Some(StackObject::Trigger {
+                        seq, controller, ..
+                    }) if *controller == p && game.top_puts_from_hand_attacking() => Some(*seq),
+                    _ => None,
+                };
+                if let Some(seq) = top {
+                    let before = self.attacking_named_count(p, q, name);
+                    let turn = self.game().turn();
+                    // Until it has resolved: off the stack, and what its
+                    // resolution asks (its "may", the card) answered.
+                    while self.game().turn() == turn
+                        && (self
+                            .game()
+                            .stack()
+                            .iter()
+                            .any(|o| matches!(o, StackObject::Trigger { seq: s, .. } if *s == seq))
+                            || !matches!(self.game().decision(), Decision::Priority { .. }))
+                    {
+                        self.pass()?;
+                    }
+                    if self.attacking_named_count(p, q, name) <= before {
+                        return Err(Stop::Diverged(Divergence::NotEnteredAttacking {
+                            card: name.to_string(),
+                        }));
+                    }
+                    self.did(
+                        i,
+                        format!("{name} entered attacking as a trigger resolved (CR 508.4)"),
+                    );
+                    return Ok(Next::Line(i + 1));
+                }
                 if self.attacking_named(p, q, name) {
                     self.did(i, format!("{name} entered attacking (CR 508.4)"));
                     return Ok(Next::Line(i + 1));
@@ -4962,17 +5001,25 @@ impl Driver<'_> {
     /// The name a log gives a card: a two-faced card's by the face up.
     /// Whether a permanent named `name` that `p` controls is attacking `q`.
     fn attacking_named(&self, p: PlayerId, q: PlayerId, name: &str) -> bool {
+        self.attacking_named_count(p, q, name) > 0
+    }
+
+    /// How many of `p`'s creatures named `name` are attacking `q`.
+    fn attacking_named_count(&self, p: PlayerId, q: PlayerId, name: &str) -> usize {
         let game = self.game.as_ref().expect("set up");
         let chars = game.characteristics();
-        game.attacks().iter().any(|(a, d)| {
-            *d == q
-                && chars.get(a).is_some_and(|c| c.controller == p)
-                && game
-                    .permanents()
-                    .get(a)
-                    .and_then(|x| game.card(x.card))
-                    .is_some_and(|t| t.name == name)
-        })
+        game.attacks()
+            .iter()
+            .filter(|(a, d)| {
+                *d == q
+                    && chars.get(a).is_some_and(|c| c.controller == p)
+                    && game
+                        .permanents()
+                        .get(a)
+                        .and_then(|x| game.card(x.card))
+                        .is_some_and(|t| t.name == name)
+            })
+            .count()
     }
 
     fn name_of(&self, c: CardId) -> String {
@@ -12789,7 +12836,22 @@ impl Driver<'_> {
         };
         let mut explained: BTreeMap<String, usize> = BTreeMap::new();
         let mut candidates: Vec<String> = Vec::new();
-        for e in self.entries.iter().skip(self.at) {
+        // The line being followed naming the card put ("puts [Serra
+        // Ascendant] onto the battlefield attacking") says which, and no
+        // other is tried.
+        let named = match self.entries.get(self.at).map(|e| &e.event) {
+            Some(Event::PutsOntoBattlefield { player, card, .. }) if self.seat(*player) == p => {
+                Some(card.name().to_string())
+            }
+            _ => None,
+        };
+        candidates.extend(named.clone());
+        for e in self
+            .entries
+            .iter()
+            .skip(self.at)
+            .filter(|_| named.is_none())
+        {
             let mine = |q: &log::Player| self.seat(*q) == p;
             let named: Vec<String> = match &e.event {
                 Event::Casts(c) if mine(&c.player) => {
@@ -12836,6 +12898,7 @@ impl Driver<'_> {
                 }
             }
         }
+        let mut refused = None;
         for n in candidates {
             let Ok(text) = self.text(&n) else { continue };
             let mut tried = self.game().clone();
@@ -12855,16 +12918,36 @@ impl Driver<'_> {
                     *c
                 }
             };
-            if tried.step(Answer::Pick(Some(c))).is_ok() {
-                *self.game() = tried;
-                let at = self.at;
-                self.did(at, format!("put {n} onto the battlefield from the hand"));
-                return Ok(());
+            if let Some(r) = tried.refusal(c) {
+                refused.get_or_insert(Stop::Refused {
+                    card: n.clone(),
+                    node: r.node,
+                    why: r.why,
+                });
+                continue;
+            }
+            match tried.step(Answer::Pick(Some(c))) {
+                Ok(_) => {
+                    *self.game() = tried;
+                    let at = self.at;
+                    self.did(at, format!("put {n} onto the battlefield from the hand"));
+                    return Ok(());
+                }
+                // A card the engine can't run there is refused by name,
+                // never taken for the engine disagreeing.
+                Err(Rejected::Refused { card, refusal }) => {
+                    refused.get_or_insert(Stop::Refused {
+                        card,
+                        node: refusal.node,
+                        why: refusal.why,
+                    });
+                }
+                Err(Rejected::Illegal(_)) => {}
             }
         }
-        Err(Stop::Diverged(Divergence::Unlogged {
+        Err(refused.unwrap_or(Stop::Diverged(Divergence::Unlogged {
             what: "a card put onto the battlefield from a hand".into(),
-        }))
+        })))
     }
 
     /// The payments the solver finds for the spell being cast, best first.

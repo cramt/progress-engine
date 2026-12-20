@@ -2080,6 +2080,7 @@ impl Game {
                     filter,
                     tapped,
                     mana_value,
+                    attacking,
                 } => {
                     let filter = match mana_value {
                         None => filter,
@@ -2103,6 +2104,7 @@ impl Game {
                         player: p,
                         filter,
                         tapped,
+                        attacking,
                         resume,
                     };
                     return;

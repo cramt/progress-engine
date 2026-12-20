@@ -1159,7 +1159,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-20 344 of the 500 replay to
-the end and 85.73% of their lines are followed** (27,140 of 31,659), 3
+the end and 85.82% of their lines are followed** (27,169 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
 and 393 games have no card the engine refuses before any game (from 21). The
@@ -2481,7 +2481,17 @@ newest permanent, an Incubator of that player's with N counters, a
 double-faced token called by the face up (CR 701.53a, 701.53b, 122.6:
 Chrome Host Seedshark's "Whenever you cast a noncreature spell,
 incubate X, where X is that spell's mana value.", one of whose 2 games
-goes to the end and the other on to Galvanic Discharge's choice).
+goes to the end and the other on to Galvanic Discharge's choice); and a
+card put from a hand onto the battlefield attacking, by a mana value an
+X a "where" counts, attacking the one defending player, a planeswalker
+or battle of theirs to choose among or a choice as it enters refused,
+and the replay's line naming it the put of a trigger of that player's
+on top, the card it names the one tried and refused by name if the
+engine refuses it (CR 508.4, 608.2h: Kinscaer Sentry's "Whenever this
+creature attacks, you may put a creature card with mana value X or less
+from your hand onto the battlefield tapped and attacking, where X is the
+number of attacking creatures you control.", whose game goes on to
+Serra Ascendant's "As long as you have 30 or more life").
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

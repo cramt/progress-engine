@@ -630,6 +630,7 @@ impl Game {
                 Waiting::PutFromHand {
                     player,
                     tapped,
+                    attacking,
                     resume,
                     ..
                 },
@@ -639,6 +640,9 @@ impl Game {
                     unreachable!("waiting on a card from a hand")
                 };
                 match pick {
+                    Some(c) if legal.contains(c) && attacking => {
+                        self.put_attacking(*c, player, tapped, resume);
+                    }
                     Some(c) if legal.contains(c) => {
                         self.players[player.0 as usize].hand.keep(|x| x != c);
                         self.enter(*c, player, tapped, Then::Resume(resume));

@@ -385,3 +385,67 @@ impl Game {
         self.entered();
     }
 }
+
+impl Game {
+    /// CR 508.4: a card of `player`'s hand put onto the battlefield
+    /// attacking, as the resolving instruction goes on: it attacks what its
+    /// controller chooses as it enters, a defending player, a planeswalker
+    /// one controls or a battle one protects, and is never declared an
+    /// attacker. With one defending player, no planeswalker of theirs and
+    /// no battle there is nothing to choose; a choice as it enters (a copy, a
+    /// shock land's life, a name) is one the game can't stop for there, as
+    /// `Effect::SelfFromExileAttacking` refuses. Outside its controller's
+    /// combat it enters, attacking nothing.
+    pub(super) fn put_attacking(
+        &mut self,
+        card: CardId,
+        player: PlayerId,
+        put_tapped: bool,
+        resume: Resuming,
+    ) {
+        let defending: Vec<PlayerId> = (0..self.players.len())
+            .map(|q| PlayerId(q as u8))
+            .filter(|q| *q != player && !self.player(*q).left)
+            .collect();
+        let battle = self
+            .permanents
+            .values()
+            .any(|perm| perm.protector.is_some_and(|q| defending.contains(&q)));
+        let chars = self.characteristics();
+        let planeswalker = chars
+            .values()
+            .any(|c| c.is(CardType::Planeswalker) && defending.contains(&c.controller));
+        let how = self.entering(card, player);
+        let chooses = defending.len() > 1
+            || battle
+            || planeswalker
+            || how.chooses()
+            || self.chooses_as_enters(card, player)
+            || self.as_copy(card, player).is_some();
+        if chooses {
+            self.halted = Some(Rejected::Refused {
+                card: self.face_name(card).unwrap_or("a card").to_string(),
+                refusal: Unrunnable::new(
+                    "a card put from a hand attacking with a choice as it enters",
+                    "puts a card from a hand onto the battlefield attacking, and what it \
+                     attacks or how it enters is a choice the game can't stop for there \
+                     (CR 508.4)",
+                ),
+            });
+            return;
+        }
+        self.players[player.0 as usize].hand.keep(|x| *x != card);
+        self.entering.get_or_insert_with(Vec::new);
+        self.arrive(card, player, put_tapped || how.tapped);
+        if let Some(q) = defending.first() {
+            let id = *self
+                .entering
+                .as_ref()
+                .and_then(|b| b.last())
+                .expect("it just entered");
+            self.enter_attacking(id, player, *q);
+        }
+        self.entered();
+        self.follow(resume);
+    }
+}

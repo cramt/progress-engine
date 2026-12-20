@@ -506,6 +506,8 @@ const INDEXED: &[&str] = &[
     "Crashing Footfalls",
     "Chrome Host Seedshark",
     "Geist of Saint Traft",
+    "Kinscaer Sentry",
+    "Serra Ascendant",
 ];
 
 fn index() -> &'static IndexFile {
@@ -13783,5 +13785,87 @@ fn a_transformed_incubator_isnt_activated_by_its_front() {
         } if event == "Activates of a card not on the battlefield" && card == "Incubator Token"),
         "{:?}",
         r.end
+    );
+}
+
+/// CR 508.4: Kinscaer Sentry's attack trigger puts Grizzly Bears, mana
+/// value 2 and so no more than the 2 attacking creatures alice controls
+/// once the Sentry attacks beside another, onto the battlefield tapped and
+/// attacking bob, never declared an attacker; the Sentry already
+/// attacking isn't the card put.
+const SENTRY_LOG: &str = "
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Plains].
+        alice casts [Kinscaer Sentry].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice plays [Plains].
+        alice casts [Savannah Lions].
+        Turn 3: bob
+        bob plays [Island].
+        Turn 4: alice
+        alice plays [Plains].
+        bob is being attacked by [Kinscaer Sentry] and [Savannah Lions]
+        alice puts a triggered ability from [Kinscaer Sentry] onto the stack (Whenever this creature attacks, you may put a creature card with mana value X or less from your hand...).
+        alice puts [PUT] onto the battlefield attacking bob
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ";
+
+#[test]
+fn kinscaer_sentry_puts_a_card_from_hand_onto_the_battlefield_attacking() {
+    let (_, r) = run(&SENTRY_LOG.replace("PUT", "Grizzly Bears"));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.as_ref().expect("played");
+    let attacks = game.attacks();
+    let bears = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| game.card(p.card).is_some_and(|c| c.name == "Grizzly Bears"))
+        .map(|(o, _)| *o)
+        .expect("the Bears entered");
+    assert!(attacks.contains(&(bears, BOB)), "{attacks:?}");
+    assert!(game.permanents()[&bears].tapped);
+}
+
+/// Exalted Angel's mana value, 6, is more than the 2 attacking creatures
+/// alice controls: the trigger can't put it, and the replay stops at the
+/// line naming it (the way that declines the "may" can't follow it
+/// either, a stop of its own).
+#[test]
+fn kinscaer_sentry_cant_put_a_card_above_the_attackers_it_counts() {
+    let (_, r) = run(&SENTRY_LOG.replace("PUT", "Exalted Angel"));
+    assert!(
+        matches!(&r.end, End::Stopped { entry: 20, .. }),
+        "{:?}",
+        r.end
+    );
+    let game = r.game.as_ref().expect("played");
+    assert!(!game
+        .permanents()
+        .values()
+        .any(|p| game.card(p.card).is_some_and(|c| c.name == "Exalted Angel")));
+}
+
+/// A card the engine refuses that the line names as put is refused by
+/// name there (Serra Ascendant's "As long as you have 30 or more life"),
+/// never the engine disagreeing.
+#[test]
+fn kinscaer_sentry_putting_a_refused_card_stops_at_its_refusal() {
+    let (_, r) = run(&SENTRY_LOG.replace("PUT", "Serra Ascendant"));
+    let End::Stopped { entry: 20, stop } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    assert!(
+        matches!(stop, Stop::Refused { card, .. } if card == "Serra Ascendant"),
+        "{stop:?}"
     );
 }

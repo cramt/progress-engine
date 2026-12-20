@@ -1886,6 +1886,8 @@ enum Waiting {
         player: PlayerId,
         filter: CardFilter,
         tapped: bool,
+        /// Put onto the battlefield attacking (CR 508.4).
+        attacking: bool,
         resume: Resuming,
     },
     /// "Each opponent exiles a card from their hand": the first of
@@ -4160,6 +4162,32 @@ impl Game {
         };
         let effects = &self.program(what).effects;
         effects.is_empty() || draws(effects)
+    }
+    /// Whether the top of the stack is a triggered ability that puts a
+    /// card its controller chooses from their hand onto the battlefield
+    /// attacking as it resolves (CR 508.4: Kinscaer Sentry's).
+    pub fn top_puts_from_hand_attacking(&self) -> bool {
+        fn puts(effects: &[Effect]) -> bool {
+            effects.iter().any(|e| {
+                matches!(
+                    e,
+                    Effect::PutFromHand {
+                        attacking: true,
+                        ..
+                    }
+                ) || e.inner().is_some_and(puts)
+            })
+        }
+        match self.stack.back() {
+            Some(StackObject::Trigger {
+                source, ability, ..
+            }) => puts(
+                &self
+                    .program(Instructions::Triggered(*source, *ability))
+                    .effects,
+            ),
+            _ => false,
+        }
     }
     /// What an Aura or Equipment on the battlefield is attached to.
     pub fn attached_to(&self, id: ObjectId) -> Option<ObjectId> {
