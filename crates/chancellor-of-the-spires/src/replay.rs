@@ -1921,6 +1921,22 @@ impl Driver<'_> {
                     Some(v) if v.starts_with("by paying ") && v.ends_with(" with evoke") => {
                         vec![Route::Alternative(CastFrom::Hand)]
                     }
+                    // "by paying {4} with warp": an alternative cost the
+                    // engine carries and never offers (CR 702.185a), or
+                    // grants none of; the card's own refusal first, if the
+                    // engine refuses it.
+                    Some(v) if v.starts_with("by paying ") && v.ends_with(" with warp") => {
+                        Game::runs(&text).map_err(|r| Stop::Refused {
+                            card: card.name().to_string(),
+                            node: r.node,
+                            why: r.why,
+                        })?;
+                        return Err(Stop::Refused {
+                            card: card.name().to_string(),
+                            node: "keyword warp".into(),
+                            why: "the game carries warp and never offers it yet".into(),
+                        });
+                    }
                     // Snuff Out's "by paying 4 life", its alternative cost
                     // alone (CR 118.9).
                     Some(v)
@@ -12832,7 +12848,11 @@ impl Driver<'_> {
                 | Decision::Search { .. }
                 | Decision::PayOrEnterTapped { .. }
                 | Decision::RevealOrEnterTapped { .. }
-                | Decision::EnterAsCopy { .. } => self.pass()?,
+                | Decision::EnterAsCopy { .. }
+                // An attack no line after it blocks or deals damage
+                // from: its blocks and damage are read as anywhere else.
+                | Decision::Blockers { .. }
+                | Decision::Assign { .. } => self.pass()?,
                 _ => {
                     return Err(Stop::Diverged(Divergence::NeverOffered {
                         what: "a discard".into(),

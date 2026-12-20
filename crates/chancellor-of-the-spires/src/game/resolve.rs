@@ -2082,14 +2082,14 @@ impl Game {
                         None => filter,
                         // CR 608.2h: counted now, from the source as it
                         // last existed if it has left.
-                        Some(kind) => {
-                            let n = at.object.map_or(0, |o| self.counters_on(o, &kind));
+                        Some((cmp, n)) => {
+                            let n = self.amount(&at, n);
                             CardFilter(
                                 filter
                                     .0
                                     .into_iter()
                                     .map(|mut f| {
-                                        f.0.push(Pred::ManaValue(Cmp::Eq, n));
+                                        f.0.push(Pred::ManaValue(cmp, n));
                                         f
                                     })
                                     .collect(),
@@ -3490,9 +3490,22 @@ impl Game {
                 if let Some(c) = &mut card {
                     c.controller = at.controller;
                 }
+                // A source gone whose card no one has read: what the filter
+                // reads of it is unknown, refused rather than read as none.
                 let Some(source_chars) = here.map(|o| &all[&o]).or(card.as_ref()) else {
+                    self.refuse_reading(at, "source's characteristics");
                     return Vec::new();
                 };
+                // Nor is what a gone source was attached to or chose kept
+                // as it last existed.
+                if here.is_none()
+                    && f.0
+                        .iter()
+                        .any(|p| matches!(p, Pred::AttachedTo | Pred::OfChosenType))
+                {
+                    self.refuse_reading(at, "attachment or chosen type of a source gone");
+                    return Vec::new();
+                }
                 let source = here.unwrap_or(ObjectId(u32::MAX));
                 all.iter()
                     .filter(|(o, c)| {

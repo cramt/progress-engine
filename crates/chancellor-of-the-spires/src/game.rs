@@ -1468,6 +1468,9 @@ enum Event {
     Begins(TurnStep),
     /// This creature died: it is gone, as it last existed (CR 700.4).
     Died(ObjectId),
+    /// This permanent left the battlefield, for any zone, as it last
+    /// existed (CR 603.6c).
+    Left(ObjectId),
     /// This player drew a card (CR 121.2).
     Drew(PlayerId),
     /// This player discarded this card, to pay a cycling cost if `cycled`
@@ -5560,6 +5563,13 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         // toughness (CR 301.7a, 208.3), and a line crewing one
                         // is refused by name (the replay reads `dormant`).
                         runs.dormant.push("crew".into());
+                    } else if k.name.eq_ignore_ascii_case("warp") {
+                        // CR 702.185a: an alternative cost from a hand,
+                        // carried and never offered, so the card is still
+                        // cast for its mana cost and no spell is ever
+                        // warped (CR 702.185c). The replay refuses a line
+                        // casting one for it by name.
+                        runs.dormant.push("warp".into());
                     } else if hand_keyword(k) {
                         runs.dormant.push(k.name.to_lowercase());
                     } else if !before_the_game(k) {

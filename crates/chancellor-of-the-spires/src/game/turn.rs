@@ -1453,6 +1453,7 @@ impl Game {
             }
             self.trigger_on(Event::Died(id));
         }
+        self.trigger_on(Event::Left(id));
         self.return_exiled_until(id);
     }
 

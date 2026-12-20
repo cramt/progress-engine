@@ -303,6 +303,24 @@ fn says_itself_in(card: &Card, zone: fn(&i::Zone) -> bool, says: fn(&str) -> boo
     finds.0
 }
 
+/// Whether instructions name their ability's source anywhere in them,
+/// "it", "this creature", its power.
+fn names_itself(effects: &[i::Effect]) -> bool {
+    use vivisurgeons_insight::walk::{Visitor, Walk};
+    struct Finds(bool);
+    impl Visitor for Finds {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            self.0 |= o.quant == Quant::SelfRef;
+            true
+        }
+    }
+    let mut finds = Finds(false);
+    for e in effects {
+        e.clone().walk(&mut finds);
+    }
+    finds.0
+}
+
 /// Whether instructions add mana anywhere in them, a nested ability's
 /// aside.
 fn adds_mana(effects: &[i::Effect]) -> bool {
@@ -3031,9 +3049,10 @@ pub enum Effect {
         filter: CardFilter,
         tapped: bool,
         /// Aether Vial's "with mana value equal to the number of charge
-        /// counters on this artifact": counted from its source as the
-        /// instruction is followed (CR 608.2h).
-        mana_value: Option<Counter>,
+        /// counters on this artifact", Anticausal Vestige's "less than or
+        /// equal to the number of lands you control": the amount counted
+        /// as the instruction is followed (CR 608.2h).
+        mana_value: Option<(Cmp, Amount)>,
     },
     /// "Each opponent may put any number of artifact, creature,
     /// enchantment, and/or land cards from their hand": each player
@@ -3893,6 +3912,11 @@ pub enum TriggerEvent {
     /// filter matches, as it last existed, is put into a graveyard from the
     /// battlefield (CR 700.4, 603.6c, 603.10a).
     Dies(Filter),
+    /// "When this creature leaves the battlefield": the ability's source
+    /// leaves the battlefield for any zone, the ability looking back at it
+    /// as it last existed (CR 603.6c, 603.10a). Another permanent's
+    /// leaving isn't lowered.
+    LeavesItself,
     /// "Whenever this creature blocks": a creature the filter matches is
     /// declared as a blocker, once however many it blocks (CR 509.3a).
     Blocks(Filter),
@@ -4354,6 +4378,7 @@ pub fn triggered(
                 e,
                 TriggerEvent::Dies(_)
                     | TriggerEvent::DiesAtOnce(_)
+                    | TriggerEvent::LeavesItself
                     | TriggerEvent::CyclesItself
                     | TriggerEvent::CastsItself
                     | TriggerEvent::PutIntoGraveyardItself(_)
@@ -4382,6 +4407,27 @@ pub fn triggered(
             .any(|e| matches!(e, TriggerEvent::PutIntoGraveyardItself(_)))
     {
         return Err("a trigger on going to a graveyard or another event".into());
+    }
+    // CR 603.6c: what its own leaving does to its card checks for it only
+    // in the zone it went to, which the engine doesn't follow it into: an
+    // instruction naming the card, or the permanent it was, is refused.
+    if event
+        .parts()
+        .iter()
+        .any(|e| matches!(e, TriggerEvent::LeavesItself))
+        && names_itself(effect)
+    {
+        return Err("a trigger on leaving the battlefield naming itself".into());
+    }
+    // Its own leaving is looked for apart from the battlefield's, as it
+    // last existed, where its intervening "if" isn't read.
+    if condition.is_some()
+        && event
+            .parts()
+            .iter()
+            .any(|e| matches!(e, TriggerEvent::LeavesItself))
+    {
+        return Err("an intervening if of a trigger on leaving the battlefield".into());
     }
     // So is a card's own trigger on going to a graveyard looked for apart.
     if condition.is_some()
@@ -4733,6 +4779,10 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             })?)
         }
         i::Event::Dies(what) => TriggerEvent::Dies(dying(what)?),
+        i::Event::Leaves {
+            what,
+            from: i::Zone::Battlefield,
+        } if itself(what) => TriggerEvent::LeavesItself,
         // "Whenever another artifact you control is put into a graveyard
         // from the battlefield": it dies (CR 700.4).
         i::Event::PutInto {
@@ -8388,21 +8438,13 @@ impl<'a> Scope<'a> {
                     [] => None,
                     [Post::With(i::Compare {
                         stat: i::Stat::ManaValue,
-                        op: i::Op::Eq,
-                        value: i::Amount::CountOf(counted),
-                    })] => match (&counted.quant, &counted.filter) {
-                        (
-                            Quant::Plural,
-                            i::Filter {
-                                kind: Some(i::Noun::Counter(Some(kind))),
-                                posts: on,
-                                ..
-                            },
-                        ) if matches!(on.as_slice(), [Post::On(o)] if itself(o)) => {
-                            Some(counter(kind).ok_or_else(node)?)
-                        }
-                        _ => return Err(format!("{} with a mana value counted", node())),
-                    },
+                        op,
+                        value: value @ i::Amount::CountOf(_),
+                    })] => Some((
+                        cmp(*op),
+                        self.resolved_amount(value)
+                            .map_err(|e| format!("{} with a mana value counted: {e}", node()))?,
+                    )),
                     _ => return Err(format!("{} with a mana value", node())),
                 };
                 Effect::PutFromHand {
@@ -11385,8 +11427,8 @@ fn check(cond: &i::Condition) -> Option<Check> {
 /// A condition on what happened this turn, if it is one: void's "if a
 /// nonland permanent left the battlefield this turn or a spell was warped
 /// this turn". The warp half never holds in a game the engine runs, since
-/// it refuses every card with warp (CR 702.185c: cast for its warp cost),
-/// and so says nothing; `a_warp_card_is_refused` holds that up.
+/// it never offers a warp cost (CR 702.185c: cast for its warp cost), and
+/// so says nothing; `warp_is_never_offered` holds that up.
 fn this_turn(cond: &i::Condition) -> Option<Result<ThisTurn, String>> {
     let left = |e: &i::Event| match e {
         i::Event::Leaves {

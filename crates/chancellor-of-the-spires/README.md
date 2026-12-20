@@ -1158,11 +1158,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-20 340 of the 500 replay to
-the end and 85.14% of their lines are followed** (26,956 of 31,659), 3
+Worked card by card from there, **on 2026-12-20 342 of the 500 replay to
+the end and 85.33% of their lines are followed** (27,015 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
-and 389 games have no card the engine refuses before any game (from 21). The
+and 391 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2454,7 +2454,16 @@ for a combat damage step however many of them did, "that player"
 refused, as the step names none (CR 510.2, 603.2c: Professional
 Face-Breaker's "Whenever one or more creatures you control deal combat
 damage to a player, create a Treasure token.", whose game goes to the
-end).
+end); and "this creature leaves the battlefield", its own leaving for
+any zone, looked back at as it last existed, one naming its own card or
+read through an intervening "if" refused (CR 603.6c, 603.10a), with a
+card put from a hand by any comparison of its mana value with a count,
+and warp carried and never offered, the card cast for its mana cost and
+a line casting it with warp refused by name (CR 702.185a: Anticausal
+Vestige's "When this creature leaves the battlefield, draw a card, then
+you may put a permanent card with mana value less than or equal to the
+number of lands you control from your hand onto the battlefield
+tapped.", whose 2 games go to the end).
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

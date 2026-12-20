@@ -504,6 +504,7 @@ const INDEXED: &[&str] = &[
     "Thalia, Guardian of Thraben",
     "Electrodominance",
     "Crashing Footfalls",
+    "Chrome Host Seedshark",
 ];
 
 fn index() -> &'static IndexFile {
@@ -2187,12 +2188,12 @@ fn tempting_wurm_s_cards_are_read_from_the_lines_after_it() {
 /// that way would leave the attack unexplained and report it a divergence.
 #[test]
 fn tempting_wurm_s_refused_card_stops_at_the_trigger() {
-    let (_, r) = run(&tempting_wurm("Anticausal Vestige", false));
+    let (_, r) = run(&tempting_wurm("Chrome Host Seedshark", false));
     let End::Stopped { stop, .. } = &r.end else {
         panic!("{:?}", r.end)
     };
     assert!(
-        matches!(stop, Stop::Refused { card, .. } if card == "Anticausal Vestige"),
+        matches!(stop, Stop::Refused { card, .. } if card == "Chrome Host Seedshark"),
         "{stop:?}"
     );
 }
@@ -6271,6 +6272,82 @@ fn an_edict_the_log_shows_no_sacrifice_for_stops() {
         Stop::Diverged(Divergence::Unlogged {
             what: "a sacrifice".into()
         })
+    );
+}
+
+/// CR 514.1: a discard to hand size the line after an attack, no line
+/// blocking it or dealing its damage: the blocks and damage are read as
+/// anywhere, none declared by alice's Memnite and bob's Memnite's 1
+/// dealt, and the cleanup's discard follows.
+#[test]
+fn a_cleanup_discard_just_after_an_attack_is_followed() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        alice casts [Memnite].
+        Turn 1: bob
+        bob draws a card.
+        bob casts [Memnite].
+        Turn 2: alice
+        alice draws a card.
+        Turn 2: bob
+        bob draws a card.
+        alice is being attacked by [Memnite]
+        bob discards [Island].
+        Turn 3: alice
+        alice draws a card.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(game.player(ALICE).life(), 19);
+    assert_eq!(game.player(BOB).hand().len(), 7);
+}
+
+/// CR 702.185a: "casts [Anticausal Vestige] by paying {4} with warp." is
+/// cast for an alternative cost the engine carries and never offers, so
+/// the line is refused by name, the card's own warp.
+#[test]
+fn a_spell_cast_with_warp_is_refused_by_name() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Forest].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Anticausal Vestige] by paying {4} with warp.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    let End::Stopped { stop, .. } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    assert!(
+        matches!(stop, Stop::Refused { card, node, .. }
+            if card == "Anticausal Vestige" && node == "keyword warp"),
+        "{stop:?}"
     );
 }
 

@@ -356,6 +356,63 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             Some(pt(1, 1)),
         ),
+        // Anticausal Vestige's leaving trigger for one mana, and a way to
+        // return it to its owner's hand rather than a graveyard.
+        "Test Vestige" => (
+            "Creature — Eldrazi",
+            "{G}",
+            "When this creature leaves the battlefield, draw a card, then you may put a \
+             permanent card with mana value less than or equal to the number of lands you \
+             control from your hand onto the battlefield tapped.\n\
+             {0}: Return this creature to its owner's hand.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
+        // One that leaves for a graveyard, where it dies too.
+        "Test Sac Vestige" => (
+            "Creature — Eldrazi",
+            "{G}",
+            "When this creature leaves the battlefield, draw a card.\n\
+             Sacrifice this creature: You gain 1 life.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
+        // One whose instruction names its own card (CR 603.6c).
+        "Test Homing Vestige" => (
+            "Creature — Eldrazi",
+            "{G}",
+            "When this creature leaves the battlefield, return it to its owner's hand.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
+        // One only during its controller's turn.
+        "Test Daytime Vestige" => (
+            "Creature — Eldrazi",
+            "{G}",
+            "Whenever this creature leaves the battlefield during your turn, draw a card.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
+        // One counting by the type it chose, which a source gone keeps
+        // no record of.
+        "Test Kindred Vestige" => (
+            "Creature — Eldrazi",
+            "{G}",
+            "As this creature enters, choose a creature type.\n\
+             When this creature leaves the battlefield, you gain 1 life for each creature \
+             you control of the chosen type.\n\
+             {0}: Return this creature to its owner's hand.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
+        // A leaving trigger with an intervening "if".
+        "Test Iffy Vestige" => (
+            "Creature — Eldrazi",
+            "{G}",
+            "When this creature leaves the battlefield, if you control a Forest, draw a card.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
         // An ability from a graveyard whose cost is more than mana, which
         // the engine doesn't offer.
         "Test Grave Climber" => (
@@ -4750,17 +4807,193 @@ fn plasma_bolt_deals_two_when_only_a_land_left_this_turn() {
 }
 
 /// Void's "or a spell was warped this turn" never holds in a game the
-/// engine runs, because it refuses every card with warp (CR 702.185c), so
-/// Plasma Bolt's lowering reads only the other half.
+/// engine runs, because it never offers a warp cost (CR 702.185a, c), so
+/// Plasma Bolt's lowering reads only the other half. The card is still
+/// cast for its mana cost.
 #[test]
-fn a_warp_card_is_refused() {
+fn warp_is_never_offered() {
     // A vanilla creature but for warp, so nothing else refuses it first.
     let warp = CardText {
         oracle: Oracle::OneFace("Warp {R}".into()),
         ..card("Raging Goblin")
     };
-    let (refused, _) = Game::reads(&warp);
-    assert_eq!(refused.expect("refused").node, "keyword warp");
+    let (refused, dormant) = Game::reads(&warp);
+    assert!(refused.is_none(), "{refused:?}");
+    assert_eq!(dormant, vec!["warp"]);
+}
+
+/// The ability "When this creature leaves the battlefield" of the
+/// invented Vestige, and its own return to my hand, which `bounced`
+/// activates with one Forest on the battlefield and Llanowar Elves and
+/// Grizzly Bears in my hand.
+fn vestige_bounced() -> Game {
+    let mut game = deal(
+        &[
+            ("Forest", 20),
+            ("Test Vestige", 10),
+            ("Llanowar Elves", 10),
+            ("Grizzly Bears", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Forest", 1),
+            ("Test Vestige", 1),
+            ("Llanowar Elves", 1),
+            ("Grizzly Bears", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    // Their land, which "lands you control" doesn't count.
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    my_next_main(&mut game);
+    cast(&mut game, "Test Vestige", None);
+    resolve(&mut game);
+    let vestige = creature(&game, "Test Vestige").expect("on the battlefield");
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let bounce = actions
+        .iter()
+        .find_map(|a| match a {
+            Action::Activate(x) if x.source == vestige => Some(*x),
+            _ => None,
+        })
+        .expect("its return is offered");
+    let Decision::Pay { actions, .. } = step(&mut game, Answer::Act(Action::Activate(bounce)))
+    else {
+        panic!("{:?}", game.decision())
+    };
+    let spend = actions
+        .iter()
+        .find(|a| matches!(a, Payment::Spend(_)))
+        .copied()
+        .expect("{0} spends nothing");
+    step(&mut game, Answer::Pay(spend));
+    game
+}
+
+/// CR 603.6c, 603.10a, 608.2h: Anticausal Vestige's "When this creature
+/// leaves the battlefield, draw a card, then you may put a permanent card
+/// with mana value less than or equal to the number of lands you control
+/// from your hand onto the battlefield tapped." It triggers as it returns
+/// to its owner's hand, no graveyard, and with one land the cards offered
+/// are those of mana value 1 or less: Llanowar Elves, a Forest and the
+/// Vestige itself, back in my hand, never Grizzly Bears.
+#[test]
+fn a_vestige_leaving_for_a_hand_draws_and_puts_a_card_of_at_most_its_lands_mana_value() {
+    let mut game = vestige_bounced();
+    // The return resolves, then the trigger it caused.
+    resolve(&mut game);
+    assert!(creature(&game, "Test Vestige").is_none(), "returned");
+    assert!(in_hand(&game, ME, "Test Vestige").is_some());
+    let hand = game.player(ME).hand().len();
+    let Decision::May { .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(game.player(ME).hand().len(), hand + 1, "drew a card");
+    let Decision::PutFromHand { legal, .. } = step(&mut game, Answer::May(true)) else {
+        panic!("{:?}", game.decision())
+    };
+    let elves = in_hand(&game, ME, "Llanowar Elves").unwrap();
+    let bears = in_hand(&game, ME, "Grizzly Bears").unwrap();
+    assert!(legal.contains(&elves));
+    assert!(!legal.contains(&bears), "mana value 2, above one land");
+    assert!(legal.iter().all(|c| {
+        let name = &game.card(*c).unwrap().name;
+        ["Llanowar Elves", "Forest", "Test Vestige"].contains(&name.as_str())
+    }));
+    step(&mut game, Answer::Pick(Some(elves)));
+    let elves = creature(&game, "Llanowar Elves").expect("put onto the battlefield");
+    assert!(game.permanents()[&elves].tapped, "tapped");
+}
+
+/// CR 603.6c, 700.4: a creature sacrificed leaves the battlefield and
+/// dies at once, and its leaving trigger fires once, drawing one card.
+#[test]
+fn a_vestige_sacrificed_triggers_its_leaving_once() {
+    let mut game = deal(
+        &[("Forest", 30), ("Test Sac Vestige", 30)],
+        &[("Island", 60)],
+        &[("Forest", 1), ("Test Sac Vestige", 1)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Test Sac Vestige", None);
+    resolve(&mut game);
+    let vestige = creature(&game, "Test Sac Vestige").expect("on the battlefield");
+    let hand = game.player(ME).hand().len();
+    activate(&mut game, vestige);
+    assert!(creature(&game, "Test Sac Vestige").is_none(), "sacrificed");
+    // The leaving trigger above the ability whose cost caused it.
+    resolve(&mut game);
+    assert_eq!(game.player(ME).hand().len(), hand + 1, "one card drawn");
+    assert_eq!(game.stack().len(), 1, "only the ability left");
+    resolve(&mut game);
+    assert_eq!(game.player(ME).hand().len(), hand + 1);
+    assert_eq!(game.player(ME).life(), 21);
+}
+
+/// CR 603.6c: a leaving trigger acting on its own card would look for it
+/// only in the zone it went to, which the engine doesn't follow, so it is
+/// refused by name; and one only during your turn, whose source has left
+/// before the turn is read, is refused too.
+#[test]
+fn a_leaving_trigger_naming_itself_or_a_turn_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Homing Vestige"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "a trigger on leaving the battlefield naming itself"
+    );
+    let (refused, _) = Game::reads(&card("Test Daytime Vestige"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "Trigger::When(Event::While) of a trigger off the battlefield"
+    );
+}
+
+/// CR 608.2h: what a source gone chose isn't kept as it last existed, so
+/// its leaving trigger counting "creatures of the chosen type" is refused
+/// as it resolves, never read as none.
+#[test]
+fn a_gone_sources_chosen_type_is_refused_not_counted_as_none() {
+    let mut game = deal(
+        &[("Forest", 30), ("Test Kindred Vestige", 30)],
+        &[("Island", 60)],
+        &[("Forest", 1), ("Test Kindred Vestige", 1)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Test Kindred Vestige", None);
+    let Decision::ChooseCreatureType { .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    step(&mut game, Answer::CreatureType("Eldrazi".into()));
+    let vestige = creature(&game, "Test Kindred Vestige").expect("on the battlefield");
+    let Decision::Pay { actions, .. } = activate(&mut game, vestige) else {
+        panic!("{:?}", game.decision())
+    };
+    let spend = actions
+        .iter()
+        .find(|a| matches!(a, Payment::Spend(_)))
+        .copied()
+        .expect("{0} spends nothing");
+    step(&mut game, Answer::Pay(spend));
+    resolve(&mut game);
+    step(&mut game, Answer::Act(Action::Pass));
+    let Err(Rejected::Refused { refusal, .. }) = game.step(Answer::Act(Action::Pass)) else {
+        panic!("{:?}", game.decision())
+    };
+    assert!(refusal.node.contains("chosen type"), "{refusal:?}");
+}
+
+/// CR 603.4: an intervening "if" on a leaving trigger isn't read as it
+/// last existed, so it is refused by name.
+#[test]
+fn a_leaving_trigger_with_an_intervening_if_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Iffy Vestige"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "an intervening if of a trigger on leaving the battlefield"
+    );
 }
 
 /// CR 102.1, 603.2b: "that player" of a step trigger is the player whose

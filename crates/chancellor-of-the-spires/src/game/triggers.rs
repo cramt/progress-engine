@@ -1087,6 +1087,36 @@ impl Game {
         // no ability (CR 708.2a), so none of its card's triggers, and a
         // card the log never named, revealed as it left (CR 708.9), has
         // no text to read.
+        // CR 603.10a: "when this creature leaves the battlefield" looks
+        // back at its source as it last existed, gone to whichever zone.
+        if let Event::Left(id) = &event {
+            let l = self.last_known[id].clone();
+            let runs = self
+                .seen(l.card)
+                .then(|| &self.printed(l.card, l.printed).runs);
+            if let Some(Ok(runs)) = runs {
+                for (n, t) in &runs.triggered {
+                    if l.chars.abilities.contains(&Ability::Unread(*n))
+                        && t.event
+                            .parts()
+                            .iter()
+                            .any(|e| matches!(e, TriggerEvent::LeavesItself))
+                    {
+                        triggered.push(Pending {
+                            source: l.card,
+                            object: Some(*id),
+                            ability: TriggerOf::Printed(l.printed, *n),
+                            controller: l.chars.controller,
+                            triggering: None,
+                            amount: None,
+                            player: None,
+                            ordered: false,
+                            exiled: None,
+                        });
+                    }
+                }
+            }
+        }
         if let Event::Died(id) = &event {
             let died = self.last_known[id].clone();
             let sources = match &self.together {
