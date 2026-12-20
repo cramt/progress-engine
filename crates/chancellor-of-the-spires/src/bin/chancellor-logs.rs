@@ -1229,6 +1229,9 @@ mod native {
                     },
                 )?;
             }
+            // The games the deeper search took past their stop, and as far
+            // as it took them: to the end, past every line.
+            let mut searched: HashMap<u64, usize> = HashMap::new();
             for breach in gave_up {
                 let Breach::GivesUp { game, at, .. } = &breach else {
                     unreachable!("partitioned")
@@ -1245,6 +1248,8 @@ mod native {
                         "the search: {breach}\n    going back {} times, now {said}",
                         r::BACKTRACKS * RERUN
                     );
+                    let followed = end.and_then(End::entry).unwrap_or(usize::MAX);
+                    searched.insert(*game, followed);
                 } else {
                     println!(
                         "not shown the search: {breach}\n    going back {} times, still {said}",
@@ -1253,6 +1258,19 @@ mod native {
                     breaches.push(breach);
                 }
             }
+            // The lines a game lost by giving up are the search's too
+            // when going back further follows as many as it did before.
+            breaches.retain(|b| match b {
+                Breach::Fewer {
+                    game,
+                    followed: (before, _),
+                    ..
+                } if searched.get(game).is_some_and(|f| f >= before) => {
+                    println!("the search: {b}");
+                    false
+                }
+                _ => true,
+            });
         }
         breaches.sort_by_key(Breach::game);
         for breach in &breaches {
