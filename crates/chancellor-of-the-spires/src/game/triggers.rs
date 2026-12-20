@@ -1453,8 +1453,12 @@ impl Game {
         triggering: Option<ObjectId>,
         all: &BTreeMap<ObjectId, Chars>,
     ) -> bool {
-        let (control, excluding) = match c {
-            lower::Intervening::Control { control, excluding } => (control, *excluding),
+        let (control, excluding, different_names) = match c {
+            lower::Intervening::Control {
+                control,
+                excluding,
+                different_names,
+            } => (control, *excluding, *different_names),
             lower::Intervening::OnBattlefield => {
                 return self.battlefield.objects.contains_key(&source)
             }
@@ -1502,35 +1506,67 @@ impl Game {
                     .is_some_and(|p| last.is_none_or(|t| p.since >= t));
             }
         };
-        let n = all
-            .iter()
-            .filter(|(o, ch)| {
-                ch.controller == source_chars.controller
-                    && !(excluding && Some(**o) == triggering)
-                    && control.any_of.iter().any(|f| {
-                        f.matches(&Seen {
-                            id: **o,
-                            chars: ch,
-                            source,
-                            source_chars,
-                            source_attached_to: self
-                                .battlefield
-                                .objects
-                                .get(&source)
-                                .and_then(|x| x.attached_to),
-                            source_chosen: self
-                                .battlefield
-                                .objects
-                                .get(&source)
-                                .and_then(|x| x.chosen_type.as_ref()),
-                            token: self.battlefield.objects[*o].token,
-                            attacking: self.battlefield.attacking.contains(*o),
-                            blocking: self.battlefield.blocking.contains(*o),
-                            source_defending: self.defending(source),
-                        })
+        let counted = all.iter().filter(|(o, ch)| {
+            ch.controller == source_chars.controller
+                && !(excluding && Some(**o) == triggering)
+                && control.any_of.iter().any(|f| {
+                    f.matches(&Seen {
+                        id: **o,
+                        chars: ch,
+                        source,
+                        source_chars,
+                        source_attached_to: self
+                            .battlefield
+                            .objects
+                            .get(&source)
+                            .and_then(|x| x.attached_to),
+                        source_chosen: self
+                            .battlefield
+                            .objects
+                            .get(&source)
+                            .and_then(|x| x.chosen_type.as_ref()),
+                        token: self.battlefield.objects[*o].token,
+                        attacking: self.battlefield.attacking.contains(*o),
+                        blocking: self.battlefield.blocking.contains(*o),
+                        source_defending: self.defending(source),
                     })
-            })
-            .count();
-        control.count.holds(n as u32)
+                })
+        });
+        if !different_names {
+            return control.count.holds(counted.count() as u32);
+        }
+        // CR 201.2b: each with a name and none shared, so the count is of
+        // the names. A face-down permanent has none (CR 708.2a); one whose
+        // card no one has seen has a name no one knows.
+        let mut names = BTreeSet::new();
+        for (o, _) in counted {
+            let perm = &self.permanents[o];
+            if perm.face_down {
+                continue;
+            }
+            // CR 201.2a: a card of two names, which a set of names can't
+            // count, reads as one name joined.
+            let name = self.face_name(perm.card).filter(|n| !n.contains(" // "));
+            let Some(name) = name else {
+                self.unknowable
+                    .borrow_mut()
+                    .get_or_insert_with(|| Rejected::Refused {
+                        card: self
+                            .permanents
+                            .get(&source)
+                            .and_then(|p| self.face_name(p.card))
+                            .unwrap_or("a permanent")
+                            .to_string(),
+                        refusal: Unrunnable::new(
+                            "DifferentNames of a hidden permanent or one of two names",
+                            "counts the names of permanents, and one of them is a card no \
+                             one has seen or has two names",
+                        ),
+                    });
+                return false;
+            };
+            names.insert(name);
+        }
+        control.count.holds(names.len() as u32)
     }
 }

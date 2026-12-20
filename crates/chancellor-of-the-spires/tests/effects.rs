@@ -405,6 +405,16 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             Some(pt(1, 1)),
         ),
+        // Field of the Dead's trigger at two names, not seven.
+        "Test Field" => (
+            "Land",
+            "",
+            "{T}: Add {C}.\n\
+             Whenever this land or another land you control enters, if you control two or more \
+             lands with different names, create a 2/2 black Zombie creature token.",
+            vec![],
+            None,
+        ),
         // A leaving trigger with an intervening "if".
         "Test Iffy Vestige" => (
             "Creature — Eldrazi",
@@ -4983,6 +4993,50 @@ fn a_gone_sources_chosen_type_is_refused_not_counted_as_none() {
         panic!("{:?}", game.decision())
     };
     assert!(refusal.node.contains("chosen type"), "{refusal:?}");
+}
+
+/// The Zombies on my side of the battlefield.
+fn zombies(game: &Game) -> usize {
+    game.characteristics()
+        .values()
+        .filter(|c| {
+            c.controller == ME
+                && c.subtypes
+                    .contains(&chancellor_of_the_spires::model::Subtype::Creature(
+                        "Zombie".into(),
+                    ))
+        })
+        .count()
+}
+
+/// CR 603.4, 201.2b: Field of the Dead's "if you control seven or more
+/// lands with different names", at two: a Forest beside the Field is two
+/// names and makes a Zombie as it enters, and a second Field beside the
+/// first is two lands with one name, and makes none from either trigger.
+#[test]
+fn lands_with_different_names_count_names_not_lands() {
+    let mut game = deal(
+        &[("Test Field", 30), ("Forest", 30)],
+        &[("Island", 60)],
+        &[("Test Field", 1), ("Forest", 1)],
+    );
+    play(&mut game, "Test Field");
+    assert_eq!(zombies(&game), 0, "one name");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    resolve(&mut game);
+    assert_eq!(zombies(&game), 1, "two names");
+
+    let mut game = deal(
+        &[("Test Field", 60)],
+        &[("Island", 60)],
+        &[("Test Field", 2)],
+    );
+    play(&mut game, "Test Field");
+    my_next_main(&mut game);
+    play(&mut game, "Test Field");
+    assert!(game.stack().is_empty(), "neither trigger's \"if\" holds");
+    assert_eq!(zombies(&game), 0, "two lands, one name");
 }
 
 /// CR 603.4: an intervening "if" on a leaving trigger isn't read as it

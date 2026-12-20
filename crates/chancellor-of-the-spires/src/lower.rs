@@ -4088,6 +4088,10 @@ pub enum Intervening {
     Control {
         control: YouControl,
         excluding: bool,
+        /// Field of the Dead's "if you control seven or more lands with
+        /// different names": the count is of the names among them, each
+        /// with one, none shared (CR 201.2b).
+        different_names: bool,
     },
     /// Echo's "if this permanent came under your control since the
     /// beginning of your last upkeep" (CR 702.30a).
@@ -5096,9 +5100,13 @@ fn intervening(cond: &i::Condition, bind: &[Objects]) -> Result<Intervening, Str
             _ => true,
         });
     }
+    let before = o.filter.posts.len();
+    o.filter.posts.retain(|p| *p != Post::DifferentNames);
+    let different_names = o.filter.posts.len() < before;
     Ok(Intervening::Control {
         control: you_control(&o)?,
         excluding,
+        different_names,
     })
 }
 

@@ -1159,10 +1159,10 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-20 342 of the 500 replay to
-the end and 85.33% of their lines are followed** (27,015 of 31,659), 3
+the end and 85.49% of their lines are followed** (27,065 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
-and 391 games have no card the engine refuses before any game (from 21). The
+and 392 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2463,7 +2463,13 @@ a line casting it with warp refused by name (CR 702.185a: Anticausal
 Vestige's "When this creature leaves the battlefield, draw a card, then
 you may put a permanent card with mana value less than or equal to the
 number of lands you control from your hand onto the battlefield
-tapped.", whose 2 games go to the end).
+tapped.", whose 2 games go to the end); and an intervening "if you
+control seven or more lands with different names", the count of their
+names, a face-down permanent's none and one no one has seen or of two
+names refused (CR 201.2b, 603.4: Field of the Dead's "Whenever this land
+or another land you control enters, if you control seven or more lands
+with different names, create a 2/2 black Zombie creature token.", whose
+game goes on to its last line).
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a
