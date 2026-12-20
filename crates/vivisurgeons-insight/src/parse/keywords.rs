@@ -17,6 +17,10 @@ pub(super) fn keyword(p: &mut P) -> Option<Keyword> {
             p.tok(&Tok::Other('!'))?;
             Some(Keyword { name: "start your engines!".into(), param: None })
         },
+        // "Trample over planeswalkers" (CR 702.19c): a variant of trample,
+        // a keyword of its own, which Scryfall's catalog files under
+        // trample ([trample-over-planeswalkers]).
+        |p| p.words("trample over planeswalkers").map(|_| Keyword { name: "trample over planeswalkers".into(), param: None }),
         // "For Mirrodin!" (CR 702.163a), its "!" part of it as above.
         |p| {
             p.words("for mirrodin")?;

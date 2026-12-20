@@ -770,7 +770,7 @@ cost: {1}{R}
 > Haste
 > This creature enters with a +1/+1 counter on it for each other spell cast this turn.
 = Keywords([Keyword { name: "haste", param: None }])
-= BROKE at "turn" after: this creature enters with a <pt> counter on it for each other spell cast this
+= Static([EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[State(Other)]], kind: Some(Spell), posts: [WasCastThisTurn], or: None } }), kind: "+1/+1" }])
 
 ## Storm King's Thunder
 face: Storm King's Thunder

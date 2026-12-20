@@ -1600,6 +1600,9 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             Some(Post::ControllerIs(Box::new(of)))
         },
         |p| p.words("that were cast this turn").map(|_| Post::WasCastThisTurn),
+        // "for each other spell cast this turn" (Thrasta): the same, its
+        // relative pronoun and verb left out ([cast-this-turn-by-anyone]).
+        |p| p.words("cast this turn").map(|_| Post::WasCastThisTurn),
         |p| {
             p.words("that attacked")?;
             let this_combat = p.one_of(&["this combat", "this turn"])? == "this combat";

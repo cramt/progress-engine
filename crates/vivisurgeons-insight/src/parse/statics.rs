@@ -220,39 +220,9 @@ pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
     // "Enchanted land is a 3/3 black Ooze creature with haste. It's still a
     // land.": a "becomes" that holds while the static does.
     if let Some(s) = p.attempt(|p| {
-        let what = objects(p)?;
-        p.one_of(&["is", "are"])?;
-        p.one_of(&["a", "an"])?;
-        let pt = match p.peek()? {
-            Tok::Pt(pt) if !pt.signed => *pt,
-            _ => return None,
-        };
-        p.bump();
-        let types = becomes_types(p);
-        types
-            .iter()
-            .any(|a| *a == Adj::Type("creature".into()))
-            .then_some(())?;
-        let has = p
-            .attempt(|p| {
-                p.word("with")?;
-                keyword_list(p)
-            })
-            .unwrap_or_default();
-        let keeps = match p.attempt(keeps) {
-            Some(k) => k,
-            None => p
-                .attempt(still)
-                .unwrap_or_else(|| Keeps::implied_by(&types)),
-        };
+        let s = is_a(p)?;
         p.end_sentence()?;
-        Some(vec![Static::IsA {
-            what,
-            pt,
-            types,
-            has,
-            keeps,
-        }])
+        Some(s)
     }) {
         return Some(s);
     }
@@ -412,7 +382,7 @@ pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
             p.tok(&Tok::Comma)?;
             // "As long as you have one or fewer cards in hand, if you would
             // draw one or more cards, …": a replacement while it holds.
-            let then = alt!(p; replacement, static_joined)?;
+            let then = alt!(p; replacement, is_a, static_joined)?;
             Some(vec![Static::AsLongAs { order: ClauseOrder::Leading, cond, then }])
         },
         // "During your turn, as long as ~ has one or more loyalty counters on
@@ -512,6 +482,52 @@ fn defending_player_inside(then: &[Static], cond: &Condition) -> Option<Vec<Stat
 }
 
 /// "can't attack or block, and its activated abilities can't be activated".
+/// "Enchanted land is a 3/3 black Ooze creature with haste. It's still a
+/// land.", "As long as Grist isn't on the battlefield, it's a 1/1 Insect
+/// creature in addition to its other types": a "becomes" that holds while
+/// the static does.
+fn is_a(p: &mut P) -> Option<Vec<Static>> {
+    // "As long as Grist isn't on the battlefield, it's a 1/1 Insect
+    // creature in addition to its other types": "it's" the subject and
+    // verb, as for `AlsoIs`.
+    let what = alt!(p;
+        |p| p.word("it's").map(|_| antecedent()),
+        |p| { let w = objects(p)?; p.one_of(&["is", "are"])?; Some(w) },
+    )?;
+    p.one_of(&["a", "an"])?;
+    let pt = match p.peek()? {
+        Tok::Pt(pt) if !pt.signed => *pt,
+        _ => return None,
+    };
+    p.bump();
+    let types = becomes_types(p);
+    types
+        .iter()
+        .any(|a| *a == Adj::Type("creature".into()))
+        .then_some(())?;
+    let has = p
+        .attempt(|p| {
+            p.word("with")?;
+            keyword_list(p)
+        })
+        .unwrap_or_default();
+    let keeps = match p.attempt(keeps) {
+        Some(k) => k,
+        None => p
+            .attempt(still)
+            .unwrap_or_else(|| Keeps::implied_by(&types)),
+    };
+    // The sentence ends here; the caller reads its end.
+    matches!(p.peek(), None | Some(Tok::Period)).then_some(())?;
+    Some(vec![Static::IsA {
+        what,
+        pt,
+        types,
+        has,
+        keeps,
+    }])
+}
+
 pub(super) fn static_joined(p: &mut P) -> Option<Vec<Static>> {
     let mut v = static_body(p)?;
     while let Some(more) = p.attempt(|p| {

@@ -412,7 +412,7 @@ cost: {2}
 > As long as this artifact has eight or more +1/+1 counters on it, it's a 0/0 creature in addition to its other types and it has annihilator 2.
 = Activated { cost: [Mana(Mana(["1", "C"])), Tap], effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(0), toughness: N(1), signed: false }), colors: [Colorless], types: ["eldrazi", "spawn", "creature"], keywords: [], abilities: [Activated { cost: [Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }], named: None, attacking: None } }], limits: [] }
 = Triggered { trigger: When(Dies(Objects { quant: Another, filter: Filter { alts: [[Subtype("eldrazi")]], kind: None, posts: [Controller(You)], or: None } })), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
-= BROKE at "<pt>" after: as long as this artifact has eight or more <pt> counters on it , it's a
+= BROKE at "and" after: as long as this artifact has eight or more <pt> counters on it , it's a <pt> creature in addition to its other types
 
 ## Ill-Tempered Loner // Howlpack Avenger
 face: Ill-Tempered Loner

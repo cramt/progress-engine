@@ -4977,7 +4977,10 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             }
             post(o, of, Num::Sg);
         }
-        Post::WasCastThisTurn => o.w("that were cast this turn"),
+        Post::WasCastThisTurn => {
+            syn::relative_left_out(o, out(|o| o.w("that were")));
+            o.w("cast this turn");
+        }
         Post::LostLifeThisTurn => o.w("who lost life this turn"),
         Post::ControlsMoreThan { what, than } | Post::ControlsFewerThan { what, than } => {
             o.w("who");
@@ -16740,22 +16743,38 @@ fn static_other(o: &mut Out, s: &Static) {
             keeps: k,
         } => {
             let n = obj_num(what);
-            objects(o, what);
-            o.verb("are", n);
-            o.w("a");
-            o.tok(Tok::Pt(*pt));
-            for (i, a) in types.iter().enumerate() {
-                // "a 4/4 black and green Horror creature".
-                if i > 0 && matches!(a, Adj::Color(_)) && matches!(types[i - 1], Adj::Color(_)) {
-                    o.w("and");
+            let rest = out(|o| {
+                o.w("a");
+                o.tok(Tok::Pt(*pt));
+                for (i, a) in types.iter().enumerate() {
+                    // "a 4/4 black and green Horror creature".
+                    if i > 0 && matches!(a, Adj::Color(_)) && matches!(types[i - 1], Adj::Color(_))
+                    {
+                        o.w("and");
+                    }
+                    adj(o, a, None);
                 }
-                adj(o, a, None);
+                if !has.is_empty() {
+                    o.w("with");
+                    keyword_list(o, has);
+                }
+                keeps_then_dur(o, k, types, &Duration::Permanent, Num::Sg);
+            });
+            let mut full = out(|o| {
+                objects(o, what);
+                o.verb("are", n);
+            });
+            // "it's a 1/1 Insect creature in addition to its other types"
+            // (Grist): the pronoun and its verb contracted, as for `AlsoIs`.
+            if is_bare_antecedent(what) || is_bare_self(what) {
+                let mut contracted = out(syn::it_is);
+                contracted.0.extend(rest.0.iter().cloned());
+                full.0.extend(rest.0);
+                syn::contraction(o, full, contracted);
+            } else {
+                full.0.extend(rest.0);
+                o.0.extend(full.0);
             }
-            if !has.is_empty() {
-                o.w("with");
-                keyword_list(o, has);
-            }
-            keeps_then_dur(o, k, types, &Duration::Permanent, Num::Sg);
         }
         // "If it's neither day nor night, it becomes day as this creature
         // enters" ([day-night]): the "as … enters" said last.
