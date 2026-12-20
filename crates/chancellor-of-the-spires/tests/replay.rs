@@ -510,6 +510,7 @@ const INDEXED: &[&str] = &[
     "Student of Warfare",
     "Tune the Narrative",
     "Galvanic Discharge",
+    "Aria of Flame",
 ];
 
 fn index() -> &'static IndexFile {
@@ -14013,4 +14014,35 @@ fn energy_removed_with_no_payment_asked_stops() {
         matches!(stop, Stop::Unfollowed { event, .. } if event != "energy counters removed from a player"),
         "{stop:?}"
     );
+}
+
+/// CR 119.3: Aria of Flame's "When this enchantment enters, each opponent
+/// gains 10 life." gains its caster's opponent 10, and its caster none.
+#[test]
+fn each_opponent_gains_life_and_its_controller_none() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob plays [Forest].
+        Turn 2: alice
+        alice plays [Mountain].
+        Turn 2: bob
+        bob plays [Forest].
+        Turn 3: alice
+        alice plays [Mountain].
+        alice casts [Aria of Flame].
+        alice puts triggered ability from [Aria of Flame] onto the stack (When Aria of Flame enters, each opponent gains 10 life.).
+        Turn 3: bob
+        bob plays [Forest].
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.as_ref().expect("played");
+    assert_eq!(game.player(PlayerId(1)).life(), 30);
+    assert_eq!(game.player(PlayerId(0)).life(), 20);
 }

@@ -1159,7 +1159,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-20 344 of the 500 replay to
-the end and 85.97% of their lines are followed** (27,218 of 31,659), 3
+the end and 86.03% of their lines are followed** (27,235 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
 and 395 games have no card the engine refuses before any game (from 21). The
@@ -2501,7 +2501,9 @@ past going back 64 times as often); and energy counters on a player,
 energy counters on a player checked against all the energy the engine
 gave them this game (CR 107.14, 122.1: Tune the Narrative's "Draw a
 card. You get {E}{E} (two energy counters).", whose game goes on to
-Aria of Flame); and "choose target …" chosen as the spell is cast and
+Aria of Flame); "each opponent gains N life", each opponent still in the
+game (CR 119.3: Aria of Flame's "When this enchantment enters, each
+opponent gains 10 life.", whose game goes on to Ill-Timed Explosion); and "choose target …" chosen as the spell is cast and
 doing nothing as it resolves, another player's choice of a target
 refused, and "you may pay any amount of {E}", the energy its payer
 chooses to remove, which the replay reads from the line removing it

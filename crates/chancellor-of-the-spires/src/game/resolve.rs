@@ -987,6 +987,21 @@ impl Game {
                         self.gain_life(q, n);
                     }
                 }
+                Effect::EachGainsLife { whose, n } => {
+                    let n = self.amount(&at, n);
+                    let gaining: Vec<PlayerId> = (0..self.players.len())
+                        .map(|q| PlayerId(q as u8))
+                        .filter(|q| match whose {
+                            lower::Whose::Yours => *q == p,
+                            lower::Whose::Opponents => *q != p,
+                            lower::Whose::Each => true,
+                        })
+                        .filter(|q| !self.player(*q).left)
+                        .collect();
+                    for q in gaining {
+                        self.gain_life(q, n);
+                    }
+                }
                 Effect::GetEnergy { who: w, n } => {
                     let n = self.amount(&at, n);
                     if let Some(q) = who(w) {

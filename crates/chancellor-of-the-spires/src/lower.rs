@@ -2720,6 +2720,13 @@ pub enum Effect {
         who: Who,
         n: Amount,
     },
+    /// Aria of Flame's "each opponent gains 10 life": each of those
+    /// players still in the game, relative to the instruction's
+    /// controller, the amount worked out once (CR 119.3, 608.2h, 800.4a).
+    EachGainsLife {
+        whose: Whose,
+        n: Amount,
+    },
     /// "You get {E}{E}": that many energy counters on the player (CR
     /// 107.14, 122.1).
     GetEnergy {
@@ -6339,6 +6346,13 @@ impl<'a> Scope<'a> {
             } => Effect::LifeTotalBecomes {
                 who: self.who(who)?,
                 n: *k,
+            },
+            i::Effect::GainLife {
+                who: i::Player::EachOpponent,
+                n: k,
+            } => Effect::EachGainsLife {
+                whose: Whose::Opponents,
+                n: Amount::N(n(k)?),
             },
             i::Effect::GainLife { who, n: k } => Effect::GainLife {
                 who: self.who(who)?,
