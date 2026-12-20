@@ -1141,6 +1141,52 @@ Plains, revealed, for the hand, and Powder Keg with one fuse counter
 destroying Raging Goblin and not Grizzly Bears. `tests/oracle.rs` reads Skyknight Squire flying
 and a Knight from its third +1/+1 counter.
 
+### MTG Arena
+
+Arena's own client logs are the second source of real games, and the
+first that says what is true rather than only what was done (`arena`).
+With detailed logging on, `Player.log` holds every message Arena's rules
+engine sent the client: each game state, whole or as a diff, with typed
+annotations of what changed. `arena::import` rebuilds the board from them
+and reads each match into the same `log::Match` a Magic Online log gives
+(a land played, a spell cast with its targets, an attack, a trigger),
+plus each deck's size (40 in Limited) and, at each turn's first main
+phase, a `log::Event::State`: every player's life, their hand, library
+and graveyard, and the permanents they control. The replay checks the
+engine's game against each one and stops at the first that differs as
+`Divergence::Disagrees { what }`. The watcher's client shows only what
+they saw (CR 402.3), so an opponent's hand is a count.
+
+- `chancellor-logs arena pull [--host saturn]` reads Arena's
+  `Player-prev.log` and `Player.log` over ssh with `cat` (nothing on the
+  host is written), splits them per match into
+  `~/.cache/chancellor/arena/matches/<match id>.jsonl`, merged with what an
+  earlier pull kept, and reads Arena's card database
+  (`Raw_CardDatabase_*.mtga`, SQLite) into `cards.tsv` when its hash
+  changes. The logs carry screen names and account ids, so like PDBot's
+  they are never committed.
+- `chancellor-logs coverage --arena` and `replay --arena` read the Arena
+  cache the way the bare commands read Magic Online's. An Arena game is
+  replayed whatever Insight reads of it: a card it can't read is refused
+  by name at the line that needs it.
+- `chancellor-logs arena show MATCH` prints a match's games as lines,
+  with each state.
+- `chancellor-logs arena fixture MATCH --game N --states K --out PREFIX`
+  cuts a match down to a test fixture: only the fields an import reads,
+  players as `P1` and `P2`, the match id replaced by
+  `arena::FIXTURE_MATCH`, and the card database rows it names.
+  `tests/arena/` holds a Traditional Ladder game and a Premier Draft game
+  made this way, which `tests/arena.rs` reads and replays.
+
+**Of 16 games in 14 matches (10 Constructed, 6 Limited), all 16 parse
+into events whole and Insight reads every card in 4 (all Constructed);
+the replay follows 242 of their 1,613 lines (15.00%) and none to the end,
+every stop a refusal (Station, 4 games), and all 51 states it reaches
+agree with the engine**, measured 2026-12-20. The worklist is led
+by Captain James T. Kirk and Common Goal, 4 games each.
+The Magic Online replay is unchanged by the import: its `--json` run was
+byte for byte main's.
+
 ### The milestone
 
 General features barely move games to the end: the 6,648 games use 4,008
