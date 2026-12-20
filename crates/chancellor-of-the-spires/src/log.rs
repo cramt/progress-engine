@@ -26,6 +26,9 @@ pub struct Match {
     pub games: Vec<Game>,
     /// `Match Winner: <player>: 2–1`, when the log has it.
     pub winner: Option<(Player, String)>,
+    /// How many cards each player's deck has, by [`Player`], when the log
+    /// says: MTG Arena's does (`arena`), Magic Online's never.
+    pub deck_sizes: Option<Vec<usize>>,
 }
 
 /// A player of the match, as an index into [`Match::players`]. Every
@@ -330,6 +333,58 @@ pub struct Trigger {
     pub ability: Option<String>,
     pub modes: Vec<String>,
     pub targets: Vec<Aim>,
+}
+
+/// What is true of the game at a point in it, which MTG Arena's log says
+/// (`arena`) and Magic Online's never does: each player's life and what
+/// their zones hold. The replay checks the engine's game against it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct State {
+    /// By [`Player`].
+    pub players: Vec<Seen>,
+}
+
+/// One player's part of a [`State`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Seen {
+    pub life: i32,
+    pub hand: Hand,
+    pub library: usize,
+    /// Its cards in order, bottom first; graveyards are public.
+    pub graveyard: Vec<Card>,
+    /// The permanents they control, by name, sorted. A face-down one is
+    /// [`Permanent::FaceDown`], whatever it is.
+    pub battlefield: Vec<Permanent>,
+    pub exile: usize,
+}
+
+/// A hand as the log's watcher saw it: their own, every card, and anyone
+/// else's only as a count (CR 402.3).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Hand {
+    Seen(Vec<Card>),
+    Unseen(usize),
+}
+
+impl Hand {
+    pub fn len(&self) -> usize {
+        match self {
+            Hand::Seen(cards) => cards.len(),
+            Hand::Unseen(n) => *n,
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+}
+
+/// A permanent of a [`Seen`] battlefield.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Permanent {
+    Card(Card),
+    Token(Card),
+    FaceDown,
 }
 
 /// One line of a game. A variant a player does names them as `player`
@@ -747,6 +802,9 @@ pub enum Event {
     /// "has run out of time and has lost the match."
     OutOfTime(Player),
 
+    /// What is true at this point (MTG Arena's logs only).
+    State(State),
+
     /// A line no shape here reads, kept whole.
     Unrecognised(String),
 }
@@ -828,6 +886,7 @@ impl Event {
             | Loses(_)
             | LosesToInaction(_)
             | OutOfTime(_)
+            | State(_)
             | Unrecognised(_) => {}
             Casts(c) => {
                 of_object(&c.card, o);
@@ -1064,6 +1123,7 @@ pub fn parse(text: &str) -> Result<Match, Malformed> {
         players,
         games: Vec::new(),
         winner: None,
+        deck_sizes: None,
     };
     let reader = Reader::new(&m.players);
     let mut turn = None;

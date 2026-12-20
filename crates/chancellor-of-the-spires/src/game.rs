@@ -4268,6 +4268,10 @@ impl Game {
     pub fn permanents(&self) -> &OrdMap<ObjectId, Permanent> {
         &self.permanents
     }
+    /// Whether the permanent is a token (CR 111.1).
+    pub fn is_token(&self, id: ObjectId) -> bool {
+        self.battlefield.objects.get(&id).is_some_and(|o| o.token)
+    }
     /// Whether the card is a face-down spell on the stack (CR 708.4).
     pub fn face_down_on_stack(&self, c: CardId) -> bool {
         self.stack

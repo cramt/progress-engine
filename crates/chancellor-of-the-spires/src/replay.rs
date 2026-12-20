@@ -270,10 +270,32 @@ pub enum Divergence {
     /// engine just made has another number of, or the token it just made
     /// is no Incubator of that player's: `None` (CR 701.53a).
     Incubated { log: u32, engine: Option<u32> },
+    /// What the log says is true (Arena's state at a turn's first main
+    /// phase) isn't the engine's: a player's life, how many cards a zone
+    /// holds, or the permanents they control.
+    Disagrees {
+        what: Checked,
+        log: String,
+        engine: String,
+    },
     /// The log mills a different number of cards than the engine, a card
     /// the engine milled is known to be one the line doesn't name, or is
     /// another player's than the line says.
     Milled { card: Option<String> },
+}
+
+/// What of a player's part of the game a [`Divergence::Disagrees`] is
+/// about.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Checked {
+    Life,
+    Hand,
+    Library,
+    Graveyard,
+    /// The nontoken permanents they control, by name.
+    Permanents,
+    /// How many tokens they control.
+    Tokens,
 }
 
 impl Stop {
@@ -1433,15 +1455,23 @@ impl Driver<'_> {
             }
         }
         let [first, second] = companions;
-        let hidden = |companion| DeckCards {
+        // A log that says how big each deck is (Arena's: 40 in Limited)
+        // has it, by seat; the rest are `DECK_SIZE`.
+        let size = |seat: usize| {
+            let p = self.player_of(PlayerId(seat as u8));
+            p.and_then(|p| m.deck_sizes.as_ref()?.get(p.0 as usize).copied())
+                .unwrap_or(DECK_SIZE)
+        };
+        let sizes = [size(0), size(1)];
+        let hidden = |companion, hidden| DeckCards {
             commander: Vec::new(),
             library: Vec::new(),
-            hidden: DECK_SIZE,
+            hidden,
             companion,
         };
         let mut game = Game::start(Setup {
             format: Format::Constructed,
-            decks: vec![hidden(first), hidden(second)],
+            decks: vec![hidden(first, sizes[0]), hidden(second, sizes[1])],
             mulligans: true,
             seed: g.id,
         })
@@ -1501,8 +1531,8 @@ impl Driver<'_> {
         self.trace.push(Traced {
             entry: 0,
             did: format!(
-                "set up: {} starts; mulligans {} and {}; libraries of {DECK_SIZE} hidden cards",
-                m.players[starter.0 as usize], taken[0], taken[1]
+                "set up: {} starts; mulligans {} and {}; libraries of {} and {} hidden cards",
+                m.players[starter.0 as usize], taken[0], taken[1], sizes[0], sizes[1]
             ),
         });
         self.game = Some(game);
@@ -4214,12 +4244,111 @@ impl Driver<'_> {
                     ),
                 );
             }
+            State(state) => {
+                let checked = self.check_state(state)?;
+                self.did(i, checked);
+            }
             other => {
                 let card = other.cards().first().map(|c| c.name().to_string());
                 return Err(unfollowed(card.as_deref()));
             }
         }
         Ok(Next::Line(i + 1))
+    }
+
+    /// Check the engine's game against what the log says is true, once
+    /// what is on the stack has resolved: Arena's state is taken where
+    /// the stack is empty, at a turn's first main phase, and the replay
+    /// resolves a spell only when a later line needs it to have.
+    fn check_state(&mut self, state: &log::State) -> Result<String, Stop> {
+        let turn = self.game().turn();
+        while !self.game().stack().is_empty() && self.game().turn() == turn {
+            self.pass()?;
+        }
+        let disagrees = |what, log: String, engine: String| {
+            Err(Stop::Diverged(Divergence::Disagrees { what, log, engine }))
+        };
+        for (k, seen) in state.players.iter().enumerate() {
+            let Ok(k) = u8::try_from(k) else { break };
+            let p = self.seat(log::Player(k));
+            let game = self.game.as_ref().expect("set up");
+            let player = game.player(p);
+            let who = |x: String| format!("P{}: {x}", k + 1);
+            if player.life() != seen.life {
+                return disagrees(
+                    Checked::Life,
+                    who(seen.life.to_string()),
+                    who(player.life().to_string()),
+                );
+            }
+            let counts = [
+                (Checked::Hand, seen.hand.len(), player.hand().len()),
+                (Checked::Library, seen.library, player.library().len()),
+                (
+                    Checked::Graveyard,
+                    seen.graveyard.len(),
+                    player.graveyard().len(),
+                ),
+            ];
+            for (what, log, engine) in counts {
+                if log != engine {
+                    return disagrees(what, who(log.to_string()), who(engine.to_string()));
+                }
+            }
+            let chars = game.characteristics();
+            let mut cards: Vec<String> = Vec::new();
+            let mut tokens = 0;
+            for (o, perm) in game.permanents() {
+                if chars.get(o).is_none_or(|c| c.controller != p) {
+                    continue;
+                }
+                let name = game.face_name(perm.card).unwrap_or("").to_string();
+                if game.is_token(*o) {
+                    tokens += 1;
+                } else {
+                    cards.push(name);
+                }
+            }
+            cards.sort();
+            let mut logged: Vec<String> = Vec::new();
+            let mut logged_tokens = 0;
+            for perm in &seen.battlefield {
+                match perm {
+                    log::Permanent::Card(c) => logged.push(self.text(c.name())?.name),
+                    log::Permanent::Token(_) => logged_tokens += 1,
+                    log::Permanent::FaceDown => logged.push(String::new()),
+                }
+            }
+            logged.sort();
+            if logged != cards {
+                let only = |a: &[String], b: &[String]| {
+                    let mut b = b.to_vec();
+                    let mut out = Vec::new();
+                    for x in a {
+                        match b.iter().position(|y| y == x) {
+                            Some(at) => {
+                                b.remove(at);
+                            }
+                            None => out.push(x.clone()),
+                        }
+                    }
+                    out.join(", ")
+                };
+                return disagrees(
+                    Checked::Permanents,
+                    who(format!("only the log has [{}]", only(&logged, &cards))),
+                    who(format!("only the engine has [{}]", only(&cards, &logged))),
+                );
+            }
+            if logged_tokens != tokens {
+                return disagrees(
+                    Checked::Tokens,
+                    who(logged_tokens.to_string()),
+                    who(tokens.to_string()),
+                );
+            }
+        }
+        Ok("the game's state is the log's: life, hand, library, graveyard and permanents".into())
     }
 
     /// Pass priority to `p`'s draw step this turn, where the engine has
