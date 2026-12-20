@@ -1540,6 +1540,13 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
         |p| { p.word("who")?; let e = did(p, Player::That)?; p.words("this way")?; Some(Post::DidThisWay(Box::new(e))) },
         |p| { p.word("who")?; p.one_of(&["control", "controls"])?; objects(p).map(|o| Post::WhoControls(Box::new(o))) },
         |p| { p.words("with the same name as")?; let o = pronoun(p)?; Some(Post::SameNameAs(Box::new(o))) },
+        // "a nonland card with a different name than that spell" (Tibalt's
+        // Trickery) ([different-name-than]).
+        |p| {
+            p.words("with a different name than")?;
+            let o = alt!(p; pronoun, objects)?;
+            Some(Post::DifferentNameThan(Box::new(o)))
+        },
         // "destroy all permanents with that spell's mana value" (Celestial
         // Kirin): that value, as "with mana value equal to that spell's
         // mana value" says it ([with-its-stat]).

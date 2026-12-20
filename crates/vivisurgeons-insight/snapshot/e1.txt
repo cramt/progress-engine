@@ -32,7 +32,7 @@ cost: {2}{W}
 > If an opponent would search a library, that player searches the top four cards of that library instead.
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "," after: if an opponent would search a library
+= Static([Replacement { event: Searches { who: AnOpponent, zone: ALibrary }, instead: [SearchesTopCards(N(4))] }])
 
 ## Awaken the Sleeper
 face: Awaken the Sleeper

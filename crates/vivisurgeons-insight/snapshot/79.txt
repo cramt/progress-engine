@@ -426,7 +426,7 @@ cost: {R}{R}{W}{W}
 > As Haktos enters, choose 2, 3, or 4 at random.
 > Haktos has protection from each mana value other than the chosen number.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: AttacksEachCombat }])
-= BROKE at "," after: as ~ enters , choose 2
+= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(NumberAmong([2, 3, 4], AtRandom))] }])
 = BROKE at "other" after: ~ has protection from each mana value
 
 ## Haunted Guardian

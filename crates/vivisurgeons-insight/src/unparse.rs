@@ -5261,6 +5261,10 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             syn::not_in(o, that_isnt, not);
         }
         Post::DifferentNames => o.w("with different names"),
+        Post::DifferentNameThan(x) => {
+            o.w("with a different name than");
+            objects(o, x);
+        }
     }
 }
 
@@ -11225,6 +11229,17 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             objects(o, among);
         }
         Effect::EndTheTurn => o.w("end the turn"),
+        Effect::RestartGame { exempt } => {
+            o.w("restart the game");
+            o.w(",");
+            o.w("leaving in exile");
+            objects(o, exempt);
+        }
+        Effect::SearchesTopCards(n) => {
+            o.w("that player searches the top");
+            amount(o, n);
+            o.w("cards of that library");
+        }
         Effect::DigUntilTotal {
             who,
             verb,
@@ -12373,6 +12388,20 @@ fn choice(o: &mut Out, c: &Choice) {
             o.w("name");
         }
         Choice::Number => o.w("a number"),
+        Choice::NumberAmong(v, pick) => {
+            for (i, k) in v.iter().enumerate() {
+                if i > 0 {
+                    o.w(",");
+                }
+                if i + 1 == v.len() {
+                    o.w("or");
+                }
+                syn::number(o, *k);
+            }
+            if *pick == PlayerPick::AtRandom {
+                o.w("at random");
+            }
+        }
         Choice::Player(pick) => {
             o.w("a player");
             if *pick == PlayerPick::AtRandom {
@@ -13703,6 +13732,11 @@ fn would(o: &mut Out, e: &Event) {
         Event::BeginsExtraTurn(p) => {
             player(o, p);
             o.w("would begin an extra turn");
+        }
+        Event::Searches { who, zone: z } => {
+            player(o, who);
+            o.w("would search");
+            zone(o, z);
         }
         Event::Dies(x) => {
             objects(o, x);

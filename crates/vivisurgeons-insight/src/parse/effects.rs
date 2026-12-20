@@ -1688,6 +1688,18 @@ fn effect_main(p: &mut P) -> Option<Effect> {
                 |p| p.words("a permanent type").map(|_| Choice::PermanentType),
                 |p| chosen_card_name(p).map(Choice::CardName),
                 |p| p.words("a number").map(|_| Choice::Number),
+                // "Choose 1, 2, or 3 at random." ([number-among]): the list
+                // ends the clause, so "choose two abilities from among" is
+                // not one.
+                |p| {
+                    let mut v = vec![number(p)?];
+                    while let Some(n) = p.attempt(|p| { p.tok(&Tok::Comma)?; number(p) }) { v.push(n); }
+                    p.attempt(|p| p.tok(&Tok::Comma));
+                    p.word("or")?;
+                    v.push(number(p)?);
+                    let pick = at_random(p);
+                    matches!(p.peek(), None | Some(Tok::Period)).then_some(Choice::NumberAmong(v, pick))
+                },
                 |p| { let n = number(p)?; p.one_of(&["abilities", "ability"])?; p.words("from among")?; let among = keyword_list(p)?; Some(Choice::KeywordsAmong { n, among }) },
                 // "choose artifact, creature, enchantment, instant, or
                 // sorcery", "Choose creature or land.": a card type, from
@@ -2668,6 +2680,15 @@ fn effect_more(p: &mut P) -> Option<Effect> {
         |p| p.words("flip a coin").map(|_| Effect::FlipCoin),
         |p| { p.words("clash with")?; player(p).map(Effect::Clash) },
         |p| p.words("end the turn").map(|_| Effect::EndTheTurn),
+        // "Restart the game, leaving in exile all non-Aura permanent cards
+        // exiled with ~" ([restart-the-game]).
+        |p| {
+            p.words("restart the game")?;
+            p.tok(&Tok::Comma)?;
+            p.words("leaving in exile")?;
+            let exempt = objects(p)?;
+            Some(Effect::RestartGame { exempt })
+        },
         // "instant and sorcery spells you cast cost {1} less to cast", for a
         // while. "This spell costs …" is the card's own static, which works
         // while it is cast.

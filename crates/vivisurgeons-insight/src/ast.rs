@@ -1686,6 +1686,12 @@ pub enum Post {
     NotIn(Zone),
     /// "lands with different names".
     DifferentNames,
+    /// "a nonland card with a different name than that spell" (Tibalt's
+    /// Trickery): the object has a name and shares none with these
+    /// objects, even where one of them has no name; an object with no name
+    /// has no different name than anything (CR 201.2c)
+    /// ([different-name-than]).
+    DifferentNameThan(Box<Objects>),
     /// "with power or toughness 1 or less": either one meets the bound.
     PowerOrToughness {
         op: Op,
@@ -2902,6 +2908,27 @@ pub enum Effect {
     },
     /// "end the turn" (CR 725.1).
     EndTheTurn,
+    /// "Restart the game, leaving in exile all non-Aura permanent cards
+    /// exiled with ~" (Karn Liberated): the game ends with no winner,
+    /// loser or draw, and the players in it start a new one by the
+    /// procedure of CR 103, the controller of this ability its starting
+    /// player (CR 728.1, 728.1a). `exempt` are the cards the procedure
+    /// skips, which stay where they are and are in no deck as the new game
+    /// begins (CR 728.5). The instructions after it in the ability are
+    /// followed just before the new game's first untap step, with no
+    /// player holding priority (CR 728.4) ([restart-the-game]).
+    RestartGame {
+        exempt: Objects,
+    },
+    /// "that player searches the top four cards of that library instead"
+    /// (Aven Mindcensor): what replaces the search a `Static::Replacement`'s
+    /// `Event::Searches` watches for, by the same player, of only the top
+    /// `n` cards of the library it would search. Every other instruction
+    /// of that search still applies, it still counts as searching that
+    /// library, and a shuffle after it is of the whole library (CR
+    /// 701.23f). Built only as that replacement's `instead`, so no other
+    /// player or zone can be said ([search-portion]).
+    SearchesTopCards(Amount),
     /// "exiles cards from the top of their library until that player has
     /// exiled cards with total mana value 20 or greater".
     DigUntilTotal {
@@ -6192,6 +6219,10 @@ pub enum Choice {
     /// card the filter describes (CR 201.4a), its kind always `Card`.
     CardName(Filter),
     Number,
+    /// "Choose 1, 2, or 3 at random." (Tibalt's Trickery): one of these
+    /// numbers, picked by the chooser or by chance, which "that many" after
+    /// it counts ([number-among]).
+    NumberAmong(Vec<u32>, PlayerPick),
     /// "choose a player", "choose a player at random" (Scrambleverse): who
     /// picks, the chooser or chance ([at-random]).
     Player(PlayerPick),

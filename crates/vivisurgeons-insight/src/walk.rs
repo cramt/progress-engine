@@ -1732,6 +1732,12 @@ impl Walk for Effect {
                 Walk::walk(n, v);
                 Walk::walk(among, v);
             }
+            Effect::RestartGame { exempt } => {
+                Walk::walk(exempt, v);
+            }
+            Effect::SearchesTopCards(f0) => {
+                Walk::walk(f0, v);
+            }
             Effect::DigUntilTotal {
                 who, zone, total, ..
             } => {
@@ -2670,6 +2676,9 @@ impl Walk for Post {
             }
             Post::NotIn(f0) => {
                 Walk::walk(f0, v);
+            }
+            Post::DifferentNameThan(f0) => {
+                Walk::walk(&mut **f0, v);
             }
             Post::PowerOrToughness { value, .. } => {
                 Walk::walk(value, v);

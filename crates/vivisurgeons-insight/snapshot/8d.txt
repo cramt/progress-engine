@@ -547,7 +547,7 @@ cost: {7}
 > −14: Restart the game, leaving in exile all non-Aura permanent cards exiled with Karn. Then put those cards onto the battlefield under your control.
 = Loyalty { change: N(4), effect: [Performed { by: Target, effect: Exile(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None } }) }] }
 = Loyalty { change: N(-3), effect: [Exile(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })] }
-= BROKE at "the" after: N(-14) : restart
+= Loyalty { change: N(-14), effect: [With { bind: [/* it */ Objects { quant: All, filter: Filter { alts: [[Non("aura")]], kind: Some(PermanentCard), posts: [ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }], then: [RestartGame { exempt: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Move { what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: Some(You), order: None }] }] }
 
 ## Kibo, Uktabi Prince
 face: Kibo, Uktabi Prince

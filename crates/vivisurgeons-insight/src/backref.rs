@@ -1225,7 +1225,10 @@ fn compat(r: &Objects, e: &Ev) -> bool {
                 // Bandana, Gonti): a card looked at or exiled from among
                 // them, said with no noun, is a card, and cast it is the
                 // spell.
-                || ek.is_none() && (e.role == Role::Made || e.verb.contains("Exile"))
+                // Not a milled card: it is in a graveyard, never on the
+                // stack, so "that spell" after "mills that many cards" is
+                // the spell named before it (Tibalt's Trickery).
+                || ek.is_none() && (e.role == Role::Made && e.verb != "Mill" || e.verb.contains("Exile"))
                 // "Exile target nonland permanent. You may cast that card
                 // …, and you may spend colorless mana … to cast that spell"
                 // (Abstruse Appropriation): the permanent exiled is a card

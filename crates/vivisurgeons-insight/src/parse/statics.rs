@@ -739,6 +739,9 @@ pub(super) fn replacement(p: &mut P) -> Option<Vec<Static>> {
                 |p| p.words("gain life").map(|_| Event::GainsLife(who.clone())),
                 |p| p.words("lose life").map(|_| Event::LosesLife(who.clone())),
                 |p| p.words("begin an extra turn").map(|_| Event::BeginsExtraTurn(who.clone())),
+                // "If an opponent would search a library" (Aven
+                // Mindcensor) ([search-portion]).
+                |p| did(p, who.clone()).filter(|e| matches!(e, Event::Searches { .. })),
             )
         },
         |p| { let what = objects(p)?; p.word("would")?; would(p, &what) },
@@ -803,6 +806,22 @@ pub(super) fn replacement(p: &mut P) -> Option<Vec<Static>> {
                 then,
             }],
         }]);
+    }
+    // "that player searches the top four cards of that library instead"
+    // (Aven Mindcensor): the search the event names, of part of its
+    // library (CR 701.23f) ([search-portion]).
+    if matches!(event, Event::Searches { .. }) {
+        if let Some(n) = p.attempt(|p| {
+            p.words("that player searches the top")?;
+            let n = amount(p)?;
+            p.words("cards of that library instead")?;
+            Some(n)
+        }) {
+            return Some(vec![Static::Replacement {
+                event: Box::new(event),
+                instead: vec![Effect::SearchesTopCards(n)],
+            }]);
+        }
     }
     // "instead" may lead or trail; either way the clauses replace the event.
     p.attempt(|p| p.word("instead"));

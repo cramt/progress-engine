@@ -599,6 +599,8 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::CostChange { .. }
         | Effect::DamageDivided { .. }
         | Effect::EndTheTurn
+        | Effect::RestartGame { .. }
+        | Effect::SearchesTopCards(_)
         | Effect::PutCountersEach { .. }
         | Effect::WhenThisWay { .. }
         | Effect::RemoveAllCounters(_)

@@ -1,0 +1,7 @@
+# [restart-the-game]
+
+**Text:** "−14: Restart the game, leaving in exile all non-Aura permanent cards exiled with ~. Then put those cards onto the battlefield under your control." (Karn Liberated)
+
+**Tree:** `With [all non-Aura permanent cards ExiledWith(SelfRef)]` around `RestartGame { exempt: Introduced }`, then `Move { Bound, to: Battlefield, under: You }`; "those cards" is the exempt set, bound as the ability resolves and before the game restarts
+
+**Status:** settled (CR 104.6, 728.1, 728.1a, 728.4, 728.5): a node for the rule, not the card. Restarting ends the game with no winner, loser or draw and starts a new one by CR 103, the controller of the ability its starting player; `exempt` names the cards the procedure skips, which stay in exile and are in no deck as the new game begins (CR 728.5, and CR 728.5a for an exempt commander). The instructions after it are followed just before the new game's first untap step, with no player holding priority (CR 728.4), so the `Move` after `RestartGame` in the list is that step, not one in the old game. "Exiled with ~" is linked to both of Karn's other abilities (CR 607.2a, its ruling), as every `ExiledWith(SelfRef)` is. The node is keyed on no name: any effect that restarts the game with an exemption reads into it, and one with none would be `exempt` matching nothing. Unique to one card (`otag:unique-cr-reference`), so coverage leaves it out; Chancellor refuses it
