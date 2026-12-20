@@ -339,10 +339,21 @@ impl Known {
         });
         let morph = morph.map(|cost| cost.map_or(Morph::Other, Morph::Mana));
         let runs = lowered.and_then(runnable).and_then(|r| {
-            // A token it creates must run too, or it couldn't enter.
-            let refused = r
-                .tokens()
-                .find_map(|t| known(t.clone()).runs.as_ref().err().cloned());
+            // A token it creates must run too, or it couldn't enter: a
+            // double-faced one (an Incubator, CR 701.53b) each face, as
+            // a two-faced card is read.
+            let refused = r.tokens().find_map(|t| {
+                let faces = match t.layout() {
+                    Some(_) => [Side::Front, Side::Back]
+                        .into_iter()
+                        .filter_map(|side| t.face(side))
+                        .collect(),
+                    None => vec![t.clone()],
+                };
+                faces
+                    .into_iter()
+                    .find_map(|f| known(f).runs.as_ref().err().cloned())
+            });
             match refused {
                 Some(why) => Err(Unrunnable::new(
                     format!("a token: {}", why.node),

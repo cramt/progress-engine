@@ -2910,6 +2910,9 @@ pub enum Effect {
         n: Amount,
         token: Box<crate::deck::CardText>,
         size: Option<Amount>,
+        /// The +1/+1 counters each enters with (an Incubator's, CR
+        /// 701.53a, 122.6).
+        counters: Option<Amount>,
         tapped: bool,
         attacking: bool,
     },
@@ -6349,6 +6352,7 @@ impl<'a> Scope<'a> {
                     } else {
                         None
                     },
+                    counters: None,
                     tapped: token.tapped,
                     attacking: false,
                 }
@@ -6373,6 +6377,28 @@ impl<'a> Scope<'a> {
                     attacking: None,
                 })?),
                 size: None,
+                counters: None,
+                tapped: false,
+                attacking: false,
+            },
+            // CR 701.53a: "To incubate N, create an Incubator token that
+            // enters the battlefield with N +1/+1 counters on it", the
+            // double-faced token of CR 701.53b. A player said with it isn't
+            // read yet.
+            i::Effect::Action {
+                by: None,
+                name,
+                n: Some(k),
+            } if name == "incubate" => Effect::Create {
+                who: Who::You,
+                n: Amount::N(1),
+                token: Box::new(incubator_token()),
+                size: None,
+                counters: Some(match k {
+                    i::Amount::X if self.x.is_some() => self.resolved_amount(k)?,
+                    i::Amount::N(n) => Amount::N(*n),
+                    other => return Err(format!("incubate {}", short(other))),
+                }),
                 tapped: false,
                 attacking: false,
             },
@@ -7467,6 +7493,7 @@ impl<'a> Scope<'a> {
                         ..token.clone()
                     })?),
                     size: None,
+                    counters: None,
                     tapped: token.tapped,
                     attacking: true,
                 }
@@ -8120,6 +8147,7 @@ impl<'a> Scope<'a> {
                             n,
                             token,
                             size,
+                            counters,
                             tapped,
                             attacking,
                             ..
@@ -8128,6 +8156,7 @@ impl<'a> Scope<'a> {
                             n,
                             token,
                             size,
+                            counters,
                             tapped,
                             attacking,
                         },
@@ -9644,6 +9673,43 @@ fn predefined_token(t: &i::Token, named: &str) -> Result<crate::deck::CardText, 
         colors: Vec::new(),
         pt: None,
     })
+}
+
+/// CR 701.53b, 111.10i: "An Incubator token is a double-faced token. Its
+/// front face is a colorless Incubator artifact with “{2}: Transform this
+/// token.” Its back face is a 0/0 colorless Phyrexian artifact creature
+/// named “Phyrexian Token.”" Each face is named for its subtypes (CR
+/// 111.4), as the logs name them.
+fn incubator_token() -> crate::deck::CardText {
+    let face = |name: &str, type_line: &str, text: &str, pt| crate::deck::CardText {
+        name: name.to_string(),
+        type_line: type_line.to_string(),
+        mana_cost: String::new(),
+        oracle: crate::deck::Oracle::OneFace(text.to_string()),
+        mana_value: 0,
+        colors: Vec::new(),
+        pt,
+        defense: None,
+        loyalty: None,
+        identity: Vec::new(),
+    };
+    crate::deck::CardText::two_faced(
+        "Incubator Token // Phyrexian Token".to_string(),
+        crate::deck::TwoFaced::Transforming,
+        face(
+            "Incubator Token",
+            "Artifact — Incubator",
+            "{2}: Transform this token.",
+            None,
+        ),
+        face(
+            "Phyrexian Token",
+            "Artifact Creature — Phyrexian",
+            "",
+            Some(crate::model::pt(0, 0)),
+        ),
+    )
+    .expect("each face has one")
 }
 
 /// A token's text, as a card's (CR 111.3): its name its subtypes and

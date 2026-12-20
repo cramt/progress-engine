@@ -1158,11 +1158,11 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-20 343 of the 500 replay to
-the end and 85.60% of their lines are followed** (27,099 of 31,659), 3
+Worked card by card from there, **on 2026-12-20 344 of the 500 replay to
+the end and 85.73% of their lines are followed** (27,140 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
-and 392 games have no card the engine refuses before any game (from 21). The
+and 393 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2474,7 +2474,14 @@ activated ability's own binder names, exiled, and "if it was a creature
 card" read off its card's face as it was there (CR 608.2h: Scavenging
 Ooze's "{G}: Exile target card from a graveyard. If it was a creature
 card, put a +1/+1 counter on this creature and you gain 1 life.", whose
-game goes on to Searing Blaze).
+game goes on to Searing Blaze); and incubate, an Incubator token that
+enters with its +1/+1 counters, a double-faced token whose faces are
+each read as a token's must be, and the replay's "incubates N." line the
+newest permanent, an Incubator of that player's with N counters, a
+double-faced token called by the face up (CR 701.53a, 701.53b, 122.6:
+Chrome Host Seedshark's "Whenever you cast a noncreature spell,
+incubate X, where X is that spell's mana value.", one of whose 2 games
+goes to the end and the other on to Galvanic Discharge's choice).
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

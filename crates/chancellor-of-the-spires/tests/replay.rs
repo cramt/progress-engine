@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 use chancellor_of_the_spires::deck::{self, CardText, Oracle, TwoFaced};
 use chancellor_of_the_spires::game::{Action, Answer, CardId, Decision, StackObject};
 use chancellor_of_the_spires::log;
-use chancellor_of_the_spires::model::{pt, Color, Counter, PlayerId};
+use chancellor_of_the_spires::model::{pt, CardType, Color, Counter, PlayerId};
 use chancellor_of_the_spires::replay::{
     replay, replay_searching, Divergence, End, Replay, SetupStop, Stop, UnseenLand,
 };
@@ -505,6 +505,7 @@ const INDEXED: &[&str] = &[
     "Electrodominance",
     "Crashing Footfalls",
     "Chrome Host Seedshark",
+    "Geist of Saint Traft",
 ];
 
 fn index() -> &'static IndexFile {
@@ -2188,12 +2189,12 @@ fn tempting_wurm_s_cards_are_read_from_the_lines_after_it() {
 /// that way would leave the attack unexplained and report it a divergence.
 #[test]
 fn tempting_wurm_s_refused_card_stops_at_the_trigger() {
-    let (_, r) = run(&tempting_wurm("Chrome Host Seedshark", false));
+    let (_, r) = run(&tempting_wurm("Geist of Saint Traft", false));
     let End::Stopped { stop, .. } = &r.end else {
         panic!("{:?}", r.end)
     };
     assert!(
-        matches!(stop, Stop::Refused { card, .. } if card == "Chrome Host Seedshark"),
+        matches!(stop, Stop::Refused { card, .. } if card == "Geist of Saint Traft"),
         "{stop:?}"
     );
 }
@@ -13668,5 +13669,119 @@ fn an_untriggered_count_goes_back_to_a_payment_that_deals_damage() {
         !r.trace.iter().any(|t| t.did.contains("found Island")),
         "{:?}",
         r.trace
+    );
+}
+
+/// CR 701.53a, 111.10i: Chrome Host Seedshark's trigger on a Test Trick,
+/// mana value 1, incubates 1: an Incubator token with one +1/+1 counter,
+/// which its own "{2}: Transform this token." turns into a 0/0 Phyrexian
+/// artifact creature, 1/1 with the counter, declared attacking the next
+/// turn by the back face's name.
+const INCUBATE_LOG: &str = "
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        Turn 1: bob
+        bob plays [Plains].
+        Turn 2: alice
+        alice plays [Island].
+        Turn 2: bob
+        bob plays [Plains].
+        Turn 3: alice
+        alice plays [Island].
+        alice casts [Chrome Host Seedshark].
+        Turn 3: bob
+        bob plays [Plains].
+        Turn 4: alice
+        alice plays [Island].
+        alice casts [Test Trick].
+        alice puts triggered ability from [Chrome Host Seedshark] onto the stack (Whenever you cast a noncreature spell, incubate X, where X is that spell's mana value.).
+        alice incubates COUNT.
+        alice activates an ability of [Incubator Token] (Transform this token.)
+        [Incubator Token] transforms into [Phyrexian Token].
+        Turn 4: bob
+        bob plays [Plains].
+        Turn 5: alice
+        bob is being attacked by [Phyrexian Token]
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ";
+
+#[test]
+fn an_incubator_enters_with_its_counters_and_transforms_into_a_phyrexian() {
+    let (_, r) = run(&INCUBATE_LOG.replace("COUNT", "1"));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.as_ref().expect("played");
+    let phyrexian = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| {
+            game.card(p.card)
+                .is_some_and(|c| c.is_called("Phyrexian Token"))
+        })
+        .map(|(o, _)| *o)
+        .expect("the Incubator is on the battlefield");
+    let chars = &game.characteristics()[&phyrexian];
+    assert!(chars.is(CardType::Artifact) && chars.is(CardType::Creature));
+    assert!(chars.colors.is_empty());
+    assert_eq!(game.counters_on(phyrexian, &Counter::PlusOne), 1);
+    assert_eq!(chars.pt, Some(pt(1, 1)));
+}
+
+/// The log's count is the spell's mana value: 2 for a mana value 1 spell
+/// is the engine's game disagreeing.
+#[test]
+fn an_incubate_of_another_count_diverges() {
+    let (_, r) = run(&INCUBATE_LOG.replace("COUNT", "2"));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Diverged(Divergence::Incubated {
+                    log: 2,
+                    engine: Some(1)
+                }),
+                ..
+            }
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// A double-faced token is called by the face up: once the Incubator is a
+/// Phyrexian, an attack by the front's name is none the engine offers.
+#[test]
+fn a_transformed_incubator_isnt_called_by_its_front() {
+    let (_, r) = run(&INCUBATE_LOG.replace("COUNT", "1").replace(
+        "attacked by [Phyrexian Token]",
+        "attacked by [Incubator Token]",
+    ));
+    assert!(
+        matches!(&r.end, End::Stopped {
+            stop: Stop::Diverged(Divergence::NeverOffered { what }),
+            ..
+        } if what == "attack with Incubator Token"),
+        "{:?}",
+        r.end
+    );
+}
+
+/// Nor is one activated by it: no Incubator is front up to activate.
+#[test]
+fn a_transformed_incubator_isnt_activated_by_its_front() {
+    let (_, r) = run(&INCUBATE_LOG.replace("COUNT", "1").replace(
+        "        Turn 4: bob\n",
+        "        alice activates an ability of [Incubator Token] (Transform this token.)\n        Turn 4: bob\n",
+    ));
+    assert!(
+        matches!(&r.end, End::Stopped {
+            stop: Stop::Unfollowed { event, card: Some(card) },
+            ..
+        } if event == "Activates of a card not on the battlefield" && card == "Incubator Token"),
+        "{:?}",
+        r.end
     );
 }

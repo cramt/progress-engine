@@ -266,6 +266,10 @@ pub enum Divergence {
     /// The log's battle is protected by another player than the engine
     /// chose, or is another player's (CR 310.9a).
     Protector { card: String },
+    /// The log incubates a number of +1/+1 counters the Incubator the
+    /// engine just made has another number of, or the token it just made
+    /// is no Incubator of that player's: `None` (CR 701.53a).
+    Incubated { log: u32, engine: Option<u32> },
     /// The log mills a different number of cards than the engine, a card
     /// the engine milled is known to be one the line doesn't name, or is
     /// another player's than the line says.
@@ -4069,6 +4073,48 @@ impl Driver<'_> {
                 self.did(
                     i,
                     "investigates: the Clue the next line creates (CR 701.16a)",
+                );
+            }
+            // "bob incubates 2.": the Incubator token the engine's
+            // instruction creates, entering with that many +1/+1 counters
+            // (CR 701.53a), no line creating it. Resolving only until a
+            // token more exists, as a creation line does, it is the newest
+            // permanent; a permanent's id is its timestamp's
+            // (`State::tick`).
+            Incubates { player, count } => {
+                let turn = self.game().turn();
+                let seen = if self.created.0 == turn {
+                    self.created.1
+                } else {
+                    0
+                } + 1;
+                self.until_created(seen)?;
+                let p = self.seat(*player);
+                let game = self.game();
+                if seen > game.created() {
+                    return Err(Stop::Unfollowed {
+                        event: "Incubates".into(),
+                        card: None,
+                    });
+                }
+                let chars = game.characteristics();
+                let newest = game.permanents().keys().max().filter(|o| {
+                    game.face_name(game.permanents()[*o].card) == Some("Incubator Token")
+                        && chars.get(*o).is_some_and(|c| c.controller == p)
+                });
+                let engine = newest.map(|o| game.counters_on(*o, &Counter::PlusOne));
+                if engine != Some(*count) {
+                    return Err(Stop::Diverged(Divergence::Incubated {
+                        log: *count,
+                        engine,
+                    }));
+                }
+                self.created = (turn, seen);
+                self.did(
+                    i,
+                    format!(
+                        "incubates {count}: an Incubator with {count} +1/+1 counters (CR 701.53a)"
+                    ),
                 );
             }
             other => {
@@ -10411,14 +10457,14 @@ impl Driver<'_> {
         respond: bool,
     ) -> Result<Activation, Stop> {
         // A token has no card to look up: its text is the one the engine
-        // made it with (CR 111.3), found by the name the log gives it.
+        // made it with (CR 111.3), found by the name the log gives it, a
+        // double-faced token's by the face up (an Incubator, CR 701.53b).
         let text = if log::Card::new(name).is_token() {
             let game = self.game();
-            let Some(t) = game
-                .permanents()
-                .values()
-                .find_map(|perm| game.card(perm.card).filter(|t| t.name == name))
-            else {
+            let Some(t) = game.permanents().values().find_map(|perm| {
+                game.card(perm.card)
+                    .filter(|t| t.name == name || game.face_name(perm.card) == Some(name))
+            }) else {
                 return Err(Stop::Unfollowed {
                     event: "Activates of a card not on the battlefield".into(),
                     card: Some(name.to_string()),
@@ -13104,7 +13150,13 @@ fn is_called(game: &Game, id: &ObjectId, called: &Called) -> bool {
         return false;
     };
     match called {
-        Called::Name(n) => !perm.face_down && game.card(perm.card).is_some_and(|t| &t.name == n),
+        // A card is called by its whole name (`permanent_name`), a token
+        // by the log's, a double-faced one's the face up (an Incubator's).
+        Called::Name(n) => {
+            !perm.face_down
+                && (game.card(perm.card).is_some_and(|t| &t.name == n)
+                    || log::Card::new(n).is_token() && game.face_name(perm.card) == Some(n))
+        }
         Called::FaceDown(c) => perm.face_down && perm.card == *c,
     }
 }

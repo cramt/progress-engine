@@ -1429,6 +1429,7 @@ impl Game {
                     n,
                     token,
                     size,
+                    counters,
                     tapped,
                     attacking,
                 } => {
@@ -1445,6 +1446,8 @@ impl Game {
                             .expect("a token's size within i32");
                         token.pt = Some(model::pt(k, k));
                     }
+                    // CR 122.6: on it as it enters, before anything sees it.
+                    let counters = counters.map(|c| (Counter::PlusOne, self.amount(&at, c)));
                     let defenders: Vec<Option<PlayerId>> = if attacking {
                         (0..self.players.len())
                             .map(|q| PlayerId(q as u8))
@@ -1464,7 +1467,7 @@ impl Game {
                                 copy: None,
                             });
                             let card = CardId(self.cards.len() as u32 - 1);
-                            self.arrive(card, p, tapped);
+                            self.arrive_with(card, p, tapped, None, None, counters.clone());
                             self.created += 1;
                             if let Some(q) = defender {
                                 let id = *self
@@ -1524,7 +1527,7 @@ impl Game {
                             }
                             Face::Two(..) => Some(Unrunnable::new(
                                 "a token copy of a double-faced permanent",
-                                "the game can't make a double-faced token (CR 707.8a)",
+                                "the game can't make a token copy of a double-faced permanent (CR 707.8a)",
                             )),
                             _ => None,
                         };
