@@ -19836,8 +19836,86 @@ fn secluded_courtyard_s_mana_pays_for_an_ability_of_a_source_of_the_chosen_type(
     }
 }
 
-/// CR 106.6: only the restrictions to one card type or supertype are
-/// read. Pillar of the Paruns's "Spend this mana only to cast a
+/// CR 106.6: Ancient Ziggurat's "{T}: Add one mana of any color. Spend
+/// this mana only to cast a creature spell." pays for Savannah Lions and
+/// not for Raise the Alarm, an instant.
+#[test]
+fn ancient_ziggurat_s_mana_pays_only_for_a_creature_spell() {
+    let mut game = deal(
+        &[
+            ("Plains", 20),
+            ("Ancient Ziggurat", 10),
+            ("Savannah Lions", 10),
+            ("Raise the Alarm", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Ancient Ziggurat", 1),
+            ("Savannah Lions", 1),
+            ("Raise the Alarm", 1),
+        ],
+    );
+    play(&mut game, "Ancient Ziggurat");
+    tap_colored(&mut game, "Ancient Ziggurat", "{W}");
+    assert_eq!(game.player(ME).held().to_string(), "{W}");
+    let alarm = in_hand(&game, ME, "Raise the Alarm").unwrap();
+    step(&mut game, Answer::Act(Action::Cast(alarm)));
+    assert!(game.spendable(ME).is_empty(), "an instant");
+    step(&mut game, Answer::Pay(Payment::Cancel));
+    let lions = in_hand(&game, ME, "Savannah Lions").unwrap();
+    step(&mut game, Answer::Act(Action::Cast(lions)));
+    assert_eq!(game.spendable(ME).to_string(), "{W}");
+}
+
+/// CR 106.6, 205.3m: Haven of the Spirit Dragon's "{T}: Add one mana of
+/// any color. Spend this mana only to cast a Dragon creature spell." Its
+/// {R} pays for Shivan Dragon, a Dragon, and not for Raging Goblin; and,
+/// only to cast, not for the Dragon's "{R}: This creature gets +1/+0 until
+/// end of turn."
+#[test]
+fn haven_of_the_spirit_dragon_s_mana_pays_only_to_cast_a_dragon_creature() {
+    let mut game = deal(
+        &[
+            ("Mountain", 50),
+            ("Haven of the Spirit Dragon", 10),
+            ("Shivan Dragon", 10),
+            ("Raging Goblin", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 4),
+            ("Haven of the Spirit Dragon", 1),
+            ("Shivan Dragon", 1),
+            ("Raging Goblin", 1),
+        ],
+    );
+    play(&mut game, "Haven of the Spirit Dragon");
+    tap_colored(&mut game, "Haven of the Spirit Dragon", "{R}");
+    assert_eq!(game.player(ME).held().to_string(), "{R}");
+    let goblin = in_hand(&game, ME, "Raging Goblin").unwrap();
+    step(&mut game, Answer::Act(Action::Cast(goblin)));
+    assert!(game.spendable(ME).is_empty(), "a Goblin");
+    step(&mut game, Answer::Pay(Payment::Cancel));
+    for _ in 0..5 {
+        my_next_main(&mut game);
+        play(&mut game, "Mountain");
+    }
+    tap_colored(&mut game, "Haven of the Spirit Dragon", "{R}");
+    let dragon = in_hand(&game, ME, "Shivan Dragon").unwrap();
+    step(&mut game, Answer::Act(Action::Cast(dragon)));
+    assert_eq!(game.spendable(ME).to_string(), "{R}");
+    step(&mut game, Answer::Pay(Payment::Cancel));
+    cast(&mut game, "Shivan Dragon", None);
+    resolve(&mut game);
+    let dragon = creature(&game, "Shivan Dragon").expect("resolved");
+    my_next_main(&mut game);
+    tap_colored(&mut game, "Haven of the Spirit Dragon", "{R}");
+    activate(&mut game, dragon);
+    assert!(game.spendable(ME).is_empty(), "an ability");
+}
+
+/// CR 106.6: only the restrictions to one card type or supertype, perhaps
+/// with a creature type, are read. Pillar of the Paruns's "Spend this mana only to cast a
 /// multicolored spell" is refused by name, not read as mana for
 /// anything, and so is the same with "and that spell can't be
 /// countered".

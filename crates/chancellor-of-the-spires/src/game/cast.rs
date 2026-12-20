@@ -1738,7 +1738,7 @@ impl Game {
         let perm = &self.permanents[&a.source];
         let spend_only = self
             .mana_def(a.source, a.ability)
-            .and_then(|d| d.spend_only);
+            .and_then(|d| d.spend_only.clone());
         let (tap, life, damage, counter, once, removes) = match a.ability {
             Ability::Intrinsic(_) => (true, 0, 0, None, None, None),
             Ability::Granted { from, n } => {
@@ -1827,6 +1827,7 @@ impl Game {
                 Some((
                     SpendKey {
                         of: only.of,
+                        subtype: only.subtype.clone(),
                         chosen,
                         uses: only.uses,
                     },

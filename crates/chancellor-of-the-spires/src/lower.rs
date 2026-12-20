@@ -1323,7 +1323,7 @@ fn other_kind_of_subtype(word: &str) -> bool {
 
 /// A subtype is a land type on a land, a creature type on a creature or
 /// kindred (CR 205.3d), and otherwise kept as written.
-fn subtype(word: &str, types: &BTreeSet<CardType>) -> Subtype {
+pub(crate) fn subtype(word: &str, types: &BTreeSet<CardType>) -> Subtype {
     let word = capitalised(word);
     let said_alone =
         |kind: fn(&vivisurgeons_insight::vocab::Vocab) -> &std::collections::HashSet<String>| {

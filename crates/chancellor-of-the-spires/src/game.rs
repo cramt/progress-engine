@@ -2855,6 +2855,8 @@ pub struct ManaActivation {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SpendKey {
     of: m::SpendOf,
+    /// The subtype the ability prints: "a Dragon creature spell".
+    subtype: Option<Subtype>,
     chosen: Option<Subtype>,
     uses: m::SpendUses,
 }
@@ -2865,8 +2867,10 @@ impl SpendKey {
     fn admits(&self, chars: &Chars, paying: Paying) -> bool {
         let use_ok = match (self.uses, paying) {
             (m::SpendUses::SpellsAndAbilities, _) => true,
-            (m::SpendUses::UncounterableSpells, Paying::Spell { .. }) => true,
-            (m::SpendUses::UncounterableSpells, _) => false,
+            (m::SpendUses::Spells | m::SpendUses::UncounterableSpells, Paying::Spell { .. }) => {
+                true
+            }
+            (m::SpendUses::Spells | m::SpendUses::UncounterableSpells, _) => false,
         };
         let of = match self.of {
             m::SpendOf::Type(t) => chars.is(t),
@@ -2874,10 +2878,10 @@ impl SpendKey {
         };
         use_ok
             && of
-            && self
-                .chosen
-                .as_ref()
-                .is_none_or(|t| chars.subtypes.contains(t))
+            && [&self.subtype, &self.chosen]
+                .into_iter()
+                .flatten()
+                .all(|t| chars.subtypes.contains(t))
     }
 }
 

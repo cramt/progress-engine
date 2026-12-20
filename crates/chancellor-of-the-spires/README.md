@@ -1213,7 +1213,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-20 353 of the 500 replay to
-the end and 86.59% of their lines are followed** (27,414 of 31,659), 3
+the end and 86.59% of their lines are followed** (27,415 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
 and 400 games have no card the engine refuses before any game (from 21). The
@@ -2624,7 +2624,11 @@ this way. (X can be 0.)"; a changeling card a filter checks in a hand
 or library refused by name, not taken for a card it isn't, CR 702.73a).
 Magic Online prints no line for that reveal, so its two games stop there
 by name rather than take none revealed, which one game's Baral, Chief of
-Compliance, recast the next turn, shows wrong.
+Compliance, recast the next turn, shows wrong. And mana spent only to cast a spell of one card type, perhaps with a
+creature type, and never on an ability (CR 106.6, 205.3m: Ancient
+Ziggurat's "Spend this mana only to cast a creature spell." and Haven of
+the Spirit Dragon's "Spend this mana only to cast a Dragon creature
+spell.", which the Tarkir game behind that reveal plays later).
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

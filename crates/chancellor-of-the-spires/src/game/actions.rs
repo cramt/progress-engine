@@ -900,7 +900,7 @@ impl Game {
     pub fn mana_spends_here(&self, a: &ManaActivation) -> bool {
         let Some(only) = self
             .mana_def(a.source, a.ability)
-            .and_then(|d| d.spend_only)
+            .and_then(|d| d.spend_only.clone())
         else {
             return true;
         };
@@ -925,6 +925,7 @@ impl Game {
         };
         SpendKey {
             of: only.of,
+            subtype: only.subtype.clone(),
             chosen,
             uses: only.uses,
         }
