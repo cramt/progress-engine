@@ -1706,6 +1706,13 @@ fn as_long_as(cond: &i::Condition) -> Result<Condition, String> {
         } if **start == i::Amount::StartingLifeTotal(i::Player::You) => {
             Condition::LifeAboveStart(*k)
         }
+        // Serra Ascendant's "As long as you have 30 or more life".
+        i::Condition::PlayerHas {
+            who: i::Player::You,
+            op,
+            n,
+            what: i::Holding::Life,
+        } => Condition::Life(count_of(*op, *n)?),
         // "As long as this creature has three or more +1/+1 counters
         // on it".
         i::Condition::AmountIs {

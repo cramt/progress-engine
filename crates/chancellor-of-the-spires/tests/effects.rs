@@ -29696,3 +29696,89 @@ fn that_player_of_one_or_more_dealing_combat_damage_is_refused() {
     let refused = refused.expect("refused");
     assert_eq!(refused.node, "Player::That");
 }
+
+/// CR 119.1, 613.4c: Serra Ascendant's "As long as you have 30 or more
+/// life, this creature gets +5/+5 and has flying." is off at 20 and at 25,
+/// on at 30, two Chaplain's Blessings later.
+#[test]
+fn serra_ascendant_grows_and_flies_at_thirty_life() {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Serra Ascendant", 10),
+            ("Chaplain's Blessing", 20),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Plains", 3),
+            ("Serra Ascendant", 1),
+            ("Chaplain's Blessing", 2),
+        ],
+    );
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Plains");
+    cast(&mut game, "Serra Ascendant", None);
+    resolve(&mut game);
+    let serra = creature(&game, "Serra Ascendant").unwrap();
+    let flying = chancellor_of_the_spires::model::Keyword::Flying;
+    assert_eq!(game.characteristics()[&serra].pt, Some(pt(1, 1)));
+    assert!(!game.characteristics()[&serra].has(flying));
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Chaplain's Blessing", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 25);
+    assert_eq!(game.characteristics()[&serra].pt, Some(pt(1, 1)));
+    assert!(!game.characteristics()[&serra].has(flying));
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Chaplain's Blessing", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 30);
+    assert_eq!(game.characteristics()[&serra].pt, Some(pt(6, 6)));
+    assert!(game.characteristics()[&serra].has(flying));
+}
+
+/// And it is read as it applies (CR 611.3a): on at 30, off again at 27
+/// once bob's Lightning Bolt takes alice there.
+#[test]
+fn serra_ascendant_is_off_again_below_thirty() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 30),
+            ("Serra Ascendant", 10),
+            ("Chaplain's Blessing", 20),
+        ],
+        &[("Mountain", 30), ("Lightning Bolt", 30)],
+        &[
+            ("Plains", 3),
+            ("Serra Ascendant", 1),
+            ("Chaplain's Blessing", 2),
+        ],
+        &[("Mountain", 1), ("Lightning Bolt", 1)],
+    );
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Plains");
+    cast(&mut game, "Serra Ascendant", None);
+    resolve(&mut game);
+    let serra = creature(&game, "Serra Ascendant").unwrap();
+    for _ in 0..2 {
+        my_next_main(&mut game);
+        play(&mut game, "Plains");
+        cast(&mut game, "Chaplain's Blessing", None);
+        resolve(&mut game);
+    }
+    assert_eq!(game.player(ME).life(), 30);
+    assert_eq!(game.characteristics()[&serra].pt, Some(pt(6, 6)));
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Player(ME)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 27);
+    assert_eq!(game.characteristics()[&serra].pt, Some(pt(1, 1)));
+}

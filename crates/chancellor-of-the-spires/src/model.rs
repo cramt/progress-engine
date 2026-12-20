@@ -780,6 +780,9 @@ pub enum Condition {
     /// your starting life total": its controller's life less the life they
     /// began the game with (CR 103.4, 119.1) is at least this.
     LifeAboveStart(u32),
+    /// Serra Ascendant's "As long as you have 30 or more life": its
+    /// controller's (CR 109.5) life total against the number.
+    Life(Count),
 }
 
 /// "You control a Mountain or a Plains", "you control two or fewer other
@@ -932,6 +935,9 @@ pub struct State {
     /// Each player's life less their starting life total (CR 103.4), for
     /// a condition that reads it; the game sets it too.
     pub life_above_start: OrdMap<PlayerId, i64>,
+    /// Each player's life total (CR 119.1), for a condition that reads
+    /// it; the game sets it too.
+    pub life: OrdMap<PlayerId, i64>,
     /// How many cards in exile each permanent's abilities exiled, for a
     /// condition that counts them (CR 607.2a); the game sets it too.
     pub exiled_with: OrdMap<ObjectId, u32>,

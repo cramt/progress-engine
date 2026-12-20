@@ -1159,10 +1159,10 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-20 344 of the 500 replay to
-the end and 85.82% of their lines are followed** (27,169 of 31,659), 3
+the end and 85.88% of their lines are followed** (27,189 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 17 on a
 card no one named in a graveyard having no ability there (7 to the end),
-and 393 games have no card the engine refuses before any game (from 21). The
+and 394 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2491,7 +2491,12 @@ engine refuses it (CR 508.4, 608.2h: Kinscaer Sentry's "Whenever this
 creature attacks, you may put a creature card with mana value X or less
 from your hand onto the battlefield tapped and attacking, where X is the
 number of attacking creatures you control.", whose game goes on to
-Serra Ascendant's "As long as you have 30 or more life").
+Serra Ascendant); and a static "as long as you have N or more life",
+its controller's life total as it applies, below 0 too (CR 109.5,
+107.1b, 611.3a: Serra Ascendant's "As long as you have 30 or more life,
+this creature gets +5/+5 and has flying.", whose 2 games go on, the
+Sentry's to a Valakut trigger it gives up going back to and replays
+past going back 64 times as often).
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

@@ -228,6 +228,19 @@ impl Run<'_> {
                     .map(|d| *d >= i64::from(*n))
                     .expect("every player's life is set (`Game::layer_state`)")
             }
+            // A life total may be below 0, and is compared as it is (CR
+            // 107.1b, 704.5a).
+            Condition::Life(count) => {
+                let life = *self
+                    .state
+                    .life
+                    .get(&source_chars.controller)
+                    .expect("every player's life is set (`Game::layer_state`)");
+                return match *count {
+                    crate::model::Count::AtLeast(k) => life >= i64::from(k),
+                    crate::model::Count::AtMost(k) => life <= i64::from(k),
+                };
+            }
             Condition::CountersOnItself(kind, count) => {
                 return count.holds(
                     self.state.objects[&source]

@@ -507,7 +507,7 @@ const INDEXED: &[&str] = &[
     "Chrome Host Seedshark",
     "Geist of Saint Traft",
     "Kinscaer Sentry",
-    "Serra Ascendant",
+    "Student of Warfare",
 ];
 
 fn index() -> &'static IndexFile {
@@ -13856,16 +13856,16 @@ fn kinscaer_sentry_cant_put_a_card_above_the_attackers_it_counts() {
 }
 
 /// A card the engine refuses that the line names as put is refused by
-/// name there (Serra Ascendant's "As long as you have 30 or more life"),
-/// never the engine disagreeing.
+/// name there (Student of Warfare's level up), never the engine
+/// disagreeing.
 #[test]
 fn kinscaer_sentry_putting_a_refused_card_stops_at_its_refusal() {
-    let (_, r) = run(&SENTRY_LOG.replace("PUT", "Serra Ascendant"));
+    let (_, r) = run(&SENTRY_LOG.replace("PUT", "Student of Warfare"));
     let End::Stopped { entry: 20, stop } = &r.end else {
         panic!("{:?}", r.end)
     };
     assert!(
-        matches!(stop, Stop::Refused { card, .. } if card == "Serra Ascendant"),
+        matches!(stop, Stop::Refused { card, .. } if card == "Student of Warfare"),
         "{stop:?}"
     );
 }

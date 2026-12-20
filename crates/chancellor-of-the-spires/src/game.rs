@@ -4687,6 +4687,12 @@ impl Game {
             .enumerate()
             .map(|(q, p)| (PlayerId(q as u8), p.hand.len() as u32))
             .collect();
+        state.life = self
+            .players
+            .iter()
+            .enumerate()
+            .map(|(q, p)| (PlayerId(q as u8), i64::from(p.life)))
+            .collect();
         state.life_above_start = self
             .players
             .iter()
