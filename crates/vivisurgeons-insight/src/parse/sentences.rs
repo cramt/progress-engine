@@ -2627,6 +2627,26 @@ pub fn effects(p: &mut P) -> Option<Vec<Effect>> {
                 continue;
             }
         }
+        // "you may pay {R}. If you do, return this card from your graveyard
+        // to the battlefield. It gains haste until end of turn." (Bloodfeather
+        // Phoenix): the permanent is a new object (CR 400.7) that is there
+        // only if the option was taken, so what the next sentence says of it
+        // is the option's too.
+        if let Some(
+            Effect::IfYouDo(then)
+            | Effect::IfYouDont(then)
+            | Effect::May { then, .. }
+            | Effect::WhenYouDo(then),
+        ) = v.last_mut()
+        {
+            let of_itself = s.first().is_some_and(|e| {
+                refers_back(e) || e.sole_object().is_some_and(|o| o.quant == Quant::SelfRef)
+            });
+            if of_itself && then.iter().any(returns_itself) {
+                then.extend(s);
+                continue;
+            }
+        }
         // "copy it if you control an artifact, then copy it if you control an
         // enchantment. You may choose new targets for the copies.": copies
         // made in two branches are both the sentence's, so it is neither's.
@@ -3054,6 +3074,22 @@ fn branch_with_new_object(e: &mut Effect) -> Option<&mut Vec<Effect>> {
         return Some(then);
     }
     then.last_mut().and_then(branch_with_new_object)
+}
+
+/// Whether an effect puts the card itself onto the battlefield from
+/// another zone: "return this card from your graveyard to the battlefield".
+fn returns_itself(e: &Effect) -> bool {
+    match e {
+        Effect::Move {
+            what,
+            to: Zone::Battlefield,
+            ..
+        } => what.quant == Quant::SelfRef,
+        Effect::EntersWith { effect, .. }
+        | Effect::EntersAttacking(effect)
+        | Effect::EntersAttached { effect, .. } => returns_itself(effect),
+        _ => false,
+    }
 }
 
 /// Whether an effect moves "the revealed cards", "the exiled card": an

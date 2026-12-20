@@ -10618,6 +10618,25 @@ mod round_nine_d {
     }
 
     #[test]
+    fn what_is_said_of_the_card_a_branch_returns_is_the_branchs() {
+        // [branch-owns-new-object]: the returned card is a new object, there
+        // only if you paid.
+        let phoenix = read_bound("Creature — Phoenix", "Whenever an instant or sorcery spell you control deals damage to an opponent or battle, you may pay {R}. If you do, return this card from your graveyard to the battlefield. It gains haste until end of turn.");
+        assert!(
+            phoenix.contains("order: None }, Modify { what: Objects { quant: SelfRef"),
+            "{phoenix}"
+        );
+        assert!(
+            phoenix.ends_with("dur: UntilEndOfTurn }])], limits: [] }"),
+            "{phoenix}"
+        );
+        // Near miss: a branch that does not move the card leaves the
+        // sentence after it outside.
+        let other = read_bound("Creature — Phoenix", "Whenever you cast a spell, you may pay {R}. If you do, draw a card. This creature gains haste until end of turn.");
+        assert!(other.contains("}]), Modify {"), "{other}");
+    }
+
+    #[test]
     fn repeat_until_no_one_puts_a_card_onto_the_battlefield() {
         // [until-no-one]: Hypergenesis goes again after any pass that put
         // a card onto the battlefield.
