@@ -1049,7 +1049,7 @@ cost: {2}{W}{W}
 > Champion a Kithkin (When this enters, sacrifice it unless you exile another Kithkin you control. When this leaves the battlefield, that card returns to the battlefield.)
 > This creature can block any number of creatures.
 = Keywords([Keyword { name: "first strike", param: None }, Keyword { name: "vigilance", param: None }])
-= BROKE at "<end>" after: champion a kithkin
+= Keywords([Keyword { name: "champion", param: Some(Objects(Objects { quant: One, filter: Filter { alts: [[Subtype("kithkin")]], kind: None, posts: [], or: None } })) }])
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CanBlockAnyNumber }])
 
 ## Thran Golem

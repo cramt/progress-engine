@@ -105,7 +105,7 @@ cost: {4}{G}
 > Changeling (This card is every creature type.)
 > Champion a creature (When this enters, sacrifice it unless you exile another creature you control. When this leaves the battlefield, that card returns to the battlefield.)
 = Keywords([Keyword { name: "changeling", param: None }])
-= BROKE at "<end>" after: champion a creature
+= Keywords([Keyword { name: "champion", param: Some(Objects(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
 
 ## Command the Stage
 face: Command the Stage

@@ -596,8 +596,8 @@ cost: {3}{U}
 > When a Faerie is championed with this creature, tap all lands target player controls.
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "<end>" after: champion a faerie
-= BROKE at "creature" after: when a faerie is championed with this
+= Keywords([Keyword { name: "champion", param: Some(Objects(Objects { quant: One, filter: Filter { alts: [[Subtype("faerie")]], kind: None, posts: [], or: None } })) }])
+= Triggered { trigger: When(Championed { what: Objects { quant: One, filter: Filter { alts: [[Subtype("faerie")]], kind: None, posts: [], or: None } }, by: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Tap(Objects { quant: All, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(Target)], or: None } })], limits: [] }
 
 ## Mistmeadow Council
 face: Mistmeadow Council

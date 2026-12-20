@@ -182,7 +182,7 @@ cost: {4}{W}
 > Champion a creature (When this enters, sacrifice it unless you exile another creature you control. When this leaves the battlefield, that card returns to the battlefield.)
 > Lifelink (Damage dealt by this creature also causes you to gain that much life.)
 = Keywords([Keyword { name: "changeling", param: None }])
-= BROKE at "<end>" after: champion a creature
+= Keywords([Keyword { name: "champion", param: Some(Objects(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
 = Keywords([Keyword { name: "lifelink", param: None }])
 
 ## Child of the Pack // Savage Packmate

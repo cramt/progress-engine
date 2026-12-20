@@ -606,6 +606,9 @@ pub(super) fn predicate(p: &mut P, what: &Objects) -> Option<Event> {
         // "When this creature exploits a creature": its controller
         // sacrificed one as its exploit ability resolved (CR 702.110b).
         |p| { p.verb("exploit")?; let v = objects(p)?; Some(Event::Exploits { by: what.clone(), what: v }) },
+        // "When a Faerie is championed with this creature" (CR 702.72c)
+        // ([championed]).
+        |p| { p.one_of(&["is championed with", "are championed with"])?; let by = objects(p)?; Some(Event::Championed { what: what.clone(), by }) },
         |p| p.one_of(&["becomes tapped", "become tapped"]).map(|_| Event::BecomesTapped(what.clone())),
         |p| p.one_of(&["becomes untapped", "become untapped"]).map(|_| Event::BecomesUntapped(what.clone())),
         |p| p.one_of(&["is turned face up", "are turned face up"]).map(|_| Event::TurnedFaceUp(what.clone())),

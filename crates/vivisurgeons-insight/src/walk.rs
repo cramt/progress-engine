@@ -1916,6 +1916,10 @@ impl Walk for Event {
                 Walk::walk(by, v);
                 Walk::walk(what, v);
             }
+            Event::Championed { what, by } => {
+                Walk::walk(what, v);
+                Walk::walk(by, v);
+            }
             Event::TurnedFaceUp(f0) => {
                 Walk::walk(f0, v);
             }

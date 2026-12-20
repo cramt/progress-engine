@@ -1437,6 +1437,7 @@ fn keyword(o: &mut Out, k: &Keyword) {
                     each_objects(o, x);
                     return;
                 }
+                "champion" => {}
                 _ => o.w("from"),
             }
             objects(o, x);
@@ -12937,6 +12938,15 @@ fn event(o: &mut Out, e: &Event) {
             obj_subj(o, by, "exploit");
             objects(o, what);
         }
+        Event::Championed { what, by } => {
+            objects(o, what);
+            o.w(if what.quant == Quant::Plural {
+                "are championed with"
+            } else {
+                "is championed with"
+            });
+            objects(o, by);
+        }
         Event::Exerts { who, what } => {
             player(o, who);
             o.verb("exert", player_num(who));
@@ -13487,6 +13497,7 @@ fn event_subject(e: &Event) -> Option<Subject<'_>> {
         | Event::TappedForMana(x)
         | Event::Crews { by: x, .. }
         | Event::Exploits { by: x, .. }
+        | Event::Championed { what: x, .. }
         | Event::Counters { by: x, .. }
         | Event::Countered(x) => Subject::Obj(x),
         Event::Casts { who, .. }

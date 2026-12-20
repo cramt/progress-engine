@@ -681,6 +681,7 @@ fn event(e: &Event, out: &mut Vec<(*const Objects, To)>) {
         | Event::BecomesDesignated { .. }
         | Event::Crews { .. }
         | Event::Exploits { .. }
+        | Event::Championed { .. }
         | Event::BecomesTarget { .. }
         | Event::Cycles { what: None, .. }
         | Event::CounterPutOn(_)

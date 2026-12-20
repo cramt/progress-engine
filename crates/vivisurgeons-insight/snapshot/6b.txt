@@ -1057,7 +1057,7 @@ cost: {3}{G}
 > Champion an Elf (When this creature enters, sacrifice it unless you exile another Elf you control. When this creature leaves the battlefield, that card returns to the battlefield.)
 > {2}{G}: Create a 2/2 green Wolf creature token.
 > Wolves you control have deathtouch.
-= BROKE at "<end>" after: champion an elf
+= Keywords([Keyword { name: "champion", param: Some(Objects(Objects { quant: One, filter: Filter { alts: [[Subtype("elf")]], kind: None, posts: [], or: None } })) }])
 = Activated { cost: [Mana(Mana(["2", "G"]))], effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Green], types: ["wolf", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("wolf")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "deathtouch", param: None }], per: None }])
 

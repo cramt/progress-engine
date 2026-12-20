@@ -933,7 +933,7 @@ cost: {3}{G}
 > Champion a Treefolk or Warrior (When this enters, sacrifice it unless you exile another Treefolk or Warrior you control. When this leaves the battlefield, that card returns to the battlefield.)
 > Whenever a creature you control becomes blocked, it gets +0/+5 until end of turn.
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "<end>" after: champion a treefolk or warrior
+= Keywords([Keyword { name: "champion", param: Some(Objects(Objects { quant: One, filter: Filter { alts: [[Subtype("treefolk")], [Subtype("warrior")]], kind: None, posts: [], or: None } })) }])
 = Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: When(BecomesBlocked(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(0), toughness: N(5), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] } }
 
 ## Valkyrie's Call

@@ -197,7 +197,9 @@ pub(super) fn keyword(p: &mut P) -> Option<Keyword> {
                 },
                 |p| {
                     // "Enchant creature you control", "Equip legendary creature {3}".
-                    if !matches!(name.as_str(), "enchant" | "equip") { return None; }
+                    // "Champion a Faerie": what it may exile (CR 702.72a)
+                    // ([championed]).
+                    if !matches!(name.as_str(), "enchant" | "equip" | "champion") { return None; }
                     let o = objects(p)?;
                     if let Some(m) = p.attempt(mana) {
                         return Some(KeywordParam::CostFor { what: Box::new(o), cost: vec![Cost::Mana(m)] });

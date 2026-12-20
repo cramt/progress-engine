@@ -593,7 +593,7 @@ cost: {3}{R}
 > Trample
 > Champion an Elemental (When this enters, sacrifice it unless you exile another Elemental you control. When this leaves the battlefield, that card returns to the battlefield.)
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "<end>" after: champion an elemental
+= Keywords([Keyword { name: "champion", param: Some(Objects(Objects { quant: One, filter: Filter { alts: [[Subtype("elemental")]], kind: None, posts: [], or: None } })) }])
 
 ## Oko, Lorwyn Liege // Oko, Shadowmoor Scion
 face: Oko, Lorwyn Liege

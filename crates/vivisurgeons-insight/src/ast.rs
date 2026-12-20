@@ -4791,6 +4791,13 @@ pub enum Event {
         by: Objects,
         what: Objects,
     },
+    /// "When a Faerie is championed with this creature": `by`'s champion
+    /// ability exiled `what` as its direct result (CR 702.72c), the two
+    /// abilities of champion being linked (CR 702.72b) ([championed]).
+    Championed {
+        what: Objects,
+        by: Objects,
+    },
     /// "When this creature is turned face up", "Whenever a permanent is
     /// turned face up": by any means (CR 708.8: abilities relating to it
     /// entering don't trigger, since it already entered).
