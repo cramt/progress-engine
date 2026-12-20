@@ -1158,10 +1158,10 @@ Diamond's replacement effect (19 games), Fanatic of Rhonas's "only if"
 mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
-Worked card by card from there, **on 2026-12-20 347 of the 500 replay to
-the end and 86.32% of their lines are followed** (27,327 of 31,659), 3
-of them relying on a land the log never names (2 to the end) and 17 on a
-card no one named in a graveyard having no ability there (7 to the end),
+Worked card by card from there, **on 2026-12-20 348 of the 500 replay to
+the end and 86.38% of their lines are followed** (27,347 of 31,659), 3
+of them relying on a land the log never names (2 to the end) and 18 on a
+card no one named in a graveyard having no ability there (8 to the end),
 and 399 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
@@ -2535,7 +2535,15 @@ hand of the player whose step it is as it triggers and again as it
 resolves, and of any other event refused (CR 603.4, 102.1: Lavaborn
 Muse's "At the beginning of each opponent's upkeep, if that player has
 two or fewer cards in hand, this creature deals 3 damage to that
-player.", whose game replays to the end).
+player.", whose game replays to the end); and a target spell exiled,
+off the stack and linked to the permanent whose ability exiled it, and
+the card so exiled cast by its owner as that permanent's other ability
+resolves refused by name, nothing cast with none (CR 701.13a, 607.2a,
+608.2g: Spell Queller's "When this creature enters, exile target spell
+with mana value 4 or less." and "When this creature leaves the
+battlefield, the exiled card's owner may cast that card without paying
+its mana cost.", of whose two games one replays to the end and the other
+goes on to All Aboard).
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

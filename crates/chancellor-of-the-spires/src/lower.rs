@@ -3386,6 +3386,16 @@ pub enum Effect {
     /// A spell's "Exile ~" (Living Wish's): it is exiled as it finishes
     /// resolving, not put into its owner's graveyard (CR 608.2m, 608.2n).
     ExileItself,
+    /// Spell Queller's "exile target spell with mana value 4 or less": the
+    /// spell in that slot moved from the stack to exile (CR 701.13a),
+    /// never resolving, the card linked to the permanent whose ability
+    /// exiled it (CR 607.2a).
+    ExileSpell(usize),
+    /// Spell Queller's "the exiled card's owner may cast that card without
+    /// paying its mana cost": of the cards exiled with the ability's
+    /// source (CR 607.2a), a spell cast as the ability resolves (CR
+    /// 608.2g), which the engine refuses by name if there is one.
+    OwnerMayCastExiledWith,
     /// "Target creature you control gains protection from the color of
     /// your choice until end of turn": as it resolves, the controller
     /// chooses one of the five colours (CR 105.4, 608.2d), and the set fixed
@@ -6705,6 +6715,27 @@ impl<'a> Scope<'a> {
             // A spell's "Exile ~": the card, which is resolving (CR
             // 608.2m), exiled rather than put into a graveyard.
             i::Effect::Exile(what) if self.spell && itself(what) => Effect::ExileItself,
+            // "The exiled card's owner may cast that card without paying
+            // its mana cost": the card the source's other ability exiled.
+            i::Effect::May {
+                who: i::Player::OwnerOf(owner),
+                then,
+            } if matches!(owner.quant, Quant::LinkedBound { .. })
+                && owner.filter
+                    == (i::Filter {
+                        kind: Some(i::Noun::Card),
+                        posts: vec![Post::Marked(i::Marked::Exiled)],
+                        ..i::Filter::default()
+                    })
+                && matches!(then.as_slice(), [i::Effect::Cast {
+                    verb: i::CastVerb::Cast,
+                    payment: i::Payment::Free,
+                    dur: i::Duration::Permanent,
+                    what,
+                }] if what.quant == owner.quant) =>
+            {
+                Effect::OwnerMayCastExiledWith
+            }
             i::Effect::Exile(what) => {
                 self.exiles += 1;
                 // Scavenging Ooze's "Exile target card from a graveyard",
@@ -6713,6 +6744,13 @@ impl<'a> Scope<'a> {
                     Some(slot) => On::One(Obj::Target(slot?)),
                     None => self.on(what)?,
                 };
+                // Spell Queller's "exile target spell with mana value 4 or
+                // less": off the stack.
+                if let On::One(Obj::Target(slot)) = on {
+                    if matches!(self.program.targets[slot], TargetSpec::Spell(_)) {
+                        return Ok(vec![Effect::ExileSpell(slot)]);
+                    }
+                }
                 // Only a card is bound: a permanent exiled is read as it
                 // last existed (CR 608.2h), which the card in exile isn't.
                 let into = match on {

@@ -2748,6 +2748,52 @@ impl Game {
                     return;
                 }
                 Effect::ExileItself => at.exiles_itself = true,
+                // CR 701.13a: off the stack, never resolving; a spell gone
+                // from it is an illegal target, its slot `None` (CR
+                // 608.2b). CR 607.2a: linked to the permanent whose
+                // ability exiled it.
+                Effect::ExileSpell(slot) => {
+                    if let Some(Target::Spell(c)) = at.targets[slot] {
+                        let k = self.stack.iter().position(
+                            |x| matches!(x, StackObject::Spell { card, .. } if *card == c),
+                        );
+                        if let Some(k) = k {
+                            self.stack.remove(k);
+                            self.off_the_stack_exiled(c);
+                            if let Some(source) = at.object {
+                                self.exiled_with.insert(c, source);
+                            }
+                        }
+                    }
+                }
+                // CR 608.2g: a card cast as this resolves by a player
+                // other than the ability's controller, from exile, which
+                // the engine doesn't do yet; none exiled with the source,
+                // there is nothing to cast. With no permanent for a source,
+                // which card is linked isn't known, and that is refused
+                // too.
+                Effect::OwnerMayCastExiledWith => {
+                    let linked = at.object.is_none_or(|o| {
+                        self.exile
+                            .iter()
+                            .any(|c| self.exiled_with.get(c) == Some(&o))
+                    });
+                    if linked {
+                        self.halted = Some(Rejected::Refused {
+                            card: self
+                                .face_name(at.what.card())
+                                .unwrap_or("an ability")
+                                .to_string(),
+                            refusal: Unrunnable::new(
+                                "OwnerMayCastExiledWith",
+                                "lets the owner of a card exiled with it, who may not be \
+                                 the ability's controller, cast that card from exile as \
+                                 the ability resolves (CR 608.2g)",
+                            ),
+                        });
+                        return;
+                    }
+                }
                 Effect::FromOutside(filter) => {
                     self.waiting = Waiting::FromOutside {
                         player: p,

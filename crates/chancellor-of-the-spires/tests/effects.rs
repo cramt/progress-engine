@@ -30173,3 +30173,139 @@ fn an_upkeep_trigger_s_hand_is_read_again_as_it_resolves() {
     assert!(game.stack().is_empty());
     assert_eq!(game.player(THEM).life(), 20);
 }
+
+/// My Spell Queller flashed in as their Grizzly Bears is cast, its
+/// enters trigger aimed at the Bears.
+fn queller_at_their_bears() -> (Game, CardId) {
+    let mut game = deal_both(
+        &[("Plains", 20), ("Island", 20), ("Spell Queller", 20)],
+        &[
+            ("Forest", 20),
+            ("Mountain", 20),
+            ("Grizzly Bears", 10),
+            ("Lightning Bolt", 10),
+        ],
+        &[("Plains", 1), ("Island", 2), ("Spell Queller", 1)],
+        &[
+            ("Forest", 2),
+            ("Mountain", 1),
+            ("Grizzly Bears", 1),
+            ("Lightning Bolt", 1),
+        ],
+    );
+    for (k, (mine, theirs)) in [
+        ("Island", "Forest"),
+        ("Plains", "Mountain"),
+        ("Island", "Forest"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if k > 0 {
+            my_next_main(&mut game);
+        }
+        play(&mut game, mine);
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, theirs);
+    }
+    assert_eq!(game.step_now(), Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    let bears = game
+        .stack()
+        .iter()
+        .find_map(|o| match o {
+            StackObject::Spell { card, .. } => Some(*card),
+            _ => None,
+        })
+        .expect("cast");
+    step(&mut game, Answer::Act(Action::Pass));
+    cast(&mut game, "Spell Queller", None);
+    let d = resolve(&mut game);
+    let Decision::Targets {
+        player: ME, slots, ..
+    } = d
+    else {
+        panic!("{d:?}")
+    };
+    assert_eq!(slots, vec![vec![Target::Spell(bears)]]);
+    step(&mut game, Answer::Targets(vec![Target::Spell(bears)]));
+    (game, bears)
+}
+
+/// CR 701.13a, 607.2a: Spell Queller's "When this creature enters, exile
+/// target spell with mana value 4 or less." takes the Bears off the
+/// stack into exile, never resolving.
+#[test]
+fn spell_queller_exiles_a_spell_from_the_stack() {
+    let (mut game, bears) = queller_at_their_bears();
+    resolve(&mut game);
+    assert!(game.exile().contains(&bears));
+    assert!(creature(&game, "Grizzly Bears").is_none());
+    assert!(!game
+        .stack()
+        .iter()
+        .any(|o| matches!(o, StackObject::Spell { card, .. } if *card == bears)));
+}
+
+/// Bolt their way at my Spell Queller, passing until the stack is empty
+/// or the game refuses: the refusal's node.
+fn bolt_queller(game: &mut Game) -> Option<String> {
+    let queller = creature(game, "Spell Queller").expect("entered");
+    cast_as(
+        game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Object(queller)]),
+    );
+    for _ in 0..10 {
+        match game.step(Answer::Act(Action::Pass)) {
+            Ok(_) if game.stack().is_empty() => break,
+            Ok(_) => {}
+            Err(Rejected::Refused { refusal, .. }) => return Some(refusal.node),
+            Err(e) => panic!("{e}"),
+        }
+    }
+    assert!(creature(game, "Spell Queller").is_none());
+    None
+}
+
+/// CR 608.2g: Spell Queller's "When this creature leaves the battlefield,
+/// the exiled card's owner may cast that card without paying its mana
+/// cost." casts as it resolves, which the engine refuses by name.
+#[test]
+fn spell_queller_leaving_casts_its_exiled_card_refused() {
+    let (mut game, _) = queller_at_their_bears();
+    resolve(&mut game);
+    my_next_main(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    assert_eq!(
+        bolt_queller(&mut game).as_deref(),
+        Some("OwnerMayCastExiledWith")
+    );
+}
+
+/// CR 607.2a: with no card exiled with it (cast with no spell to exile),
+/// its leaving casts nothing and the game goes on.
+#[test]
+fn spell_queller_leaving_with_nothing_exiled_does_nothing() {
+    let mut game = deal_both(
+        &[("Plains", 20), ("Island", 20), ("Spell Queller", 20)],
+        &[("Mountain", 40), ("Lightning Bolt", 20)],
+        &[("Plains", 1), ("Island", 2), ("Spell Queller", 1)],
+        &[("Mountain", 1), ("Lightning Bolt", 1)],
+    );
+    for (k, mine) in ["Island", "Plains", "Island"].into_iter().enumerate() {
+        if k > 0 {
+            my_next_main(&mut game);
+        }
+        play(&mut game, mine);
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Mountain");
+    }
+    my_next_main(&mut game);
+    cast(&mut game, "Spell Queller", None);
+    resolve(&mut game);
+    assert!(game.stack().is_empty(), "no spell to target");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    assert_eq!(bolt_queller(&mut game), None);
+}
