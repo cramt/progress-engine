@@ -1975,6 +1975,31 @@ fn two_faced(name: &str) -> Option<CardText> {
                 Some(pt(4, 3)),
             ),
         ),
+        "Invasion of Tarkir // Defiant Thundermaw" => (
+            TwoFaced::Transforming,
+            CardText {
+                defense: Some(5),
+                loyalty: None,
+                ..face(
+                    "Invasion of Tarkir",
+                    "Battle — Siege",
+                    "{1}{R}",
+                    "When this Siege enters, reveal any number of Dragon cards from your hand. When you do, this Siege deals X plus 2 damage to any other target, where X is the number of cards revealed this way. (X can be 0.)",
+                    2,
+                    Some(Color::Red),
+                    None,
+                )
+            },
+            face(
+                "Defiant Thundermaw",
+                "Creature — Dragon",
+                "",
+                "Flying, trample\nWhenever a Dragon you control attacks, it deals 2 damage to any target.",
+                2,
+                Some(Color::Red),
+                Some(pt(4, 4)),
+            ),
+        ),
         "Goblin Glasswright // Craft with Pride" => (
             TwoFaced::Prepare,
             face(
@@ -18151,6 +18176,174 @@ fn invasion_of_ixalan_enters_protected_and_reveals_only_a_permanent_card() {
     let permanent = *permanent;
     step(&mut game, Answer::Finds(vec![Found::Card(permanent)]));
     assert!(game.player(ME).hand().contains(&permanent));
+}
+
+const TARKIR: &str = "Invasion of Tarkir // Defiant Thundermaw";
+
+/// Invasion of Tarkir cast on my second turn, two Shivan Dragons and a
+/// Mountain in hand, to its enters trigger's reveal.
+fn tarkir_to_its_reveal() -> Game {
+    let mut game = deal(
+        &[("Mountain", 30), (TARKIR, 10), ("Shivan Dragon", 20)],
+        &[("Island", 60)],
+        &[("Mountain", 3), (TARKIR, 1), ("Shivan Dragon", 2)],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, TARKIR, None);
+    resolve(&mut game);
+    let d = resolve(&mut game);
+    assert!(
+        matches!(d, Decision::ChooseMatching { reveals: true, .. }),
+        "{d:?}"
+    );
+    game
+}
+
+/// CR 701.20a–b, 603.12, 603.3d: Invasion of Tarkir's "When this Siege
+/// enters, reveal any number of Dragon cards from your hand. When you do,
+/// this Siege deals X plus 2 damage to any other target, where X is the
+/// number of cards revealed this way. (X can be 0.)" Two Dragons revealed
+/// stay in hand, and the reflexive trigger, its target chosen as it goes
+/// on the stack, deals 4; none revealed still triggers, for 2.
+#[test]
+fn invasion_of_tarkir_deals_two_plus_the_dragons_revealed() {
+    for (dragons, life) in [(2, 16), (0, 18)] {
+        let mut game = tarkir_to_its_reveal();
+        let Decision::ChooseMatching { cards, up_to, .. } = game.decision() else {
+            unreachable!("checked")
+        };
+        assert_eq!(cards.len(), up_to as usize, "any number of the hand");
+        let shown: Vec<Found> = cards
+            .iter()
+            .filter(|c| game.card(**c).is_some_and(|t| t.name == "Shivan Dragon"))
+            .take(dragons)
+            .map(|c| Found::Card(*c))
+            .collect();
+        assert_eq!(shown.len(), dragons);
+        let hand = game.player(ME).hand().len();
+        let d = step(&mut game, Answer::Finds(shown));
+        assert_eq!(
+            game.player(ME).hand().len(),
+            hand,
+            "revealing moves nothing"
+        );
+        let Decision::Targets { slots, .. } = d else {
+            panic!("{d:?}")
+        };
+        assert!(slots[0].contains(&Target::Player(THEM)));
+        step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+        resolve(&mut game);
+        assert!(game.stack().is_empty());
+        assert_eq!(game.player(THEM).life(), life);
+    }
+}
+
+/// Only a Dragon card of the hand is revealed, as the card says: a
+/// Mountain is no answer.
+#[test]
+fn invasion_of_tarkir_reveals_only_dragon_cards() {
+    let mut game = tarkir_to_its_reveal();
+    let mountain = game
+        .player(ME)
+        .hand()
+        .iter()
+        .copied()
+        .find(|c| game.card(*c).is_some_and(|t| t.name == "Mountain"))
+        .expect("a Mountain in hand");
+    assert!(matches!(
+        game.step(Answer::Finds(vec![Found::Card(mountain)])),
+        Err(Rejected::Illegal(_))
+    ));
+}
+
+/// CR 702.73a, 604.3: a changeling card is a Dragon card in a hand, which
+/// its printed type line doesn't say and the engine doesn't read:
+/// revealing Changeling Outcast is refused by name, not taken for a card
+/// that isn't one.
+#[test]
+fn invasion_of_tarkir_refuses_revealing_a_changeling() {
+    let mut game = deal(
+        &[("Mountain", 30), (TARKIR, 10), ("Changeling Outcast", 20)],
+        &[("Island", 60)],
+        &[("Mountain", 3), (TARKIR, 1), ("Changeling Outcast", 1)],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, TARKIR, None);
+    resolve(&mut game);
+    resolve(&mut game);
+    let outcast = in_hand(&game, ME, "Changeling Outcast").expect("in hand");
+    match game.step(Answer::Finds(vec![Found::Card(outcast)])) {
+        Err(Rejected::Refused { refusal, .. }) => {
+            assert_eq!(refusal.node, "keyword changeling")
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// CR 702.73a: changeling gives a card every creature type, nothing
+/// else. Growth Spiral's "You may put a land card from your hand onto the
+/// battlefield." with only Changeling Outcasts and Growth Spirals in hand
+/// may be declined: no card there could be a land card.
+#[test]
+fn a_changeling_is_no_land_card_for_a_filter() {
+    let mut game = deal(
+        &[
+            ("Forest", 1),
+            ("Island", 1),
+            ("Growth Spiral", 10),
+            ("Changeling Outcast", 48),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Forest", 1),
+            ("Island", 1),
+            ("Growth Spiral", 1),
+            ("Changeling Outcast", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Growth Spiral", None);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::May { .. }), "{d:?}");
+    let d = step(&mut game, Answer::May(true));
+    let Decision::PutFromHand { legal, unsure, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert!(legal.is_empty() && unsure == 0, "{legal:?} {unsure}");
+    step(&mut game, Answer::Pick(None));
+}
+
+/// CR 115.4: "any other target" is any target but the Siege itself, which
+/// "any target" would hold, battles too: a Test Siege of mine still is one.
+#[test]
+fn invasion_of_tarkir_cant_target_itself() {
+    let mut game = deal(
+        &[("Mountain", 30), (TARKIR, 10), ("Test Siege", 20)],
+        &[("Island", 60)],
+        &[("Mountain", 4), (TARKIR, 1), ("Test Siege", 1)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Test Siege", None);
+    resolve(&mut game);
+    let other = battle_named(&game, "Test Siege");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, TARKIR, None);
+    resolve(&mut game);
+    let siege = battle_named(&game, TARKIR);
+    resolve(&mut game);
+    let d = step(&mut game, Answer::Finds(Vec::new()));
+    let Decision::Targets { slots, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert!(!slots[0].contains(&Target::Object(siege)), "{slots:?}");
+    assert!(slots[0].contains(&Target::Object(other)), "{slots:?}");
 }
 
 /// CR 120.3h: damage dealt to a battle removes that many defense

@@ -7430,6 +7430,92 @@ fn a_sieges_protector_line_is_followed_once_it_enters() {
     );
 }
 
+fn tarkir(name: &str) -> Option<CardText> {
+    match name {
+        "Mountain" => Some(CardText::basic(name)),
+        "Invasion of Tarkir" | "Defiant Thundermaw" => CardText::two_faced(
+            "Invasion of Tarkir // Defiant Thundermaw".into(),
+            TwoFaced::Transforming,
+            CardText {
+                defense: Some(5),
+                loyalty: None,
+                mana_value: 2,
+                ..face(
+                    "Invasion of Tarkir",
+                    "Battle — Siege",
+                    "{1}{R}",
+                    "When this Siege enters, reveal any number of Dragon cards from your hand. When you do, this Siege deals X plus 2 damage to any other target, where X is the number of cards revealed this way. (X can be 0.)",
+                    &[Color::Red],
+                )
+            },
+            CardText {
+                pt: Some(pt(4, 4)),
+                mana_value: 2,
+                ..face(
+                    "Defiant Thundermaw",
+                    "Creature — Dragon",
+                    "",
+                    "Flying, trample\nWhenever a Dragon you control attacks, it deals 2 damage to any target.",
+                    &[Color::Red],
+                )
+            },
+        ),
+        n => cards(n),
+    }
+}
+
+/// CR 701.20a, 603.12: Invasion of Tarkir's enters trigger and then its
+/// reflexive one, its target on its own line, as Magic Online prints them.
+/// It prints no line for the Dragon cards revealed from the hand, so how
+/// many were, its X, is nothing the log tells: the replay stops there by
+/// name, not taking none.
+#[test]
+fn invasion_of_tarkirs_reveal_from_a_hidden_hand_is_a_stop() {
+    let (_, r) = run_with(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Grizzly Bears].
+        Turn 3: alice
+        alice draws a card.
+        alice casts [Invasion of Tarkir].
+        bob is protecting alice's [Invasion of Tarkir].
+        alice puts a triggered ability from [Invasion of Tarkir] onto the stack (When this Siege enters, reveal any number of Dragon cards from your hand. When you do, this Siege de...).
+        alice puts a triggered ability from [Invasion of Tarkir] onto the stack (When you do, this Siege deals X plus 2 damage to any other target, where X is the number of cards re...) targeting [Grizzly Bears].
+        Turn 3: bob
+        bob draws a card.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ",
+        &mut tarkir,
+        &[],
+    );
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped { stop: Stop::Unfollowed { event, card: Some(card) }, .. }
+                if event == "a reveal from a hand, which no line shows"
+                    && card == "Invasion of Tarkir"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
 /// A draw printed for a spell under another that resolved first: the
 /// shock land Archdruid's Charm put onto the battlefield asks its pay-life
 /// choice, which no line shows, before Izzet Charm resolves and draws.

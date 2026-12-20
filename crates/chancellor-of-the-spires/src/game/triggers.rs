@@ -106,6 +106,14 @@ impl Game {
                         || c.is(CardType::Battle)
                 }))
                 .collect(),
+            // CR 115.4: "any other target" is one of those but the
+            // ability's source. A source that isn't a permanent, or has
+            // left the battlefield, is none of them.
+            TargetSpec::AnyOther => self
+                .legal_targets(&TargetSpec::Any, p, source, object, x)
+                .into_iter()
+                .filter(|t| object.is_none_or(|s| *t != Target::Object(s)))
+                .collect(),
             TargetSpec::PlayerOrPlaneswalker => players()
                 .map(Target::Player)
                 .chain(permanents(&|_, c| c.is(CardType::Planeswalker)))

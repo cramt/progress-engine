@@ -1874,18 +1874,12 @@ impl Game {
                     object: at.object,
                     fired: false,
                 }),
-                // CR 603.12: it triggers on the discard just made, and
+                // CR 603.12: it triggers on the discard or reveal just made, and
                 // waits for the next time a player would receive priority
                 // (CR 603.3). Its source and controller are the spell's or
                 // ability's as it resolved (CR 603.7d–e).
-                Effect::Reflexive(effects) => {
-                    self.reflexive.push_back((
-                        Program {
-                            targets: Vec::new(),
-                            effects,
-                        },
-                        at.found.clone(),
-                    ));
+                Effect::Reflexive(program) => {
+                    self.reflexive.push_back((program, at.found.clone()));
                     self.pending.push_back(Pending {
                         source: at.what.card(),
                         object: at.object,
@@ -2349,6 +2343,25 @@ impl Game {
                         self.players[owner.0 as usize].library.keep(|x| *x != c);
                         self.players[q.0 as usize].hand.push_back(c);
                     }
+                }
+                // CR 701.20a–b: any number of the cards of their hand the
+                // filter matches, none too, revealed where they are.
+                Effect::RevealFromHand { filter, into } => {
+                    let cards: Vec<CardId> = self.player(p).hand.iter().copied().collect();
+                    self.waiting = Waiting::ChooseMatching {
+                        player: p,
+                        up_to: cards.len() as u32,
+                        cards,
+                        filter,
+                        total_mana_value: None,
+                        enters: false,
+                        reveals: true,
+                        into,
+                        hands: Vec::new(),
+                        hands_up_to: None,
+                        resume: at,
+                    };
+                    return;
                 }
                 Effect::ChooseMatching {
                     from,
@@ -2920,6 +2933,7 @@ impl Game {
                         TargetSpec::Player { .. }
                             | TargetSpec::Permanent(_)
                             | TargetSpec::Any
+                            | TargetSpec::AnyOther
                             | TargetSpec::PlayerOrPlaneswalker
                             | TargetSpec::Spell(_)
                             | TargetSpec::SpellWithSingleTarget(_)
@@ -3581,6 +3595,7 @@ impl Game {
                 }
             },
             lower::Amount::Times(k, n) => k * self.amount(at, *n),
+            lower::Amount::Plus(n, k) => self.amount(at, *n) + k,
             lower::Amount::ThatPlayerControls(f) => {
                 let all = self.characteristics();
                 self.objects_on(at, &lower::On::Each(f))

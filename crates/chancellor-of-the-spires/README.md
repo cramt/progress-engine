@@ -1213,7 +1213,7 @@ mana ability, Hired Claw's attack trigger and Portent's delayed draw (15
 each), and Cabal Therapy's named card (13).
 
 Worked card by card from there, **on 2026-12-20 353 of the 500 replay to
-the end and 86.57% of their lines are followed** (27,408 of 31,659), 3
+the end and 86.59% of their lines are followed** (27,414 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
 and 400 games have no card the engine refuses before any game (from 21). The
@@ -2612,7 +2612,19 @@ attacks, or attacked before it left combat (CR 113.10, 613.1f, 611.2c,
 this land becomes a 3/3 black Beholder creature with menace and
 "Whenever this creature attacks, exile target card from defending
 player's graveyard." It's still a land.", of whose two games one
-replays to the end and the other goes on to Courser of Kruphix).
+replays to the end and the other goes on to Courser of Kruphix); and
+any number of cards of a hand revealed where they are, a reflexive
+trigger on that reveal however many it showed, with a target of its own
+chosen as it is put on the stack, "X plus 2", and "any other target",
+any target but the ability's source (CR 701.20a–b, 603.12, 603.3d,
+115.4: Invasion of Tarkir's "When this Siege enters, reveal any number
+of Dragon cards from your hand. When you do, this Siege deals X plus 2
+damage to any other target, where X is the number of cards revealed
+this way. (X can be 0.)"; a changeling card a filter checks in a hand
+or library refused by name, not taken for a card it isn't, CR 702.73a).
+Magic Online prints no line for that reveal, so its two games stop there
+by name rather than take none revealed, which one game's Baral, Chief of
+Compliance, recast the next turn, shows wrong.
 And
 the replay's inferences: a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a

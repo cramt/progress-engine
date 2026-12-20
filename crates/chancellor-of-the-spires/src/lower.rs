@@ -2541,6 +2541,33 @@ impl CardFilter {
     pub fn matches(&self, c: &Chars) -> bool {
         self.0.iter().any(|f| f.matches_card(c))
     }
+
+    /// Whether these characteristics with every creature type would match
+    /// (CR 702.73a): each creature type a filter asks for added, and one
+    /// "of the chosen type" taken as matching, whatever was chosen.
+    pub fn matches_changeling(&self, c: &Chars) -> bool {
+        self.0.iter().any(|f| {
+            let mut every = c.clone();
+            let mut rest = Vec::new();
+            for p in &f.0 {
+                match p {
+                    Pred::Is(Prop::Subtype(t @ Subtype::Creature(_))) => {
+                        every.subtypes.insert(t.clone());
+                    }
+                    Pred::IsAny(props) => {
+                        every.subtypes.extend(props.iter().filter_map(|q| match q {
+                            Prop::Subtype(t @ Subtype::Creature(_)) => Some(t.clone()),
+                            _ => None,
+                        }));
+                        rest.push(p.clone());
+                    }
+                    Pred::OfChosenType => {}
+                    _ => rest.push(p.clone()),
+                }
+            }
+            Filter(rest).matches_card(&every)
+        })
+    }
 }
 
 /// Something that happened this turn, which an instruction asks of as it
@@ -3141,9 +3168,11 @@ pub enum Effect {
     /// cards": a reflexive triggered ability (CR 603.12), created as the
     /// discard is made and triggering on it at once, put on the stack the
     /// next time a player would receive priority (CR 603.3), once the
-    /// spell has resolved. It targets nothing and reads only the cards
-    /// the spell bound before it.
-    Reflexive(Vec<Effect>),
+    /// spell has resolved. It reads only the cards the spell bound before
+    /// it, and its targets are its own, chosen as it is put on the stack
+    /// (CR 603.3d): Invasion of Tarkir's "When you do, this Siege deals X
+    /// plus 2 damage to any other target".
+    Reflexive(Program),
     /// Dark Ritual's "Add {B}{B}{B}": mana in its controller's pool (CR
     /// 106.3).
     AddMana(crate::mana::ManaPool),
@@ -3331,6 +3360,14 @@ pub enum Effect {
     /// and bound to `into`, which a "revealed this way" reads.
     Reveal {
         cards: Slot,
+        into: Slot,
+    },
+    /// "Reveal any number of Dragon cards from your hand": the controller
+    /// chooses any number of the cards of their hand the filter matches,
+    /// none too, and they are revealed where they are (CR 701.20a–b),
+    /// bound to `into`, "revealed this way".
+    RevealFromHand {
+        filter: CardFilter,
         into: Slot,
     },
     /// "Transform this creature": the ability's own permanent turns over
@@ -3771,6 +3808,8 @@ pub enum Amount {
     EnergyPaid,
     /// "Twice the number of …".
     Times(u32, Box<Amount>),
+    /// "X plus 2": the amount and that many more.
+    Plus(Box<Amount>, u32),
     /// "The number of nonbasic lands that player controls", of damage
     /// dealt to each player: the permanents the filter matches that the
     /// player being dealt damage controls.
@@ -3849,6 +3888,9 @@ pub enum TargetSpec {
     Permanent(Filter),
     /// "any target": a creature, player, planeswalker or battle (CR 115.4).
     Any,
+    /// "any other target": one `Any` holds, but the source of the ability
+    /// it is of (CR 115.4).
+    AnyOther,
     /// "target player or planeswalker".
     PlayerOrPlaneswalker,
     /// "target nonland permanent with mana value X": a permanent the
@@ -6324,6 +6366,17 @@ impl<'a> Scope<'a> {
             {
                 Ok(DamageTo::Target(self.slot(TargetSpec::Any)))
             }
+            // "any other target" after "this Siege deals": not the
+            // ability's own source.
+            [i::Recipient::Objects(o)]
+                if o.quant
+                    == (Quant::AnyOtherTarget {
+                        than: i::OtherThan::Source,
+                    })
+                    && o.filter == i::Filter::default() =>
+            {
+                Ok(DamageTo::Target(self.slot(TargetSpec::AnyOther)))
+            }
             [i::Recipient::Player(i::Player::You)] => Ok(DamageTo::You),
             [i::Recipient::AttackedBy(o)]
                 if o.quant == Quant::SelfRef && o.filter == i::Filter::default() =>
@@ -7936,6 +7989,24 @@ impl<'a> Scope<'a> {
             // "…, where X is the number of Goblins on the battlefield".
             i::Effect::Where { then, x } => {
                 let amount = match x {
+                    // "the number of cards revealed this way": the cards
+                    // the reveal before bound, whatever they are.
+                    i::Amount::CountOf(o)
+                        if o.quant == Quant::Plural
+                            && o.filter
+                                == (i::Filter {
+                                    kind: Some(i::Noun::Card),
+                                    posts: vec![Post::Marked(i::Marked::Revealed)],
+                                    ..i::Filter::default()
+                                }) =>
+                    {
+                        Amount::PerBound {
+                            each: 1,
+                            slot: self
+                                .revealed
+                                .ok_or("cards revealed by nothing the engine binds")?,
+                        }
+                    }
                     i::Amount::CountOf(o) => Amount::CountOf(counted(o)?),
                     i::Amount::ManaValueOf(o)
                         if self.cast_spell.is_some() && self.let_binder(o) == self.cast_spell =>
@@ -9591,6 +9662,50 @@ impl<'a> Scope<'a> {
                     continue;
                 }
             }
+            // Invasion of Tarkir's "reveal any number of Dragon cards from
+            // your hand. When you do, …": revealing moves nothing (CR
+            // 701.20b), and the reflexive triggered ability triggers on
+            // the reveal however many cards it showed, none too (CR
+            // 603.12; the card's "X can be 0"). Its target is its own,
+            // chosen as it is put on the stack (CR 603.3d), and "revealed
+            // this way" are the cards chosen.
+            if let (
+                i::Effect::Reveal {
+                    who: i::Player::You,
+                    what,
+                },
+                Some(i::Effect::WhenYouDo(body)),
+            ) = (&effects[k], effects.get(k + 1))
+            {
+                if what.quant != Quant::AnyNumber
+                    || what.filter.posts != [Post::In(i::Zone::Hand(i::Player::You))]
+                {
+                    return Err(format!(
+                        "a reflexive trigger after revealing {}",
+                        short(&what.quant)
+                    ));
+                }
+                let filter = card_filter(&Objects {
+                    quant: Quant::One,
+                    filter: i::Filter {
+                        posts: Vec::new(),
+                        ..what.filter.clone()
+                    },
+                })?;
+                let into = self.new_slot();
+                out.push(Effect::RevealFromHand { filter, into });
+                let mut reflexive = Scope::new(&[]);
+                reflexive.slots = self.slots;
+                reflexive.revealed = Some(into);
+                let effects = reflexive.effects(body)?;
+                self.slots = reflexive.slots;
+                out.push(Effect::Reflexive(Program {
+                    targets: reflexive.program.targets,
+                    effects,
+                }));
+                k += 2;
+                continue;
+            }
             // Ill-Timed Explosion's "Then you may discard two cards. When
             // you do, …": a reflexive triggered ability (CR 603.12),
             // created by the discard the "may" makes and so only if it is
@@ -9619,7 +9734,10 @@ impl<'a> Scope<'a> {
                 if !reflexive.program.targets.is_empty() {
                     return Err("a reflexive trigger with a target".into());
                 }
-                inner.push(Effect::Reflexive(body));
+                inner.push(Effect::Reflexive(Program {
+                    targets: Vec::new(),
+                    effects: body,
+                }));
                 out.extend(lowered);
                 k += 2;
                 continue;
@@ -9917,6 +10035,8 @@ impl<'a> Scope<'a> {
             i::Amount::X if self.cost_x => Amount::X,
             i::Amount::X if self.cycled_x => Amount::CycledX,
             i::Amount::N(n) => Amount::N(*n),
+            // "X plus 2".
+            i::Amount::Plus(a, k) => Amount::Plus(Box::new(self.resolved_amount(a)?), *k),
             i::Amount::CountOf(o) => match (counters_on_itself(o), cards_in_graveyards(o)) {
                 (Some(kind), _) => Amount::CountersOnItself(kind?),
                 (None, Some(counted)) => counted?,

@@ -12773,7 +12773,20 @@ impl Driver<'_> {
                 _ => None,
             });
         let at = self.at;
+        // Cards of a hand (Invasion of Tarkir's "reveal any number of
+        // Dragon cards from your hand"), not cards looked at: Magic Online
+        // prints no line for that reveal, so none shown is no evidence that
+        // none was revealed, and how many were changes what follows (its
+        // X).
+        let hand = self.game().player(p).hand();
+        let from_hand = !cards.is_empty() && cards.iter().all(|c| hand.contains(c));
         let Some((k, names)) = said else {
+            if from_hand {
+                return Err(Stop::Unfollowed {
+                    event: "a reveal from a hand, which no line shows".into(),
+                    card: Some(by),
+                });
+            }
             self.act(Answer::Finds(Vec::new()))?;
             self.did(
                 at,
