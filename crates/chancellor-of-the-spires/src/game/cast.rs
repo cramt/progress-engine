@@ -1219,9 +1219,53 @@ impl Game {
                 };
             }
         }
-        ManaCost {
+        let total = ManaCost {
             generic: (cost.generic + more).saturating_sub(less),
             shards: cost.shards,
+        };
+        self.floored(card, total, &all)
+    }
+
+    /// CR 601.2f: once the total cost is determined, a floor that directly
+    /// affects it (Trinisphere's) raises a mana component of fewer mana to
+    /// it, the mana added generic; the highest floor is the one that
+    /// matters. A {2/W} symbol is one mana or two, as it is paid, so a
+    /// floor over a cost with one is refused by name.
+    fn floored(&self, card: CardId, total: ManaCost, all: &BTreeMap<ObjectId, Chars>) -> ManaCost {
+        let mut floor = 0;
+        for (id, chars) in all {
+            let perm = &self.permanents[id];
+            let Some(runs) = self.known(perm.card).and_then(|k| k.runs.as_ref().ok()) else {
+                continue;
+            };
+            for a in &chars.abilities {
+                let Ability::Unread(n) = a else { continue };
+                if let Some(f) = runs.cost_floors.get(n) {
+                    if !(f.while_untapped && perm.tapped) {
+                        floor = floor.max(f.n);
+                    }
+                }
+            }
+        }
+        if floor == 0 {
+            return total;
+        }
+        if total.shards.iter().any(|s| matches!(s, Shard::TwoOr(_))) {
+            self.unknowable
+                .borrow_mut()
+                .get_or_insert_with(|| Rejected::Refused {
+                    card: self.face_name(card).unwrap_or("a spell").to_string(),
+                    refusal: Unrunnable::new(
+                        "CostFloor over {2/C}",
+                        "has a {2/C} symbol, one mana or two as it is paid, under a floor on its total cost",
+                    ),
+                });
+            return total;
+        }
+        let mana = total.generic + total.shards.len() as u32;
+        ManaCost {
+            generic: total.generic + floor.saturating_sub(mana),
+            shards: total.shards,
         }
     }
 

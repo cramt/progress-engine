@@ -690,6 +690,10 @@ fn not_characteristics(s: &i::Static) -> bool {
         // it holds (CR 508.1c, 509.1b), whatever the condition, which
         // `combat_rule` reads or refuses.
         AsLongAs { then, .. } if combat_rule(std::slice::from_ref(s)).is_some() => !then.is_empty(),
+        // Trinisphere's "As long as this artifact is untapped, each spell
+        // that would cost less than three mana …": a cost (CR 601.2f),
+        // which `cost_floor` reads or refuses.
+        AsLongAs { .. } if cost_floor(std::slice::from_ref(s)).is_some() => true,
         // "During your turn, spells you cast cost {1} less": a rule while
         // it holds.
         AsLongAs {
@@ -953,6 +957,7 @@ fn listed_not_characteristics(s: &i::Static) -> bool {
             | EscapesWithCounters { .. }
             | EntersPrepared { .. }
             | CostChange { .. }
+            | CostFloor { .. }
             | CostChangePer { .. }
             | AbilityCostChange { .. }
             | AbilityAdditionalCost { .. }
@@ -12463,6 +12468,59 @@ fn discarded_one(o: &Objects) -> Result<CardFilter, String> {
         }),
         _ => Err(format!("a trigger on discarding {}", short(&o.quant))),
     }
+}
+
+/// Trinisphere's "As long as this artifact is untapped, each spell that
+/// would cost less than three mana to cast costs three mana to cast": a
+/// floor on every spell's total cost once increases and reductions are
+/// applied (CR 601.2f), the mana it adds generic, while its permanent is
+/// untapped where it says so.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CostFloor {
+    pub n: u32,
+    pub while_untapped: bool,
+}
+
+/// A static that is one cost floor, lowered, or `None` if it isn't one.
+pub fn cost_floor(parts: &[i::Static]) -> Option<Result<CostFloor, String>> {
+    let (parts, while_untapped) = match parts {
+        [i::Static::AsLongAs {
+            cond: i::Condition::Is { what, filter },
+            then,
+            ..
+        }] if matches!(then.as_slice(), [i::Static::CostFloor { .. }]) => {
+            let untapped = what.quant == Quant::SelfRef
+                && *filter
+                    == i::Filter {
+                        alts: vec![vec![i::Adj::State(i::State::Untapped)]],
+                        ..i::Filter::default()
+                    };
+            if !untapped {
+                return Some(Err("a cost floor while other than untapped".into()));
+            }
+            (then.as_slice(), true)
+        }
+        _ => (parts, false),
+    };
+    let [i::Static::CostFloor { what, n }] = parts else {
+        return None;
+    };
+    Some(
+        if what.quant == Quant::Each
+            && what.filter
+                == (i::Filter {
+                    kind: Some(i::Noun::Spell),
+                    ..i::Filter::default()
+                })
+        {
+            Ok(CostFloor {
+                n: *n,
+                while_untapped,
+            })
+        } else {
+            Err("a cost floor on some spells".into())
+        },
+    )
 }
 
 /// A static that is one cost change, lowered, or `None` if it isn't one.

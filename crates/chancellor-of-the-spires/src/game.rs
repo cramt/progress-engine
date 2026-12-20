@@ -589,6 +589,9 @@ struct Runnable {
     /// Statics that change what spells cost (CR 601.2f), by index, so
     /// each works only while the permanent has it.
     cost_changes: BTreeMap<u16, lower::CostChange>,
+    /// Statics that put a floor under every spell's total cost (CR
+    /// 601.2f), by index.
+    cost_floors: BTreeMap<u16, lower::CostFloor>,
     /// Its changes to its own cost as a spell (CR 113.6d).
     own_cost_changes: BTreeMap<u16, lower::OwnCostChange>,
     /// Statics that restrict attacking its controller or make it cost
@@ -5355,6 +5358,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         suspend: None,
         plot: None,
         cost_changes: BTreeMap::new(),
+        cost_floors: BTreeMap::new(),
         own_cost_changes: BTreeMap::new(),
         attack_rules: BTreeMap::new(),
         combat_rules: BTreeMap::new(),
@@ -5881,6 +5885,17 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         )
                     })?;
                 runs.own_cost_changes.insert(n, change);
+            }
+            i::Ability::Static(parts) if lower::cost_floor(parts).is_some() => {
+                let floor = lower::cost_floor(parts)
+                    .expect("a cost floor")
+                    .map_err(|node| {
+                        Unrunnable::new(
+                            node.clone(),
+                            format!("the game can't run its cost floor: {node}"),
+                        )
+                    })?;
+                runs.cost_floors.insert(n, floor);
             }
             i::Ability::Static(parts) if lower::cost_change(parts).is_some() => {
                 let change = lower::cost_change(parts)

@@ -30784,3 +30784,33 @@ fn doubling_cube_doubles_each_type_and_the_new_mana_has_no_restriction() {
     assert_eq!(game.player(ME).pool().to_string(), "{W}{W}{G}");
     assert_eq!(game.player(ME).held().to_string(), "{G}");
 }
+
+/// CR 601.2f and Trinisphere's rulings: "As long as this artifact is
+/// untapped, each spell that would cost less than three mana to cast costs
+/// three mana to cast." Once Lightning Bolt's total cost is determined,
+/// {R}, the floor raises it to three mana, the two added generic: {2}{R}.
+#[test]
+fn trinisphere_raises_a_spell_s_total_cost_to_three_mana() {
+    let mut game = deal(
+        &[("Mountain", 30), ("Trinisphere", 5), ("Lightning Bolt", 5)],
+        &[("Forest", 60)],
+        &[("Mountain", 3), ("Trinisphere", 1), ("Lightning Bolt", 1)],
+    );
+    play(&mut game, "Mountain");
+    for _ in 0..2 {
+        my_next_main(&mut game);
+        play(&mut game, "Mountain");
+    }
+    cast(&mut game, "Trinisphere", None);
+    resolve(&mut game);
+    assert!(creature(&game, "Trinisphere").is_some());
+    my_next_main(&mut game);
+    let bolt = in_hand(&game, ME, "Lightning Bolt").unwrap();
+    step(&mut game, Answer::Act(Action::Cast(bolt)));
+    let d = step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    let Decision::Pay { owed, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(owed.generic, 2, "{owed:?}");
+    assert_eq!(owed.shards.len(), 1, "{owed:?}");
+}
