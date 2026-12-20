@@ -8,7 +8,10 @@ impl Game {
     pub fn decision(&self) -> Decision {
         match &self.waiting {
             Waiting::Over(o) => Decision::Over(*o),
-            Waiting::Mulligan { player, .. } => Decision::Mulligan { player: *player },
+            Waiting::Mulligan { player, .. } => Decision::Mulligan {
+                player: *player,
+                powder: self.powders(*player),
+            },
             Waiting::OpeningHand { player } => {
                 let hand = &self.player(*player).hand;
                 Decision::OpeningHand {

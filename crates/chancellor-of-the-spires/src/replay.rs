@@ -1485,7 +1485,7 @@ impl Driver<'_> {
         let mut begun: [Vec<CardId>; 2] = [Vec::new(), Vec::new()];
         loop {
             let answer = match game.decision() {
-                Decision::Mulligan { player } => {
+                Decision::Mulligan { player, .. } => {
                     let p = player.0 as usize;
                     // The log ends before they keep: so does the setup.
                     if kept[p].is_none() && asked[p] == taken[p] && taken[p] > 0 {

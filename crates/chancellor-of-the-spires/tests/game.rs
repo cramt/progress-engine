@@ -1154,9 +1154,21 @@ fn a_constructed_game_has_no_commander() {
 #[test]
 fn the_london_mulligan() {
     let mut game = constructed(vec![forests(20), forests(20)], true);
-    assert_eq!(game.decision(), Decision::Mulligan { player: ME });
+    assert_eq!(
+        game.decision(),
+        Decision::Mulligan {
+            player: ME,
+            powder: vec![]
+        }
+    );
     game.step(Answer::Mulligan(true)).unwrap();
-    assert_eq!(game.decision(), Decision::Mulligan { player: THEM });
+    assert_eq!(
+        game.decision(),
+        Decision::Mulligan {
+            player: THEM,
+            powder: vec![]
+        }
+    );
     game.step(Answer::Mulligan(false)).unwrap();
     let Decision::Bottom {
         player,
@@ -1172,7 +1184,13 @@ fn the_london_mulligan() {
     game.step(Answer::Bottom(vec![hand[0]])).unwrap();
     assert_eq!(game.player(ME).library().back(), Some(&hand[0]));
     // Only the player who hasn't kept declares again.
-    assert_eq!(game.decision(), Decision::Mulligan { player: ME });
+    assert_eq!(
+        game.decision(),
+        Decision::Mulligan {
+            player: ME,
+            powder: vec![]
+        }
+    );
     game.step(Answer::Mulligan(true)).unwrap();
     let Decision::Bottom { count, hand, .. } = game.decision() else {
         panic!("{:?}", game.decision())
@@ -1185,6 +1203,46 @@ fn the_london_mulligan() {
     assert_eq!(game.player(ME).mulligans(), 2);
     assert_eq!(game.player(THEM).hand().len(), 7);
     assert_eq!(game.player(ME).library().len(), 15);
+}
+
+/// CR 103.5b and Serum Powder's rulings: "Any time you could mulligan
+/// and this card is in your hand, you may exile all the cards from your
+/// hand, then draw that many cards." It is offered as the player declares,
+/// the hand goes to exile for the game, as many are drawn, and the same
+/// player declares again: it is no mulligan, and takes none of theirs.
+#[test]
+fn serum_powder_exiles_the_hand_and_draws_as_many_before_declaring_again() {
+    let powder = card("Serum Powder");
+    let mut library = copies(&powder, 30);
+    library.extend((0..30).map(|_| CardText::basic("Forest")));
+    let mine = DeckCards {
+        hidden: 0,
+        companion: None,
+        commander: Vec::new(),
+        library,
+    };
+    let mut game = constructed(vec![mine, forests(20)], true);
+    let Decision::Mulligan { player, powder } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(player, ME);
+    let first = *powder.first().expect("a Serum Powder in seven of 30 in 60");
+    let hand = game.player(ME).hand().clone();
+    game.step(Answer::Powder(first)).unwrap();
+    assert_eq!(game.player(ME).hand().len(), 7);
+    assert!(
+        hand.iter().all(|c| game.exile().contains(c)),
+        "exiled for the game"
+    );
+    assert!(hand.iter().all(|c| !game.player(ME).hand().contains(c)));
+    assert_eq!(game.player(ME).library().len(), 60 - 14);
+    assert_eq!(game.player(ME).mulligans(), 0);
+    assert!(matches!(
+        game.decision(),
+        Decision::Mulligan { player: ME, .. }
+    ));
+    // A card no longer in hand isn't an answer.
+    assert!(game.step(Answer::Powder(first)).is_err());
 }
 
 /// Name the first hidden card in `p`'s hand.

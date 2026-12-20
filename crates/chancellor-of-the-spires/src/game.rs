@@ -577,6 +577,10 @@ struct Runnable {
     uncounterable: bool,
     /// What it lets its owner do from their opening hand (CR 103.6).
     opening: Option<Opening>,
+    /// Serum Powder's "Any time you could mulligan and this card is in
+    /// your hand, you may exile all the cards from your hand, then draw
+    /// that many cards" (CR 103.5b).
+    powder: bool,
     /// Cycling (CR 702.29a), by its index, and its cost and instruction.
     cycling: Option<(u16, Activated)>,
     /// Embalm or eternalize (CR 702.128a, 702.129a), by its index: its
@@ -2244,6 +2248,9 @@ pub enum Decision {
     /// CR 103.5: take a mulligan (`Answer::Mulligan(true)`) or keep.
     Mulligan {
         player: PlayerId,
+        /// The cards in their hand they may use as they declare (CR
+        /// 103.5b), answered `Answer::Powder`: Serum Powder's.
+        powder: Vec<CardId>,
     },
     /// CR 103.5: put exactly `count` distinct cards of `hand` on the bottom
     /// of the library, in the order given (`Answer::Bottom`).
@@ -3017,6 +3024,9 @@ pub enum Payment {
 pub enum Answer {
     /// CR 103.5: `true` takes a mulligan, `false` keeps.
     Mulligan(bool),
+    /// CR 103.5b: this card's "any time you could mulligan" action, after
+    /// which the player declares again.
+    Powder(CardId),
     /// CR 103.5: these cards go on the bottom, the first one first.
     Bottom(Vec<CardId>),
     Act(Action),
@@ -3757,6 +3767,21 @@ impl Game {
 
     /// What a card lets its owner do from their opening hand (CR 103.6),
     /// if it is known and the engine runs it.
+    /// The cards in `p`'s hand whose "any time you could mulligan" action
+    /// they may take now (CR 103.5b).
+    fn powders(&self, p: PlayerId) -> Vec<CardId> {
+        self.player(p)
+            .hand
+            .iter()
+            .copied()
+            .filter(|c| {
+                self.known(*c)
+                    .and_then(|k| k.runs.as_ref().ok())
+                    .is_some_and(|r| r.powder)
+            })
+            .collect()
+    }
+
     fn opening(&self, c: CardId) -> Option<&Opening> {
         self.known(c)
             .and_then(|k| k.runs.as_ref().ok())
@@ -5219,6 +5244,18 @@ fn unlowered(r: Refusal) -> Unrunnable {
 /// the game's part is the special action putting it into a hand (CR
 /// 116.2g). The keywords the engine runs are the layers'
 /// (`model::Keyword`).
+/// "exile all the cards from your hand, then draw that many cards": the
+/// only instructions a mulligan-time action runs (CR 103.5b).
+fn exiles_hand_draws_that_many(effects: &[i::Effect]) -> bool {
+    matches!(effects, [i::Effect::Exile(o), i::Effect::Draw { who: i::Player::You, n: i::Amount::ThatMany }]
+    if o.quant == i::Quant::All
+        && o.filter == i::Filter {
+            kind: Some(i::Noun::Card),
+            posts: vec![i::Post::In(i::Zone::Hand(i::Player::You))],
+            ..i::Filter::default()
+        })
+}
+
 fn before_the_game(k: &i::Keyword) -> bool {
     (k.name.eq_ignore_ascii_case("partner") && k.param.is_none())
         || k.name.eq_ignore_ascii_case("companion")
@@ -5370,6 +5407,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         flash: false,
         uncounterable: false,
         opening: None,
+        powder: false,
         for_you: BTreeMap::new(),
         cycling: None,
         graveyard_copy: None,
@@ -5932,6 +5970,11 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                 counters: None,
                 if_you_do,
             }) if if_you_do.is_empty() => runs.opening = Some(Opening::Begins),
+            i::Ability::OpeningHandAction(i::OpeningHandAction::AnyTimeCouldMulligan(effects))
+                if exiles_hand_draws_that_many(effects) =>
+            {
+                runs.powder = true;
+            }
             i::Ability::OpeningHandAction(i::OpeningHandAction::Reveal(effects)) => {
                 let program = lower::opening_reveal(effects).map_err(|node| {
                     Unrunnable::new(

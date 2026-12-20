@@ -88,6 +88,34 @@ impl Game {
                 }
                 self.opening_hand_from(player.0 as usize + 1);
             }
+            // CR 103.5b: the hand exiled for the rest of the game and as
+            // many drawn, then the same player declares (the card's
+            // rulings: it doesn't stop a mulligan, nor a mulligan it).
+            (Waiting::Mulligan { player, taking }, Answer::Powder(card))
+                if self.powders(player).contains(card) =>
+            {
+                let hand = self.player(player).hand.clone();
+                if hand.iter().any(|c| self.card(*c).is_none()) {
+                    // Exiled face up, a hidden card is one everyone saw and
+                    // the game didn't (CR 406.3).
+                    self.halted = Some(Rejected::Refused {
+                        card: self.face_name(*card).unwrap_or("a card").to_string(),
+                        refusal: Unrunnable::new(
+                            "AnyTimeCouldMulligan with a hidden card",
+                            "exiles a hand holding a card no one has named",
+                        ),
+                    });
+                } else {
+                    self.players[player.0 as usize].hand = Vector::new();
+                    for c in &hand {
+                        self.put_in_exile(*c);
+                    }
+                    for _ in 0..hand.len() {
+                        self.draw(player);
+                    }
+                }
+                self.waiting = Waiting::Mulligan { player, taking };
+            }
             (Waiting::Mulligan { player, mut taking }, Answer::Mulligan(take)) => {
                 if *take {
                     taking.push(player);
