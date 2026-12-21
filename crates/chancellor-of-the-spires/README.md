@@ -1380,11 +1380,11 @@ cast trigger now counts the caster's spells this turn that its filter
 matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
-Worked card by card from there, **on 2026-12-21 365 of the 500 replay to
-the end and 87.94% of their lines are followed** (27,841 of 31,659), 3
+Worked card by card from there, **on 2026-12-21 366 of the 500 replay to
+the end and 87.99% of their lines are followed** (27,857 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
-and 413 games have no card the engine refuses before any game (from 21). The
+and 414 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2909,6 +2909,9 @@ game replays to the end. The permanents' mana abilities are locked too
 702.35a), and an instruction letting them cast from their hand offers
 none of it, as one letting a player who "can't cast spells this turn"
 now does, where it used to refuse.
+And the same lock on every player, its controller too: Stony Silence's
+"Activated abilities of artifacts can't be activated.", so its game
+replays to the end. Spells are still cast under it.
 And
 the replay's inferences: a hand of one card revealed to Duress, which
 Magic Online prints without its count ("reveals [Disenchant] with

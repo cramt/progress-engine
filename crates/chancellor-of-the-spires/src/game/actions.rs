@@ -439,21 +439,12 @@ impl Game {
         out
     }
 
-    /// The card types of the permanents whose abilities `p` can't activate
-    /// now (CR 602.5), mana abilities among them (CR 605.1a), and with them
-    /// that `p` can't cast spells (CR 101.2): Grand Abolisher's, its
-    /// controller the active player and `p` their opponent. `None` while no
-    /// such restriction applies to `p`.
-    pub(super) fn locked_out(
-        &self,
-        p: PlayerId,
-        all: &BTreeMap<ObjectId, Chars>,
-    ) -> Option<Vec<CardType>> {
-        let mut out: Option<Vec<CardType>> = None;
+    /// What the lockouts on the battlefield keep `p` from now (CR 101.2):
+    /// Grand Abolisher's, its controller the active player and `p` their
+    /// opponent, and Stony Silence's, binding everyone.
+    pub(super) fn locked_out(&self, p: PlayerId, all: &BTreeMap<ObjectId, Chars>) -> Locks {
+        let mut out = Locks::default();
         for (id, c) in all {
-            if c.controller != self.active || c.controller == p {
-                continue;
-            }
             let Some(runs) = self
                 .known(self.permanents[id].card)
                 .and_then(|k| k.runs.as_ref().ok())
@@ -462,9 +453,18 @@ impl Game {
             };
             for a in &c.abilities {
                 let Ability::Unread(n) = a else { continue };
-                if let Some(lockout) = runs.turn_lockouts.get(n) {
-                    out.get_or_insert_with(Vec::new)
-                        .extend(lockout.sources.iter().copied());
+                let Some(lockout) = runs.lockouts.get(n) else {
+                    continue;
+                };
+                let binds = match lockout.binds {
+                    lower::Locked::OpponentsDuringYourTurn => {
+                        c.controller == self.active && c.controller != p
+                    }
+                    lower::Locked::Everyone => true,
+                };
+                if binds {
+                    out.cant_cast |= lockout.spells;
+                    out.sources.extend(lockout.sources.iter().copied());
                 }
             }
         }
@@ -472,9 +472,9 @@ impl Game {
     }
 
     /// Whether `p` can't cast spells now (CR 101.2): a "can't cast spells
-    /// this turn" of theirs, or Grand Abolisher's in its controller's turn.
+    /// this turn" of theirs, or a lockout's (`locked_out`).
     pub(super) fn cant_cast_now(&self, p: PlayerId) -> bool {
-        self.cant_cast.contains(&p) || self.locked_out(p, &self.characteristics()).is_some()
+        self.cant_cast.contains(&p) || self.locked_out(p, &self.characteristics()).cant_cast
     }
 
     /// Kunoros's "Players can't cast spells from graveyards" (CR 101.2).
@@ -768,8 +768,7 @@ impl Game {
         let mut out = Vec::new();
         let all = self.characteristics();
         let banned = self.banned_names(&all);
-        // zero: no restriction applies, so no type is locked out.
-        let locked = self.locked_out(p, &all).unwrap_or_default();
+        let locked = self.locked_out(p, &all).sources;
         for (id, chars) in all {
             if chars.controller != p || locked.iter().any(|t| chars.is(*t)) {
                 continue;
@@ -1353,8 +1352,7 @@ impl Game {
         let began = player.turn_began;
         let mut out = Vec::new();
         let all = self.characteristics();
-        // zero: no restriction applies, so no type is locked out.
-        let locked = self.locked_out(p, &all).unwrap_or_default();
+        let locked = self.locked_out(p, &all).sources;
         for (id, chars) in &all {
             let id = *id;
             // CR 605.1a: a mana ability is an activated ability, which
@@ -2177,4 +2175,12 @@ impl Game {
             other => other,
         }
     }
+}
+
+/// What `Game::locked_out` keeps a player from now: casting spells, and
+/// activating the abilities of permanents of these card types.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(super) struct Locks {
+    pub cant_cast: bool,
+    pub sources: Vec<CardType>,
 }

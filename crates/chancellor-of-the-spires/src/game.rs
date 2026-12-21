@@ -690,8 +690,9 @@ struct Runnable {
     /// "Players can't cast spells from graveyards" (CR 101.2), by index.
     graveyard_locks: BTreeMap<u16, lower::GraveyardLock>,
     /// Grand Abolisher's "During your turn, your opponents can't cast
-    /// spells or activate abilities of …" (CR 101.2), by index.
-    turn_lockouts: BTreeMap<u16, lower::TurnLockout>,
+    /// spells or activate abilities of …", Stony Silence's "Activated
+    /// abilities of artifacts can't be activated." (CR 101.2), by index.
+    lockouts: BTreeMap<u16, lower::Lockout>,
     /// The abilities it carries that nothing offers to activate yet.
     dormant: Vec<String>,
 }
@@ -5605,7 +5606,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         graveyard_casts: BTreeMap::new(),
         grants_escape: BTreeMap::new(),
         graveyard_locks: BTreeMap::new(),
-        turn_lockouts: BTreeMap::new(),
+        lockouts: BTreeMap::new(),
         dormant: Vec::new(),
         lowered,
     };
@@ -5975,16 +5976,16 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                     runs.extra_lands.insert(n, *k);
                 }
             }
-            i::Ability::Static(parts) if lower::turn_lockout(parts).is_some() => {
-                let lockout = lower::turn_lockout(parts)
-                    .expect("a lockout during its controller's turn")
+            i::Ability::Static(parts) if lower::lockout(parts).is_some() => {
+                let lockout = lower::lockout(parts)
+                    .expect("a lockout")
                     .map_err(|node| {
                         Unrunnable::new(
                             node.clone(),
                             format!("the game can't run its static ability: {node}"),
                         )
                     })?;
-                runs.turn_lockouts.insert(n, lockout);
+                runs.lockouts.insert(n, lockout);
             }
             i::Ability::Static(parts) if lower::graveyard_lock(parts).is_some() => {
                 let lock = lower::graveyard_lock(parts)

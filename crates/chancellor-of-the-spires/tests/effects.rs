@@ -33563,8 +33563,114 @@ fn a_lockout_during_your_turn_of_some_spells_or_sources_is_refused() {
             "During your turn, your opponents can't cast spells or activate abilities of untapped creatures.",
             "an activation restriction of other than permanents by type",
         ),
+        (
+            "Activated abilities of artifacts your opponents control can't be activated.",
+            "an activation restriction of other than permanents by type",
+        ),
     ] {
         let (refused, _) = Game::reads(&with(text));
         assert_eq!(refused.map(|r| r.node), Some(node.into()), "{text}");
     }
+}
+
+/// CR 101.2, 602.5, 605.1a: Stony Silence's "Activated abilities of
+/// artifacts can't be activated." binds every player, its controller too:
+/// neither Mind Stone's mana nor its draw is offered, mine or theirs, while
+/// their Llanowar Elves' mana, a creature's, still is, and Memnite, an
+/// artifact spell, is still cast.
+#[test]
+fn stony_silence_locks_every_players_artifacts_mana_abilities_among_them() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 30),
+            ("Mind Stone", 10),
+            ("Stony Silence", 10),
+            ("Memnite", 10),
+        ],
+        &[("Forest", 30), ("Llanowar Elves", 15), ("Mind Stone", 15)],
+        &[
+            ("Plains", 3),
+            ("Mind Stone", 1),
+            ("Stony Silence", 1),
+            ("Memnite", 1),
+        ],
+        &[("Forest", 2), ("Llanowar Elves", 1), ("Mind Stone", 1)],
+    );
+    play(&mut game, "Plains");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Llanowar Elves", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Mind Stone", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Mind Stone", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    let stones: Vec<ObjectId> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Mind Stone"))
+        .map(|(id, _)| *id)
+        .collect();
+    let elves = creature(&game, "Llanowar Elves").unwrap();
+    let offered = |game: &Game, source: ObjectId| match game.decision() {
+        Decision::Priority { actions, .. } => actions.iter().any(|a| match a {
+            Action::Mana(m) => m.source == source,
+            Action::Activate(x) => x.source == source,
+            _ => false,
+        }),
+        d => panic!("a priority, not {d:?}"),
+    };
+    assert!(
+        stones.iter().any(|s| offered(&game, *s)),
+        "my Mind Stone, before"
+    );
+    // Paid for from the Plains, so what follows isn't a tapped Stone.
+    let plains = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Plains"))
+        .map(|(id, _)| *id)
+        .collect::<Vec<_>>();
+    let silence = in_hand(&game, ME, "Stony Silence").unwrap();
+    let mut d = step(&mut game, Answer::Act(Action::Cast(silence)));
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| {
+                actions
+                    .iter()
+                    .find(|a| matches!(a, Payment::Mana(m) if plains.contains(&m.source)))
+            })
+            .copied()
+            .expect("the Plains' mana");
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    resolve(&mut game);
+    assert!(
+        stones.iter().all(|s| !game.permanents()[s].tapped),
+        "no Stone tapped"
+    );
+    assert!(
+        !stones.iter().any(|s| offered(&game, *s)),
+        "my Mind Stone, after"
+    );
+    let memnite = in_hand(&game, ME, "Memnite").expect("dealt");
+    assert!(
+        matches!(game.decision(), Decision::Priority { actions, .. }
+            if actions.contains(&Action::Cast(memnite))),
+        "spells are still cast"
+    );
+    step(&mut game, Answer::Act(Action::Pass));
+    assert!(offered(&game, elves), "their Elves");
+    assert!(
+        !stones.iter().any(|s| offered(&game, *s)),
+        "their Mind Stone"
+    );
 }
