@@ -11934,4 +11934,19 @@ mod round_b114 {
         let whole = trees("Instant", "Until end of turn, target artifact or creature becomes an artifact creature with base power and toughness 4/3. If this spell was kicked, it becomes a 1/1 artifact creature until end of turn instead.");
         assert!(!whole.contains("pt: None, types"), "{whole}");
     }
+
+    #[test]
+    fn those_spells_are_the_original_and_the_copy() {
+        // Spinerock Tyrant ([those-spells-cast]).
+        let tyrant = trees("Creature", "Whenever you cast an instant or sorcery spell with a single target, you may copy it. If you do, those spells gain wither. You may choose new targets for the copy.");
+        assert!(
+            tyrant.contains(
+                "quant: Bounds([Bound(1), Bound(0)]), filter: Filter { alts: [], kind: Some(Spell)"
+            ),
+            "{tyrant}"
+        );
+        // Near miss: "the copy" is the copy alone.
+        let copy = trees("Creature", "Whenever you cast an instant or sorcery spell with a single target, you may copy it. If you do, the copy gains wither.");
+        assert!(!copy.contains("Bounds(["), "{copy}");
+    }
 }

@@ -2643,6 +2643,20 @@ fn resolve_one(
             if cands.is_empty() {
                 push_pool(&mut cands, &|x| !copies || x.verb.contains("Copy"));
             }
+            // "you may copy it. If you do, those spells gain wither"
+            // (Spinerock Tyrant): the spell copied and its copy
+            // ([those-spells-cast]), not the copy alone.
+            if copies {
+                if let [Target::Intro(..)] = &cands[..] {
+                    let copied = mentions.iter().rev().find_map(|((l, i), t)| {
+                        let x = get((*l, *i));
+                        (matches!(x.role, Role::Ref(_)) && x.verb == "Copy").then(|| t.clone())
+                    });
+                    if let Some(orig) = copied {
+                        cands = vec![Target::Set(vec![orig, cands[0].clone()])];
+                    }
+                }
+            }
             if self_at.is_some() && self_compat(r, type_line) {
                 cands.push(Target::SelfCard);
             }
