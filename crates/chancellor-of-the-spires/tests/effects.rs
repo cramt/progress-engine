@@ -34188,9 +34188,17 @@ fn a_chapter_ability_waits_for_its_own_sagas_lore_counters() {
 #[test]
 fn lore_counters_crossing_two_chapters_trigger_both_and_the_saga_waits_for_them() {
     let mut game = deal_both(
-        &[("Plains", 40), ("History of Benalia", 10), ("Test Lore Pump", 10)],
+        &[
+            ("Plains", 40),
+            ("History of Benalia", 10),
+            ("Test Lore Pump", 10),
+        ],
         &[("Forest", 60)],
-        &[("Plains", 3), ("History of Benalia", 1), ("Test Lore Pump", 1)],
+        &[
+            ("Plains", 3),
+            ("History of Benalia", 1),
+            ("Test Lore Pump", 1),
+        ],
         &[],
     );
     play(&mut game, "Plains");
