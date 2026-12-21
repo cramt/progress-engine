@@ -227,7 +227,7 @@ skipped as range of influence. By what Chancellor does with each class's rule:
 
 | Verdict | Classes | What |
 |---|---|---|
-| Holds, ported and running | 9 | commander cast and tax, partners, the command-zone return, 21 commander damage, a player leaving (their commander, permanents, the turn, a target), turn order |
+| Holds, ported and running | 9 | commander cast and tax, partners, the command-zone return, 21 commander damage, a player leaving (their commander, permanents, the turn, a target, combat damage), turn order |
 | Could: the rule runs, the card doesn't | 5 | Adeline's opponent count, Serra Ascendant, Marath, Painter's Servant's colour change, a partner exiled |
 | Lacks the rule | 136 | colour identity, a commander to hand or library (CR 903.9b), cost changes and mana for commanders, mutate and meld, control changes, durations of a leaver (CR 800.4m), monarch, goad, voting, and 57 classes testing one card's own text |
 | Skipped | 15 | a limited range of influence (CR 801; 6), AI and UI (6), XMage's internal player lists and a smoke test (2), an empty base (1) |
@@ -237,7 +237,9 @@ The ports are [`scenarios/commander.md`](../../crates/chancellor-of-the-spires/s
 with each refused or pending class listed under its file's *Pending*. Where
 XMage and the CR differ, the port follows the CR: the 20-life bases (CR
 903.7), a land commander played from the command zone (CR 305.1, 903.8),
-and Duel Commander's one-partner rule, which is not in the CR.
+and Duel Commander's one-partner rule, which is not in the CR. Porting
+found one engine bug: combat damage was still assigned to a player who had
+left (CR 800.4e).
 
 **XMage's saved replays are not a corpus.** The server writes a gzipped,
 Java-serialised `Game` and `GameStates` to `saved/<uuid>.game`

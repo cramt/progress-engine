@@ -1309,7 +1309,8 @@ multiplayer rules tests as scripted games, the cases written up in
 [`scenarios/multiplayer.md`](scenarios/multiplayer.md): commander cast
 and tax with partners, the command-zone return, 21 commander damage
 counted per commander, a player leaving (their commander, permanents,
-turn, extra turn and a spell's target), and two refusals by name. Each case
+turn, extra turn, a spell's target and the combat damage that isn't
+assigned to them, CR 800.4e), and two refusals by name. Each case
 follows the CR where XMage doesn't (its 20-life Commander bases, a land
 commander played from the command zone).
 

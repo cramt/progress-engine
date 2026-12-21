@@ -672,6 +672,88 @@ fn a_spell_aimed_only_at_a_player_who_left_does_not_resolve() {
     assert_eq!(game.player(P3).life(), 40);
 }
 
+/// multiplayer.md 7: Isamaru attacks P2, who concedes before combat
+/// damage; none is assigned to them (CR 800.4e), so none is counted as
+/// commander damage either (CR 903.10a).
+#[test]
+fn combat_damage_is_not_assigned_to_a_player_who_left() {
+    let mut game = Game::new(vec![isamaru(), isamaru(), isamaru()], 0);
+    let dog = game.commanders_of(P1)[0];
+    PASSIVE.main(&mut game, P1);
+    play_land(&mut game, P1, &["Plains"]);
+    cast(&mut game, dog, vec![]);
+    resolve(&mut game);
+    let attacking = Pilot {
+        attack: &all_at_first,
+        home: true,
+    };
+    attacking.main(&mut game, P1);
+    attacking.to(&mut game, P1, Step::DeclareBlockers, P1);
+    let d = act(&mut game, Action::Pass);
+    assert!(matches!(d, Decision::Priority { player: P2, .. }), "{d:?}");
+    game.concede(P2).unwrap();
+    attacking.to(&mut game, P1, Step::PostcombatMain, P1);
+    assert_eq!(game.commander_damage(P2, dog), 0);
+    assert_eq!(game.player(P2).life(), 40);
+    assert_eq!(game.player(P3).life(), 40);
+    assert!(permanent(&game, dog).is_some());
+}
+
+/// multiplayer.md 8: Garruk's Companion, a trampler, is blocked by P2's
+/// Isamaru, and P2 concedes before damage, Isamaru leaving with them: the
+/// blocked trampler assigns no damage past a blocker to the player who
+/// left (CR 800.4e, 702.19e).
+#[test]
+fn a_trampler_assigns_nothing_to_a_player_who_left() {
+    let trampler = || {
+        let companion = card("Garruk's Companion");
+        deck(
+            &[],
+            [basics(&["Forest"], 60), copies(&companion, 39)].concat(),
+        )
+    };
+    let decks = || vec![trampler(), isamaru(), isamaru()];
+    let s = seed(decks, |g| {
+        hand_has(g, P1, "Forest", 2) && hand_has(g, P1, "Garruk's Companion", 1)
+    });
+    let mut game = Game::new(decks(), s);
+    let dog = game.commanders_of(P2)[0];
+    PASSIVE.main(&mut game, P1);
+    play_land(&mut game, P1, &["Forest"]);
+    PASSIVE.main(&mut game, P2);
+    play_land(&mut game, P2, &["Plains"]);
+    cast(&mut game, dog, vec![]);
+    resolve(&mut game);
+    PASSIVE.main(&mut game, P1);
+    play_land(&mut game, P1, &["Forest"]);
+    let companion = in_hand(&game, P1, "Garruk's Companion").unwrap();
+    cast(&mut game, companion, vec![]);
+    resolve(&mut game);
+    let attacker = permanent(&game, companion).unwrap();
+    let blocker = permanent(&game, dog).unwrap();
+    let attacking = Pilot {
+        attack: &|g, can, _| match g.active() {
+            P1 => can.iter().map(|a| (*a, P2)).collect(),
+            _ => vec![],
+        },
+        home: true,
+    };
+    attacking.main(&mut game, P1);
+    let d = attacking.until(&mut game, |_, d| matches!(d, Decision::Blockers { .. }));
+    assert!(matches!(d, Decision::Blockers { player: P2, .. }), "{d:?}");
+    game.step(Answer::Block(vec![(blocker, attacker)])).unwrap();
+    attacking.to(&mut game, P1, Step::DeclareBlockers, P1);
+    let d = act(&mut game, Action::Pass);
+    assert!(matches!(d, Decision::Priority { player: P2, .. }), "{d:?}");
+    game.concede(P2).unwrap();
+    assert!(permanent(&game, dog).is_none());
+    attacking.to(&mut game, P1, Step::PostcombatMain, P1);
+    // Damage dealt to them would still show on their life total.
+    assert_eq!(game.player(P2).life(), 40);
+    assert_eq!(game.player(P3).life(), 40);
+    assert_eq!(game.permanents()[&attacker].damage, 0);
+}
+
 /// commander.md 8: a land named as a commander can't be played from
 /// the command zone, nor cast: a land is played only from the hand (CR
 /// 305.1) and the command zone lets a commander be cast (CR 903.8), never

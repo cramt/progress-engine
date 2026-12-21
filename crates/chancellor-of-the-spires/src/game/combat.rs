@@ -659,21 +659,26 @@ impl Game {
                     .map(|(b, _)| *b)
                     .collect();
                 let chars = self.characteristics();
-                let trample = chars[&id].has(Keyword::Trample);
-                let player = Target::Player(*defender);
-                match blockers.as_slice() {
+                // CR 800.4e: combat damage that would be assigned to a
+                // player who has left the game isn't, so an unblocked
+                // attacker of theirs assigns none and a trampler only to
+                // its blockers.
+                let player = (!self.player(*defender).left).then_some(Target::Player(*defender));
+                let trample = chars[&id].has(Keyword::Trample) && player.is_some();
+                match (blockers.as_slice(), player) {
                     // CR 510.1b.
-                    _ if !combat.blocked.contains(&id) => assigned.push((id, player, power)),
+                    (_, Some(player)) if !combat.blocked.contains(&id) => {
+                        assigned.push((id, player, power))
+                    }
+                    (_, None) if !combat.blocked.contains(&id) => {}
                     // CR 510.1c, 702.19e.
-                    [] if trample => assigned.push((id, player, power)),
-                    [] => {}
-                    [b] if !trample => assigned.push((id, Target::Object(*b), power)),
+                    ([], Some(player)) if trample => assigned.push((id, player, power)),
+                    ([], _) => {}
+                    ([b], _) if !trample => assigned.push((id, Target::Object(*b), power)),
                     _ => {
                         let mut to: Vec<Target> =
                             blockers.iter().map(|b| Target::Object(*b)).collect();
-                        if trample {
-                            to.push(player);
-                        }
+                        to.extend(player.filter(|_| trample));
                         self.waiting = Waiting::Assign {
                             player: chars[&id].controller,
                             source: id,

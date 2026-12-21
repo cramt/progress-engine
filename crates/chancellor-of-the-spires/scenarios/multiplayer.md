@@ -104,6 +104,37 @@ concession in place of the kill.
 **Engine:** runs today: `tests/xmage.rs`,
 `a_spell_aimed_only_at_a_player_who_left_does_not_resolve`.
 
+### 7. Combat damage isn't assigned to a player who left
+
+**Cards:** [Isamaru, Hound of Konda]
+**Board:** Three players. P1's Isamaru, their commander, attacks P2
+unblocked.
+**Does:** In the declare blockers step, P2 concedes.
+**Then:** Isamaru assigns no combat damage: P2's life stays 40, no
+commander damage is counted, and P3 is untouched.
+**Because:** CR 800.4e: combat damage that would be assigned to a player
+who has left the game isn't assigned. CR 903.10a counts only damage dealt.
+**Source:** XMage [`multiplayer/PlayerLeftGameRangeAllTest.java`](https://github.com/magefree/mage/blob/33eab4774e183885fe97e97f134bb92291a0b7a2/Mage.Tests/src/test/java/org/mage/test/multiplayer/PlayerLeftGameRangeAllTest.java), `TestPlayerDiesDuringFirstStrikeDamageStep` (there the player dies to first-strike damage before regular damage)
+**Engine:** runs today: `tests/xmage.rs`,
+`combat_damage_is_not_assigned_to_a_player_who_left`. This port found
+that the engine still assigned the damage.
+
+### 8. A blocked trampler assigns nothing to a player who left
+
+**Cards:** [Garruk's Companion], [Isamaru, Hound of Konda]
+**Board:** Three players. P1's Garruk's Companion (3/2, trample) attacks
+P2 and is blocked by P2's Isamaru.
+**Does:** In the declare blockers step, P2 concedes, and Isamaru leaves
+the game with them.
+**Then:** The Companion is still blocked, with no blocker left. It
+assigns no damage, and none goes past to P2, whose life stays 40.
+**Because:** CR 800.4e. CR 702.19e: a blocked trampler with no blockers
+assigns all its damage to the player it attacks, and here there is no
+such player to assign it to.
+**Source:** as 7.
+**Engine:** runs today: `tests/xmage.rs`,
+`a_trampler_assigns_nothing_to_a_player_who_left`.
+
 ## Pending: XMage's multiplayer tests for rules the engine lacks
 
 Classes at `33eab477` under [`Mage.Tests/src/test/java/org/mage/test/`](https://github.com/magefree/mage/blob/33eab4774e183885fe97e97f134bb92291a0b7a2/Mage.Tests/src/test/java/org/mage/test).
