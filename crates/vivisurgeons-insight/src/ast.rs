@@ -3286,10 +3286,13 @@ pub enum AddedStep {
 }
 
 /// What an added step comes directly after: "after this step" (CR
-/// 500.9), or "after this phase", in a phase of its own (CR 500.10).
+/// 500.9), or "after this phase" (CR 500.10).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AfterPart {
     ThisStep,
+    /// Each added step gets a phase of its own, created to hold it with
+    /// its other steps skipped: Obeka's "that many additional upkeep steps
+    /// after this phase" is that many beginning phases, one upkeep each.
     ThisPhase,
 }
 
