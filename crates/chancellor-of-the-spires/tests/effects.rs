@@ -169,6 +169,23 @@ fn mode(k: u8) -> Modes {
 /// Cards no printed card is, for a branch only they reach.
 fn invented(name: &str) -> Option<CardText> {
     let (type_line, mana_cost, oracle, colors, power) = match name {
+        // Lore counters from an effect, so one event crosses two
+        // chapters (CR 715.2c).
+        "Test Lore Pump" => (
+            "Instant",
+            "{0}",
+            "Put two lore counters on target enchantment.",
+            vec![Color::White],
+            None,
+        ),
+        // A modal chapter ability, choosing one.
+        "Test Modal Saga" => (
+            "Enchantment — Saga",
+            "{0}",
+            "I — Choose one —\n• You gain 1 life.\n• You gain 2 life.\nII — You gain 3 life.",
+            vec![Color::White],
+            None,
+        ),
         // Kolaghan's Command and Atarka's Command for one mana, so a test
         // casts them on its first turn.
         // Its own cost change beside morph, which a face-down spell
@@ -34004,4 +34021,223 @@ fn each_of_several_opponents_milling_is_refused() {
     };
     assert_eq!(refusal.node, "each of several opponents milling");
     assert!(game.player(PlayerId(1)).graveyard().is_empty());
+}
+
+/// CR 715.2b, 715.3a, 715.3c, 715.4: History of Benalia's "I, II — Create
+/// a 2/2 white Knight creature token with vigilance." makes a Knight as it
+/// enters with its lore counter and another as its second is put on in my
+/// next precombat main phase; "III — Knights you control get +2/+1 until
+/// end of turn." makes them 4/3, and the Saga is sacrificed once that
+/// ability has left the stack, not before.
+#[test]
+fn history_of_benalia_makes_two_knights_pumps_them_and_is_sacrificed() {
+    let mut game = deal_both(
+        &[("Plains", 40), ("History of Benalia", 20)],
+        &[("Forest", 60)],
+        &[("Plains", 3), ("History of Benalia", 1)],
+        &[],
+    );
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "History of Benalia", None);
+    resolve(&mut game);
+    let saga = creature(&game, "History of Benalia").expect("the Saga entered");
+    let lore = |game: &Game| game.counters_on(saga, &Counter::lore());
+    let knights = |game: &Game| {
+        game.characteristics()
+            .values()
+            .filter(|c| {
+                c.subtypes
+                    .contains(&chancellor_of_the_spires::model::Subtype::Creature(
+                        "Knight".into(),
+                    ))
+            })
+            .map(|c| c.pt)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(lore(&game), 1, "it enters with a lore counter");
+    assert_eq!(game.stack().len(), 1, "chapter I");
+    resolve(&mut game);
+    assert_eq!(knights(&game), vec![Some(pt(2, 2))]);
+    my_next_main(&mut game);
+    assert_eq!(lore(&game), 2, "a lore counter as my precombat main began");
+    assert_eq!(game.stack().len(), 1, "chapter II");
+    resolve(&mut game);
+    assert_eq!(knights(&game).len(), 2);
+    my_next_main(&mut game);
+    assert_eq!(lore(&game), 3);
+    assert_eq!(game.stack().len(), 1, "chapter III");
+    assert!(
+        creature(&game, "History of Benalia").is_some(),
+        "kept while its chapter ability is on the stack"
+    );
+    resolve(&mut game);
+    assert_eq!(knights(&game), vec![Some(pt(4, 3)), Some(pt(4, 3))]);
+    assert!(
+        creature(&game, "History of Benalia").is_none(),
+        "sacrificed"
+    );
+    assert_eq!(
+        named(&game, game.player(ME).graveyard(), "History of Benalia"),
+        1
+    );
+}
+
+/// CR 702.155a: read ahead lets a Saga enter on a later chapter, which
+/// the engine doesn't choose yet, so a Saga with it is refused by name,
+/// as a chapter ability whose instructions it can't run is.
+#[test]
+fn a_saga_with_read_ahead_or_an_unrunnable_chapter_is_refused() {
+    let with = |text: &str| CardText {
+        oracle: Oracle::OneFace(text.into()),
+        ..card("History of Benalia")
+    };
+    let (refused, _) = Game::reads(&with(
+        "I, II — Create a 2/2 white Knight creature token with vigilance.\nIII — Knights you control get +2/+1 until end of turn.",
+    ));
+    assert!(refused.is_none(), "{refused:?}");
+    let (refused, _) = Game::reads(&with(
+        "Read ahead\nI, II — Create a 2/2 white Knight creature token with vigilance.\nIII — Knights you control get +2/+1 until end of turn.",
+    ));
+    assert_eq!(
+        refused.map(|r| r.node),
+        Some("keyword read ahead".into()),
+        "read ahead"
+    );
+    let (refused, _) = Game::reads(&with(
+        "I — Create a 2/2 white Knight creature token with vigilance.\nII — Choose two —\n• Draw a card.\n• Discard a card.\n• You gain 1 life.",
+    ));
+    assert_eq!(
+        refused.map(|r| r.node),
+        Some("a modal chapter ability choosing N".into()),
+        "a chapter ability choosing two modes"
+    );
+}
+
+/// CR 207.2d: a flavour word has no rules meaning, so Summon: Choco/Mog's
+/// "I, II, III, IV — Stampede! — Other creatures you control get +1/+0
+/// until end of turn." runs as its instructions without "Stampede!"
+/// would, and Summon: Anima's "I, II, III — Pain — You draw a card and
+/// you lose 1 life." too.
+#[test]
+fn a_flavour_word_on_a_chapter_ability_is_read_past() {
+    for name in ["Summon: Choco/Mog", "Summon: Anima"] {
+        let (refused, _) = Game::reads(&card(name));
+        assert!(refused.is_none(), "{name}: {refused:?}");
+    }
+}
+
+/// CR 715.2b: a chapter ability waits for lore counters put onto its own
+/// Saga: a second History of Benalia entering beside the first, which has
+/// two, triggers its own chapter I and not the first's chapter III, and
+/// the next precombat main phase triggers each one's next chapter.
+#[test]
+fn a_chapter_ability_waits_for_its_own_sagas_lore_counters() {
+    let mut game = deal_both(
+        &[("Plains", 40), ("History of Benalia", 20)],
+        &[("Forest", 60)],
+        &[("Plains", 4), ("History of Benalia", 2)],
+        &[],
+    );
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "History of Benalia", None);
+    resolve(&mut game);
+    let first = creature(&game, "History of Benalia").expect("the first entered");
+    resolve(&mut game);
+    my_next_main(&mut game);
+    resolve(&mut game);
+    assert_eq!(game.counters_on(first, &Counter::lore()), 2);
+    play(&mut game, "Plains");
+    cast(&mut game, "History of Benalia", None);
+    resolve(&mut game);
+    assert_eq!(
+        game.counters_on(first, &Counter::lore()),
+        2,
+        "the first's untouched"
+    );
+    assert_eq!(game.stack().len(), 1, "the second's chapter I only");
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::Upkeep);
+    for _ in 0..100 {
+        match game.decision() {
+            Decision::Order { .. } => break,
+            Decision::Priority { .. } => step(&mut game, Answer::Act(Action::Pass)),
+            d => panic!("{d:?}"),
+        };
+    }
+    let Decision::Order { triggers, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(
+        triggers.len(),
+        2,
+        "the first's III and the second's II, as my precombat main began"
+    );
+    step(&mut game, Answer::Order(vec![0, 1]));
+    assert_eq!(game.counters_on(first, &Counter::lore()), 3);
+    assert_eq!(game.stack().len(), 2);
+}
+
+#[test]
+fn lore_counters_crossing_two_chapters_trigger_both_and_the_saga_waits_for_them() {
+    let mut game = deal_both(
+        &[("Plains", 40), ("History of Benalia", 10), ("Test Lore Pump", 10)],
+        &[("Forest", 60)],
+        &[("Plains", 3), ("History of Benalia", 1), ("Test Lore Pump", 1)],
+        &[],
+    );
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "History of Benalia", None);
+    resolve(&mut game);
+    let saga = creature(&game, "History of Benalia").expect("it entered");
+    resolve(&mut game);
+    assert_eq!(game.counters_on(saga, &Counter::lore()), 1);
+    let pump = in_hand(&game, ME, "Test Lore Pump").expect("in hand");
+    cast_card(&mut game, pump, Some(vec![Target::Object(saga)]));
+    let Decision::Order { triggers, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(triggers.len(), 2, "chapters II and III, from one event");
+    assert_eq!(game.counters_on(saga, &Counter::lore()), 3);
+    step(&mut game, Answer::Order(vec![0, 1]));
+    assert_eq!(game.stack().len(), 2);
+    resolve(&mut game);
+    assert!(
+        creature(&game, "History of Benalia").is_some(),
+        "a chapter of its is still on the stack"
+    );
+    resolve(&mut game);
+    assert!(
+        creature(&game, "History of Benalia").is_none(),
+        "sacrificed after its last"
+    );
+}
+
+#[test]
+fn a_modal_chapter_ability_does_the_mode_chosen() {
+    let mut game = deal_both(
+        &[("Plains", 40), ("Test Modal Saga", 20)],
+        &[("Forest", 60)],
+        &[("Test Modal Saga", 1)],
+        &[],
+    );
+    cast(&mut game, "Test Modal Saga", None);
+    let Decision::TriggerMode { .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    step(&mut game, Answer::TriggerMode(1));
+    let life = game.player(ME).life();
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life() - life, 2, "the second mode");
 }

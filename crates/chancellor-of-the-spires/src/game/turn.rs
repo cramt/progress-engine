@@ -68,6 +68,46 @@ impl Game {
             .expect("only a card that runs has abilities")
     }
 
+    /// The chapter numbers of the chapter abilities Saga `id` has, as the
+    /// layers have it now (CR 715.2a, 715.2d): none for a permanent that
+    /// is no Saga or has lost them.
+    pub(super) fn chapters_of(&self, id: ObjectId, chars: &Chars) -> Vec<u32> {
+        if !chars.subtypes.contains(&Subtype::Other("Saga".into())) {
+            return Vec::new();
+        }
+        let runs = self.runs_of(self.permanents[&id].card);
+        runs.triggered
+            .iter()
+            .filter(|(n, _)| chars.abilities.contains(&Ability::Unread(**n)))
+            .filter_map(|(_, t)| match &t.event {
+                TriggerEvent::Chapters(ns) => Some(ns.iter().copied()),
+                _ => None,
+            })
+            .flatten()
+            .collect()
+    }
+
+    /// Whether a chapter ability of permanent `id` has triggered and not
+    /// yet left the stack (CR 715.4): waiting to be put on it, or on it.
+    fn chapter_waiting(&self, id: ObjectId) -> bool {
+        let chapter = |source: CardId, ability: TriggerOf| {
+            ability.printed().is_some_and(|(printed, n)| {
+                self.printed(source, printed).runs.as_ref().is_ok_and(|r| {
+                    r.triggered
+                        .get(&n)
+                        .is_some_and(|t| matches!(t.event, TriggerEvent::Chapters(_)))
+                })
+            })
+        };
+        self.pending
+            .iter()
+            .any(|p| p.object == Some(id) && chapter(p.source, p.ability))
+            || self.stack.iter().any(|s| {
+                matches!(s, StackObject::Trigger { object: Some(o), source, ability, .. }
+                    if *o == id && chapter(*source, *ability))
+            })
+    }
+
     pub(super) fn runs_of(&self, card: CardId) -> &Runnable {
         match self.known(card) {
             Some(k) => k.runs.as_ref().expect("only a card that runs enters"),
@@ -209,6 +249,7 @@ impl Game {
             }
         };
         let token = self.cards[card.0 as usize].made == Made::Token;
+        let saga = chars.subtypes.contains(&Subtype::Other("Saga".into()));
         let tapped = tapped || self.tapped_by_others(&chars, &statics, token);
         let controlled_by = chars.controller;
         let id = if token {
@@ -278,6 +319,8 @@ impl Game {
                 _ => None,
             })
             .chain(extra)
+            // CR 715.3a: "This Saga enters with a lore counter on it."
+            .chain(saga.then(|| (Counter::lore(), 1)))
             .chain(protector.map(|(_, defense)| (Counter::named("defense"), defense)))
             .chain(loyalty.map(|n| (Counter::loyalty(), n)))
             .collect();
@@ -876,6 +919,20 @@ impl Game {
                 // CR 505.1a: the turn's first main phase, its only
                 // precombat one.
                 Step::PrecombatMain => {
+                    // CR 505.4, 715.3c: a lore counter on each Saga the
+                    // active player controls with a chapter ability, a
+                    // turn-based action.
+                    let now = self.characteristics();
+                    let sagas: Vec<ObjectId> = now
+                        .iter()
+                        .filter(|(id, c)| {
+                            c.controller == self.active && !self.chapters_of(**id, c).is_empty()
+                        })
+                        .map(|(id, _)| *id)
+                        .collect();
+                    for id in sagas {
+                        self.put_counters(id, Counter::lore(), 1);
+                    }
                     self.trigger_on(Event::Begins(TurnStep::FirstMain));
                     return self.give_priority(self.active, 0);
                 }
@@ -1152,12 +1209,26 @@ impl Game {
             // armor stop (`destroy`).
             let chars = self.characteristics();
             // CR 704.5i: a planeswalker with loyalty 0 goes there too.
+            // CR 715.4, 704.5s: a Saga with as many lore counters as its
+            // final chapter number is sacrificed, unless a chapter ability
+            // of its has triggered and not yet left the stack. Put into
+            // the graveyard as a sacrifice is (CR 701.21a): nothing the
+            // engine runs yet waits for a sacrifice as such, and one that
+            // does would have to see this one.
             let dying: Vec<ObjectId> = chars
                 .iter()
                 .filter(|(id, c)| {
                     c.pt.is_some_and(|p| p.toughness <= 0)
                         || c.is(CardType::Planeswalker)
                             && self.counters_on(**id, &Counter::loyalty()) == 0
+                        || self
+                            .chapters_of(**id, c)
+                            .into_iter()
+                            .max()
+                            .is_some_and(|last| {
+                                self.counters_on(**id, &Counter::lore()) >= last
+                                    && !self.chapter_waiting(**id)
+                            })
                 })
                 .map(|(id, _)| *id)
                 .chain(self.illegal_auras())

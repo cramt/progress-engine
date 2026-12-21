@@ -3387,6 +3387,24 @@ running whole, by the cards carrying each kind: an activated ability the
 engine can't run (220), crew (36), warp (17), a loyalty ability (10), a
 transforming card's back face (7), sneak (7) and kicker (3).
 
+Sagas came next. A chapter symbol is a triggered ability (CR 715.2): "{rN}—[Effect]"
+triggers when lore counters put on its own Saga take their number from
+below N to at least N (CR 715.2b), once for each chapter one event
+crosses (CR 715.2c). A Saga enters with a lore counter (CR 715.3a), the
+active player puts one on each of their Sagas with a chapter ability as
+their precombat main phase begins (CR 505.4, 715.3c), and a Saga with as
+many as its final chapter number is sacrificed once no chapter ability of
+its is waiting or on the stack (CR 715.4). Read ahead (CR 702.155) is
+refused by name. A flavour word ("I, II, III, IV — Stampede! — …") has no
+rules meaning (CR 207.2d), so the instructions are read without it.
+**That ran 8 more cards, 1,622 of 3,825 (42.4%), 1,329 of them whole
+(34.7%)**, all eight whole: Avengers: Under Siege; Burn, Burn, Tree and
+Fern; Year of Hell; and five Summons (Anima, Choco/Mog, Esper Ramuh, Fat
+Chocobo, G.F. Ifrit). The other 40 Sagas now
+stop at a chapter's own instructions: Effect::During, Effect::Move,
+Effect::DelayedNext and the rest. Chapter is gone from the worklist, whose
+top is now Effect::Action (61), most of it empower Jace.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

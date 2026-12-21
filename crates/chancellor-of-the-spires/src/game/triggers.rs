@@ -898,6 +898,20 @@ impl Game {
                                 .into_iter()
                                 .collect()
                         }
+                        // CR 715.2b, 715.2c: once for each chapter whose
+                        // number the counters on it reached.
+                        (
+                            TriggerEvent::Chapters(ns),
+                            Event::LoreCounters {
+                                object,
+                                before,
+                                after,
+                            },
+                        ) if object == src => ns
+                            .iter()
+                            .filter(|n| before < *n && after >= *n)
+                            .map(|_| (None, None))
+                            .collect(),
                         (TriggerEvent::BecomesTapped(f), Event::BecameTapped(id))
                         | (TriggerEvent::TappedForMana(f), Event::TappedForMana(id)) => f
                             .matches(&seen(*id))

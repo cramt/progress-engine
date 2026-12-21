@@ -887,6 +887,11 @@ impl Counter {
     pub fn loyalty() -> Counter {
         Counter::named("loyalty")
     }
+
+    /// A Saga's progress is the lore counters on it (CR 715.3).
+    pub fn lore() -> Counter {
+        Counter::named("lore")
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]

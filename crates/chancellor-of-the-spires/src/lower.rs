@@ -4428,6 +4428,11 @@ pub enum TriggerEvent {
     /// "When this creature enters or dies": any of these, once for an
     /// event that is more than one of them (CR 603.2c).
     Or(Vec<TriggerEvent>),
+    /// A chapter ability, "{rN1}, {rN2}—[Effect]": one or more lore
+    /// counters are put onto its source, the number on it less than a
+    /// chapter's N before and at least N after (CR 715.2b), once for each
+    /// N it crossed, being one ability per chapter symbol (CR 715.2c).
+    Chapters(Vec<u32>),
 }
 
 /// Where a card's own trigger on going to a graveyard looks for it to
@@ -5113,6 +5118,66 @@ pub fn triggered(
         && !matches!(triggered.condition, None | Some(Intervening::InGraveyard))
     {
         return Err("an intervening if of a trigger in a graveyard".into());
+    }
+    Ok(triggered)
+}
+
+/// A Saga's chapter ability, "{rN}—[Effect]" (CR 715.2b), or a modal one,
+/// "II — Choose one —", each mode lowered apart as a modal triggered
+/// ability's is.
+pub fn chapter(
+    bind: &[Objects],
+    chapters: &[u32],
+    effect: &[i::Effect],
+) -> Result<Triggered, String> {
+    if chapters.is_empty() || chapters.contains(&0) {
+        return Err("a chapter ability of no chapter".into());
+    }
+    let event = TriggerEvent::Chapters(chapters.to_vec());
+    let program = |effect: &[i::Effect]| -> Result<Program, String> {
+        let mut scope = Scope::new(bind);
+        let lowered = scope.effects(effect)?;
+        scope.program.effects = lowered;
+        Ok(scope.program)
+    };
+    let modes = match effect {
+        [i::Effect::Modal { choose, modes }] => {
+            if !matches!(choose, i::Choose::One) {
+                return Err(format!(
+                    "a modal chapter ability choosing {}",
+                    short(choose)
+                ));
+            }
+            if modes.len() > 16 {
+                return Err("a modal chapter ability of more than 16 modes".into());
+            }
+            Some(
+                modes
+                    .iter()
+                    .enumerate()
+                    .map(|(k, m)| {
+                        let k = u8::try_from(k).expect("at most 16 modes");
+                        Ok((k, program(m)?))
+                    })
+                    .collect::<Result<_, String>>()?,
+            )
+        }
+        _ => None,
+    };
+    let triggered = Triggered {
+        event,
+        program: match modes {
+            Some(_) => program(&[])?,
+            None => program(effect)?,
+        },
+        condition: None,
+        during: None,
+        modes,
+    };
+    // One returning its own card from a graveyard would work only there
+    // (`Triggered::from_graveyard`), where no lore counter is put.
+    if triggered.from_graveyard() {
+        return Err("a chapter ability in a graveyard".into());
     }
     Ok(triggered)
 }
@@ -10195,6 +10260,22 @@ impl<'a> Scope<'a> {
     /// discards that card." is one instruction: the `With` binds the card
     /// chosen, and the discard names it.
     fn effects(&mut self, effects: &[i::Effect]) -> Result<Vec<Effect>, String> {
+        // CR 207.2d: a flavour word ("I — Crescent Fang — Draw a card.",
+        // "Sell Contraband — …") has no rules meaning: its instructions
+        // are read as if it weren't there.
+        if effects
+            .iter()
+            .any(|e| matches!(e, i::Effect::Labelled { .. }))
+        {
+            let flat: Vec<i::Effect> = effects
+                .iter()
+                .flat_map(|e| match e {
+                    i::Effect::Labelled { then, .. } => then.clone(),
+                    e => vec![e.clone()],
+                })
+                .collect();
+            return self.effects(&flat);
+        }
         let mut out = Vec::new();
         let mut k = 0;
         while k < effects.len() {

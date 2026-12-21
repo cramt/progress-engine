@@ -659,7 +659,22 @@ impl Game {
     /// nothing (CR 616.1).
     pub(super) fn put_counters(&mut self, on: ObjectId, kind: Counter, n: u32) {
         let n = n + self.more_counters(on, &kind, n, &[]);
-        self.battlefield.put_counters(on, kind, n);
+        let before = self.counters_on(on, &kind);
+        self.battlefield.put_counters(on, kind.clone(), n);
+        self.lore_put(on, &kind, before);
+    }
+
+    /// CR 715.2b: lore counters put onto a permanent are what its chapter
+    /// abilities wait for, read as the number on it before and after.
+    fn lore_put(&mut self, on: ObjectId, kind: &Counter, before: u32) {
+        let after = self.counters_on(on, kind);
+        if *kind == Counter::lore() && after > before {
+            self.trigger_on(Event::LoreCounters {
+                object: on,
+                before,
+                after,
+            });
+        }
     }
 
     /// The counters permanent `on` enters with, one event of each kind
@@ -682,7 +697,9 @@ impl Game {
         not_yet.push(on);
         for (c, n) in by_kind {
             let n = n + self.more_counters(on, &c, n, &not_yet);
-            self.battlefield.put_counters(on, c, n);
+            let before = self.counters_on(on, &c);
+            self.battlefield.put_counters(on, c.clone(), n);
+            self.lore_put(on, &c, before);
         }
     }
 

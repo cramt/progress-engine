@@ -1586,6 +1586,13 @@ enum Event {
     /// Every defending player has declared blockers, and these attacking
     /// creatures had none declared for them (CR 509.1h, 509.3g).
     Unblocked(Vec<ObjectId>),
+    /// Lore counters were put onto this permanent, `before` on it and
+    /// `after` (CR 715.2b).
+    LoreCounters {
+        object: ObjectId,
+        before: u32,
+        after: u32,
+    },
 }
 
 /// "Prevent all combat damage that would be dealt to and dealt by this
@@ -6399,6 +6406,17 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                     )),
                     (Err(r), None) => return Err(r),
                 }
+            }
+            // CR 715.2: a chapter symbol is a keyword ability representing
+            // a triggered ability.
+            i::Ability::Chapter { chapters, effect } => {
+                let def = lower::chapter(bind, chapters, effect).map_err(|node| {
+                    Unrunnable::new(
+                        node.clone(),
+                        format!("the game can't run its chapter ability: {node}"),
+                    )
+                })?;
+                runs.triggered.insert(n, def);
             }
             other => {
                 let node = short(other);
