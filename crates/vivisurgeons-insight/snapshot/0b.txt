@@ -874,6 +874,13 @@ cost: {2}{R}{W}
 = Static([CastOnly([OnlyIf(And([DuringCombat, OpponentsTurn]))])])
 = Spell([Prevent { combat_only: true, n: None, to: Some([Player(You), Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [Controller(You)], or: None } })]), by: None, dur: ThisTurn, then: [] }, With { bind: [/* it */ Objects { quant: All, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }], then: [Untap(Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), ActionOn { who: You, name: "goad", what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, AdditionalPhases { after: None, phases: [Combat] }] }])
 
+## Temporal Conqueror
+face: Temporal Conqueror
+type: Creature — Na'kuhl Warrior
+cost: {2}{G}
+> When this creature enters, mill three cards. Then return a land card from your graveyard to your hand. If you can't, create a Treasure token. (To mill three cards, put the top three cards of your library into your graveyard.)
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Mill { who: You, n: N(3) }, Move { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, If { order: Leading, cond: Cant(You), then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }] }], limits: [] }
+
 ## Temporal Isolation
 face: Temporal Isolation
 type: Enchantment — Aura

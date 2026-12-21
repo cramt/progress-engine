@@ -765,6 +765,15 @@ cost: {1}{W}
 > When this creature enters, search your library for up to X Plains cards, where X is the number of players who control more lands than you. Reveal those cards, put them into your hand, then shuffle.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Where { then: [With { bind: [/* found */ Objects { quant: UpTo(X), filter: Filter { alts: [[Subtype("plains")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Reveal { who: You, what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, Shuffle(You)] }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [ControlsMoreThan { what: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None }, than: You }], or: None } }) }], limits: [] }
 
+## Own the Day
+face: Own the Day
+type: Sorcery
+cost: {4}{R}{R}
+> Battlefront — This spell costs {1} less to cast for each opponent you attacked this turn.
+> Untap all creatures that attacked this turn. After this main phase, there is an additional combat phase followed by an additional main phase.
+= Labelled { label: "battlefront", ability: Static([CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1"]), less: true, per: Some(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [WereAttackedBy(You)], or: None } }) }]) }
+= Spell([Untap(Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Attacked { this_combat: false }], or: None } }), AdditionalPhases { after: Some(Main), phases: [Combat, Main] }])
+
 ## Pale Moon
 face: Pale Moon
 type: Instant

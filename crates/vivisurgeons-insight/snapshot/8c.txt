@@ -61,6 +61,15 @@ cost: {1}{W}{B}
 = Static([AsLongAs { order: Leading, cond: AmountIs { n: Devotion { who: You, to: Listed([White, Black]) }, op: Lt, value: N(7) }, then: [IsNot { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, types: [Type("creature")] }] }])
 = BROKE at "3" after: whenever another creature you own dies , return it to your hand unless target opponent pays
 
+## Automated Warfare System
+face: Automated Warfare System
+type: Artifact Creature — Construct
+cost: {2}{B}
+> Flying
+> Whenever this creature attacks, you may sacrifice another creature or artifact. If you do, draw a card.
+= Keywords([Keyword { name: "flying", param: None }])
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [May { who: You, then: [Sacrifice { who: You, what: Objects { quant: Another, filter: Filter { alts: [[Type("creature")], [Type("artifact")]], kind: None, posts: [], or: None } } }] }, IfYouDo([Draw { who: You, n: N(1) }])], limits: [] }
+
 ## Avoid Fate
 face: Avoid Fate
 type: Instant
@@ -209,6 +218,15 @@ cost: {6}
 = BROKE at "," after: as you draft a card
 = BROKE at "removed" after: this creature enters with x <pt> counters on it , where x is the number of cards you
 
+## Command Decision
+face: Command Decision
+type: Sorcery
+cost: {1}{W}
+> Choose one —
+> • Destroy target creature with power 4 or greater.
+> • Draw a card.
+= Spell([Modal { choose: One, modes: [[Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [With(Compare { stat: Power, op: Ge, value: N(4) })], or: None } }, no_regen: false }], [Draw { who: You, n: N(1) }]] }])
+
 ## Conciliator's Duelist
 face: Conciliator's Duelist
 type: Creature — Kor Warlock
@@ -226,6 +244,15 @@ cost: {1}{R}
 > Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
 = Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), has: [Keyword { name: "haste", param: None }], per: None }])
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["1"]))])) }])
+
+## Curzon Dax, Bound by Blood
+face: Curzon Dax, Bound by Blood
+type: Legendary Creature — Trill Warrior
+cost: {2}{R}{W}
+> Whenever another Klingon or Warrior you control dies, Curzon Dax deals 1 damage to each opponent.
+> When Curzon Dax dies, you may put a creature card with mana value 3 or less from your hand onto the battlefield.
+= Triggered { trigger: When(Dies(Objects { quant: Another, filter: Filter { alts: [[Subtype("klingon")], [Subtype("warrior")]], kind: None, posts: [Controller(You)], or: None } })), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(EachOpponent)] }], limits: [] }
+= Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [May { who: You, then: [Move { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [With(Compare { stat: ManaValue, op: Le, value: N(3) }), In(Hand(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }], limits: [] }
 
 ## Dan Lewis
 face: Dan Lewis

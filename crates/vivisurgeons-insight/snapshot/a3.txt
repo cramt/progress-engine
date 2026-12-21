@@ -380,6 +380,15 @@ cost: {2}{B}
 = Activated { cost: [Tap, Sacrifice(Objects { quant: N(N(3)), filter: Filter { alts: [[State(Other), Type("artifact")], [State(Other), Type("creature")]], kind: None, posts: [], or: None } })], effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [LookAtTop { who: You, whose: You, n: N(3) }, With { bind: [/* moved */ Objects { quant: N(N(2)), filter: Filter { alts: [], kind: None, posts: [FromAmong(Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }], then: [Move { what: Objects { quant: Introduced(0) /* moved */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: Rest { of: 0 } /* moved */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Graveyard(You), tapped: false, transformed: false, under: None, order: None }] }] }], limits: [] }
 = Keywords([Keyword { name: "partner", param: None }])
 
+## Kirk, Commanding Officer
+face: Kirk, Commanding Officer
+type: Legendary Creature — Human Officer
+cost: {1}{R}{W}
+> Whenever you attack while creatures you control have total power 8 or greater, exile the top card of your library. You may play that card this turn.
+> {2}, Sacrifice Kirk: Destroy target artifact or enchantment.
+= Triggered { trigger: When(While { event: YouAttack, cond: Total { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, cmp: Compare { stat: Power, op: Ge, value: N(8) } } }), effect: [With { bind: [/* exiled */ Objects { quant: N(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } }], then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: You, then: [Cast { verb: Play, what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, payment: ManaCost, dur: ThisTurn }] }] }], limits: [] }
+= Activated { cost: [Mana(Mana(["2"])), Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")], [Type("enchantment")]], kind: None, posts: [], or: None } }, no_regen: false }], limits: [] }
+
 ## Kor Cartographer
 face: Kor Cartographer
 type: Creature — Kor Scout

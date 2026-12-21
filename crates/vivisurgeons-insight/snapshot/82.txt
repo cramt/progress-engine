@@ -263,6 +263,15 @@ cost: {2}
 > {3}, {T}: Tap target creature, then return this artifact to its owner's hand.
 = Activated { cost: [Mana(Mana(["3"])), Tap], effect: [Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
+## D'Ghor Bloodletter
+face: D'Ghor Bloodletter
+type: Creature — Klingon Assassin
+cost: {2}{B}
+> When this creature enters, choose one —
+> • All other creatures get -1/-1 until end of turn.
+> • Each player sacrifices a creature of their choice.
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Modal { choose: One, modes: [[Modify { what: Objects { quant: All, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(-1), toughness: N(-1), signed: true }), gains: [], dur: UntilEndOfTurn }], [Sacrifice { who: Each, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }]] }], limits: [] }
+
 ## Daemogoth Woe-Eater
 face: Daemogoth Woe-Eater
 type: Creature — Demon
@@ -509,6 +518,15 @@ type: Artifact
 cost: {2}
 > {1}, {T}: Add {R}{G}.
 = Activated { cost: [Mana(Mana(["1"])), Tap], effect: [AddMana(Symbols(Mana(["R", "G"])))], limits: [] }
+
+## Gumato
+face: Gumato
+type: Creature — Ape Beast
+cost: {4}{G}
+> Vigilance (Attacking doesn't cause this creature to tap.)
+> {T}: Add {G}{G}{G}.
+= Keywords([Keyword { name: "vigilance", param: None }])
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["G", "G", "G"])))], limits: [] }
 
 ## Heartstring Puller
 face: Heartstring Puller
@@ -1169,6 +1187,15 @@ type: Artifact Creature — Dragon
 cost: {9}
 > Flying; trample; rampage 4 (Whenever this creature becomes blocked, it gets +4/+4 until end of turn for each creature blocking it beyond the first.)
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "trample", param: None }, Keyword { name: "rampage", param: Some(N(N(4))) }])
+
+## The Borg Queen
+face: The Borg Queen
+type: Legendary Artifact Creature — Borg Noble
+cost: {4}{W}{U}{B}
+> Artifact creatures you control get +2/+2.
+> Whenever The Borg Queen enters or attacks, target opponent exiles cards from the top of their library until they exile a creature card. Assimilate that card. They put the rest on the bottom in a random order. (To assimilate a card, put it onto the battlefield under your control with a +1/+1 counter. It's a Borg artifact creature and loses all other creature types.)
+= Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), has: [], per: None }])
+= BROKE at "card" after: whenever ~ enters or attacks , target opponent exiles cards from the top of their library until they exile a creature card . assimilate that
 
 ## The Surgical Bay
 face: The Surgical Bay

@@ -715,6 +715,13 @@ cost: {W}
 > Target creature can't attack or block this turn.
 = Spell([Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantAttackOrBlock, dur: ThisTurn }])
 
+## Optimization Annex
+face: Optimization Annex
+type: Artifact Creature — Borg
+cost: {1}{U}
+> If one or more charge counters would be put on an artifact you control, that many plus one charge counters are put on it instead.
+= Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [Controller(You)], or: None } }], ability: Static([Replacement { event: CountersPut { by: None, counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(Some("charge"))), posts: [], or: None } }, on: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, instead: [CountersArePut { n: Plus(ThatMany, 1), kind: "charge", on: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }]) }
+
 ## Orbs of Warding
 face: Orbs of Warding
 type: Artifact

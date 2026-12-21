@@ -238,6 +238,13 @@ cost: {G/W}
 > {G/W}, {T}, Sacrifice this creature: Destroy target enchantment.
 = Activated { cost: [Mana(Mana(["G/W"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("enchantment")]], kind: None, posts: [], or: None } }, no_regen: false }], limits: [] }
 
+## Emergency Regeneration
+face: Emergency Regeneration
+type: Instant
+cost: {1}{W}
+> Artifacts you control gain hexproof and indestructible until end of turn.
+= Spell([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "hexproof", param: None }, Keyword { name: "indestructible", param: None }], dur: UntilEndOfTurn }])
+
 ## Eruth, Tormented Prophet
 face: Eruth, Tormented Prophet
 type: Legendary Creature — Human Wizard
@@ -836,6 +843,14 @@ cost: {2}{R}
 > At the beginning of your upkeep, you may return this card from your graveyard to your hand.
 = Triggered { trigger: At(Upkeep(Yours)), effect: [May { who: You, then: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }], limits: [] }
 
+## Starfleet Academy
+face: Starfleet Academy
+type: Legendary Land
+> {T}: Add {C}.
+> Federation — {5}, {T}: Choose a color. Add an amount of mana of that color equal to the number of creature types among non-Borg creatures you control.
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
+= BROKE at "among" after: federation — {5} , {T} : choose a color . add an amount of mana of that color equal to the number of creature types
+
 ## Storm the Citadel
 face: Storm the Citadel
 type: Sorcery
@@ -902,6 +917,17 @@ cost: {3}{R}{R}
 > Pack tactics — Whenever this creature attacks, if you attacked with creatures with total power 6 or greater this combat, you may sacrifice another creature. When you do, this creature deals damage equal to the sacrificed creature's power to target creature.
 = Keywords([Keyword { name: "trample", param: None }])
 = Labelled { label: "pack tactics", ability: Triggered { trigger: InterveningIf(When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), AttackedWithThisCombat(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Total(Compare { stat: Power, op: Ge, value: N(6) })], or: None } })), effect: [With { bind: [/* sacrificed */ Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], then: [May { who: You, then: [Sacrifice { who: You, what: Objects { quant: Introduced(0) /* sacrificed */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }, WhenYouDo([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: PowerOf(Objects { quant: Bound(0) /* sacrificed */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Sacrificed)], or: None } }), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }])] }], limits: [] } }
+
+## U.S.S. Cerritos, Following Up
+face: U.S.S. Cerritos, Following Up
+type: Legendary Artifact — Spacecraft
+cost: {5}
+> When U.S.S. Cerritos enters, create two 1/1 red Officer creature tokens.
+> Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 6+.)
+> 6+ | Flying
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Red], types: ["officer", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
+= Keywords([Keyword { name: "station", param: None }])
+= Station { at_least: 6, ability: Keywords([Keyword { name: "flying", param: None }]) }
 
 ## Unfortunate Accident
 face: Unfortunate Accident

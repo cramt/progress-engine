@@ -526,6 +526,15 @@ cost: {W}{W}{W}
 = Keywords([Keyword { name: "vigilance", param: None }])
 = Triggered { trigger: When(Attacks(Objects { quant: One, filter: Filter { alts: [[Color(White), Type("creature")]], kind: None, posts: [Controller(You)], or: None } })), effect: [GainLife { who: You, n: N(1) }], limits: [] }
 
+## Live Long and Prosper
+face: Live Long and Prosper
+type: Sorcery
+cost: {5}{W}{U}
+> This spell can't be countered.
+> Double your life total. Draw cards equal to the number of cards in your hand. You have no maximum hand size until your next turn.
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeCountered }])
+= BROKE at "." after: double your life total
+
 ## Loki, God of Mischief
 face: Loki, God of Mischief
 type: Legendary Creature — God Sorcerer Villain
@@ -806,6 +815,19 @@ cost: {3}{U}
 > When this creature attacks or blocks, put it on top of its owner's library at end of combat.
 = Triggered { trigger: When(Or([Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Blocks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [Delayed { step: EndOfCombat(The), then: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersLibraryTop, tapped: false, transformed: false, under: None, order: None }] }], limits: [] }
 
+## Sarcophagus, Ship of the Dead
+face: Sarcophagus, Ship of the Dead
+type: Legendary Artifact — Spacecraft
+cost: {2}{R}
+> Other creatures you control get +1/+0.
+> Whenever a creature dies, if Sarcophagus isn't a creature, put a charge counter on it.
+> Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 10+.)
+> 10+ | Flying
+= Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), has: [], per: None }])
+= Triggered { trigger: InterveningIf(When(Dies(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), Not(Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [PutCounters { n: N(1), kind: "charge", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+= Keywords([Keyword { name: "station", param: None }])
+= Station { at_least: 10, ability: Keywords([Keyword { name: "flying", param: None }]) }
+
 ## Sarkhan's Whelp
 face: Sarkhan's Whelp
 type: Creature — Dragon
@@ -1015,6 +1037,13 @@ cost: {3}
 > At the beginning of your first main phase, if this artifact has a charge counter on it, tap it and remove all charge counters from it. Add {C} for each charge counter removed this way.
 = Activated { cost: [Mana(Mana(["X", "1"])), Tap], effect: [PutCounters { n: X, kind: "charge", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [SorcerySpeed] }
 = Triggered { trigger: InterveningIf(At(PrecombatMain(Yours)), HasCounter { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, kind: Some("charge") }), effect: [Tap(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), RemoveAllCountersOf { kind: "charge", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("charge"))), posts: [Marked(Removed)], or: None } }, then: [AddMana(Symbols(Mana(["C"])))] }], limits: [] }
+
+## Vic Fontaine, One Night Only
+face: Vic Fontaine, One Night Only
+type: Legendary Artifact Creature — Illusion Performer
+cost: {1}{R}{W}
+> Seek out — Whenever you draw your second card each turn, one or two target creatures each get +2/+0 and gain lifelink until end of turn.
+= Labelled { label: "seek out", ability: Triggered { trigger: When(DrawsNth { who: You, n: 2 }), effect: [Modify { what: Objects { quant: Target { n: Between(1, 2), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), gains: [Keyword { name: "lifelink", param: None }], dur: UntilEndOfTurn }], limits: [] } }
 
 ## Voidmage Prodigy
 face: Voidmage Prodigy

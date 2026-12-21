@@ -64,6 +64,17 @@ cost: {4}{G}
 > Coven — At the beginning of combat on your turn, if you control three or more creatures with different powers, this creature gains trample until end of turn.
 = Labelled { label: "coven", ability: Triggered { trigger: InterveningIf(At(Combat(Yours)), YouControl(Objects { quant: AtLeast(N(3)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [DifferentValues(Power)], or: None } })), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "trample", param: None }], dur: UntilEndOfTurn }], limits: [] } }
 
+## Captain Jean-Luc Picard
+face: Captain Jean-Luc Picard
+type: Legendary Creature — Human Officer
+cost: {2}{W}
+> Other creatures you control get +1/+1.
+> Whenever you cast a creature or Spacecraft spell, create a 1/1 red Officer creature token.
+> Tap seven untapped Officers you control: Search your library for a Spacecraft card, put it onto the battlefield with seven charge counters on it, then shuffle.
+= Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: None }])
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")], [Subtype("spacecraft")]], kind: Some(Spell), posts: [], or: None } } }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Red], types: ["officer", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
+= Activated { cost: [TapUntapped(Objects { quant: N(N(7)), filter: Filter { alts: [[State(Untapped), Subtype("officer")]], kind: None, posts: [Controller(You)], or: None } })], effect: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Subtype("spacecraft")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, EntersWith { effect: Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }, n: N(7), kind: "charge" }, Shuffle(You)] }], limits: [] }
+
 ## Chant of the Skifsang
 face: Chant of the Skifsang
 type: Enchantment — Aura
@@ -432,6 +443,15 @@ cost: {1}{W}
 > Whenever you give a gift, draw a card.
 = BROKE at "," after: whenever you give a gift
 
+## Julian Bashir, Frontier Doctor
+face: Julian Bashir, Frontier Doctor
+type: Legendary Creature — Human Doctor
+cost: {2}{W}
+> Seek out — Whenever you draw your second card each turn, put a +1/+1 counter on Julian Bashir.
+> Whenever Julian Bashir attacks, return target creature card with mana value X or less from your graveyard to the battlefield, where X is Julian Bashir's power.
+= Labelled { label: "seek out", ability: Triggered { trigger: When(DrawsNth { who: You, n: 2 }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Where { then: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [With(Compare { stat: ManaValue, op: Le, value: X }), In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }], x: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }], limits: [] }
+
 ## Jungle Shrine
 face: Jungle Shrine
 type: Land
@@ -471,6 +491,15 @@ type: Creature — Human Wizard
 cost: {B}{B}
 > {B}, {T}: Choose target opponent who has at least two fewer creature cards in their graveyard than you do as you activate this ability. Destroy target nonblack creature that player controls.
 = BROKE at "who" after: {B} , {T} : choose target opponent
+
+## Kurn, Son of Mogh
+face: Kurn, Son of Mogh
+type: Legendary Creature — Klingon Warrior Officer
+cost: {2}{B}
+> Deathtouch
+> Battlefront — Whenever Kurn attacks, you draw X cards and lose X life, where X is the number of opponents you attacked this turn.
+= Keywords([Keyword { name: "deathtouch", param: None }])
+= Labelled { label: "battlefront", ability: Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Where { then: [Draw { who: You, n: X }, LoseLife { who: You, n: X }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [WereAttackedBy(You)], or: None } }) }], limits: [] } }
 
 ## Lathnu Sailback
 face: Lathnu Sailback

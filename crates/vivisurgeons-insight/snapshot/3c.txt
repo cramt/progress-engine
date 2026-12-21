@@ -162,6 +162,15 @@ cost: {6}
 = Keywords([Keyword { name: "vigilance", param: None }])
 = Keywords([Keyword { name: "indestructible", param: None }])
 
+## Dathon and Picard at El-Adrel
+face: Dathon and Picard at El-Adrel
+type: Instant
+cost: {2}{G}
+> Choose one —
+> • Temba, His Arms Wide — Target creature gets +3/+3 and gains trample until end of turn.
+> • Shaka, When the Walls Fell — Each opponent sacrifices a nontoken artifact or enchantment of their choice.
+= BROKE at "," after: choose one — • temba
+
 ## Desert
 face: Desert
 type: Land — Desert
@@ -240,6 +249,15 @@ type: Creature — Zombie
 cost: {1}{U}
 > {B}: Regenerate this creature.
 = Activated { cost: [Mana(Mana(["B"]))], effect: [Regenerate(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
+
+## Eject the Warp Core
+face: Eject the Warp Core
+type: Instant
+cost: {1}{B}
+> Kicker—Sacrifice an artifact or creature. (You may sacrifice an artifact or creature in addition to any other costs as you cast this spell.)
+> Target creature gets -2/-2 until end of turn. If this spell was kicked, that creature gets -6/-6 until end of turn instead.
+= Keywords([Keyword { name: "kicker", param: Some(Cost([Sacrifice(Objects { quant: One, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [], or: None } })])) }])
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Modify { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(-2), toughness: N(-2), signed: true }), gains: [], dur: UntilEndOfTurn }, Instead { cond: WasKicked, then: [Modify { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(-6), toughness: N(-6), signed: true }), gains: [], dur: UntilEndOfTurn }] }]) }
 
 ## Elminster's Simulacrum
 face: Elminster's Simulacrum

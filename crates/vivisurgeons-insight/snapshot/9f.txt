@@ -573,6 +573,15 @@ cost: {2}{B}{B}
 > Each opponent's maximum hand size is reduced by two.
 = BROKE at "by" after: each opponent 's maximum hand size is reduced
 
+## Lore, Positronic Provocateur
+face: Lore, Positronic Provocateur
+type: Legendary Artifact Creature — Android Rogue
+cost: {1}{U/B}{U/B}
+> When Lore enters, choose one —
+> • Target creature gets +1/+0 until end of turn and can't be blocked this turn.
+> • Surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Modal { choose: One, modes: [[Modify { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }, Restrict { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBeBlocked, dur: ThisTurn }], [Surveil(N(2))]] }], limits: [] } }
+
 ## Mannichi, the Fevered Dream
 face: Mannichi, the Fevered Dream
 type: Legendary Creature — Spirit

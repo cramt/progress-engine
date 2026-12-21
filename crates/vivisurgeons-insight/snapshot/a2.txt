@@ -1,3 +1,10 @@
+## A Good Day to Die
+face: A Good Day to Die
+type: Instant
+cost: {B}
+> Target creature gets +2/+0 until end of turn. When that creature dies this turn, you draw a card.
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Modify { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }, During { dur: ThisTurn, then: [DelayedWhen { event: Dies(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), then: [Draw { who: You, n: N(1) }] }] }]) }
+
 ## Aether Meltdown
 face: Aether Meltdown
 type: Enchantment — Aura
@@ -67,6 +74,15 @@ cost: {4}{G}
 > Whenever this creature attacks, it gets +5/+0 until end of turn.
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(5), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 
+## Captain Benjamin Sisko
+face: Captain Benjamin Sisko
+type: Legendary Creature — Human Officer
+cost: {1}{W}
+> At the beginning of your end step, create a 1/1 red Officer creature token for each dilemma you've faced this turn.
+> {2}{W}{U}{B}{R}{G}, {T}: Exile the top five cards of your library. You may cast any number of spells with mana value less than or equal to the number of Officers you control from among those cards without paying their mana costs.
+= BROKE at "you've" after: at the beginning of your end step , create a <pt> red officer creature token for each dilemma
+= Activated { cost: [Mana(Mana(["2", "W", "U", "B", "R", "G"])), Tap], effect: [With { bind: [/* exiled */ Objects { quant: N(N(5)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } }], then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: You, then: [Cast { verb: Cast, what: Objects { quant: AnyNumber, filter: Filter { alts: [], kind: Some(Spell), posts: [With(Compare { stat: ManaValue, op: Le, value: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("officer")]], kind: None, posts: [Controller(You)], or: None } }) }), FromAmong(Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, payment: Free, dur: Permanent }] }] }], limits: [] }
+
 ## Cast Away Doubt
 face: Cast Away Doubt
 type: Sorcery
@@ -91,6 +107,13 @@ cost: {G}{W}
 = Keywords([Keyword { name: "reach", param: None }, Keyword { name: "first strike", param: None }])
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [PutCounters { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("equipment")]], kind: None, posts: [AttachedToIt], or: None } }), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Activated { cost: [Mana(Mana(["1"])), RemoveAllCountersOf { kind: "+1/+1", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [Where { then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(AttackingOrBlocking), Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } })] }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [Marked(Removed)], or: None } }) }], limits: [] }
+
+## Colossal Clone Master
+face: Colossal Clone Master
+type: Creature — Giant
+cost: {5}{U}
+> Strange new worlds — You may have this creature enter as a copy of any creature on the battlefield, except it isn't legendary and it has "This creature's power and toughness are each equal to the number of differently named lands you control."
+= Labelled { label: "strange new worlds", ability: Static([EntersAsCopy { may: true, tapped: false, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, of: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [In(Battlefield)], or: None } }, except: [IsNot([Supertype("legendary")]), Has { keywords: [], abilities: [Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: DifferentlyNamed(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }) }])] }] }]) }
 
 ## Cudgel Troll
 face: Cudgel Troll
@@ -359,6 +382,13 @@ type: Sorcery
 cost: {3}{B}{B}
 > Exile all cards from target player's graveyard other than basic land cards. For each card exiled this way, search that player's library for all cards with the same name as that card and exile them. Then that player shuffles.
 = BROKE at "." after: exile all cards from target player 's graveyard other than basic land cards
+
+## Head of Security
+face: Head of Security
+type: Creature — Andorian Soldier
+cost: {1}{W}
+> First strike (This creature deals combat damage before creatures without first strike.)
+= Keywords([Keyword { name: "first strike", param: None }])
 
 ## Hidden Ancients
 face: Hidden Ancients
@@ -741,6 +771,19 @@ cost: {4}{R}
 = Keywords([Keyword { name: "firebending", param: Some(N(N(2))) }])
 = KeywordOn { keyword: Exhaust, ability: Activated { cost: [Mana(Mana(["8"]))], effect: [PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "trample", param: None }], dur: UntilEndOfTurn }], limits: [] } }
 
+## S.S. Botany Bay
+face: S.S. Botany Bay
+type: Legendary Artifact — Spacecraft
+cost: {3}
+> {T}: Each opponent exiles a card from their graveyard. You may exile a card from your graveyard.
+> Station
+> 8+ | Flying
+> Whenever S.S. Botany Bay deals combat damage to a player, return each creature card you own exiled with it to the battlefield.
+= Activated { cost: [Tap], effect: [Performed { by: EachOpponent, effect: Exile(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(That))], or: None } }) }, May { who: You, then: [Exile(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } })] }], limits: [] }
+= Keywords([Keyword { name: "station", param: None }])
+= Station { at_least: 8, ability: Keywords([Keyword { name: "flying", param: None }]) }
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Move { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [Owner(You), ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }], limits: [] }
+
 ## Sapphire Leech
 face: Sapphire Leech
 type: Creature — Leech
@@ -805,6 +848,17 @@ cost: {B}
 > Remove three quest counters from this enchantment and sacrifice it: Return up to two target creature cards from your graveyard to your hand.
 = Labelled { label: "landfall", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [May { who: You, then: [PutCounters { n: N(1), kind: "quest", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }], limits: [] } }
 = Activated { cost: [RemoveCounters { n: N(3), kind: "quest", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Move { what: Objects { quant: Target { n: N(2), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }], limits: [] }
+
+## Starfleet Communicator
+face: Starfleet Communicator
+type: Artifact — Communicator Equipment
+cost: {3}
+> When you cast this spell, copy it. (The copy becomes a token.)
+> Equipped creature has "Whenever this creature attacks, draw X cards, then you may put up to X land cards from your hand onto the battlefield tapped, where X is the number of other creatures you control with a Communicator attached to them."
+> Equip {1}
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Copy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: false }], limits: [] }
+= BROKE at "attached" after: equipped creature has " whenever this creature attacks , draw x cards , then you may put up to x land cards from your hand onto the battlefield tapped , where x is the number of other creatures you control with a communicator
+= Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["1"]))])) }])
 
 ## Sword of the Squeak
 face: Sword of the Squeak

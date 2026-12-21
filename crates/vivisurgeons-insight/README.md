@@ -94,7 +94,7 @@ reports every one. The lists in `milestones/` say where they came from, and
 | MTGO logs: every card that keeps a cached Magic Online game from Chancellor's replay | 146/554 (26.4%) | 804/1235 (65.1%) | round 1's 149 done; round 2 (2026-12-20) adds the 414 still blocking a game |
 | All of Standard | 4563/5157 (88.5%) | 9795/10421 (94.0%) | |
 | EDHREC top 2000 | 1890/1987 (95.1%) | 3738/3847 (97.2%) | |
-| EDHREC top 5000 | 4431/4977 (89.0%) | 9500/10087 (94.2%) | |
+| EDHREC top 5000 | 4431/4977 (89.0%) | 9501/10088 (94.2%) | |
 | Commander precons | 5153/6151 (83.8%) | 11157/12228 (91.2%) | |
 
 Cards tagged `unique-cr-reference` are left out of the lists too, so Karn

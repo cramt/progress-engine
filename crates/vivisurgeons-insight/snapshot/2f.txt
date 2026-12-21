@@ -21,6 +21,15 @@ cost: {B}
 > Put a +1/+1 counter on target creature. You gain 1 life.
 = Spell([PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }, GainLife { who: You, n: N(1) }])
 
+## Ambassador K'Ehleyr
+face: Ambassador K'Ehleyr
+type: Legendary Creature — Klingon Human Advisor
+cost: {2}{W}
+> Vigilance
+> Parley — At the beginning of combat on your turn, each player reveals the top card of their library, then draws a card. For each nonland card revealed this way, put a +1/+1 counter on Ambassador K'Ehleyr.
+= Keywords([Keyword { name: "vigilance", param: None }])
+= Labelled { label: "parley", ability: Triggered { trigger: At(Combat(Yours)), effect: [RevealTop { who: Each, whose: That, n: N(1) }, Draw { who: Each, n: N(1) }, PutCounters { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [Marked(Revealed)], or: None } }), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }
+
 ## Ancient Copper Dragon
 face: Ancient Copper Dragon
 type: Creature — Elder Dragon
@@ -158,6 +167,15 @@ cost: {U}
 > {3}{U}, Exile this card from your graveyard: Draw a card.
 = Static([AdditionalCost([Exile(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } })])])
 = Activated { cost: [Mana(Mana(["3", "U"])), Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } })], effect: [Draw { who: You, n: N(1) }], limits: [] }
+
+## Consider the Prime Directive
+face: Consider the Prime Directive
+type: Instant
+cost: {2}{U}
+> Choose one —
+> • Interfere — Counter target spell unless its controller pays {3}.
+> • Observe — Tap up to one target creature and put a stun counter on it. Draw a card. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, /* target2 */ Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Modal { choose: One, modes: [[Labelled { label: "interfere", then: [Counter { what: Objects { quant: Introduced(1) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: Some((ControllerOf(Objects { quant: Bound(1) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), [Mana(Mana(["3"]))])) }] }], [Labelled { label: "observe", then: [Tap(Objects { quant: Introduced(0) /* target2 */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), PutCounters { n: N(1), kind: "stun", on: Objects { quant: Bound(0) /* target2 */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Draw { who: You, n: N(1) }] }]] }]) }
 
 ## Courier Bat
 face: Courier Bat

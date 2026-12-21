@@ -248,6 +248,13 @@ cost: {1}{R}
 > Disorder deals 2 damage to each white creature and each player who controls a white creature.
 = BROKE at "." after: ~ deals 2 damage to each white creature and each player who controls a white creature
 
+## Dr. Pulaski, Cynical Clinician
+face: Dr. Pulaski, Cynical Clinician
+type: Legendary Creature — Human Doctor
+cost: {1}{W}
+> Seek out — Whenever you draw your second card each turn, you gain 4 life.
+= Labelled { label: "seek out", ability: Triggered { trigger: When(DrawsNth { who: You, n: 2 }), effect: [GainLife { who: You, n: N(4) }], limits: [] } }
+
 ## Dread Tiller
 face: Dread Tiller
 type: Artifact Creature — Scarecrow
@@ -353,6 +360,13 @@ cost: {5}{W}
 > Return target creature card from your graveyard to the battlefield. If a Hero enters this way, it enters with two additional +1/+1 counters on it.
 = Static([If { order: Trailing, cond: Is { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, filter: Filter { alts: [], kind: None, posts: [AttackingAnyOf([Player(You)])], or: None } }, then: [CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["2"]), less: true, per: None }] }])
 = Spell([Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }, With { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Subtype("hero")]], kind: None, posts: [], or: None } }], then: [If { order: Leading, cond: ThisWay(Enters { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), then: [EntersWithCounters { what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: Additional(N(2)), kind: "+1/+1" }] }] }])
+
+## Hologram Janeway
+face: Hologram Janeway
+type: Legendary Artifact Creature — Illusion Officer
+cost: {2}{W}
+> Whenever you attack while creatures you control have total power 8 or greater, put a +1/+1 counter on target creature.
+= Triggered { trigger: When(While { event: YouAttack, cond: Total { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, cmp: Compare { stat: Power, op: Ge, value: N(8) } } }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Igneous Inspiration
 face: Igneous Inspiration
@@ -741,6 +755,13 @@ cost: {3}{R}
 = Keywords([Keyword { name: "kicker", param: Some(Cost([Mana(Mana(["1", "R"]))])) }])
 = Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), WasKicked), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "haste", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
+## Seven of Nine
+face: Seven of Nine
+type: Legendary Artifact Creature — Human Scientist
+cost: {2}{U}{B}
+> Whenever you face a dilemma, draw a card. (You face a dilemma as you choose one or more modes for a spell or ability.)
+= BROKE at "," after: whenever you face a dilemma
+
 ## Shaper Guildmage
 face: Shaper Guildmage
 type: Creature — Human Wizard
@@ -895,6 +916,17 @@ type: Creature — Human Rogue
 cost: {2}{B}
 > Discard a card: This creature gains shadow until end of turn. (It can block or be blocked by only creatures with shadow.)
 = Activated { cost: [Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "shadow", param: None }], dur: UntilEndOfTurn }], limits: [] }
+
+## Tricorder
+face: Tricorder
+type: Artifact — Equipment
+cost: {1}
+> Equipped creature gets +1/+1.
+> Whenever equipped creature attacks, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+> Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+= Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: None }])
+= Triggered { trigger: When(Attacks(Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [Surveil(N(1))], limits: [] }
+= Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["1"]))])) }])
 
 ## Trigon of Infestation
 face: Trigon of Infestation

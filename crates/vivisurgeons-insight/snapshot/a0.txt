@@ -702,6 +702,15 @@ cost: {3}{U}{B}{R}
 = BROKE at "face" after: whenever another nonartifact creature dies , return it to the battlefield under your control
 = BROKE at "faces" after: at the beginning of your end step , each opponent
 
+## Mohiam, Imperial Truthsayer
+face: Mohiam, Imperial Truthsayer
+type: Legendary Creature — Human Advisor
+cost: {1}{U}{B}
+> {T}: Look at the top card of target player's library. You may put it into their graveyard.
+> At the beginning of your end step, you may pay {2}. When you do, exile the top card of two target players' libraries. For each nonland card exiled this way, its owner loses life equal to its mana value and it becomes plotted. (Its owner may cast it as a sorcery on a later turn without paying its mana cost.)
+= Activated { cost: [Tap], effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [LookAtTop { who: You, whose: Target, n: N(1) }, May { who: You, then: [Move { what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Graveyard(That), tapped: false, transformed: false, under: None, order: None }] }] }], limits: [] }
+= BROKE at "libraries" after: at the beginning of your end step , you may pay {2} . when you do , exile the top card of two target players 's
+
 ## Mongoose Lizard
 face: Mongoose Lizard
 type: Creature — Mongoose Lizard
@@ -1019,6 +1028,13 @@ cost: {4}{G}{G}
 > Lands you control are Swamps in addition to their other types.
 = Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("swamp")]], kind: None, posts: [In(Battlefield)], or: None } }) }])
 = Static([AlsoIs { what: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, types: Listed([Subtype("swamp")]) }])
+
+## T'Pring, Never Parted
+face: T'Pring, Never Parted
+type: Legendary Creature — Vulcan Citizen
+cost: {3}{G}{U}
+> Kal-if-fee — When T'Pring enters, choose another target creature you control and target creature an opponent controls. You may have the chosen creatures fight each other. Whenever a creature that fought this way dies this turn, you draw a card.
+= BROKE at "." after: kal-if-fee — when ~ enters , choose another target creature you control and target creature an opponent controls
 
 ## Talon Trooper
 face: Talon Trooper

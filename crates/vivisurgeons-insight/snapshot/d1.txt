@@ -334,6 +334,15 @@ cost: {2}{U}
 = Keywords([Keyword { name: "cycling", param: Some(Cost([Mana(Mana(["2", "U"]))])) }])
 = Triggered { trigger: When(Cycles { who: You, what: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }), effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("wizard"), Type("creature")]], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "flying", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
+## Genesis Device
+face: Genesis Device
+type: Legendary Artifact
+cost: {2}{G}
+> When Genesis Device enters, search your library for a basic land card or Planet card, put it onto the battlefield tapped, then shuffle.
+> {3}{G}{G}, {T}, Sacrifice Genesis Device: Sacrifice any number of lands you control, then search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle. Activate only as a sorcery.
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: Some(Card), posts: [], or: Some(Filter { alts: [[Subtype("planet")]], kind: Some(Card), posts: [], or: None }) } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }, Shuffle(You)] }], limits: [] }
+= Activated { cost: [Mana(Mana(["3", "G", "G"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Sacrifice { who: You, what: Objects { quant: AnyNumber, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } } }, With { bind: [/* found */ Objects { quant: UpTo(ThatMany), filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }, Shuffle(You)] }], limits: [SorcerySpeed] }
+
 ## Gisa, Glorious Resurrector
 face: Gisa, Glorious Resurrector
 type: Legendary Creature — Human Wizard
@@ -681,6 +690,17 @@ cost: {W}{U}{B}{R}{G}
 > Whenever Niv-Mizzet deals combat damage to a player, it deals X damage to any target, target player draws X cards, and you gain X life, where X is the number of different color pairs among permanents you control that are exactly two colors.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "hexproof", param: Some(Colors([Multicolored])) }])
 = BROKE at "color" after: whenever ~ deals combat damage to a player , it deals x damage to any target , target player draws x cards , and you gain x life , where x is the number of different
+
+## Nog, Ambitious Cadet
+face: Nog, Ambitious Cadet
+type: Legendary Creature — Ferengi Rogue
+cost: {B}{G}
+> Menace
+> {1}: If Nog is a Rogue, he becomes a Ferengi Scout with base power and toughness 3/4 and gains "Whenever Nog becomes tapped, surveil 2."
+> {3}: If Nog is a Scout, he becomes a Ferengi Officer and gains "You may play lands from your graveyard" and "You may play an additional land on each of your turns."
+= Keywords([Keyword { name: "menace", param: None }])
+= BROKE at "ferengi" after: {1} : if ~ is a rogue , he becomes a
+= BROKE at "ferengi" after: {3} : if ~ is a scout , he becomes a
 
 ## Null Rod
 face: Null Rod

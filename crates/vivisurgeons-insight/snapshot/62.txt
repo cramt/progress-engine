@@ -34,6 +34,13 @@ cost: {4}{U}{U}
 = Keywords([Keyword { name: "convoke", param: None }])
 = Spell([Modal { choose: OneOrBoth, modes: [[Counter { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, unless: None }], [Draw { who: You, n: N(2) }, Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }]] }])
 
+## Assembly Specialist
+face: Assembly Specialist
+type: Artifact Creature — Borg
+cost: {1}{W}
+> When this creature enters, create a 1/1 colorless Borg artifact creature token.
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Colorless], types: ["borg", "artifact", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
+
 ## Barrowin of Clan Undurr
 face: Barrowin of Clan Undurr
 type: Legendary Creature — Dwarf Cleric
@@ -409,6 +416,13 @@ cost: {1}{B}
 = Spell([Modal { choose: One, modes: [[Create { who: Target, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Black], types: ["zombie", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }]] }])
 = Keywords([Keyword { name: "entwine", param: Some(Cost([Mana(Mana(["2"]))])) }])
 
+## Gray and Adira, Forever Joined
+face: Gray and Adira, Forever Joined
+type: Legendary Creature — Trill Human Officer
+cost: {2}{U/R}{U/R}
+> At the beginning of combat on your turn, if you've cast a noncreature spell this turn, create a token that's a copy of target creature you control, except it isn't legendary. It gains haste until end of turn. Sacrifice it at the beginning of the next end step.
+= Triggered { trigger: InterveningIf(At(Combat(Yours)), DidThisTurn(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } } })), effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [CreateCopy { n: N(1), tapped: false, attacking: None, of: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, except: [IsNot([Supertype("legendary")])] }, Modify { what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "haste", param: None }], dur: UntilEndOfTurn }, Delayed { step: EndStep(Next), then: [Sacrifice { who: You, what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }] }], limits: [] }
+
 ## Great Furnace
 face: Great Furnace
 type: Artifact Land
@@ -642,6 +656,15 @@ cost: {3}{W}{U}
 > Remove a palliation counter from this enchantment: Prevent the next 1 damage that would be dealt to you this turn.
 = Triggered { trigger: When(BecomesTapped(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } })), effect: [PutCounters { n: N(1), kind: "palliation", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Activated { cost: [RemoveCounters { n: N(1), kind: "palliation", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [Prevent { combat_only: false, n: Some(N(1)), to: Some([Player(You)]), by: None, dur: ThisTurn, then: [] }], limits: [] }
+
+## Photosynthetic Physician
+face: Photosynthetic Physician
+type: Creature — Plant Doctor
+cost: {4}{G}
+> Reach
+> {G}, Exile this card from your graveyard: Create a 1/1 red Officer creature token. Activate only as a sorcery.
+= Keywords([Keyword { name: "reach", param: None }])
+= Activated { cost: [Mana(Mana(["G"])), Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } })], effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Red], types: ["officer", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [SorcerySpeed] }
 
 ## Plundering Predator
 face: Plundering Predator

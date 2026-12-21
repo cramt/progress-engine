@@ -338,6 +338,16 @@ cost: {B}{B}{B}
 > {B}: This creature gets +1/+1 until end of turn.
 = Activated { cost: [Mana(Mana(["B"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 
+## Earth, Sector 001
+face: Earth, Sector 001
+type: Land — Planet
+> This land enters tapped.
+> When this land enters, you gain 1 life.
+> {T}: Add {G} or {U}.
+= Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainLife { who: You, n: N(1) }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["U"]))]))], limits: [] }
+
 ## Emberwilde Djinn
 face: Emberwilde Djinn
 type: Creature — Djinn
@@ -512,6 +522,17 @@ type: Creature — Merfolk Warrior
 cost: {1}{U}
 > As long as you control a Jace planeswalker, this creature gets +1/+0 and can't be blocked.
 = Static([AsLongAs { order: Leading, cond: YouControl(Objects { quant: One, filter: Filter { alts: [[Subtype("jace"), Type("planeswalker")]], kind: None, posts: [], or: None } }), then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), has: [], per: None }, Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }] }])
+
+## K'Vort-Class Raider
+face: K'Vort-Class Raider
+type: Artifact — Spacecraft
+cost: {4}
+> During your turn, this Spacecraft and creatures you control have hexproof.
+> Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 4+.)
+> 4+ | Flying, menace, haste
+= Static([AsLongAs { order: Leading, cond: ItsYourTurn, then: [Modify { what: Objects { quant: SelfAnd(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "hexproof", param: None }], per: None }] }])
+= Keywords([Keyword { name: "station", param: None }])
+= Station { at_least: 4, ability: Keywords([Keyword { name: "flying", param: None }, Keyword { name: "menace", param: None }, Keyword { name: "haste", param: None }]) }
 
 ## Karametra's Blessing
 face: Karametra's Blessing
@@ -789,6 +810,17 @@ cost: {3}{U}
 > • Counter target noncreature spell.
 = Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [], or: None } }], ability: Spell([Modal { choose: One, modes: [[Performed { by: OwnerOf(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), effect: Move { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: TopOrBottomOfLibrary(That), tapped: false, transformed: false, under: None, order: None } }], [Counter { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } }, unless: None }]] }]) }
 
+## Rogue Artificial Intelligence
+face: Rogue Artificial Intelligence
+type: Artifact Creature — Construct
+cost: {4}{B}{B}
+> When this creature enters, choose one —
+> • You gain 3 life.
+> • Surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+> Basic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Modal { choose: One, modes: [[GainLife { who: You, n: N(3) }], [Surveil(N(2))]] }], limits: [] }
+= Keywords([Keyword { name: "basic landcycling", param: Some(Cost([Mana(Mana(["2"]))])) }])
+
 ## Ronin Cavekeeper
 face: Ronin Cavekeeper
 type: Creature — Human Samurai
@@ -984,6 +1016,13 @@ cost: {4}{B}
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Sacrifice { who: EachOpponent, what: Objects { quant: One, filter: Filter { alts: [[State(Nontoken), Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }], limits: [] }
 = Keywords([Keyword { name: "station", param: None }])
 = Station { at_least: 7, ability: Keywords([Keyword { name: "flying", param: None }]) }
+
+## Suus Mahna Practitioner
+face: Suus Mahna Practitioner
+type: Creature — Vulcan Officer
+cost: {2}{U}
+> Strange new worlds — {4}{U}, {T}: Tap target creature. This ability costs {X} less to activate, where X is the number of differently named lands you control.
+= Labelled { label: "strange new worlds", ability: Activated { cost: [Mana(Mana(["4", "U"])), Tap], effect: [Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [CostChange { by: Mana(["X"]), less: true, per: Some(DifferentlyNamed(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } })), cond: None }] } }
 
 ## Sword of Truth and Justice
 face: Sword of Truth and Justice

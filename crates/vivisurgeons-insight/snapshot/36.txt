@@ -30,6 +30,15 @@ cost: {R}{G}
 > Destroy target artifact. It can't be regenerated. Create X 1/1 green Saproling creature tokens, where X is that artifact's mana value.
 = Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }], ability: Spell([Destroy { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, no_regen: true }, Where { then: [Create { who: You, n: X, token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["saproling", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], x: ManaValueOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }) }]) }
 
+## B'Elanna Torres, Scrapper
+face: B'Elanna Torres, Scrapper
+type: Legendary Creature — Klingon Human Artificer
+cost: {1}{U}{R}
+> Vigilance, trample
+> {2}, {T}: Surveil 2, then you may reveal the top card of your library. If an artifact card is revealed this way, draw a card. If you don't draw a card this way, put two +1/+1 counters on B'Elanna Torres.
+= Keywords([Keyword { name: "vigilance", param: None }, Keyword { name: "trample", param: None }])
+= Activated { cost: [Mana(Mana(["2"])), Tap], effect: [Surveil(N(2)), May { who: You, then: [RevealTop { who: You, whose: You, n: N(1) }] }, If { order: Leading, cond: DoneThisWay { what: Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Card), posts: [], or: None } }, how: Revealed }, then: [Draw { who: You, n: N(1) }] }, If { order: Leading, cond: Not(ThisWay(Draws(You))), then: [PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }], limits: [] }
+
 ## Bilbo, Luckwearer // Burglar's Plot
 face: Bilbo, Luckwearer
 type: Legendary Creature — Halfling Rogue
@@ -193,6 +202,13 @@ cost: {2}{R}
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["R"])))], limits: [] }
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [May { who: You, then: [BecomesCopy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, of: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [In(Battlefield)], or: None } }, dur: UntilEndOfTurn, except: [Has { keywords: [Keyword { name: "haste", param: None }], abilities: [] }] }] }] }])
 
+## Deanna Troi, Psychic Counsel
+face: Deanna Troi, Psychic Counsel
+type: Legendary Creature — Betazoid Human Advisor
+cost: {1}{W}
+> Other creatures you control enter with an additional +1/+1 counter on them.
+= Static([EntersWithCounters { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, n: Additional(N(1)), kind: "+1/+1" }])
+
 ## Death's-Head Buzzard
 face: Death's-Head Buzzard
 type: Creature — Bird
@@ -332,6 +348,15 @@ type: Sorcery
 cost: {3}{W}{W}
 > Put all creatures on the bottom of their owners' libraries.
 = Spell([Move { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, from: None, to: OwnersLibraryBottom, tapped: false, transformed: false, under: None, order: None }])
+
+## Hit It!
+face: Hit It!
+type: Enchantment
+cost: {1}{R}{G}
+> Creatures you control have haste.
+> When this enchantment enters, reveal the top five cards of your library. Put a land card from among them onto the battlefield tapped and the rest into your graveyard.
+= Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "haste", param: None }], per: None }])
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [RevealTop { who: You, whose: You, n: N(5) }, With { bind: [/* moved */ Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [FromAmong(Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }], then: [Move { what: Objects { quant: Introduced(0) /* moved */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }, Move { what: Objects { quant: Rest { of: 0 } /* moved */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Graveyard(You), tapped: false, transformed: false, under: None, order: None }] }] }], limits: [] }
 
 ## Honor Guard
 face: Honor Guard

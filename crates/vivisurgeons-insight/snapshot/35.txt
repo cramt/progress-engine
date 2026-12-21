@@ -535,6 +535,17 @@ cost: {B}{R}{G}
 > • Put two +1/+1 counters on target creature.
 = Spell([Modal { choose: One, modes: [[ExileZone(Graveyard(Target))], [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }], [PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }]] }])
 
+## K't'inga-Class Battle Cruiser
+face: K't'inga-Class Battle Cruiser
+type: Artifact — Spacecraft
+cost: {3}
+> Whenever this Spacecraft enters or attacks, one or two target Klingons and/or Warriors you control gain flying until end of turn.
+> Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 4+.)
+> 4+ | Flying
+= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [Modify { what: Objects { quant: Target { n: Between(1, 2), up_to: false }, filter: Filter { alts: [[Subtype("klingon")], [Subtype("warrior")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "flying", param: None }], dur: UntilEndOfTurn }], limits: [] }
+= Keywords([Keyword { name: "station", param: None }])
+= Station { at_least: 4, ability: Keywords([Keyword { name: "flying", param: None }]) }
+
 ## Kragma Butcher
 face: Kragma Butcher
 type: Creature — Minotaur Warrior
@@ -577,6 +588,15 @@ cost: {2}{R}
 > Whenever a creature you control deals combat damage to a player, put a time counter on this creature.
 = Keywords([Keyword { name: "vanishing", param: Some(N(N(1))) }])
 = Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })), effect: [PutCounters { n: N(1), kind: "time", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+
+## Lieutenant Hikaru Sulu
+face: Lieutenant Hikaru Sulu
+type: Legendary Creature — Human Pilot
+cost: {2}{G}
+> Whenever Lieutenant Sulu becomes tapped, he explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)
+> {2}{U}: Target creature can't be blocked this turn.
+= BROKE at "," after: whenever lieutenant sulu becomes tapped
+= Activated { cost: [Mana(Mana(["2", "U"]))], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBeBlocked, dur: ThisTurn }], limits: [] }
 
 ## Mad Auntie
 face: Mad Auntie
@@ -739,6 +759,15 @@ type: Enchantment
 cost: {3}{G}
 > If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.
 = Let { bind: [/* it */ Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Token), posts: [], or: None } }], ability: Static([Replacement { event: Creates { by: AnEffect, what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: Some(You) }, instead: [CreateThose { by: ThatEffect, n: Twice(ThatMany), those: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: Some(Token), posts: [], or: None } } }] }]) }
+
+## Pattern Buffer Preservation
+face: Pattern Buffer Preservation
+type: Sorcery
+cost: {1}{B}
+> Look at the top two cards of your library. Put one of them into your hand and the other into your graveyard.
+> Beam me up {1}{B} (You may cast this card from your graveyard for {1}{B} if you also return a creature you control to its owner's hand. Then exile this spell.)
+= Spell([With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [LookAtTop { who: You, whose: You, n: N(2) }, With { bind: [/* moved */ Objects { quant: N(N(1)), filter: Filter { alts: [], kind: None, posts: [FromAmong(Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }], then: [Move { what: Objects { quant: Introduced(0) /* moved */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: Rest { of: 0 } /* moved */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Graveyard(You), tapped: false, transformed: false, under: None, order: None }] }] }])
+= BROKE at "{1}" after: beam me up
 
 ## Phantasmal Image
 face: Phantasmal Image

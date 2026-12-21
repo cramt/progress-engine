@@ -903,6 +903,15 @@ cost: {3}{U}{B}
 = Loyalty { change: N(-3), effect: [May { who: You, then: [Cast { verb: Cast, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [FromAmong(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Exile), WithCounter(Some("page"))], or: None } })], or: None } }, payment: Free, dur: Permanent }] }] }
 = Static([CanBeCommander])
 
+## Test of Courage
+face: Test of Courage
+type: Instant
+cost: {G}
+> Choose one —
+> • Alter the Past — Exile target card from a graveyard. You gain 2 life.
+> • Obliterate the Transwarp Network — Destroy target artifact or enchantment with mana value 3 or less.
+= Spell([Modal { choose: One, modes: [[Labelled { label: "alter the past", then: [Exile(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Card), posts: [In(AGraveyard)], or: None } }), GainLife { who: You, n: N(2) }] }], [Labelled { label: "obliterate the transwarp network", then: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")], [Type("enchantment")]], kind: None, posts: [With(Compare { stat: ManaValue, op: Le, value: N(3) })], or: None } }, no_regen: false }] }]] }])
+
 ## The Fall of Kroog
 face: The Fall of Kroog
 type: Sorcery
@@ -967,6 +976,19 @@ type: Creature — Human Detective
 cost: {2}{U}
 > When this creature enters, create a 1/1 white Glimmer enchantment creature token.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["glimmer", "enchantment", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
+
+## U.S.S. Defiant, Mirror Migrant
+face: U.S.S. Defiant, Mirror Migrant
+type: Legendary Artifact — Spacecraft
+cost: {2}
+> Flash
+> When U.S.S. Defiant enters, it and up to one target creature you control phase out. (Treat them and anything attached to them as though they don't exist until your next turn.)
+> Station
+> 8+ | Flying
+= Keywords([Keyword { name: "flash", param: None }])
+= BROKE at "and" after: when ~ enters , it
+= Keywords([Keyword { name: "station", param: None }])
+= Station { at_least: 8, ability: Keywords([Keyword { name: "flying", param: None }]) }
 
 ## Vampire Hexmage
 face: Vampire Hexmage

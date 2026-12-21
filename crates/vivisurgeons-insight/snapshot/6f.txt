@@ -475,6 +475,15 @@ cost: {W}
 > Banding (Any creatures with banding, and up to one without, can attack in a band. Bands are blocked as a group. If any creatures with banding you control are blocking or being blocked by a creature, you divide that creature's combat damage, not its controller, among any of the creatures it's being blocked by or is blocking.)
 = Keywords([Keyword { name: "banding", param: None }])
 
+## La Forge, Perceptive Engineer
+face: La Forge, Perceptive Engineer
+type: Legendary Creature — Human Artificer
+cost: {1}{U}
+> Vigilance (Attacking doesn't cause this creature to tap.)
+> {T}: Add {U}. Spend this mana only to cast an artifact spell.
+= Keywords([Keyword { name: "vigilance", param: None }])
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["U"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+
 ## Lamentation
 face: Lamentation
 type: Creature — Elemental Incarnation
@@ -780,6 +789,13 @@ type: Artifact
 cost: {4}
 > At the beginning of each player's end step, if that player has 5 or less life, this artifact deals 2 damage to that player.
 = Triggered { trigger: InterveningIf(At(EndStep(Each)), PlayerHas { who: That, op: Le, n: 5, what: Life }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(That)] }], limits: [] }
+
+## Reclamation Specialist
+face: Reclamation Specialist
+type: Artifact Creature — Borg
+cost: {2}{B}
+> {1}, Sacrifice an artifact creature: Draw a card.
+= Activated { cost: [Mana(Mana(["1"])), Sacrifice(Objects { quant: One, filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Regicide
 face: Regicide

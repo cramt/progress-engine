@@ -343,6 +343,15 @@ cost: {3}{G}{G}
 = Keywords([Keyword { name: "reach", param: None }])
 = Triggered { trigger: At(PrecombatMain(Yours)), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), With(Compare { stat: Power, op: Ge, value: N(4) })], or: None } }, then: [AddMana(Symbols(Mana(["G"])))] }], limits: [] }
 
+## Gowron, Eager for Battle
+face: Gowron, Eager for Battle
+type: Legendary Creature — Klingon Warrior
+cost: {2}{B}{R}
+> Whenever another creature dies, put a +1/+1 counter on Gowron.
+> Sacrifice another creature: Gowron gains trample until end of turn. If you sacrificed a Klingon this way, you draw a card and lose 1 life.
+= Triggered { trigger: When(Dies(Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+= Activated { cost: [Sacrifice(Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "trample", param: None }], dur: UntilEndOfTurn }, If { order: Leading, cond: ThisWay(Sacrifices { who: You, what: Objects { quant: One, filter: Filter { alts: [[Subtype("klingon")]], kind: None, posts: [], or: None } } }), then: [Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }] }], limits: [] }
+
 ## Green Goblin, Back for More
 face: Green Goblin, Back for More
 type: Legendary Creature — Goblin Human Villain

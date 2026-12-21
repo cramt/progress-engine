@@ -131,6 +131,13 @@ cost: {1}{B}{B}
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Subtype("vampire"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: None }])
 = Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Activated { cost: [TapUntapped(Objects { quant: N(N(5)), filter: Filter { alts: [[State(Untapped), Subtype("vampire")]], kind: None, posts: [Controller(You)], or: None } })], effect: [GainControl { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, dur: Permanent }, Becomes { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, types: [Subtype("vampire")], gains: [], keeps: OtherTypes, dur: Permanent }], limits: [] } }
 
+## Cha'DIch Investigator
+face: Cha'DIch Investigator
+type: Creature — Klingon Warrior
+cost: {4}{B}
+> When this creature enters, create a 2/1 red Klingon Warrior creature token with haste.
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(1), signed: false }), colors: [Red], types: ["klingon", "warrior", "creature"], keywords: [Keyword { name: "haste", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
+
 ## Chancellor of the Dross
 face: Chancellor of the Dross
 type: Creature — Phyrexian Vampire
@@ -614,6 +621,13 @@ cost: {4}{G}{G}{G}
 > If you tap a permanent for mana, it produces three times as much of that mana instead.
 = Keywords([Keyword { name: "trample", param: None }])
 = Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }], ability: Static([Replacement { event: TapsForMana { who: You, what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, instead: [ProducesInstead { what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, mana: TimesAsMuch(3) }] }]) }
+
+## On the Shoulders of Giants
+face: On the Shoulders of Giants
+type: Enchantment
+cost: {2}{U}
+> Historic creatures you control have flying. (Artifacts, legendaries, and Sagas are historic.)
+= Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Historic), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "flying", param: None }], per: None }])
 
 ## Order // Chaos
 face: Order

@@ -288,12 +288,30 @@ type: Land
 = Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: PlayerHas { who: APlayer, op: Le, n: 13, what: Life } }])
 = Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["W"]))]))], limits: [] }
 
+## Ezri Dax, Newly Joined
+face: Ezri Dax, Newly Joined
+type: Legendary Creature — Trill Advisor
+cost: {1}{W}
+> Flash
+> You may have Ezri Dax enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn, except her name is Ezri Dax, Newly Joined and she's a legendary Trill in addition to her other types.
+= Keywords([Keyword { name: "flash", param: None }])
+= BROKE at "legendary" after: you may have ~ enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn , except her name is ~ and she 's a
+
 ## Feldon's Cane
 face: Feldon's Cane
 type: Artifact
 cost: {1}
 > {T}, Exile this artifact: Shuffle your graveyard into your library.
 = Activated { cost: [Tap, Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [ShuffleZones { who: You, zones: [Graveyard(You)] }], limits: [] }
+
+## Final Frontier
+face: Final Frontier
+type: Sorcery
+cost: {2}{G}
+> Search your library for a basic land card or Planet card, put it onto the battlefield tapped, then shuffle.
+> Beam me up {1}{G} (You may cast this card from your graveyard for {1}{G} if you also return a creature you control to its owner's hand. Then exile this spell.)
+= Spell([With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: Some(Card), posts: [], or: Some(Filter { alts: [[Subtype("planet")]], kind: Some(Card), posts: [], or: None }) } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }, Shuffle(You)] }])
+= BROKE at "{1}" after: beam me up
 
 ## Flaring Flame-Kin
 face: Flaring Flame-Kin
@@ -1020,6 +1038,17 @@ cost: {B}{R}
 > {1}{B}, Sacrifice a creature: Return this card from your graveyard to your hand.
 = Activated { cost: [Mana(Mana(["1", "R"])), Sacrifice(Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Or([Player(Target), Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } })])] }], limits: [] }
 = Activated { cost: [Mana(Mana(["1", "B"])), Sacrifice(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }], limits: [] }
+
+## U.S.S. Prometheus, Prototype
+face: U.S.S. Prometheus, Prototype
+type: Legendary Artifact — Spacecraft
+cost: {5}
+> Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 4+.)
+> 4+ | Flying
+> 8+ | Multivector Assault Mode — Whenever U.S.S. Prometheus deals combat damage to an opponent, it deals that much damage to each other opponent.
+= Keywords([Keyword { name: "station", param: None }])
+= Station { at_least: 4, ability: Keywords([Keyword { name: "flying", param: None }]) }
+= Station { at_least: 8, ability: Labelled { label: "multivector assault mode", ability: Triggered { trigger: When(DealsCombatDamageTo { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Player(AnOpponent) }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: ThatMany, to: [Objects(Objects { quant: Each, filter: Filter { alts: [[OtherThanPlayer(That)]], kind: Some(Opponent), posts: [], or: None } })] }], limits: [] } } }
 
 ## Unmake
 face: Unmake

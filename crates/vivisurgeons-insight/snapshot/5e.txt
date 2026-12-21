@@ -23,6 +23,15 @@ cost: {3}
 = BROKE at "combination" after: your devotion to each color and each
 = BROKE at "or" after: {T} : add one mana of any color . if you control a god , a demigod ,
 
+## Amanda Grayson, Logic's Link
+face: Amanda Grayson, Logic's Link
+type: Legendary Creature — Human Advisor
+cost: {3}{G}
+> Affinity for Vulcans (This spell costs {1} less to cast for each Vulcan you control.)
+> Landfall — Whenever a land you control enters, put two +1/+1 counters on target creature you control.
+= Keywords([Keyword { name: "affinity", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Subtype("vulcan")]], kind: None, posts: [], or: None } })) }])
+= Labelled { label: "landfall", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] } }
+
 ## Angrath's Marauders
 face: Angrath's Marauders
 type: Creature — Human Pirate

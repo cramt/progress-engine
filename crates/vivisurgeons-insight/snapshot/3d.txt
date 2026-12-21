@@ -176,6 +176,15 @@ cost: {1}{B}
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Color)] }])
 = Triggered { trigger: When(DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [OfChosenColor], or: None } }, to: [Player(You)] }), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["1"]))] }] }, IfYouDo([LoseLife { who: Target, n: N(1) }, GainLife { who: You, n: N(1) }])], limits: [] }
 
+## Commander Raffi Musiker
+face: Commander Raffi Musiker
+type: Legendary Creature — Human Officer
+cost: {2}{B}
+> When Commander Musiker enters, choose one —
+> • Exile up to one target card from a graveyard. You gain 2 life.
+> • Investigate. You lose 2 life. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+= BROKE at "," after: when commander musiker enters
+
 ## Contract Hero
 face: Contract Hero
 type: Creature — Human Mercenary Hero

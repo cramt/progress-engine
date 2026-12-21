@@ -321,6 +321,13 @@ cost: {G}
 > Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)
 = Keywords([Keyword { name: "infect", param: None }])
 
+## Gorn Captain
+face: Gorn Captain
+type: Creature — Gorn Soldier
+cost: {3}{G}
+> Trample (This creature can deal excess combat damage to the player it's attacking.)
+= Keywords([Keyword { name: "trample", param: None }])
+
 ## Great Forest Druid
 face: Great Forest Druid
 type: Creature — Treefolk Druid
@@ -659,6 +666,17 @@ type: Creature — Dinosaur
 cost: {6}{G}{G}
 > Enrage — Whenever this creature is dealt damage, create a token that's a copy of this creature.
 = Labelled { label: "enrage", ability: Triggered { trigger: When(IsDealtDamage(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [CreateCopy { n: N(1), tapped: false, attacking: None, of: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, except: [] }], limits: [] } }
+
+## Queen's Diamond
+face: Queen's Diamond
+type: Legendary Artifact — Spacecraft
+cost: {4}
+> {T}: Choose a color. Add one mana of that color for each charge counter on Queen's Diamond. Spend this mana only to cast your commander.
+> Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 8+.)
+> 8+ | Flying, vigilance, haste
+= Activated { cost: [Tap], effect: [Choose(Color), ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("charge"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, then: [AddMana(Of { n: N(1), pick: Stated, within: Some(That) })] }], limits: [SpendOnly { uses: [Cast(Objects { quant: Possessive(You), filter: Filter { alts: [], kind: Some(Commander), posts: [], or: None } })], then: None }] }
+= Keywords([Keyword { name: "station", param: None }])
+= Station { at_least: 8, ability: Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }, Keyword { name: "haste", param: None }]) }
 
 ## Raise Dead
 face: Raise Dead

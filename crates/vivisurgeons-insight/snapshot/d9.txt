@@ -242,6 +242,15 @@ cost: {R}
 > Flame Slash deals 4 damage to target creature.
 = Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }])
 
+## Fleet Captain Christopher Pike
+face: Fleet Captain Christopher Pike
+type: Legendary Creature — Human Officer
+cost: {2}{U}
+> Yes — {1}, {T}: Untap two other target creatures.
+> No — {2}, {T}: Tap two other target creatures.
+= Labelled { label: "yes", ability: Activated { cost: [Mana(Mana(["1"])), Tap], effect: [Untap(Objects { quant: OtherTarget { n: N(2), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [] } }
+= Labelled { label: "no", ability: Activated { cost: [Mana(Mana(["2"])), Tap], effect: [Tap(Objects { quant: OtherTarget { n: N(2), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [] } }
+
 ## Flickering Ward
 face: Flickering Ward
 type: Enchantment — Aura
@@ -742,6 +751,15 @@ cost: {6}{U}
 = Static([CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1"]), less: true, per: Some(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Attacked { this_combat: false }], or: None } }) }])
 = Spell([Draw { who: You, n: N(3) }])
 
+## Saurian Explorer
+face: Saurian Explorer
+type: Creature — Dinosaur Scout
+cost: {3}{G}
+> Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.
+> {6}: Create a tapped Planet land token named New Planet with "{T}: Add one mana of any color." Activate only as a sorcery.
+= Labelled { label: "landfall", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] } }
+= Activated { cost: [Mana(Mana(["6"]))], effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: true, pt: None, colors: [], types: ["planet", "land"], keywords: [], abilities: [Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }], named: None, attacking: None }, name: "new planet" }], limits: [SorcerySpeed] }
+
 ## Sauron, Dino Devotee
 face: Sauron, Dino Devotee
 type: Legendary Creature — Dinosaur Vampire Villain
@@ -951,6 +969,13 @@ cost: {3}
 = DieRow { from: 2, to: Some(9), effect: [Create { who: You, n: N(5), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }] }
 = DieRow { from: 10, to: Some(19), effect: [GainLife { who: You, n: N(3) }, Draw { who: You, n: N(3) }] }
 = DieRow { from: 20, to: Some(20), effect: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, If { order: Leading, cond: Is { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[Type("artifact")]], kind: Some(Card), posts: [], or: None } }, then: [May { who: You, then: [Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }] }, Otherwise([Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }]), Shuffle(You)] }] }
+
+## Troi, Winging It
+face: Troi, Winging It
+type: Legendary Creature — Betazoid Human Advisor
+cost: {3}{W}
+> Whenever an opponent draws a card during your turn, create a 1/1 blue Faerie creature token with flying.
+= Triggered { trigger: When(While { event: Draws(AnOpponent), cond: ItsYourTurn }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Blue], types: ["faerie", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Tunnel Vision
 face: Tunnel Vision

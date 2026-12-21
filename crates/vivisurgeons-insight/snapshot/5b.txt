@@ -697,6 +697,15 @@ cost: {3}
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
 = BROKE at "them" after: at the beginning of your upkeep , put a night counter on this artifact . then if it has eight or more night counters on it , remove all of
 
+## Reverend Mother Jessica
+face: Reverend Mother Jessica
+type: Legendary Creature — Human Noble Advisor
+cost: {2}{U}
+> Prowess, prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn twice.)
+> Whenever Reverend Mother Jessica attacks, for each opponent, tap up to one target creature that player controls with lesser power and goad it. (Until your next turn, that creature attacks each combat if able and attacks a player other than you if able.)
+= Keywords([Keyword { name: "prowess", param: None }, Keyword { name: "prowess", param: None }])
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [], or: None } }, then: [With { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That), With(Compare { stat: Power, op: Lt, value: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) })], or: None } }], then: [Tap(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), ActionOn { who: You, name: "goad", what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }] }], limits: [] }
+
 ## Ring of Three Wishes
 face: Ring of Three Wishes
 type: Artifact
@@ -772,6 +781,13 @@ cost: {7}{G}
 > Whenever another creature you control attacks, it gains trample and indestructible until end of turn.
 = Keywords([Keyword { name: "trample", param: None }, Keyword { name: "indestructible", param: None }])
 = Let { bind: [/* trigger */ Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: When(Attacks(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "trample", param: None }, Keyword { name: "indestructible", param: None }], dur: UntilEndOfTurn }], limits: [] } }
+
+## Talarian Hook Spider
+face: Talarian Hook Spider
+type: Creature — Spider
+cost: {1}{G}
+> Reach (This creature can block creatures with flying.)
+= Keywords([Keyword { name: "reach", param: None }])
 
 ## Taunt from the Rampart
 face: Taunt from the Rampart

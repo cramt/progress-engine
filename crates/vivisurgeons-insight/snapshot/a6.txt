@@ -756,6 +756,15 @@ cost: {2}
 = Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(2), signed: true }), has: [], per: None }])
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["2"]))])) }])
 
+## Ro Laren, Double Agent
+face: Ro Laren, Double Agent
+type: Legendary Creature — Bajoran Rogue Officer
+cost: {2}{R}
+> Seek out — Whenever you draw your second card each turn, Ro Laren deals 2 damage to each opponent.
+> {1}, {T}, Discard a card: Draw a card.
+= Labelled { label: "seek out", ability: Triggered { trigger: When(DrawsNth { who: You, n: 2 }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(EachOpponent)] }], limits: [] } }
+= Activated { cost: [Mana(Mana(["1"])), Tap, Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }], limits: [] }
+
 ## Rohirrim Chargers
 face: Rohirrim Chargers
 type: Creature — Human Knight

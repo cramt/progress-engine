@@ -233,6 +233,13 @@ type: Land
 > {1}, {T}: Add {U}{B}.
 = Activated { cost: [Mana(Mana(["1"])), Tap], effect: [AddMana(Symbols(Mana(["U", "B"])))], limits: [] }
 
+## David and Carol Marcus, Creators
+face: David and Carol Marcus, Creators
+type: Legendary Creature — Human Scientist
+cost: {2}{G}
+> When David and Carol Marcus enter, create a tapped Planet land token named New Planet with "{T}: Add one mana of any color."
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: true, pt: None, colors: [], types: ["planet", "land"], keywords: [], abilities: [Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }], named: None, attacking: None }, name: "new planet" }], limits: [] }
+
 ## Declaration in Stone
 face: Declaration in Stone
 type: Sorcery
@@ -445,6 +452,15 @@ cost: {G}{W}
 = Static([PlayerRestrict { who: Each, rules: [CantCast(Objects { quant: Plural, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [With(Compare { stat: ManaValue, op: Ge, value: N(4) })], or: None } })] }])
 = Static([PlayerRestrict { who: Each, rules: [CantCast(Objects { quant: Plural, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [XInManaCost], or: None } })] }])
 
+## Giant Space Amoeba
+face: Giant Space Amoeba
+type: Creature — Germ
+cost: {4}{U}
+> Flying
+> Whenever this creature attacks, target creature defending player controls gets -3/-0 until end of turn, then create a token that's a copy of this creature.
+= Keywords([Keyword { name: "flying", param: None }])
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(DefendingPlayer)], or: None } }, pt: Some(Pt { power: N(-3), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }, CreateCopy { n: N(1), tapped: false, attacking: None, of: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, except: [] }], limits: [] }
+
 ## Glass Golem
 face: Glass Golem
 type: Artifact Creature — Golem
@@ -571,6 +587,15 @@ type: Sorcery
 cost: {2}{B}{B}
 > Destroy target creature.
 = Spell([Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }])
+
+## Impossible Choice
+face: Impossible Choice
+type: Instant
+cost: {2}{B}
+> Choose one —
+> • Surgical Separation — Destroy target creature. Its controller creates two 1/1 red Officer creature tokens.
+> • Remain Fused — You draw two cards and each player loses 2 life.
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Modal { choose: One, modes: [[Labelled { label: "surgical separation", then: [Destroy { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, no_regen: false }, Create { who: ControllerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Red], types: ["officer", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }], [Labelled { label: "remain fused", then: [Draw { who: You, n: N(2) }, LoseLife { who: Each, n: N(2) }] }]] }]) }
 
 ## Increasing Ambition
 face: Increasing Ambition
@@ -1243,4 +1268,11 @@ cost: {2}{G}
 > Whenever you activate a loyalty ability, you gain 1 life. You may play an additional land this turn.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Action { by: None, name: "empower jace", n: Some(N(5)) }], limits: [] }
 = Triggered { trigger: When(Activates { who: You, what: Objects { quant: One, filter: Filter { alts: [[Ability(Loyalty)]], kind: Some(Ability), posts: [], or: None } } }), effect: [GainLife { who: You, n: N(1) }, May { who: You, then: [ExtraLandPlays { n: N(1), dur: ThisTurn }] }], limits: [] }
+
+## Worf, Still Not Merry
+face: Worf, Still Not Merry
+type: Legendary Creature — Klingon Warrior Officer
+cost: {3}{R}{W}
+> Whenever Worf attacks, for each attacking non-Faerie creature, create a tapped and attacking 1/1 blue Faerie creature token with flying.
+= BROKE at "<pt>" after: whenever ~ attacks , for each attacking non-faerie creature , create a tapped and attacking
 

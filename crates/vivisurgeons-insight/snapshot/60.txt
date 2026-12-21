@@ -909,6 +909,18 @@ cost: {2}{R}{R}
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "haste", param: None }])
 = BROKE at "this" after: at the beginning of combat on your turn , choose an opponent at random that
 
+## The Naked Time
+face: The Naked Time
+type: Enchantment — Saga
+cost: {1}{R}
+> (As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+> I — Search your library for a basic Mountain card, put it onto the battlefield tapped, then shuffle.
+> II — Whenever a creature you control enters this turn, put a +1/+1 counter on it and it gains haste until end of turn.
+> III — Sacrifice a land.
+= Chapter { chapters: [1], effect: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Supertype("basic"), Subtype("mountain")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }, Shuffle(You)] }] }
+= Chapter { chapters: [2], effect: [During { dur: ThisTurn, then: [DelayedWhenever { event: Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }, then: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Modify { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "haste", param: None }], dur: UntilEndOfTurn }] }] }] }
+= Chapter { chapters: [3], effect: [Sacrifice { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } } }] }
+
 ## The Ur-Sphinx
 face: The Ur-Sphinx
 type: Legendary Creature — Sphinx Avatar

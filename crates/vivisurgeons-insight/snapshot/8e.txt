@@ -148,6 +148,17 @@ cost: {1}{W}
 > {1}{W}, {T}, Sacrifice this creature: Destroy target artifact or enchantment.
 = Activated { cost: [Mana(Mana(["1", "W"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")], [Type("enchantment")]], kind: None, posts: [], or: None } }, no_regen: false }], limits: [] }
 
+## Captain Pike, Fullness of Time
+face: Captain Pike, Fullness of Time
+type: Legendary Creature — Human Officer Scout
+cost: {1}{G}{G}
+> Strange new worlds — Captain Pike's power and toughness are each equal to the number of differently named lands you control.
+> You may look at the top card of your library any time.
+> You may play lands from the top of your library.
+= Labelled { label: "strange new worlds", ability: Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: DifferentlyNamed(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }) }]) }
+= Static([LookAtTopAnyTime])
+= Static([PlayFrom { verb: Play, what: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }, zone: TopOfLibrary(You) }])
+
 ## Captive Flame
 face: Captive Flame
 type: Enchantment
@@ -868,6 +879,13 @@ cost: {2}{G}
 > Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. If this spell was kicked, create two 1/1 white Soldier creature tokens.
 = Keywords([Keyword { name: "kicker", param: Some(Cost([Mana(Mana(["1", "W"]))])) }])
 = Spell([With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }, Shuffle(You), If { order: Leading, cond: WasKicked, then: [Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["soldier", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }] }])
+
+## Sickbay Orderly
+face: Sickbay Orderly
+type: Creature — Caitian Doctor
+cost: {2}{W}
+> Lifelink (Damage dealt by this creature also causes you to gain that much life.)
+= Keywords([Keyword { name: "lifelink", param: None }])
 
 ## Silver Raven
 face: Silver Raven

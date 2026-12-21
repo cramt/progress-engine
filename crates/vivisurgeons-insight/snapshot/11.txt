@@ -517,6 +517,13 @@ cost: {4}
 = Activated { cost: [Mana(Mana(["3"])), Tap], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [Controller(You)], or: None } }, may_choose_new_targets: true }], limits: [] }
 = Activated { cost: [Mana(Mana(["4"])), Tap], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Permanent]], kind: Some(Spell), posts: [Controller(You)], or: None } }, may_choose_new_targets: false }], limits: [] }
 
+## M'Ress, Crew Coordinator
+face: M'Ress, Crew Coordinator
+type: Legendary Creature — Caitian Officer
+cost: {4}{W}
+> Landfall — Whenever a land you control enters, create two 1/1 red Officer creature tokens.
+= Labelled { label: "landfall", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Red], types: ["officer", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] } }
+
 ## Maddening Hex
 face: Maddening Hex
 type: Enchantment — Aura Curse
@@ -933,6 +940,13 @@ type: Sorcery
 cost: {3}{G}{G}
 > Target player chooses three cards from their hand and puts them on top of their library in any order.
 = Spell([With { bind: [/* chosen */ Objects { quant: N(N(3)), filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None } }], then: [Performed { by: Target, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, Performed { by: That, effect: Move { what: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: TopOfLibrary(That), tapped: false, transformed: false, under: None, order: Some(Any) } }] }])
+
+## Supplementation Node
+face: Supplementation Node
+type: Artifact Creature — Borg
+cost: {2}{W}
+> Artifact creatures you control have "Whenever this creature deals combat damage to a player, put a +1/+1 counter on it."
+= Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, ability: Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }])
 
 ## Sword of Vengeance
 face: Sword of Vengeance

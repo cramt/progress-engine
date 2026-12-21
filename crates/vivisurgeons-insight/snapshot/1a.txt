@@ -668,6 +668,18 @@ cost: {3}{G}
 > When this creature enters, draw a card for each black creature your opponents control.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Color(Black), Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } }, then: [Draw { who: You, n: N(1) }] }], limits: [] }
 
+## Quark's Bar
+face: Quark's Bar
+type: Land
+> This land enters tapped unless you control two or more other lands.
+> When this land enters untapped, choose one —
+> • This land deals 1 damage to each opponent.
+> • Surveil 1.
+> {T}: Add {R}.
+= Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: YouControl(Objects { quant: AtLeast(N(2)), filter: Filter { alts: [[State(Other), Type("land")]], kind: None, posts: [], or: None } }) }])
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: Some(Untapped) }), effect: [Modal { choose: One, modes: [[Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(EachOpponent)] }], [Surveil(N(1))]] }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["R"])))], limits: [] }
+
 ## Raiders' Spoils
 face: Raiders' Spoils
 type: Enchantment
@@ -862,6 +874,15 @@ cost: {2}{R}
 = Spell([SwitchPt { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, dur: UntilEndOfTurn }])
 = Keywords([Keyword { name: "splice", param: Some(Splice { onto: Filter { alts: [[Subtype("arcane")]], kind: None, posts: [], or: None }, cost: [Mana(Mana(["1", "R"]))] }) }])
 
+## Stray from History
+face: Stray from History
+type: Sorcery
+cost: {2}{B}
+> Choose one —
+> • Rewrite the Past — Return one or two target creature and/or Spacecraft cards from your graveyard to your hand.
+> • Repair the Timeline — Target opponent reveals their hand. You choose a nonland card from it. Exile that card.
+= Spell([Modal { choose: One, modes: [[Labelled { label: "rewrite the past", then: [Move { what: Objects { quant: Target { n: Between(1, 2), up_to: false }, filter: Filter { alts: [[Type("creature")], [Subtype("spacecraft")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }], [Labelled { label: "repair the timeline", then: [RevealHand(TargetOpponent), With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [FromHand(That)], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Exile(Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })] }] }]] }])
+
 ## Summit Sentinel
 face: Summit Sentinel
 type: Creature — Elemental Soldier
@@ -884,6 +905,17 @@ type: Enchantment
 cost: {2}{G}
 > Creatures you control have "Whenever this creature becomes tapped for the first time during each of your turns, put a +1/+1 counter on it."
 = BROKE at "during" after: creatures you control have " whenever this creature becomes tapped for the first time
+
+## Tasha Yar, Out of Time
+face: Tasha Yar, Out of Time
+type: Legendary Creature — Human Officer
+cost: {1}{R}
+> Haste
+> When Tasha Yar dies, exile the top card of your library. Until the end of your next turn, you may play that card.
+> {2}{R}, Exile this card from your graveyard: Create a token that's a copy of this card. Sacrifice it at the beginning of the next end step. Activate only as a sorcery.
+= Keywords([Keyword { name: "haste", param: None }])
+= Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [With { bind: [/* exiled */ Objects { quant: N(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } }], then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: You, then: [Cast { verb: Play, what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, payment: ManaCost, dur: UntilEndOfYourNextTurn }] }] }], limits: [] }
+= Activated { cost: [Mana(Mana(["2", "R"])), Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } })], effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [CreateCopy { n: N(1), tapped: false, attacking: None, of: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, except: [] }, Delayed { step: EndStep(Next), then: [Sacrifice { who: You, what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }] }], limits: [SorcerySpeed] }
 
 ## Taste of Paradise
 face: Taste of Paradise

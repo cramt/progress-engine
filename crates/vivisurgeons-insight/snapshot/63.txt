@@ -682,6 +682,13 @@ cost: {3}{W}
 = Keywords([Keyword { name: "vigilance", param: None }])
 = BROKE at "declared" after: whenever a creature an opponent controls becomes tapped , if it isn't being
 
+## Rite of Ascension
+face: Rite of Ascension
+type: Enchantment
+cost: {2}{R}{W}
+> Battlefront — Whenever you attack, for each opponent you attacked this turn, create a tapped and attacking 2/1 red Klingon Warrior creature token with haste.
+= BROKE at "<pt>" after: battlefront — whenever you attack , for each opponent you attacked this turn , create a tapped and attacking
+
 ## Sage's Reverie
 face: Sage's Reverie
 type: Enchantment — Aura

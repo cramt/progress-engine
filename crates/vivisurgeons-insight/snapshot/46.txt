@@ -194,6 +194,13 @@ cost: {4}{U}{B}
 > When this creature enters, return target permanent to its owner's hand, then that player discards a card.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, Discard { who: That, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }], limits: [] }
 
+## Disruptor Pistol
+face: Disruptor Pistol
+type: Artifact
+cost: {2}
+> {4}, {T}, Sacrifice this artifact: It deals 5 damage to target creature.
+= Activated { cost: [Mana(Mana(["4"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(5), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }], limits: [] }
+
 ## Dissipation Field
 face: Dissipation Field
 type: Enchantment
@@ -894,6 +901,13 @@ cost: {3}{U}{B}{B}
 > When Uldaros Theorix enters, if you cast him, exile up to one target nonland card of each card type from your graveyard. Copy those cards. You may cast any number of spells with total mana value 6 or less from among the copies without paying their mana costs. (Permanent spells cast this way become tokens.)
 = Keywords([Keyword { name: "flying", param: None }])
 = BROKE at "card" after: when ~ enters , if you cast him , exile up to one target nonland card of each
+
+## Una Chin-Riley, Number One
+face: Una Chin-Riley, Number One
+type: Legendary Creature — Illyrian Officer
+cost: {4}{W}
+> Whenever you attack while creatures you control have total power 8 or greater, target attacking creature gets +2/+0 and gains first strike until end of turn.
+= Triggered { trigger: When(While { event: YouAttack, cond: Total { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, cmp: Compare { stat: Power, op: Ge, value: N(8) } } }), effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), gains: [Keyword { name: "first strike", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Uninvited Geist // Unimpeded Trespasser
 face: Uninvited Geist

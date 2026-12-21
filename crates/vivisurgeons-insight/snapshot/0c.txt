@@ -212,6 +212,15 @@ cost: {1}{U}{U}
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [], or: None } })) }])
 = Static([Control(Objects { quant: Enchanted, filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [], or: None } })])
 
+## Dominion Supervisor
+face: Dominion Supervisor
+type: Creature — Vorta Doctor
+cost: {2}{G}
+> When this creature enters, put a +1/+1 counter on target creature.
+> Creatures you control with counters on them have trample.
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], limits: [] }
+= Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), WithCounter(None)], or: None } }, pt: None, has: [Keyword { name: "trample", param: None }], per: None }])
+
 ## Duelist's Flame
 face: Duelist's Flame
 type: Instant
@@ -241,6 +250,15 @@ type: Legendary Creature — Elf Noble
 cost: {1}{G}{U}
 > Whenever players finish voting, each opponent who voted for a choice you voted for creates a Treasure token. You scry X, where X is the number of opponents who voted for a choice you didn't vote for. Draw a card.
 = BROKE at "," after: whenever players finish voting
+
+## Evasive Maneuvers
+face: Evasive Maneuvers
+type: Instant
+cost: {W}
+> Target blocking creature you control gets +2/+2 until end of turn.
+> Draw a card.
+= Spell([Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Blocking), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }])
+= Spell([Draw { who: You, n: N(1) }])
 
 ## Excise
 face: Excise

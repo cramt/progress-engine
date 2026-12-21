@@ -174,6 +174,15 @@ type: Land
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
 = Activated { cost: [Mana(Mana(["1"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }], limits: [OnlyIf(YouControl(Objects { quant: AtLeast(N(5)), filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }))] }
 
+## D'Vana Tendi, Optimistic Ensign
+face: D'Vana Tendi, Optimistic Ensign
+type: Legendary Creature — Orion Scientist
+cost: {1}{G/U}{G/U}
+> {T}: Untap another target permanent.
+> {3}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+= Activated { cost: [Tap], effect: [Untap(Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })], limits: [] }
+= Activated { cost: [Mana(Mana(["3"]))], effect: [Surveil(N(1))], limits: [] }
+
 ## Deepwood Denizen
 face: Deepwood Denizen
 type: Creature — Elf Warrior

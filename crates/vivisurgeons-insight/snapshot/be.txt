@@ -609,6 +609,15 @@ cost: {2}{G}
 = Static([HasAbility { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), WithCounter(Some("+1/+1"))], or: None } }, ability: Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] } }])
 = Loyalty { change: N(-1), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }] }
 
+## Kai Winn, Faithless Leader
+face: Kai Winn, Faithless Leader
+type: Legendary Creature — Bajoran Cleric
+cost: {1}{B}
+> As Kai Winn enters, choose a nonland card name.
+> Whenever an opponent casts a spell with the chosen name or activates an ability of a source with the chosen name, that player loses 3 life.
+= Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(CardName(Filter { alts: [[Non("land")]], kind: Some(Card), posts: [], or: None }))] }])
+= Triggered { trigger: When(Or([Casts { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [WithChosenName], or: None } } }, Activates { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Ability), posts: [AbilityOf(Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [WithChosenName], or: None } })], or: None } } }])), effect: [LoseLife { who: That, n: N(3) }], limits: [] }
+
 ## Knight of Old Benalia
 face: Knight of Old Benalia
 type: Creature — Human Knight
@@ -816,6 +825,16 @@ cost: {5}{W}
 > All damage that would be dealt to you is dealt to this creature instead.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("monarch")], limits: [] }
 = Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Player(You)] }, instead: [RedirectDamage([Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])] }])
+
+## Qo'noS
+face: Qo'noS
+type: Land — Planet
+> This land enters tapped.
+> When this land enters, you gain 1 life.
+> {T}: Add {B} or {R}.
+= Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainLife { who: You, n: N(1) }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["R"]))]))], limits: [] }
 
 ## Quiet Disrepair
 face: Quiet Disrepair

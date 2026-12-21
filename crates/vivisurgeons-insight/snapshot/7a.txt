@@ -460,6 +460,13 @@ cost: {W}
 > {2}{W}: Creatures you control get +1/+1 until end of turn.
 = Activated { cost: [Mana(Mana(["2", "W"]))], effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 
+## Gin'tak Charge
+face: Gin'tak Charge
+type: Sorcery
+cost: {R}
+> Gin'tak Charge deals 2 damage to any target.
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
+
 ## Glimpse the Unthinkable
 face: Glimpse the Unthinkable
 type: Sorcery
@@ -518,6 +525,13 @@ type: Creature — Beast
 cost: {3}{G}
 > When this creature enters, each other player may put a creature card from their hand onto the battlefield.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: EachOtherPlayer, then: [Move { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Hand(That))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }], limits: [] }
+
+## Indelicate Healer
+face: Indelicate Healer
+type: Creature — Klingon Warrior Doctor
+cost: {2}{W}
+> Whenever this creature or another Klingon or Warrior you control enters, creatures you control gain lifelink until end of turn.
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfOrAnother(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), filter: Filter { alts: [[Subtype("klingon")], [Subtype("warrior")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "lifelink", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Inspired Tinkering
 face: Inspired Tinkering
@@ -978,6 +992,18 @@ cost: {1}{U}
 = Chapter { chapters: [1], effect: [During { dur: UntilYourNextTurn, then: [DelayedWhenever { event: AttacksAnyOf { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, to: [Player(You), Objects(Objects { quant: One, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [Controller(You)], or: None } })] }, then: [Modify { what: Objects { quant: Bound(1), filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(-2), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }] }] }] }
 = Chapter { chapters: [2], effect: [Discard { who: You, what: Objects { quant: AnyNumber, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Discarded)], or: None } }, then: [Repeat { times: N(2), then: [Action { by: None, name: "investigate", n: None }] }] }] }
 = Chapter { chapters: [3], effect: [ShuffleInto { who: You, what: Objects { quant: Target { n: N(3), up_to: true }, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } } }] }
+
+## The City on the Edge of Forever
+face: The City on the Edge of Forever
+type: Enchantment — Saga
+cost: {3}{W}{B}
+> (As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+> I — All artifacts and creatures phase out. Create a 0/1 white Human creature token with "Permanents can't phase in." (Treat phased-out permanents and anything attached to them as though they don't exist.)
+> II — You draw two cards and each player loses 2 life.
+> III — Sacrifice a creature token. If you do, you gain 5 life.
+= BROKE at "." after: i — all artifacts and creatures phase out . create a <pt> white human creature token with " permanents can't phase in
+= Chapter { chapters: [2], effect: [Draw { who: You, n: N(2) }, LoseLife { who: Each, n: N(2) }] }
+= Chapter { chapters: [3], effect: [Sacrifice { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Token), posts: [], or: None } } }, IfYouDo([GainLife { who: You, n: N(5) }])] }
 
 ## The Echoverse Fulcrum
 face: The Echoverse Fulcrum

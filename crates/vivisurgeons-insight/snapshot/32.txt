@@ -362,6 +362,15 @@ cost: {3}{B}
 > Flying
 = Keywords([Keyword { name: "flying", param: None }])
 
+## Jean-Luc, Mon Capitaine
+face: Jean-Luc, Mon Capitaine
+type: Legendary Creature — Human Officer
+cost: {2}{U}{R}{W}
+> Flying
+> Federation — Faeries you control enter with an additional +1/+1 counter on them for each creature type among non-Borg creatures you already control.
+= Keywords([Keyword { name: "flying", param: None }])
+= BROKE at "among" after: federation — faeries you control enter with an additional <pt> counter on them for each creature type
+
 ## Keldon Marauders
 face: Keldon Marauders
 type: Creature — Human Warrior

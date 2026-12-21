@@ -178,6 +178,15 @@ face: Crimson Kobolds
 type: Creature — Kobold
 cost: {0}
 
+## Culber and Stamets, Star-Crossed
+face: Culber and Stamets, Star-Crossed
+type: Legendary Creature — Human Doctor Artificer
+cost: {3}{G}
+> When Culber and Stamets enter, choose one —
+> • Put a +1/+1 counter on target creature.
+> • Add two mana of any one color.
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Modal { choose: One, modes: [[PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], [AddMana(Of { n: N(2), pick: AnyOneColor, within: None })]] }], limits: [] }
+
 ## Cut Propulsion
 face: Cut Propulsion
 type: Instant
@@ -980,6 +989,15 @@ cost: {2}
 > When this creature enters, you may search your library for a basic land card, reveal it, then shuffle and put that card on top.
 = Keywords([Keyword { name: "reach", param: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Reveal { who: You, what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Shuffle(You), Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: None, to: OwnersLibraryTop, tapped: false, transformed: false, under: None, order: None }] }] }], limits: [] }
+
+## Spot, Felis catus
+face: Spot, Felis catus
+type: Legendary Creature — Cat
+cost: {2}{W}
+> Whenever Spot or another nontoken legendary permanent you control enters, create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
+> {4}, Sacrifice a Food: Destroy target artifact.
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfOrAnother(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), filter: Filter { alts: [[State(Nontoken), Supertype("legendary")]], kind: Some(Permanent), posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["food"], keywords: [], abilities: [], named: Some("food"), attacking: None } }], limits: [] }
+= Activated { cost: [Mana(Mana(["4"])), Sacrifice(Objects { quant: One, filter: Filter { alts: [[Subtype("food")]], kind: None, posts: [], or: None } })], effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }, no_regen: false }], limits: [] }
 
 ## Steadfast Armasaur
 face: Steadfast Armasaur

@@ -608,6 +608,13 @@ cost: {G}
 > This creature can't block.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBlock }])
 
+## Jurati, Cordial Queen
+face: Jurati, Cordial Queen
+type: Legendary Artifact Creature — Borg Scientist
+cost: {1}{W}{U}
+> Whenever one or more artifact creatures you control deal combat damage to a player, create a token that's a copy of target artifact token you control.
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } })), effect: [CreateCopy { n: N(1), tapped: false, attacking: None, of: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: Some(Token), posts: [Controller(You)], or: None } }, except: [] }], limits: [] }
+
 ## Juxtapose
 face: Juxtapose
 type: Sorcery
@@ -637,6 +644,13 @@ type: Sorcery
 cost: {5}{W}{W}
 > Choose a creature type. Destroy all creatures that aren't of the chosen type.
 = Spell([Choose(CreatureType), Destroy { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Not(OfChosenType)], or: None } }, no_regen: false }])
+
+## Kruge, Genesis Seeker
+face: Kruge, Genesis Seeker
+type: Legendary Creature — Klingon Officer
+cost: {2}{R}
+> Whenever Kruge attacks, attacking Klingons you control get +1/+1 until end of turn.
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Attacking), Subtype("klingon")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 
 ## Lim-Dûl the Necromancer
 face: Lim-Dûl the Necromancer
@@ -912,6 +926,13 @@ type: Land
 > {T}: Add {G} or {W}.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 = Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["W"]))]))], limits: [] }
+
+## Support Mission
+face: Support Mission
+type: Enchantment
+cost: {2}{G}
+> Whenever a creature you control enters, put a quest counter on this enchantment. Put a +1/+1 counter on that creature. If this enchantment has five or more quest counters on it, instead put two +1/+1 counters on that creature.
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [PutCounters { n: N(1), kind: "quest", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }, Instead { cond: AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("quest"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), op: Ge, value: N(5) }, then: [PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }] }], limits: [] } }
 
 ## Take Heart
 face: Take Heart

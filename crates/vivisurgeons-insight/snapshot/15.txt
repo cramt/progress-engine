@@ -820,6 +820,17 @@ cost: {4}{U}{U}
 > Target artifact or creature becomes a copy of another target artifact or creature.
 = Spell([BecomesCopy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [], or: None } }, of: Objects { quant: OtherTarget { n: N(1), up_to: false, than: EarlierTargets }, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [], or: None } }, dur: Permanent, except: [] }])
 
+## U.S.S. Enterprise-D, Galaxy-Class
+face: U.S.S. Enterprise-D, Galaxy-Class
+type: Legendary Artifact — Spacecraft
+cost: {3}
+> Whenever one or more charge counters are put on U.S.S. Enterprise-D for the first time each turn, exile the top card of your library. You may play that card this turn.
+> Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 7+.)
+> 7+ | Flying, vigilance
+= Triggered { trigger: When(FirstTimeEachTurn(CountersPut { by: None, counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(Some("charge"))), posts: [], or: None } }, on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } })), effect: [With { bind: [/* exiled */ Objects { quant: N(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } }], then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: You, then: [Cast { verb: Play, what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, payment: ManaCost, dur: ThisTurn }] }] }], limits: [] }
+= Keywords([Keyword { name: "station", param: None }])
+= Station { at_least: 7, ability: Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }]) }
+
 ## Ugin, the Spirit Dragon
 face: Ugin, the Spirit Dragon
 type: Legendary Planeswalker — Ugin

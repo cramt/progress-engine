@@ -960,6 +960,19 @@ cost: {3}{G}
 > At the beginning of your upkeep, return a creature you control to its owner's hand.
 = Triggered { trigger: At(Upkeep(Yours)), effect: [Move { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
+## Romulan Bird-of-Prey
+face: Romulan Bird-of-Prey
+type: Artifact — Spacecraft
+cost: {1}{U}
+> Cloaking Device — As long as this Spacecraft isn't a creature, it has hexproof.
+> Whenever you cast a noncreature spell, if this Spacecraft isn't a creature, put two charge counters on it.
+> Station
+> 8+ | Flying
+= Labelled { label: "cloaking device", ability: Static([AsLongAs { order: Leading, cond: Not(Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "hexproof", param: None }], per: None }] }]) }
+= Triggered { trigger: InterveningIf(When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } } }), Not(Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [PutCounters { n: N(2), kind: "charge", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+= Keywords([Keyword { name: "station", param: None }])
+= Station { at_least: 8, ability: Keywords([Keyword { name: "flying", param: None }]) }
+
 ## Ronin Cliffrider
 face: Ronin Cliffrider
 type: Creature — Human Samurai

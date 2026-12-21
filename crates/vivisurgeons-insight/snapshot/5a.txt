@@ -43,6 +43,13 @@ cost: {X}{R}{G}
 = BROKE at "<pt>" after: this creature enters with x <pt> counters on it . if x is 5 or more , it enters with an additional x
 = Activated { cost: [Mana(Mana(["1", "R"])), RemoveCounters { n: N(1), kind: "+1/+1", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
 
+## Astute Terraformer
+face: Astute Terraformer
+type: Creature — Vulcan Scientist
+cost: {1}{G}
+> Strange new worlds — {6}: This creature gets +2/+2 until end of turn. This ability costs {X} less to activate, where X is the number of differently named lands you control. Activate only once each turn.
+= Labelled { label: "strange new worlds", ability: Activated { cost: [Mana(Mana(["6"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [CostChange { by: Mana(["X"]), less: true, per: Some(DifferentlyNamed(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } })), cond: None }, TimesPerTurn(1)] } }
+
 ## Atarka Efreet
 face: Atarka Efreet
 type: Creature — Efreet Shaman

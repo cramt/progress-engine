@@ -555,6 +555,13 @@ cost: {4}
 > {2}, {T}, Sacrifice this artifact: Search target player's library for three cards and exile them. Then that player shuffles.
 = Activated { cost: [Mana(Mana(["2"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [With { bind: [/* found */ Objects { quant: N(N(3)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }], then: [Search { who: You, zones: [Library(Target)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Exile(Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Shuffle(That)] }], limits: [] }
 
+## Join the Collective
+face: Join the Collective
+type: Sorcery
+cost: {5}{W}{W}
+> Destroy all creatures. Create X 1/1 colorless Borg artifact creature tokens, where X is the number of nonartifact creatures destroyed this way.
+= Spell([Destroy { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }, Where { then: [Create { who: You, n: X, token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Colorless], types: ["borg", "artifact", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Non("artifact"), Type("creature")]], kind: None, posts: [Marked(Destroyed)], or: None } }) }])
+
 ## Katara, Water Tribe's Hope
 face: Katara, Water Tribe's Hope
 type: Legendary Creature — Human Warrior Ally
@@ -1038,6 +1045,17 @@ cost: {1}{U}
 > Harmonize {5}{U} (You may cast this card from your graveyard for its harmonize cost. You may tap a creature you control to reduce that cost by {X}, where X is its power. Then exile this spell.)
 = Spell([Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }])
 = Keywords([Keyword { name: "harmonize", param: Some(Cost([Mana(Mana(["5", "U"]))])) }])
+
+## V'Ger, the Intruder
+face: V'Ger, the Intruder
+type: Legendary Artifact Creature — Construct
+cost: {6}{U}
+> Flying
+> Whenever V'Ger enters or attacks, choose one —
+> • Look at target opponent's hand, then draw a card.
+> • Creatures your opponents control get -1/-0 until your next turn.
+= Keywords([Keyword { name: "flying", param: None }])
+= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [Modal { choose: One, modes: [[LookAtHand { who: You, whose: TargetOpponent }, Draw { who: You, n: N(1) }], [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } }, pt: Some(Pt { power: N(-1), toughness: N(0), signed: true }), gains: [], dur: UntilYourNextTurn }]] }], limits: [] }
 
 ## Varina, Lich Queen
 face: Varina, Lich Queen

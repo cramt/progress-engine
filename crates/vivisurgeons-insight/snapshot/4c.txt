@@ -112,6 +112,17 @@ cost: {2}{R}{R}{R}
 = Static([AdditionalCost([TapUntapped(Objects { quant: AnyNumber, filter: Filter { alts: [[State(Untapped), Type("creature")]], kind: None, posts: [Controller(You)], or: None } })])])
 = BROKE at "the" after: ~ deals damage to any target equal to three times
 
+## Captain Kirk, Boldly Going
+face: Captain Kirk, Boldly Going
+type: Legendary Creature — Human Officer
+cost: {1}{G}{W}{U}
+> Vigilance
+> Spacecraft creatures you control get +3/+3.
+> Whenever Captain Kirk enters or attacks, search your library and/or graveyard for a basic land card or a card named Starship Enterprise, reveal it, and put it into your hand. If you search your library this way, shuffle.
+= Keywords([Keyword { name: "vigilance", param: None }])
+= Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("spacecraft"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(3), toughness: N(3), signed: true }), has: [], per: None }])
+= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: Some(Card), posts: [], or: Some(Filter { alts: [], kind: Some(Card), posts: [NamedCard("starship enterprise")], or: None }) } }], then: [Search { who: You, zones: [Library(You), Graveyard(You)], either: true, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Reveal { who: You, what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, If { order: Leading, cond: ThisWay(Searches { who: You, zone: Library(You) }), then: [Shuffle(You)] }] }], limits: [] }
+
 ## Chthonian Nightmare
 face: Chthonian Nightmare
 type: Enchantment
@@ -145,6 +156,15 @@ type: Instant
 cost: {3}{B}
 > Up to two target creatures each get +1/+1 and gain lifelink until end of turn.
 = Spell([Modify { what: Objects { quant: Target { n: N(2), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [Keyword { name: "lifelink", param: None }], dur: UntilEndOfTurn }])
+
+## Daniels, Temporal Agent
+face: Daniels, Temporal Agent
+type: Legendary Creature — Human Advisor
+cost: {2}{B/G}{B/G}
+> When Daniels enters, return target creature card from your graveyard to your hand.
+> {2}, Put this card from your graveyard on the bottom of your library: You gain 2 life.
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }], limits: [] }
+= BROKE at "this" after: {2} , put
 
 ## Dedicated Commons
 face: Dedicated Commons
@@ -201,6 +221,17 @@ cost: {U}
 > Overload {2}{U} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
 = Spell([Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [NotControlledBy(You)], or: None } }, pt: Some(Pt { power: N(-4), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }])
 = Keywords([Keyword { name: "overload", param: Some(Cost([Mana(Mana(["2", "U"]))])) }])
+
+## Dr. Leonard "Bones" McCoy
+face: Dr. Leonard "Bones" McCoy
+type: Legendary Creature — Human Doctor
+cost: {1}{G}{G}
+> Flash
+> When Dr. McCoy enters, choose one —
+> • Return target non-Doctor permanent card from your graveyard to your hand.
+> • Choose up to one other target creature. When it dies this turn, return that card to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step.
+= Keywords([Keyword { name: "flash", param: None }])
+= BROKE at "." after: when dr
 
 ## Dragon Mage
 face: Dragon Mage
@@ -536,6 +567,13 @@ cost: {1}{R}
 > Enchanted creature has "At the beginning of your end step, sacrifice this creature unless it attacked this turn."
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
 = Static([HasAbility { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, ability: Triggered { trigger: At(EndStep(Yours)), effect: [If { order: Trailing, cond: Not(Attacked { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, this_combat: false }), then: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }], limits: [] } }])
+
+## La'An Noonien-Singh, Security
+face: La'An Noonien-Singh, Security
+type: Legendary Creature — Human Soldier
+cost: {2}{R}{R}
+> Whenever you attack while creatures you control have total power 8 or greater, target creature can't block this turn.
+= Triggered { trigger: When(While { event: YouAttack, cond: Total { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, cmp: Compare { stat: Power, op: Ge, value: N(8) } } }), effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBlock, dur: ThisTurn }], limits: [] }
 
 ## Liliana's Scorn
 face: Liliana's Scorn

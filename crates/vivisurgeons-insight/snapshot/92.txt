@@ -415,6 +415,28 @@ cost: {1}{G/U}
 > {G/U}: This creature gets +1/+3 and gains flying until end of turn. Activate only once each turn and only if an opponent controls a creature with flying.
 = Activated { cost: [Mana(Mana(["G/U"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(3), signed: true }), gains: [Keyword { name: "flying", param: None }], dur: UntilEndOfTurn }], limits: [TimesPerTurn(1), OnlyIf(PlayerControls(AnOpponent, Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("flying")], or: None } }))] }
 
+## Gul Dukat, Colonial Prefect
+face: Gul Dukat, Colonial Prefect
+type: Legendary Creature — Cardassian Rogue
+cost: {4}{B}{B}{B}
+> Menace
+> At the beginning of each end step, each opponent loses life equal to the life that player lost this turn. You gain life equal to the life lost this way. (Damage causes loss of life.)
+= Keywords([Keyword { name: "menace", param: None }])
+= Triggered { trigger: At(EndStep(EachTurns)), effect: [LoseLife { who: EachOpponent, n: LifeLostThisTurn(That) }, GainLife { who: You, n: LifeLost }], limits: [] }
+
+## H.M.S. Bounty, Unlikely Timeship
+face: H.M.S. Bounty, Unlikely Timeship
+type: Legendary Artifact — Spacecraft
+cost: {4}{U}
+> When H.M.S. Bounty enters, you may search your library for a Whale card, reveal it, put it into your hand, then shuffle.
+> Station
+> 8+ | Flying
+> Whenever H.M.S. Bounty deals combat damage to a player, draw a card. If you control a Whale and haven't begun an extra turn this game, take an extra turn after this one.
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Subtype("whale")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Reveal { who: You, what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, Shuffle(You)] }] }], limits: [] }
+= Keywords([Keyword { name: "station", param: None }])
+= Station { at_least: 8, ability: Keywords([Keyword { name: "flying", param: None }]) }
+= BROKE at "begun" after: whenever ~ deals combat damage to a player , draw a card . if you control a whale and haven't
+
 ## Harvester Troll
 face: Harvester Troll
 type: Creature — Troll
@@ -688,6 +710,15 @@ type: Land
 > {2}{R}, {T}: Transform this land. Activate only if red sources you controlled dealt 4 or more noncombat damage this turn and only as a sorcery.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["R"])))], limits: [] }
 = BROKE at "dealt" after: {2} {R} , {T} : transform this land . activate only if red sources you controlled
+
+## Open Communications
+face: Open Communications
+type: Sorcery
+cost: {U}
+> Draw a card.
+> Beam me up {2}{U} (You may cast this card from your graveyard for {2}{U} if you also return a creature you control to its owner's hand. Then exile this spell.)
+= Spell([Draw { who: You, n: N(1) }])
+= BROKE at "{2}" after: beam me up
 
 ## Oran-Rief Invoker
 face: Oran-Rief Invoker

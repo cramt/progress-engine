@@ -1000,6 +1000,13 @@ cost: {B}{G}
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [GainLife { who: You, n: N(1) }], limits: [] }
 = Activated { cost: [Mana(Mana(["B", "G"]))], effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }], limits: [] }
 
+## The Holodeck
+face: The Holodeck
+type: Legendary Artifact
+cost: {7}
+> Once during each of your turns, you may play a permanent card you own from outside the game or from your graveyard.
+= Static([Once { yours: true, then: [PlayFrom { verb: Play, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [Owner(You)], or: None } }, zone: AnyOf([OutsideTheGame, Graveyard(You)]) }] }])
+
 ## Thought Shucker
 face: Thought Shucker
 type: Creature — Rat Rogue

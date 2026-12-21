@@ -142,6 +142,13 @@ cost: {1}{U}{U}
 = Static([SetPower { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, equal_to: Devotion { who: You, to: Listed([Blue]) } }])
 = Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")], [Type("enchantment")]], kind: None, posts: [Controller(You)], or: None } }, ability: Static([CostChange { what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [Cast(EachOpponent), Targets(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, by: Mana(["1"]), less: false, per: None }]) }])
 
+## Cantankerous Captain
+face: Cantankerous Captain
+type: Creature — Tellarite Officer
+cost: {2}{R}
+> At the beginning of combat on your turn, target creature you control gets +1/+0 until end of turn. Then that creature gains menace until end of turn if creatures you control have total power 8 or greater. (It can't be blocked except by two or more creatures.)
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: At(Combat(Yours)), effect: [Modify { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }, If { order: Trailing, cond: Total { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, cmp: Compare { stat: Power, op: Ge, value: N(8) } }, then: [Modify { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "menace", param: None }], dur: UntilEndOfTurn }] }], limits: [] } }
+
 ## Carrion Imp
 face: Carrion Imp
 type: Creature — Imp
@@ -352,6 +359,15 @@ cost: {2}{U}{U}
 > Draw a card.
 = Spell([Counter { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, unless: None }])
 = Spell([Draw { who: You, n: N(1) }])
+
+## Dr. Joseph M'Benga
+face: Dr. Joseph M'Benga
+type: Legendary Creature — Human Doctor
+cost: {2}{G}{G}
+> Other creatures you control with counters on them have hexproof.
+> If you would put one or more counters on a creature you control, put twice that many of each of those kinds of counters on that creature instead.
+= Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [Controller(You), WithCounter(None)], or: None } }, pt: None, has: [Keyword { name: "hexproof", param: None }], per: None }])
+= Let { bind: [/* it */ Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(None)), posts: [], or: None } }, /* it2 */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Static([Replacement { event: CountersPut { by: Some(Player(You)), counters: Objects { quant: Introduced(1) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, on: Objects { quant: Introduced(0) /* it2 */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, instead: [PutThose { by: Player(You), n: Twice(ThatMany), those: Objects { quant: Bound(1) /* it */, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [], or: None } }, on: Objects { quant: Bound(0) /* it2 */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }] }]) }
 
 ## Dromar's Cavern
 face: Dromar's Cavern
@@ -1150,6 +1166,15 @@ type: Artifact
 cost: {4}
 > At the beginning of your upkeep, each opponent may create a Treasure token. For each opponent who does, you create a Treasure token.
 = Triggered { trigger: At(Upkeep(Yours)), effect: [May { who: EachOpponent, then: [Create { who: EachOpponent, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }] }, Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [WhoDoes], or: None } }), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }], limits: [] }
+
+## Tenacious Tosk
+face: Tenacious Tosk
+type: Creature — Tosk Rogue
+cost: {3}{G}
+> This creature can't be blocked by more than one creature.
+> Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedByMoreThanOne }])
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Topan Ascetic
 face: Topan Ascetic

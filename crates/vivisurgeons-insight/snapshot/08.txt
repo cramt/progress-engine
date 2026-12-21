@@ -373,6 +373,13 @@ cost: {5}
 > {1}, {T}, Reveal two cards from your hand that share a color: Draw a card.
 = Activated { cost: [Mana(Mana(["1"])), Tap, Reveal(Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You)), SharesColor(None)], or: None } })], effect: [Draw { who: You, n: N(1) }], limits: [] }
 
+## Interstellar Effigy
+face: Interstellar Effigy
+type: Artifact Creature — Construct
+cost: {4}{U}
+> When this creature enters, return target creature an opponent controls to its owner's hand.
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] }
+
 ## Invasion of Belenon // Belenon War Anthem
 face: Invasion of Belenon
 type: Battle — Siege
@@ -558,6 +565,13 @@ type: Creature — Noggle Rogue
 cost: {2}{U/R}{U/R}
 > When this creature enters, return a land you control to its owner's hand.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Move { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] }
+
+## Overflow Submatrix
+face: Overflow Submatrix
+type: Artifact Creature — Borg
+cost: {2}{B}
+> Once during each of your turns, you may cast an artifact creature spell from your graveyard. If you cast a spell this way, that artifact creature enters with a finality counter on it. (If a creature with a finality counter on it would die, exile it instead.)
+= Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }], ability: Static([PermissionRules { permissions: [Once { yours: true, then: [PlayFrom { verb: Cast, what: Objects { quant: One, filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: Some(Spell), posts: [], or: None } }, zone: Graveyard(You) }] }], spell: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rules: [EntersWithCounters { what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [], or: None } }, n: N(1), kind: "finality" }] }]) }
 
 ## Overlaid Terrain
 face: Overlaid Terrain
@@ -798,6 +812,15 @@ cost: {2}{R}{R}
 > Stoke the Flames deals 4 damage to any target.
 = Keywords([Keyword { name: "convoke", param: None }])
 = Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
+
+## Storied Veteran
+face: Storied Veteran
+type: Creature — Klingon Advisor
+cost: {B}
+> This creature can't block.
+> You may cast this card from your graveyard. If you do, it enters with a finality counter on it. (If a creature with a finality counter on it would die, exile it instead.)
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBlock }])
+= BROKE at "do" after: you may cast this card from your graveyard . if you
 
 ## Storm Herald
 face: Storm Herald

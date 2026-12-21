@@ -187,6 +187,13 @@ cost: {R}
 = Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 = Keywords([Keyword { name: "harmonize", param: Some(Cost([Mana(Mana(["5", "R", "R"]))])) }])
 
+## Co-Option Adjutant
+face: Co-Option Adjutant
+type: Artifact Creature — Borg
+cost: {3}{U}
+> Artifact creatures you control have "Whenever this creature deals combat damage to a player, draw a card."
+= Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, ability: Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Draw { who: You, n: N(1) }], limits: [] } }])
+
 ## Coils of the Medusa
 face: Coils of the Medusa
 type: Enchantment — Aura
@@ -269,6 +276,17 @@ cost: {1}{U}
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Draw { who: You, n: N(1) }], limits: [] }
 = Static([Loses { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, lost: [All { other: false, of: Abilities }] }])
 = Triggered { trigger: At(EndStep(EachTurns)), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+
+## Enterprise NX-01
+face: Enterprise NX-01
+type: Legendary Artifact — Spacecraft
+cost: {3}{U}
+> When Enterprise NX-01 enters, tap target creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
+> Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 6+.)
+> 6+ | Flying, vigilance
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Tap(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), PutCounters { n: N(1), kind: "stun", on: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }
+= Keywords([Keyword { name: "station", param: None }])
+= Station { at_least: 6, ability: Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }]) }
 
 ## Ethereal Valkyrie
 face: Ethereal Valkyrie
@@ -433,6 +451,13 @@ cost: {2}{W}
 > Creatures your opponents control enter tapped.
 = Keywords([Keyword { name: "flying", param: None }])
 = Static([EntersTapped(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } })])
+
+## Korok, Liberated Rage
+face: Korok, Liberated Rage
+type: Legendary Artifact Creature — Klingon Borg
+cost: {3}{W}
+> Battlefront — Whenever Korok attacks, creatures you control get +X/+X until end of turn, where X is the number of opponents you attacked this turn.
+= Labelled { label: "battlefront", ability: Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Where { then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: X, toughness: X, signed: true }), gains: [], dur: UntilEndOfTurn }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [WereAttackedBy(You)], or: None } }) }], limits: [] } }
 
 ## Lake-town Lookout
 face: Lake-town Lookout

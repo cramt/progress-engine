@@ -251,6 +251,17 @@ cost: {2}{U}
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
 = BROKE at "colors" after: enchanted creature has base power and toughness <pt> , has defender , loses all other abilities , and is a blue wall in addition to its other
 
+## Deep Space 9
+face: Deep Space 9
+type: Legendary Artifact — Spacecraft
+cost: {9}
+> When Deep Space 9 enters and at the beginning of your upkeep, exile the top four cards of your library. Put all permanent cards exiled this way onto the battlefield.
+> Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery.)
+> 9+ | Creatures you control get +3/+3.
+= Triggered { trigger: WhenAndAt(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Upkeep(Yours)), effect: [Exile(Objects { quant: N(N(4)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } }), Move { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [Marked(Exiled)], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }], limits: [] }
+= Keywords([Keyword { name: "station", param: None }])
+= Station { at_least: 9, ability: Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(3), toughness: N(3), signed: true }), has: [], per: None }]) }
+
 ## Delta Bloodflies
 face: Delta Bloodflies
 type: Creature — Insect
@@ -307,6 +318,15 @@ type: Artifact
 cost: {4}
 > {1}, {T}: Choose a card name, then reveal the top card of your library. If that card has the chosen name, sacrifice this artifact and draw three cards. Activate only as a sorcery.
 = Activated { cost: [Mana(Mana(["1"])), Tap], effect: [Choose(CardName(Filter { alts: [], kind: Some(Card), posts: [], or: None })), With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [RevealTop { who: You, whose: You, n: N(1) }, If { order: Leading, cond: Is { what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, filter: Filter { alts: [], kind: None, posts: [WithChosenName], or: None } }, then: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Draw { who: You, n: N(3) }] }] }], limits: [SorcerySpeed] }
+
+## Dr. Beverly Crusher
+face: Dr. Beverly Crusher
+type: Legendary Creature — Human Doctor
+cost: {2}{W}
+> If you gaining life causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
+> Whenever you gain life, put a +1/+1 counter on Dr. Crusher.
+= Static([AdditionalTrigger { of: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, cause: Some(GainsLife(You)) }])
+= BROKE at "." after: whenever you gain life , put a <pt> counter on dr
 
 ## Dryad's Revival
 face: Dryad's Revival

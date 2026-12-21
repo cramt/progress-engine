@@ -511,6 +511,13 @@ cost: {R}
 > Damage can't be prevented this turn. Impractical Joke deals 3 damage to up to one target creature or planeswalker.
 = Spell([DamageCantBePrevented(ThisTurn), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [], or: None } })] }])
 
+## Jake Sisko, War Correspondent
+face: Jake Sisko, War Correspondent
+type: Legendary Creature — Human Citizen
+cost: {1}{G}
+> Landfall — Whenever a land you control enters, you gain 1 life. If this is the second time this ability has resolved this turn, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
+= Labelled { label: "landfall", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [GainLife { who: You, n: N(1) }, If { order: Leading, cond: NthResolution(2), then: [Action { by: None, name: "investigate", n: None }] }], limits: [] } }
+
 ## Keeper of the Nine Gales
 face: Keeper of the Nine Gales
 type: Creature — Bird Wizard

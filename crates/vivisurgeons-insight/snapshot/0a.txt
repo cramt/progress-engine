@@ -350,6 +350,13 @@ cost: {2}{G}{U}
 > Draw two cards. You may put a land card from your hand onto the battlefield.
 = Spell([Draw { who: You, n: N(2) }, May { who: You, then: [Move { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [In(Hand(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }])
 
+## Exocomp
+face: Exocomp
+type: Artifact Creature — Construct
+cost: {2}{U}
+> Flying (This creature can't be blocked except by creatures with flying or reach.)
+= Keywords([Keyword { name: "flying", param: None }])
+
 ## Fathom Fleet Cutthroat
 face: Fathom Fleet Cutthroat
 type: Creature — Human Pirate

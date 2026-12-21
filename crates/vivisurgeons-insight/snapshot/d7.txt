@@ -210,6 +210,15 @@ cost: {2}{G}
 > Islands don't untap during their controllers' untap steps.
 = Let { bind: [/* it */ Objects { quant: Plural, filter: Filter { alts: [[Subtype("island")]], kind: None, posts: [], or: None } }], ability: Static([Restrict { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntap(ControllerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }]) }
 
+## Christine Chapel, Combat Medic
+face: Christine Chapel, Combat Medic
+type: Legendary Creature — Human Doctor
+cost: {3}{G}
+> Strange new worlds — When Christine Chapel enters, you gain life equal to the number of differently named lands you control.
+> Whenever you gain life, put two +1/+1 counters on Christine Chapel.
+= Labelled { label: "strange new worlds", ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainLife { who: You, n: DifferentlyNamed(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [] } }
+= Triggered { trigger: When(GainsLife(You)), effect: [PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+
 ## Communal Brewing
 face: Communal Brewing
 type: Enchantment

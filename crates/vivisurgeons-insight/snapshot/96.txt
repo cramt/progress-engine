@@ -1114,6 +1114,13 @@ cost: {2}{U}
 > Prevent all damage that would be dealt to a creature by another creature if they share a color.
 = BROKE at "they" after: prevent all damage that would be dealt to a creature by another creature if
 
+## Will Riker, First in the Field
+face: Will Riker, First in the Field
+type: Legendary Creature — Human Officer
+cost: {3}{R}
+> At the beginning of combat on your turn, reveal cards from the top of your library until you reveal two land cards. Put those land cards onto the battlefield and the rest on the bottom of your library in a random order. Sacrifice those lands at the beginning of your next end step.
+= Triggered { trigger: At(Combat(Yours)), effect: [With { bind: [/* revealed */ Objects { quant: N(N(2)), filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [], or: None } }], then: [UntilFound { who: You, verb: Reveal, zone: TopOfLibrary(You), until: Objects { quant: Introduced(0) /* revealed */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Move { what: Objects { quant: Bound(0) /* revealed */, filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: Rest { of: 0 } /* revealed */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: BottomOfLibrary(You), tapped: false, transformed: false, under: None, order: Some(Random) }, Delayed { step: EndStep(YourNext), then: [Sacrifice { who: You, what: Objects { quant: Bound(0) /* revealed */, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } } }] }] }], limits: [] }
+
 ## Wish
 face: Wish
 type: Sorcery

@@ -96,6 +96,15 @@ cost: {2}{B}{G}
 > Whenever a player casts a creature spell, each player returns all cards with the same name as that spell from their graveyard to the battlefield.
 = Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } }], ability: Triggered { trigger: When(Casts { who: APlayer, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Performed { by: Each, effect: Move { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Card), posts: [SameNameAs(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }), In(Graveyard(That))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None } }], limits: [] } }
 
+## Boarding Action
+face: Boarding Action
+type: Sorcery
+cost: {1}{R}
+> Create a 2/1 red Klingon Warrior creature token with haste.
+> Beam me up {2}{R} (You may cast this card from your graveyard for {2}{R} if you also return a creature you control to its owner's hand. Then exile this spell.)
+= Spell([Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(1), signed: false }), colors: [Red], types: ["klingon", "warrior", "creature"], keywords: [Keyword { name: "haste", param: None }], abilities: [], named: None, attacking: None } }])
+= BROKE at "{2}" after: beam me up
+
 ## Cabal Archon
 face: Cabal Archon
 type: Creature — Human Cleric
@@ -575,6 +584,13 @@ type: Creature — Phyrexian Zombie
 cost: {3}{B}{B}
 > When this creature enters, return target creature card from your graveyard to the battlefield. You lose life equal to that card's mana value.
 = Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Move { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }, LoseLife { who: You, n: ManaValueOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }) }], limits: [] } }
+
+## Plasma Cascade
+face: Plasma Cascade
+type: Instant
+cost: {2}{R}
+> Plasma Cascade deals 3 damage to any target. You may discard a card. If you do, draw a card.
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, May { who: You, then: [Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }, IfYouDo([Draw { who: You, n: N(1) }])])
 
 ## Poultice Sliver
 face: Poultice Sliver

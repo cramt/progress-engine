@@ -646,6 +646,17 @@ cost: {X}{G}{G}
 = Static([AlternativeCost([Exile(Objects { quant: One, filter: Filter { alts: [[Color(Green)]], kind: Some(Card), posts: [With(Compare { stat: ManaValue, op: Eq, value: X }), In(Hand(You))], or: None } })])])
 = Spell([GainLife { who: You, n: X }])
 
+## Oberth-Class Starship
+face: Oberth-Class Starship
+type: Artifact — Spacecraft
+cost: {1}{W}
+> When this Spacecraft enters, search your library for a basic Plains card, reveal it, put it into your hand, then shuffle.
+> Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 6+.)
+> 6+ | Flying
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Supertype("basic"), Subtype("plains")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Reveal { who: You, what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, Shuffle(You)] }], limits: [] }
+= Keywords([Keyword { name: "station", param: None }])
+= Station { at_least: 6, ability: Keywords([Keyword { name: "flying", param: None }]) }
+
 ## Ogre Battlecaster
 face: Ogre Battlecaster
 type: Creature — Ogre Shaman
@@ -1176,6 +1187,14 @@ type: Land
 > {T}: Add {G} or {U}. This land deals 1 damage to you.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
 = Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["U"]))])), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(You)] }], limits: [] }
+
+## Year of Hell
+face: Year of Hell
+type: Enchantment — Saga
+cost: {1}{U}{R}
+> (As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+> I, II, III — Each player draws a card. This Saga deals 2 damage to each player.
+= Chapter { chapters: [1, 2, 3], effect: [Draw { who: Each, n: N(1) }, Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(Each)] }] }
 
 ## Zimone, Paradox Sculptor
 face: Zimone, Paradox Sculptor

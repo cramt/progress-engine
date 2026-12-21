@@ -737,6 +737,15 @@ cost: {1}{B}
 > Clash with an opponent. If you win, target player discards two cards. Otherwise, that player discards a card. (Each clashing player reveals the top card of their library, then puts that card on their choice of the top or bottom. A player wins if their card had a greater mana value.)
 = Spell([Clash(AnOpponent), If { order: Leading, cond: WonClash, then: [Discard { who: Target, what: Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }, Otherwise([Discard { who: That, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }])])
 
+## Qo'noS Quartermaster
+face: Qo'noS Quartermaster
+type: Creature — Klingon Warrior
+cost: {1}{R}
+> Menace
+> Whenever this creature attacks, add one mana of any color. Until end of turn, you don't lose this mana as steps and phases end.
+= Keywords([Keyword { name: "menace", param: None }])
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None }), During { dur: UntilEndOfTurn, then: [KeepsMana { who: You, mana: This }] }], limits: [] }
+
 ## Quicksilver Geyser
 face: Quicksilver Geyser
 type: Instant
@@ -909,6 +918,14 @@ cost: {6}
 = Keywords([Keyword { name: "flying", param: None }])
 = Activated { cost: [Mana(Mana(["2"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 = Activated { cost: [Mana(Mana(["X"]))], effect: [Destroy { what: Objects { quant: Each, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [With(Compare { stat: ManaValue, op: Eq, value: X }), ControllerIs(WasDealtDamageThisTurn { by: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), combat: true })], or: None } }, no_regen: false }], limits: [TimesPerTurn(1)] }
+
+## Subspace Anomaly
+face: Subspace Anomaly
+type: Land
+> {T}: Add {C}.
+> {4}{W}, {T}, Sacrifice this land: Create two 1/1 red Officer creature tokens. Create a tapped Planet land token named New Planet with "{T}: Add one mana of any color."
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
+= Activated { cost: [Mana(Mana(["4", "W"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Red], types: ["officer", "creature"], keywords: [], abilities: [], named: None, attacking: None } }, CreateNamed { who: You, n: N(1), token: Token { tapped: true, pt: None, colors: [], types: ["planet", "land"], keywords: [], abilities: [Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }], named: None, attacking: None }, name: "new planet" }], limits: [] }
 
 ## Sunbird Standard // Sunbird Effigy
 face: Sunbird Standard

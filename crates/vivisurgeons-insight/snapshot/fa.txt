@@ -1132,6 +1132,16 @@ cost: {4}{R}
 > Attacking creatures get +2/+0 and gain trample until end of turn.
 = Spell([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), gains: [Keyword { name: "trample", param: None }], dur: UntilEndOfTurn }])
 
+## Vulcan
+face: Vulcan
+type: Land — Planet
+> This land enters tapped.
+> When this land enters, you gain 1 life.
+> {T}: Add {W} or {U}.
+= Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainLife { who: You, n: N(1) }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["U"]))]))], limits: [] }
+
 ## War-Spike Changeling
 face: War-Spike Changeling
 type: Creature — Shapeshifter

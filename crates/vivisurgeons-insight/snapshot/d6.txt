@@ -1042,6 +1042,13 @@ cost: {2}{B}{B}
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(CreatureType)] }])
 = Triggered { trigger: When(Dies(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [OfChosenType], or: None } })), effect: [May { who: You, then: [Draw { who: You, n: N(1) }] }], limits: [] }
 
+## Spock, Voice of Reason
+face: Spock, Voice of Reason
+type: Legendary Creature — Vulcan Human Scientist
+cost: {2}{U}
+> {2}, {T}: Draw a card for each nontoken permanent you control that entered this turn.
+= Activated { cost: [Mana(Mana(["2"])), Tap], effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[State(Nontoken)]], kind: Some(Permanent), posts: [Controller(You), EnteredThisTurn], or: None } }, then: [Draw { who: You, n: N(1) }] }], limits: [] }
+
 ## Squall, SeeD Mercenary
 face: Squall, SeeD Mercenary
 type: Legendary Creature — Human Knight Mercenary
@@ -1189,6 +1196,18 @@ type: Land — Cave
 > {3}{G}, {T}: Look at the top four cards of your library. You may reveal a creature card from among them and put that card into your hand. Put the rest on the bottom of your library in a random order.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["G"])))], limits: [] }
 = Activated { cost: [Mana(Mana(["3", "G"])), Tap], effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [LookAtTop { who: You, whose: You, n: N(4) }, With { bind: [/* revealed */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [FromAmong(Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }], then: [May { who: You, then: [Reveal { who: You, what: Objects { quant: Introduced(0) /* revealed */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Move { what: Objects { quant: Bound(0) /* revealed */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }, Move { what: Objects { quant: Rest { of: 0 } /* revealed */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: BottomOfLibrary(You), tapped: false, transformed: false, under: None, order: Some(Random) }] }] }], limits: [] }
+
+## Unification
+face: Unification
+type: Enchantment — Saga
+cost: {3}{W}{U}
+> (As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+> I — The owner of up to one target creature draws two cards, then shuffles that creature into their library.
+> II — You may put a Spacecraft card from your hand or graveyard onto the battlefield.
+> III — You and target opponent each draw two cards.
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Chapter { chapters: [1], effect: [Draw { who: OwnerOf(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2) }, ShuffleInto { who: That, what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }] } }
+= Chapter { chapters: [2], effect: [May { who: You, then: [Move { what: Objects { quant: One, filter: Filter { alts: [[Subtype("spacecraft")]], kind: Some(Card), posts: [In(AnyOf([Hand(You), Graveyard(You)]))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }] }
+= Chapter { chapters: [3], effect: [Draw { who: EachOf([You, TargetOpponent]), n: N(2) }] }
 
 ## Urabrask's Anointer
 face: Urabrask's Anointer

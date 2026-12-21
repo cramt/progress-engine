@@ -5,6 +5,15 @@ cost: {1}{W}
 > Enchanted creatures you control get +2/+2.
 = Static([Modify { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), has: [], per: None }])
 
+## Academy Instructor
+face: Academy Instructor
+type: Creature — Bolian Officer
+cost: {2}{R}
+> This creature gets +1/+0 for each Officer token you control.
+> Whenever you cast a noncreature spell, create a 1/1 red Officer creature token.
+= Static([Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), has: [], per: Some(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("officer")]], kind: Some(Token), posts: [Controller(You)], or: None } })) }])
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } } }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Red], types: ["officer", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
+
 ## Ambling Stormshell
 face: Ambling Stormshell
 type: Creature — Turtle
@@ -558,6 +567,17 @@ type: Enchantment
 cost: {2}{U}
 > When an opponent casts a spell, sacrifice this enchantment and counter that spell.
 = Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }], ability: Triggered { trigger: When(Casts { who: AnOpponent, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Counter { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, unless: None }], limits: [] } }
+
+## Marooned
+face: Marooned
+type: Enchantment — Aura
+cost: {U}
+> Enchant artifact or creature
+> When this Aura enters, you may pay {3}. If you do, tap enchanted permanent.
+> Enchanted permanent doesn't untap during its controller's untap step and can't be beamed up.
+= Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [], or: None } })) }])
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["3"]))] }] }, IfYouDo([Tap(Objects { quant: Enchanted, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })])], limits: [] }
+= BROKE at "beamed" after: enchanted permanent doesn't untap during its controller 's untap step and can't be
 
 ## Maul Splicer
 face: Maul Splicer

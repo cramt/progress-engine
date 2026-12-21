@@ -145,6 +145,15 @@ cost: {4}{R}
 > Cleansing Screech deals 4 damage to any target.
 = Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 
+## Cleveland Booker, Empath
+face: Cleveland Booker, Empath
+type: Legendary Creature — Kwejian Rogue
+cost: {2}{R/G}{R/G}
+> Landfall — Whenever a land you control enters, create a 2/2 red and green Worm creature token with "This token can't block."
+> {8}: Creatures you control get +2/+0 until end of turn.
+= Labelled { label: "landfall", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Red, Green], types: ["worm", "creature"], keywords: [], abilities: [Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBlock }])], named: None, attacking: None } }], limits: [] } }
+= Activated { cost: [Mana(Mana(["8"]))], effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
+
 ## Cloudpiercer
 face: Cloudpiercer
 type: Creature — Dinosaur

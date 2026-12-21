@@ -495,6 +495,13 @@ cost: {1}{U}
 > {2}{U}: Target creature gains flying until end of turn.
 = Activated { cost: [Mana(Mana(["2", "U"]))], effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "flying", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
+## Kor, Cause of Vengeance
+face: Kor, Cause of Vengeance
+type: Legendary Creature — Klingon Warrior Officer
+cost: {1}{R}{W}{B}
+> Whenever you attack, you may sacrifice another creature. If you do, draw a card, then Klingons and Warriors you control get +2/+2 until end of turn.
+= Triggered { trigger: When(YouAttack), effect: [May { who: You, then: [Sacrifice { who: You, what: Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }] }, IfYouDo([Draw { who: You, n: N(1) }, Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("klingon")], [Subtype("warrior")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }])], limits: [] }
+
 ## Kotis, Sibsig Champion
 face: Kotis, Sibsig Champion
 type: Legendary Creature — Zombie Warrior

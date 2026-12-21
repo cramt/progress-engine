@@ -356,6 +356,15 @@ cost: {4}{G}
 > {G}, Sacrifice another creature: Put a +1/+1 counter on this creature.
 = Activated { cost: [Mana(Mana(["G"])), Sacrifice(Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
+## Highly Illogical
+face: Highly Illogical
+type: Instant
+cost: {1}{U}
+> Kicker {1}{U} (You may pay an additional {1}{U} as you cast this spell.)
+> Counter target spell with mana value 2 or less. If this spell was kicked, instead counter target spell.
+= Keywords([Keyword { name: "kicker", param: Some(Cost([Mana(Mana(["1", "U"]))])) }])
+= Spell([Counter { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Spell), posts: [With(Compare { stat: ManaValue, op: Le, value: N(2) })], or: None } }, unless: None }, Instead { cond: WasKicked, then: [Counter { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, unless: None }] }])
+
 ## Hoar Shade
 face: Hoar Shade
 type: Creature — Shade
@@ -483,6 +492,13 @@ type: Creature — Insect Horror
 cost: {4}{G}
 > When this creature enters, mill three cards, then put a +1/+1 counter on this creature for each creature card in your graveyard. (To mill three cards, put the top three cards of your library into your graveyard.)
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Mill { who: You, n: N(3) }, PutCounters { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+
+## Mugato
+face: Mugato
+type: Creature — Ape Beast
+cost: {3}{G}{G}
+> Reach, vigilance, deathtouch
+= Keywords([Keyword { name: "reach", param: None }, Keyword { name: "vigilance", param: None }, Keyword { name: "deathtouch", param: None }])
 
 ## Myrel, Shield of Argive
 face: Myrel, Shield of Argive

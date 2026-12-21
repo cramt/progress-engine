@@ -44,6 +44,15 @@ cost: {3}{U}
 = Keywords([Keyword { name: "flying", param: None }])
 = Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Activated { cost: [Mana(Mana(["1", "U"])), Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } })], effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Modify { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "flying", param: None }], dur: UntilEndOfTurn }], limits: [SorcerySpeed] } }
 
+## Benjamin Sisko, Besieged
+face: Benjamin Sisko, Besieged
+type: Legendary Creature — Human Officer
+cost: {4}{G}{G}
+> Play with the top card of your library revealed.
+> You may play lands and cast creature spells from the top of your library.
+= Static([PlayWithTopRevealed(You)])
+= Static([PlayFrom { verb: Play, what: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }, zone: TopOfLibrary(You) }, PlayFrom { verb: Cast, what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } }, zone: TopOfLibrary(You) }])
+
 ## Black Dragon Gate
 face: Black Dragon Gate
 type: Land — Gate
@@ -193,6 +202,13 @@ cost: {1}{G}{W}
 > Sacrifice this creature: Creatures you control gain indestructible until end of turn.
 = Activated { cost: [Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "indestructible", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
+## Deliver from Chaos
+face: Deliver from Chaos
+type: Instant
+cost: {3}{W}{B}
+> Exile target artifact or creature. Create X 1/1 colorless Borg artifact creature tokens, where X is that permanent's mana value.
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Exile(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Where { then: [Create { who: You, n: X, token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Colorless], types: ["borg", "artifact", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], x: ManaValueOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }) }]) }
+
 ## Devastating Mastery
 face: Devastating Mastery
 type: Sorcery
@@ -307,6 +323,17 @@ cost: {4}{R}{R}
 > Delirium — Whenever a source you control deals noncombat damage to an opponent, if there are four or more card types among cards in your graveyard, this creature deals that amount of damage to target creature that player controls.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Player(EachOpponent)] }], limits: [] }
 = BROKE at "amount" after: delirium — whenever a source you control deals noncombat damage to an opponent , if there are four or more card types among cards in your graveyard , this creature deals that
+
+## Federation Field Medic
+face: Federation Field Medic
+type: Creature — Human Doctor
+cost: {3}{W}
+> Vigilance
+> When this creature enters, choose one —
+> • Put a +1/+1 counter on target creature. It gains vigilance until end of turn.
+> • Draw a card if you control a permanent with a counter on it.
+= Keywords([Keyword { name: "vigilance", param: None }])
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Modal { choose: One, modes: [[PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Modify { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "vigilance", param: None }], dur: UntilEndOfTurn }], [If { order: Trailing, cond: YouControl(Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [WithCounter(None)], or: None } }), then: [Draw { who: You, n: N(1) }] }]] }], limits: [] } }
 
 ## Fire Nation Salvagers
 face: Fire Nation Salvagers
@@ -597,6 +624,15 @@ type: Creature — Cyclops Warrior
 cost: {1}{B}{R}{G}
 > Creatures you control have haste.
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "haste", param: None }], per: None }])
+
+## McCoy, Not a Bricklayer
+face: McCoy, Not a Bricklayer
+type: Legendary Creature — Human Doctor
+cost: {3}{G}{W}
+> Whenever McCoy or another Doctor you control enters, put a +1/+1 counter on each creature you control.
+> Creatures you control with counters on them have lifelink.
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfOrAnother(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), filter: Filter { alts: [[Subtype("doctor")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
+= Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), WithCounter(None)], or: None } }, pt: None, has: [Keyword { name: "lifelink", param: None }], per: None }])
 
 ## Moldering Karok
 face: Moldering Karok
@@ -940,6 +976,20 @@ cost: {6}
 > This creature has vigilance as long as you control a white creature.
 = Static([AsLongAs { order: Trailing, cond: YouControl(Objects { quant: One, filter: Filter { alts: [[Color(Green), Type("creature")]], kind: None, posts: [], or: None } }), then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "wither", param: None }], per: None }] }])
 = Static([AsLongAs { order: Trailing, cond: YouControl(Objects { quant: One, filter: Filter { alts: [[Color(White), Type("creature")]], kind: None, posts: [], or: None } }), then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "vigilance", param: None }], per: None }] }])
+
+## Those Old Scientists
+face: Those Old Scientists
+type: Enchantment — Saga
+cost: {2}{U}
+> (As this Saga enters and after your draw
+> step, add a lore counter. Sacrifice after III.)
+> I — Draw two cards, then discard two cards.
+> II — Return up to one target artifact, instant, or sorcery card from your graveyard to your hand.
+> III — Choose up to two target cards in graveyards. The owners of those cards shuffle them into their libraries.
+= BROKE at "," after: step
+= Chapter { chapters: [1], effect: [Draw { who: You, n: N(2) }, Discard { who: You, what: Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }
+= Chapter { chapters: [2], effect: [Move { what: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("artifact")], [Type("instant")], [Type("sorcery")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }
+= BROKE at "of" after: iii — choose up to two target cards in graveyards . the owners
 
 ## Thoughtweft Gambit
 face: Thoughtweft Gambit

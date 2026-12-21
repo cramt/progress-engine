@@ -96,6 +96,14 @@ type: Land
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["R"])))], limits: [] }
 = Activated { cost: [Mana(Mana(["R"])), Tap, Exert(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [AddMana(Symbols(Mana(["R", "R"]))), With { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } }], then: [OnSpend { of: Any, on: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Modify { what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "haste", param: None }], dur: UntilEndOfTurn }] }] }], limits: [] }
 
+## Artificial Anomaly
+face: Artificial Anomaly
+type: Land
+> {T}: Add {C}.
+> {3}{B}, {T}, Sacrifice this land: Each opponent loses 2 life and you gain 2 life. Create a tapped Planet land token named New Planet with "{T}: Add one mana of any color."
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
+= Activated { cost: [Mana(Mana(["3", "B"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [LoseLife { who: EachOpponent, n: N(2) }, GainLife { who: You, n: N(2) }, CreateNamed { who: You, n: N(1), token: Token { tapped: true, pt: None, colors: [], types: ["planet", "land"], keywords: [], abilities: [Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }], named: None, attacking: None }, name: "new planet" }], limits: [] }
+
 ## As Foretold
 face: As Foretold
 type: Enchantment
@@ -203,6 +211,13 @@ type: Creature — Dryad
 cost: {2}{G}{G}
 > Whenever another nontoken creature enters, you may pay {1}{G}. If you do, that creature's controller creates a token that's a copy of that creature.
 = BROKE at "that's" after: whenever another nontoken creature enters , you may pay {1} {G} . if you do , that creature 's controller creates a token
+
+## Brazen Bluff
+face: Brazen Bluff
+type: Instant
+cost: {R}{R}
+> Choose target noncreature spell an opponent controls. That player may exile it. If they don't, you may cast a noncreature spell from your hand without paying its mana cost.
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [Controller(AnOpponent)], or: None } }], ability: Spell([Choose(Objects(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), May { who: That, then: [Exile(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, IfYouDont([May { who: You, then: [Cast { verb: Cast, what: Objects { quant: One, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [CastFrom(Hand(You))], or: None } }, payment: Free, dur: Permanent }] }])]) }
 
 ## Brood Birthing
 face: Brood Birthing
@@ -930,6 +945,13 @@ cost: {1}{B}{G}
 = Static([EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(3), kind: "+1/+1" }])
 = BROKE at "<pt>" after: whenever a creature you control dies or is put into the command zone , if it had one or more
 = Keywords([Keyword { name: "partner", param: None }])
+
+## Right of Vengeance
+face: Right of Vengeance
+type: Instant
+cost: {3}{W}
+> Until end of turn, whenever a creature deals combat damage to you, destroy that creature and create a 2/1 red Klingon Warrior creature token with haste.
+= Spell([During { dur: UntilEndOfTurn, then: [DelayedWhenever { event: DealsCombatDamageTo { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, to: Player(You) }, then: [Destroy { what: Objects { quant: Bound(0), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }, Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(1), signed: false }), colors: [Red], types: ["klingon", "warrior", "creature"], keywords: [Keyword { name: "haste", param: None }], abilities: [], named: None, attacking: None } }] }] }])
 
 ## Rishkar, Peema Renegade
 face: Rishkar, Peema Renegade

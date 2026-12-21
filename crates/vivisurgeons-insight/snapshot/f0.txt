@@ -1036,6 +1036,17 @@ cost: {4}{B}{B}
 = Static([Modify { what: Objects { quant: LinkedBound { line: 1, binder: 0 }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Chosen)], or: None } }, pt: Some(Pt { power: N(3), toughness: N(3), signed: true }), has: [Keyword { name: "flying", param: None }], per: None }])
 = Triggered { trigger: When(Leaves { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: Battlefield }), effect: [Sacrifice { who: You, what: Objects { quant: LinkedBound { line: 1, binder: 0 }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Chosen)], or: None } } }], limits: [] }
 
+## U.S.S. Discovery, at Black Alert
+face: U.S.S. Discovery, at Black Alert
+type: Legendary Artifact — Spacecraft
+cost: {3}{G}{G}
+> Whenever U.S.S. Discovery enters or attacks, discover 5. (Exile cards from the top of your library until you exile a nonland card with mana value 5 or less. Cast it without paying its mana cost or put it into your hand. Put the rest on the bottom in a random order.)
+> Station
+> 6+ | Flying
+= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [Action { by: None, name: "discover", n: Some(N(5)) }], limits: [] }
+= Keywords([Keyword { name: "station", param: None }])
+= Station { at_least: 6, ability: Keywords([Keyword { name: "flying", param: None }]) }
+
 ## Unliving Legionnaire
 face: Unliving Legionnaire
 type: Creature — Vampire Villain

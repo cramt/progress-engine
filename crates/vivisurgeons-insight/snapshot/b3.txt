@@ -678,6 +678,13 @@ cost: {1}{G}
 > {2}{G}: This creature gains deathtouch until end of turn.
 = Activated { cost: [Mana(Mana(["2", "G"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "deathtouch", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
+## Planetary Patrol
+face: Planetary Patrol
+type: Creature — Scout
+cost: {1}{R}
+> Landfall — Whenever a land you control enters, this creature gets +1/+1 until end of turn.
+= Labelled { label: "landfall", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] } }
+
 ## Poetic Ingenuity
 face: Poetic Ingenuity
 type: Enchantment
@@ -824,6 +831,15 @@ type: Land — Desert
 > {2}, {T}, Sacrifice a Desert: Exile all graveyards.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
 = Activated { cost: [Mana(Mana(["2"])), Tap, Sacrifice(Objects { quant: One, filter: Filter { alts: [[Subtype("desert")]], kind: None, posts: [], or: None } })], effect: [ExileZone(Graveyard(Each))], limits: [] }
+
+## Sela, Tal Shiar Paradox
+face: Sela, Tal Shiar Paradox
+type: Legendary Creature — Romulan Human Rogue
+cost: {3}{B}
+> Whenever Sela attacks, exile up to one target card from a graveyard.
+> Whenever one or more cards leave your graveyard, create a tapped 2/2 black Romulan creature token.
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Exile(Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [], kind: Some(Card), posts: [In(AGraveyard)], or: None } })], limits: [] }
+= BROKE at "creature" after: whenever one or more cards leave your graveyard , create a tapped <pt> black romulan
 
 ## Serra Zealot
 face: Serra Zealot

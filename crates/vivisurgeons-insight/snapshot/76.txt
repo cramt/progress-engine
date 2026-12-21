@@ -452,6 +452,13 @@ cost: {G}{U}
 > Investigate. You may play an additional land this turn. (Then exile this card. You may cast the creature later from exile.)
 = Spell([Action { by: None, name: "investigate", n: None }, May { who: You, then: [ExtraLandPlays { n: N(1), dur: ThisTurn }] }])
 
+## Kolinahr Priest
+face: Kolinahr Priest
+type: Creature — Vulcan Monk
+cost: {2}{U}
+> Flash (You may cast this spell any time you could cast an instant.)
+= Keywords([Keyword { name: "flash", param: None }])
+
 ## Laser Screwdriver
 face: Laser Screwdriver
 type: Artifact

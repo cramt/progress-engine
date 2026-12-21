@@ -524,6 +524,17 @@ face: Kalonian Tusker
 type: Creature — Beast
 cost: {G}{G}
 
+## Klingon Strike Force
+face: Klingon Strike Force
+type: Creature — Klingon Warrior
+cost: {3}{R}{R}
+> Trample (This creature can deal excess combat damage to the player it's attacking.)
+> Haste (This creature can attack and {T} as soon as it comes under your control.)
+> When this creature dies, it deals 2 damage to each opponent.
+= Keywords([Keyword { name: "trample", param: None }])
+= Keywords([Keyword { name: "haste", param: None }])
+= Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(EachOpponent)] }], limits: [] }
+
 ## Long-Lost Lances
 face: Long-Lost Lances
 type: Artifact — Equipment
@@ -550,6 +561,15 @@ cost: {2}{B}{B}
 > Whenever a creature blocks this turn, its controller loses 1 life.
 = Spell([Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [], or: None } }, no_regen: false }])
 = Spell([During { dur: ThisTurn, then: [DelayedWhenever { event: Blocks(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), then: [LoseLife { who: ControllerOf(Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1) }] }] }])
+
+## Malfunctioning Holodeck
+face: Malfunctioning Holodeck
+type: Artifact
+cost: {2}{W}
+> Ward {2} (Whenever this artifact becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)
+> When this artifact enters, exile target nonland permanent an opponent controls until this artifact leaves the battlefield.
+= Keywords([Keyword { name: "ward", param: Some(Cost([Mana(Mana(["2"]))])) }])
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [ExileUntilLeaves { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [Controller(AnOpponent)], or: None } }, until: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Mandroid Squadron
 face: Mandroid Squadron

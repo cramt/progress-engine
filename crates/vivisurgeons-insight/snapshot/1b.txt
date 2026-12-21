@@ -538,6 +538,17 @@ cost: {5}{B}
 = Keywords([Keyword { name: "menace", param: None }])
 = Triggered { trigger: When(Or([Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Blocks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [Sacrifice { who: You, what: Objects { quant: Another, filter: Filter { alts: [[Type("creature")], [Type("land")]], kind: None, posts: [], or: None } } }], limits: [] }
 
+## Muad'Dib, Prophet Foretold
+face: Muad'Dib, Prophet Foretold
+type: Legendary Creature — Human Noble Warrior
+cost: {G}{U}{R}
+> You may look at the top card of your library any time.
+> Landfall — Whenever a land you control enters, you may mill a card.
+> Delirium — As long as there are four or more card types among cards in your graveyard, you may play the top card of your library.
+= Static([LookAtTopAnyTime])
+= Labelled { label: "landfall", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Mill { who: You, n: N(1) }] }], limits: [] } }
+= Labelled { label: "delirium", ability: Static([AsLongAs { order: Leading, cond: AmountIs { n: NumberOfCardTypes(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }), op: Ge, value: N(4) }, then: [PlayFrom { verb: Play, what: Objects { quant: N(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, zone: TopOfLibrary(You) }] }]) }
+
 ## Nissa's Renewal
 face: Nissa's Renewal
 type: Sorcery
@@ -926,6 +937,15 @@ cost: {4}{U}{U}
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "flying", param: None }])
 = Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }], ability: Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), YouCastIt(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Counter { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: None }, If { order: Leading, cond: ThisWay(Countered(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } })), then: [InsteadOf { then: Exile(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), of: Move { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersGraveyard, tapped: false, transformed: false, under: None, order: None } }, May { who: You, then: [Cast { verb: Cast, what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, payment: Free, dur: Permanent }] }] }], limits: [] } }
+
+## Transporter Malfunction
+face: Transporter Malfunction
+type: Sorcery
+cost: {1}{R}
+> Transporter Malfunction deals 3 damage to any target.
+> Beam me up {3}{R}{R}{R} (You may cast this card from your graveyard for {3}{R}{R}{R} if you also return a creature you control to its owner's hand. Then exile this spell.)
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
+= BROKE at "{3}" after: beam me up
 
 ## Triumph of Cruelty
 face: Triumph of Cruelty

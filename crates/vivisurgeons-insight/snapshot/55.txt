@@ -611,6 +611,15 @@ cost: {4}
 > {X}, {T}: Change the target of target spell with a single target if that target is you. The new target must be a player. X is twice the mana value of that spell.
 = BROKE at "is" after: {X} , {T} : change the target of target spell with a single target if that target
 
+## Relentless Drednok
+face: Relentless Drednok
+type: Artifact Creature — Robot
+cost: {B}
+> Lifelink
+> {2}{B}, Exile this card from your graveyard: You draw a card and lose 1 life.
+= Keywords([Keyword { name: "lifelink", param: None }])
+= Activated { cost: [Mana(Mana(["2", "B"])), Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } })], effect: [Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }], limits: [] }
+
 ## Relic Putrescence
 face: Relic Putrescence
 type: Enchantment — Aura

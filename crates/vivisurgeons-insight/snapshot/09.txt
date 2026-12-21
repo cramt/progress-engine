@@ -62,6 +62,13 @@ cost: {B}
 > Lifelink, haste
 = Keywords([Keyword { name: "lifelink", param: None }, Keyword { name: "haste", param: None }])
 
+## Bio-Asset Allocator
+face: Bio-Asset Allocator
+type: Artifact Creature — Borg
+cost: {3}{B}{B}
+> Artifact creatures you control have "Whenever this creature attacks, each opponent loses 1 life and you gain 1 life."
+= Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, ability: Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [LoseLife { who: EachOpponent, n: N(1) }, GainLife { who: You, n: N(1) }], limits: [] } }])
+
 ## Blood Beckoning
 face: Blood Beckoning
 type: Sorcery
@@ -678,6 +685,15 @@ type: Creature — Hippo
 cost: {G}{U}
 > Whenever this creature attacks and isn't blocked, you may have defending player activate a mana ability of each land they control and lose all unspent mana. If you do, this creature assigns no combat damage this turn and at the beginning of your next main phase this turn, you add an amount of {C} equal to the amount of mana that player lost this way.
 = BROKE at "a" after: whenever this creature attacks and isn't blocked , you may have defending player activate
+
+## Red Alert!
+face: Red Alert!
+type: Instant
+cost: {2}{R}
+> This spell costs {2} less to cast if a creature is attacking you.
+> Creatures you control get +2/+0 until end of turn.
+= Static([If { order: Trailing, cond: Is { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, filter: Filter { alts: [], kind: None, posts: [AttackingAnyOf([Player(You)])], or: None } }, then: [CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["2"]), less: true, per: None }] }])
+= Spell([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }])
 
 ## Rekindling Phoenix
 face: Rekindling Phoenix

@@ -976,6 +976,15 @@ cost: {B}{R}
 > Destroy target creature. It can't be regenerated.
 = Spell([Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, no_regen: true }])
 
+## Test of Loyalty
+face: Test of Loyalty
+type: Sorcery
+cost: {B}
+> Choose one —
+> • Plain, Simple Garak — Exile target card from a graveyard. Draw a card.
+> • Of the Obsidian Order — Return target creature card from your graveyard to your hand.
+= BROKE at "," after: choose one — • plain
+
 ## Thieving Skydiver
 face: Thieving Skydiver
 type: Creature — Merfolk Rogue
@@ -1112,6 +1121,11 @@ cost: {3}{G}
 > {G}: Regenerate this creature.
 = Keywords([Keyword { name: "defender", param: None }])
 = Activated { cost: [Mana(Mana(["G"]))], effect: [Regenerate(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
+
+## Warship Flight Crew
+face: Warship Flight Crew
+type: Creature — Klingon Pilot
+cost: {1}{R}
 
 ## Wild Guess
 face: Wild Guess

@@ -736,6 +736,17 @@ face: Order of the Sacred Bell
 type: Creature — Human Monk
 cost: {3}{G}
 
+## Padishah Emperor Shaddam IV
+face: Padishah Emperor Shaddam IV
+type: Legendary Creature — Human Noble
+cost: {5}{B}{B}
+> When Padishah Emperor Shaddam IV enters, you become the monarch.
+> Whenever another nontoken creature dies while you're the monarch, you may pay 1 life. If you do, create a Treasure token.
+> At the beginning of your end step, destroy target creature with the greatest power among creatures your opponents control.
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("monarch")], limits: [] }
+= Triggered { trigger: When(While { event: Dies(Objects { quant: Another, filter: Filter { alts: [[State(Nontoken), Type("creature")]], kind: None, posts: [], or: None } }), cond: IsMonarch(You) }), effect: [May { who: You, then: [Pay { who: You, cost: [PayLife(N(1))] }] }, IfYouDo([Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }])], limits: [] }
+= Triggered { trigger: At(EndStep(Yours)), effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [GreatestAmong { stat: Power, among: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } } }], or: None } }, no_regen: false }], limits: [] }
+
 ## Paupers' Cage
 face: Paupers' Cage
 type: Artifact

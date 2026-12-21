@@ -185,6 +185,15 @@ cost: {B}
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [LoseLife { who: EachOpponent, n: N(1) }, GainLife { who: You, n: N(1) }], limits: [] }
 = Activated { cost: [Sacrifice(Objects { quant: One, filter: Filter { alts: [[Subtype("food")]], kind: None, posts: [], or: None } })], effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
+## Cmdr. Troi, Outgoing Empath
+face: Cmdr. Troi, Outgoing Empath
+type: Legendary Creature — Betazoid Human Advisor
+cost: {2}{U}{R}
+> Vigilance
+> {T}: Target opponent whose turn it is may cast a spell from their hand without paying its mana cost. If they do, you copy that spell. You may choose new targets for the copy. If they don't, you draw a card.
+= Keywords([Keyword { name: "vigilance", param: None }])
+= BROKE at "turn" after: {T} : target opponent whose
+
 ## Cold-Water Snapper
 face: Cold-Water Snapper
 type: Creature — Turtle
@@ -418,6 +427,17 @@ cost: {3}
 > {3}, {T}: Create X 1/1 white Human Soldier creature tokens, where X is the number of Humans you control.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["human", "soldier", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 = Activated { cost: [Mana(Mana(["3"])), Tap], effect: [Where { then: [Create { who: You, n: X, token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["human", "soldier", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("human")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [] }
+
+## Imperial Hullbreachers
+face: Imperial Hullbreachers
+type: Creature — Klingon Warrior
+cost: {2}{W}
+> Squad {2} (As an additional cost to cast this spell, you may pay {2} any number of times. When this creature enters, create that many tokens that are copies of it.)
+> Flying
+> Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)
+= Keywords([Keyword { name: "squad", param: Some(Cost([Mana(Mana(["2"]))])) }])
+= Keywords([Keyword { name: "flying", param: None }])
+= Keywords([Keyword { name: "battle cry", param: None }])
 
 ## Inner Struggle
 face: Inner Struggle
@@ -686,6 +706,15 @@ cost: {1}{R}{G}
 = Keywords([Keyword { name: "partner with", param: Some(PartnerWith("blue, loyal raptor")) }])
 = Activated { cost: [Tap], effect: [PutCounters { n: N(1), kind: OneOf(["reach", "menace", "trample", "haste"]), on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("dinosaur")]], kind: None, posts: [], or: None } } }], limits: [SorcerySpeed] }
 
+## Pah-Wraith
+face: Pah-Wraith
+type: Creature — Wraith
+cost: {5}{R}{R}
+> First strike, haste
+> Strange new worlds — Whenever this creature attacks, creatures you control get +X/+0 until end of turn, where X is the number of differently named lands you control.
+= Keywords([Keyword { name: "first strike", param: None }, Keyword { name: "haste", param: None }])
+= Labelled { label: "strange new worlds", ability: Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Where { then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: X, toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], x: DifferentlyNamed(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [] } }
+
 ## Pentagram of the Ages
 face: Pentagram of the Ages
 type: Artifact
@@ -706,6 +735,15 @@ type: Legendary Creature — Orc Efreet
 cost: {3}{R}{R}
 > At the beginning of your upkeep, each player exiles cards from the top of their library until they exile a nonland card. An opponent chooses a nonland card exiled this way. You may cast up to two spells from among the other cards exiled this way without paying their mana costs.
 = Triggered { trigger: At(Upkeep(Yours)), effect: [UntilFound { who: Each, verb: Exile, zone: TopOfLibrary(That), until: Objects { quant: One, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [], or: None } } }, With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [Marked(Exiled)], or: None } }], then: [Performed { by: AnOpponent, effect: Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, May { who: You, then: [Cast { verb: Cast, what: Objects { quant: UpTo(N(2)), filter: Filter { alts: [], kind: Some(Spell), posts: [FromAmong(Objects { quant: Rest { of: 0 } /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Marked(Exiled)], or: None } }, payment: Free, dur: Permanent }] }] }], limits: [] }
+
+## Quark, Humble Proprietor
+face: Quark, Humble Proprietor
+type: Legendary Creature — Ferengi Rogue
+cost: {2}{R}
+> You can't sacrifice Treasure tokens.
+> At the beginning of each upkeep, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+= BROKE at "." after: you can't sacrifice treasure tokens
+= Triggered { trigger: At(Upkeep(EachTurns)), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }], limits: [] }
 
 ## Raka Sanctuary
 face: Raka Sanctuary

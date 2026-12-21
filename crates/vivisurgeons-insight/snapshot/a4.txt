@@ -613,6 +613,15 @@ type: Land
 > Red legendary creatures you control have "bands with other legendary creatures." (Any legendary creatures can attack in a band as long as at least one has "bands with other legendary creatures." Bands are blocked as a group. If at least two legendary creatures you control, one of which has "bands with other legendary creatures," are blocking or being blocked by the same creature, you divide that creature's combat damage, not its controller, among any of the creatures it's being blocked by or is blocking.)
 = BROKE at "." after: red legendary creatures you control have " bands with other legendary creatures
 
+## Neelix, Moral Support
+face: Neelix, Moral Support
+type: Legendary Creature — Talaxian Advisor
+cost: {1}{G}
+> When Neelix enters, create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
+> Whenever you gain life, put a +1/+1 counter on Neelix.
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["food"], keywords: [], abilities: [], named: Some("food"), attacking: None } }], limits: [] }
+= Triggered { trigger: When(GainsLife(You)), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+
 ## Nimana Skitter-Sneak
 face: Nimana Skitter-Sneak
 type: Creature — Human Rogue
@@ -874,6 +883,15 @@ cost: {5}{U}{U}
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })) }])
 = Static([Control(Objects { quant: Enchanted, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })])
 
+## Test of Identity
+face: Test of Identity
+type: Instant
+cost: {1}{R}
+> Choose one —
+> • I Am Klingon — Target Klingon gets +1/+1 and gains double strike until end of turn.
+> • I Am Starfleet — Discard a card. If you do, draw two cards.
+= Spell([Modal { choose: One, modes: [[Labelled { label: "i am klingon", then: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("klingon")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [Keyword { name: "double strike", param: None }], dur: UntilEndOfTurn }] }], [Labelled { label: "i am starfleet", then: [Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, IfYouDo([Draw { who: You, n: N(2) }])] }]] }])
+
 ## The Eighth Doctor
 face: The Eighth Doctor
 type: Legendary Creature — Time Lord Doctor
@@ -997,6 +1015,15 @@ cost: {2}{R}
 = Keywords([Keyword { name: "trample", param: None }])
 = Keywords([Keyword { name: "ingest", param: None }])
 
+## Voq, Torchbearer
+face: Voq, Torchbearer
+type: Legendary Creature — Klingon Spy
+cost: {3}{B}
+> Menace
+> ChoH'a' — You may have Voq enter as a copy of a creature card in a graveyard, except he's a Klingon Spy in addition to his other types and has menace.
+= Keywords([Keyword { name: "menace", param: None }])
+= BROKE at "klingon" after: choh'a 's — you may have ~ enter as a copy of a creature card in a graveyard , except he 's a
+
 ## Warehouse Thief
 face: Warehouse Thief
 type: Creature — Tiefling Rogue
@@ -1037,6 +1064,15 @@ cost: {2}{W}{B}
 > At the beginning of your end step, if another Human died under your control this turn, create a Food token.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["human", "soldier", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 = Triggered { trigger: InterveningIf(At(EndStep(Yours)), DidThisTurn(Dies(Objects { quant: Another, filter: Filter { alts: [[Subtype("human")]], kind: None, posts: [Controller(You)], or: None } }))), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["food"], keywords: [], abilities: [], named: Some("food"), attacking: None } }], limits: [] }
+
+## Worf, Defiant Commander
+face: Worf, Defiant Commander
+type: Legendary Creature — Klingon Warrior Officer
+cost: {2}{R}{W}{B}
+> When Worf enters, create a 2/1 red Klingon Warrior creature token with haste.
+> Battlefront — Whenever you attack, exile the top X cards of your library, where X is the number of opponents you attacked this turn. Until the end of your next turn, you may play those cards.
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(1), signed: false }), colors: [Red], types: ["klingon", "warrior", "creature"], keywords: [Keyword { name: "haste", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
+= Labelled { label: "battlefront", ability: Triggered { trigger: When(YouAttack), effect: [Where { then: [With { bind: [/* exiled */ Objects { quant: N(X), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } }], then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: You, then: [Cast { verb: Play, what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, payment: ManaCost, dur: UntilEndOfYourNextTurn }] }] }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [WereAttackedBy(You)], or: None } }) }], limits: [] } }
 
 ## Yavimaya Barbarian
 face: Yavimaya Barbarian

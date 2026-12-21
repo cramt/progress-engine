@@ -1022,6 +1022,19 @@ cost: {2}
 > {3}{G}: Put a +1/+1 counter on this creature.
 = Activated { cost: [Mana(Mana(["3", "G"]))], effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
+## Wesley Crusher, Starfleet Cadet
+face: Wesley Crusher, Starfleet Cadet
+type: Legendary Creature — Human Officer
+cost: {2}{U}{U}
+> Flash
+> When Wesley Crusher enters, choose two —
+> • Counter target noncreature spell unless its controller pays {2}.
+> • Return target creature with mana value 2 or less to its owner's hand.
+> • Target creature can't be blocked this turn.
+> • Target player draws two cards, then discards two cards.
+= Keywords([Keyword { name: "flash", param: None }])
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Modal { choose: N(2), modes: [[Counter { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: Some((ControllerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), [Mana(Mana(["2"]))])) }], [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [With(Compare { stat: ManaValue, op: Le, value: N(2) })], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBeBlocked, dur: ThisTurn }], [Draw { who: Target, n: N(2) }, Discard { who: That, what: Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }]] }], limits: [] } }
+
 ## Wildsear, Scouring Maw
 face: Wildsear, Scouring Maw
 type: Legendary Creature — Elemental Wolf

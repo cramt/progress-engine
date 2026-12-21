@@ -113,6 +113,16 @@ cost: {2}{W}
 = Static([AsLongAs { order: Leading, cond: PlayerHas { who: You, op: Ge, n: 30, what: Life }, then: [Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(5), toughness: N(5), signed: true }), has: [Keyword { name: "indestructible", param: None }], per: None }, HasAbility { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, ability: Static([PreventDamage { combat_only: false, to: Some([Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })]), by: None }]) }] }])
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["W", "W"]))])) }])
 
+## Cardassia Prime
+face: Cardassia Prime
+type: Land — Planet
+> This land enters tapped.
+> When this land enters, you gain 1 life.
+> {T}: Add {W} or {B}.
+= Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainLife { who: You, n: N(1) }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["W"])), Symbols(Mana(["B"]))]))], limits: [] }
+
 ## Carrion Beetles
 face: Carrion Beetles
 type: Creature — Insect
@@ -251,6 +261,15 @@ type: Legendary Creature — Elf Rogue
 cost: {1}{G}{U}
 > Whenever a creature deals combat damage to one of your opponents, its controller may draw a card.
 = Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: When(DealsCombatDamageTo { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Player(AnOpponent) }), effect: [May { who: ControllerOf(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), then: [Draw { who: ControllerOf(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1) }] }], limits: [] } }
+
+## Elim Garak, Simple Tailor
+face: Elim Garak, Simple Tailor
+type: Legendary Creature — Cardassian Rogue
+cost: {2}{B}
+> Menace
+> Whenever you face a dilemma, each opponent loses 2 life and you gain 2 life. (You face a dilemma as you choose one or more modes for a spell or ability.)
+= Keywords([Keyword { name: "menace", param: None }])
+= BROKE at "," after: whenever you face a dilemma
 
 ## Emergency Phytomedic // Seed Suture
 face: Emergency Phytomedic

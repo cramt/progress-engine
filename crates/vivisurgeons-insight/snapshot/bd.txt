@@ -552,6 +552,13 @@ cost: {4}{B}{B}
 = Keywords([Keyword { name: "flying", param: None }])
 = Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [May { who: You, then: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [With(Compare { stat: ManaValue, op: Le, value: N(3) })], or: None } }, no_regen: false }] }], limits: [] }
 
+## Obsidian Order Operative
+face: Obsidian Order Operative
+type: Creature — Cardassian Officer Spy
+cost: {3}{B}
+> Whenever you face a dilemma, each opponent loses 1 life and you gain 1 life. (You face a dilemma as you choose one or more modes for a spell or ability.)
+= BROKE at "," after: whenever you face a dilemma
+
 ## Orbital Plunge
 face: Orbital Plunge
 type: Sorcery

@@ -154,6 +154,13 @@ cost: {4}{W}
 > Sweep — Return any number of Plains you control to their owner's hand. Creatures you control get +1/+1 until end of turn for each Plains returned this way.
 = Labelled { label: "sweep", ability: Spell([Move { what: Objects { quant: AnyNumber, filter: Filter { alts: [[Subtype("plains")]], kind: None, posts: [Controller(You)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Subtype("plains")]], kind: None, posts: [Marked(Returned)], or: None } }, then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }] }]) }
 
+## Chief Montgomery Scott
+face: Chief Montgomery Scott
+type: Legendary Creature — Human Artificer
+cost: {2}{G}{U}
+> Strange new worlds — {6}, {T}: You may put a creature or Spacecraft card from your hand onto the battlefield. It enters with X additional +1/+1 counters on it if it's a creature and X additional charge counters on it if it's a Spacecraft, where X is the number of differently named lands you control.
+= BROKE at "charge" after: strange new worlds — {6} , {T} : you may put a creature or spacecraft card from your hand onto the battlefield . it enters with x additional <pt> counters on it if it's a creature and x additional
+
 ## Citanul Hierophants
 face: Citanul Hierophants
 type: Creature — Human Druid
@@ -1078,6 +1085,17 @@ cost: {2}{U}
 > Draw a card.
 = Spell([May { who: You, then: [TapOrUntap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")], [Type("creature")], [Type("land")]], kind: None, posts: [], or: None } })] }])
 = Spell([Draw { who: You, n: N(1) }])
+
+## U.S.S. Stargazer, Here and There
+face: U.S.S. Stargazer, Here and There
+type: Legendary Artifact — Spacecraft
+cost: {3}
+> Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 6+.)
+> 6+ | Flying
+> Picard Maneuver — Whenever U.S.S. Stargazer attacks, create a tapped and attacking 4/3 colorless Spacecraft Illusion artifact creature token with flying. Exile that token at end of combat.
+= Keywords([Keyword { name: "station", param: None }])
+= Station { at_least: 6, ability: Keywords([Keyword { name: "flying", param: None }]) }
+= BROKE at "<pt>" after: picard maneuver — whenever ~ attacks , create a tapped and attacking
 
 ## Ultimecia, Time Sorceress // Ultimecia, Omnipotent
 face: Ultimecia, Time Sorceress

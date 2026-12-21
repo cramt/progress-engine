@@ -324,6 +324,15 @@ cost: {1}{R}
 > Whenever you cast an artifact spell, you may pay {1}. If you do, this creature deals 1 damage to any target.
 = Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } } }), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["1"]))] }] }, IfYouDo([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])], limits: [] }
 
+## Emergency Holographic Crew
+face: Emergency Holographic Crew
+type: Artifact Creature — Illusion Officer
+cost: {3}{U}
+> When this creature enters, choose one —
+> • Return target Spacecraft card from your graveyard to your hand.
+> • Surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Modal { choose: One, modes: [[Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("spacecraft")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }], [Surveil(N(2))]] }], limits: [] }
+
 ## Ethereal Guidance
 face: Ethereal Guidance
 type: Sorcery

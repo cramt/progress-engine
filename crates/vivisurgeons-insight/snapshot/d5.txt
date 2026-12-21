@@ -340,6 +340,15 @@ cost: {2}{R}
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Red], types: ["soldier", "creature"], keywords: [Keyword { name: "haste", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
 = BROKE at "targets" after: whenever you cast a spell that targets only a single creature you control , create a <pt> red soldier creature token with haste , then copy that spell . the copy
 
+## Geordi La Forge, Innovator
+face: Geordi La Forge, Innovator
+type: Legendary Creature — Human Artificer
+cost: {2}{U}
+> Geordi La Forge can't be blocked if you control a Spacecraft.
+> Whenever Geordi La Forge deals combat damage to a player, draw a card.
+= Static([If { order: Trailing, cond: YouControl(Objects { quant: One, filter: Filter { alts: [[Subtype("spacecraft")]], kind: None, posts: [], or: None } }), then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }] }])
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Draw { who: You, n: N(1) }], limits: [] }
+
 ## Glarb, Calamity's Augur
 face: Glarb, Calamity's Augur
 type: Legendary Creature — Frog Wizard Noble

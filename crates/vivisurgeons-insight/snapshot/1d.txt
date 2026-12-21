@@ -141,6 +141,15 @@ cost: {2}{U}{U}
 > You may have this creature enter as a copy of any nonland permanent on the battlefield.
 = Static([EntersAsCopy { may: true, tapped: false, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, of: Objects { quant: One, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [In(Battlefield)], or: None } }, except: [] }])
 
+## Cloak and Phaser
+face: Cloak and Phaser
+type: Sorcery
+cost: {8}{U}
+> Strange new worlds — This spell costs {X} less to cast, where X is the number of differently named lands you control.
+> Create two 2/2 black Romulan creature tokens. Draw two cards, then discard a card.
+= Labelled { label: "strange new worlds", ability: Static([Where { inner: CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["X"]), less: true, per: None }, x: DifferentlyNamed(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }) }]) }
+= BROKE at "creature" after: create two <pt> black romulan
+
 ## Court of Embereth
 face: Court of Embereth
 type: Enchantment
@@ -709,6 +718,15 @@ cost: {1}{U}
 face: Sanctuary Cat
 type: Creature — Cat
 cost: {W}
+
+## Saru, Unthreatened
+face: Saru, Unthreatened
+type: Legendary Creature — Kelpien Officer
+cost: {2}{G}
+> Flash
+> When Saru enters, another target creature you control gains hexproof until end of turn. (It can't be the target of spells or abilities your opponents control.)
+= Keywords([Keyword { name: "flash", param: None }])
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Modify { what: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "hexproof", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Saryth, the Viper's Fang
 face: Saryth, the Viper's Fang

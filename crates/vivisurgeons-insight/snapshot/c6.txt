@@ -346,6 +346,17 @@ cost: {1}{W}
 > All creatures gain hexproof and indestructible until end of turn. Players gain hexproof until end of turn. Players can't lose life this turn and players can't lose the game or win the game this turn.
 = BROKE at "or" after: all creatures gain hexproof and indestructible until end of turn . players gain hexproof until end of turn . players can't lose life this turn and players can't lose the game
 
+## Federation Probe
+face: Federation Probe
+type: Artifact Creature — Construct
+cost: {U}
+> Flying
+> When this creature enters, choose one —
+> • Target creature gets +1/+1 until end of turn.
+> • Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+= Keywords([Keyword { name: "flying", param: None }])
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Modal { choose: One, modes: [[Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }], [Surveil(N(1))]] }], limits: [] }
+
 ## Fire Nation Cadets
 face: Fire Nation Cadets
 type: Creature — Human Soldier
@@ -814,6 +825,13 @@ type: Creature — Human Warrior
 cost: {2}{G}
 > Constellation — Whenever an enchantment you control enters, put a +1/+1 counter on this creature and draw a card.
 = Labelled { label: "constellation", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("enchantment")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Draw { who: You, n: N(1) }], limits: [] } }
+
+## Seven of Nine, Tertiary Adjunct
+face: Seven of Nine, Tertiary Adjunct
+type: Legendary Artifact Creature — Borg
+cost: {2}{U}
+> That Is Irrelevant — {T}: Draw a card, then discard a card. When you discard a nonland card this way, put two charge counters on up to one target artifact.
+= Labelled { label: "that is irrelevant", ability: Activated { cost: [Tap], effect: [Draw { who: You, n: N(1) }, Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, WhenThisWay { event: Discards { who: You, what: Objects { quant: One, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [], or: None } } }, then: [PutCounters { n: N(2), kind: "charge", on: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } } }] }], limits: [] } }
 
 ## Shape of the Wiitigo
 face: Shape of the Wiitigo

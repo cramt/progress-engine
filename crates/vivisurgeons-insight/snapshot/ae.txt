@@ -660,6 +660,15 @@ cost: {4}{W}
 = Keywords([Keyword { name: "bushido", param: Some(N(N(1))) }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }], limits: [] }
 
+## Koloth, Tribble Hunter
+face: Koloth, Tribble Hunter
+type: Legendary Creature — Klingon Warrior Officer
+cost: {3}{R}
+> At the beginning of your end step, each player creates two 1/1 white Tribble creature tokens with "This token can't block."
+> All Tribbles get +1/+0 and are goaded. (They attack each combat if able and attack a player other than you if able.)
+= BROKE at "creature" after: at the beginning of your end step , each player creates two <pt> white tribble
+= BROKE at "<pt>" after: all tribbles get
+
 ## Loyal Fire Sage
 face: Loyal Fire Sage
 type: Creature — Human Cleric Ally

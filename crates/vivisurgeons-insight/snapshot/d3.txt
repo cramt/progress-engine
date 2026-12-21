@@ -528,6 +528,13 @@ cost: {G}
 > • Prevent the next 3 damage that would be dealt to any target this turn.
 = Spell([Modal { choose: One, modes: [[GainLife { who: Target, n: N(3) }], [Prevent { combat_only: false, n: Some(N(3)), to: Some([Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })]), by: None, dur: ThisTurn, then: [] }]] }])
 
+## Hive Mind Coprocessor
+face: Hive Mind Coprocessor
+type: Artifact Creature — Borg
+cost: {4}{B}
+> Artifact creatures you control have "Whenever this creature deals combat damage to a player, you may pay 1 life. If you do, draw a card."
+= Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, ability: Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [May { who: You, then: [Pay { who: You, cost: [PayLife(N(1))] }] }, IfYouDo([Draw { who: You, n: N(1) }])], limits: [] } }])
+
 ## Horobi, Death's Wail
 face: Horobi, Death's Wail
 type: Legendary Creature — Spirit

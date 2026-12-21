@@ -232,6 +232,13 @@ cost: {1}{G}
 = Spell([If { order: Leading, cond: YouControl(Objects { quant: AtMost(N(4)), filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }), then: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }, Shuffle(You)] }] }])
 = Keywords([Keyword { name: "cycling", param: Some(Cost([Sacrifice(Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } })])) }])
 
+## Ensign Pavel Chekov
+face: Ensign Pavel Chekov
+type: Legendary Creature — Human Pilot
+cost: {3}{U}
+> Strange new worlds — When Ensign Chekov enters, each opponent exiles the top X cards of their library, where X is the number of differently named lands you control. For each opponent, choose a land card that player owns exiled this way. You may play the chosen cards for as long as they remain exiled.
+= BROKE at "," after: strange new worlds — when ensign chekov enters
+
 ## Environmental Scientist
 face: Environmental Scientist
 type: Creature — Human Druid
@@ -930,6 +937,15 @@ cost: {2}{B}
 = Triggered { trigger: WhenAndAt(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Upkeep(Yours)), effect: [Surveil(N(1))], limits: [] }
 = Triggered { trigger: When(PutInto { what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [], or: None } }, to: Graveyard(You), from: Library(You) }), effect: [Action { by: None, name: "investigate", n: None }], limits: [] }
 = Activated { cost: [Mana(Mana(["2"])), Sacrifice(Objects { quant: One, filter: Filter { alts: [[Subtype("clue")]], kind: None, posts: [], or: None } })], effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }], limits: [] }
+
+## Vash, Freelance Archaeologist
+face: Vash, Freelance Archaeologist
+type: Legendary Creature — Human Rogue Scientist
+cost: {1}{B}{G}
+> At the beginning of your upkeep, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+> Whenever a card leaves your graveyard, draw a card. This ability triggers only once each turn.
+= Triggered { trigger: At(Upkeep(Yours)), effect: [Surveil(N(1))], limits: [] }
+= Triggered { trigger: When(Leaves { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: Graveyard(You) }), effect: [Draw { who: You, n: N(1) }], limits: [TimesPerTurn(1)] }
 
 ## Vengeful Possession
 face: Vengeful Possession

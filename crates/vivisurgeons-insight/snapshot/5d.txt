@@ -403,6 +403,15 @@ cost: {2}
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Draw { who: You, n: N(1) }], limits: [] }
 = BROKE at "different" after: {2} , {T} , sacrifice this artifact : add two mana of
 
+## Hemmer, Fixing What Is Broken
+face: Hemmer, Fixing What Is Broken
+type: Legendary Creature — Aenar Artificer
+cost: {W}{U}
+> During your turn, Spacecraft you control have hexproof. (They can't be the targets of spells or abilities your opponents control.)
+> Whenever Hemmer becomes tapped, draw a card, then discard a card.
+= Static([AsLongAs { order: Leading, cond: ItsYourTurn, then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("spacecraft")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "hexproof", param: None }], per: None }] }])
+= Triggered { trigger: When(BecomesTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Draw { who: You, n: N(1) }, Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }], limits: [] }
+
 ## Hidden Nursery
 face: Hidden Nursery
 type: Land — Cave

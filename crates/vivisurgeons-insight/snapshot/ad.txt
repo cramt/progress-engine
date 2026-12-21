@@ -469,6 +469,15 @@ face: Kraken Hatchling
 type: Creature — Kraken
 cost: {U}
 
+## L'Rell, Fierce Visionary
+face: L'Rell, Fierce Visionary
+type: Legendary Creature — Klingon Warrior
+cost: {1}{B}{R}
+> At the beginning of combat on your turn, create a 2/1 red Klingon Warrior creature token with haste. Sacrifice it at the beginning of the next end step.
+> {2}, Sacrifice another creature or artifact: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
+= Triggered { trigger: At(Combat(Yours)), effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(1), signed: false }), colors: [Red], types: ["klingon", "warrior", "creature"], keywords: [Keyword { name: "haste", param: None }], abilities: [], named: None, attacking: None } }, Delayed { step: EndStep(Next), then: [Sacrifice { who: You, what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }] }], limits: [] }
+= Activated { cost: [Mana(Mana(["2"])), Sacrifice(Objects { quant: Another, filter: Filter { alts: [[Type("creature")], [Type("artifact")]], kind: None, posts: [], or: None } })], effect: [Surveil(N(1))], limits: [] }
+
 ## Leering Gargoyle
 face: Leering Gargoyle
 type: Creature — Gargoyle
@@ -677,6 +686,13 @@ cost: {2}
 > Activated abilities of sources with the chosen name can't be activated.
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(CardName(Filter { alts: [[Non("land")]], kind: Some(Card), posts: [], or: None }))] }])
 = Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Source), posts: [WithChosenName], or: None } }, rule: NoActivatedAbilities }])
+
+## Picard, Steadfast Captain
+face: Picard, Steadfast Captain
+type: Legendary Creature — Human Officer
+cost: {4}{W}{W}
+> Whenever Picard enters or attacks, put two +1/+1 counters on another target creature you control.
+= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
 
 ## Pick Your Poison
 face: Pick Your Poison
@@ -922,6 +938,13 @@ type: Sorcery
 cost: {2}{B}{B}
 > Target opponent reveals their hand. That player exiles a card from it, then you exile a card from it. Repeat this process until all cards in that hand have been exiled. That player returns the cards they exiled this way to their hand and puts the rest into their graveyard.
 = BROKE at "have" after: target opponent reveals their hand . that player exiles a card from it , then you exile a card from it . repeat this process until all cards in that hand
+
+## Sulu, Heroic Helmsman
+face: Sulu, Heroic Helmsman
+type: Legendary Creature — Human Pilot
+cost: {1}{W}
+> Sulu stations Spacecraft and crews Vehicles as though his power were tripled.
+= BROKE at "his" after: ~ stations spacecraft and crews vehicles as though
 
 ## Sylvan Brushstrider
 face: Sylvan Brushstrider

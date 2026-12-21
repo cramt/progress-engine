@@ -86,6 +86,15 @@ cost: {4}
 = Triggered { trigger: At(Upkeep(EachOpponent)), effect: [With { bind: [/* equipped */ Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], then: [May { who: You, then: [Performed { by: That, effect: GainControl { what: Objects { quant: Introduced(0) /* equipped */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, dur: UntilEndOfTurn } }] }, IfYouDo([Untap(Objects { quant: Bound(0) /* equipped */, filter: Filter { alts: [], kind: None, posts: [], or: None } })])] }], limits: [] }
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["3"]))])) }])
 
+## Assimilation Assessor
+face: Assimilation Assessor
+type: Artifact Creature — Borg
+cost: {4}{B}
+> When this creature enters, exile target opponent's graveyard.
+> Whenever this creature attacks, assimilate a creature card exiled with it. (Put it onto the battlefield under your control with a +1/+1 counter. It's a Borg artifact creature and loses all other creature types.)
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [ExileZone(Graveyard(TargetOpponent))], limits: [] }
+= BROKE at "a" after: whenever this creature attacks , assimilate
+
 ## Attended Healer
 face: Attended Healer
 type: Creature — Kor Cleric
@@ -655,6 +664,13 @@ cost: {1}{W}
 = Static([OptionalAdditionalCost([Reveal(Objects { quant: One, filter: Filter { alts: [[Subtype("dragon")]], kind: Some(Card), posts: [In(Hand(You))], or: None } })])])
 = Keywords([Keyword { name: "defender", param: None }, Keyword { name: "flying", param: None }])
 = Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), AsYouCastIt(Or([ThisWay(Reveals { who: You, what: Objects { quant: One, filter: Filter { alts: [[Subtype("dragon")]], kind: Some(Card), posts: [], or: None } } }), Past(YouControl(Objects { quant: One, filter: Filter { alts: [[Subtype("dragon")]], kind: None, posts: [], or: None } }))]))), effect: [Draw { who: You, n: N(1) }], limits: [] }
+
+## Organic Avulsion Unit
+face: Organic Avulsion Unit
+type: Artifact Creature — Borg
+cost: {2}{B}
+> {2}: Artifact creatures you control gain menace until end of turn. (A creature with menace can't be blocked except by two or more creatures.)
+= Activated { cost: [Mana(Mana(["2"]))], effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "menace", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Orzhov Cluestone
 face: Orzhov Cluestone

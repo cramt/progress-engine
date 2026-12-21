@@ -64,6 +64,13 @@ cost: {3}{U}{B}
 = Keywords([Keyword { name: "flash", param: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [NamedCard("ashiok, sculptor of fears")], or: None } }], then: [Search { who: You, zones: [Library(You), Graveyard(You)], either: true, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Reveal { who: You, what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }] }, If { order: Leading, cond: ThisWay(Searches { who: You, zone: Library(You) }), then: [Shuffle(You)] }], limits: [] }
 
+## Assault Drone
+face: Assault Drone
+type: Artifact Creature — Borg
+cost: {3}{B}
+> Artifact creatures you control get +1/+0.
+= Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), has: [], per: None }])
+
 ## Augur of Autumn
 face: Augur of Autumn
 type: Creature — Human Druid
@@ -83,6 +90,16 @@ cost: {3}{W}
 > {2}{W}, Discard a card: This creature gets +1/+2 until end of turn.
 = Keywords([Keyword { name: "flying", param: None }])
 = Activated { cost: [Mana(Mana(["2", "W"])), Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
+
+## Balance of Terror
+face: Balance of Terror
+type: Enchantment — Saga
+cost: {2}{W}
+> (As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+> I — Destroy up to one other target artifact or enchantment.
+> II, III — Exile up to one other target permanent you control. Return that card to the battlefield under its owner's control at the beginning of the next end step.
+= Chapter { chapters: [1], effect: [Destroy { what: Objects { quant: OtherTarget { n: N(1), up_to: true, than: Source }, filter: Filter { alts: [[Type("artifact")], [Type("enchantment")]], kind: None, posts: [], or: None } }, no_regen: false }] }
+= Let { bind: [/* target */ Objects { quant: OtherTarget { n: N(1), up_to: true, than: Source }, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }], ability: Chapter { chapters: [2, 3], effect: [Exile(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Delayed { step: EndStep(Next), then: [Move { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: Some(OwnerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), order: None }] }] } }
 
 ## Beacon of Destruction
 face: Beacon of Destruction
@@ -442,6 +459,13 @@ cost: {4}{B}
 > Reverberating Summons — At the beginning of your end step, each opponent loses 2 life. Then for each opponent who has less life than you, create a 1/3 black Demon creature token named Plaguebearer of Nurgle.
 = BROKE at "less" after: reverberating summons — at the beginning of your end step , each opponent loses 2 life . then for each opponent who has
 
+## Grilka, Widowed Warrior
+face: Grilka, Widowed Warrior
+type: Legendary Creature — Klingon Warrior
+cost: {5}{R}
+> When Grilka enters, gain control of target creature an opponent controls until end of turn. Untap it. Until end of turn, it gains trample, haste, and "Whenever this creature deals combat damage to a player, create that many tapped Treasure tokens."
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainControl { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, dur: UntilEndOfTurn }, Untap(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), During { dur: UntilEndOfTurn, then: [Modify { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "trample", param: None }, Keyword { name: "haste", param: None }], dur: Permanent }, GrantAbility { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, ability: Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Create { who: You, n: ThatMany, token: Token { tapped: true, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }], limits: [] }, dur: Permanent }] }], limits: [] } }
+
 ## Headless Rider
 face: Headless Rider
 type: Creature — Zombie
@@ -570,6 +594,17 @@ type: Creature — Zombie
 cost: {2}{B}
 > At the beginning of each end step, put a +1/+1 counter on this creature for each creature that died this turn.
 = Triggered { trigger: At(EndStep(EachTurns)), effect: [PutCounters { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [DiedThisTurn], or: None } }), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+
+## Kira Nerys, Firebrand
+face: Kira Nerys, Firebrand
+type: Legendary Creature — Bajoran Soldier
+cost: {1}{R}{W}
+> Trample
+> If a creature you control would enter while you control an attacking creature, instead it enters tapped and attacking.
+> Whenever another creature you control enters, it gets +1/+1 until end of turn.
+= Keywords([Keyword { name: "trample", param: None }])
+= BROKE at "." after: if a creature you control would enter while you control an attacking creature , instead it enters tapped and attacking
+= Let { bind: [/* trigger */ Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Modify { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] } }
 
 ## Knight of New Alara
 face: Knight of New Alara
@@ -819,6 +854,15 @@ cost: {2}{G}
 > Splice onto Arcane—An opponent gains 5 life. (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)
 = Spell([If { order: Leading, cond: YouControl(Objects { quant: One, filter: Filter { alts: [[Subtype("forest")]], kind: None, posts: [], or: None } }), then: [Modify { what: Objects { quant: Each, filter: Filter { alts: [[State(Blocked), Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }] }])
 = Keywords([Keyword { name: "splice", param: Some(Splice { onto: Filter { alts: [[Subtype("arcane")]], kind: None, posts: [], or: None }, cost: [PlayerGainsLife { who: AnOpponent, n: N(5) }] }) }])
+
+## Rules of Acquisition
+face: Rules of Acquisition
+type: Sorcery
+cost: {3}{U}{U}
+> Choose one —
+> • Follow the 3rd Rule — Gain control of target nonland permanent an opponent controls. That opponent draws three cards.
+> • Follow the 98th Rule — Target opponent gains control of target nonland permanent you control. If they do, you draw three cards.
+= BROKE at "3" after: choose one — • follow the
 
 ## Sanguinary Mage
 face: Sanguinary Mage

@@ -42,6 +42,15 @@ cost: {3}{U}
 > Flying
 = Keywords([Keyword { name: "flying", param: None }])
 
+## Baron Vladimir Harkonnen
+face: Baron Vladimir Harkonnen
+type: Legendary Creature — Human Noble
+cost: {3}{U}{B}{R}
+> Whenever an opponent sacrifices a nontoken creature, you draw a card.
+> {T}, Sacrifice another legendary creature: Target opponent sacrifices a nontoken creature of their choice and loses 3 life.
+= Triggered { trigger: When(Sacrifices { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [[State(Nontoken), Type("creature")]], kind: None, posts: [], or: None } } }), effect: [Draw { who: You, n: N(1) }], limits: [] }
+= Activated { cost: [Tap, Sacrifice(Objects { quant: Another, filter: Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: None, posts: [], or: None } })], effect: [Sacrifice { who: TargetOpponent, what: Objects { quant: One, filter: Filter { alts: [[State(Nontoken), Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }, LoseLife { who: That, n: N(3) }], limits: [] }
+
 ## Behemoth's Herald
 face: Behemoth's Herald
 type: Creature — Elf Shaman
@@ -619,6 +628,13 @@ cost: {2}
 > At the beginning of your upkeep, if you have three or fewer cards in hand, this artifact deals 1 damage to target opponent or planeswalker.
 = Triggered { trigger: InterveningIf(At(Upkeep(Yours)), PlayerHas { who: You, op: Le, n: 3, what: CardsInHand }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Or([Player(TargetOpponent), Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } })])] }], limits: [] }
 
+## Scotty, Chief Engineer
+face: Scotty, Chief Engineer
+type: Legendary Creature — Human Artificer
+cost: {3}{U}
+> Tap an untapped artifact you control: Target creature can't be blocked this turn.
+= Activated { cost: [TapUntapped(Objects { quant: One, filter: Filter { alts: [[State(Untapped), Type("artifact")]], kind: None, posts: [Controller(You)], or: None } })], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBeBlocked, dur: ThisTurn }], limits: [] }
+
 ## Scrabbling Skullcrab
 face: Scrabbling Skullcrab
 type: Creature — Crab Skeleton
@@ -826,6 +842,13 @@ cost: {3}{B}
 > Destroy target creature.
 = Keywords([Keyword { name: "convoke", param: None }])
 = Spell([Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }])
+
+## Võx, Child of the Collective
+face: Võx, Child of the Collective
+type: Legendary Artifact Creature — Borg
+cost: {4}{U}
+> When Võx enters and at the beginning of your first main phase, the next artifact creature spell and the next Spacecraft spell you cast this turn have undaunted. (They cost {1} less to cast for each opponent.)
+= BROKE at "and" after: when ~ enters and at the beginning of your first main phase , the next artifact creature spell
 
 ## Wavesifter
 face: Wavesifter

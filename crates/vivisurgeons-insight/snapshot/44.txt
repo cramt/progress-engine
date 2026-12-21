@@ -407,6 +407,15 @@ cost: {1}{R}
 > Whenever an opponent casts a Spirit or Arcane spell, Ishi-Ishi deals 2 damage to that player.
 = Triggered { trigger: When(Casts { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [[Subtype("spirit")], [Subtype("arcane")]], kind: Some(Spell), posts: [], or: None } } }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(That)] }], limits: [] }
 
+## Jett Reno, Problem Solver
+face: Jett Reno, Problem Solver
+type: Legendary Creature — Human Artificer
+cost: {1}{U}
+> Whenever Jett Reno becomes tapped, surveil 1. If her power is 4 or greater, instead draw a card.
+> Whenever you face a dilemma, put a +1/+1 counter on Jett Reno. (You face a dilemma as you choose one or more modes for a spell or ability.)
+= BROKE at "power" after: whenever ~ becomes tapped , surveil 1 . if her
+= BROKE at "," after: whenever you face a dilemma
+
 ## Jolting Merfolk
 face: Jolting Merfolk
 type: Creature — Merfolk

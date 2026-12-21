@@ -476,6 +476,15 @@ type: Sorcery
 > Create two 3/2 red and white Warrior creature tokens with "Whenever this token and at least one other creature token attack, put a +1/+1 counter on this token."
 = Spell([Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(2), signed: false }), colors: [Red, White], types: ["warrior", "creature"], keywords: [], abilities: [Triggered { trigger: When(Attacks(Objects { quant: SelfAndAtLeast { me: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(1) }, filter: Filter { alts: [[Type("creature")]], kind: Some(Token), posts: [], or: None } })), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }], named: None, attacking: None } }])
 
+## Jadzia Dax, Living Legacy
+face: Jadzia Dax, Living Legacy
+type: Legendary Creature — Trill Scientist
+cost: {1}{G}
+> At the beginning of your first main phase, put a +1/+1 counter on Jadzia Dax, then add an amount of {G} equal to the number of counters on her.
+> Transfer Symbiont — {2}{G}, Discard this card: Put two +1/+1 counters on target creature.
+= Triggered { trigger: At(PrecombatMain(Yours)), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, AddMana(AmountOf { mana: Mana(["G"]), n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }) })], limits: [] }
+= Labelled { label: "transfer symbiont", ability: Activated { cost: [Mana(Mana(["2", "G"])), Discard(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], limits: [] } }
+
 ## Joraga Auxiliary
 face: Joraga Auxiliary
 type: Creature — Elf Soldier Ally
@@ -503,6 +512,13 @@ cost: {R}{R}
 = LevelPt(Pt { power: N(8), toughness: N(8), signed: false })
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "trample", param: None }])
 = Activated { cost: [Mana(Mana(["R"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
+
+## Kes, Evolving Telepath
+face: Kes, Evolving Telepath
+type: Legendary Creature — Ocampa Advisor
+cost: {4}{U}
+> At the beginning of your end step, put a time counter on Kes, then draw X cards, where X is the number of time counters on her. Then if she has nine or more time counters on her, sacrifice her.
+= BROKE at "her" after: at the beginning of your end step , put a time counter on ~ , then draw x cards , where x is the number of time counters on her . then if she has nine or more time counters on
 
 ## Kindercatch
 face: Kindercatch

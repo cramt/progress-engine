@@ -1,3 +1,10 @@
+## 70,000 Light-Years from Home
+face: 70,000 Light-Years from Home
+type: Sorcery
+cost: {1}{W}
+> Exile target creature or Spacecraft. Its controller may search their library for a basic land card, reveal it, put it into their hand, then shuffle.
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")], [Subtype("spacecraft")]], kind: None, posts: [], or: None } }], ability: Spell([Exile(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: ControllerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), then: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: ControllerOf(Objects { quant: Bound(1) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), zones: [Library(That)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Reveal { who: ControllerOf(Objects { quant: Bound(1) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Performed { by: ControllerOf(Objects { quant: Bound(1) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), effect: Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(That), tapped: false, transformed: false, under: None, order: None } }, Shuffle(ControllerOf(Objects { quant: Bound(1) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }))] }] }]) }
+
 ## Acorn Catapult
 face: Acorn Catapult
 type: Artifact
@@ -510,6 +517,13 @@ cost: {1}{R}
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 = Keywords([Keyword { name: "blitz", param: Some(Cost([Mana(Mana(["1", "R"]))])) }])
 
+## Merciful Mandate
+face: Merciful Mandate
+type: Instant
+cost: {1}{W}
+> Untap all creatures you control. If it's a combat phase, you may end the combat phase. (Remove all attackers and blockers from combat. Exile all spells and abilities from the stack, including this spell.)
+= BROKE at "phase" after: untap all creatures you control . if it's a combat
+
 ## Mishra's Groundbreaker
 face: Mishra's Groundbreaker
 type: Artifact
@@ -954,6 +968,15 @@ cost: {3}{B}
 > • Each player with exactly 13 life loses the game, then each player gains 1 life.
 > • Each player with exactly 13 life loses the game, then each player loses 1 life.
 = BROKE at "13" after: at the beginning of your upkeep , choose one — • each player with exactly
+
+## Troubling Tribbles
+face: Troubling Tribbles
+type: Creature — Tribble
+cost: {2}{W}
+> This creature can't block.
+> At the beginning of your upkeep, create a token that's a copy of this creature.
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBlock }])
+= Triggered { trigger: At(Upkeep(Yours)), effect: [CreateCopy { n: N(1), tapped: false, attacking: None, of: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, except: [] }], limits: [] }
 
 ## Unbreathing Horde
 face: Unbreathing Horde

@@ -822,6 +822,15 @@ cost: {U}
 = Keywords([Keyword { name: "flying", param: None }])
 = BROKE at "2" after: magecraft — whenever you cast or copy an instant or sorcery spell , target creature you control has base power
 
+## Targ Wrangler
+face: Targ Wrangler
+type: Creature — Klingon Warrior
+cost: {2}{R}
+> Menace (This creature can't be blocked except by two or more creatures.)
+> At the beginning of your end step, if this creature attacked this turn, sacrifice a nonland permanent.
+= Keywords([Keyword { name: "menace", param: None }])
+= Triggered { trigger: InterveningIf(At(EndStep(Yours)), Attacked { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, this_combat: false }), effect: [Sacrifice { who: You, what: Objects { quant: One, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [], or: None } } }], limits: [] }
+
 ## Taster of Wares
 face: Taster of Wares
 type: Creature — Goblin Warlock
@@ -887,6 +896,17 @@ type: Land — Plains Swamp
 > ({T}: Add {W} or {B}.)
 > This land enters tapped unless your opponents control eight or more lands.
 = Static([EntersTappedUnless { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: PlayerControls(EachOpponent, Objects { quant: AtLeast(N(8)), filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }) }])
+
+## U.S.S. Enterprise-E, Sovereign
+face: U.S.S. Enterprise-E, Sovereign
+type: Legendary Artifact — Spacecraft
+cost: {3}{W}{W}
+> When U.S.S. Enterprise-E enters, destroy all tapped creatures.
+> Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 8+.)
+> 8+ | Flying, vigilance
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Destroy { what: Objects { quant: All, filter: Filter { alts: [[State(Tapped), Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }], limits: [] }
+= Keywords([Keyword { name: "station", param: None }])
+= Station { at_least: 8, ability: Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }]) }
 
 ## Urban Burgeoning
 face: Urban Burgeoning

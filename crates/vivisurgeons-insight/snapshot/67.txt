@@ -237,6 +237,11 @@ cost: {2}{R}
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "protection", param: Some(Colors([White])) }])
 
+## Defense Force Aggressor
+face: Defense Force Aggressor
+type: Creature — Klingon Warrior
+cost: {R}
+
 ## Demon of Fate's Design
 face: Demon of Fate's Design
 type: Enchantment Creature — Demon

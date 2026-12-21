@@ -1032,6 +1032,13 @@ cost: {5}{R}
 > Each Human creature you control has "{R}, {T}: This creature deals 1 damage to any target."
 = Static([HasAbility { what: Objects { quant: Each, filter: Filter { alts: [[Subtype("human"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, ability: Activated { cost: [Mana(Mana(["R"])), Tap], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] } }])
 
+## Tom Paris, Risk-Taker
+face: Tom Paris, Risk-Taker
+type: Legendary Creature — Human Pilot
+cost: {4}{U}{R}
+> Seek out — Whenever you draw your second card each turn, creatures you control gain flying, double strike, vigilance, and haste until end of turn.
+= Labelled { label: "seek out", ability: Triggered { trigger: When(DrawsNth { who: You, n: 2 }), effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "flying", param: None }, Keyword { name: "double strike", param: None }, Keyword { name: "vigilance", param: None }, Keyword { name: "haste", param: None }], dur: UntilEndOfTurn }], limits: [] } }
+
 ## Tor Wauki the Younger
 face: Tor Wauki the Younger
 type: Legendary Creature — Human Archer

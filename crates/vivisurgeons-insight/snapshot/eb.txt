@@ -1032,6 +1032,17 @@ cost: {2}{W}
 > Destroy target creature with toughness 4 or greater.
 = Spell([Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [With(Compare { stat: Toughness, op: Ge, value: N(4) })], or: None } }, no_regen: false }])
 
+## Suurok-Class Science Vessel
+face: Suurok-Class Science Vessel
+type: Artifact — Spacecraft
+cost: {2}{U}
+> When this Spacecraft enters, draw a card.
+> Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 5+.)
+> 5+ | Flying
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Draw { who: You, n: N(1) }], limits: [] }
+= Keywords([Keyword { name: "station", param: None }])
+= Station { at_least: 5, ability: Keywords([Keyword { name: "flying", param: None }]) }
+
 ## Sword of the Animist
 face: Sword of the Animist
 type: Legendary Artifact — Equipment

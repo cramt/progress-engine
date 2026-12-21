@@ -459,6 +459,13 @@ type: Artifact Creature — Horror Construct
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [May { who: You, then: [Exile(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } })] }, IfYouDo([Where { then: [LoseLife { who: EachOpponent, n: X }, GainLife { who: You, n: X }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }) }])], limits: [] }
 = Activated { cost: [Mana(Mana(["4"]))], effect: [PhaseOut(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
+## Infinite Diversity
+face: Infinite Diversity
+type: Sorcery
+cost: {7}{R}{R}
+> Federation — Exile target instant or sorcery card from your graveyard. Copy that card X times, where X is the number of creature types among non-Borg creatures you control. You may cast the copies without paying their mana costs. Exile Infinite Diversity.
+= BROKE at "among" after: federation — exile target instant or sorcery card from your graveyard . copy that card x times , where x is the number of creature types
+
 ## Instrument of the Bards
 face: Instrument of the Bards
 type: Legendary Artifact

@@ -189,6 +189,13 @@ cost: {X}{R}{R}
 = Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 = Spell([Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Green], types: ["bird", "creature"], keywords: [], abilities: [Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }], named: None, attacking: None } }])
 
+## Collation Trimatrix
+face: Collation Trimatrix
+type: Artifact Creature — Borg
+cost: {B}
+> Tap three untapped artifact creatures you control: You draw a card and lose 1 life.
+= Activated { cost: [TapUntapped(Objects { quant: N(N(3)), filter: Filter { alts: [[State(Untapped), Type("artifact"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } })], effect: [Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }], limits: [] }
+
 ## Cooperation
 face: Cooperation
 type: Enchantment — Aura
@@ -829,6 +836,15 @@ type: Creature — Wurm
 cost: {3}{R}{G}
 > Whenever this creature becomes the target of a spell or ability, put a -1/-1 counter on it.
 = Triggered { trigger: When(BecomesTarget { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, of: Some(Objects { quant: One, filter: Filter { alts: [], kind: Some(SpellOrAbility), posts: [], or: None } }) }), effect: [PutCounters { n: N(1), kind: "-1/-1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+
+## Seven of Nine, Unassimilated
+face: Seven of Nine, Unassimilated
+type: Legendary Artifact Creature — Human Officer
+cost: {1}{U}
+> At the beginning of your first main phase, draw a card. Then discard a card unless you control five or more differently named lands.
+> {6}{U}: Seven of Nine's base power and toughness become 7/9. Activate only if you control seven or more differently named lands.
+= BROKE at "named" after: at the beginning of your first main phase , draw a card . then discard a card unless you control five or more differently
+= BROKE at "named" after: {6} {U} : ~ 's base power and toughness become <pt> . activate only if you control seven or more differently
 
 ## Shield of the Righteous
 face: Shield of the Righteous

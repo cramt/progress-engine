@@ -671,6 +671,13 @@ cost: {3}
 > {3}: If your library has ten or more cards in it, target opponent looks at the top ten cards of your library and separates them into two face-down piles. Exile one of those piles. Search the other pile for a card, put it into your hand, then shuffle the rest of that pile into your library.
 = BROKE at "ten" after: {3} : if your library has
 
+## Picard, Leading by Example
+face: Picard, Leading by Example
+type: Legendary Creature — Human Officer
+cost: {1}{W}
+> {1}, {T}: Another target creature gets +X/+X until end of turn, where X is Picard's power. Activate only as a sorcery.
+= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [Where { then: [Modify { what: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: X, toughness: X, signed: true }), gains: [], dur: UntilEndOfTurn }], x: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }], limits: [SorcerySpeed] }
+
 ## Pious Interdiction
 face: Pious Interdiction
 type: Enchantment — Aura

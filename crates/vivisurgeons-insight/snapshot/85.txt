@@ -991,6 +991,15 @@ cost: {2}{B}
 > {3}, Sacrifice a creature or planeswalker: You gain 1 life and draw a card.
 = Activated { cost: [Mana(Mana(["3"])), Sacrifice(Objects { quant: One, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [], or: None } })], effect: [GainLife { who: You, n: N(1) }, Draw { who: You, n: N(1) }], limits: [] }
 
+## Starfleet Spanner Jockey
+face: Starfleet Spanner Jockey
+type: Creature — Human Artificer
+cost: {1}{U}
+> Defender
+> As long as you've cast a noncreature spell this turn, this creature can attack as though it didn't have defender.
+= Keywords([Keyword { name: "defender", param: None }])
+= Static([AsLongAs { order: Leading, cond: DidThisTurn(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } } }), then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: AttacksDespiteDefender }] }])
+
 ## Steam Blast
 face: Steam Blast
 type: Sorcery

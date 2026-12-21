@@ -24,6 +24,13 @@ cost: {3}
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
 = Activated { cost: [Mana(Mana(["7"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Where { then: [Draw { who: You, n: X }], x: DifferentlyNamed(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [] }
 
+## Ambulatory Reactor
+face: Ambulatory Reactor
+type: Artifact Creature — Borg
+cost: {3}{U}
+> Artifact creatures you control have "{T}: Add {C}. Spend this mana only to cast an artifact spell or activate an ability of an artifact source."
+= Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, ability: Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } }), ActivateAbilityOf(Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Source), posts: [], or: None } })], then: None }] } }])
+
 ## Anzrag's Rampage
 face: Anzrag's Rampage
 type: Sorcery
@@ -116,6 +123,15 @@ type: Artifact
 cost: {3}
 > {T}: Add {B} or {R}.
 = Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["B"])), Symbols(Mana(["R"]))]))], limits: [] }
+
+## Captain Jonathan Archer
+face: Captain Jonathan Archer
+type: Legendary Creature — Human Officer
+cost: {2}{G}
+> When Captain Archer enters, create Porthos, a legendary 1/1 green Dog creature token.
+> Federation — {G}, {T}: Target creature you control gets +X/+X until end of turn, where X is the number of creature types among non-Borg creatures you control. Activate only as a sorcery.
+= BROKE at "," after: when captain archer enters
+= BROKE at "among" after: federation — {G} , {T} : target creature you control gets <pt> until end of turn , where x is the number of creature types
 
 ## Carmen, Cruel Skymarcher
 face: Carmen, Cruel Skymarcher

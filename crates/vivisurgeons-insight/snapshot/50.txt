@@ -647,6 +647,17 @@ face: Loxodon Line Breaker
 type: Creature — Elephant Soldier
 cost: {2}{W}
 
+## Lt. Arex, Ever-Adapting
+face: Lt. Arex, Ever-Adapting
+type: Legendary Creature — Edosian Officer
+cost: {5}{G}{U}
+> Trample
+> Strange new worlds — Lt. Arex's power and toughness are each equal to the number of differently named lands you control.
+> When Lt. Arex enters, draw three cards. You may put up to three land cards from your hand onto the battlefield tapped.
+= Keywords([Keyword { name: "trample", param: None }])
+= Labelled { label: "strange new worlds", ability: Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: DifferentlyNamed(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }) }]) }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Draw { who: You, n: N(3) }, May { who: You, then: [Move { what: Objects { quant: UpTo(N(3)), filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [In(Hand(You))], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }] }], limits: [] }
+
 ## Manaform Hellkite
 face: Manaform Hellkite
 type: Creature — Dragon

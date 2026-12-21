@@ -356,6 +356,15 @@ cost: {3}{R}{R}{R}
 > Create three 3/1 red Elemental creature tokens with haste. Exile them at the beginning of the next end step.
 = Spell([With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [Create { who: You, n: N(3), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(1), signed: false }), colors: [Red], types: ["elemental", "creature"], keywords: [Keyword { name: "haste", param: None }], abilities: [], named: None, attacking: None } }, Delayed { step: EndStep(Next), then: [Exile(Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }])
 
+## Ferocious Colonist
+face: Ferocious Colonist
+type: Creature — Klingon Citizen
+cost: {1}{R}
+> Double strike
+> Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)
+= Keywords([Keyword { name: "double strike", param: None }])
+= Keywords([Keyword { name: "melee", param: None }])
+
 ## Fight with Fire
 face: Fight with Fire
 type: Sorcery
@@ -419,6 +428,15 @@ cost: {2}{G}
 > Devour 1 (As this creature enters, you may sacrifice any number of creatures. It enters with that many +1/+1 counters on it.)
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "devour", param: Some(N(N(1))) }])
+
+## Gnarling Targ
+face: Gnarling Targ
+type: Creature — Boar
+cost: {4}{R}
+> Trample
+> Whenever you attack, Klingons and Warriors you control get +2/+0 and gain trample until end of turn.
+= Keywords([Keyword { name: "trample", param: None }])
+= Triggered { trigger: When(YouAttack), effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("klingon")], [Subtype("warrior")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), gains: [Keyword { name: "trample", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Goblin Offensive
 face: Goblin Offensive

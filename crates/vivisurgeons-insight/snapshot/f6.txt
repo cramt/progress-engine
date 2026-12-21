@@ -273,6 +273,13 @@ cost: {3}{G}
 > Whenever a land enters during your turn, put a +1/+1 counter on this creature.
 = Triggered { trigger: When(While { event: Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }, under: None, state: None }, cond: ItsYourTurn }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
+## General Chang, Cold Warrior
+face: General Chang, Cold Warrior
+type: Legendary Creature — Klingon Warrior Officer
+cost: {B}
+> {1}, Sacrifice a creature: Put a +1/+1 counter on each Klingon you control.
+= Activated { cost: [Mana(Mana(["1"])), Sacrifice(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Each, filter: Filter { alts: [[Subtype("klingon")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
+
 ## Ghostform
 face: Ghostform
 type: Sorcery
@@ -319,6 +326,15 @@ type: Creature — Human Warrior
 cost: {1}{G}
 > Whenever this creature attacks or blocks, other Humans you control get +1/+1 until end of turn.
 = Triggered { trigger: When(Or([Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Blocks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Subtype("human")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
+
+## Humpback Whales
+face: Humpback Whales
+type: Creature — Whale
+cost: {4}{U}{U}
+> Vigilance, ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)
+> Basic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)
+= Keywords([Keyword { name: "vigilance", param: None }, Keyword { name: "ward", param: Some(Cost([Mana(Mana(["2"]))])) }])
+= Keywords([Keyword { name: "basic landcycling", param: Some(Cost([Mana(Mana(["2"]))])) }])
 
 ## Icon of Ancestry
 face: Icon of Ancestry
@@ -414,6 +430,15 @@ type: Sorcery
 cost: {B}{G}
 > Create an X/X black and green Spirit Warrior creature token, where X is the greatest toughness among creatures you control.
 = Spell([Where { then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: X, toughness: X, signed: false }), colors: [Black, Green], types: ["spirit", "warrior", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], x: Greatest { stat: Toughness, among: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } } }])
+
+## Kirk, Enterprising Captain
+face: Kirk, Enterprising Captain
+type: Legendary Creature — Human Officer
+cost: {3}{R}
+> Menace (This creature can't be blocked except by two or more creatures.)
+> Whenever Kirk attacks while creatures you control have total power 8 or greater, exile the top card of your library. You may play that card this turn.
+= Keywords([Keyword { name: "menace", param: None }])
+= Triggered { trigger: When(While { event: Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), cond: Total { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, cmp: Compare { stat: Power, op: Ge, value: N(8) } } }), effect: [With { bind: [/* exiled */ Objects { quant: N(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } }], then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: You, then: [Cast { verb: Play, what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, payment: ManaCost, dur: ThisTurn }] }] }], limits: [] }
 
 ## Kitesail Skirmisher
 face: Kitesail Skirmisher

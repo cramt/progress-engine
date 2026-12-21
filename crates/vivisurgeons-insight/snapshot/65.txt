@@ -788,6 +788,15 @@ type: Land
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Unless { effect: Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, who: You, cost: [Mana(Mana(["1"]))] }], limits: [] }
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
 
+## Saavik, Stoic Student
+face: Saavik, Stoic Student
+type: Legendary Creature — Vulcan Advisor
+cost: {4}{W}
+> Flash
+> Federation — When Saavik enters, she deals X damage to target attacking or blocking creature an opponent controls, where X is the number of creature types among non-Borg creatures you control.
+= Keywords([Keyword { name: "flash", param: None }])
+= BROKE at "among" after: federation — when ~ enters , she deals x damage to target attacking or blocking creature an opponent controls , where x is the number of creature types
+
 ## Sailors' Bane
 face: Sailors' Bane
 type: Creature — Dragon Turtle

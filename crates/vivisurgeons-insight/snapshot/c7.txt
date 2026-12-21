@@ -128,6 +128,15 @@ cost: {1}{B}
 = Keywords([Keyword { name: "kicker", param: Some(Cost([Mana(Mana(["3", "B"]))])) }])
 = Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), WasKicked), effect: [Discard { who: EachOpponent, what: Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }], limits: [] }
 
+## Captain Michael Burnham
+face: Captain Michael Burnham
+type: Legendary Creature — Human Officer
+cost: {2}{R}
+> Trample
+> Landfall — Whenever a land you control enters, Captain Burnham deals 1 damage to each opponent. If this is the second time this ability has resolved this turn, put a +1/+1 counter on Captain Burnham.
+= Keywords([Keyword { name: "trample", param: None }])
+= BROKE at "burnham" after: landfall — whenever a land you control enters , captain
+
 ## Chandra's Phoenix
 face: Chandra's Phoenix
 type: Creature — Phoenix
@@ -145,6 +154,13 @@ type: Creature — Human Peasant
 cost: {3}{R}
 > Whenever this creature attacks, it gets +1/+0 until end of turn for each attacking creature. If a Rat is attacking, this creature gains trample until end of turn.
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }] }, If { order: Leading, cond: Is { what: Objects { quant: One, filter: Filter { alts: [[Subtype("rat")]], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Attacking)]], kind: None, posts: [], or: None } }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "trample", param: None }], dur: UntilEndOfTurn }] }], limits: [] }
+
+## Chekov and McCoy
+face: Chekov and McCoy
+type: Legendary Creature — Human Pilot Doctor
+cost: {3}{G}{U}
+> Whenever you put one or more +1/+1 counters on Chekov and McCoy, you may draw that many cards. Do this only once each turn.
+= Triggered { trigger: When(CountersPut { by: Some(Player(You)), counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(Some("+1/+1"))), posts: [], or: None } }, on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [May { who: You, then: [Draw { who: You, n: ThatMany }] }], limits: [DoOnlyOncePerTurn] }
 
 ## Chronicler of Heroes
 face: Chronicler of Heroes

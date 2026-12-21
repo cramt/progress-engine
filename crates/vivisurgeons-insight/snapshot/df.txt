@@ -717,6 +717,13 @@ cost: {U}{U}
 > Whenever a land card is put into your graveyard from your library, you may pay {1}. If you do, draw a card.
 = Triggered { trigger: When(PutInto { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [], or: None } }, to: Graveyard(You), from: Library(You) }), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["1"]))] }] }, IfYouDo([Draw { who: You, n: N(1) }])], limits: [] }
 
+## Pelia, Immortal Innovator
+face: Pelia, Immortal Innovator
+type: Legendary Creature — Lanthanite Artificer
+cost: {3}{U}
+> When Pelia enters, return target creature an opponent controls to its owner's hand.
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] }
+
 ## Persecute
 face: Persecute
 type: Sorcery
@@ -1128,4 +1135,11 @@ type: Enchantment
 cost: {4}{G}{G}
 > Whenever a creature enters, if you cast it from your hand, you may search your library for a creature card with the same total power and toughness, put it onto the battlefield, then shuffle.
 = BROKE at "total" after: whenever a creature enters , if you cast it from your hand , you may search your library for a creature card with the same
+
+## Worf, Intelligence Contractor
+face: Worf, Intelligence Contractor
+type: Legendary Creature — Klingon Warrior Spy
+cost: {2}{R}
+> When Worf enters, for each opponent, gain control of up to one target creature that player controls with mana value 3 or less until end of turn. Untap those creatures. Until end of turn, they become Warriors in addition to their other types and gain haste.
+= BROKE at "haste" after: when ~ enters , for each opponent , gain control of up to one target creature that player controls with mana value 3 or less until end of turn . untap those creatures . until end of turn , they become warriors in addition to their other types and gain
 

@@ -106,6 +106,15 @@ cost: {1}{U}{U}
 > {2}, Sacrifice a permanent: Return target creature to its owner's hand.
 = Activated { cost: [Mana(Mana(["2"])), Sacrifice(Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })], effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
+## Battle-Scarred Survivalist
+face: Battle-Scarred Survivalist
+type: Creature — Klingon Scout
+cost: {1}{B}
+> Menace (This creature can't be blocked except by two or more creatures.)
+> Whenever another creature dies, put a +1/+1 counter on this creature. This ability triggers only once each turn.
+= Keywords([Keyword { name: "menace", param: None }])
+= Triggered { trigger: When(Dies(Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [TimesPerTurn(1)] }
+
 ## Bedrock Tortoise
 face: Bedrock Tortoise
 type: Creature — Turtle
@@ -949,6 +958,15 @@ cost: {3}{B}{B}
 > Create two 1/1 green Squirrel creature tokens. Then each creature that isn't an Insect, Rat, Spider, or Squirrel gets -1/-1 until end of turn for each creature you control that's an Insect, Rat, Spider, or Squirrel.
 = Spell([Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["squirrel", "creature"], keywords: [], abilities: [], named: None, attacking: None } }, ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), ThatIs(Filter { alts: [[Subtype("insect")], [Subtype("rat")], [Subtype("spider")], [Subtype("squirrel")]], kind: None, posts: [], or: None })], or: None } }, then: [Modify { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Not(ThatIs(Filter { alts: [[Subtype("insect")], [Subtype("rat")], [Subtype("spider")], [Subtype("squirrel")]], kind: None, posts: [], or: None }))], or: None } }, pt: Some(Pt { power: N(-1), toughness: N(-1), signed: true }), gains: [], dur: UntilEndOfTurn }] }])
 
+## Syndicate Liquidators
+face: Syndicate Liquidators
+type: Creature — Orion Pirate
+cost: {4}{G}
+> Trample
+> Landfall — Whenever a land you control enters, put two +1/+1 counters on target creature you control.
+= Keywords([Keyword { name: "trample", param: None }])
+= Labelled { label: "landfall", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] } }
+
 ## Tel-Jilad Justice
 face: Tel-Jilad Justice
 type: Instant
@@ -982,6 +1000,15 @@ type: Land
 > {T}: Untap target attacking creature an opponent controls and remove it from combat.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
 = Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }], ability: Activated { cost: [Tap], effect: [Untap(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), RemoveFromCombat(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] } }
+
+## The Beacon of Kahless
+face: The Beacon of Kahless
+type: Legendary Artifact
+cost: {2}{R}
+> {T}: Add one mana of any color.
+> Battlefront — {T}: Choose a color. Add an amount of mana of that color equal to the number of opponents you attacked this turn.
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
+= Labelled { label: "battlefront", ability: Activated { cost: [Tap], effect: [Choose(Color), AddMana(Of { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [WereAttackedBy(You)], or: None } }), pick: Stated, within: Some(That) })], limits: [] } }
 
 ## Thieving Varmint
 face: Thieving Varmint

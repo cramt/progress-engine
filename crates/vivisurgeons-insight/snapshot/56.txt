@@ -170,6 +170,16 @@ cost: {1}{R}
 > Burning Hands deals 2 damage to target creature or planeswalker. If that permanent is green, Burning Hands deals 6 damage instead.
 = Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [], or: None } }], ability: Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, Instead { cond: Is { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }, filter: Filter { alts: [[Color(Green)]], kind: None, posts: [], or: None } }, then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(6), to: [Same] }] }]) }
 
+## Captain James T. Kirk
+face: Captain James T. Kirk
+type: Legendary Creature — Human Officer
+cost: {2}{R}
+> Whenever Captain Kirk enters or attacks, choose one. If you have no cards in hand, choose one or more instead.
+> • Discard a card, then draw a card.
+> • Create a 1/1 red Officer creature token.
+> • Creatures you control get +1/+0 until end of turn.
+= BROKE at "," after: whenever captain kirk enters or attacks
+
 ## Circle of the Moon Druid
 face: Circle of the Moon Druid
 type: Creature — Human Elf Druid
@@ -901,6 +911,17 @@ cost: {1}
 face: Southern Elephant
 type: Creature — Elephant
 cost: {3}{G}
+
+## Species 8472
+face: Species 8472
+type: Creature — Insect Beast
+cost: {4}{G}{G}
+> Strange new worlds — When this creature enters, you gain life equal to the number of differently named lands you control.
+> This creature can't be blocked by artifact creatures.
+> This creature can't be the target of abilities from artifact sources your opponents control.
+= Labelled { label: "strange new worlds", ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainLife { who: You, n: DifferentlyNamed(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [] } }
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedBy(Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [], or: None }) }])
+= BROKE at "." after: this creature can't be the target of abilities from artifact sources your opponents control
 
 ## Sphinx's Revelation
 face: Sphinx's Revelation

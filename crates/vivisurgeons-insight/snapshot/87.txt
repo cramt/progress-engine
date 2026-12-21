@@ -1263,6 +1263,13 @@ cost: {3}{R}{G}
 = Keywords([Keyword { name: "melee", param: None }])
 = Static([AdditionalTrigger { of: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, cause: Some(Attacks(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })) }])
 
+## Xenobotanist
+face: Xenobotanist
+type: Creature — Vulcan Scientist
+cost: {1}{G}
+> {T}: Add one mana of any color.
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
+
 ## Xenosquirrels
 face: Xenosquirrels
 type: Creature — Alien Squirrel
