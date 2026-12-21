@@ -741,7 +741,7 @@ cost: {3}{U}
 > Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
 > The owner of target nonland permanent puts it into their library second from the top or on the bottom.
 = Keywords([Keyword { name: "convoke", param: None }])
-= BROKE at "second" after: the owner of target nonland permanent puts it into their library
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [], or: None } }], ability: Spell([Performed { by: OwnerOf(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), effect: Or([Move { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersLibraryNthFromTop(2), tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersLibraryBottom, tapped: false, transformed: false, under: None, order: None }]) }]) }
 
 ## Tetsuo, Imperial Champion
 face: Tetsuo, Imperial Champion

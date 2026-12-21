@@ -2265,7 +2265,22 @@ fn effect_main(p: &mut P) -> Option<Effect> {
                 None => return None,
             };
             if by == Player::You { return None; }
+            let owner = matches!(by, Player::OwnerOf(_));
             let e = alt!(p;
+                // "The owner of target nonland permanent puts it into their
+                // library second from the top or on the bottom" (Temporal
+                // Cleansing): one place or the other, as the owner picks
+                // ([nth-from-top-or-bottom]).
+                |p| {
+                    if !owner { return None; }
+                    p.verb("put")?;
+                    let what = objects(p)?;
+                    p.words("into their library")?;
+                    let n = ordinal(p)?;
+                    p.words("from the top or on the bottom")?;
+                    let to = |zone| Effect::Move { what: what.clone(), from: None, to: zone, tapped: false, transformed: false, under: None, order: None };
+                    Some(Effect::Or(vec![to(Zone::OwnersLibraryNthFromTop(n)), to(Zone::OwnersLibraryBottom)]))
+                },
                 |p| { p.verb("put")?; put_rest(p) },
                 // "votes for death or taxes" (CR 701.38).
                 |p| {

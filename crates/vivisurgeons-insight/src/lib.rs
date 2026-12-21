@@ -12113,4 +12113,22 @@ mod round_b115 {
         let cards = trees("Instant", "Target creature gets +X/+X until end of turn, where X is the number of creature cards among cards in your graveyard.");
         assert!(!cards.contains("NumberOfCreatureTypes"), "{cards}");
     }
+
+    #[test]
+    fn nth_from_top_or_bottom() {
+        // Temporal Cleansing ([nth-from-top-or-bottom]).
+        let cleansing = trees("Sorcery", "The owner of target nonland permanent puts it into their library second from the top or on the bottom.");
+        assert!(
+            cleansing.contains("Performed { by: OwnerOf("),
+            "{cleansing}"
+        );
+        assert!(
+            cleansing.contains("to: OwnersLibraryNthFromTop(2)"),
+            "{cleansing}"
+        );
+        assert!(cleansing.contains("to: OwnersLibraryBottom"), "{cleansing}");
+        // Near miss: a player who is not named as the owner.
+        let player = trees("Sorcery", "Target player puts target creature they control into their library second from the top or on the bottom.");
+        assert!(!player.contains("OwnersLibraryNthFromTop"), "{player}");
+    }
 }

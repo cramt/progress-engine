@@ -11780,6 +11780,32 @@ fn performed_said(o: &mut Out, e: &Effect, n: Num) {
             }
         }
         Effect::Move { .. } => move_effect(o, e, n),
+        // "puts it into their library second from the top or on the bottom"
+        // ([nth-from-top-or-bottom]).
+        Effect::Or(es)
+            if matches!(
+                &es[..],
+                [Effect::Move { what: a, to: Zone::OwnersLibraryNthFromTop(_), .. },
+                 Effect::Move { what: b, to: Zone::OwnersLibraryBottom, .. }] if a == b
+            ) =>
+        {
+            let (
+                Effect::Move {
+                    what,
+                    to: Zone::OwnersLibraryNthFromTop(k),
+                    ..
+                },
+                _,
+            ) = (&es[0], &es[1])
+            else {
+                return;
+            };
+            o.verb("put", n);
+            objects(o, what);
+            o.w("into their library");
+            o.w(ordinal_word(*k));
+            o.w("from the top or on the bottom");
+        }
         Effect::PutCounters { n: k, kind, on } if is_measure(k) => {
             o.verb("put", n);
             number_of_counters(o, k, kind, on);
