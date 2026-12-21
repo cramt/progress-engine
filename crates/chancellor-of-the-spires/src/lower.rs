@@ -3070,6 +3070,16 @@ pub enum Effect {
         blocker: Obj,
         attacker: Obj,
     },
+    /// Fog's "Prevent all combat damage that would be dealt this turn"
+    /// (CR 615.1): every source's combat damage to anything, until the
+    /// turn ends (CR 514.2).
+    PreventAllCombatDamageThisTurn,
+    /// Tangle's "Each attacking creature doesn't untap during its
+    /// controller's next untap step": each object as it is now (CR 400.7)
+    /// is kept from untapping (CR 502.3) in the next untap step of
+    /// whoever controls it then, the effect ending with that step whether
+    /// it was tapped or not (Spore Cloud's rulings).
+    DoesntUntapNext(On),
     /// "Prevent all combat damage that would be dealt to and dealt by this
     /// creature this turn" (CR 615.1): a shield around `of` until the
     /// turn ends, on the combat damage dealt to it if `to`, by it if `by`.
@@ -6964,7 +6974,9 @@ impl<'a> Scope<'a> {
                         return Err("combat damage prevented to one object by another".into())
                     }
                     (Some(o), _) | (None, Some(o)) => o,
-                    (None, None) => return Err("all combat damage prevented".into()),
+                    // Fog's "Prevent all combat damage that would be dealt
+                    // this turn": by and to everything.
+                    (None, None) => return Ok(vec![Effect::PreventAllCombatDamageThisTurn]),
                 };
                 let On::One(of) = self.on(of)? else {
                     return Err("combat damage prevented to or by each of a kind".into());
@@ -7805,6 +7817,11 @@ impl<'a> Scope<'a> {
                 rule: i::Restriction::CantBeRegenerated,
                 ..
             } => return Ok(vec![]),
+            i::Effect::Restrict {
+                what,
+                rule: i::Restriction::DoesntUntapNext,
+                dur: i::Duration::Permanent,
+            } => Effect::DoesntUntapNext(self.on(what)?),
             i::Effect::Restrict {
                 what,
                 rule: i::Restriction::CantBeBlocked,

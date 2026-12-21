@@ -393,6 +393,8 @@ const INDEXED: &[&str] = &[
     "Wayward Guide-Beast",
     "Gitaxian Probe",
     "Savannah Lions",
+    "Giant Growth",
+    "Holy Day",
     "Secluded Courtyard",
     "Skirk Prospector",
     "Benevolent Bodyguard",
@@ -15389,4 +15391,51 @@ fn portent_of_calamity_exiles_the_cards_its_chooses_line_names() {
         "{:?}",
         r.end
     );
+}
+
+/// Giant Growth on one of alice's two Savannah Lions, no line saying
+/// which, then an attack with one and bob's Holy Day: the 2 damage the log
+/// says is prevented is the Lions Growth wasn't cast on, so the replay goes
+/// back over Growth's target to the other Lions (CR 615.1), and a 5 shows
+/// that the attacker was the one Growth was cast on.
+#[test]
+fn a_prevented_amount_goes_back_over_which_of_two_of_a_name_was_targeted() {
+    let game = |prevented: u32| {
+        format!(
+            "
+            alice chooses to play first.
+            alice begins the game with seven cards in hand.
+            bob begins the game with seven cards in hand.
+            Turn 1: alice
+            alice skips their draw step.
+            alice plays [Plains].
+            alice casts [Savannah Lions].
+            Turn 1: bob
+            bob draws a card.
+            bob plays [Plains].
+            Turn 2: alice
+            alice draws a card.
+            alice plays [Plains].
+            alice casts [Savannah Lions].
+            Turn 2: bob
+            bob draws a card.
+            bob plays [Plains].
+            Turn 3: alice
+            alice draws a card.
+            alice plays [Forest].
+            alice casts [Giant Growth] targeting [Savannah Lions].
+            bob is being attacked by [Savannah Lions]
+            bob casts [Holy Day].
+            {prevented} damage caused by [Savannah Lions] to bob is prevented.
+            bob has conceded from the game.
+            "
+        )
+    };
+    for prevented in [2, 5] {
+        let (_, r) = run(&game(prevented));
+        assert_eq!(r.end, End::Finished, "{prevented}: {:?}", r.trace);
+        let game = r.game.expect("set up");
+        assert_eq!(game.player(BOB).life(), 20);
+        assert!(game.prevented().iter().any(|p| p.amount == prevented));
+    }
 }

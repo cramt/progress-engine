@@ -678,6 +678,11 @@ impl Reasons {
                     // control the log changes (Annex on a Cloudpost
                     // beside a Vesuva copying it).
                     | Divergence::Controller { .. }
+                    // Or an amount of damage prevented that only the other
+                    // of two permanents of a name explains, a +1/+1 counter
+                    // aimed at it (Luminarch Aspirant's on one of two
+                    // Champions of the Parish under Tangle).
+                    | Divergence::Unprevented { .. }
                     // A card a cost exiles that an earlier
                     // choice put elsewhere.
                     | Divergence::NotInGraveyard { .. }

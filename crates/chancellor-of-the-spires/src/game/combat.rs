@@ -706,14 +706,15 @@ impl Game {
         let mut damaged_by: Vec<(ObjectId, ObjectId, u32)> = Vec::new();
         self.lost_together = Some(BTreeMap::new());
         for s in &sources {
-            // CR 615.6: damage a shield prevents is never dealt; CR
-            // 615.12: none, while damage can't be prevented.
+            // CR 615.6: damage a shield, or Fog's prevention of all
+            // combat damage, prevents is never dealt; CR 615.12: none,
+            // while damage can't be prevented.
             let shielded = |t: &Target| {
                 !self.unpreventable
-                    && self
-                        .shields
-                        .iter()
-                        .any(|sh| (sh.by && sh.of == *s) || (sh.to && *t == Target::Object(sh.of)))
+                    && (self.combat_damage_prevented
+                        || self.shields.iter().any(|sh| {
+                            (sh.by && sh.of == *s) || (sh.to && *t == Target::Object(sh.of))
+                        }))
             };
             let (hits, stopped): (Vec<_>, Vec<_>) = assigned
                 .iter()

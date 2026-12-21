@@ -1380,8 +1380,8 @@ cast trigger now counts the caster's spells this turn that its filter
 matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
-Worked card by card from there, **on 2026-12-21 363 of the 500 replay to
-the end and 87.66% of their lines are followed** (27,751 of 31,659), 3
+Worked card by card from there, **on 2026-12-21 364 of the 500 replay to
+the end and 87.78% of their lines are followed** (27,789 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
 and 408 games have no card the engine refuses before any game (from 21). The
@@ -2884,6 +2884,16 @@ it, each object dealt damage that is a creature when it would die (CR
 700.4), one whose damage was all prevented none (CR 615.1): Pillar of
 Flame's "If a creature dealt damage this way would die this turn, exile
 it instead.", so its game replays to the end.
+And all combat damage prevented until the turn ends (CR 615.1, 514.2:
+Fog, Holy Day, Moment's Peace), and a permanent kept from untapping in
+the next untap step of whoever controls it then (CR 502.3; Spore Cloud's
+ruling: such an effect doesn't track controllers): Tangle's
+"Prevent all combat damage that would be dealt this turn. Each
+attacking creature doesn't untap during its controller's next untap
+step.", so its game replays to the end. Its log prints each attacker's
+damage prevented, and an amount only the other of two Champions of the
+Parish explains, Luminarch Aspirant's counter on it, sends the replay
+back over that target as a payment it can't make does.
 And
 the replay's inferences: a hand of one card revealed to Duress, which
 Magic Online prints without its count ("reveals [Disenchant] with

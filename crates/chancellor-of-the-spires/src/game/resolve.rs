@@ -2124,6 +2124,12 @@ impl Game {
                         self.exile_if_dies.push(of);
                     }
                 }
+                Effect::PreventAllCombatDamageThisTurn => self.combat_damage_prevented = true,
+                // CR 400.7: each object as it is now.
+                Effect::DoesntUntapNext(on) => {
+                    let objects = self.objects_on(&at, &on);
+                    self.untap_skipped.extend(objects);
+                }
                 // Each object the damage just before was dealt to, which
                 // the lowering puts right after it, whatever it is now: a
                 // planeswalker that is a creature by the time it would

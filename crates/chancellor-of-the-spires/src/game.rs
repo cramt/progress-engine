@@ -3347,6 +3347,14 @@ pub struct Game {
     /// permanents put into exile where they would be put into a graveyard
     /// from the battlefield (CR 614.1a, 700.4), until cleanup (CR 514.2).
     exile_if_dies: Vec<ObjectId>,
+    /// Fog's "Prevent all combat damage that would be dealt this turn",
+    /// until cleanup (CR 514.2).
+    combat_damage_prevented: bool,
+    /// Each permanent kept from untapping in the next untap step of the
+    /// player controlling it then, whoever controlled it as that was said
+    /// (CR 502.3; Spore Cloud's ruling: such an effect doesn't track
+    /// controllers).
+    untap_skipped: Vec<ObjectId>,
     /// Pillar of Flame's "If a creature dealt damage this way would die
     /// this turn, exile it instead": as `exile_if_dies`, while the object
     /// is a creature.
@@ -3733,6 +3741,8 @@ impl Game {
             next_shields: Vec::new(),
             prevented: Vector::new(),
             exile_if_dies: Vec::new(),
+            combat_damage_prevented: false,
+            untap_skipped: Vec::new(),
             exile_if_creature_dies: Vec::new(),
             damaged_this_way: None,
             cant_be_blocked: Vec::new(),

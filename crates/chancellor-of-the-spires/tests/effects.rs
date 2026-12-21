@@ -915,6 +915,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Control Magic for nothing.
+        "Steal Aura Test" => (
+            "Enchantment — Aura",
+            "{0}",
+            "Enchant creature\nYou control enchanted creature.",
+            vec![],
+            None,
+        ),
         // A creature killed by no damage.
         "Shrink Test" => (
             "Instant",
@@ -33150,4 +33158,150 @@ fn a_planeswalker_pillar_of_flame_damaged_goes_to_its_graveyard() {
     assert!(creature(&game, WALKER).is_none());
     assert_eq!(named(&game, game.player(ME).graveyard(), WALKER), 1);
     assert_eq!(named(&game, game.exile(), WALKER), 0);
+}
+
+/// Grizzly Bears, mine, able to attack in my third turn's first main
+/// phase, a Forest and a Mountain untapped, dealt what `wants` says.
+fn bears_to_attack(me: &[(&str, usize)], wants: &[(&str, usize)]) -> (Game, ObjectId) {
+    let mut wants = wants.to_vec();
+    wants.extend([("Forest", 2), ("Mountain", 1), ("Grizzly Bears", 1)]);
+    let mut game = deal(me, &[("Island", 60)], &wants);
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    (game, bears)
+}
+
+/// CR 615.1, 514.2: Fog's "Prevent all combat damage that would be dealt
+/// this turn." prevents my Grizzly Bears' combat damage, not Lightning
+/// Bolt's, and ends with the turn: the Bears deal theirs the turn after.
+#[test]
+fn fog_prevents_all_combat_damage_this_turn() {
+    let (mut game, bears) = bears_to_attack(
+        &[
+            ("Forest", 20),
+            ("Mountain", 10),
+            ("Grizzly Bears", 10),
+            ("Fog", 10),
+            ("Lightning Bolt", 10),
+        ],
+        &[("Fog", 1), ("Lightning Bolt", 1)],
+    );
+    cast(&mut game, "Fog", None);
+    resolve(&mut game);
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Player(THEM)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 17);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(bears, THEM)]));
+    through_combat(&mut game);
+    assert_eq!(game.player(THEM).life(), 17);
+    assert!(game
+        .prevented()
+        .iter()
+        .any(|p| p.to == Target::Player(THEM) && p.amount == 2));
+    my_next_main(&mut game);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(bears, THEM)]));
+    through_combat(&mut game);
+    assert_eq!(game.player(THEM).life(), 15);
+}
+
+/// CR 502.3: Tangle's "Each attacking creature doesn't untap during its
+/// controller's next untap step.", cast as my Grizzly Bears attack: they
+/// stay tapped in my next untap step and untap in the one after, and the
+/// Forest tapped for Tangle untaps as it would.
+#[test]
+fn tangle_keeps_its_attackers_tapped_through_one_untap_step() {
+    let (mut game, bears) = bears_to_attack(
+        &[
+            ("Forest", 20),
+            ("Mountain", 10),
+            ("Grizzly Bears", 10),
+            ("Tangle", 20),
+        ],
+        &[("Tangle", 1)],
+    );
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(bears, THEM)]));
+    cast(&mut game, "Tangle", None);
+    resolve(&mut game);
+    through_combat(&mut game);
+    assert_eq!(game.player(THEM).life(), 20, "Tangle's Fog");
+    let tapped = |game: &Game, name: &str| {
+        game.permanents()
+            .values()
+            .filter(|p| p.tapped && game.card(p.card).is_some_and(|t| t.name == name))
+            .count()
+    };
+    assert_eq!(tapped(&game, "Forest"), 2);
+    my_next_main(&mut game);
+    assert!(game.permanents()[&bears].tapped, "kept tapped");
+    assert_eq!(tapped(&game, "Forest"), 0);
+    my_next_main(&mut game);
+    assert!(!game.permanents()[&bears].tapped, "untapped the step after");
+}
+
+/// Tangle's "doesn't untap during its controller's next untap step"
+/// doesn't track controllers (Spore Cloud's ruling): my attacking Grizzly
+/// Bears, taken by their Aura before my next untap step, stay tapped
+/// through their next untap step instead, and untap in the one after.
+#[test]
+fn tangle_keeps_a_creature_whose_controller_changes_tapped_in_its_new_controllers_step() {
+    let mut game = deal_both(
+        &[
+            ("Forest", 20),
+            ("Mountain", 10),
+            ("Grizzly Bears", 10),
+            ("Tangle", 20),
+        ],
+        &[("Island", 40), ("Steal Aura Test", 20)],
+        &[
+            ("Forest", 2),
+            ("Mountain", 1),
+            ("Grizzly Bears", 1),
+            ("Tangle", 1),
+        ],
+        &[("Steal Aura Test", 1)],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(bears, THEM)]));
+    cast(&mut game, "Tangle", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(
+        &mut game,
+        THEM,
+        "Steal Aura Test",
+        Some(vec![Target::Object(bears)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.characteristics()[&bears].controller, THEM);
+    // Through my turn, where I control it no longer, to their next.
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    assert!(game.permanents()[&bears].tapped, "not mine to untap");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    assert!(
+        game.permanents()[&bears].tapped,
+        "kept tapped in their step"
+    );
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    assert!(!game.permanents()[&bears].tapped, "untapped the step after");
 }

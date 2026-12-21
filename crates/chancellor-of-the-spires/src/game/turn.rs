@@ -751,10 +751,21 @@ impl Game {
                         .map(|(o, _)| *o)
                         .collect();
                     self.exerted.keep(|(_, by)| *by != active);
+                    // Tangle's "doesn't untap during its controller's next
+                    // untap step": whoever controls it now, the effect
+                    // ending with this step (Spore Cloud's rulings).
+                    let skipped: BTreeSet<ObjectId> = self
+                        .untap_skipped
+                        .iter()
+                        .copied()
+                        .filter(|o| chars.get(o).is_some_and(|c| c.controller == active))
+                        .collect();
+                    self.untap_skipped.retain(|o| !skipped.contains(o));
                     for (id, c) in chars {
                         if c.controller == active
                             && !self.stays_tapped(id, &c)
                             && !exerted.contains(&id)
+                            && !skipped.contains(&id)
                         {
                             self.untap(id);
                         }
@@ -840,6 +851,7 @@ impl Game {
                     self.shields.clear();
                     self.next_shields.clear();
                     self.exile_if_dies.clear();
+                    self.combat_damage_prevented = false;
                     self.exile_if_creature_dies.clear();
                     self.cant_be_blocked.clear();
                     let ids: Vec<ObjectId> = self.permanents.keys().copied().collect();
