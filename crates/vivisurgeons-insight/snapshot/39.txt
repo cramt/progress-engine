@@ -849,7 +849,7 @@ type: Legendary Land
 > {T}: Add {C}.
 > Federation — {5}, {T}: Choose a color. Add an amount of mana of that color equal to the number of creature types among non-Borg creatures you control.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= BROKE at "among" after: federation — {5} , {T} : choose a color . add an amount of mana of that color equal to the number of creature types
+= Labelled { label: "federation", ability: Activated { cost: [Mana(Mana(["5"])), Tap], effect: [Choose(Color), AddMana(Of { n: NumberOfCreatureTypes(Objects { quant: Plural, filter: Filter { alts: [[Non("borg"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }), pick: Stated, within: Some(That) })], limits: [] } }
 
 ## Storm the Citadel
 face: Storm the Citadel

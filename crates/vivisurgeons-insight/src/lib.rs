@@ -12103,4 +12103,14 @@ mod round_b115 {
         );
         assert!(!game.contains("FacesDilemma"), "{game}");
     }
+
+    #[test]
+    fn creature_types_among() {
+        // Starfleet Academy, Saavik ([creature-types-among]).
+        let saavik = trees("Creature", "When Some Card enters, it deals X damage to target creature an opponent controls, where X is the number of creature types among non-Borg creatures you control.");
+        assert!(saavik.contains("x: NumberOfCreatureTypes(Objects { quant: Plural, filter: Filter { alts: [[Non(\"borg\"), Type(\"creature\")]]"), "{saavik}");
+        // Near miss: creature cards among cards are objects counted.
+        let cards = trees("Instant", "Target creature gets +X/+X until end of turn, where X is the number of creature cards among cards in your graveyard.");
+        assert!(!cards.contains("NumberOfCreatureTypes"), "{cards}");
+    }
 }

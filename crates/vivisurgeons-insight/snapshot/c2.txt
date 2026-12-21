@@ -464,7 +464,7 @@ face: Infinite Diversity
 type: Sorcery
 cost: {7}{R}{R}
 > Federation — Exile target instant or sorcery card from your graveyard. Copy that card X times, where X is the number of creature types among non-Borg creatures you control. You may cast the copies without paying their mana costs. Exile Infinite Diversity.
-= BROKE at "among" after: federation — exile target instant or sorcery card from your graveyard . copy that card x times , where x is the number of creature types
+= Labelled { label: "federation", ability: Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }], ability: Spell([Exile(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [Where { then: [Repeat { times: X, then: [Copy { what: Objects { quant: Bound(1) /* target */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, may_choose_new_targets: false }] }], x: NumberOfCreatureTypes(Objects { quant: Plural, filter: Filter { alts: [[Non("borg"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }) }, May { who: You, then: [Cast { verb: Cast, what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: Some(Copy), posts: [], or: None } }, payment: Free, dur: Permanent }] }, Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }]) } }
 
 ## Instrument of the Bards
 face: Instrument of the Bards

@@ -1075,7 +1075,7 @@ cost: {5}{W}{W}
 > This spell costs {1} less to cast for each creature type among creatures you control. This effect can't reduce the amount of mana this spell costs by more than {5}.
 > Changeling (This card is every creature type.)
 > Double strike
-= BROKE at "among" after: this spell costs {1} less to cast for each creature type
+= BROKE at "can't" after: this spell costs {1} less to cast for each creature type among creatures you control . this effect
 = Keywords([Keyword { name: "changeling", param: None }])
 = Keywords([Keyword { name: "double strike", param: None }])
 

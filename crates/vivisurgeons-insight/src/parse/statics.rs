@@ -2161,6 +2161,7 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
             p.words("to cast for each")?;
             let per = alt!(p;
                 |p| { p.words("card type among")?; objects(p).map(|o| Amount::NumberOfCardTypes(Box::new(o))) },
+                |p| { p.words("creature type among")?; objects(p).map(|o| Amount::NumberOfCreatureTypes(Box::new(o))) },
                 |p| { p.words("basic land type among")?; objects(p).map(|o| Amount::NumberOfBasicLandTypes(Box::new(o))) },
                 // "for each creature in your party" ([party]).
                 |p| p.words("creature in your party").map(|_| Amount::PartySize(Player::You)),

@@ -713,6 +713,10 @@ pub enum Amount {
     BasePowerOf(Box<Objects>),
     /// "four or more card types among cards in your graveyard".
     NumberOfCardTypes(Box<Objects>),
+    /// "the number of creature types among non-Borg creatures you control"
+    /// (Starfleet Academy): how many distinct creature types the objects
+    /// have between them, each type counted once ([creature-types-among]).
+    NumberOfCreatureTypes(Box<Objects>),
     /// "the number of different mana values among cards in your graveyard"
     /// (All-Seeing Arbiter): how many distinct values of the stat the
     /// objects have between them ([different-values-among]).

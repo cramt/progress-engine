@@ -2315,6 +2315,10 @@ fn measure_said(o: &mut Out, a: &Amount) {
             o.w("the number of card types among");
             objects(o, x);
         }
+        Amount::NumberOfCreatureTypes(x) => {
+            o.w("the number of creature types among");
+            objects(o, x);
+        }
         Amount::DifferentValuesAmong { stat, among } => {
             o.w("the number of different");
             o.w(match stat {
@@ -16355,6 +16359,10 @@ fn static_predicate(o: &mut Out, s: &Static) {
             match per {
                 Amount::NumberOfCardTypes(x) => {
                     o.w("card type among");
+                    objects(o, x);
+                }
+                Amount::NumberOfCreatureTypes(x) => {
+                    o.w("creature type among");
                     objects(o, x);
                 }
                 Amount::NumberOfBasicLandTypes(x) => {
