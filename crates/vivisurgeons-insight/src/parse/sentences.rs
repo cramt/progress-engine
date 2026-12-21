@@ -179,18 +179,26 @@ pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
                 cond: Condition::Not(Box::new(cond)),
                 then: vec![e],
             };
-        } else if let Some(among) = p.attempt(|p| {
+        } else if let Some(per) = p.attempt(|p| {
             // Domain: "gets -1/-1 until end of turn for each basic land type
             // among lands you control" is the clause once per type counted
             // as it resolves, as "for each time" is ([for-each-basic-land-type]).
             // A pump that also grants keywords grants them outside the
-            // loop ([grant-outside-loop]).
-            p.words("for each basic land type among")?;
-            objects(p)
+            // loop ([grant-outside-loop]). "for each card type among cards
+            // discarded this way" (Kefka) counts the same way
+            // ([for-each-card-type]).
+            p.words("for each")?;
+            let kind = p.one_of(&["basic land type", "card type", "creature type"])?;
+            p.word("among")?;
+            let among = Box::new(objects(p)?);
+            Some(match kind {
+                "basic land type" => Amount::NumberOfBasicLandTypes(among),
+                "card type" => Amount::NumberOfCardTypes(among),
+                _ => Amount::NumberOfCreatureTypes(among),
+            })
         }) {
             // A draw is a card at a time anyway (CR 121.2) and a pump has
             // no amount of its own, so those repeat.
-            let per = Amount::NumberOfBasicLandTypes(Box::new(among));
             e = per_count(e, per.clone()).unwrap_or_else(|e| Effect::Repeat {
                 times: per,
                 then: vec![*e],

@@ -54,7 +54,7 @@ face: April O'Neil, Hacktivist
 type: Legendary Creature — Human Scientist
 cost: {3}{U}
 > At the beginning of your end step, draw a card for each card type among spells you've cast this turn.
-= BROKE at "type" after: at the beginning of your end step , draw a card for each card
+= Triggered { trigger: At(EndStep(Yours)), effect: [Repeat { times: NumberOfCardTypes(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [CastThisTurn(You)], or: None } }), then: [Draw { who: You, n: N(1) }] }], limits: [] }
 
 ## Arcane Epiphany
 face: Arcane Epiphany

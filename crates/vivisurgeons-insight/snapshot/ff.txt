@@ -626,7 +626,7 @@ face: Occult Epiphany
 type: Instant
 cost: {X}{U}
 > Draw X cards, then discard X cards. Create a 1/1 white Spirit creature token with flying for each card type among cards discarded this way.
-= BROKE at "type" after: draw x cards , then discard x cards . create a <pt> white spirit creature token with flying for each card
+= Spell([Draw { who: You, n: X }, Discard { who: You, what: Objects { quant: N(X), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, Create { who: You, n: NumberOfCardTypes(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Discarded)], or: None } }), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["spirit", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [], named: None, attacking: None } }])
 
 ## Old Man of the Sea
 face: Old Man of the Sea

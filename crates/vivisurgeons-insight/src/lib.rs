@@ -12131,4 +12131,22 @@ mod round_b115 {
         let player = trees("Sorcery", "Target player puts target creature they control into their library second from the top or on the bottom.");
         assert!(!player.contains("OwnersLibraryNthFromTop"), "{player}");
     }
+
+    #[test]
+    fn for_each_card_type() {
+        // Kefka, Polluted Cistern ([for-each-card-type]).
+        let kefka = trees("Creature", "Whenever Some Card attacks, each player discards a card. Then you draw a card for each card type among cards discarded this way.");
+        assert!(
+            kefka.contains("Repeat { times: NumberOfCardTypes("),
+            "{kefka}"
+        );
+        let cistern = trees("Enchantment", "Whenever one or more cards are put into your graveyard from your library, each opponent loses 1 life for each card type among those cards.");
+        assert!(
+            cistern.contains("LoseLife { who: EachOpponent, n: NumberOfCardTypes("),
+            "{cistern}"
+        );
+        // Near miss: cards among them are objects, not types.
+        let cards = trees("Creature", "Whenever Some Card attacks, each player discards a card. Then you draw a card for each card among cards discarded this way.");
+        assert!(!cards.contains("NumberOfCardTypes"), "{cards}");
+    }
 }

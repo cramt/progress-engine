@@ -1,0 +1,7 @@
+# [for-each-card-type]
+
+**Text:** "Then you draw a card for each card type among cards discarded this way." (Kefka, Court Mage), "draw a card for each card type among spells you've cast this turn" (April O'Neil, Hacktivist), "each opponent loses 1 life for each card type among those cards" (Polluted Cistern), "Create a 1/1 white Spirit creature token with flying for each card type among cards discarded this way." (Occult Epiphany)
+
+**Tree:** a trailing "for each card type among <objects>" or "for each creature type among <objects>" is the count [for-each-basic-land-type] gives domain, with `NumberOfCardTypes(objects)` or `NumberOfCreatureTypes(objects)` in place of `NumberOfBasicLandTypes`: a life change, a creation or a discard takes it as its own amount, and any other clause (a draw) is `Repeat { times, then }`.
+
+**Status:** settled (b115). Only the kind of type counted differs from domain, so the call on events is the same: life lost "for each" is one event and tokens one instruction creates are made at once, while a draw is a card at a time (CR 121.2). Card types are CR 205.2a's list; each counts once however many objects have it ([creature-types-among] for creature types). The renderer accepts either wording of a counted amount through [for-each-is-the-amount]. Only "card type", "creature type" or "basic land type" before "among": "draw a card for each card among cards discarded this way" is refused (near miss in `round_b115::for_each_card_type`).

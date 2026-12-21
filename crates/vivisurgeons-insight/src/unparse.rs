@@ -1024,6 +1024,14 @@ fn limits(o: &mut Out, ls: &[Limit], triggered: bool) {
                         o.w("for each basic land type among");
                         objects(o, x);
                     }
+                    Some(Amount::NumberOfCardTypes(x)) => {
+                        o.w("for each card type among");
+                        objects(o, x);
+                    }
+                    Some(Amount::NumberOfCreatureTypes(x)) => {
+                        o.w("for each creature type among");
+                        objects(o, x);
+                    }
                     Some(Amount::NumberOfColors(p)) => {
                         o.w("for each color of");
                         if let Palette::ColorsOf(x) = &**p {
@@ -6042,6 +6050,26 @@ fn grant_then_loop<'a>(
                 objects(o, among);
             }),
         ),
+        Effect::Repeat {
+            times: Amount::NumberOfCardTypes(among),
+            then,
+        } => (
+            then,
+            Box::new(move |o: &mut Out| {
+                o.w("for each card type among");
+                objects(o, among);
+            }),
+        ),
+        Effect::Repeat {
+            times: Amount::NumberOfCreatureTypes(among),
+            then,
+        } => (
+            then,
+            Box::new(move |o: &mut Out| {
+                o.w("for each creature type among");
+                objects(o, among);
+            }),
+        ),
         _ => return None,
     };
     match body {
@@ -8242,6 +8270,18 @@ fn effect(o: &mut Out, e: &Effect, cx: &Cx) {
                 objects(o, among);
             })
         }),
+        Amount::NumberOfCardTypes(among) => out(|o| {
+            trailing(o, &|o| {
+                o.w("card type among");
+                objects(o, among);
+            })
+        }),
+        Amount::NumberOfCreatureTypes(among) => out(|o| {
+            trailing(o, &|o| {
+                o.w("creature type among");
+                objects(o, among);
+            })
+        }),
         Amount::PartySize(p) => out(|o| {
             trailing(o, &|o| {
                 o.w("creature in");
@@ -8418,6 +8458,8 @@ fn per_count(e: &Effect) -> Option<(Effect, &Amount)> {
             matches!(
                 a,
                 Amount::NumberOfBasicLandTypes(_)
+                    | Amount::NumberOfCardTypes(_)
+                    | Amount::NumberOfCreatureTypes(_)
                     | Amount::PartySize(_)
                     | Amount::CountOf(_)
                     | Amount::TimesCast { .. }
@@ -10644,6 +10686,16 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             Amount::NumberOfBasicLandTypes(x) if then.len() == 1 => {
                 clauses(o, then, cx);
                 o.w("for each basic land type among");
+                objects(o, x);
+            }
+            Amount::NumberOfCardTypes(x) if then.len() == 1 => {
+                clauses(o, then, cx);
+                o.w("for each card type among");
+                objects(o, x);
+            }
+            Amount::NumberOfCreatureTypes(x) if then.len() == 1 => {
+                clauses(o, then, cx);
+                o.w("for each creature type among");
                 objects(o, x);
             }
             Amount::PartySize(p) if then.len() == 1 => {

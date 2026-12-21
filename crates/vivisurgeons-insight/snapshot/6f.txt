@@ -450,7 +450,7 @@ type: Legendary Creature — Human Wizard
 cost: {2}{U}{B}{R}
 > Whenever Kefka enters or attacks, each player discards a card. Then you draw a card for each card type among cards discarded this way.
 > {8}: Each opponent sacrifices a permanent of their choice. Transform Kefka. Activate only as a sorcery.
-= BROKE at "type" after: whenever ~ enters or attacks , each player discards a card . then you draw a card for each card
+= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [Discard { who: Each, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, Repeat { times: NumberOfCardTypes(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Discarded)], or: None } }), then: [Draw { who: You, n: N(1) }] }], limits: [] }
 = Activated { cost: [Mana(Mana(["8"]))], effect: [Sacrifice { who: EachOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [ChosenBy(That)], or: None } } }, Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [SorcerySpeed] }
 
 ## Kefka, Court Mage // Kefka, Ruler of Ruin

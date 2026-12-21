@@ -710,7 +710,7 @@ type: Enchantment — Room
 cost: {1}{B}
 > Whenever one or more cards are put into your graveyard from your library, each opponent loses 1 life for each card type among those cards.
 > (You may cast either half. That door unlocks on the battlefield. As a sorcery, you may pay the mana cost of a locked door to unlock it.)
-= BROKE at "type" after: whenever one or more cards are put into your graveyard from your library , each opponent loses 1 life for each card
+= Let { bind: [/* trigger */ Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }], ability: Triggered { trigger: When(PutInto { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Graveyard(You), from: Library(You) }), effect: [LoseLife { who: EachOpponent, n: NumberOfCardTypes(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }) }], limits: [] } }
 
 ## Polluted Cistern // Dim Oubliette
 face: Dim Oubliette
