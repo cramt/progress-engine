@@ -91,10 +91,10 @@ reports every one. The lists in `milestones/` say where they came from, and
 |---|---|---|---|
 | EDHREC top 1000 | 990/991 (99.9%) | 1800/1801 (99.9%) | pinned; Saw in Half was outside the old corpus |
 | My decks: every card in the 20 decks of cramt/mtg | 1201/1207 (99.5%) | 2498/2504 (99.8%) | reopened by 3 new decks; 1023 cards pinned |
-| Standard after the early-2027 rotation | 3190/3517 (90.7%) | 6714/7055 (95.2%) | |
+| Standard after the early-2027 rotation: every card Scryfall makes legal in `future` | 3429/3812 (90.0%) | 7200/7603 (94.7%) | TRK added; 7 previewed NAU cards stay outside the corpus until it releases on 2027-02-05 |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
 | MTGO logs: every card that keeps a cached Magic Online game from Chancellor's replay | 147/554 (26.5%) | 805/1235 (65.2%) | round 1's 149 done; round 2 (2026-12-20) adds the 414 still blocking a game |
-| All of Standard | 4563/5157 (88.5%) | 9795/10421 (94.0%) | |
+| All of Standard | 4802/5452 (88.1%) | 10281/10969 (93.7%) | |
 | EDHREC top 2000 | 1890/1987 (95.1%) | 3738/3847 (97.2%) | |
 | EDHREC top 5000 | 4431/4977 (89.0%) | 9501/10088 (94.2%) | |
 | Commander precons | 5153/6151 (83.8%) | 11157/12228 (91.2%) | |
