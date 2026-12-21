@@ -2851,6 +2851,13 @@ pub enum Effect {
         into: Slot,
         random: bool,
     },
+    /// Revealing Eye's "that player discards that card": the card chosen
+    /// from `who`'s hand and bound to `card`, discarded if it is still
+    /// there (CR 701.9a).
+    DiscardFound {
+        who: Who,
+        card: Slot,
+    },
     /// "Target player reveals their hand. You choose a nonland card from
     /// it. That player discards that card." (CR 701.20a, 701.9a), or
     /// "Exile that card." (CR 701.13a): the controller chooses a card the
@@ -6631,6 +6638,29 @@ impl<'a> Scope<'a> {
                     _ => Amount::N(n(k)?),
                 },
             },
+            // "That player discards that card", of a card chosen from that
+            // player's hand: theirs to discard (CR 701.9a).
+            i::Effect::Discard { who, what }
+                if matches!(what.quant, Quant::Introduced(_) | Quant::Bound(_))
+                    && matches!(what.filter.kind, None | Some(i::Noun::Card))
+                    && i::Filter {
+                        kind: None,
+                        ..what.filter.clone()
+                    } == i::Filter::default() =>
+            {
+                let (Quant::Introduced(b) | Quant::Bound(b)) = what.quant else {
+                    unreachable!("matched above")
+                };
+                let Some(slot) = self.found(b.into()) else {
+                    return Err("a card discarded that no instruction chose".into());
+                };
+                let slot = slot?;
+                let who = self.who(who)?;
+                if !self.in_hand.contains(&slot) || self.whose.get(&slot) != Some(&who) {
+                    return Err("a card discarded that isn't in the discarder's hand".into());
+                }
+                Effect::DiscardFound { who, card: slot }
+            }
             i::Effect::Discard { who, what }
                 if what.filter.alts.is_empty()
                     && what.filter.kind == Some(i::Noun::Card)
@@ -9713,37 +9743,60 @@ impl<'a> Scope<'a> {
             // by the controller alone (CR 701.20e), a card of it chosen or
             // none while the instruction is followed (CR 608.2d), and what
             // "if you do" says followed only if one was (CR 608.2c), the
-            // card bound for it.
-            if let (
+            // card bound for it. Revealing Eye's "target opponent reveals
+            // their hand. You may choose a nonland card from it. If you
+            // do, …" is the same with the hand shown to all (CR 701.20a),
+            // which the choice from it shows as Duress's does.
+            let seen = match &effects[k] {
                 i::Effect::LookAtHand {
                     who: i::Player::You,
                     whose,
-                },
-                Some(i::Effect::With { bind, then }),
-            ) = (&effects[k], effects.get(k + 1))
-            {
+                } => Some((whose, true)),
+                i::Effect::RevealHand(whose) => Some((whose, false)),
+                _ => None,
+            };
+            let may_choose = match (seen, effects.get(k + 1)) {
+                (Some((whose, looked)), Some(i::Effect::With { bind, then })) => {
+                    match (bind.as_slice(), then.as_slice()) {
+                        (
+                            [card],
+                            [i::Effect::May {
+                                who: chooser,
+                                then: chose,
+                            }, i::Effect::IfYouDo(more)],
+                        ) => Some((whose, looked, card, chooser, chose, more)),
+                        _ if looked => return Err("Effect::With after LookAtHand".into()),
+                        // Duress's, below.
+                        _ => None,
+                    }
+                }
+                _ => None,
+            };
+            if let Some((whose, looked, card, chooser, chose, more)) = may_choose {
                 let who = self.who(whose)?;
-                let (
-                    [card],
-                    [i::Effect::May {
-                        who: chooser,
-                        then: chose,
-                    }, i::Effect::IfYouDo(more)],
-                ) = (bind.as_slice(), then.as_slice())
-                else {
-                    return Err("Effect::With after LookAtHand".into());
-                };
                 let [i::Effect::Choose(i::Choice::Objects(chosen))] = chose.as_slice() else {
-                    return Err("a \"may\" after LookAtHand other than a choice".into());
+                    return Err(if looked {
+                        "a \"may\" after LookAtHand other than a choice"
+                    } else {
+                        "a \"may\" after RevealHand other than a choice"
+                    }
+                    .into());
                 };
                 if *chooser != i::Player::You
                     || chosen.quant != Quant::Introduced(0)
                     || chosen.filter != i::Filter::default()
                 {
-                    return Err("a hand looked at and chosen from otherwise".into());
+                    return Err(if looked {
+                        "a hand looked at and chosen from otherwise"
+                    } else {
+                        "a hand revealed and chosen from otherwise"
+                    }
+                    .into());
                 }
                 let slot = self.new_slot();
-                out.push(Effect::LookAtHand(who));
+                if looked {
+                    out.push(Effect::LookAtHand(who));
+                }
                 out.push(Effect::RevealChoose {
                     who,
                     filter: self.card_in_hand(card, who)?,

@@ -10247,11 +10247,12 @@ impl Driver<'_> {
     }
 
     /// A card chosen from `p`'s revealed hand, and the hand the log shows:
-    /// "discards [X]" and "reveals their hand to [Duress], containing …"
-    /// (the hand after the discard), or "reveals 5 cards with [Duress]: …"
-    /// or, for a hand of one, "reveals [X] with [Duress]." (all of it), in
-    /// either order, or the reveal alone when no card
-    /// could be chosen.
+    /// "discards [X]" and then "reveals their hand to [Duress], containing
+    /// …" (the hand after the discard), or that reveal before the discard,
+    /// "reveals their hand to [Revealing Eye]'s ability, containing …", or
+    /// "reveals 5 cards with [Duress]: …" or, for a hand of one, "reveals
+    /// [X] with [Duress]." (all of it, in either order), or the reveal
+    /// alone when no card was chosen.
     /// The hand's hidden cards are named from them, and the engine's hand
     /// must have as many cards as the log's.
     fn hand_choice(&mut self, g: &log::Game, i: usize, p: PlayerId) -> Result<Next, Stop> {
@@ -10268,10 +10269,25 @@ impl Driver<'_> {
         let mut whole = false;
         let by = self.game().resolving().map(|c| self.name_of(c));
         let mut j = i;
+        // A discard that pays for a cycling, "discards [X]." then "cycles
+        // [X].", is that cost's and not the card chosen. Not any ability
+        // activated next: a fetchland after Thoughtseize's discard is
+        // the next line in game 944591328.
+        let cycled = |j: usize, p: PlayerId, discards: &[Object]| {
+            g.entries[j + 1..]
+                .iter()
+                .find(|e| !matches!(e.event, Event::Chat { .. } | Event::Watching { .. }))
+                .is_some_and(|e| match (&e.event, discards) {
+                    (Event::Cycles { player, card }, [Object::Card(c)]) => {
+                        self.seat(*player) == p && card.name() == c.name()
+                    }
+                    _ => false,
+                })
+        };
         while j < g.entries.len() {
             match &g.entries[j].event {
                 Event::Discards { player, cards }
-                    if self.seat(*player) == p && discarded.is_none() =>
+                    if self.seat(*player) == p && discarded.is_none() && !cycled(j, p, cards) =>
                 {
                     match cards.as_slice() {
                         [Object::Card(c)] => discarded = Some(c.name().to_string()),
@@ -10288,7 +10304,11 @@ impl Driver<'_> {
                     cards,
                     how: how @ (log::Reveal::HandTo(_) | log::Reveal::Many { .. }),
                 } if self.seat(*player) == p && revealed.is_none() => {
-                    whole = matches!(how, log::Reveal::Many { .. });
+                    // Printed before the discard, the hand is as it was
+                    // revealed, the card discarded in it: in every cached
+                    // log, Cabal Therapy's, Persecute's and Revealing
+                    // Eye's alike.
+                    whole = matches!(how, log::Reveal::Many { .. }) || discarded.is_none();
                     revealed = Some(cards.iter().map(|c| c.name().to_string()).collect())
                 }
                 // A hand of one card, which Magic Online prints without

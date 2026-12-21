@@ -1361,8 +1361,8 @@ cast trigger now counts the caster's spells this turn that its filter
 matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
-Worked card by card from there, **on 2026-12-21 357 of the 500 replay to
-the end and 87.24% of their lines are followed** (27,620 of 31,659), 3
+Worked card by card from there, **on 2026-12-21 358 of the 500 replay to
+the end and 87.32% of their lines are followed** (27,644 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
 and 406 games have no card the engine refuses before any game (from 21). The
@@ -2819,6 +2819,17 @@ entwine, the choice of every mode at once for its cost more (CR 702.42a,
 702.42b: Kaya's Guile's "Choose two — … Entwine {3}", whose four
 "Chosen mode:" lines are its entwine paid; one of its two games now
 replays to the end, the other plays on to Concealing Curtains).
+And a hand revealed and a card of it chosen or none, "if you do"
+followed only if one was (CR 701.20a, 608.2d, 608.2c), as Vendilion
+Clique's hand looked at already was: Revealing Eye's "When this creature
+transforms into Revealing Eye, target opponent reveals their hand. You
+may choose a nonland card from it. If you do, that player discards that
+card, then draws a card.", the card chosen discarded if it is still in
+that hand (CR 701.9a), so Kaya's Guile's second game replays to the end.
+The replay reads such a reveal printed before the discard as the whole
+hand, the card discarded in it, as every cached log prints it (Cabal
+Therapy's, Persecute's and Revealing Eye's alike), and a discard whose
+next line cycles that card is that cost's, not the card chosen.
 And
 the replay's inferences: a hand of one card revealed to Duress, which
 Magic Online prints without its count ("reveals [Disenchant] with

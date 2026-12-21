@@ -1990,6 +1990,31 @@ fn two_faced(name: &str) -> Option<CardText> {
                 )
             },
         ),
+        // Concealing Curtains with a back face the engine can't run: the
+        // card chosen shuffled into a library, not discarded.
+        "Test Curtains // Test Eye" => (
+            TwoFaced::Transforming,
+            face(
+                "Test Curtains",
+                "Creature — Wall",
+                "{B}",
+                "Defender\n{2}{B}: Transform this creature. Activate only as a sorcery.",
+                1,
+                Some(Color::Black),
+                Some(pt(0, 4)),
+            ),
+            face(
+                "Test Eye",
+                "Creature — Eye Horror",
+                "",
+                "Menace\nWhen this creature transforms into Test Eye, target opponent \
+                 reveals their hand. You choose a nonland card from it. That player \
+                 shuffles that card into their library.",
+                1,
+                Some(Color::Black),
+                Some(pt(3, 4)),
+            ),
+        ),
         "Concealing Curtains // Revealing Eye" => (
             TwoFaced::Transforming,
             face(
@@ -27146,12 +27171,12 @@ fn a_card_transforming_into_a_planeswalker_is_refused() {
 /// CR 712.6a, 712.6c, 701.27a: a transforming card has only its front
 /// face's characteristics until it transforms, so a back face the engine
 /// can't run is refused as the card would transform, not before.
-/// Concealing Curtains runs as a 0/4 Wall; its "{2}{B}: Transform this
+/// Test Curtains runs as a 0/4 Wall; its "{2}{B}: Transform this
 /// creature. Activate only as a sorcery." stops the game by name, the
 /// game as it was before the step.
 #[test]
 fn a_back_face_the_engine_cant_run_is_refused_as_it_transforms() {
-    const CURTAINS: &str = "Concealing Curtains // Revealing Eye";
+    const CURTAINS: &str = "Test Curtains // Test Eye";
     let (refused, dormant) = Game::reads(&card(CURTAINS));
     assert!(refused.is_none(), "{refused:?}");
     assert_eq!(
@@ -27183,9 +27208,89 @@ fn a_back_face_the_engine_cant_run_is_refused_as_it_transforms() {
         Err(Rejected::Refused { card, refusal }) => (card, refusal),
         other => panic!("{other:?}"),
     };
-    assert_eq!(name, "Concealing Curtains");
+    assert_eq!(name, "Test Curtains");
     assert_eq!(refusal.node, "its back face: Effect::With after RevealHand");
     assert_eq!(game.side_up(card_id), Side::Front);
+}
+
+/// Concealing Curtains transformed: Revealing Eye's "When this creature
+/// transforms into Revealing Eye, target opponent reveals their hand. You
+/// may choose a nonland card from it. If you do, that player discards
+/// that card, then draws a card." The hand is revealed and a nonland card
+/// of it chosen (CR 701.20a, 608.2d); "if you do" is followed only if one
+/// was (CR 608.2c): their Grizzly Bears discarded (CR 701.9a) and a card
+/// drawn. A land isn't a choice, and choosing none moves nothing.
+#[test]
+fn revealing_eye_discards_the_card_chosen_and_its_owner_draws() {
+    const CURTAINS: &str = "Concealing Curtains // Revealing Eye";
+    let (refused, dormant) = Game::reads(&card(CURTAINS));
+    assert!(refused.is_none(), "{refused:?}");
+    assert!(dormant.is_empty(), "{dormant:?}");
+    let transformed = || {
+        let mut game = deal_both(
+            &[("Swamp", 30), (CURTAINS, 30)],
+            &[("Forest", 30), ("Grizzly Bears", 30)],
+            &[("Swamp", 3), (CURTAINS, 1)],
+            &[("Grizzly Bears", 1), ("Forest", 1)],
+        );
+        play(&mut game, "Swamp");
+        cast(&mut game, CURTAINS, None);
+        resolve(&mut game);
+        let id = creature(&game, CURTAINS).expect("on the battlefield");
+        for _ in 0..2 {
+            my_next_main(&mut game);
+            play(&mut game, "Swamp");
+        }
+        let d = activate(&mut game, id);
+        pay_all(&mut game, d);
+        let d = resolve(&mut game);
+        assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+        step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+        game
+    };
+    let mut game = transformed();
+    let Decision::ChooseFromHand {
+        player,
+        whose,
+        hand,
+        legal,
+        may: true,
+        then: HandChoice::Chosen(_),
+        ..
+    } = resolve(&mut game)
+    else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!((player, whose), (ME, THEM));
+    assert!(legal
+        .iter()
+        .all(|c| game.card(*c).unwrap().name == "Grizzly Bears"));
+    let forest = *hand
+        .iter()
+        .find(|c| game.card(**c).unwrap().name == "Forest")
+        .expect("dealt");
+    assert!(game.step(Answer::Pick(Some(forest))).is_err());
+    let bears = legal[0];
+    let size = game.player(THEM).hand().len();
+    let library = game.player(THEM).library().len();
+    step(&mut game, Answer::Pick(Some(bears)));
+    assert_eq!(game.player(THEM).graveyard().back(), Some(&bears));
+    assert!(!game.player(THEM).hand().contains(&bears));
+    // The card discarded, one drawn: the same size.
+    assert_eq!(game.player(THEM).hand().len(), size);
+    assert_eq!(game.player(THEM).library().len(), library - 1);
+    assert!(game.stack().is_empty());
+
+    let mut game = transformed();
+    resolve(&mut game);
+    let hand = game.player(THEM).hand().clone();
+    let library = game.player(THEM).library().len();
+    let graveyard = game.player(THEM).graveyard().len();
+    step(&mut game, Answer::Pick(None));
+    assert_eq!(game.player(THEM).hand(), &hand);
+    assert_eq!(game.player(THEM).library().len(), library);
+    assert_eq!(game.player(THEM).graveyard().len(), graveyard);
+    assert!(game.stack().is_empty());
 }
 
 /// CR 702.146a: disturb casts its card transformed from a graveyard,

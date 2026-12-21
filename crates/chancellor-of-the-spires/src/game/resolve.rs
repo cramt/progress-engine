@@ -931,6 +931,22 @@ impl Game {
                         return;
                     }
                 }
+                // CR 701.9a: only a card still in that hand is discarded.
+                // Lowered only under `IfChosen`, so the slot holds the
+                // card chosen.
+                Effect::DiscardFound { who: w, card } => {
+                    let Some(q) = who(w) else { continue };
+                    let chosen = at
+                        .found
+                        .get(&card)
+                        .expect("a card chosen from a hand, bound under IfChosen");
+                    let cards: Vec<CardId> = chosen
+                        .iter()
+                        .copied()
+                        .filter(|c| self.player(q).hand.contains(c))
+                        .collect();
+                    self.discard(q, &cards);
+                }
                 Effect::ExileGraveyard { who: w, into } => {
                     let Some(q) = who(w) else { continue };
                     let cards = std::mem::take(&mut self.players[q.0 as usize].graveyard);

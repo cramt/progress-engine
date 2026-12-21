@@ -97,6 +97,37 @@ fn pelakka() -> CardText {
     .unwrap()
 }
 
+/// Concealing Curtains, as Scryfall has it: its back face a hand revealed
+/// and a card of it discarded.
+fn curtains() -> CardText {
+    CardText::two_faced(
+        "Concealing Curtains // Revealing Eye".into(),
+        TwoFaced::Transforming,
+        CardText {
+            pt: Some(pt(0, 4)),
+            ..face(
+                "Concealing Curtains",
+                "Creature — Wall",
+                "{B}",
+                "Defender\n{2}{B}: Transform this creature. Activate only as a sorcery.",
+                &[Color::Black],
+            )
+        },
+        CardText {
+            pt: Some(pt(3, 4)),
+            mana_value: 1,
+            ..face(
+                "Revealing Eye",
+                "Creature — Eye Horror",
+                "",
+                "Menace\nWhen this creature transforms into Revealing Eye, target opponent reveals their hand. You may choose a nonland card from it. If you do, that player discards that card, then draws a card.",
+                &[Color::Black],
+            )
+        },
+    )
+    .unwrap()
+}
+
 /// A transforming double-faced card, likewise; its back face's mana
 /// value is its front's (CR 712.6d).
 fn delver() -> CardText {
@@ -664,6 +695,7 @@ fn cards(name: &str) -> Option<CardText> {
         "Pelakka Predation" | "Pelakka Caverns" => Some(pelakka()),
         "Scalding Viper" | "Steam Clean" => Some(scalding_viper()),
         "Delver of Secrets" | "Insectile Aberration" => Some(delver()),
+        "Concealing Curtains" | "Revealing Eye" => Some(curtains()),
         "Ashling, Rekindled" | "Ashling, Rimebound" => Some(ashling()),
         "Thing in the Ice" | "Awoken Horror" => Some(thing_in_the_ice()),
         "Katilda, Dawnhart Martyr" | "Katilda's Rising Dawn" => Some(katilda()),
@@ -1633,6 +1665,90 @@ fn a_hand_looked_at_names_its_cards() {
     assert_eq!(
         r.end.stop(),
         Some(&Stop::Diverged(Divergence::HandSize { log: 6, engine: 7 })),
+        "{:?}",
+        r.end
+    );
+}
+
+/// Revealing Eye's hand revealed, as Magic Online prints it before the
+/// discard: "reveals their hand to [Revealing Eye]'s ability, containing
+/// …" is the whole hand, the card discarded in it (CR 701.20a), so it
+/// names bob's seven hidden cards, and the "discards" line after it is
+/// the card chosen (CR 701.9a), then the draw "if you do" (CR 608.2c).
+#[test]
+fn a_hand_revealed_before_its_discard_is_the_whole_hand() {
+    let lines = "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        alice casts [Concealing Curtains].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Plains].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Swamp].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Plains].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Swamp].
+        alice activates an ability of [Concealing Curtains] (Transform this creature.)
+        [Concealing Curtains] transforms into [Revealing Eye].
+        alice puts a triggered ability from [Revealing Eye] onto the stack (When this creature transforms into Revealing Eye, target opponent reveals their hand. You may choose...) targeting bob.
+        bob reveals their hand to [Revealing Eye]'s ability, containing [Plains], [Plains], [Grizzly Bears], [Plains], [Plains], [Plains], and [Plains].
+        bob discards [Grizzly Bears].
+        bob draws a card with [Revealing Eye].
+        alice has conceded from the game.
+    ";
+    let (_, r) = run(lines);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.unwrap();
+    let names = |cards: &imbl::Vector<chancellor_of_the_spires::game::CardId>| -> Vec<String> {
+        cards
+            .iter()
+            .filter_map(|c| game.card(*c).map(|t| t.name.clone()))
+            .collect()
+    };
+    assert_eq!(names(game.player(BOB).graveyard()), ["Grizzly Bears"]);
+    assert_eq!(game.player(BOB).hand().len(), 7);
+    assert_eq!(
+        names(game.player(BOB).hand())
+            .iter()
+            .filter(|n| *n == "Plains")
+            .count(),
+        6
+    );
+
+    // Nothing chosen, and then a discard that pays for a cycling: the
+    // cost's, not a card chosen from the hand, so Revealing Eye discards
+    // nothing, and the replay stops at the cycling, which Grizzly Bears
+    // has no ability to do.
+    let cycled = lines.replace(
+        "        bob discards [Grizzly Bears].\n        bob draws a card with [Revealing Eye].\n",
+        "        bob discards [Grizzly Bears].\n        bob cycles [Grizzly Bears].\n",
+    );
+    assert_ne!(cycled, lines);
+    let (_, r) = run(&cycled);
+    assert_eq!(r.end.entry(), Some(23), "{:?}", r.end);
+    let game = r.game.unwrap();
+    assert!(game.player(BOB).graveyard().is_empty());
+
+    // Read as the hand after the discard, it is a card short of bob's.
+    let short = lines.replace(
+        "[Plains], [Plains], [Grizzly Bears], [Plains], [Plains], [Plains], and [Plains].",
+        "[Plains], [Plains], [Plains], [Plains], [Plains], and [Plains].",
+    );
+    let (_, r) = run(&short);
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Diverged(Divergence::NotInHand {
+            card: "Grizzly Bears".into()
+        })),
         "{:?}",
         r.end
     );
