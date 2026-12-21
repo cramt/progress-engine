@@ -33305,3 +33305,115 @@ fn tangle_keeps_a_creature_whose_controller_changes_tapped_in_its_new_controller
     pass_until(&mut game, THEM, Step::PrecombatMain);
     assert!(!game.permanents()[&bears].tapped, "untapped the step after");
 }
+
+/// CR 603.2c, 603.10a: Headless Rider's "Whenever this creature or another
+/// nontoken Zombie you control dies, create a 2/2 black Zombie creature
+/// token." is one ability on either event. Wrath of God destroying it
+/// between a Walking Corpse that entered before it and one after triggers
+/// it three times: its own death, the Zombie that left while it was still
+/// there and the one it looks back at, having left first.
+#[test]
+fn headless_rider_triggers_as_it_or_another_zombie_dies_beside_it() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 30),
+            ("Headless Rider", 15),
+            ("Walking Corpse", 15),
+        ],
+        &[("Plains", 40), ("Wrath of God", 20)],
+        &[("Swamp", 4), ("Headless Rider", 1), ("Walking Corpse", 2)],
+        &[("Plains", 4), ("Wrath of God", 1)],
+    );
+    let creatures = |game: &Game| {
+        game.characteristics()
+            .values()
+            .filter(|c| c.pt.is_some())
+            .count()
+    };
+    play(&mut game, "Swamp");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Walking Corpse", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Headless Rider", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Walking Corpse", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    assert_eq!(creatures(&game), 3);
+    cast_as(&mut game, THEM, "Wrath of God", None);
+    let d = resolve(&mut game);
+    assert_eq!(creatures(&game), 0);
+    let Decision::Order { player, triggers } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(player, ME);
+    assert_eq!(triggers.len(), 3, "its own death and each Corpse's");
+    step(&mut game, Answer::Order(vec![0, 1, 2]));
+    resolve_all(&mut game);
+    assert_eq!(creatures(&game), 3, "three Zombie tokens");
+}
+
+/// CR 603.2, 111.1: Headless Rider triggers as a Walking Corpse dies to
+/// Shock while it stays, and not as the Zombie token it made dies to the
+/// next, though that token is another Zombie I control.
+#[test]
+fn headless_rider_doesnt_trigger_on_a_zombie_token_dying() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 30),
+            ("Headless Rider", 15),
+            ("Walking Corpse", 15),
+        ],
+        &[("Mountain", 40), ("Shock", 20)],
+        &[("Swamp", 3), ("Headless Rider", 1), ("Walking Corpse", 1)],
+        &[("Mountain", 3), ("Shock", 2)],
+    );
+    let creatures = |game: &Game| {
+        game.characteristics()
+            .values()
+            .filter(|c| c.pt.is_some())
+            .count()
+    };
+    play(&mut game, "Swamp");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Walking Corpse", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Headless Rider", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    let corpse = creature(&game, "Walking Corpse").unwrap();
+    cast_as(&mut game, THEM, "Shock", Some(vec![Target::Object(corpse)]));
+    resolve(&mut game);
+    assert_eq!(game.stack().len(), 1, "the Corpse died, the Rider stayed");
+    resolve(&mut game);
+    assert_eq!(creatures(&game), 2, "the Rider and a token");
+    let token = *game
+        .permanents()
+        .keys()
+        .find(|o| game.is_token(**o))
+        .unwrap();
+    cast_as(&mut game, THEM, "Shock", Some(vec![Target::Object(token)]));
+    resolve(&mut game);
+    assert_eq!(creatures(&game), 1, "the token died");
+    assert!(game.stack().is_empty(), "a token Zombie: no trigger");
+}

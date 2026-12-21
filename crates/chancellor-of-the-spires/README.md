@@ -1304,10 +1304,10 @@ refuses, whatever else it names: the games are few and long, and every
 commander-damage line before the stop is a check.
 
 **Of the 104 Commander games, 88 are replayed (16 have no first turn);
-none to the end, and 1,683 of their 25,256 lines are followed (6.66%).
+none to the end, and 1,689 of their 25,256 lines are followed (6.69%).
 The one commander-damage line reached agrees with the engine (Magda,
 Brazen Outlaw's 2), and 222 lie after their game's stop**, measured
-2026-12-20. 28 games stop at the setup: the two-player rooms (14), a
+2026-12-21. 28 games stop at the setup: the two-player rooms (14), a
 single player named (8), a first round missing a player (3), no
 commander line in the log (2) and a log begun late (1). Of the other 60,
 52 stop at one of 44 cards the engine or Insight refuses, Restless
@@ -1381,10 +1381,10 @@ matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
 Worked card by card from there, **on 2026-12-21 364 of the 500 replay to
-the end and 87.78% of their lines are followed** (27,789 of 31,659), 3
+the end and 87.81% of their lines are followed** (27,801 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
-and 408 games have no card the engine refuses before any game (from 21). The
+and 412 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2894,6 +2894,12 @@ step.", so its game replays to the end. Its log prints each attacker's
 damage prevented, and an amount only the other of two Champions of the
 Parish explains, Luminarch Aspirant's counter on it, sends the replay
 back over that target as a payment it can't make does.
+And a dies trigger on "this creature or another" (CR 603.2c, 603.10a),
+one ability on either event, as Ayara's enters trigger is, its own death
+and each other creature's its filter matches looked back at as it last
+existed, whichever of them left first in an event that destroys them
+together: Headless Rider's "Whenever this creature or another nontoken
+Zombie you control dies, create a 2/2 black Zombie creature token.".
 And
 the replay's inferences: a hand of one card revealed to Duress, which
 Magic Online prints without its count ("reveals [Disenchant] with

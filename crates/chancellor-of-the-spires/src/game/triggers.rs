@@ -1194,92 +1194,103 @@ impl Game {
                     .seen(l.card)
                     .then(|| &self.printed(l.card, l.printed).runs);
                 let Some(Ok(runs)) = runs else { continue };
-                for (n, t) in &runs.triggered {
-                    let Some((f, at_once)) = t.event.parts().into_iter().find_map(|e| match e {
-                        TriggerEvent::Dies(f) => Some((f, false)),
-                        TriggerEvent::DiesAtOnce(f) => Some((f, true)),
-                        _ => None,
-                    }) else {
-                        continue;
-                    };
+                'ability: for (n, t) in &runs.triggered {
                     if !l.chars.abilities.contains(&Ability::Unread(*n)) {
                         continue;
                     }
-                    let seen = Seen {
-                        id: *id,
-                        chars: &died.chars,
-                        source: x,
-                        source_chars: &l.chars,
-                        source_attached_to: None,
-                        source_chosen: None,
-                        token: died.token,
-                        attacking: false,
-                        blocking: false,
-                        source_defending: self.defending(x),
-                    };
-                    // What a source gone beside the creature was attached
-                    // to or chose isn't kept as it last existed, nor what
-                    // an intervening "if" would read of the battlefield
-                    // before the event, so a trigger the rest of whose
-                    // filter matches and that reads either is refused.
-                    let unkept = |p: &Pred| {
-                        matches!(
-                            p,
-                            Pred::AttachedTo | Pred::OfChosenType | Pred::DefendingControls
-                        )
-                    };
-                    let rest = Filter(f.0.iter().filter(|p| !unkept(p)).cloned().collect());
-                    if x != *id
-                        && rest.matches(&seen)
-                        && (f.0.iter().any(unkept) || t.condition.is_some())
-                    {
-                        refused.get_or_insert(Rejected::Refused {
-                            card: self.face_name(l.card).unwrap_or("a permanent").to_string(),
-                            refusal: Unrunnable::new(
-                                "a dies trigger relative to a source that left beside it",
-                                "a dies trigger reads what its source was attached to or \
-                                 chose, or has an intervening \"if\", and the source left the \
-                                 battlefield in the same event, as it last existed without \
-                                 either",
-                            ),
-                        });
-                        continue;
-                    }
-                    // CR 603.2c: "one or more" fires once for the event,
-                    // on the first of it the filter matches.
-                    let once = !at_once
-                        || self
-                            .died_together
-                            .iter()
-                            .find(|y| {
-                                let d = &self.last_known[*y];
-                                f.matches(&Seen {
-                                    id: **y,
-                                    chars: &d.chars,
-                                    token: d.token,
-                                    ..seen
+                    // CR 603.2c: an "or" triggers once for the event, by
+                    // the first of its parts that it is: Headless Rider's
+                    // own death, or another Zombie's beside it.
+                    let parts = t.event.parts().into_iter().filter_map(|e| match e {
+                        TriggerEvent::Dies(f) => Some((f, false)),
+                        TriggerEvent::DiesAtOnce(f) => Some((f, true)),
+                        _ => None,
+                    });
+                    for (f, at_once) in parts {
+                        let seen = Seen {
+                            id: *id,
+                            chars: &died.chars,
+                            source: x,
+                            source_chars: &l.chars,
+                            source_attached_to: None,
+                            source_chosen: None,
+                            token: died.token,
+                            attacking: false,
+                            blocking: false,
+                            source_defending: self.defending(x),
+                        };
+                        // What a source gone beside the creature was attached
+                        // to or chose isn't kept as it last existed, nor what
+                        // an intervening "if" would read of the battlefield
+                        // before the event, so a trigger the rest of whose
+                        // filter matches and that reads either is refused.
+                        let unkept = |p: &Pred| {
+                            matches!(
+                                p,
+                                Pred::AttachedTo | Pred::OfChosenType | Pred::DefendingControls
+                            )
+                        };
+                        let rest = Filter(f.0.iter().filter(|p| !unkept(p)).cloned().collect());
+                        if x != *id
+                            && rest.matches(&seen)
+                            && (f.0.iter().any(unkept) || t.condition.is_some())
+                        {
+                            refused.get_or_insert(Rejected::Refused {
+                                card: self.face_name(l.card).unwrap_or("a permanent").to_string(),
+                                refusal: Unrunnable::new(
+                                    "a dies trigger relative to a source that left beside it",
+                                    "a dies trigger reads what its source was attached to or \
+                                     chose, or has an intervening \"if\", and the source left the \
+                                     battlefield in the same event, as it last existed without \
+                                     either",
+                                ),
+                            });
+                            continue 'ability;
+                        }
+                        if !f.matches(&seen) {
+                            continue;
+                        }
+                        // CR 603.2c: "one or more" fires once for the event,
+                        // on the first of it the filter matches.
+                        let once = !at_once
+                            || self
+                                .died_together
+                                .iter()
+                                .find(|y| {
+                                    let d = &self.last_known[*y];
+                                    f.matches(&Seen {
+                                        id: **y,
+                                        chars: &d.chars,
+                                        token: d.token,
+                                        ..seen
+                                    })
                                 })
-                            })
-                            .is_none_or(|y| y == id);
-                    // CR 603.4: its intervening "if" read as it triggers,
-                    // from the source as it last existed.
-                    if once
-                        && f.matches(&seen)
-                        && t.condition
+                                .is_none_or(|y| y == id);
+                        // As the battlefield's sources do, a part that
+                        // fired already for this event gives way to the
+                        // next.
+                        if !once {
+                            continue;
+                        }
+                        // CR 603.4: its intervening "if" read as it triggers,
+                        // from the source as it last existed.
+                        if t.condition
                             .as_ref()
                             .is_none_or(|c| self.intervening(c, x, &l.chars, None, None, &all))
-                    {
-                        triggered.push(Pending {
-                            source: l.card,
-                            object: Some(x),
-                            ability: TriggerOf::Printed(l.printed, *n),
-                            controller: l.chars.controller,
-                            triggering: None,
-                            amount: None,
-                            player: None,
-                            ordered: false,
-                            exiled: None,
-                        });
+                        {
+                            triggered.push(Pending {
+                                source: l.card,
+                                object: Some(x),
+                                ability: TriggerOf::Printed(l.printed, *n),
+                                controller: l.chars.controller,
+                                triggering: None,
+                                amount: None,
+                                player: None,
+                                ordered: false,
+                                exiled: None,
+                            });
+                        }
+                        continue 'ability;
                     }
                 }
             }

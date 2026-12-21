@@ -5188,6 +5188,24 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
                 filter: what.filter.clone(),
             })?)
         }
+        // Headless Rider's "Whenever this creature or another nontoken
+        // Zombie you control dies": as Ayara's enters above, one ability
+        // on either event (CR 603.2, 603.2c), each looking back to the
+        // object as it last existed (CR 603.10a).
+        i::Event::Dies(
+            what @ Objects {
+                quant: Quant::SelfOrAnother(this),
+                ..
+            },
+        ) if this.quant == Quant::SelfRef && this.filter == i::Filter::default() => {
+            TriggerEvent::Or(vec![
+                TriggerEvent::Dies(Filter(vec![Pred::Itself])),
+                TriggerEvent::Dies(dying(&Objects {
+                    quant: Quant::Another,
+                    filter: what.filter.clone(),
+                })?),
+            ])
+        }
         i::Event::Dies(what) => TriggerEvent::Dies(dying(what)?),
         i::Event::Leaves {
             what,
