@@ -3908,6 +3908,10 @@ pub enum Who {
     Gifted,
     /// "Its owner": of the card whose ability it is (CR 108.3).
     OwnerOfSource,
+    /// "An opponent", untargeted: the one opponent of the ability's
+    /// controller still in the game (CR 102.2, 800.4a). Among several, a
+    /// choice the engine doesn't ask, refused by name as it resolves.
+    AnOpponent,
 }
 
 /// An object an instruction names: the ability's own source ("this
@@ -6720,7 +6724,11 @@ impl<'a> Scope<'a> {
                     }
                     _ => Err("damage to the controller of other than a target permanent".into()),
                 },
-                Who::Defending | Who::SpellController(_) | Who::Gifted | Who::OwnerOfSource => {
+                Who::Defending
+                | Who::SpellController(_)
+                | Who::Gifted
+                | Who::OwnerOfSource
+                | Who::AnOpponent => {
                     Err("damage to the defending player, a spell's controller or an owner".into())
                 }
             },
@@ -9036,7 +9044,12 @@ impl<'a> Scope<'a> {
                     what,
                     dur: i::Duration::Permanent,
                 } => Effect::GainControl {
-                    who: self.who(by)?,
+                    // Wishclaw Talisman's "An opponent gains control of
+                    // this artifact".
+                    who: match by {
+                        i::Player::AnOpponent => Who::AnOpponent,
+                        by => self.who(by)?,
+                    },
                     of: self.obj(what)?,
                 },
                 // Fateful Absence's "Its controller investigates": the
@@ -11458,6 +11471,9 @@ pub struct ActivationLimits {
     /// "Activate only during your upkeep": its controller's upkeep step,
     /// in their own turn (CR 602.5, 503.1).
     pub your_upkeep: bool,
+    /// "Activate only during your turn": while its controller is the
+    /// active player (CR 602.1b, 602.5).
+    pub your_turn: bool,
     /// It moves its own card out of its owner's graveyard, so it
     /// functions only there (CR 113.6m: Eternal Dragon's "Return this
     /// card from your graveyard to your hand"), activated by that owner
@@ -11537,6 +11553,7 @@ fn activated_with(
             i::Limit::SorcerySpeed => limited.sorcery_speed = true,
             i::Limit::OnlyIf(c) => limited.only_if.push(only_if(c)?),
             i::Limit::OnlyDuringYourUpkeep => limited.your_upkeep = true,
+            i::Limit::OnlyDuringYourTurn => limited.your_turn = true,
             other => return Err(format!("an activated ability limited by {}", short(other))),
         }
     }
@@ -11587,6 +11604,10 @@ fn activated_with(
         }
         if limited.once_per_turn || limited.power_up || !limited.only_if.is_empty() {
             return Err("an activated ability from a graveyard limited by more than timing".into());
+        }
+        // `actions`' graveyard scan reads only sorcery speed and the upkeep.
+        if limited.your_turn {
+            return Err("an activated ability from a graveyard limited to your turn".into());
         }
         // Its card, once it has left the graveyard, is a new object (CR
         // 400.7), and the game resolves the ability as doing nothing then.

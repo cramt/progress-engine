@@ -4459,6 +4459,15 @@ impl Game {
             .collect()
     }
 
+    /// The players still in the game other than `p`, each `p`'s opponent
+    /// (CR 806.1, 800.4a).
+    pub(crate) fn opponents_in_game(&self, p: PlayerId) -> Vec<PlayerId> {
+        (0..self.players.len())
+            .map(|q| PlayerId(q as u8))
+            .filter(|q| *q != p && !self.player(*q).left)
+            .collect()
+    }
+
     /// CR 104.3a: `p` concedes, and leaves the game at once (CR 800.4a).
     /// Only while someone has priority: a concession in the middle of a
     /// choice would leave the choice to another player (CR 800.4g–h),
@@ -5977,14 +5986,12 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                 }
             }
             i::Ability::Static(parts) if lower::lockout(parts).is_some() => {
-                let lockout = lower::lockout(parts)
-                    .expect("a lockout")
-                    .map_err(|node| {
-                        Unrunnable::new(
-                            node.clone(),
-                            format!("the game can't run its static ability: {node}"),
-                        )
-                    })?;
+                let lockout = lower::lockout(parts).expect("a lockout").map_err(|node| {
+                    Unrunnable::new(
+                        node.clone(),
+                        format!("the game can't run its static ability: {node}"),
+                    )
+                })?;
                 runs.lockouts.insert(n, lockout);
             }
             i::Ability::Static(parts) if lower::graveyard_lock(parts).is_some() => {

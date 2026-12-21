@@ -402,6 +402,13 @@ impl Game {
                     Instructions::Spell { gift, .. } => gift.filter(|q| !self.player(*q).left),
                     _ => None,
                 },
+                // The one opponent left (CR 806.1, 800.4a). Only
+                // `GainControl` is lowered with it, and it refuses by name
+                // among several before reading it here.
+                Who::AnOpponent => match self.opponents_in_game(p).as_slice() {
+                    [q] => Some(*q),
+                    _ => None,
+                },
                 Who::SpellController(s) => match at.targets[s] {
                     Some(Target::Spell(c)) => self.stack.iter().find_map(|o| match o {
                         StackObject::Spell {
@@ -2336,6 +2343,20 @@ impl Game {
                     }
                 }
                 Effect::GainControl { who: w, of } => {
+                    if w == Who::AnOpponent && self.opponents_in_game(p).len() > 1 {
+                        self.halted = Some(Rejected::Refused {
+                            card: self
+                                .face_name(at.what.card())
+                                .unwrap_or("an ability")
+                                .to_string(),
+                            refusal: Unrunnable::new(
+                                "an opponent chosen among several",
+                                "an opponent gains control, and which of several opponents \
+                                 is a choice the engine doesn't ask yet",
+                            ),
+                        });
+                        return;
+                    }
                     let Some(q) = who(w) else { continue };
                     for o in self.objects_on(&at, &lower::On::One(of)) {
                         self.battlefield

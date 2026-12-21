@@ -15439,3 +15439,91 @@ fn a_prevented_amount_goes_back_over_which_of_two_of_a_name_was_targeted() {
         assert!(game.prevented().iter().any(|p| p.amount == prevented));
     }
 }
+
+/// Bob suspends Test Gargadon, whose ability works only while it is
+/// suspended (Greater Gargadon's "Activate only if this card is
+/// suspended."), and activates it with alice's Grizzly Bears on the
+/// stack: a card's ability in exile, where the engine activates nothing,
+/// the line followed no further by its kind, not a search for a permanent
+/// of its name that gives up.
+#[test]
+fn a_suspended_cards_ability_is_activated_from_exile() {
+    let gargadon = face(
+        "Test Gargadon",
+        "Creature — Beast",
+        "{9}{U}",
+        "Suspend 10—{U}\nSacrifice an artifact, creature, or land: Remove a time counter from this card. Activate only if this card is suspended.",
+        &[],
+    );
+    let (_, r) = run_with(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Island].
+        bob exiles [Test Gargadon] with 10 time counters.
+        bob puts ten time counters on [Test Gargadon].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Grizzly Bears].
+        bob activates an ability of [Test Gargadon] (Remove a time counter from this card.)
+    ",
+        &mut |n| {
+            if n == "Test Gargadon" {
+                Some(gargadon.clone())
+            } else {
+                cards(n)
+            }
+        },
+        &[],
+    );
+    assert_eq!(
+        r.end.stop().map(Stop::kind),
+        Some("unfollowed: Activates of a card not on the battlefield".to_string()),
+        "{:?}",
+        r.trace
+    );
+    // An ability its text doesn't say works while suspended is looked for
+    // on a permanent of its name, as before, whatever is in exile.
+    let tapper = face(
+        "Test Gargadon",
+        "Creature — Beast",
+        "{9}{U}",
+        "Suspend 10—{U}\n{T}: Draw a card.",
+        &[],
+    );
+    let (_, r) = run_with(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Island].
+        bob exiles [Test Gargadon] with 10 time counters.
+        bob puts ten time counters on [Test Gargadon].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Grizzly Bears].
+        bob activates an ability of [Test Gargadon] (Draw a card.)
+    ",
+        &mut |n| {
+            if n == "Test Gargadon" {
+                Some(tapper.clone())
+            } else {
+                cards(n)
+            }
+        },
+        &[],
+    );
+    assert_ne!(
+        r.end.stop().map(Stop::kind),
+        Some("unfollowed: Activates of a card not on the battlefield".to_string()),
+        "{:?}",
+        r.trace
+    );
+}

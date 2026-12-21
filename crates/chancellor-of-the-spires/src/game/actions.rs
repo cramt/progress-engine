@@ -865,6 +865,8 @@ impl Game {
                         && !(p == self.active && self.step.is_main() && self.stack.is_empty())
                     // CR 602.5, 503.1.
                     || def.limits.your_upkeep && !(p == self.active && self.step == Step::Upkeep)
+                    // CR 602.1b, 602.5.
+                    || def.limits.your_turn && p != self.active
                 {
                     continue;
                 }

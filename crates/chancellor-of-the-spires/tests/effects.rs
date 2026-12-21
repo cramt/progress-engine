@@ -10776,6 +10776,20 @@ fn an_ability_from_a_graveyard_costing_more_than_mana_is_carried() {
         dormant,
         vec!["an activated ability: an activated ability from a graveyard limited by more than timing"]
     );
+    // Wishclaw Talisman's "Activate only during your turn", which the
+    // graveyard's scan doesn't read.
+    let (refused, dormant) = Game::reads(&CardText {
+        oracle: Oracle::OneFace(
+            "{1}: Return this card from your graveyard to your hand. Activate only during your turn."
+                .into(),
+        ),
+        ..card("Test Grave Hopper")
+    });
+    assert!(refused.is_none(), "{refused:?}");
+    assert_eq!(
+        dormant,
+        vec!["an activated ability: an activated ability from a graveyard limited to your turn"]
+    );
     let (refused, dormant) = Game::reads(&card("Test Grave Scholar"));
     assert!(refused.is_none(), "{refused:?}");
     assert_eq!(
@@ -33571,6 +33585,126 @@ fn a_lockout_during_your_turn_of_some_spells_or_sources_is_refused() {
         let (refused, _) = Game::reads(&with(text));
         assert_eq!(refused.map(|r| r.node), Some(node.into()), "{text}");
     }
+}
+
+/// Whether `p` is offered Wishclaw Talisman's ability at this priority.
+fn offered_wish(game: &Game, p: PlayerId, talisman: ObjectId) -> bool {
+    match game.decision() {
+        Decision::Priority { player, actions } if player == p => actions
+            .iter()
+            .any(|a| matches!(a, Action::Activate(x) if x.source == talisman)),
+        d => panic!("{p:?}'s priority, not {d:?}"),
+    }
+}
+
+/// CR 602.1b, 602.5, 102.2: Wishclaw Talisman's "{1}, {T}, Remove a wish
+/// counter from this artifact: Search your library for a card, put it into
+/// your hand, then shuffle. An opponent gains control of this artifact.
+/// Activate only during your turn." is offered to me in my turn and not in
+/// theirs; activated, it finds my card, and then they control it, offered
+/// it in their turn and not in mine.
+#[test]
+fn wishclaw_talisman_is_activated_only_in_its_controllers_turn_and_changes_hands() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 40),
+            ("Wishclaw Talisman", 10),
+            ("Grizzly Bears", 10),
+        ],
+        &[("Island", 60)],
+        &[("Swamp", 4), ("Wishclaw Talisman", 1)],
+        &[("Island", 3)],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Wishclaw Talisman", None);
+    resolve(&mut game);
+    let talisman = creature(&game, "Wishclaw Talisman").unwrap();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    step(&mut game, Answer::Act(Action::Pass));
+    assert!(!offered_wish(&game, ME, talisman), "not in their turn");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    assert!(offered_wish(&game, ME, talisman), "in my turn");
+    let d = activate(&mut game, talisman);
+    pay_all(&mut game, d);
+    let Decision::Search { known, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    let bears = known
+        .iter()
+        .copied()
+        .find(|c| game.card(*c).is_some_and(|t| t.name == "Grizzly Bears"))
+        .expect("a Bears in the library");
+    step(&mut game, Answer::Find(Found::Card(bears)));
+    resolve_all(&mut game);
+    assert!(game.player(ME).hand().contains(&bears));
+    assert_eq!(game.characteristics()[&talisman].controller, THEM);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    assert!(offered_wish(&game, THEM, talisman), "theirs, in their turn");
+    my_next_main(&mut game);
+    step(&mut game, Answer::Act(Action::Pass));
+    assert!(!offered_wish(&game, THEM, talisman), "not in mine");
+}
+
+/// CR 806.1: with two opponents in the game, which gains control of
+/// Wishclaw Talisman is its activator's choice, which the engine doesn't
+/// ask: refused by name as the ability resolves, never given to one.
+#[test]
+fn wishclaw_talisman_among_two_opponents_is_refused() {
+    let mut game = (0..500)
+        .map(|seed| {
+            Game::start(Setup {
+                format: Format::Constructed,
+                decks: vec![
+                    deck(&[("Swamp", 40), ("Wishclaw Talisman", 20)]),
+                    deck(&[("Swamp", 60)]),
+                    deck(&[("Swamp", 60)]),
+                ],
+                mulligans: false,
+                seed,
+            })
+            .unwrap()
+        })
+        .find(|g| {
+            named(g, g.player(ME).hand(), "Swamp") >= 3
+                && named(g, g.player(ME).hand(), "Wishclaw Talisman") >= 1
+        })
+        .expect("a seed deals three Swamps and the Talisman");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Wishclaw Talisman", None);
+    while !game.stack().is_empty() {
+        step(&mut game, Answer::Act(Action::Pass));
+    }
+    let talisman = creature(&game, "Wishclaw Talisman").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    let d = activate(&mut game, talisman);
+    let mut d = pay_all(&mut game, d);
+    let mut refused = None;
+    for _ in 0..6 {
+        let answer = match d {
+            Decision::Search { known, .. } => Answer::Find(Found::Card(known[0])),
+            _ => Answer::Act(Action::Pass),
+        };
+        match game.step(answer) {
+            Ok(next) => d = next,
+            Err(r) => {
+                refused = Some(r);
+                break;
+            }
+        }
+    }
+    let Some(Rejected::Refused { refusal, .. }) = refused else {
+        panic!("{refused:?}")
+    };
+    assert_eq!(refusal.node, "an opponent chosen among several");
 }
 
 /// CR 101.2, 602.5, 605.1a: Stony Silence's "Activated abilities of

@@ -1381,7 +1381,7 @@ matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
 Worked card by card from there, **on 2026-12-21 366 of the 500 replay to
-the end and 87.99% of their lines are followed** (27,857 of 31,659), 3
+the end and 87.99% of their lines are followed** (27,858 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
 and 414 games have no card the engine refuses before any game (from 21). The
@@ -2912,6 +2912,17 @@ now does, where it used to refuse.
 And the same lock on every player, its controller too: Stony Silence's
 "Activated abilities of artifacts can't be activated.", so its game
 replays to the end. Spells are still cast under it.
+And "Activate only during your turn" (CR 602.1b, 602.5), and "an
+opponent", untargeted, as the one opponent still in the game (CR 806.1,
+800.4a), among several refused by name: Wishclaw Talisman's "{1}, {T},
+Remove a wish counter from this artifact: Search your library for a
+card, put it into your hand, then shuffle. An opponent gains control of
+this artifact. Activate only during your turn." An ability from a
+graveyard with that limit is refused. The replay reads an ability of a
+card its player has suspended, whose text says it works only then
+(Greater Gargadon's "Activate only if this card is suspended."), as the
+exiled card's, a stop by name, where it looked for a permanent of that
+name to come from the stack and gave up.
 And
 the replay's inferences: a hand of one card revealed to Duress, which
 Magic Online prints without its count ("reveals [Disenchant] with

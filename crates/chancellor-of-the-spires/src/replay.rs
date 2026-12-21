@@ -11613,11 +11613,20 @@ impl Driver<'_> {
                     if self.seat(*q) == p
                         && matches!(cards.as_slice(), [Object::Card(c)] if c.name() == name))
                 });
+        // Greater Gargadon's "Activate only if this card is suspended": a
+        // card of its name the player has suspended in exile, its ability
+        // there being one, whatever the stack holds (CR 702.62a).
+        let suspended_itself =
+            text.rules_text()
+                .contains("Activate only if this card is suspended")
+                && game.suspended().keys().any(|c| {
+                    game.owner(*c) == p && game.card(*c).is_some_and(|t| t.name == text.name)
+                });
         if !game
             .permanents()
             .values()
             .any(|perm| game.card(perm.card).is_some_and(|t| t.name == text.name))
-            && (game.stack().is_empty() || companion || discarded_itself)
+            && (game.stack().is_empty() || companion || discarded_itself || suspended_itself)
         {
             return Err(Stop::Unfollowed {
                 event: "Activates of a card not on the battlefield".into(),
