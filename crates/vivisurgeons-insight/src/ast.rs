@@ -2664,6 +2664,16 @@ pub enum Effect {
         after: Option<PhaseKind>,
         phases: Vec<PhaseKind>,
     },
+    /// "you get that many additional upkeep steps after this phase"
+    /// (Obeka), "there is an additional end step after this step"
+    /// (Y'shtola). `who` is the player who "gets" them, `None` for "there
+    /// is": a "you get" adds nothing on another player's turn (CR 500.10a).
+    AdditionalSteps {
+        who: Option<Player>,
+        n: Amount,
+        step: AddedStep,
+        after: AfterPart,
+    },
     /// "Each opponent attacking that player does the same": the effects
     /// before it, done by these players.
     DoesTheSame(Player),
@@ -3264,6 +3274,23 @@ pub enum DamageKind {
 pub enum PhaseKind {
     Combat,
     Main,
+    /// "an additional beginning phase": untap, upkeep and draw (CR 501).
+    Beginning,
+}
+
+/// A step an effect adds (CR 500.9, 500.10).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AddedStep {
+    Upkeep,
+    End,
+}
+
+/// What an added step comes directly after: "after this step" (CR
+/// 500.9), or "after this phase", in a phase of its own (CR 500.10).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AfterPart {
+    ThisStep,
+    ThisPhase,
 }
 
 /// How a player goes through a library one card at a time.

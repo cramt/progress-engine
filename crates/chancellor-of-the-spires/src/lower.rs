@@ -7236,10 +7236,11 @@ impl<'a> Scope<'a> {
                 phases: phases
                     .iter()
                     .map(|p| match p {
-                        i::PhaseKind::Combat => AddedPhase::Combat,
-                        i::PhaseKind::Main => AddedPhase::Main,
+                        i::PhaseKind::Combat => Ok(AddedPhase::Combat),
+                        i::PhaseKind::Main => Ok(AddedPhase::Main),
+                        i::PhaseKind::Beginning => Err("an additional beginning phase".to_string()),
                     })
-                    .collect(),
+                    .collect::<Result<_, _>>()?,
             },
             i::Effect::Skip {
                 who,

@@ -11967,4 +11967,32 @@ mod round_b114 {
             "{cast}"
         );
     }
+
+    #[test]
+    fn additional_steps() {
+        // Obeka, Sphinx of the Second Sun, Full Throttle ([additional-steps]).
+        let obeka = trees("Creature", "Whenever Some Card deals combat damage to a player, you get that many additional upkeep steps after this phase.");
+        assert!(
+            obeka.contains(
+                "AdditionalSteps { who: Some(You), n: ThatMany, step: Upkeep, after: ThisPhase }"
+            ),
+            "{obeka}"
+        );
+        let sphinx = trees("Creature", "At the beginning of each of your postcombat main phases, there is an additional beginning phase after this phase.");
+        assert!(
+            sphinx.contains("AdditionalPhases { after: None, phases: [Beginning] }"),
+            "{sphinx}"
+        );
+        let throttle = trees(
+            "Instant",
+            "After this main phase, there are two additional combat phases.",
+        );
+        assert!(throttle.contains("phases: [Combat, Combat]"), "{throttle}");
+        // Near miss: no point to add the step after.
+        let bare = trees(
+            "Creature",
+            "Whenever Some Card attacks, you get an additional upkeep step.",
+        );
+        assert!(!bare.contains("AdditionalSteps"), "{bare}");
+    }
 }

@@ -698,7 +698,7 @@ cost: {1}{U}{B}{R}
 > Menace
 > Whenever Obeka deals combat damage to a player, you get that many additional upkeep steps after this phase.
 = Keywords([Keyword { name: "menace", param: None }])
-= BROKE at "upkeep" after: whenever ~ deals combat damage to a player , you get that many additional
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [AdditionalSteps { who: Some(You), n: ThatMany, step: Upkeep, after: ThisPhase }], limits: [] }
 
 ## Ogre Shaman
 face: Ogre Shaman

@@ -568,6 +568,7 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::EntersWithCounters { .. }
         | Effect::DistributeCounters { .. }
         | Effect::AdditionalPhases { .. }
+        | Effect::AdditionalSteps { .. }
         | Effect::DoesTheSame(_)
         | Effect::SeparatePiles { .. }
         | Effect::Replacement { .. }

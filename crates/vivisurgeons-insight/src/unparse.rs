@@ -10708,7 +10708,17 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 }
                 o.w("phase");
             });
+            let same = phases.len() > 1 && phases.iter().all(|k| *k == phases[0]);
             let extra = out(|o| {
+                // "there are two additional combat phases" (Full Throttle).
+                if same {
+                    o.w("there are");
+                    syn::number(o, phases.len() as u32);
+                    o.w("additional");
+                    o.w(phase_word(phases[0]));
+                    o.w("phases");
+                    return;
+                }
                 syn::there_is(o);
                 for (i, k) in phases.iter().enumerate() {
                     if i > 0 {
@@ -10729,6 +10739,38 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 o.add(this);
             });
             syn::position(o, before, after);
+        }
+        Effect::AdditionalSteps {
+            who,
+            n,
+            step,
+            after,
+        } => {
+            match who {
+                Some(w) => {
+                    player(o, w);
+                    o.verb("get", player_num(w));
+                }
+                None if *n == Amount::N(1) => syn::there_is(o),
+                None => o.w("there are"),
+            }
+            let one = *n == Amount::N(1);
+            if one {
+                o.w("an");
+            } else {
+                amount(o, n);
+            }
+            o.w("additional");
+            o.w(match step {
+                AddedStep::Upkeep => "upkeep",
+                AddedStep::End => "end",
+            });
+            o.w(if one { "step" } else { "steps" });
+            o.w("after this");
+            o.w(match after {
+                AfterPart::ThisStep => "step",
+                AfterPart::ThisPhase => "phase",
+            });
         }
         Effect::DoesTheSame(who) => {
             player(o, who);
@@ -11855,6 +11897,7 @@ fn phase_word(k: PhaseKind) -> &'static str {
     match k {
         PhaseKind::Combat => "combat",
         PhaseKind::Main => "main",
+        PhaseKind::Beginning => "beginning",
     }
 }
 

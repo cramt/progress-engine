@@ -1512,6 +1512,12 @@ impl Walk for Effect {
                 Walk::walk(n, v);
                 Walk::walk(among, v);
             }
+            Effect::AdditionalSteps { who, n, .. } => {
+                if let Some(x0) = (who).as_mut() {
+                    Walk::walk(x0, v);
+                }
+                Walk::walk(n, v);
+            }
             Effect::DoesTheSame(f0) => {
                 Walk::walk(f0, v);
             }

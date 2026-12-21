@@ -1453,16 +1453,20 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             let n = if counted { n } else { super::statics::counters_for_each(p, n)? };
             Some(Effect::EntersWithCounters { what, n, kind })
         },
+        // "you get that many additional upkeep steps after this phase"
+        // (Obeka), "there is an additional end step after this step"
+        // ([additional-steps], CR 500.9, 500.10).
+        added_steps,
         |p| {
             let (after, phases) = alt!(p;
                 |p| {
                     let after = this_phase(p)?;
                     p.tok(&Tok::Comma)?;
-                    p.one_of(&["there is", "there's"])?;
+                    p.one_of(&["there is", "there's", "there are"])?;
                     Some((after, extra_phases(p)?))
                 },
                 |p| {
-                    p.one_of(&["there is", "there's"])?;
+                    p.one_of(&["there is", "there's", "there are"])?;
                     let phases = extra_phases(p)?;
                     Some((this_phase(p)?, phases))
                 },
@@ -3042,11 +3046,56 @@ fn phase_kind(p: &mut P) -> Option<PhaseKind> {
     alt!(p;
         |p| p.word("combat").map(|_| PhaseKind::Combat),
         |p| p.word("main").map(|_| PhaseKind::Main),
+        |p| p.word("beginning").map(|_| PhaseKind::Beginning),
     )
+}
+
+/// "you get an additional upkeep step after this step", "you get that
+/// many additional upkeep steps after this phase", "there is an
+/// additional end step after this step".
+fn added_steps(p: &mut P) -> Option<Effect> {
+    let who = p.attempt(|p| {
+        let w = player(p)?;
+        p.verb("get")?;
+        Some(w)
+    });
+    if who.is_none() {
+        p.one_of(&["there is", "there's", "there are"])?;
+    }
+    let n = amount_a(p)?;
+    p.word("additional")?;
+    let step = alt!(p;
+        |p| p.word("upkeep").map(|_| AddedStep::Upkeep),
+        |p| p.word("end").map(|_| AddedStep::End),
+    )?;
+    p.one_of(&["steps", "step"])?;
+    p.words("after this")?;
+    let after = alt!(p;
+        |p| p.word("step").map(|_| AfterPart::ThisStep),
+        |p| p.word("phase").map(|_| AfterPart::ThisPhase),
+    )?;
+    Some(Effect::AdditionalSteps {
+        who,
+        n,
+        step,
+        after,
+    })
 }
 
 /// "an additional combat phase followed by an additional main phase".
 fn extra_phases(p: &mut P) -> Option<Vec<PhaseKind>> {
+    // "two additional combat phases" (Full Throttle): that many of one
+    // kind, in a row.
+    if let Some(v) = p.attempt(|p| {
+        let n = number(p)?;
+        (n > 1).then_some(())?;
+        p.word("additional")?;
+        let k = phase_kind(p)?;
+        p.word("phases")?;
+        Some(vec![k; n as usize])
+    }) {
+        return Some(v);
+    }
     let one = |p: &mut P| {
         p.words("an additional")?;
         let k = phase_kind(p)?;

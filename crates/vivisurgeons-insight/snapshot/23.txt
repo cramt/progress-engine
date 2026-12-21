@@ -822,7 +822,7 @@ cost: {6}{U}{U}
 > Flying
 > At the beginning of each of your postcombat main phases, there is an additional beginning phase after this phase. (The beginning phase includes the untap, upkeep, and draw steps.)
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "beginning" after: at the beginning of each of your postcombat main phases , there is an additional
+= Triggered { trigger: At(PostcombatMain(Yours)), effect: [AdditionalPhases { after: None, phases: [Beginning] }], limits: [] }
 
 ## Stand Together
 face: Stand Together

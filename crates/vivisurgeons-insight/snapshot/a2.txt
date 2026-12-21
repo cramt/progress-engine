@@ -148,7 +148,7 @@ type: Legendary Artifact — Vehicle
 > Whenever Cyclonus deals combat damage to a player, convert it. If you do, there is an additional beginning phase after this phase. (The beginning phase includes the untap, upkeep, and draw steps.)
 = Keywords([Keyword { name: "living metal", param: None }])
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "beginning" after: whenever ~ deals combat damage to a player , convert it . if you do , there is an additional
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), IfYouDo([AdditionalPhases { after: None, phases: [Beginning] }])], limits: [] }
 
 ## Daggermaw Megalodon
 face: Daggermaw Megalodon
