@@ -889,6 +889,32 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             None,
         ),
+        // Cards of my choosing put into my graveyard, for what returns them.
+        "Discard Three Test" => (
+            "Sorcery",
+            "{0}",
+            "Discard three cards.",
+            vec![],
+            None,
+        ),
+        // Graveyard Warden's lock on an enchantment, for one returned with
+        // what it locks.
+        "Warden Enchantment Test" => (
+            "Enchantment",
+            "{0}",
+            "Creature cards in graveyards can't enter the battlefield.",
+            vec![],
+            None,
+        ),
+        // Replenish's return, of creature cards from every graveyard, for
+        // nothing.
+        "Mass Raiser Test" => (
+            "Sorcery",
+            "{0}",
+            "Return all creature cards from all graveyards to the battlefield under your control.",
+            vec![],
+            None,
+        ),
         // A "Discard your hand" cost beside a target in a graveyard.
         "Hand Dump Raiser" => (
             "Artifact",
@@ -32597,5 +32623,360 @@ fn a_card_chosen_from_a_hand_put_into_a_hand_is_refused() {
             Some("a card chosen from a hand put into a hand".to_string()),
             "{text}"
         );
+    }
+}
+
+/// Discard these cards of my hand with "Discard three cards.".
+fn discard_three(game: &mut Game, names: [&str; 3]) {
+    cast(game, "Discard Three Test", None);
+    let Decision::Discard { count, hand, .. } = resolve(game) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(count, 3);
+    let mut chosen: Vec<CardId> = Vec::new();
+    for n in names {
+        let c = *hand
+            .iter()
+            .find(|c| !chosen.contains(c) && game.card(**c).is_some_and(|t| t.name == n))
+            .unwrap_or_else(|| panic!("{n} in hand"));
+        chosen.push(c);
+    }
+    step(game, Answer::Discard(chosen));
+}
+
+/// My turns until I control four Plains, playing one each turn I can.
+fn four_plains(game: &mut Game) {
+    for _ in 0..30 {
+        let plains = game
+            .permanents()
+            .values()
+            .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Plains"))
+            .count();
+        if plains == 4 {
+            return;
+        }
+        my_next_main(game);
+        if in_hand(game, ME, "Plains").is_some() {
+            play(game, "Plains");
+        }
+    }
+    panic!("no fourth Plains");
+}
+
+/// A Replenish game: these three discarded on the first turn, then four
+/// Plains, Replenish and what `kept` names in hand.
+fn replenishing(
+    extra: &[(&'static str, usize)],
+    discarded: [&'static str; 3],
+    kept: &[(&'static str, usize)],
+) -> Game {
+    let mut me = vec![("Plains", 24), ("Replenish", 6), ("Discard Three Test", 6)];
+    me.extend_from_slice(extra);
+    let mut wants: Vec<(&str, usize)> =
+        vec![("Plains", 1), ("Replenish", 1), ("Discard Three Test", 1)];
+    wants.extend_from_slice(kept);
+    for n in discarded {
+        match wants.iter_mut().find(|(w, _)| *w == n) {
+            Some((_, k)) => *k += 1,
+            None => wants.push((n, 1)),
+        }
+    }
+    let mut game = deal(&me, &[("Island", 60)], &wants);
+    play(&mut game, "Plains");
+    discard_three(&mut game, discarded);
+    four_plains(&mut game);
+    game
+}
+
+/// CR 110.2a, 603.6a: Replenish's "Return all enchantment cards from your
+/// graveyard to the battlefield" puts both Glorious Anthems onto the
+/// battlefield under my control, and the filter leaves Savannah Lions, a
+/// creature card, where it is.
+#[test]
+fn replenish_returns_every_enchantment_card_in_my_graveyard() {
+    let mut game = replenishing(
+        &[("Glorious Anthem", 12), ("Savannah Lions", 12)],
+        ["Glorious Anthem", "Glorious Anthem", "Savannah Lions"],
+        &[],
+    );
+    let lions = named(&game, game.player(ME).graveyard(), "Savannah Lions");
+    let anthems = named(&game, game.player(ME).graveyard(), "Glorious Anthem");
+    let replenishes = named(&game, game.player(ME).graveyard(), "Replenish");
+    assert!(lions >= 1 && anthems >= 2);
+    cast(&mut game, "Replenish", None);
+    resolve(&mut game);
+    let on: Vec<&Permanent> = game
+        .permanents()
+        .values()
+        .filter(|p| {
+            game.card(p.card)
+                .is_some_and(|t| t.name == "Glorious Anthem")
+        })
+        .collect();
+    assert_eq!(on.len(), anthems);
+    for a in on {
+        assert_eq!(game.owner(a.card), ME);
+    }
+    assert!(game
+        .characteristics()
+        .values()
+        .filter(|c| c.is(CardType::Enchantment))
+        .all(|c| c.controller == ME));
+    assert_eq!(creature(&game, "Savannah Lions"), None);
+    assert_eq!(
+        named(&game, game.player(ME).graveyard(), "Savannah Lions"),
+        lions
+    );
+    assert_eq!(
+        named(&game, game.player(ME).graveyard(), "Glorious Anthem"),
+        0
+    );
+    assert_eq!(
+        named(&game, game.player(ME).graveyard(), "Replenish"),
+        replenishes + 1
+    );
+}
+
+/// CR 303.4f: an Aura returned by Replenish is attached to what its
+/// controller chooses as it enters, which the engine doesn't ask: refused
+/// by name rather than put onto the battlefield enchanting nothing.
+#[test]
+fn replenish_returning_an_aura_is_refused() {
+    let mut game = replenishing(
+        &[("Glorious Anthem", 12), ("Wild Growth", 12)],
+        ["Glorious Anthem", "Wild Growth", "Glorious Anthem"],
+        &[],
+    );
+    cast(&mut game, "Replenish", None);
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Wild Growth");
+            assert_eq!(refusal.node, "AllFromGraveyardToBattlefield of an Aura");
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// CR 101.2: past a Graveyard Warden's "Creature cards in graveyards can't
+/// enter the battlefield", Replenish's Nyx-Fleece Ram, an enchantment
+/// creature card, stays in my graveyard and Glorious Anthem still returns.
+#[test]
+fn replenish_passes_over_a_card_a_graveyard_lock_keeps() {
+    let mut game = replenishing(
+        &[
+            ("Glorious Anthem", 8),
+            ("Nyx-Fleece Ram", 8),
+            ("Graveyard Warden", 8),
+        ],
+        ["Glorious Anthem", "Nyx-Fleece Ram", "Glorious Anthem"],
+        &[("Graveyard Warden", 1)],
+    );
+    cast(&mut game, "Graveyard Warden", None);
+    resolve(&mut game);
+    cast(&mut game, "Replenish", None);
+    resolve(&mut game);
+    let anthems = game
+        .permanents()
+        .values()
+        .filter(|p| {
+            game.card(p.card)
+                .is_some_and(|t| t.name == "Glorious Anthem")
+        })
+        .count();
+    assert_eq!(anthems, 2);
+    assert_eq!(creature(&game, "Nyx-Fleece Ram"), None);
+    assert_eq!(
+        named(&game, game.player(ME).graveyard(), "Nyx-Fleece Ram"),
+        1
+    );
+}
+
+/// CR 400.2, 113.6b: Replenish reads every card of my graveyard by what it
+/// is, and a hidden one there, presumed to have no ability that works in a
+/// graveyard, may be an enchantment card: refused by name, not passed over
+/// as though it were none.
+#[test]
+fn replenish_over_a_hidden_card_in_my_graveyard_is_refused() {
+    let known = [
+        ("Island", 5),
+        ("Plains", 12),
+        ("Replenish", 5),
+        ("Strategic Planning", 5),
+    ];
+    let mut game = planned_with(&known, &[("Island", 1), ("Plains", 2)]);
+    assert!(
+        game.player(ME)
+            .graveyard()
+            .iter()
+            .any(|c| game.card(*c).is_none()),
+        "a hidden card in my graveyard"
+    );
+    for _ in 0..30 {
+        let lands = game
+            .characteristics()
+            .values()
+            .filter(|c| c.controller == ME && c.is(CardType::Land))
+            .count();
+        if lands == 4 {
+            break;
+        }
+        my_next_main(&mut game);
+        if in_hand(&game, ME, "Plains").is_some() {
+            play(&mut game, "Plains");
+        }
+    }
+    cast(&mut game, "Replenish", None);
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Replenish");
+            assert_eq!(refusal.node, "AllFromGraveyardToBattlefield");
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// Strategic Planning on the second turn, an Island and a Plains played,
+/// the card kept a known one, so a hidden card goes to my graveyard, which
+/// is presumed to have no ability there; dealt at least `wants`.
+fn planned_with(known: &[(&'static str, usize)], wants: &[(&'static str, usize)]) -> Game {
+    let mut game = (0..5000)
+        .map(|seed| {
+            Game::start(Setup {
+                format: Format::Constructed,
+                decks: vec![
+                    DeckCards {
+                        hidden: 40,
+                        companion: None,
+                        ..deck(known)
+                    },
+                    deck(&[("Island", 60)]),
+                ],
+                mulligans: false,
+                seed,
+            })
+            .unwrap()
+        })
+        .find(|g| {
+            let hand = g.player(ME).hand();
+            known.iter().all(|(n, _)| named(g, hand, n) >= 1)
+                && wants.iter().all(|(n, k)| named(g, hand, n) >= *k)
+                && g.player(ME)
+                    .library()
+                    .iter()
+                    .take(4)
+                    .skip(1)
+                    .any(|c| g.card(*c).is_none())
+        })
+        .expect("a seed deals them");
+    game.presume_graveyard_inert();
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Strategic Planning", None);
+    let three: Vec<CardId> = game.player(ME).library().iter().take(3).copied().collect();
+    resolve(&mut game);
+    let mut by_hidden = three.clone();
+    by_hidden.sort_by_key(|c| game.card(*c).is_none());
+    step(&mut game, Answer::Choose(vec![by_hidden[0]]));
+    game
+}
+
+/// CR 101.2: the cards Replenish returns are put onto the battlefield
+/// together, so a lock among them (an enchantment with Graveyard Warden's
+/// "Creature cards in graveyards can't enter the battlefield") isn't there
+/// yet as they move: Nyx-Fleece Ram, an enchantment creature card, enters
+/// beside it.
+#[test]
+fn replenish_reads_a_lock_among_the_cards_it_returns_before_any_enters() {
+    let mut game = replenishing(
+        &[("Warden Enchantment Test", 12), ("Nyx-Fleece Ram", 12)],
+        [
+            "Warden Enchantment Test",
+            "Nyx-Fleece Ram",
+            "Nyx-Fleece Ram",
+        ],
+        &[],
+    );
+    cast(&mut game, "Replenish", None);
+    resolve(&mut game);
+    assert!(creature(&game, "Warden Enchantment Test").is_some());
+    assert!(creature(&game, "Nyx-Fleece Ram").is_some());
+    assert_eq!(
+        named(&game, game.player(ME).graveyard(), "Nyx-Fleece Ram"),
+        0
+    );
+}
+
+/// An enchantment card the engine can't run in my graveyard (Courser of
+/// Kruphix's "Play with the top card of your library revealed") is one
+/// Replenish returns: refused by its name, not left behind.
+#[test]
+fn replenish_returning_a_card_the_engine_cant_run_is_refused() {
+    let mut game = replenishing(
+        &[("Glorious Anthem", 12), ("Courser of Kruphix", 12)],
+        ["Glorious Anthem", "Courser of Kruphix", "Glorious Anthem"],
+        &[],
+    );
+    cast(&mut game, "Replenish", None);
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, .. }) => assert_eq!(card, "Courser of Kruphix"),
+        other => panic!("{other:?}"),
+    }
+}
+
+/// CR 614.1c: their Diregraf Colossus returned with other creature cards
+/// counts the Zombie cards in my graveyard, its controller's, as it was
+/// before any of them left, which the game, moving them one at a time,
+/// can't: refused.
+#[test]
+fn a_colossus_returned_with_other_cards_is_refused() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 20),
+            ("Gravecrawler", 20),
+            ("Discard Three Test", 10),
+            ("Mass Raiser Test", 10),
+        ],
+        &[
+            ("Swamp", 20),
+            ("Diregraf Colossus", 20),
+            ("Discard Three Test", 20),
+        ],
+        &[
+            ("Gravecrawler", 3),
+            ("Discard Three Test", 1),
+            ("Mass Raiser Test", 1),
+        ],
+        &[("Diregraf Colossus", 3), ("Discard Three Test", 1)],
+    );
+    discard_three(&mut game, ["Gravecrawler", "Gravecrawler", "Gravecrawler"]);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Discard Three Test", None);
+    let Decision::Discard { hand, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    let colossi: Vec<CardId> = hand
+        .iter()
+        .copied()
+        .filter(|c| game.card(*c).is_some_and(|t| t.name == "Diregraf Colossus"))
+        .take(3)
+        .collect();
+    step(&mut game, Answer::Discard(colossi));
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    cast(&mut game, "Mass Raiser Test", None);
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Diregraf Colossus");
+            assert_eq!(
+                refusal.node,
+                "AllFromGraveyardToBattlefield of a card counting a graveyard"
+            );
+        }
+        other => panic!("{other:?}"),
     }
 }

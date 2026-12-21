@@ -445,6 +445,58 @@ impl Game {
             .contains(&lower::GraveyardLock::CantCast)
     }
 
+    /// Why card `c` can't be put onto the battlefield from a graveyard by
+    /// player `p` yet, refused under `node`'s name: an Aura (CR 303.4f), or
+    /// a card entering with counters for each card in the graveyard it
+    /// leaves (CR 614.1c).
+    pub(super) fn refuse_from_graveyard(
+        &self,
+        c: CardId,
+        p: PlayerId,
+        node: &str,
+    ) -> Option<Rejected> {
+        let name = || self.card(c).expect("a card put in is known").name.clone();
+        // CR 303.4f: an Aura put onto the battlefield is attached to what
+        // its controller chooses, which isn't asked here.
+        if self
+            .runs_of(c)
+            .lowered
+            .chars
+            .subtypes
+            .contains(&Subtype::Other("Aura".into()))
+        {
+            return Some(Rejected::Refused {
+                card: name(),
+                refusal: Unrunnable::new(
+                    format!("{node} of an Aura"),
+                    "an Aura put onto the battlefield from a graveyard is attached as it \
+                     enters, which the game can't ask yet",
+                ),
+            });
+        }
+        // Diregraf Colossus's count is of the zones as they were just
+        // before it moved (CR 614.1c), itself among them when it leaves the
+        // graveyard it counts, and that graveyard has lost it by the time
+        // it is counted.
+        if self.owner(c) == p
+            && self
+                .runs_of(c)
+                .enters
+                .values()
+                .any(|e| matches!(e, Enters::WithCountersPerCard { .. }))
+        {
+            return Some(Rejected::Refused {
+                card: name(),
+                refusal: Unrunnable::new(
+                    format!("{node} of a card counting its own graveyard"),
+                    "it enters with counters for each card in the graveyard it leaves, itself \
+                     among them, which the game counts only after it has left",
+                ),
+            });
+        }
+        None
+    }
+
     /// Whether card `c`, in a graveyard, can't enter the battlefield (CR
     /// 101.2): a lock's filter matches it there. `Err` names a card a lock
     /// asks about whose characteristics aren't read.

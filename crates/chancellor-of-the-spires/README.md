@@ -482,7 +482,7 @@ non-mana activated ability
 the engine can't run (a limit, another cost, another effect) is
 carried and never offered, so the card plays and the ability doesn't.
 
-**54 of Loam's 90 distinct cards are played or cast and resolved, 43 of
+**55 of Loam's 90 distinct cards are played or cast and resolved, 45 of
 them with every ability running** (the basics, Birds of Paradise, Elvish
 Mystic, Command Tower, Karplusan Forest, Yavimaya, Cradle of Growth, the
 fetchlands Misty Rainforest, Prismatic Vista, Scalding Tarn and Wooded
@@ -514,16 +514,22 @@ permanent" is the battlefield's, 41, 2026-12-11, and Exotic Orchard,
 since mana can be of a type another land could produce, 42,
 2026-12-19, and Malevolent Rumble, since a token can have a quoted
 ability ("Create a 0/1 colorless Eldrazi Spawn creature token with
-"Sacrifice this token: Add {C}.""), 43, 2026-12-20), and Glint-Horn
+"Sacrifice this token: Add {C}.""), 43, 2026-12-20, and Aftermath
+Analyst, its activated ability carried until then, since every card a
+filter matches in a graveyard can be returned to the battlefield
+("Return all land cards from your graveyard to the battlefield
+tapped."), 44, 2026-12-21), and Glint-Horn
 Buccaneer since a trigger can wait for a discard, its activated ability
 carried, 46, 2026-11-29, 48, 2026-12-03, 49, 2026-12-07, 50, 2026-12-09,
 and Wrenn and Six and Wrenn and Seven, since a planeswalker enters with its
 loyalty, their loyalty abilities carried, 52, 2026-12-19, 53 the same
-day, 54, 2026-12-20:
+day, 54, 2026-12-20, and Lumra, Bellow of the Woods, since its "Then
+return all land cards from your graveyard to the battlefield tapped"
+runs, 55 and 45 whole, 2026-12-21:
 `cargo test -p chancellor-of-the-spires --test game loam_coverage --
 --nocapture` plays each in a game of its own and prints the rest by the
-node refused. The most refused: discarding more than a card, moving cards
-from a graveyard and playing from another zone (3 each). `tests/game.rs` scripts the rules above, and plays
+node refused. The most refused: discarding more than a card and playing
+from another zone (3 each). `tests/game.rs` scripts the rules above, and plays
 Loam against a goldfish for six turns, casting what it can.
 
 Not yet: most instructions (modal spells, "if", a predefined token
@@ -1374,8 +1380,8 @@ cast trigger now counts the caster's spells this turn that its filter
 matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
-Worked card by card from there, **on 2026-12-21 361 of the 500 replay to
-the end and 87.48% of their lines are followed** (27,694 of 31,659), 3
+Worked card by card from there, **on 2026-12-21 362 of the 500 replay to
+the end and 87.54% of their lines are followed** (27,714 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
 and 408 games have no card the engine refuses before any game (from 21). The
@@ -2865,6 +2871,14 @@ controller and leaves combat (CR 302.6, 506.4). The replay follows
 "gains control of [Cloudpost] from …" once what changes it has
 resolved, and a permanent of that name still the other player's is a
 divergence that goes back over the target and what paid for it.
+And every card a filter matches in a graveyard put onto the battlefield
+together under the control of the player who puts them there (CR
+110.2a), what waits for them to enter triggering once all have (CR
+603.6a) and a lock read once, before any has moved (CR 101.2):
+Replenish's "Return all enchantment cards from your graveyard to the
+battlefield.", so its game replays to the end. A hidden card in those
+graveyards, a card the engine can't run, an Aura (CR 303.4f) and a card
+counting a graveyard as it enters (CR 614.1c) are refused by name.
 And
 the replay's inferences: a hand of one card revealed to Duress, which
 Magic Online prints without its count ("reveals [Disenchant] with

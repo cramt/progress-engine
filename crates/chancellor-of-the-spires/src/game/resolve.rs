@@ -610,50 +610,13 @@ impl Game {
                                 }
                             }
                         }
-                        // CR 303.4f: an Aura put onto the battlefield is
-                        // attached to what its controller chooses, which
-                        // isn't asked here.
-                        if self
-                            .runs_of(c)
-                            .lowered
-                            .chars
-                            .subtypes
-                            .contains(&Subtype::Other("Aura".into()))
+                        if let Some(r) =
+                            self.refuse_from_graveyard(c, p, "FromGraveyardToBattlefield")
                         {
-                            self.halted = Some(Rejected::Refused {
-                                card: self.card(c).expect("a target is known").name.clone(),
-                                refusal: Unrunnable::new(
-                                    "FromGraveyardToBattlefield of an Aura",
-                                    "an Aura put onto the battlefield from a graveyard is \
-                                     attached as it enters, which the game can't ask yet",
-                                ),
-                            });
+                            self.halted = Some(r);
                             return;
                         }
                         let owner = self.owner(c);
-                        // Diregraf Colossus's count is of the zones as they
-                        // were just before it moved (CR 614.1c), itself
-                        // among them when it leaves the graveyard it counts,
-                        // and that graveyard has lost it by the time it is
-                        // counted.
-                        if owner == p
-                            && self
-                                .runs_of(c)
-                                .enters
-                                .values()
-                                .any(|e| matches!(e, Enters::WithCountersPerCard { .. }))
-                        {
-                            self.halted = Some(Rejected::Refused {
-                                card: self.card(c).expect("a target is known").name.clone(),
-                                refusal: Unrunnable::new(
-                                    "FromGraveyardToBattlefield of a card counting its own graveyard",
-                                    "it enters with counters for each card in the graveyard it \
-                                     leaves, itself among them, which the game counts only after \
-                                     it has left",
-                                ),
-                            });
-                            return;
-                        }
                         let graveyard = &mut self.players[owner.0 as usize].graveyard;
                         if graveyard.contains(&c) {
                             graveyard.keep(|x| *x != c);
@@ -663,6 +626,102 @@ impl Game {
                         }
                     }
                     self.entered();
+                }
+                // Bound as it starts, then one card at a time, each
+                // entering under the control of the player following the
+                // instruction (CR 110.2a), what waits for them to enter
+                // triggering once all have (CR 603.6a). They are put there
+                // together, so what keeps a card in its graveyard (CR
+                // 101.2) is read once, before any has entered.
+                Effect::AllFromGraveyardToBattlefield {
+                    whose,
+                    named,
+                    filter,
+                    tapped,
+                    into,
+                } => {
+                    const NODE: &str = "AllFromGraveyardToBattlefield";
+                    if !at.found.contains_key(&into) {
+                        let card = self
+                            .face_name(at.what.card())
+                            .unwrap_or("an instruction")
+                            .to_string();
+                        let graveyards: Vec<CardId> = self.counted_graveyards(&at, whose).collect();
+                        if self.unread(graveyards.iter().copied(), &card, NODE) {
+                            return;
+                        }
+                        let mut cards = Vec::new();
+                        for c in graveyards {
+                            let k = self.known(c).expect("a hidden card is refused above");
+                            if !named.as_ref().is_none_or(|n| k.text.has_name(n)) {
+                                continue;
+                            }
+                            let name = k.text.name.clone();
+                            let refused = |r| Rejected::Refused {
+                                card: name.clone(),
+                                refusal: r,
+                            };
+                            match k.found_by(&filter, true) {
+                                Ok(true) => {}
+                                Ok(false) => continue,
+                                Err(r) => {
+                                    self.halted = Some(refused(r));
+                                    return;
+                                }
+                            }
+                            match self.cant_enter_from_graveyard(c) {
+                                Ok(false) => {}
+                                Ok(true) => continue,
+                                Err(r) => {
+                                    self.halted = Some(r);
+                                    return;
+                                }
+                            }
+                            if let Some(r) = self.refuse_from_graveyard(c, p, NODE) {
+                                self.halted = Some(r);
+                                return;
+                            }
+                            // CR 614.1c: a card counting a graveyard as it
+                            // enters counts it as it was before any of
+                            // these left it, which the game, putting them
+                            // there one at a time, can't.
+                            if self
+                                .runs_of(c)
+                                .enters
+                                .values()
+                                .any(|e| matches!(e, Enters::WithCountersPerCard { .. }))
+                            {
+                                self.halted = Some(refused(Unrunnable::new(
+                                    format!("{NODE} of a card counting a graveyard"),
+                                    "it enters with counters for each card in a graveyard, \
+                                     counted before the cards put there with it left, which \
+                                     the game counts only after some have",
+                                )));
+                                return;
+                            }
+                            cards.push(c);
+                        }
+                        at.found.insert(into, cards);
+                        self.entering.get_or_insert_with(Vec::new);
+                    }
+                    // What is still bound is still in its graveyard: no
+                    // one has priority between one card entering and the
+                    // next, and each is unbound as it enters.
+                    let Some(c) = at.found[&into].first().copied() else {
+                        self.entered();
+                        continue;
+                    };
+                    let mut again = here.clone();
+                    again.found = at.found.clone();
+                    again
+                        .found
+                        .get_mut(&into)
+                        .expect("bound above")
+                        .retain(|x| *x != c);
+                    let owner = self.owner(c);
+                    self.players[owner.0 as usize].graveyard.keep(|x| *x != c);
+                    self.enter(c, p, tapped, Then::Resume(again));
+                    return;
                 }
                 // One card at a time, each entering as it would alone;
                 // what has moved is no longer in the library.

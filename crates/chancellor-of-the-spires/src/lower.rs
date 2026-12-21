@@ -2782,6 +2782,18 @@ pub enum Effect {
         slot: usize,
         tapped: bool,
     },
+    /// Replenish's "Return all enchantment cards from your graveyard to
+    /// the battlefield": every card of those graveyards with the name, if
+    /// one is given, that the filter matches as it resolves, bound to
+    /// `into` and put onto the battlefield together under the control of
+    /// the player following the instruction (CR 110.2a).
+    AllFromGraveyardToBattlefield {
+        whose: Whose,
+        named: Option<String>,
+        filter: CardFilter,
+        tapped: bool,
+        into: Slot,
+    },
     /// Raise Dead's "Return target creature card from your graveyard to
     /// your hand": the card targeted in that slot, if it is still there
     /// (CR 608.2b), put into its owner's hand, who is the one following
@@ -7339,6 +7351,33 @@ impl<'a> Scope<'a> {
                 slot: self.graveyard_binder(what).expect("a graveyard binder")?,
                 tapped: *tapped,
             },
+            // Replenish's "Return all enchantment cards from your graveyard
+            // to the battlefield", read as "the number of" those cards is.
+            i::Effect::Move {
+                what,
+                from: None,
+                to: i::Zone::Battlefield,
+                tapped,
+                transformed: false,
+                under: None | Some(i::Player::You),
+                order: None,
+            } if what.quant == Quant::All && cards_in_graveyards(what).is_some() => {
+                let Amount::CardsInGraveyards {
+                    whose,
+                    named,
+                    filter,
+                } = cards_in_graveyards(what).expect("matched by the guard")?
+                else {
+                    unreachable!("cards_in_graveyards makes only CardsInGraveyards")
+                };
+                Effect::AllFromGraveyardToBattlefield {
+                    whose,
+                    named,
+                    filter,
+                    tapped: *tapped,
+                    into: self.new_slot(),
+                }
+            }
             // Recurring Nightmare's "Return target creature card from your
             // graveyard to the battlefield": the target named in place,
             // under the control of the player following the instruction
