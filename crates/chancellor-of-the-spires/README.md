@@ -1205,7 +1205,18 @@ phase, a `log::Event::State`: every player's life, their hand, library
 and graveyard, and the permanents they control. The replay checks the
 engine's game against each one and stops at the first that differs as
 `Divergence::Disagrees { what }`. The watcher's client shows only what
-they saw (CR 402.3), so an opponent's hand is a count.
+they saw (CR 402.3), so an opponent's hand is a count. The watcher is the
+seat the GRE's messages went to alone (`systemSeatIds`; a timer or a die
+roll goes to both); the room's `reservedPlayers` seat both players and
+say nothing of whose client it is, so they only check the watcher sits
+at the table. A match whose messages go to no one seat
+(`Malformed::NoWatcher`), to both (`WatcherSeats`) or to a seat no
+player has (`WatcherNotSeated`) is refused, never given a watcher. A
+connection's answer names no match and comes before the match's first
+state, so `split` files it with the next match, and an import reads one
+with no message after it as the next match's: pulls before that filed
+it under the match before, and 3 of the 14 matches end on one for the
+other seat.
 
 - `chancellor-logs arena pull [--host saturn]` reads Arena's
   `Player-prev.log` and `Player.log` over ssh with `cat` (nothing on the
@@ -1230,9 +1241,11 @@ they saw (CR 402.3), so an opponent's hand is a count.
 
 **Of 16 games in 14 matches (10 Constructed, 6 Limited), all 16 parse
 into events whole and Insight reads every card in 4 (all Constructed);
-the replay follows 242 of their 1,613 lines (15.00%) and none to the end,
-every stop a refusal (Station, 4 games), and all 51 states it reaches
-agree with the engine**, measured 2026-12-20. The worklist is led
+the replay follows 244 of their 1,613 lines (15.13%) and none to the end,
+every stop but one a refusal (Station, 4 games), the other a turn line
+the engine doesn't reach (`Unlogged`), and no state it reaches disagrees
+with the engine**, measured 2026-12-21. Every match's messages go to one
+seat, 6 matches seat 1's and 8 seat 2's. The worklist is led
 by Captain James T. Kirk and Common Goal, 4 games each.
 The Magic Online replay is unchanged by the import: its `--json` run was
 byte for byte main's.

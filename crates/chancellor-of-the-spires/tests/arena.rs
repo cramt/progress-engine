@@ -10,6 +10,8 @@
 //! - `draft`: a Premier Draft game to the fourth turn's landfall trigger,
 //!   just before the Station card the engine refuses, which the engine
 //!   replays whole, checking Arena's state at each first main phase.
+//! - `seatless` and `seat-conflict`: the draft game's first four lines,
+//!   with no message sent to a seat, and with one sent to P1 among P2's.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -38,11 +40,16 @@ fn lines(name: &str) -> Vec<String> {
 }
 
 fn import(name: &str) -> arena::Imported {
+    import_lines(name, &lines(name)).expect("it imports")
+}
+
+/// `lines` imported with the card names of fixture `cards`.
+fn import_lines(cards: &str, lines: &[String]) -> Result<arena::Imported, arena::Malformed> {
     let db = CardDb::from_tsv(
-        &std::fs::read_to_string(fixture(&format!("{name}.cards.tsv"))).expect("its cards"),
+        &std::fs::read_to_string(fixture(&format!("{cards}.cards.tsv"))).expect("its cards"),
     );
     let id = MatchId::new("0").expect("an id");
-    arena::import(&id, &lines(name), &db).expect("it imports")
+    arena::import(&id, lines, &db)
 }
 
 /// The engine's text of each card the fixture names, by name and by each
@@ -94,8 +101,62 @@ noise the client prints
 }
 
 #[test]
+fn a_connection_naming_no_match_is_the_next_matchs() {
+    let log = r#"{ "timestamp": "1", "greToClientEvent": { "greToClientMessages": [ { "type": "GREMessageType_GameStateMessage", "systemSeatIds": [2], "gameStateMessage": { "gameInfo": { "matchID": "aaaa-1" } } } ] } }
+{ "timestamp": "2", "greToClientEvent": { "greToClientMessages": [ { "type": "GREMessageType_ConnectResp", "systemSeatIds": [1] } ] } }
+{ "timestamp": "3", "matchGameRoomStateChangedEvent": { "gameRoomInfo": { "gameRoomConfig": { "matchId": "bbbb-2" } } } }
+"#;
+    let split = arena::split(log);
+    let a = &split[&MatchId::new("aaaa-1").unwrap()];
+    let b = &split[&MatchId::new("bbbb-2").unwrap()];
+    assert_eq!(a.len(), 1);
+    assert!(b[0].contains("ConnectResp"), "{b:?}");
+}
+
+#[test]
+fn the_watcher_is_the_seat_arenas_messages_went_to() {
+    // Every message of the draft fixture went to seat 2 alone.
+    let m = import("draft");
+    assert_eq!(m.watcher, Player(1));
+    let s = states(&m.log.games[0]);
+    assert!(matches!(s[0].players[0].hand, Hand::Unseen(_)));
+    assert!(matches!(s[0].players[1].hand, Hand::Seen(_)));
+    // The client connecting to its next match, filed under this one by a
+    // split that didn't know better, says nothing about this one.
+    let mut lines = lines("draft");
+    lines.push(
+        r#"{"greToClientEvent":{"greToClientMessages":[{"type":"GREMessageType_ConnectResp","systemSeatIds":[1]}]}}"#
+            .to_string(),
+    );
+    assert_eq!(
+        import_lines("draft", &lines).expect("it imports").watcher,
+        Player(1)
+    );
+}
+
+#[test]
+fn a_log_that_never_says_whose_client_wrote_it_is_refused() {
+    let refused = import_lines("draft", &lines("seatless")).expect_err("refused");
+    assert_eq!(refused, arena::Malformed::NoWatcher);
+    assert_eq!(
+        refused.to_string(),
+        "no message says whose client wrote the log"
+    );
+}
+
+#[test]
+fn a_log_whose_messages_went_to_both_seats_is_refused() {
+    let refused = import_lines("draft", &lines("seat-conflict")).expect_err("refused");
+    assert_eq!(refused, arena::Malformed::WatcherSeats(vec![1, 2]));
+    assert_eq!(
+        refused.to_string(),
+        "the log's messages went to seats 1 and 2, so whose client wrote it is unknown"
+    );
+}
+
+#[test]
 fn a_fixture_keeps_no_names_or_account_ids() {
-    for name in ["ladder", "draft"] {
+    for name in ["ladder", "draft", "seatless", "seat-conflict"] {
         for l in lines(name) {
             assert!(!l.contains("userId"), "{name}: {l}");
             assert!(!l.contains("sessionId"), "{name}: {l}");
@@ -109,8 +170,15 @@ fn a_fixture_keeps_no_names_or_account_ids() {
                 }
             }
         }
-        let m = import(name);
-        assert_eq!(m.log.players, ["P1", "P2"]);
+        for l in lines(name).iter().filter(|l| l.contains("reservedPlayers")) {
+            assert!(
+                l.contains(r#""playerName":"P1""#) && l.contains(r#""playerName":"P2""#),
+                "{name}: {l}"
+            );
+        }
+    }
+    for name in ["ladder", "draft"] {
+        assert_eq!(import(name).log.players, ["P1", "P2"]);
     }
 }
 

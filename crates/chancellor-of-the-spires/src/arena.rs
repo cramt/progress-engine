@@ -78,10 +78,13 @@ impl fmt::Display for MatchId {
 /// messages. Everything else Arena logs (the store, the inventory, the
 /// client's own chatter) is dropped. A GRE message belongs to the match
 /// whose room was the last to change state before it, or that its own
-/// game info names.
+/// game info names, except a connection's answer naming no match: the
+/// client connects before the match's first state, so it is the next
+/// named match's.
 pub fn split(text: &str) -> BTreeMap<MatchId, Vec<String>> {
     let mut out: BTreeMap<MatchId, Vec<String>> = BTreeMap::new();
     let mut current: Option<MatchId> = None;
+    let mut connecting: Vec<String> = Vec::new();
     for line in text.lines() {
         let line = line.trim();
         if !line.starts_with('{') {
@@ -92,15 +95,24 @@ pub fn split(text: &str) -> BTreeMap<MatchId, Vec<String>> {
         if !room && !gre {
             continue;
         }
-        if let Some(id) = named_match(line) {
+        let named = named_match(line);
+        if named.is_none() && gre && line.contains(CONNECT_RESP) {
+            connecting.push(line.to_string());
+            continue;
+        }
+        if let Some(id) = named {
             current = Some(id);
         }
         if let Some(id) = &current {
-            out.entry(id.clone()).or_default().push(line.to_string());
+            let lines = out.entry(id.clone()).or_default();
+            lines.append(&mut connecting);
+            lines.push(line.to_string());
         }
     }
     out
 }
+
+const CONNECT_RESP: &str = "GREMessageType_ConnectResp";
 
 /// The match a line names: a room event's `"matchId"`, a GRE message's
 /// game info `"matchID"`.
@@ -944,6 +956,13 @@ pub enum Malformed {
     NoPlayers,
     /// The match had more seats than a log's players can number.
     Seats(usize),
+    /// No GRE message went to one seat alone, so nothing says whose
+    /// client wrote the log, and with it whose hand was seen.
+    NoWatcher,
+    /// The GRE messages went to more than one seat alone: these.
+    WatcherSeats(Vec<u32>),
+    /// The messages went to a seat no player of the room sits in.
+    WatcherNotSeated(u32),
     /// A line isn't the JSON Arena writes; its index.
     Json(usize, String),
 }
@@ -953,6 +972,21 @@ impl fmt::Display for Malformed {
         match self {
             Malformed::NoPlayers => write!(f, "no room event names the players"),
             Malformed::Seats(n) => write!(f, "{n} seats"),
+            Malformed::NoWatcher => write!(f, "no message says whose client wrote the log"),
+            Malformed::WatcherSeats(seats) => {
+                let seats: Vec<String> = seats.iter().map(u32::to_string).collect();
+                write!(
+                    f,
+                    "the log's messages went to seats {}, so whose client wrote it is unknown",
+                    seats.join(" and ")
+                )
+            }
+            Malformed::WatcherNotSeated(seat) => {
+                write!(
+                    f,
+                    "the log's messages went to seat {seat}, where no player sits"
+                )
+            }
             Malformed::Json(i, e) => write!(f, "line {i}: {e}"),
         }
     }
@@ -972,7 +1006,9 @@ pub fn import(id: &MatchId, lines: &[String], db: &CardDb) -> Result<Imported, M
     let mut players: BTreeMap<u32, (String, Option<u32>)> = BTreeMap::new();
     let mut event = String::new();
     let mut final_results: Vec<RawResult> = Vec::new();
-    let mut watcher: Option<Seat> = None;
+    // Each message sent to one seat alone, in order: the seat, and
+    // whether it was a connection's answer.
+    let mut claims: Vec<(u32, bool)> = Vec::new();
     let mut games: Vec<GameMessages> = Vec::new();
     let mut format = String::new();
     let mut variant = String::new();
@@ -1010,8 +1046,8 @@ pub fn import(id: &MatchId, lines: &[String], db: &CardDb) -> Result<Imported, M
             continue;
         };
         for m in gre.gre_to_client_messages {
-            if watcher.is_none() && m.system_seat_ids.len() == 1 {
-                watcher = m.system_seat_ids.first().copied().map(Seat);
+            if let [seat] = m.system_seat_ids[..] {
+                claims.push((seat, m.kind == CONNECT_RESP));
             }
             let Some(state) = m.game_state_message else {
                 continue;
@@ -1087,7 +1123,7 @@ pub fn import(id: &MatchId, lines: &[String], db: &CardDb) -> Result<Imported, M
             .find(|(_, (_, t))| *t == Some(team))
             .and_then(|(s, _)| Seat(*s).player())
     };
-    let watcher = watcher.unwrap_or(Seat(1));
+    let watcher = watcher(&claims, &seats)?;
     let mut m = log::Match {
         format: format!("Arena {format}"),
         comment: event.clone(),
@@ -1122,9 +1158,29 @@ pub fn import(id: &MatchId, lines: &[String], db: &CardDb) -> Result<Imported, M
         event,
         format,
         variant,
-        watcher: watcher.player().unwrap_or(Player(0)),
+        watcher: watcher
+            .player()
+            .ok_or(Malformed::WatcherNotSeated(watcher.0))?,
         games: details,
     })
+}
+
+/// The seat whose client wrote the log: the one seat every message sent
+/// to a seat alone went to. A connection's answer with no message after
+/// it is the next match's, which a `split` before it knew that filed
+/// under the match the client left.
+fn watcher(claims: &[(u32, bool)], seated: &[u32]) -> Result<Seat, Malformed> {
+    let this_match = match claims.iter().rposition(|(_, connect)| !connect) {
+        Some(last) => &claims[..=last],
+        None => &[],
+    };
+    let claimed: BTreeSet<u32> = this_match.iter().map(|(seat, _)| *seat).collect();
+    match claimed.into_iter().collect::<Vec<_>>()[..] {
+        [] => Err(Malformed::NoWatcher),
+        [seat] if seated.contains(&seat) => Ok(Seat(seat)),
+        [seat] => Err(Malformed::WatcherNotSeated(seat)),
+        ref seats => Err(Malformed::WatcherSeats(seats.to_vec())),
+    }
 }
 
 /// A game's board as the messages so far have built it.
