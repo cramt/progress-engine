@@ -11878,3 +11878,44 @@ mod round_b76 {
         assert!(!portal.contains("SeparatePiles"), "{portal}");
     }
 }
+
+#[cfg(test)]
+mod round_b114 {
+    use super::*;
+
+    fn trees(type_line: &str, text: &str) -> String {
+        let face = Face {
+            name: "Some Card",
+            type_line,
+            text,
+        };
+        format!(
+            "{:?}",
+            read_face(&face, "Some Card")
+                .iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        )
+    }
+
+    #[test]
+    fn those_in_branch() {
+        // Clinging Mists ([those-in-branch]): the creatures the branch
+        // tapped exist only in it.
+        let mists = trees("Instant", "If you have 5 or less life, tap all attacking creatures. Those creatures don't untap during their controller's next untap step.");
+        assert!(
+            mists.contains("rule: DoesntUntapNext, dur: Permanent }] }] }"),
+            "{mists}"
+        );
+        // Near miss: a target is chosen whatever the branch does, so the
+        // sentence after it stays outside.
+        let target = trees("Instant", "If you have 5 or less life, tap target creature. That creature doesn't untap during its controller's next untap step.");
+        assert!(target.contains("] }, Restrict {"), "{target}");
+        // Deadly Cover-Up's shuffle is the exiled card's owner's, in the
+        // branch; a shuffle of a player named outside a branch stays out.
+        let cover = trees("Sorcery", "If evidence was collected, exile a card from an opponent's graveyard. Then search its owner's graveyard, hand, and library for any number of cards with that name and exile them. That player shuffles.");
+        assert!(cover.contains("Shuffle(That)] }] }] }"), "{cover}");
+        let outside = trees("Sorcery", "Target player reveals their hand. If you control a Wizard, exile a card from your graveyard. That player shuffles.");
+        assert!(outside.contains("] }, Shuffle(That)"), "{outside}");
+    }
+}

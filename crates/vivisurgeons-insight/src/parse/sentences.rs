@@ -2618,6 +2618,32 @@ pub fn effects(p: &mut P) -> Option<Vec<Effect>> {
                 continue;
             }
         }
+        // "If you have 5 or less life, tap all attacking creatures. Those
+        // creatures don't untap …" (Clinging Mists): "those creatures" are
+        // the ones the branch tapped, so with no branch there are none
+        // ([those-in-branch]).
+        if let Some(Effect::If { then, .. }) = v.last_mut() {
+            let all = then
+                .last()
+                .and_then(Effect::sole_object)
+                .is_some_and(|o| o.quant == Quant::All);
+            if all && s.first().is_some_and(refers_back) {
+                then.extend(s);
+                continue;
+            }
+        }
+        // "If evidence was collected, exile a card from an opponent's
+        // graveyard. Then search its owner's graveyard, hand, and library …
+        // That player shuffles" (Deadly Cover-Up, Deicide): the player is
+        // the one whose zones the branch searched, named only in it.
+        if matches!(s.first(), Some(Effect::Shuffle(Player::That))) {
+            if let Some(branch) = v.last_mut().and_then(branch_with_new_object) {
+                if branch.iter().any(searches_whose) {
+                    branch.extend(s);
+                    continue;
+                }
+            }
+        }
         // "You may copy it. If you do, those spells gain wither. You may
         // choose new targets for the copy.": "if you do" is the branch the
         // may before it took, so the copy exists in it too.
@@ -3079,6 +3105,16 @@ fn branch_with_new_object(e: &mut Effect) -> Option<&mut Vec<Effect>> {
         return Some(then);
     }
     then.last_mut().and_then(branch_with_new_object)
+}
+
+/// Whether an effect searches the zones of an object's owner or
+/// controller: "search its owner's graveyard, hand, and library".
+fn searches_whose(e: &Effect) -> bool {
+    matches!(e, Effect::Search { zones, .. } if zones.iter().any(|z| matches!(
+        z,
+        Zone::Hand(w) | Zone::Graveyard(w) | Zone::Library(w)
+            if matches!(w, Player::OwnerOf(_) | Player::ControllerOf(_))
+    )))
 }
 
 /// Whether an effect puts the card itself onto the battlefield from
