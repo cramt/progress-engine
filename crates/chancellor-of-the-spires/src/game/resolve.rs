@@ -367,6 +367,7 @@ impl Game {
                 // The end of a "may" goes on after it; of the program,
                 // the spell or ability is done.
                 if at.next.len() == 1 {
+                    self.damaged_this_way = None;
                     break;
                 }
                 at.next.pop();
@@ -376,6 +377,10 @@ impl Game {
             let here = at.clone();
             *at.next.last_mut().expect("a cursor") += 1;
             let resume = at.clone();
+            // Read only by the instruction right after the damage.
+            if !matches!(e, Effect::ExileIfDealtDamageDiesThisTurn) {
+                self.damaged_this_way = None;
+            }
             // CR 608.2b: an instruction naming an illegal target does
             // nothing to it.
             let defending = at
@@ -1888,6 +1893,7 @@ impl Game {
                     let hit =
                         self.deal(source.as_ref(), self.dealt_from(&at), at.controller, &hits);
                     let by = at.object.filter(|o| self.permanents.contains_key(o));
+                    self.damaged_this_way = Some(hit.objects.keys().copied().collect());
                     self.damage_triggers(hit, by, false, at.controller);
                 }
                 // Volcanic Salvo's "to each of up to two target creatures
@@ -1918,6 +1924,7 @@ impl Game {
                     let hit =
                         self.deal(source.as_ref(), self.dealt_from(&at), at.controller, &hits);
                     let by = at.object.filter(|o| self.permanents.contains_key(o));
+                    self.damaged_this_way = Some(hit.objects.keys().copied().collect());
                     self.damage_triggers(hit, by, false, at.controller);
                 }
                 // Earthquake's "to each creature without flying and each
@@ -1950,6 +1957,7 @@ impl Game {
                     let hit =
                         self.deal(source.as_ref(), self.dealt_from(&at), at.controller, &hits);
                     let by = at.object.filter(|o| self.permanents.contains_key(o));
+                    self.damaged_this_way = Some(hit.objects.keys().copied().collect());
                     self.damage_triggers(hit, by, false, at.controller);
                 }
                 // "Deals damage to each player equal to twice the number
@@ -1978,6 +1986,7 @@ impl Game {
                     let hit =
                         self.deal(source.as_ref(), self.dealt_from(&at), at.controller, &hits);
                     let by = at.object.filter(|o| self.permanents.contains_key(o));
+                    self.damaged_this_way = Some(hit.objects.keys().copied().collect());
                     self.damage_triggers(hit, by, false, at.controller);
                 }
                 // CR 120.2b, 608.2h: dealt by the object it names, as it is
@@ -2005,6 +2014,8 @@ impl Game {
                     }
                 }
                 Effect::Damage { to, n } => {
+                    // An illegal target is dealt none (CR 608.2b).
+                    self.damaged_this_way = Some(Vec::new());
                     let to = match to {
                         DamageTo::Each(_)
                         | DamageTo::EachPlayer
@@ -2025,6 +2036,7 @@ impl Game {
                             &[(to, n)],
                         );
                         let by = at.object.filter(|o| self.permanents.contains_key(o));
+                        self.damaged_this_way = Some(hit.objects.keys().copied().collect());
                         self.damage_triggers(hit, by, false, at.controller);
                     }
                 }
@@ -2111,6 +2123,16 @@ impl Game {
                     if let Some(of) = self.object(&at, of) {
                         self.exile_if_dies.push(of);
                     }
+                }
+                // Each object the damage just before was dealt to, which
+                // the lowering puts right after it, whatever it is now: a
+                // planeswalker that is a creature by the time it would
+                // die is exiled too (CR 613.1d).
+                Effect::ExileIfDealtDamageDiesThisTurn => {
+                    let Some(damaged) = self.damaged_this_way.take() else {
+                        unreachable!("lowered right after an instruction dealing damage")
+                    };
+                    self.exile_if_creature_dies.extend(damaged);
                 }
                 // CR 400.7: the object as it is now, none if it has left
                 // (a target gone, CR 608.2b), as `ExileIfDiesThisTurn`.

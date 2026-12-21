@@ -840,6 +840,7 @@ impl Game {
                     self.shields.clear();
                     self.next_shields.clear();
                     self.exile_if_dies.clear();
+                    self.exile_if_creature_dies.clear();
                     self.cant_be_blocked.clear();
                     let ids: Vec<ObjectId> = self.permanents.keys().copied().collect();
                     for id in ids {
@@ -1437,14 +1438,19 @@ impl Game {
     /// dies (CR 700.4), which what waits for that triggers, looking back
     /// at the battlefield as it was (CR 603.10a).
     pub(super) fn leave_battlefield(&mut self, id: ObjectId, to: Zone) {
-        // CR 614.1a, 700.4: "if it would die, exile it instead".
-        let to = if to == Zone::Graveyard && self.exile_if_dies.contains(&id) {
+        let Some(chars) = self.characteristics().remove(&id) else {
+            return;
+        };
+        // CR 614.1a, 700.4: "if it would die, exile it instead", and
+        // Pillar of Flame's "if a creature dealt damage this way would
+        // die" only while it is a creature (CR 700.4).
+        let to = if to == Zone::Graveyard
+            && (self.exile_if_dies.contains(&id)
+                || (chars.is(CardType::Creature) && self.exile_if_creature_dies.contains(&id)))
+        {
             Zone::Exile
         } else {
             to
-        };
-        let Some(chars) = self.characteristics().remove(&id) else {
-            return;
         };
         let Some(perm) = self.permanents.remove(&id) else {
             return;

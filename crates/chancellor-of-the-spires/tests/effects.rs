@@ -915,6 +915,22 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // A creature killed by no damage.
+        "Shrink Test" => (
+            "Instant",
+            "{0}",
+            "Target creature gets -3/-3 until end of turn.",
+            vec![],
+            None,
+        ),
+        // Damage to one creature prevented, for what reads damage dealt.
+        "Shield Test" => (
+            "Instant",
+            "{0}",
+            "Prevent all damage that would be dealt to target creature this turn.",
+            vec![],
+            None,
+        ),
         // A "Discard your hand" cost beside a target in a graveyard.
         "Hand Dump Raiser" => (
             "Artifact",
@@ -1387,6 +1403,15 @@ fn invented(name: &str) -> Option<CardText> {
             "Sorcery",
             "{R}",
             "Target player mills three cards.",
+            vec![Color::Red],
+            None,
+        ),
+        // Spikefield Hazard's front face, whose "a permanent" isn't Pillar
+        // of Flame's "a creature".
+        "Permanent Pillar Test" => (
+            "Instant",
+            "{R}",
+            "This spell deals 1 damage to any target. If a permanent dealt damage this way would die this turn, exile it instead.",
             vec![Color::Red],
             None,
         ),
@@ -22596,9 +22621,12 @@ fn a_death_this_turn_is_replaced_only_by_exile() {
     let (refused, _) = Game::reads(&card("Scorching Dragonfire"));
     assert!(refused.is_none(), "{refused:?}");
     // "If a creature dealt damage this way would die this turn" (Pillar
-    // of Flame) names a creature other than one bound object named again
-    // by its types.
+    // of Flame) reads with the damage before it, and "a permanent dealt
+    // damage this way" (Spikefield Hazard's) names other than one bound
+    // object named again by its types.
     let (refused, _) = Game::reads(&card("Pillar of Flame"));
+    assert!(refused.is_none(), "{refused:?}");
+    let (refused, _) = Game::reads(&card("Permanent Pillar Test"));
     let r = refused.expect("refused");
     assert!(
         r.node
@@ -32979,4 +33007,147 @@ fn a_colossus_returned_with_other_cards_is_refused() {
         }
         other => panic!("{other:?}"),
     }
+}
+
+/// Their Savannah Lions on the battlefield, and priority in the first main
+/// phase of my second turn, two Mountains played, dealt what `wants` says.
+fn their_lions(me: &[(&str, usize)], wants: &[(&str, usize)]) -> (Game, ObjectId) {
+    let mut wants = wants.to_vec();
+    wants.push(("Mountain", 2));
+    let mut game = deal_both(
+        me,
+        &[("Plains", 30), ("Savannah Lions", 30)],
+        &wants,
+        &[("Plains", 1), ("Savannah Lions", 1)],
+    );
+    play(&mut game, "Mountain");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    cast_as(&mut game, THEM, "Savannah Lions", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Mountain");
+    let lions = creature(&game, "Savannah Lions").expect("theirs entered");
+    (game, lions)
+}
+
+/// CR 614.1a, 700.4: Pillar of Flame's "If a creature dealt damage this
+/// way would die this turn, exile it instead." exiles the Savannah Lions
+/// its 2 damage kills, which never reaches their graveyard.
+#[test]
+fn pillar_of_flame_exiles_the_creature_it_kills() {
+    let (mut game, lions) = their_lions(
+        &[("Mountain", 30), ("Pillar of Flame", 30)],
+        &[("Pillar of Flame", 1)],
+    );
+    cast(
+        &mut game,
+        "Pillar of Flame",
+        Some(vec![Target::Object(lions)]),
+    );
+    resolve(&mut game);
+    assert!(creature(&game, "Savannah Lions").is_none());
+    assert_eq!(named(&game, game.exile(), "Savannah Lions"), 1);
+    assert_eq!(
+        named(&game, game.player(THEM).graveyard(), "Savannah Lions"),
+        0
+    );
+}
+
+/// Pillar of Flame at a player deals them 2, no creature dealt damage
+/// this way.
+#[test]
+fn pillar_of_flame_at_a_player_exiles_nothing() {
+    let (mut game, _) = their_lions(
+        &[("Mountain", 30), ("Pillar of Flame", 30)],
+        &[("Pillar of Flame", 1)],
+    );
+    cast(
+        &mut game,
+        "Pillar of Flame",
+        Some(vec![Target::Player(THEM)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 18);
+    assert!(creature(&game, "Savannah Lions").is_some());
+}
+
+/// CR 615.1, 614.1a: Pillar's damage to a creature all prevented wasn't
+/// dealt, so the creature isn't one "dealt damage this way": their Lions,
+/// shrunk to death after, go to their graveyard.
+#[test]
+fn a_creature_pillar_of_flame_dealt_no_damage_dies_as_it_would() {
+    let (mut game, lions) = their_lions(
+        &[
+            ("Mountain", 30),
+            ("Pillar of Flame", 10),
+            ("Shield Test", 10),
+            ("Shrink Test", 10),
+        ],
+        &[
+            ("Pillar of Flame", 1),
+            ("Shield Test", 1),
+            ("Shrink Test", 1),
+        ],
+    );
+    cast(&mut game, "Shield Test", Some(vec![Target::Object(lions)]));
+    resolve(&mut game);
+    cast(
+        &mut game,
+        "Pillar of Flame",
+        Some(vec![Target::Object(lions)]),
+    );
+    resolve(&mut game);
+    assert_eq!(creature(&game, "Savannah Lions"), Some(lions));
+    cast(&mut game, "Shrink Test", Some(vec![Target::Object(lions)]));
+    resolve(&mut game);
+    assert!(creature(&game, "Savannah Lions").is_none());
+    assert_eq!(
+        named(&game, game.player(THEM).graveyard(), "Savannah Lions"),
+        1
+    );
+    assert_eq!(named(&game, game.exile(), "Savannah Lions"), 0);
+}
+
+/// CR 700.4: Pillar of Flame's 2 damage to my Test Walker (3 loyalty)
+/// leaves it 1, and the Lightning Bolt that finishes it puts it into my
+/// graveyard: no creature, it doesn't die as "a creature dealt damage this
+/// way".
+#[test]
+fn a_planeswalker_pillar_of_flame_damaged_goes_to_its_graveyard() {
+    let (mut game, _) = their_lions(
+        &[
+            ("Mountain", 30),
+            ("Pillar of Flame", 10),
+            (WALKER, 10),
+            ("Lightning Bolt", 10),
+        ],
+        &[
+            ("Mountain", 3),
+            ("Pillar of Flame", 1),
+            (WALKER, 1),
+            ("Lightning Bolt", 1),
+        ],
+    );
+    cast(&mut game, WALKER, None);
+    resolve(&mut game);
+    let walker = creature(&game, WALKER).expect("entered");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(
+        &mut game,
+        "Pillar of Flame",
+        Some(vec![Target::Object(walker)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.counters_on(walker, &Counter::loyalty()), 1);
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(walker)]),
+    );
+    resolve(&mut game);
+    assert!(creature(&game, WALKER).is_none());
+    assert_eq!(named(&game, game.player(ME).graveyard(), WALKER), 1);
+    assert_eq!(named(&game, game.exile(), WALKER), 0);
 }

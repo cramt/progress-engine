@@ -2212,6 +2212,33 @@ fn each_players_amount(k: &i::Amount) -> Result<Amount, String> {
     })
 }
 
+/// Pillar of Flame's "If a creature dealt damage this way would die this
+/// turn, exile it instead.", exactly.
+fn exiles_dealt_damage_this_way(e: &i::Effect) -> bool {
+    let i::Effect::During {
+        dur: i::Duration::ThisTurn,
+        then,
+    } = e
+    else {
+        return false;
+    };
+    let [i::Effect::Replacement { event, instead }] = then.as_slice() else {
+        return false;
+    };
+    let i::Event::Dies(dies) = &**event else {
+        return false;
+    };
+    dies.quant == Quant::One
+        && dies.filter
+            == (i::Filter {
+                alts: vec![vec![Adj::Type("creature".into())]],
+                posts: vec![Post::DealtDamageThisWay],
+                ..i::Filter::default()
+            })
+        && matches!(instead.as_slice(), [i::Effect::Exile(o)]
+            if o.quant == Quant::Bound(0) && o.filter == i::Filter::default())
+}
+
 /// "Cards named Accumulated Knowledge in all graveyards", "creature cards
 /// in your graveyard": `None` if what is counted isn't cards in
 /// graveyards.
@@ -3206,6 +3233,11 @@ pub enum Effect {
     /// (CR 400.7), until cleanup (CR 514.2), putting it into exile where it
     /// would be put into a graveyard from the battlefield (CR 700.4).
     ExileIfDiesThisTurn(Obj),
+    /// Pillar of Flame's "If a creature dealt damage this way would die
+    /// this turn, exile it instead": `ExileIfDiesThisTurn` on each object
+    /// the damage instruction just before dealt damage to, each a
+    /// creature.
+    ExileIfDealtDamageDiesThisTurn,
     /// Creeping Tar Pit's "It can't be blocked this turn": a restriction
     /// on the object as it is now (CR 400.7, 509.1b), until cleanup (CR
     /// 514.2).
@@ -9991,6 +10023,24 @@ impl<'a> Scope<'a> {
         let mut out = Vec::new();
         let mut k = 0;
         while k < effects.len() {
+            // Pillar of Flame's "~ deals 2 damage to any target. If a
+            // creature dealt damage this way would die this turn, exile it
+            // instead.": a replacement effect (CR 614.1a) until cleanup (CR
+            // 514.2) on each creature the damage just before was dealt to,
+            // none where it was prevented or its target illegal (CR
+            // 608.2b).
+            if matches!(effects[k], i::Effect::Damage { .. })
+                && effects.get(k + 1).is_some_and(exiles_dealt_damage_this_way)
+            {
+                let damage = self.effect(&effects[k])?;
+                if !matches!(damage.as_slice(), [Effect::Damage { .. }]) {
+                    return Err("a creature dealt damage this way by other than one damage".into());
+                }
+                out.extend(damage);
+                out.push(Effect::ExileIfDealtDamageDiesThisTurn);
+                k += 2;
+                continue;
+            }
             // Vendilion Clique's "look at target player's hand. You may
             // choose a nonland card from it. If you do, …": the hand seen
             // by the controller alone (CR 701.20e), a card of it chosen or

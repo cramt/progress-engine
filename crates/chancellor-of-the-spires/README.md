@@ -1380,8 +1380,8 @@ cast trigger now counts the caster's spells this turn that its filter
 matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
-Worked card by card from there, **on 2026-12-21 362 of the 500 replay to
-the end and 87.54% of their lines are followed** (27,714 of 31,659), 3
+Worked card by card from there, **on 2026-12-21 363 of the 500 replay to
+the end and 87.66% of their lines are followed** (27,751 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
 and 408 games have no card the engine refuses before any game (from 21). The
@@ -2879,6 +2879,11 @@ Replenish's "Return all enchantment cards from your graveyard to the
 battlefield.", so its game replays to the end. A hidden card in those
 graveyards, a card the engine can't run, an Aura (CR 303.4f) and a card
 counting a graveyard as it enters (CR 614.1c) are refused by name.
+And "a creature dealt damage this way" read from the damage just before
+it, each object dealt damage that is a creature when it would die (CR
+700.4), one whose damage was all prevented none (CR 615.1): Pillar of
+Flame's "If a creature dealt damage this way would die this turn, exile
+it instead.", so its game replays to the end.
 And
 the replay's inferences: a hand of one card revealed to Duress, which
 Magic Online prints without its count ("reveals [Disenchant] with

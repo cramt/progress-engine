@@ -3347,6 +3347,14 @@ pub struct Game {
     /// permanents put into exile where they would be put into a graveyard
     /// from the battlefield (CR 614.1a, 700.4), until cleanup (CR 514.2).
     exile_if_dies: Vec<ObjectId>,
+    /// Pillar of Flame's "If a creature dealt damage this way would die
+    /// this turn, exile it instead": as `exile_if_dies`, while the object
+    /// is a creature.
+    exile_if_creature_dies: Vec<ObjectId>,
+    /// The objects the instruction dealing damage just followed dealt
+    /// damage to, "a creature dealt damage this way", taken by the
+    /// instruction the lowering puts right after it.
+    damaged_this_way: Option<Vec<ObjectId>>,
     /// "It can't be blocked this turn": the attackers no block may
     /// include (CR 509.1b), until cleanup (CR 514.2).
     cant_be_blocked: Vec<ObjectId>,
@@ -3725,6 +3733,8 @@ impl Game {
             next_shields: Vec::new(),
             prevented: Vector::new(),
             exile_if_dies: Vec::new(),
+            exile_if_creature_dies: Vec::new(),
+            damaged_this_way: None,
             cant_be_blocked: Vec::new(),
             delayed: Vector::new(),
             wards: Vector::new(),
