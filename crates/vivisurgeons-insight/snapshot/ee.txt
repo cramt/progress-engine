@@ -310,7 +310,7 @@ cost: {1}{W}
 > Search your library for an Aura, Equipment, or Spacecraft card, reveal it, put it into your hand, then shuffle.
 > Beam me up {3}{W} (You may cast this card from your graveyard for {3}{W} if you also return a creature you control to its owner's hand. Then exile this spell.)
 = Spell([With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Subtype("aura")], [Subtype("equipment")], [Subtype("spacecraft")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Reveal { who: You, what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, Shuffle(You)] }])
-= BROKE at "{3}" after: beam me up
+= Keywords([Keyword { name: "beam me up", param: Some(Cost([Mana(Mana(["3", "W"]))])) }])
 
 ## Fleeting Spirit
 face: Fleeting Spirit

@@ -30,7 +30,7 @@ cost: {2}{G}
 > Create a 3/3 colorless Illusion artifact creature token.
 > Beam me up {3}{G} (You may cast this card from your graveyard for {3}{G} if you also return a creature you control to its owner's hand. Then exile this spell.)
 = Spell([Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), colors: [Colorless], types: ["illusion", "artifact", "creature"], keywords: [], abilities: [], named: None, attacking: None } }])
-= BROKE at "{3}" after: beam me up
+= Keywords([Keyword { name: "beam me up", param: Some(Cost([Mana(Mana(["3", "G"]))])) }])
 
 ## Agency Coroner
 face: Agency Coroner
@@ -972,7 +972,7 @@ cost: {1}{W}
 > Look at the top five cards of your library. You may reveal a Plains card or nonland permanent card with mana value 3 or less from among them and put it into your hand. Put the rest on the bottom in a random order.
 > Beam me up {2}{W} (You may cast this card from your graveyard for {2}{W} if you also return a creature you control to its owner's hand. Then exile this spell.)
 = Spell([With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [LookAtTop { who: You, whose: You, n: N(5) }, With { bind: [/* revealed */ Objects { quant: One, filter: Filter { alts: [[Subtype("plains")]], kind: Some(Card), posts: [FromAmong(Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: Some(Filter { alts: [[Non("land")]], kind: Some(PermanentCard), posts: [With(Compare { stat: ManaValue, op: Le, value: N(3) }), FromAmong(Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None }) } }], then: [May { who: You, then: [Reveal { who: You, what: Objects { quant: Introduced(0) /* revealed */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Move { what: Objects { quant: Bound(0) /* revealed */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }, Move { what: Objects { quant: Rest { of: 0 } /* revealed */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersLibraryBottom, tapped: false, transformed: false, under: None, order: Some(Random) }] }] }])
-= BROKE at "{2}" after: beam me up
+= Keywords([Keyword { name: "beam me up", param: Some(Cost([Mana(Mana(["2", "W"]))])) }])
 
 ## Thrashing Brontodon
 face: Thrashing Brontodon

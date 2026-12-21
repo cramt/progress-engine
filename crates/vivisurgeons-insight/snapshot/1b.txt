@@ -945,7 +945,7 @@ cost: {1}{R}
 > Transporter Malfunction deals 3 damage to any target.
 > Beam me up {3}{R}{R}{R} (You may cast this card from your graveyard for {3}{R}{R}{R} if you also return a creature you control to its owner's hand. Then exile this spell.)
 = Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
-= BROKE at "{3}" after: beam me up
+= Keywords([Keyword { name: "beam me up", param: Some(Cost([Mana(Mana(["3", "R", "R", "R"]))])) }])
 
 ## Triumph of Cruelty
 face: Triumph of Cruelty

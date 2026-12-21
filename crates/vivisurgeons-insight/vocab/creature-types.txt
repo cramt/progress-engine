@@ -1,8 +1,10 @@
 Advisor
+Aenar
 Aetherborn
 Alien
 Ally
 Andorian
+Android
 Angel
 Antelope
 Ape
@@ -20,6 +22,7 @@ Automaton
 Avatar
 Azra
 Badger
+Bajoran
 Balloon
 Barbarian
 Bard
@@ -31,12 +34,15 @@ Beaver
 Beeble
 Beholder
 Berserker
+Betazoid
 Bird
 Bison
 Blinkmoth
 Boar
+Bolian
 Borg
 Brainiac
+Brikar
 Bringer
 Brushwagg
 C'tan
@@ -44,6 +50,7 @@ Caitian
 Camarid
 Camel
 Capybara
+Cardassian
 Caribou
 Carrier
 Cat
@@ -67,6 +74,7 @@ Dalek
 Dauthi
 Demigod
 Demon
+Denobulan
 Deserter
 Detective
 Devil
@@ -83,8 +91,10 @@ Druid
 Dryad
 Dwarf
 Echidna
+Edosian
 Efreet
 Egg
+El-Aurian
 Elder
 Eldrazi
 Elemental
@@ -93,8 +103,10 @@ Elf
 Elk
 Employee
 Eternal
+Excalbian
 Eye
 Faerie
+Ferengi
 Ferret
 Fish
 Flagbearer
@@ -132,6 +144,7 @@ Hellion
 Hero
 Hippo
 Hippogriff
+Hirogen
 Homarid
 Homunculus
 Horror
@@ -140,6 +153,7 @@ Human
 Hydra
 Hyena
 Illusion
+Illyrian
 Imp
 Incarnation
 Inhuman
@@ -148,6 +162,7 @@ Inquisitor
 Insect
 Jackal
 Jellyfish
+Jem'Hadar
 Juggernaut
 Kangaroo
 Kavu
@@ -160,6 +175,7 @@ Kobold
 Kor
 Kraken
 Kree
+Kwejian
 Lamia
 Lammasu
 Lanthanite
@@ -173,6 +189,8 @@ Llama
 Lobster
 Manticore
 Masticore
+Medusan
+Melkotian
 Mercenary
 Merfolk
 Metathran
@@ -192,6 +210,7 @@ Mouse
 Mutant
 Myr
 Mystic
+Na'kuhl
 Naga
 Nautilus
 Necron
@@ -203,6 +222,7 @@ Noble
 Noggle
 Nomad
 Nymph
+Ocampa
 Octopus
 Officer
 Ogre
@@ -248,6 +268,7 @@ Rhino
 Rigger
 Robot
 Rogue
+Romulan
 Rukh
 Sable
 Salamander
@@ -301,7 +322,9 @@ Surrakar
 Survivor
 Symbiote
 Synth
+Talaxian
 Talosian
+Tamarian
 Teddy
 Tellarite
 Tentacle
@@ -315,6 +338,8 @@ Time Lord
 Tosk
 Toy
 Treefolk
+Tribble
+Trill
 Trilobite
 Triskelavite
 Troll
@@ -325,6 +350,7 @@ Urzan
 Utrom
 Vampire
 Varmint
+Vau-N'Akat
 Vedalken
 Villain
 Volver

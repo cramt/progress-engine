@@ -666,8 +666,8 @@ type: Legendary Creature — Klingon Warrior Officer
 cost: {3}{R}
 > At the beginning of your end step, each player creates two 1/1 white Tribble creature tokens with "This token can't block."
 > All Tribbles get +1/+0 and are goaded. (They attack each combat if able and attack a player other than you if able.)
-= BROKE at "creature" after: at the beginning of your end step , each player creates two <pt> white tribble
-= BROKE at "<pt>" after: all tribbles get
+= Triggered { trigger: At(EndStep(Yours)), effect: [Create { who: Each, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["tribble", "creature"], keywords: [], abilities: [Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBlock }])], named: None, attacking: None } }], limits: [] }
+= Static([Modify { what: Objects { quant: All, filter: Filter { alts: [[Subtype("tribble")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), has: [], per: None }, Goaded(Objects { quant: All, filter: Filter { alts: [[Subtype("tribble")]], kind: None, posts: [], or: None } })])
 
 ## Loyal Fire Sage
 face: Loyal Fire Sage

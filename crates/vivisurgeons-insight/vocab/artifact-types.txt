@@ -18,3 +18,8 @@ Terminus
 Treasure
 Vehicle
 Spacecraft
+Communicator
+Heartwood
+Lander
+Mutagen
+Vibranium

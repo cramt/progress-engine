@@ -148,7 +148,7 @@ cost: {8}{U}
 > Strange new worlds — This spell costs {X} less to cast, where X is the number of differently named lands you control.
 > Create two 2/2 black Romulan creature tokens. Draw two cards, then discard a card.
 = Labelled { label: "strange new worlds", ability: Static([Where { inner: CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["X"]), less: true, per: None }, x: DifferentlyNamed(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }) }]) }
-= BROKE at "creature" after: create two <pt> black romulan
+= Spell([Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Black], types: ["romulan", "creature"], keywords: [], abilities: [], named: None, attacking: None } }, Draw { who: You, n: N(2) }, Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }])
 
 ## Court of Embereth
 face: Court of Embereth

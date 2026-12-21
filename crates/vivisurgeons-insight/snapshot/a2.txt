@@ -857,7 +857,7 @@ cost: {3}
 > Equipped creature has "Whenever this creature attacks, draw X cards, then you may put up to X land cards from your hand onto the battlefield tapped, where X is the number of other creatures you control with a Communicator attached to them."
 > Equip {1}
 = Triggered { trigger: When(Casts { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Copy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: false }], limits: [] }
-= BROKE at "attached" after: equipped creature has " whenever this creature attacks , draw x cards , then you may put up to x land cards from your hand onto the battlefield tapped , where x is the number of other creatures you control with a communicator
+= BROKE at "." after: equipped creature has " whenever this creature attacks , draw x cards , then you may put up to x land cards from your hand onto the battlefield tapped , where x is the number of other creatures you control with a communicator attached to them
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["1"]))])) }])
 
 ## Sword of the Squeak

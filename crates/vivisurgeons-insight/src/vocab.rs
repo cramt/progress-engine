@@ -1,6 +1,9 @@
 //! The words Magic defines, from Scryfall's catalogs (`vocab/*.txt`, fetched
-//! 2026-10-11 from `api.scryfall.com/catalog/<name>`). The grammar knows the
-//! shape of a sentence; these lists know which words fill a slot.
+//! 2026-10-11 from `api.scryfall.com/catalog/<name>`), with what the
+//! catalogs miss of the 2026-11-06 Comprehensive Rules' lists appended: the
+//! subtypes of CR 205.3g–q, the keyword abilities of CR 702 and the keyword
+//! actions of CR 701. The grammar knows the shape of a sentence; these lists
+//! know which words fill a slot.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
@@ -64,23 +67,10 @@ pub fn vocab() -> &'static Vocab {
         ]
         .into_iter()
         .flat_map(lines)
-        // The artifact catalog misses four artifact types CR 205.3g lists,
-        // each a predefined token's (CR 111.10u–x): "Create a Lander token".
-        // Remove them once `artifact-types.txt` carries them.
-        .chain(["heartwood", "lander", "mutagen", "vibranium"].map(String::from))
         .collect();
-        // Scryfall's catalogs miss a few the Comprehensive Rules define: Plot
-        // is a keyword ability (CR 702.170), filed under actions there, and
-        // "Empower Jace" a keyword action (CR 701.71) not in either list.
-        // Remove an entry once the catalog it belongs in carries it.
-        let abilities = format!("{}\nplot\n", include_str!("../vocab/keyword-abilities.txt"));
-        let actions = format!(
-            "{}\nempower jace\n",
-            include_str!("../vocab/keyword-actions.txt")
-        );
         Vocab {
-            keyword_abilities: by_first_word(&abilities),
-            keyword_actions: lines(&actions).collect(),
+            keyword_abilities: by_first_word(include_str!("../vocab/keyword-abilities.txt")),
+            keyword_actions: lines(include_str!("../vocab/keyword-actions.txt")).collect(),
             ability_words: phrases(include_str!("../vocab/ability-words.txt")),
             // Scryfall's card-types catalog lists "Hero" for the Theros
             // challenge decks' Hero cards (memorabilia, whose text never

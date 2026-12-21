@@ -221,3 +221,7 @@ Halflingcycling
 Affinitycycling
 Daybound
 Undying
+Plot
+Visit
+Space sculptor
+Beam me up

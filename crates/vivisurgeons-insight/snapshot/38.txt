@@ -345,7 +345,7 @@ cost: {1}{U}
 > Return target creature an opponent controls to its owner's hand.
 > Beam me up {3}{U} (You may cast this card from your graveyard for {3}{U} if you also return a creature you control to its owner's hand. Then exile this spell.)
 = Spell([Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }])
-= BROKE at "{3}" after: beam me up
+= Keywords([Keyword { name: "beam me up", param: Some(Cost([Mana(Mana(["3", "U"]))])) }])
 
 ## Entrancing Melody
 face: Entrancing Melody

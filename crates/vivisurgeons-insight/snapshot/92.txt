@@ -718,7 +718,7 @@ cost: {U}
 > Draw a card.
 > Beam me up {2}{U} (You may cast this card from your graveyard for {2}{U} if you also return a creature you control to its owner's hand. Then exile this spell.)
 = Spell([Draw { who: You, n: N(1) }])
-= BROKE at "{2}" after: beam me up
+= Keywords([Keyword { name: "beam me up", param: Some(Cost([Mana(Mana(["2", "U"]))])) }])
 
 ## Oran-Rief Invoker
 face: Oran-Rief Invoker

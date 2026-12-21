@@ -839,7 +839,7 @@ cost: {3}{B}
 > Whenever Sela attacks, exile up to one target card from a graveyard.
 > Whenever one or more cards leave your graveyard, create a tapped 2/2 black Romulan creature token.
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Exile(Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [], kind: Some(Card), posts: [In(AGraveyard)], or: None } })], limits: [] }
-= BROKE at "creature" after: whenever one or more cards leave your graveyard , create a tapped <pt> black romulan
+= Triggered { trigger: When(Leaves { what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: Graveyard(You) }), effect: [Create { who: You, n: N(1), token: Token { tapped: true, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Black], types: ["romulan", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Serra Zealot
 face: Serra Zealot

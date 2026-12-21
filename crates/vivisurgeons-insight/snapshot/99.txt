@@ -654,7 +654,7 @@ cost: {1}{W}
 > Distribute two +1/+1 counters among one or two target creatures.
 > Beam me up {2}{W} (You may cast this card from your graveyard for {2}{W} if you also return a creature you control to its owner's hand. Then exile this spell.)
 = Spell([DistributeCounters { n: N(2), kind: "+1/+1", among: Objects { quant: Target { n: Between(1, 2), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }])
-= BROKE at "{2}" after: beam me up
+= Keywords([Keyword { name: "beam me up", param: Some(Cost([Mana(Mana(["2", "W"]))])) }])
 
 ## Queen Kayla bin-Kroog
 face: Queen Kayla bin-Kroog

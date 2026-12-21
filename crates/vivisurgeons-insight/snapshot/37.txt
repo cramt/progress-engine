@@ -1015,7 +1015,7 @@ cost: {2}{W}
 > At the beginning of combat on your turn, put a +1/+1 counter on this creature.
 > When this creature dies, create X 1/1 white Tribble creature tokens with "This token can't block," where X is this creature's power.
 = Triggered { trigger: At(Combat(Yours)), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
-= BROKE at "creature" after: when this creature dies , create x <pt> white tribble
+= BROKE at "\"" after: when this creature dies , create x <pt> white tribble creature tokens with " this token can't block ,
 
 ## Tsabo's Assassin
 face: Tsabo's Assassin

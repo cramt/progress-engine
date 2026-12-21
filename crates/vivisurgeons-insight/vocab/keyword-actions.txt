@@ -78,3 +78,7 @@ Triple
 Face a dilemma
 Amass
 Recruit
+Search
+The Ring tempts you
+Face a villainous choice
+Empower Jace

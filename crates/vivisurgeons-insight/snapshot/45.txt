@@ -246,7 +246,7 @@ cost: {3}
 > Equipped creature has "Whenever this creature attacks while you control another creature with a Communicator attached to it, this creature can't be blocked this turn."
 > Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
 = Triggered { trigger: When(Casts { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Copy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: false }], limits: [] }
-= BROKE at "attached" after: equipped creature has " whenever this creature attacks while you control another creature with a communicator
+= Static([HasAbility { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, ability: Triggered { trigger: When(While { event: Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), cond: YouControl(Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithAttached(Objects { quant: One, filter: Filter { alts: [[Subtype("communicator")]], kind: None, posts: [], or: None } })], or: None } }) }), effect: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked, dur: ThisTurn }], limits: [] } }])
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["2"]))])) }])
 
 ## Consulate Crackdown

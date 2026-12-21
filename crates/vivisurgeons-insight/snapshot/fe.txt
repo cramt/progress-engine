@@ -907,7 +907,7 @@ cost: {2}{W}{U}
 > +1: Creatures in each sector can be blocked this turn only by creatures in the same sector.
 > −1: Put a +1/+1 counter on each creature in the sector of your choice.
 > −5: Destroy all creatures in the sector of your choice.
-= BROKE at "<end>" after: space sculptor
+= Keywords([Keyword { name: "space sculptor", param: None }])
 = BROKE at "can" after: N(1) : creatures in each sector
 = BROKE at "of" after: N(-1) : put a <pt> counter on each creature in the sector
 = BROKE at "of" after: N(-5) : destroy all creatures in the sector

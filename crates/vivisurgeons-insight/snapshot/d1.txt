@@ -699,8 +699,8 @@ cost: {B}{G}
 > {1}: If Nog is a Rogue, he becomes a Ferengi Scout with base power and toughness 3/4 and gains "Whenever Nog becomes tapped, surveil 2."
 > {3}: If Nog is a Scout, he becomes a Ferengi Officer and gains "You may play lands from your graveyard" and "You may play an additional land on each of your turns."
 = Keywords([Keyword { name: "menace", param: None }])
-= BROKE at "ferengi" after: {1} : if ~ is a rogue , he becomes a
-= BROKE at "ferengi" after: {3} : if ~ is a scout , he becomes a
+= BROKE at "\"" after: {1} : if ~ is a rogue , he becomes a ferengi scout with base power and toughness <pt> and gains
+= Activated { cost: [Mana(Mana(["3"]))], effect: [If { order: Leading, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[Subtype("scout")]], kind: None, posts: [], or: None } }, then: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, types: [Subtype("ferengi"), Subtype("officer")], gains: [], keeps: AllButSubtypesOfSet, dur: Permanent }, GrantAbility { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, ability: Static([PlayFrom { verb: Play, what: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }, zone: Graveyard(You) }]), dur: Permanent }, GrantAbility { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, ability: Static([ExtraLand(N(1))]), dur: Permanent }] }], limits: [] }
 
 ## Null Rod
 face: Null Rod

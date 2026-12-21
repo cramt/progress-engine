@@ -32,7 +32,9 @@ parse consumes every token. No rule swallows "the rest of the sentence". Each
 word is read by a rule that gives it a typed meaning, or the line fails.
 Reminder text is dropped before parsing. Keyword names, card types, subtypes
 and keyword actions come from Scryfall's catalogs in `vocab/`, not from a list
-written by hand.
+written by hand, with what the catalogs miss of the Comprehensive Rules'
+own lists added: the subtypes of CR 205.3, the keyword abilities of CR 702
+and the keyword actions of CR 701.
 
 The corpus is paper Magic: every card legal or restricted in Vintage.
 Vintage takes every paper set and bans only on principle, never for power,
@@ -91,7 +93,7 @@ reports every one. The lists in `milestones/` say where they came from, and
 | My decks: every card in the 20 decks of cramt/mtg | 1201/1207 (99.5%) | 2498/2504 (99.8%) | reopened by 3 new decks; 1023 cards pinned |
 | Standard after the early-2027 rotation | 3190/3517 (90.7%) | 6714/7055 (95.2%) | |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
-| MTGO logs: every card that keeps a cached Magic Online game from Chancellor's replay | 146/554 (26.4%) | 804/1235 (65.1%) | round 1's 149 done; round 2 (2026-12-20) adds the 414 still blocking a game |
+| MTGO logs: every card that keeps a cached Magic Online game from Chancellor's replay | 147/554 (26.5%) | 805/1235 (65.2%) | round 1's 149 done; round 2 (2026-12-20) adds the 414 still blocking a game |
 | All of Standard | 4563/5157 (88.5%) | 9795/10421 (94.0%) | |
 | EDHREC top 2000 | 1890/1987 (95.1%) | 3738/3847 (97.2%) | |
 | EDHREC top 5000 | 4431/4977 (89.0%) | 9501/10088 (94.2%) | |
@@ -162,7 +164,7 @@ The semantics log, `semantics/`, records each call, one row per file.
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
 | EDHREC top 2000 | 3738/3738 (100%) |
-| All parsed abilities | 54445/54464 (99.97%) |
+| All parsed abilities | 54462/54481 (99.97%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading

@@ -103,7 +103,7 @@ cost: {1}{R}
 > Create a 2/1 red Klingon Warrior creature token with haste.
 > Beam me up {2}{R} (You may cast this card from your graveyard for {2}{R} if you also return a creature you control to its owner's hand. Then exile this spell.)
 = Spell([Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(1), signed: false }), colors: [Red], types: ["klingon", "warrior", "creature"], keywords: [Keyword { name: "haste", param: None }], abilities: [], named: None, attacking: None } }])
-= BROKE at "{2}" after: beam me up
+= Keywords([Keyword { name: "beam me up", param: Some(Cost([Mana(Mana(["2", "R"]))])) }])
 
 ## Cabal Archon
 face: Cabal Archon
