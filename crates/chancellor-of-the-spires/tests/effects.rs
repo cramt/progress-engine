@@ -34249,3 +34249,151 @@ fn a_modal_chapter_ability_does_the_mode_chosen() {
     resolve(&mut game);
     assert_eq!(game.player(ME).life() - life, 2, "the second mode");
 }
+
+/// CR 701.71a: Arcane Amphisbaena's "When this creature enters, empower
+/// Jace 2." creates a blue Jace planeswalker token with 0 loyalty and puts
+/// two loyalty counters on it; a second puts two more on that Jace and
+/// creates none.
+#[test]
+fn empower_jace_makes_one_jace_token_and_grows_it() {
+    let mut game = deal_both(
+        &[("Forest", 40), ("Arcane Amphisbaena", 20)],
+        &[("Forest", 60)],
+        &[("Forest", 2), ("Arcane Amphisbaena", 2)],
+        &[],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Arcane Amphisbaena", None);
+    resolve(&mut game);
+    assert_eq!(game.stack().len(), 1, "its enters trigger");
+    resolve(&mut game);
+    let jaces = |game: &Game| {
+        game.permanents()
+            .iter()
+            .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Jace Token"))
+            .map(|(id, _)| *id)
+            .collect::<Vec<_>>()
+    };
+    let [jace] = jaces(&game)[..] else {
+        panic!("one Jace: {:?}", jaces(&game))
+    };
+    let chars = &game.characteristics()[&jace];
+    assert!(chars.is(CardType::Planeswalker));
+    assert!(chars.colors.contains(&Color::Blue));
+    assert_eq!(game.counters_on(jace, &Counter::loyalty()), 2);
+    my_next_main(&mut game);
+    cast(&mut game, "Arcane Amphisbaena", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    assert_eq!(jaces(&game), vec![jace], "no second Jace");
+    assert_eq!(game.counters_on(jace, &Counter::loyalty()), 4);
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("priority")
+    };
+    let offered = actions
+        .iter()
+        .filter(|a| matches!(a, Action::Activate(x) if x.source == jace))
+        .count();
+    assert_eq!(offered, 2, "its [−1]: Surveil 1 and [−3]: Draw a card");
+    // Activating one pays its loyalty cost (CR 606.4): 4 less 1 or 3.
+    let activate = actions
+        .iter()
+        .find_map(|a| match a {
+            Action::Activate(x) if x.source == jace => Some(*x),
+            _ => None,
+        })
+        .expect("offered");
+    step(&mut game, Answer::Act(Action::Activate(activate)));
+    let left = game.counters_on(jace, &Counter::loyalty());
+    assert!(left == 3 || left == 1, "{left}");
+    assert_eq!(game.stack().len(), 1, "its ability on the stack");
+}
+
+/// CR 701.71a: empower Jace counts only a Jace planeswalker *token*: with
+/// Jace Beleren, a Jace card, on the battlefield, Arcane Amphisbaena's
+/// "empower Jace 2" still creates a token and leaves Beleren's loyalty
+/// alone.
+#[test]
+fn empower_jace_passes_over_a_jace_that_isnt_a_token() {
+    let mut game = deal_both(
+        &[
+            ("Island", 20),
+            ("Forest", 20),
+            ("Jace Beleren", 10),
+            ("Arcane Amphisbaena", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Island", 2),
+            ("Forest", 2),
+            ("Jace Beleren", 1),
+            ("Arcane Amphisbaena", 1),
+        ],
+        &[],
+    );
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Jace Beleren", None);
+    resolve(&mut game);
+    let beleren = creature(&game, "Jace Beleren").expect("Beleren entered");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    let loyalty = game.counters_on(beleren, &Counter::loyalty());
+    cast(&mut game, "Arcane Amphisbaena", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    assert_eq!(game.counters_on(beleren, &Counter::loyalty()), loyalty);
+    let token = creature(&game, "Jace Token").expect("a token made beside Beleren");
+    assert_eq!(game.counters_on(token, &Counter::loyalty()), 2);
+}
+
+/// CR 701.71a: "a Jace planeswalker token you control". An opponent's
+/// Jace token gets none of my counters, and doesn't stop mine being made.
+#[test]
+fn empower_jace_passes_over_an_opponents_jace_token() {
+    let mut game = deal_both(
+        &[("Forest", 40), ("Arcane Amphisbaena", 20)],
+        &[("Forest", 40), ("Arcane Amphisbaena", 20)],
+        &[("Forest", 2), ("Arcane Amphisbaena", 1)],
+        &[("Forest", 2), ("Arcane Amphisbaena", 1)],
+    );
+    play(&mut game, "Forest");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Arcane Amphisbaena", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    let theirs = creature(&game, "Jace Token").expect("their Jace");
+    assert_eq!(game.counters_on(theirs, &Counter::loyalty()), 2);
+    my_next_main(&mut game);
+    cast(&mut game, "Arcane Amphisbaena", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    assert_eq!(
+        game.counters_on(theirs, &Counter::loyalty()),
+        2,
+        "untouched"
+    );
+    let mine: Vec<_> = game
+        .permanents()
+        .iter()
+        .filter(|(id, p)| {
+            **id != theirs && game.card(p.card).is_some_and(|t| t.name == "Jace Token")
+        })
+        .map(|(id, _)| *id)
+        .collect();
+    let [mine] = mine[..] else {
+        panic!("one Jace of mine: {mine:?}")
+    };
+    assert_eq!(game.characteristics()[&mine].controller, ME);
+    assert_eq!(game.counters_on(mine, &Counter::loyalty()), 2);
+}

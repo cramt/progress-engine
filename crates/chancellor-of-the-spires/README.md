@@ -3405,6 +3405,19 @@ stop at a chapter's own instructions: Effect::During, Effect::Move,
 Effect::DelayedNext and the rest. Chapter is gone from the worklist, whose
 top is now Effect::Action (61), most of it empower Jace.
 
+Empower Jace came next (CR 701.71a): if its controller controls no Jace
+planeswalker token, it creates a blue Jace planeswalker token with 0
+loyalty, "[−1]: Surveil 1." and "[−3]: Draw a card.", then puts N loyalty
+counters on the Jace planeswalker token they control. A Jace that isn't a
+token and an opponent's Jace token get none, and a choice among several of
+one's own Jace tokens is refused by name. **That ran 9 more cards, 1,631
+of 3,825 (42.6%), 1,337 of them whole (35.0%)**: Academic Ascent, Arcane
+Amphisbaena, Keeper of the Quiet Hour, Mindseeker Oculus, No Admittance,
+Protege's Awakening, Repurposed Enforcer and Solve for Disappointment whole,
+and Theorist's Proxy carrying an activated ability. The other ten stop at a
+second node. Effect::Action is down to 42, most of it earthbend, connive,
+endure and blight.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

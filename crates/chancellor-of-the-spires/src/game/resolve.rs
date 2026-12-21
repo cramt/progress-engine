@@ -1665,6 +1665,63 @@ impl Game {
                     };
                     return;
                 }
+                // CR 701.71a: a Jace planeswalker token of its
+                // controller's, made with 0 loyalty if there is none, gets
+                // the counters.
+                Effect::EmpowerJace { n, token } => {
+                    let n = self.amount(&at, n);
+                    let jaces = |game: &Self| -> Vec<ObjectId> {
+                        game.characteristics()
+                            .iter()
+                            .filter(|(id, c)| {
+                                c.controller == p
+                                    && c.is(CardType::Planeswalker)
+                                    && c.subtypes.contains(&Subtype::Other("Jace".into()))
+                                    && game.battlefield.objects[*id].token
+                            })
+                            .map(|(id, _)| *id)
+                            .collect()
+                    };
+                    if jaces(self).is_empty() {
+                        self.entering.get_or_insert_with(Vec::new);
+                        self.cards.push_back(CardEntry {
+                            owner: p,
+                            commander: false,
+                            made: Made::Token,
+                            face: Face::of((*token).clone()),
+                            copy: None,
+                        });
+                        let card = CardId(self.cards.len() as u32 - 1);
+                        self.arrive_with(card, p, false, None, None, None);
+                        self.created += 1;
+                        self.entered();
+                        if self.halted.is_some() {
+                            return;
+                        }
+                    }
+                    let jace = match jaces(self).as_slice() {
+                        [one] => *one,
+                        // CR 609.3: none to choose, none gets the counters.
+                        [] => continue,
+                        // The player's choice among several, which the
+                        // engine doesn't ask yet.
+                        _ => {
+                            self.halted = Some(Rejected::Refused {
+                                card: self
+                                    .face_name(at.what.card())
+                                    .unwrap_or("a spell")
+                                    .to_string(),
+                                refusal: Unrunnable::new(
+                                    "empower Jace choosing among Jace tokens",
+                                    "the game can't choose which of several Jace planeswalker \
+                                     tokens empower Jace puts its counters on yet (CR 701.71a)",
+                                ),
+                            });
+                            return;
+                        }
+                    };
+                    self.put_counters(jace, Counter::loyalty(), n);
+                }
                 // CR 111.2: its creator owns and controls it.
                 Effect::Create {
                     who: w,

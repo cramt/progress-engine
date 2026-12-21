@@ -3304,6 +3304,15 @@ pub enum Effect {
         tapped: bool,
         attacking: bool,
     },
+    /// CR 701.71a: "To empower Jace N means 'If you don't control a Jace
+    /// planeswalker token, create a blue Jace planeswalker token with 0
+    /// loyalty, ‘[−1]: Surveil 1,’ and ‘[−3]: Draw a card.’ Choose a
+    /// Jace planeswalker token you control. Put N loyalty counters on
+    /// it.'" The token is `token`.
+    EmpowerJace {
+        n: Amount,
+        token: Box<crate::deck::CardText>,
+    },
     /// "Create X tokens that are copies of target artifact or creature
     /// you control": `n` tokens, its controller's, each with the copiable
     /// values of the object as it is now (CR 111.1, 707.2), bound in
@@ -7148,6 +7157,14 @@ impl<'a> Scope<'a> {
                 }),
                 tapped: false,
                 attacking: false,
+            },
+            i::Effect::Action {
+                by: None,
+                name,
+                n: Some(k),
+            } if name == "empower jace" => Effect::EmpowerJace {
+                n: self.resolved_amount(k)?,
+                token: Box::new(jace_token()),
             },
             i::Effect::Destroy { what, .. } => Effect::Destroy(self.on(what)?),
             // "Attach up to one target Equipment you control to target
@@ -11098,6 +11115,22 @@ fn predefined_token(t: &i::Token, named: &str) -> Result<crate::deck::CardText, 
         colors: Vec::new(),
         pt: None,
     })
+}
+
+/// The Jace planeswalker token empower Jace creates (CR 701.71a).
+fn jace_token() -> crate::deck::CardText {
+    crate::deck::CardText {
+        name: "Jace Token".to_string(),
+        type_line: "Planeswalker — Jace".to_string(),
+        mana_cost: String::new(),
+        oracle: crate::deck::Oracle::OneFace("[−1]: Surveil 1.\n[−3]: Draw a card.".to_string()),
+        mana_value: 0,
+        colors: vec![crate::model::Color::Blue],
+        pt: None,
+        defense: None,
+        loyalty: Some(0),
+        identity: Vec::new(),
+    }
 }
 
 /// CR 701.53b, 111.10i: "An Incubator token is a double-faced token. Its

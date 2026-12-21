@@ -716,7 +716,7 @@ impl Runnable {
     fn tokens(&self) -> impl Iterator<Item = &CardText> {
         fn walk<'a>(effects: &'a [Effect], out: &mut Vec<&'a CardText>) {
             for e in effects {
-                if let Effect::Create { token, .. } = e {
+                if let Effect::Create { token, .. } | Effect::EmpowerJace { token, .. } = e {
                     out.push(token);
                 }
                 if let Some(inner) = e.inner() {
