@@ -3293,7 +3293,7 @@ stopped by name.
 
 ```
 chancellor-logs cards crates/vivisurgeons-insight/milestones/post-rotation-standard.txt --top 40 --json cards.json
-chancellor-logs gate-cards cards-baseline.json cards-after.json
+chancellor-logs gate-cards cards-baseline.json cards-after.json --allow cards-allow.txt
 chancellor-logs card NAME...      # one card, as `cards` reads it
 ```
 
@@ -3308,9 +3308,20 @@ names (what the worklist ranks by, most cards first, with examples); or
 message when it is refused. `gate-cards` fails, naming each card, on a card
 that ran and no longer runs, a card that still runs but carries more
 abilities nothing offers, a card whose status got worse, or a card gone
-from the run. It has no allow file. A card refused at one node and then
-another is no breach: a rule that gets it past its first stop shows its
-next. Otherwise it passes and prints the cards gained.
+from the run. A card refused at one node and then another is no breach: a
+rule that gets it past its first stop shows its next. Otherwise it passes
+and prints the cards gained.
+
+Its `--allow` file is the replay gate's, card by card: one line per
+allowance, `<kind> <card> | <why>` (a card's name has spaces, and none has
+a `|`), `#` comments and blank lines aside, and a line without a why fails
+the gate. `refusal` lets a card that ran be refused, or carry what it ran,
+because a silent guess became a named refusal; `insight` lets a card become
+one Insight can't read, because Insight now breaks on a line it read
+wrong. Nothing allows a card gone from the run or from the bulk file. The
+gate prints each allowance used with its why, and every line no card used,
+to delete. A missing file allows nothing. An allowance says why the card
+was wrong before; it is never a way to raise the baseline.
 
 **What "runs" means** is exactly what `card` has always said "runs" for:
 `Game::reads` refuses nothing. That is, before any game:

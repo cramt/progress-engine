@@ -187,45 +187,82 @@ impl Allow {
     }
 }
 
-/// The allow file: each game's allowances, with why.
-#[derive(Clone, Debug, Default)]
-pub struct Allowed(BTreeMap<(u64, Allow), String>);
+/// An allow file, either gate's: `#` comments and blank lines aside, one
+/// allowance a line, `<kind> <subject> <why>`, the why said. What a
+/// subject is and how it ends is the gate's (`parse`'s `line`); the rest,
+/// and which allowances no breach used, are the same for both.
+#[derive(Clone, Debug)]
+pub struct Allowances<K>(BTreeMap<K, String>);
 
-impl Allowed {
-    /// `#` comments and blank lines aside, each line is `<kind> <game>
-    /// <why>`, kind `refusal`, `gave-up`, `presumed` or `masked`, and the
-    /// why said.
-    pub fn parse(text: &str) -> Result<Self, String> {
+impl<K> Default for Allowances<K> {
+    fn default() -> Self {
+        Allowances(BTreeMap::new())
+    }
+}
+
+impl<K: Ord + Clone> Allowances<K> {
+    /// `line` reads a line into its key and the rest, its why, or says
+    /// what is wrong with it.
+    pub fn parse(
+        text: &str,
+        line: impl Fn(&str) -> Result<(K, &str), &'static str>,
+    ) -> Result<Self, String> {
         let mut out = BTreeMap::new();
-        for (n, line) in text.lines().enumerate() {
-            let line = line.trim();
-            if line.is_empty() || line.starts_with('#') {
+        for (n, text) in text.lines().enumerate() {
+            let text = text.trim();
+            if text.is_empty() || text.starts_with('#') {
                 continue;
             }
-            let bad = |what: &str| format!("allow line {}: {what}: {line}", n + 1);
+            let bad = |what: &str| format!("allow line {}: {what}: {text}", n + 1);
+            let (key, why) = line(text).map_err(bad)?;
+            let why = why.trim();
+            if why.is_empty() {
+                return Err(bad("no reason given"));
+            }
+            out.insert(key, why.to_string());
+        }
+        Ok(Allowances(out))
+    }
+
+    pub fn get(&self, key: &K) -> Option<&str> {
+        self.0.get(key).map(String::as_str)
+    }
+
+    /// The allowances whose key isn't among `used`: lines to delete.
+    pub fn unused<'a>(&'a self, used: &'a [K]) -> impl Iterator<Item = &'a K> {
+        self.0.keys().filter(move |k| !used.contains(k))
+    }
+}
+
+/// The replay gate's allow file: each game's allowances, with why.
+#[derive(Clone, Debug, Default)]
+pub struct Allowed(Allowances<(u64, Allow)>);
+
+impl Allowed {
+    /// Each line is `<kind> <game> <why>`, kind `refusal`, `gave-up`,
+    /// `presumed` or `masked`.
+    pub fn parse(text: &str) -> Result<Self, String> {
+        Allowances::parse(text, |line| {
             let mut words = line.splitn(3, char::is_whitespace);
             let kind = match words.next() {
                 Some("refusal") => Allow::Refusal,
                 Some("gave-up") => Allow::GaveUp,
                 Some("presumed") => Allow::Presumed,
                 Some("masked") => Allow::Masked,
-                _ => return Err(bad("not refusal, gave-up, presumed or masked")),
+                _ => return Err("not refusal, gave-up, presumed or masked"),
             };
             let game: u64 = words
                 .next()
                 .and_then(|g| g.parse().ok())
-                .ok_or_else(|| bad("no game id"))?;
-            let why = words.next().map(str::trim).unwrap_or("");
-            if why.is_empty() {
-                return Err(bad("no reason given"));
-            }
-            out.insert((game, kind), why.to_string());
-        }
-        Ok(Allowed(out))
+                .ok_or("no game id")?;
+            // zero: a line with no why is refused by `Allowances::parse`.
+            Ok(((game, kind), words.next().unwrap_or_default()))
+        })
+        .map(Allowed)
     }
 
     fn get(&self, game: u64, kind: Allow) -> Option<&str> {
-        self.0.get(&(game, kind)).map(String::as_str)
+        self.0.get(&(game, kind))
     }
 }
 
@@ -350,8 +387,7 @@ pub fn check(baseline: &Run, after: &Run, allowed: &Allowed) -> Verdict {
     }
     verdict.unused = allowed
         .0
-        .keys()
-        .filter(|k| !used.contains(k))
+        .unused(&used)
         .map(|(game, kind)| format!("{} {game}", kind.word()))
         .collect();
     verdict

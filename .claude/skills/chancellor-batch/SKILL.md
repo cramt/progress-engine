@@ -113,12 +113,19 @@ Forty-five threads in a row then found the tree dirty and stopped.
      --json <state>/batches/<n>/cards-after.json > <state>/batches/<n>/cards-after.txt`,
      then its gate on its own, reading its exit status:
      `target/release/chancellor-logs gate-cards <state>/batches/<n>/cards-baseline.json
-     <state>/batches/<n>/cards-after.json`. It has no allow file. Each
-     `FAIL` line names a card: one that ran and no longer does, one that
-     still runs carrying more abilities nothing offers, or one whose stop
-     got worse (refused, then Insight can't read it, then not in the bulk
-     file, worst last). A card refused at one node and then another is no
-     breach. "Runs" is the README's ("Post-rotation Standard"): never make
+     <state>/batches/<n>/cards-after.json --allow <state>/batches/<n>/cards-allow.txt`
+     (a missing allow file allows nothing). Each `FAIL` line names a card:
+     one that ran and no longer does, one that still runs carrying more
+     abilities nothing offers, or one whose stop got worse (refused, then
+     Insight can't read it, then not in the bulk file, worst last). A card
+     refused at one node and then another is no breach. Write
+     `cards-allow.txt` only for a worsening you did on purpose and can say
+     why: `refusal <card> | <the guess the card ran by>` when a silent
+     guess became a named refusal, `insight <card> | <the line Insight read
+     wrong>` when Insight now breaks on it. Name the same in the commit
+     body and copy every line into the handoff. Allowing is never a way to
+     raise the baseline: a card that got worse by accident is a regression
+     to fix. The gate lists the allowances no card used. Delete those. "Runs" is the README's ("Post-rotation Standard"): never make
      a card run by carrying a kind of ability `card` didn't carry before
      (a mana ability, a triggered or static one, a spell's effect): that
      loosens "runs", and the gate can't see it. A Standard rule is gated on both replay runs below too, so it

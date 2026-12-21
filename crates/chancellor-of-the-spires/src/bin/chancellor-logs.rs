@@ -51,7 +51,7 @@ mod native {
     /// The margin keeps it under that whatever the clock does.
     const GAP: Duration = Duration::from_millis(1050);
 
-    const USAGE: &str = "usage: chancellor-logs fetch [--formats Freeform,PennyDreadful] [--max N] | chancellor-logs arena pull [--host H] | chancellor-logs arena show MATCH | chancellor-logs arena fixture MATCH --game N --states K --out PREFIX | chancellor-logs coverage [--arena | --commander] [--bulk F] [--top N] | chancellor-logs replay [--arena | --commander] [--bulk F] [--top N] [--game ID] [--finished F] [--lines F] [--json F] | chancellor-logs gate BASELINE.json AFTER.json [--allow F]... [--bulk F] | chancellor-logs milestone [--commander] [--bulk F] [--games N] | chancellor-logs card NAME... | chancellor-logs cards LIST [--json F] [--top N] [--bulk F] | chancellor-logs gate-cards BASELINE.json AFTER.json | chancellor-logs fixture GAME --lines K --out PREFIX";
+    const USAGE: &str = "usage: chancellor-logs fetch [--formats Freeform,PennyDreadful] [--max N] | chancellor-logs arena pull [--host H] | chancellor-logs arena show MATCH | chancellor-logs arena fixture MATCH --game N --states K --out PREFIX | chancellor-logs coverage [--arena | --commander] [--bulk F] [--top N] | chancellor-logs replay [--arena | --commander] [--bulk F] [--top N] [--game ID] [--finished F] [--lines F] [--json F] | chancellor-logs gate BASELINE.json AFTER.json [--allow F]... [--bulk F] | chancellor-logs milestone [--commander] [--bulk F] [--games N] | chancellor-logs card NAME... | chancellor-logs cards LIST [--json F] [--top N] [--bulk F] | chancellor-logs gate-cards BASELINE.json AFTER.json [--allow F] | chancellor-logs fixture GAME --lines K --out PREFIX";
 
     pub fn main() -> Result<()> {
         let args: Vec<String> = std::env::args().skip(1).collect();
@@ -863,11 +863,31 @@ mod native {
         }
     }
 
-    /// `gate-cards BASELINE.json AFTER.json`: fails on every card of the
-    /// list that a change made worse (`cards::check`).
+    /// `gate-cards BASELINE.json AFTER.json [--allow F]`: fails on every
+    /// card of the list that a change made worse (`cards::check`) and no
+    /// line of the allow file names.
     fn gate_cards(args: &[String]) -> Result<()> {
-        let [baseline, after] = args else {
+        let mut allow = None;
+        let mut runs = Vec::new();
+        let mut it = args.iter();
+        while let Some(a) = it.next() {
+            match a.as_str() {
+                "--allow" => allow = Some(it.next().context("--allow needs a path")?.clone()),
+                path if !path.starts_with("--") => runs.push(path.to_string()),
+                other => bail!("unknown argument {other}\n{USAGE}"),
+            }
+        }
+        let [baseline, after] = runs.as_slice() else {
             bail!("gate-cards needs a baseline and an after run\n{USAGE}");
+        };
+        // A batch that has allowed nothing has no allow file yet, and its
+        // gate is the same command as one that has.
+        let allowed = match allow.filter(|path| std::path::Path::new(path).exists()) {
+            Some(path) => {
+                let text = fs::read_to_string(&path).with_context(|| format!("reading {path}"))?;
+                cards::Allowed::parse(&text).map_err(|e| anyhow::anyhow!("{path}: {e}"))?
+            }
+            None => cards::Allowed::default(),
         };
         let read = |path: &str| -> Result<cards::Run> {
             let text = fs::read_to_string(path).with_context(|| format!("reading {path}"))?;
@@ -882,7 +902,13 @@ mod native {
             );
         }
         print_cards(&after, 0);
-        let verdict = cards::check(&baseline, &after);
+        let verdict = cards::check(&baseline, &after, &allowed);
+        for (breach, why) in &verdict.allowed {
+            println!("allowed: {breach}\n    because {why}");
+        }
+        for unused in &verdict.unused {
+            println!("an allowance no card needed: {unused}");
+        }
         for breach in &verdict.breaches {
             println!("FAIL {breach}");
         }
