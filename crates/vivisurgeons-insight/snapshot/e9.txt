@@ -1075,7 +1075,7 @@ face: Spire Tracer
 type: Creature — Elf Scout
 cost: {G}
 > This creature can't be blocked except by creatures with flying or reach.
-= BROKE at "or" after: this creature can't be blocked except by creatures with flying
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedExceptBy(Filter { alts: [[Type("creature")]], kind: None, posts: [Either([WithKeyword("flying"), WithKeyword("reach")])], or: None }) }])
 
 ## Spring-Leaf Avenger
 face: Spring-Leaf Avenger

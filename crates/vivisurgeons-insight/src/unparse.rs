@@ -5074,6 +5074,18 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             o.w("that could produce");
             mana(o, m);
         }
+        // "with flying or reach" ([with-keyword-or]).
+        Post::Either(v) if v.iter().all(|q| matches!(q, Post::WithKeyword(_))) => {
+            o.w("with");
+            for (i, q) in v.iter().enumerate() {
+                if i > 0 {
+                    o.w("or");
+                }
+                if let Post::WithKeyword(k) = q {
+                    o.w(k);
+                }
+            }
+        }
         Post::Either(v) => {
             o.w("that is");
             for (i, q) in v.iter().enumerate() {

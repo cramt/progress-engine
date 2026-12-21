@@ -11995,4 +11995,23 @@ mod round_b114 {
         );
         assert!(!bare.contains("AdditionalSteps"), "{bare}");
     }
+
+    #[test]
+    fn with_keyword_or() {
+        // Signal Pest ([with-keyword-or]).
+        let pest = trees(
+            "Creature",
+            "This creature can't be blocked except by creatures with flying or reach.",
+        );
+        assert!(
+            pest.contains("posts: [Either([WithKeyword(\"flying\"), WithKeyword(\"reach\")])]"),
+            "{pest}"
+        );
+        // Near miss: "or" before a noun joins kinds, not keywords.
+        let walls = trees(
+            "Creature",
+            "This creature can't be blocked except by creatures with flying or Walls.",
+        );
+        assert!(!walls.contains("Either"), "{walls}");
+    }
 }

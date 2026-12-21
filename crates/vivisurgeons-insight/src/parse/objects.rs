@@ -1115,6 +1115,15 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             o.filter.posts.pop();
             Some(Post::WithAttached(Box::new(o)))
         },
+        // "creatures with flying or reach" (Signal Pest): either keyword
+        // ([with-keyword-or]).
+        |p| {
+            p.word("with")?;
+            let a = keyword_name(p)?;
+            p.word("or")?;
+            let b = keyword_name(p)?;
+            Some(Post::Either(vec![Post::WithKeyword(a), Post::WithKeyword(b)]))
+        },
         |p| { p.word("with")?; let k = keyword_name(p)?; Some(Post::WithKeyword(k)) },
         |p| { p.word("without")?; let k = keyword_name(p)?; Some(Post::WithoutKeyword(k)) },
         // "Spells your opponents cast from graveyards or from exile" (Aven

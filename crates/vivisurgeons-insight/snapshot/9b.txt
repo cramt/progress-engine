@@ -886,7 +886,7 @@ cost: {1}
 > Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)
 > This creature can't be blocked except by creatures with flying or reach.
 = Keywords([Keyword { name: "battle cry", param: None }])
-= BROKE at "or" after: this creature can't be blocked except by creatures with flying
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedExceptBy(Filter { alts: [[Type("creature")]], kind: None, posts: [Either([WithKeyword("flying"), WithKeyword("reach")])], or: None }) }])
 
 ## Silver Shroud Costume
 face: Silver Shroud Costume

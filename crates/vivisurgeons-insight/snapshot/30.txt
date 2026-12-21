@@ -330,7 +330,7 @@ cost: {1}{W}{U}
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "flying", param: None }])
 = Static([LookAtTopAnyTime])
-= BROKE at "from" after: you may cast spells with flash or flying
+= Static([PlayFrom { verb: Cast, what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [Either([WithKeyword("flash"), WithKeyword("flying")])], or: None } }, zone: TopOfLibrary(You) }])
 
 ## Ezrim, Agency Chief
 face: Ezrim, Agency Chief

@@ -744,7 +744,7 @@ cost: {4}{U}{U}
 > Flying
 > When this creature enters, you may search your library for a card with flashback or disturb, put it into your graveyard, then shuffle.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "," after: when this creature enters , you may search your library for a card with flashback or disturb
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [Either([WithKeyword("flashback"), WithKeyword("disturb")])], or: None } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Graveyard(You), tapped: false, transformed: false, under: None, order: None }, Shuffle(You)] }] }], limits: [] }
 
 ## Postmortem Lunge
 face: Postmortem Lunge

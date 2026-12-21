@@ -856,7 +856,7 @@ cost: {B}{B}{R}{R}
 > Whenever Shadow the Hedgehog or another creature you control with flash or haste dies, draw a card.
 > Chaos Control — Each spell you cast has split second if mana from an artifact was spent to cast it. (As long as it's on the stack, players can't cast spells or activate abilities that aren't mana abilities.)
 = Keywords([Keyword { name: "haste", param: None }])
-= BROKE at "or" after: whenever ~ or another creature you control with flash
+= Triggered { trigger: When(Dies(Objects { quant: SelfOrAnother(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), Either([WithKeyword("flash"), WithKeyword("haste")])], or: None } })), effect: [Draw { who: You, n: N(1) }], limits: [] }
 = BROKE at "." after: chaos control — each spell you cast has split second if mana from an artifact was spent to cast it
 
 ## Shattered Wings
