@@ -3480,6 +3480,36 @@ fn resolve_one(
             }
         }
     }
+    // "Whenever a Cleric creature you control becomes the target of a spell
+    // or ability, it gets +0/+2" (Daru Spiritualist): the trigger's subject
+    // beats the spell or ability that targeted it ([targeted-subject-it]);
+    // only "that spell" names the spell.
+    if k == Kind::Text(Hint::Triggering) && r.filter.kind.is_none() && r.filter.alts.is_empty() {
+        let targeting = |t: &Target| {
+            matches!(t, Target::Intro(l, i) if {
+                let x = get((*l, *i));
+                x.in_trigger
+                    && x.obj.as_ref().is_some_and(|o| {
+                        matches!(o.filter.kind, Some(Noun::Spell | Noun::SpellOrAbility | Noun::Ability))
+                    })
+            })
+        };
+        let at = |t: &Target| match t {
+            Target::Intro(l, i) => all_intros.iter().position(|x| *x == (*l, *i)),
+            _ => None,
+        };
+        let subject = |t: &Target| matches!(t, Target::Intro(l, i) if get((*l, *i)).in_trigger);
+        let first_targeting = cands.iter().filter(|t| targeting(t)).filter_map(at).min();
+        let subject_before = cands
+            .iter()
+            .filter(|t| subject(t) && !targeting(t))
+            .filter_map(at)
+            .min();
+        if matches!((subject_before, first_targeting), (Some(s), Some(t)) if s < t) {
+            cands.retain(|t| !targeting(t));
+            note = "the trigger's targeted subject, not what targeted it".into();
+        }
+    }
     let class = match cands.len() {
         0 => Class::None,
         1 => Class::Determined,

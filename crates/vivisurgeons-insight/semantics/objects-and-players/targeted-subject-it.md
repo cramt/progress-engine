@@ -1,0 +1,7 @@
+# [targeted-subject-it]
+
+**Text:** "Whenever a Cleric creature you control becomes the target of a spell or ability, it gets +0/+2 until end of turn." (Daru Spiritualist), "Whenever ~ or another Spirit you control becomes the target of a spell, it phases out." (King of the Oathbreakers)
+
+**Tree:** the effect's "it" is `Bound` to the trigger's subject, the object that became the target, never to the spell or ability that targeted it. The resolver drops a trigger's spell or ability from an "it"'s candidates when a non-spell trigger object was said before it.
+
+**Status:** settled (b114, the b105 Chancellor finding on Daru Spiritualist; the supervisor's "a trigger's subject beats its object"). The pronoun's antecedent is the event's subject; the spell or ability is named again only as "that spell or ability" (Diffusion Sliver, Frost Titan), which carries its own kind and never reaches this rule. Before, both trees bound "it" to the nearest fitting object, the spell: Daru gave +0/+2 to a spell, King of the Oathbreakers phased out a spell. Read only for the trigger's own "it" (`Hint::Triggering`) with an empty filter, and only when the non-spell object comes first, as in "X becomes the target of a spell"; when the spell is said first ("Whenever you cast a spell that targets a creature you control, copy it"), "it" is the spell (near miss in `round_b114::targeted_subject_it`). Sweep of the b114 baseline's 49 parsed "becomes the target … it/that creature" lines: the rest bind this card (`SelfRef`) or their own "that creature", and were right.

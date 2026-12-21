@@ -11947,4 +11947,24 @@ mod round_b114 {
         let copy = trees("Creature", "Whenever you cast an instant or sorcery spell with a single target, you may copy it. If you do, the copy gains wither.");
         assert!(!copy.contains("Bounds(["), "{copy}");
     }
+
+    #[test]
+    fn targeted_subject_it() {
+        // Daru Spiritualist ([targeted-subject-it]): "it" is the creature
+        // that became the target.
+        let daru = trees("Creature", "Whenever a Cleric creature you control becomes the target of a spell or ability, it gets +0/+2 until end of turn.");
+        assert!(daru.contains("bind: [Objects { quant: One, filter: Filter { alts: [[Subtype(\"cleric\"), Type(\"creature\")]]"), "{daru}");
+        // Near miss: a spell said before the creature it targets is the
+        // trigger's subject, and "it" is the spell.
+        let cast = trees(
+            "Creature",
+            "Whenever you cast a spell that targets a creature you control, copy it.",
+        );
+        assert!(
+            !cast.contains(
+                "bind: [Objects { quant: One, filter: Filter { alts: [[Type(\"creature\")]]"
+            ),
+            "{cast}"
+        );
+    }
 }
