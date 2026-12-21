@@ -2742,6 +2742,34 @@ fn other_than_named_before(effect: &mut [Effect]) {
     }
 }
 
+/// "target artifact or creature becomes an artifact creature with base
+/// power and toughness 4/3. If evidence was collected, it has base power
+/// and toughness 1/1 until end of turn instead" (Behind the Mask): the
+/// replacement says only the base size, so it replaces only that, and the
+/// types still change ([instead-base-pt]). The `Becomes` splits into its
+/// types and its size, and the `Instead` stands after the size.
+fn instead_of_base_pt(es: &mut Vec<Effect>) {
+    let size_only = |e: &Effect| matches!(e, Effect::Becomes { pt: Some(_), types, gains, .. } if types.is_empty() && gains.is_empty());
+    let Some(at) = (1..es.len()).find(|&i| {
+        matches!(&es[i - 1], Effect::Becomes { pt: Some(_), types, gains, .. } if !types.is_empty() && gains.is_empty())
+            && matches!(&es[i], Effect::Instead { then, .. } if matches!(&then[..], [e] if size_only(e)))
+    }) else {
+        return;
+    };
+    let Effect::Becomes { pt, dur, .. } = &mut es[at - 1] else {
+        return;
+    };
+    let size = Effect::Becomes {
+        what: antecedent(),
+        pt: pt.take(),
+        types: vec![],
+        gains: vec![],
+        keeps: Keeps::implied_by(&[]),
+        dur: dur.clone(),
+    };
+    es.insert(at, size);
+}
+
 /// "Target player draws four cards, then discards three cards. If you cast
 /// this spell during your main phase, instead that player draws four
 /// cards, then discards two cards" (Careful Consideration): an `Instead`
@@ -3947,6 +3975,7 @@ pub fn parse_line(
                     other_than_chosen_before(es);
                 }
                 restated_run(es);
+                instead_of_base_pt(es);
                 crate::ast::each_player_creates(es);
                 crate::ast::each_player_chose(es);
                 crate::ast::counter_chosen_in_loop(es);

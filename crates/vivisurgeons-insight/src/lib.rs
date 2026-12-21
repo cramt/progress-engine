@@ -11918,4 +11918,20 @@ mod round_b114 {
         let outside = trees("Sorcery", "Target player reveals their hand. If you control a Wizard, exile a card from your graveyard. That player shuffles.");
         assert!(outside.contains("] }, Shuffle(That)"), "{outside}");
     }
+
+    #[test]
+    fn instead_base_pt() {
+        // Behind the Mask ([instead-base-pt]): the replacement says only the
+        // base size, so the types still change.
+        let mask = trees("Instant", "As an additional cost to cast this spell, you may collect evidence 6.\nUntil end of turn, target artifact or creature becomes an artifact creature with base power and toughness 4/3. If evidence was collected, it has base power and toughness 1/1 until end of turn instead.");
+        assert!(
+            mask.contains("pt: None, types: [Type(\"artifact\"), Type(\"creature\")]"),
+            "{mask}"
+        );
+        assert!(mask.contains("dur: UntilEndOfTurn }, Instead {"), "{mask}");
+        // Near miss: an "instead" that says the types again replaces the
+        // whole change.
+        let whole = trees("Instant", "Until end of turn, target artifact or creature becomes an artifact creature with base power and toughness 4/3. If this spell was kicked, it becomes a 1/1 artifact creature until end of turn instead.");
+        assert!(!whole.contains("pt: None, types"), "{whole}");
+    }
 }

@@ -6032,6 +6032,28 @@ fn grant_then_loop<'a>(
 }
 
 fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
+    // [instead-base-pt]: the types and the base size of one `Becomes`,
+    // split so an `Instead` replaces the size alone (Behind the Mask), are
+    // said as the one clause Oracle prints.
+    if let Some(at) = (1..es.len()).find(|&i| {
+        matches!(
+            (&es[i - 1], &es[i]),
+            (
+                Effect::Becomes { pt: None, types, dur: a, .. },
+                Effect::Becomes { pt: Some(_), types: t2, gains, dur: b, .. },
+            ) if !types.is_empty() && t2.is_empty() && gains.is_empty() && a == b
+        )
+    }) {
+        let mut one = es[at - 1].clone();
+        if let (Effect::Becomes { pt, .. }, Effect::Becomes { pt: size, .. }) = (&mut one, &es[at])
+        {
+            *pt = *size;
+        }
+        let mut v = es[..at - 1].to_vec();
+        v.push(one);
+        v.extend_from_slice(&es[at + 1..]);
+        return clauses_in(o, &v, cx, top);
+    }
     // [same-way]: Balance's first choice by the fewest, then the same
     // choice of each other kind, which Oracle says "the same way". The
     // first pair's own words may be anything, so only its shape is asked.

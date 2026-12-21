@@ -1,0 +1,7 @@
+# [instead-base-pt]
+
+**Text:** "Until end of turn, target artifact or creature becomes an artifact creature with base power and toughness 4/3. If evidence was collected, it has base power and toughness 1/1 until end of turn instead." (Behind the Mask)
+
+**Tree:** `[Becomes { what, pt: None, types, .. }, Becomes { what: Bound, pt: Some(size), types: [], .. }, Instead { cond, then: [Becomes { pt: Some(other size), types: [], .. }] }]`: the `Becomes` that sets types and a base size splits into the two, and the `Instead` that says only a base size stands after the size. The renderer says the pair as the one "becomes an artifact creature with base power and toughness 4/3" clause.
+
+**Status:** settled (b114, the b113 review's Behind the Mask finding). An `Instead` replaces the instruction before it (CR 614.6), and the replacement here restates only the size; read as a replacement of the whole `Becomes`, a noncreature artifact with evidence collected never became a creature. The size stays a size-only `Becomes`, the encoding "has base power and toughness" already has (`syn::base_pt`), beside `BaseBecomes` for "base power and toughness become": a second encoding to fold some time. Only when the `Instead`'s `Becomes` has no types and no keywords; one that says the types again replaces the whole change (near miss in `round_b114::instead_base_pt`). The b114 baseline has no other `Instead` of a `Becomes`.
