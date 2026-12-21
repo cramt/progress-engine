@@ -1929,6 +1929,14 @@ enum Waiting {
         hands_up_to: Option<u32>,
         resume: Resuming,
     },
+    /// `player` chooses cards of `cards` to exile, no two for the same
+    /// card type (CR 205.2a), bound to `into`.
+    ExileOnePerType {
+        player: PlayerId,
+        cards: Vec<CardId>,
+        into: Slot,
+        resume: Resuming,
+    },
     /// `player` orders `cards` to put on top or bottom of a library.
     Arrange {
         player: PlayerId,
@@ -2563,6 +2571,14 @@ pub enum Decision {
         total_mana_value: Option<u32>,
         /// The cards chosen are then revealed, so a line names them.
         reveals: bool,
+    },
+    /// "For each card type, you may exile a card of that type from among
+    /// them": choose any of `cards`, revealed and so known, each given a
+    /// card type it has that no other chosen card is given (CR 205.2a),
+    /// none too, answered `Answer::Choose`.
+    ExileOnePerType {
+        player: PlayerId,
+        cards: Vec<CardId>,
     },
     /// "Put them back in any order" (CR 401.4): `cards` go on top of
     /// their library, or the bottom, in the order `Answer::Arrange` gives,

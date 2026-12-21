@@ -2479,11 +2479,16 @@ impl Game {
                         return;
                     }
                 }
-                Effect::ToHand { cards, who: w } => {
+                Effect::ToHand {
+                    cards,
+                    who: w,
+                    from,
+                } => {
                     let Some(q) = who(w) else { continue };
-                    for c in self.still_in_library(&at, cards) {
+                    for c in self.still_found(&at, cards, from) {
                         let owner = self.owner(c);
                         self.players[owner.0 as usize].library.keep(|x| *x != c);
+                        self.exile.keep(|x| *x != c);
                         self.players[q.0 as usize].hand.push_back(c);
                     }
                 }
@@ -2527,6 +2532,38 @@ impl Game {
                         into,
                         hands: Vec::new(),
                         hands_up_to: None,
+                        resume: at,
+                    };
+                    return;
+                }
+                Effect::ExileOnePerType { from, into } => {
+                    let cards = self.still_in_library(&at, Cards::Bound(from));
+                    if cards
+                        .iter()
+                        .any(|c| self.known(*c).and_then(|k| k.printed.as_ref()).is_none())
+                    {
+                        self.halted = Some(Rejected::Refused {
+                            card: self
+                                .face_name(at.what.card())
+                                .unwrap_or("a spell")
+                                .to_string(),
+                            refusal: Unrunnable::new(
+                                "ExileOnePerType of a hidden card",
+                                "exiles a card of each card type from among cards the game \
+                                 doesn't know the types of, hidden or with a type line it \
+                                 can't read",
+                            ),
+                        });
+                        return;
+                    }
+                    if cards.is_empty() {
+                        at.found.insert(into, Vec::new());
+                        continue;
+                    }
+                    self.waiting = Waiting::ExileOnePerType {
+                        player: p,
+                        cards,
+                        into,
                         resume: at,
                     };
                     return;
@@ -2701,6 +2738,11 @@ impl Game {
                         let left = match from {
                             lower::FoundIn::Library => Left::Library,
                             lower::FoundIn::Hand => Left::Elsewhere,
+                            // Lowering gives a graveyard only cards found in
+                            // a library or a hand.
+                            lower::FoundIn::Exile => {
+                                unreachable!("cards found in exile put into a graveyard")
+                            }
                         };
                         self.put_into_graveyard(owner, c, left);
                     }
@@ -3546,6 +3588,7 @@ impl Game {
                 match from {
                     lower::FoundIn::Library => owner.library.contains(c),
                     lower::FoundIn::Hand => owner.hand.contains(c),
+                    lower::FoundIn::Exile => self.exile.contains(c),
                 }
             })
             .collect()

@@ -3064,6 +3064,23 @@ impl Driver<'_> {
                     "the opponent chosen for its gift, cast next (CR 702.174a)",
                 );
             }
+            // The cards exiled one per card type, as the engine asks
+            // (`exile_one_per_type`), which reads this line ahead.
+            Chooses {
+                player: q,
+                choice: log::Choice::Word(_),
+                by: None,
+            } if matches!(self.game().decision(),
+                Decision::ExileOnePerType { player, .. } if player == self.seat(*q)) =>
+            {
+                if !self.until_consumed(i)? {
+                    return Err(unfollowed(None));
+                }
+                self.did(
+                    i,
+                    "exiled them, each for a card type of its own (CR 205.2a)",
+                );
+            }
             // A coin flip's call, its side up and who won, as the engine
             // asks (`flip_coin`), which reads these lines ahead.
             Chooses {
@@ -5282,6 +5299,7 @@ impl Driver<'_> {
                 up_to,
                 ..
             } => self.choose_matching(player, cards, up_to),
+            Decision::ExileOnePerType { player, cards } => self.exile_one_per_type(player, cards),
             Decision::Arrange { cards, .. } => self.act(Answer::Arrange(cards)),
             Decision::PutFromHand { player, .. } => self.put_from_hand(player),
             Decision::DiscardToEnter { player, .. } => self.discard_to_enter(player),
@@ -9669,6 +9687,7 @@ impl Driver<'_> {
                 | Decision::Reveal { .. }
                 | Decision::ChooseAmong { .. }
                 | Decision::ChooseMatching { .. }
+                | Decision::ExileOnePerType { .. }
                 | Decision::SeparatePiles { .. }
                 | Decision::ChoosePile { .. }
                 | Decision::ExileFromHand { .. }
@@ -9737,6 +9756,7 @@ impl Driver<'_> {
                 | Decision::Reveal { .. }
                 | Decision::ChooseAmong { .. }
                 | Decision::ChooseMatching { .. }
+                | Decision::ExileOnePerType { .. }
                 | Decision::SeparatePiles { .. }
                 | Decision::ChoosePile { .. }
                 | Decision::ExileFromHand { .. }
@@ -9819,6 +9839,7 @@ impl Driver<'_> {
                         | Decision::Reveal { .. }
                         | Decision::ChooseAmong { .. }
                         | Decision::ChooseMatching { .. }
+                        | Decision::ExileOnePerType { .. }
                         | Decision::SeparatePiles { .. }
                         | Decision::ChoosePile { .. }
                         | Decision::ExileFromHand { .. }
@@ -9909,6 +9930,7 @@ impl Driver<'_> {
                         | Decision::Reveal { .. }
                         | Decision::ChooseAmong { .. }
                         | Decision::ChooseMatching { .. }
+                        | Decision::ExileOnePerType { .. }
                         | Decision::SeparatePiles { .. }
                         | Decision::ChoosePile { .. }
                         | Decision::ExileFromHand { .. }
@@ -10019,6 +10041,7 @@ impl Driver<'_> {
                 | Decision::Reveal { .. }
                 | Decision::ChooseAmong { .. }
                 | Decision::ChooseMatching { .. }
+                | Decision::ExileOnePerType { .. }
                 | Decision::SeparatePiles { .. }
                 | Decision::ChoosePile { .. }
                 | Decision::ExileFromHand { .. }
@@ -13194,6 +13217,7 @@ impl Driver<'_> {
                     | Decision::Reveal { .. }
                     | Decision::ChooseAmong { .. }
                     | Decision::ChooseMatching { .. }
+                    | Decision::ExileOnePerType { .. }
                     | Decision::SeparatePiles { .. }
                     | Decision::ChoosePile { .. }
                     | Decision::ExileFromHand { .. }
@@ -13518,6 +13542,84 @@ impl Driver<'_> {
     /// The cards chosen among may be `p`'s hand: Tempting Wurm's "each
     /// opponent may put any number of … cards from their hand", whose
     /// enters triggers are the lines after it.
+    /// Portent of Calamity's cards exiled one per card type, as the line
+    /// after its reveal names them: "chooses Swamp and Nature's Lore.",
+    /// unbracketed, so read as a list of the revealed cards' names, which
+    /// may hold commas of their own ("Nissa, Who Shakes the World"). It
+    /// is the first line not yet followed, past chat: one later is
+    /// another's. No such line stops by name, since what Magic Online
+    /// prints for none exiled is unseen, as does a line that reads as
+    /// more than one choice, and one naming a card not revealed diverges.
+    fn exile_one_per_type(&mut self, p: PlayerId, cards: Vec<CardId>) -> Followed {
+        let said = self
+            .entries
+            .iter()
+            .enumerate()
+            .skip(self.at)
+            .filter(|(k, e)| {
+                !self.consumed.contains(k)
+                    && !matches!(e.event, Event::Chat { .. } | Event::Watching { .. })
+            })
+            .map(|(k, e)| match &e.event {
+                Event::Chooses {
+                    player: q,
+                    choice: log::Choice::Word(w),
+                    by: None,
+                } if self.seat(*q) == p => Some((k, w.clone())),
+                _ => None,
+            })
+            .next()
+            .flatten();
+        let Some((k, w)) = said else {
+            return Err(Stop::Diverged(Divergence::Unlogged {
+                what: "the cards exiled one per card type".into(),
+            }));
+        };
+        let never = || {
+            Stop::Diverged(Divergence::NeverOffered {
+                what: format!("exiling {w}, of the cards revealed"),
+            })
+        };
+        let names: Vec<String> = cards.iter().map(|c| self.name_of(*c)).collect();
+        let mut readings: Vec<Vec<String>> = listed_names(&w, &names)
+            .into_iter()
+            .map(|mut r| {
+                r.sort();
+                r
+            })
+            .collect();
+        readings.sort();
+        readings.dedup();
+        let reading = match readings.as_slice() {
+            [] => return Err(never()),
+            [reading] => reading,
+            _ => {
+                return Err(Stop::Unfollowed {
+                    event: "a list of cards exiled one per card type read more than one way".into(),
+                    card: None,
+                })
+            }
+        };
+        // Cards of one name are alike to the rules here: each is taken
+        // once, any of them for its name.
+        let mut chosen: Vec<CardId> = Vec::new();
+        for n in reading {
+            let Some(c) = cards
+                .iter()
+                .zip(&names)
+                .find(|(c, m)| *m == n && !chosen.contains(c))
+                .map(|(c, _)| *c)
+            else {
+                unreachable!("a reading takes each name at most as often as it is revealed")
+            };
+            chosen.push(c);
+        }
+        self.consumed.insert(k);
+        self.act(Answer::Choose(chosen))?;
+        self.did(k, format!("exiled {w}, as the log says"));
+        Ok(())
+    }
+
     fn choose_matching(&mut self, p: PlayerId, cards: Vec<CardId>, up_to: u32) -> Followed {
         const CHOSEN_NAMES: usize = 6;
         let among = if !cards.is_empty()
@@ -14271,6 +14373,36 @@ fn reads_as(game: &Game, source: CardId, ability: TriggerOf, said: Option<&str>)
 fn reads_best(said: &str, this: &str, all: &[&str]) -> bool {
     let mine = words_in_common(said, this);
     all.iter().all(|t| words_in_common(said, t) <= mine)
+}
+
+/// Every way `said` reads as a list of some of `names`, each name taken
+/// at most as often as it is there, joined by ", ", " and " or ", and ":
+/// "A", "A and B", "A, B, and C".
+fn listed_names(said: &str, names: &[String]) -> Vec<Vec<String>> {
+    fn go(rest: &str, left: &mut Vec<&str>, seq: &mut Vec<String>, out: &mut Vec<Vec<String>>) {
+        for k in 0..left.len() {
+            let n = left[k];
+            let Some(after) = rest.strip_prefix(n) else {
+                continue;
+            };
+            left.remove(k);
+            seq.push(n.to_string());
+            if after.is_empty() {
+                out.push(seq.clone());
+            }
+            for sep in [", and ", ", ", " and "] {
+                if let Some(next) = after.strip_prefix(sep) {
+                    go(next, left, seq, out);
+                }
+            }
+            seq.pop();
+            left.insert(k, n);
+        }
+    }
+    let mut out = Vec::new();
+    let mut left: Vec<&str> = names.iter().map(String::as_str).collect();
+    go(said, &mut left, &mut Vec::new(), &mut out);
+    out
 }
 
 fn source_name(t: &log::Trigger) -> Option<&str> {

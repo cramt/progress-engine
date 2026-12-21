@@ -562,6 +562,42 @@ impl Game {
                 self.follow(resume);
             }
             (
+                Waiting::ExileOnePerType {
+                    cards,
+                    into,
+                    mut resume,
+                    ..
+                },
+                Answer::Choose(chosen),
+            ) => {
+                let distinct: BTreeSet<&CardId> = chosen.iter().collect();
+                if distinct.len() != chosen.len() || !chosen.iter().all(|c| cards.contains(c)) {
+                    return Err(Rejected::Illegal(answer));
+                }
+                // CR 205.2a: each card's types, as printed, which is how
+                // the engine reads a card in a library.
+                let types: Vec<BTreeSet<CardType>> = chosen
+                    .iter()
+                    .map(|c| {
+                        self.known(*c)
+                            .and_then(|k| k.printed.as_ref())
+                            .expect("cards revealed are known, as resolving checked")
+                            .types
+                            .clone()
+                    })
+                    .collect();
+                if !one_type_each(&types, &BTreeSet::new()) {
+                    return Err(Rejected::Illegal(answer));
+                }
+                for c in chosen {
+                    let owner = self.owner(*c);
+                    self.players[owner.0 as usize].library.keep(|x| x != c);
+                    self.put_in_exile(*c);
+                }
+                resume.found.insert(into, chosen.clone());
+                self.follow(resume);
+            }
+            (
                 Waiting::ChooseMatching {
                     cards,
                     up_to,
@@ -1999,4 +2035,19 @@ impl Game {
         }
         Ok(self.decision())
     }
+}
+
+/// Whether each of these cards can be given a card type it has that no
+/// other is given: an artifact creature is of either (CR 205.2b), but one
+/// card fills one type, so a second artifact creature with it needs the
+/// other.
+fn one_type_each(cards: &[BTreeSet<CardType>], taken: &BTreeSet<CardType>) -> bool {
+    let Some((first, rest)) = cards.split_first() else {
+        return true;
+    };
+    first.iter().filter(|t| !taken.contains(t)).any(|t| {
+        let mut taken = taken.clone();
+        taken.insert(*t);
+        one_type_each(rest, &taken)
+    })
 }

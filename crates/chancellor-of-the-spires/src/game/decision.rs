@@ -203,6 +203,10 @@ impl Game {
                 total_mana_value: *total_mana_value,
                 reveals: *reveals,
             },
+            Waiting::ExileOnePerType { player, cards, .. } => Decision::ExileOnePerType {
+                player: *player,
+                cards: cards.clone(),
+            },
             Waiting::ChooseAmong {
                 player, cards, n, ..
             } => Decision::ChooseAmong {

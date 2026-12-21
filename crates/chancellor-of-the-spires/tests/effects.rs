@@ -32298,3 +32298,167 @@ fn overload_changes_only_the_targets_each_can_say() {
     assert!(refused.is_none(), "{refused:?}");
     assert_eq!(dormant, ["overload: an overloaded spell with a gift"]);
 }
+
+/// CR 205.2a, 406.3, 608.2c: Portent of Calamity reveals the top X cards
+/// and its controller exiles any of them, each for a card type of its own:
+/// two Ornithopters are one artifact and one creature, a third artifact
+/// beside them none. The rest go to the graveyard and the exiled cards to
+/// the hand; four or more exiled reaches the free cast, refused by name.
+#[test]
+fn portent_of_calamity_exiles_one_card_of_each_card_type() {
+    let names = |game: &Game, cards: &[CardId]| -> Vec<String> {
+        let mut n: Vec<String> = cards
+            .iter()
+            .map(|c| game.card(*c).unwrap().name.clone())
+            .collect();
+        n.sort();
+        n
+    };
+    let me = [
+        ("Island", 14),
+        ("Black Lotus", 14),
+        ("Ornithopter", 14),
+        ("Opt", 14),
+        ("Portent of Calamity", 4),
+    ];
+    let mut found = None;
+    for seed in 0..2000 {
+        let mut game = Game::start(Setup {
+            format: Format::Constructed,
+            decks: vec![deck(&me), deck(&[("Mountain", 60)])],
+            mulligans: false,
+            seed,
+        })
+        .unwrap();
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        let hand = game.player(ME).hand();
+        let top: Vec<CardId> = game.player(ME).library().iter().take(6).copied().collect();
+        let count = |cards: &[CardId], n: &str| {
+            cards
+                .iter()
+                .filter(|c| game.card(**c).unwrap().name == n)
+                .count()
+        };
+        let hand: Vec<CardId> = hand.iter().copied().collect();
+        if count(&hand, "Island") >= 1
+            && count(&hand, "Black Lotus") >= 2
+            && count(&hand, "Portent of Calamity") >= 1
+            && count(&top, "Ornithopter") >= 2
+            && count(&top, "Black Lotus") >= 1
+            && count(&top, "Island") >= 1
+            && count(&top, "Opt") >= 1
+        {
+            found = Some(game);
+            break;
+        }
+    }
+    let mut game = found.expect("a seed dealing it");
+    play(&mut game, "Island");
+    for _ in 0..2 {
+        cast(&mut game, "Black Lotus", None);
+        resolve(&mut game);
+    }
+    let top: Vec<CardId> = game.player(ME).library().iter().take(6).copied().collect();
+    let portent = in_hand(&game, ME, "Portent of Calamity").unwrap();
+    cast_x(&mut game, portent, 6, Vec::new());
+    let Decision::ExileOnePerType { player, cards } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(player, ME);
+    assert_eq!(cards, top);
+    let of = |n: &str| -> Vec<CardId> {
+        top.iter()
+            .copied()
+            .filter(|c| game.card(*c).unwrap().name == n)
+            .collect()
+    };
+    let (birds, lotus, island, opt) = (
+        of("Ornithopter"),
+        of("Black Lotus"),
+        of("Island"),
+        of("Opt"),
+    );
+    let at_choice = game.clone();
+
+    // Two artifacts and a creature among three cards: one type short.
+    let three = vec![birds[0], birds[1], lotus[0]];
+    assert!(matches!(
+        game.step(Answer::Choose(three)),
+        Err(Rejected::Illegal(_))
+    ));
+    // A card not revealed.
+    let elsewhere = *game.player(ME).library().iter().nth(6).unwrap();
+    assert!(game.step(Answer::Choose(vec![elsewhere])).is_err());
+    assert!(game.step(Answer::Choose(vec![birds[0], birds[0]])).is_err());
+
+    // An artifact creature fills either type: two of them, both.
+    let graveyard = game.player(ME).graveyard().len();
+    step(&mut game, Answer::Choose(vec![birds[0], birds[1]]));
+    assert!(game.player(ME).hand().contains(&birds[0]));
+    assert!(game.player(ME).hand().contains(&birds[1]));
+    let rest: Vec<CardId> = top
+        .iter()
+        .copied()
+        .filter(|c| !birds[..2].contains(c))
+        .collect();
+    // The rest, and Portent itself once it has resolved (CR 608.2n).
+    assert_eq!(
+        game.player(ME).graveyard().len(),
+        graveyard + rest.len() + 1
+    );
+    assert!(game.player(ME).graveyard().contains(&portent));
+    assert!(rest.iter().all(|c| game.player(ME).graveyard().contains(c)));
+    assert!(top.iter().all(|c| !game.player(ME).library().contains(c)));
+    assert!(top.iter().all(|c| !game.exile().contains(c)));
+    assert!(game.stack().is_empty());
+
+    // None exiled: all six to the graveyard.
+    let mut game = at_choice.clone();
+    step(&mut game, Answer::Choose(Vec::new()));
+    assert_eq!(
+        names(&game, &top),
+        names(
+            &game,
+            &game
+                .player(ME)
+                .graveyard()
+                .iter()
+                .copied()
+                .filter(|c| *c != portent)
+                .collect::<Vec<_>>()[graveyard..]
+        )
+    );
+
+    // Four exiled: the free cast, which the engine refuses by name.
+    let mut game = at_choice;
+    let four = vec![birds[0], lotus[0], island[0], opt[0]];
+    let Err(Rejected::Refused { refusal, .. }) = game.step(Answer::Choose(four)) else {
+        panic!("{:?}", game.decision())
+    };
+    assert!(
+        format!("{refusal:?}").contains("CastWithoutPaying"),
+        "{refusal:?}"
+    );
+    assert!(matches!(game.decision(), Decision::ExileOnePerType { .. }));
+}
+
+/// A card chosen from a hand put into a hand, its own or another's, is
+/// refused by name rather than moved twice or not at all.
+#[test]
+fn a_card_chosen_from_a_hand_put_into_a_hand_is_refused() {
+    for text in [
+        "Choose two cards in your hand drawn this turn. Put them into your hand.",
+        "Target opponent reveals their hand. You may choose a nonland card from it. If you do, put that card into your hand.",
+    ] {
+        let c = CardText {
+            oracle: Oracle::OneFace(text.into()),
+            ..card("Duress")
+        };
+        let (refused, _) = Game::reads(&c);
+        assert_eq!(
+            refused.map(|r| r.node),
+            Some("a card chosen from a hand put into a hand".to_string()),
+            "{text}"
+        );
+    }
+}

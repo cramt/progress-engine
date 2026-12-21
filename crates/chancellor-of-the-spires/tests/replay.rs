@@ -339,6 +339,9 @@ fn trick_goblin() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Portent of Calamity",
+    "Nissa, Who Shakes the World",
+    "Omen of the Sea",
     "Kaya's Guile",
     "Consider",
     "Damn",
@@ -15181,5 +15184,127 @@ fn a_surveil_reads_no_line_past_the_next_cast() {
     assert!(
         matches!(stop, Stop::Diverged(Divergence::Unlogged { what }) if what == "a surveil"),
         "{stop:?}"
+    );
+}
+
+/// Portent of Calamity's cards exiled one per card type are the line
+/// after its reveal, unbracketed: "chooses Nissa, Who Shakes the World and
+/// Island." is two of the revealed cards, a comma inside one's name. They
+/// go to the hand, the rest to the graveyard (CR 205.2a, 608.2c). A line
+/// naming a card not revealed stops by name.
+#[test]
+fn portent_of_calamity_exiles_the_cards_its_chooses_line_names() {
+    let lines = "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Plains].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Island].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Plains].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Island].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Plains].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Island].
+        alice casts [Portent of Calamity].(X is 3.)
+        alice reveals 3 cards with [Portent of Calamity]: [Nissa, Who Shakes the World], [Island], and [Omen of the Sea].
+        alice chooses Nissa, Who Shakes the World and Island.
+        Turn 4: bob
+        bob draws a card.
+        bob plays [Plains].
+        Turn 5: alice
+        alice draws a card.
+        alice plays [Island].
+        alice has conceded from the game.
+    ";
+    let (_, r) = run(lines);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.unwrap();
+    let names = |cards: &imbl::Vector<chancellor_of_the_spires::game::CardId>| -> Vec<String> {
+        let mut n: Vec<String> = cards
+            .iter()
+            .filter_map(|c| game.card(*c).map(|t| t.name.clone()))
+            .collect();
+        n.sort();
+        n
+    };
+    assert_eq!(
+        names(game.player(ALICE).graveyard()),
+        ["Omen of the Sea", "Portent of Calamity"]
+    );
+    assert!(names(game.player(ALICE).hand()).contains(&"Nissa, Who Shakes the World".to_string()));
+
+    // Three, the list's last after ", and ".
+    let three = lines.replace(
+        "alice chooses Nissa, Who Shakes the World and Island.",
+        "alice chooses Omen of the Sea, Nissa, Who Shakes the World, and Island.\n        alice has conceded from the game.",
+    );
+    assert_ne!(three, lines);
+    let (_, r) = run(&three);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.unwrap();
+    assert_eq!(
+        names(game.player(ALICE).graveyard()),
+        ["Portent of Calamity"]
+    );
+
+    // No line: what none exiled prints is unseen, so it stops by name.
+    let unsaid = lines.replace(
+        "        alice chooses Nissa, Who Shakes the World and Island.\n",
+        "",
+    );
+    assert_ne!(unsaid, lines);
+    let (_, r) = run(&unsaid);
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Diverged(Divergence::Unlogged {
+            what: "the cards exiled one per card type".into()
+        })),
+        "{:?}",
+        r.end
+    );
+
+    // A line after another is no line of this choice.
+    let later = lines.replace(
+        "        alice chooses Nissa, Who Shakes the World and Island.\n        Turn 4: bob\n",
+        "        Turn 4: bob\n        alice chooses Nissa, Who Shakes the World and Island.\n",
+    );
+    assert_ne!(later, lines);
+    let (_, r) = run(&later);
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Diverged(Divergence::Unlogged {
+            what: "the cards exiled one per card type".into()
+        })),
+        "{:?}",
+        r.end
+    );
+
+    let wrong = lines.replace(
+        "alice chooses Nissa, Who Shakes the World and Island.",
+        "alice chooses Nissa, Who Shakes the World and Swamp.",
+    );
+    assert_ne!(wrong, lines);
+    let (_, r) = run(&wrong);
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Diverged(Divergence::NeverOffered {
+            what: "exiling Nissa, Who Shakes the World and Swamp, of the cards revealed".into()
+        })),
+        "{:?}",
+        r.end
     );
 }

@@ -1361,11 +1361,11 @@ cast trigger now counts the caster's spells this turn that its filter
 matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
-Worked card by card from there, **on 2026-12-21 358 of the 500 replay to
-the end and 87.32% of their lines are followed** (27,644 of 31,659), 3
+Worked card by card from there, **on 2026-12-21 360 of the 500 replay to
+the end and 87.41% of their lines are followed** (27,674 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
-and 406 games have no card the engine refuses before any game (from 21). The
+and 407 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2830,6 +2830,18 @@ The replay reads such a reveal printed before the discard as the whole
 hand, the card discarded in it, as every cached log prints it (Cabal
 Therapy's, Persecute's and Revealing Eye's alike), and a discard whose
 next line cycles that card is that cost's, not the card chosen.
+And a card of each card type exiled from among cards revealed, each
+given a type no other is (an artifact creature is of either, CR
+205.2b), and the exiled cards put into a hand from exile: Portent of
+Calamity's "Reveal the top X cards of your library. For each card type,
+you may exile a card of that type from among them. Put the rest into
+your graveyard. You may cast a spell from among the exiled cards
+without paying its mana cost if you exiled four or more cards this way.
+Then put the rest of the exiled cards into your hand.", four or more
+exiled refused by name at its cast, so both its games replay to the
+end. The replay reads the exiled cards off the unbracketed "chooses
+Swamp and Nature's Lore." right after the reveal, as a list of the
+revealed names, commas inside a name and all.
 And
 the replay's inferences: a hand of one card revealed to Duress, which
 Magic Online prints without its count ("reveals [Disenchant] with

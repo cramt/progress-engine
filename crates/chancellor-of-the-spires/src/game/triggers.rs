@@ -619,6 +619,7 @@ impl Game {
             | Waiting::ChoosePile { resume: at, .. }
             | Waiting::ChooseAmong { resume: at, .. }
             | Waiting::ChooseMatching { resume: at, .. }
+            | Waiting::ExileOnePerType { resume: at, .. }
             | Waiting::Arrange { resume: at, .. }
             | Waiting::PutFromHand { resume: at, .. }
             | Waiting::ChooseMana { resume: at, .. }

@@ -3366,6 +3366,15 @@ pub enum Effect {
         reveals: bool,
         into: Slot,
     },
+    /// Portent of Calamity's "For each card type, you may exile a card of
+    /// that type from among them": the controller chooses cards bound to
+    /// `from` still in the library, each of a card type no other chosen
+    /// card was chosen for (CR 205.2a), none too, and they are exiled face
+    /// up (CR 406.3), bound to `into`.
+    ExileOnePerType {
+        from: Slot,
+        into: Slot,
+    },
     /// "An opponent separates those cards into two piles": an opponent
     /// of the controller puts each card bound to `from` into one of two
     /// piles (CR 700.3a), the first bound to `into`, the second the rest.
@@ -3383,10 +3392,12 @@ pub enum Effect {
         first: Slot,
         into: Slot,
     },
-    /// "Put that card into your hand": into `who`'s hand.
+    /// "Put that card into your hand": into `who`'s hand, from the zone
+    /// `from` they were found in.
     ToHand {
         cards: Cards,
         who: Who,
+        from: FoundIn,
     },
     /// "Put them back in any order", "the rest on the bottom of your
     /// library in any order": the controller orders them (CR 401.4), or
@@ -3674,6 +3685,9 @@ pub enum FoundIn {
     /// Chosen from a hand ("choose two cards in your hand drawn this
     /// turn").
     Hand,
+    /// Exiled by an instruction before ("put the rest of the exiled
+    /// cards into your hand").
+    Exile,
 }
 
 /// What becomes of the card chosen from a revealed hand.
@@ -8910,7 +8924,12 @@ impl<'a> Scope<'a> {
                 };
                 let that = that.as_ref();
                 match (to, order) {
+                    // A card chosen from a hand is in one already.
+                    (i::Zone::Hand(_), None) if from == FoundIn::Hand => {
+                        return Err("a card chosen from a hand put into a hand".into())
+                    }
                     (i::Zone::Hand(p), None) => Effect::ToHand {
+                        from,
                         who: match (p, &cards) {
                             (i::Player::You, _) => Who::You,
                             (i::Player::That, Cards::Bound(slot)) => {
@@ -9346,9 +9365,200 @@ impl<'a> Scope<'a> {
     /// `With`: the cards an instruction makes or finds, bound for the
     /// rest of the list (`then`), "what the first instruction makes"
     /// (`Made`) or "one of them" (`N(1)` from among a binder's cards).
+    /// Portent of Calamity's "For each card type, you may exile a card of
+    /// that type from among them. Put the rest into your graveyard. You
+    /// may cast a spell from among the exiled cards without paying its
+    /// mana cost if you exiled four or more cards this way. Then put the
+    /// rest of the exiled cards into your hand.": `made` the cards exiled,
+    /// one per card type (CR 205.2a), from among cards found before. The
+    /// cast is read but not run: four or more exiled refuses by name.
+    fn exile_one_per_type(
+        &mut self,
+        made: &Objects,
+        then: &[i::Effect],
+    ) -> Result<Vec<Effect>, String> {
+        let unread =
+            || Err::<Vec<Effect>, String>("an exile per card type of another shape".into());
+        let [Post::FromAmong(among)] = made.filter.posts.as_slice() else {
+            return unread();
+        };
+        if made.filter.kind.is_some() || !made.filter.alts.is_empty() || made.filter.or.is_some() {
+            return unread();
+        }
+        if among.filter != i::Filter::default() {
+            return unread();
+        }
+        let Cards::Bound(from) = self.cards(among)? else {
+            return unread();
+        };
+        if self.in_hand.contains(&from) {
+            return Err("an exile per card type from among cards in a hand".into());
+        }
+        let [i::Effect::ForEachCardType(each), rest @ ..] = then else {
+            return unread();
+        };
+        let [i::Effect::May {
+            who: i::Player::You,
+            then: may,
+        }] = each.as_slice()
+        else {
+            return unread();
+        };
+        let [i::Effect::Exile(x)] = may.as_slice() else {
+            return unread();
+        };
+        let into = self.new_slot();
+        self.withs.push(Some(into));
+        let from_them = match x.filter.posts.as_slice() {
+            [Post::OfThatType, Post::FromAmong(them)] if them.filter == i::Filter::default() => {
+                self.cards(them)
+            }
+            _ => Err("an exile per card type of other than a card from among them".into()),
+        };
+        self.withs.pop();
+        if x.quant != Quant::One
+            || x.filter.kind != Some(i::Noun::Card)
+            || !x.filter.alts.is_empty()
+            || x.filter.or.is_some()
+            || from_them? != Cards::Bound(from)
+        {
+            return unread();
+        }
+        let mut out = vec![Effect::ExileOnePerType { from, into }];
+        self.among.insert(into, from);
+        self.exiled = Some(into);
+        self.exiles += 1;
+        self.withs.push(Some(into));
+        let lowered = self.exiled_then(into, rest);
+        self.withs.pop();
+        out.extend(lowered?);
+        Ok(out)
+    }
+
+    /// What follows Portent of Calamity's exile, `exiled` innermost: "the
+    /// rest" into the graveyard as any found cards are, then the cast and
+    /// "the rest of the exiled cards into your hand".
+    fn exiled_then(&mut self, exiled: Slot, rest: &[i::Effect]) -> Result<Vec<Effect>, String> {
+        let [graveyard @ i::Effect::Move {
+            to: i::Zone::Graveyard(i::Player::You),
+            ..
+        }, i::Effect::With { bind, then }] = rest
+        else {
+            return Err("an exile per card type followed by other instructions".into());
+        };
+        let mut out = self.effect(graveyard)?;
+        let exiled_cards = |o: &Objects, l: &Self| {
+            o.filter.kind == Some(i::Noun::Card)
+                && o.filter.posts == [Post::Marked(i::Marked::Exiled)]
+                && o.filter.alts.is_empty()
+                && o.filter.or.is_none()
+                && l.cards(&Objects {
+                    quant: o.quant.clone(),
+                    filter: i::Filter::default(),
+                }) == Ok(Cards::Bound(exiled))
+        };
+        // "A spell from among the exiled cards".
+        let spell = match bind.as_slice() {
+            [o] if o.quant == Quant::One
+                && o.filter.kind == Some(i::Noun::Spell)
+                && o.filter.alts.is_empty()
+                && o.filter.or.is_none() =>
+            {
+                matches!(o.filter.posts.as_slice(),
+                    [Post::FromAmong(among)] if exiled_cards(among, self))
+            }
+            _ => false,
+        };
+        let [i::Effect::If {
+            order: i::ClauseOrder::Trailing,
+            cond: i::Condition::ThisWay(event),
+            then: cast,
+        }, i::Effect::Move {
+            what: kept,
+            from: None,
+            to: i::Zone::Hand(i::Player::You),
+            tapped: false,
+            transformed: false,
+            under: None,
+            order: None,
+        }] = then.as_slice()
+        else {
+            return Err("an exile per card type followed by other instructions".into());
+        };
+        let i::Event::Exiles {
+            who: i::Player::You,
+            what: counted,
+        } = &**event
+        else {
+            return Err("an exile per card type followed by other instructions".into());
+        };
+        let i::Quant::AtLeast(i::Amount::N(least)) = counted.quant else {
+            return Err("an exile per card type followed by other instructions".into());
+        };
+        let free_cast = matches!(cast.as_slice(), [i::Effect::May {
+            who: i::Player::You,
+            then: c,
+        }] if matches!(c.as_slice(), [i::Effect::Cast {
+            verb: i::CastVerb::Cast,
+            what,
+            payment: i::Payment::Free,
+            dur: i::Duration::Permanent,
+        }] if what.quant == Quant::Introduced(0) && what.filter == i::Filter::default()));
+        // "The rest of the exiled cards": of the spell bound, those exiled.
+        // Its "the exiled cards" is said inside the spell's binder, which
+        // binds no slot here: one binder out.
+        let rest_exiled = matches!(kept.quant, Quant::Rest { of: 0 })
+            && kept.filter.kind.is_none()
+            && kept.filter.alts.is_empty()
+            && kept.filter.or.is_none()
+            && matches!(kept.filter.posts.as_slice(), [Post::FromAmong(among)]
+                if matches!(among.quant, Quant::Bound(k) if k > 0)
+                    && exiled_cards(&Objects {
+                        quant: match among.quant {
+                            Quant::Bound(k) => Quant::Bound(k - 1),
+                            _ => unreachable!("matched"),
+                        },
+                        filter: among.filter.clone(),
+                    }, self));
+        if !spell
+            || !free_cast
+            || !rest_exiled
+            || counted.filter
+                != (i::Filter {
+                    kind: Some(i::Noun::Card),
+                    ..i::Filter::default()
+                })
+        {
+            return Err("an exile per card type followed by other instructions".into());
+        }
+        out.push(Effect::IfAmount {
+            n: Amount::PerBound {
+                each: 1,
+                slot: exiled,
+            },
+            cmp: Cmp::AtLeast,
+            than: Amount::N(least),
+            then: vec![Effect::CastWithoutPaying(exiled)],
+        });
+        out.push(Effect::ToHand {
+            cards: Cards::Bound(exiled),
+            who: Who::You,
+            from: FoundIn::Exile,
+        });
+        Ok(out)
+    }
+
     fn with(&mut self, bind: &[Objects], then: &[i::Effect]) -> Result<Vec<Effect>, String> {
         let mut out = Vec::new();
         let slot = match bind {
+            // Portent of Calamity's "For each card type, you may exile a
+            // card of that type from among them": the cards exiled, made
+            // by the instruction that follows.
+            [o] if o.quant == Quant::Made
+                && matches!(then.first(), Some(i::Effect::ForEachCardType(_))) =>
+            {
+                return self.exile_one_per_type(o, then);
+            }
             [o] if o.quant == Quant::Made && o.filter == i::Filter::default() => {
                 let s = self.new_slot();
                 self.made = Some(s);
@@ -13499,6 +13709,7 @@ pub fn typecycling(k: &i::Keyword) -> Option<Result<(crate::mana::ManaCost, Prog
                     Effect::ToHand {
                         cards: Cards::Bound(found),
                         who: Who::You,
+                        from: FoundIn::Library,
                     },
                     Effect::Shuffle(Who::You),
                 ],
