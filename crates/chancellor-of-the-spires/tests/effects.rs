@@ -178,6 +178,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             None,
         ),
+        // Removal for nothing, so a test casts it in response.
+        "Test Unmake" => (
+            "Instant",
+            "{0}",
+            "Destroy target creature.",
+            vec![Color::Black],
+            None,
+        ),
         // A modal chapter ability, choosing one.
         "Test Modal Saga" => (
             "Enchantment — Saga",
@@ -34396,4 +34404,138 @@ fn empower_jace_passes_over_an_opponents_jace_token() {
     };
     assert_eq!(game.characteristics()[&mine].controller, ME);
     assert_eq!(game.counters_on(mine, &Counter::loyalty()), 2);
+}
+
+/// Red Room Recruit enters and connives, discarding the card named; its
+/// counters, and the card left in the hand.
+fn red_room_recruit_connives(discard: &str) -> (Game, ObjectId) {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 30),
+            ("Red Room Recruit", 15),
+            ("Grizzly Bears", 15),
+        ],
+        &[("Forest", 60)],
+        &[("Swamp", 3), ("Red Room Recruit", 1), ("Grizzly Bears", 1)],
+        &[],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Red Room Recruit", None);
+    resolve(&mut game);
+    let recruit = creature(&game, "Red Room Recruit").expect("it entered");
+    let hand = game.player(ME).hand().len();
+    let Decision::Discard {
+        player,
+        count,
+        random,
+        ..
+    } = resolve(&mut game)
+    else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!((player, count, random), (ME, 1, false));
+    assert_eq!(game.player(ME).hand().len(), hand + 1, "drew first");
+    let card = in_hand(&game, ME, discard).expect("in hand");
+    step(&mut game, Answer::Discard(vec![card]));
+    assert!(game.player(ME).graveyard().contains(&card));
+    (game, recruit)
+}
+
+/// CR 701.50a: "If a nonland card is discarded this way, that player puts
+/// a +1/+1 counter on the conniving permanent."
+#[test]
+fn a_creature_that_connives_discarding_a_nonland_card_gets_a_counter() {
+    let (game, recruit) = red_room_recruit_connives("Grizzly Bears");
+    assert_eq!(game.counters_on(recruit, &Counter::PlusOne), 1);
+}
+
+#[test]
+fn a_creature_that_connives_discarding_a_land_gets_none() {
+    let (game, recruit) = red_room_recruit_connives("Swamp");
+    assert_eq!(game.counters_on(recruit, &Counter::PlusOne), 0);
+}
+
+/// Mob Lookout's "target creature you control connives": a target that
+/// has become illegal connives not at all (CR 608.2b), which the lowering
+/// can't say yet, so it is refused by name.
+#[test]
+fn a_target_that_connives_is_refused() {
+    let (refused, _) = Game::reads(&card("Mob Lookout"));
+    let refused = refused.expect("refused");
+    assert!(refused.node.contains("connive"), "{}", refused.node);
+}
+
+/// CR 701.50b: a conniver destroyed in response still connives. Its last
+/// controller draws and discards, and the counter goes on nothing.
+#[test]
+fn a_creature_that_left_still_connives_without_its_counter() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 24),
+            ("Red Room Recruit", 12),
+            ("Grizzly Bears", 12),
+            ("Test Unmake", 12),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Swamp", 2),
+            ("Red Room Recruit", 1),
+            ("Grizzly Bears", 1),
+            ("Test Unmake", 1),
+        ],
+        &[],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Red Room Recruit", None);
+    resolve(&mut game);
+    let recruit = creature(&game, "Red Room Recruit").expect("it entered");
+    assert_eq!(game.stack().len(), 1, "its enters trigger");
+    cast(
+        &mut game,
+        "Test Unmake",
+        Some(vec![Target::Object(recruit)]),
+    );
+    resolve(&mut game);
+    assert!(creature(&game, "Red Room Recruit").is_none());
+    let hand = game.player(ME).hand().len();
+    let Decision::Discard { player, count, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!((player, count), (ME, 1));
+    assert_eq!(game.player(ME).hand().len(), hand + 1, "drew first");
+    let bears = in_hand(&game, ME, "Grizzly Bears").expect("in hand");
+    step(&mut game, Answer::Discard(vec![bears]));
+    assert!(game.player(ME).graveyard().contains(&bears));
+    assert!(creature(&game, "Red Room Recruit").is_none());
+}
+
+/// A discarded card whose type line can't be read may or may not be a
+/// nonland card, so the counters it would put on are refused by name,
+/// never counted as none.
+#[test]
+fn a_connive_discarding_a_card_the_engine_cant_read_is_refused() {
+    let mut game = deal_both(
+        &[("Swamp", 30), ("Red Room Recruit", 15), (UNREADABLE, 15)],
+        &[("Forest", 60)],
+        &[("Swamp", 2), ("Red Room Recruit", 1), (UNREADABLE, 1)],
+        &[],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Red Room Recruit", None);
+    resolve(&mut game);
+    let Decision::Discard { .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    let gizmo = in_hand(&game, ME, UNREADABLE).expect("in hand");
+    let refused = game.step(Answer::Discard(vec![gizmo]));
+    let Err(Rejected::Refused { refusal, .. }) = &refused else {
+        panic!("{refused:?}")
+    };
+    assert_eq!(refusal.node, "Amount::PerFound");
 }

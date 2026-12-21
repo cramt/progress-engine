@@ -7159,6 +7159,57 @@ impl<'a> Scope<'a> {
                 attacking: false,
             },
             i::Effect::Action {
+                by: Some(by),
+                name,
+                n: k,
+            } if name == "connive" => {
+                // CR 701.50a, 701.50d: "that permanent's controller draws
+                // [N] cards, discards [N] cards, then puts a number of
+                // +1/+1 counters on the permanent equal to the number of
+                // nonland cards discarded this way". Only this permanent,
+                // whose controller is read as it last existed once it has
+                // left (CR 701.50b), and which then gets no counters. A
+                // target that was never chosen or has become illegal
+                // connives not at all, so nothing is drawn (CR 608.2b),
+                // which these instructions can't say yet.
+                if by.quant != Quant::SelfRef {
+                    return Err(format!("connive by {}", short(&by.quant)));
+                }
+                // "Connive N" (CR 701.50d) is printed only as "connive X"
+                // so far, which no instruction here sets.
+                let k = match k {
+                    None => 1,
+                    Some(other) => return Err(format!("connive {}", short(other))),
+                };
+                let on = self.on(by)?;
+                let into = self.new_slot();
+                self.discarded = Some(into);
+                let conniver = Who::ControllerOf(Obj::Itself);
+                return Ok(vec![
+                    Effect::Draw {
+                        who: conniver,
+                        n: Amount::N(k),
+                    },
+                    Effect::Discard {
+                        who: conniver,
+                        n: k,
+                        into,
+                        random: false,
+                    },
+                    Effect::PutCounters {
+                        on,
+                        counter: Counter::PlusOne,
+                        n: Amount::PerFound {
+                            each: 1,
+                            slot: into,
+                            filter: CardFilter(vec![Filter(vec![Pred::IsNot(Prop::Type(
+                                CardType::Land,
+                            ))])]),
+                        },
+                    },
+                ]);
+            }
+            i::Effect::Action {
                 by: None,
                 name,
                 n: Some(k),

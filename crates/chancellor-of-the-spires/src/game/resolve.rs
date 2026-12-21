@@ -3849,6 +3849,30 @@ impl Game {
                 each * at.found.get(&slot).map_or(0, Vec::len) as u32 // zero: no card was exiled this way
             }
             lower::Amount::PerFound { each, slot, filter } => {
+                // A card whose type line the engine can't read is neither
+                // a match nor not one: refused, never counted as none.
+                let unread = at
+                    .found
+                    .get(&slot)
+                    .into_iter()
+                    .flatten()
+                    .any(|c| self.known(*c).and_then(|k| k.printed.as_ref()).is_none());
+                if unread {
+                    self.unknowable
+                        .borrow_mut()
+                        .get_or_insert_with(|| Rejected::Refused {
+                            card: self
+                                .face_name(at.what.card())
+                                .unwrap_or("an instruction")
+                                .to_string(),
+                            refusal: Unrunnable::new(
+                                "Amount::PerFound",
+                                "counts the cards an instruction bound by what they are, and \
+                                 one of them is hidden or has a type line the engine can't read",
+                            ),
+                        });
+                    return 0;
+                }
                 let matching = at
                     .found
                     .get(&slot)

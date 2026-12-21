@@ -3418,6 +3418,19 @@ and Theorist's Proxy carrying an activated ability. The other ten stop at a
 second node. Effect::Action is down to 42, most of it earthbend, connive,
 endure and blight.
 
+Then connive (CR 701.50a): a permanent's own "it connives" has its
+controller draw a card and discard a card, then put a +1/+1 counter on it
+if the card discarded was nonland. A conniver that has left still
+connives, its last controller drawing and discarding (CR 701.50b), with
+the counter going on nothing. A target that connives is refused by name,
+since one that has become illegal connives not at all (CR 608.2b), and so
+is "connive X". Counting the discarded cards by type now refuses a card
+whose type line the engine can't read, rather than counting it as a land.
+**That ran 6 more cards, 1,637 of 3,825 (42.8%), 1,344 of them whole
+(35.1%)**: A.I.M. Scientists; Doc Ock's Henchmen; Kang, Temporal Tyrant;
+Madame Masque; Prowler, Clawed Thief; and Red Room Recruit.
+Effect::Action is down to 32, most of it earthbend, endure and blight.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
