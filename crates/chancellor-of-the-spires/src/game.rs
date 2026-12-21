@@ -689,6 +689,9 @@ struct Runnable {
     /// "Creature cards in graveyards can't enter the battlefield",
     /// "Players can't cast spells from graveyards" (CR 101.2), by index.
     graveyard_locks: BTreeMap<u16, lower::GraveyardLock>,
+    /// Grand Abolisher's "During your turn, your opponents can't cast
+    /// spells or activate abilities of …" (CR 101.2), by index.
+    turn_lockouts: BTreeMap<u16, lower::TurnLockout>,
     /// The abilities it carries that nothing offers to activate yet.
     dormant: Vec<String>,
 }
@@ -5602,6 +5605,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         graveyard_casts: BTreeMap::new(),
         grants_escape: BTreeMap::new(),
         graveyard_locks: BTreeMap::new(),
+        turn_lockouts: BTreeMap::new(),
         dormant: Vec::new(),
         lowered,
     };
@@ -5970,6 +5974,17 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                 if let [i::Static::ExtraLand(i::Amount::N(k))] = parts.as_slice() {
                     runs.extra_lands.insert(n, *k);
                 }
+            }
+            i::Ability::Static(parts) if lower::turn_lockout(parts).is_some() => {
+                let lockout = lower::turn_lockout(parts)
+                    .expect("a lockout during its controller's turn")
+                    .map_err(|node| {
+                        Unrunnable::new(
+                            node.clone(),
+                            format!("the game can't run its static ability: {node}"),
+                        )
+                    })?;
+                runs.turn_lockouts.insert(n, lockout);
             }
             i::Ability::Static(parts) if lower::graveyard_lock(parts).is_some() => {
                 let lock = lower::graveyard_lock(parts)

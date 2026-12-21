@@ -374,7 +374,7 @@ impl Game {
         actions.extend(self.activations(p).into_iter().map(Action::Activate));
         // CR 101.2: "can't cast spells" beats every permission to, and
         // suspending a card asks that it could be cast (CR 116.2f).
-        if self.cant_cast.contains(&p) {
+        if self.cant_cast_now(p) {
             actions.retain(|a| {
                 !matches!(
                     a,
@@ -437,6 +437,44 @@ impl Game {
             }
         }
         out
+    }
+
+    /// The card types of the permanents whose abilities `p` can't activate
+    /// now (CR 602.5), mana abilities among them (CR 605.1a), and with them
+    /// that `p` can't cast spells (CR 101.2): Grand Abolisher's, its
+    /// controller the active player and `p` their opponent. `None` while no
+    /// such restriction applies to `p`.
+    pub(super) fn locked_out(
+        &self,
+        p: PlayerId,
+        all: &BTreeMap<ObjectId, Chars>,
+    ) -> Option<Vec<CardType>> {
+        let mut out: Option<Vec<CardType>> = None;
+        for (id, c) in all {
+            if c.controller != self.active || c.controller == p {
+                continue;
+            }
+            let Some(runs) = self
+                .known(self.permanents[id].card)
+                .and_then(|k| k.runs.as_ref().ok())
+            else {
+                continue;
+            };
+            for a in &c.abilities {
+                let Ability::Unread(n) = a else { continue };
+                if let Some(lockout) = runs.turn_lockouts.get(n) {
+                    out.get_or_insert_with(Vec::new)
+                        .extend(lockout.sources.iter().copied());
+                }
+            }
+        }
+        out
+    }
+
+    /// Whether `p` can't cast spells now (CR 101.2): a "can't cast spells
+    /// this turn" of theirs, or Grand Abolisher's in its controller's turn.
+    pub(super) fn cant_cast_now(&self, p: PlayerId) -> bool {
+        self.cant_cast.contains(&p) || self.locked_out(p, &self.characteristics()).is_some()
     }
 
     /// Kunoros's "Players can't cast spells from graveyards" (CR 101.2).
@@ -730,8 +768,10 @@ impl Game {
         let mut out = Vec::new();
         let all = self.characteristics();
         let banned = self.banned_names(&all);
+        // zero: no restriction applies, so no type is locked out.
+        let locked = self.locked_out(p, &all).unwrap_or_default();
         for (id, chars) in all {
-            if chars.controller != p {
+            if chars.controller != p || locked.iter().any(|t| chars.is(*t)) {
                 continue;
             }
             let perm = &self.permanents[&id];
@@ -1313,9 +1353,13 @@ impl Game {
         let began = player.turn_began;
         let mut out = Vec::new();
         let all = self.characteristics();
+        // zero: no restriction applies, so no type is locked out.
+        let locked = self.locked_out(p, &all).unwrap_or_default();
         for (id, chars) in &all {
             let id = *id;
-            if chars.controller != p {
+            // CR 605.1a: a mana ability is an activated ability, which
+            // Grand Abolisher's restriction reaches.
+            if chars.controller != p || locked.iter().any(|t| chars.is(*t)) {
                 continue;
             }
             let perm = &self.permanents[&id];

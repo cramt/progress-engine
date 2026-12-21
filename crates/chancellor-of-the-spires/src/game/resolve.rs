@@ -518,10 +518,14 @@ impl Game {
                                     self.other_payable(p, card, &total)
                                 })
                         });
+                    // CR 101.2: nor by a player who can't cast spells
+                    // now, Grand Abolisher's opponent in its turn.
+                    let may_cast = !self.cant_cast_now(p);
                     if self.madness.contains(&card)
                         && self.exile.contains(&card)
                         && targetable
                         && payable
+                        && may_cast
                     {
                         let Some((n, _)) = self
                             .runs_of(card)

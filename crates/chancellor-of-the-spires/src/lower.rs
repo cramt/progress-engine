@@ -790,6 +790,74 @@ pub fn graveyard_lock(parts: &[i::Static]) -> Option<Result<GraveyardLock, Strin
     }
 }
 
+/// Grand Abolisher's "During your turn, your opponents can't cast spells
+/// or activate abilities of artifacts, creatures, or enchantments." (CR
+/// 101.2): while its controller is the active player, each of their
+/// opponents can't cast a spell, nor activate an ability of a permanent of
+/// one of `sources`' types (CR 602.5), a mana ability among them (CR
+/// 605.1a). "Artifacts" with no zone said are permanents (CR 109.2), so
+/// a card's cycling or an ability that works from a graveyard is still
+/// theirs to activate.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TurnLockout {
+    pub sources: Vec<CardType>,
+}
+
+/// A static as `TurnLockout`, or `None` for any other static. A
+/// restriction of some spells, or of abilities by more than their
+/// permanent's card type, is refused.
+pub fn turn_lockout(parts: &[i::Static]) -> Option<Result<TurnLockout, String>> {
+    let [i::Static::AsLongAs {
+        cond: i::Condition::ItsYourTurn,
+        then,
+        ..
+    }] = parts
+    else {
+        return None;
+    };
+    let [i::Static::PlayerRestrict {
+        who: i::Player::EachOpponent,
+        rules,
+    }] = then.as_slice()
+    else {
+        return None;
+    };
+    Some((|| {
+        let [i::PlayerRule::CantCast(spells), i::PlayerRule::CantActivateAbilitiesOf(of)] =
+            rules.as_slice()
+        else {
+            return Err("a restriction during your turn other than spells and abilities".into());
+        };
+        if spells.quant != Quant::Plural
+            || spells.filter
+                != (i::Filter {
+                    kind: Some(i::Noun::Spell),
+                    ..i::Filter::default()
+                })
+        {
+            return Err("a cast restriction during your turn to some spells".into());
+        }
+        let unqualified = i::Filter {
+            alts: of.filter.alts.clone(),
+            ..i::Filter::default()
+        };
+        if of.quant != Quant::Plural || of.filter != unqualified || of.filter.alts.is_empty() {
+            return Err("an activation restriction of other than permanents by type".into());
+        }
+        let sources = of
+            .filter
+            .alts
+            .iter()
+            .map(|alt| match alt.as_slice() {
+                [i::Adj::Type(t)] => card_type(t),
+                _ => None,
+            })
+            .collect::<Option<Vec<_>>>()
+            .ok_or("an activation restriction of other than permanents by type")?;
+        Ok(TurnLockout { sources })
+    })())
+}
+
 /// Pithing Needle's "Activated abilities of sources with the chosen name
 /// can't be activated unless they're mana abilities" (CR 602.5, 605.1a):
 /// the name is the one its permanent chose as it entered.

@@ -119,6 +119,9 @@ impl Game {
                 max,
                 resume,
             } => {
+                // CR 101.2: a player who can't cast spells now is offered
+                // none of their hand, and the instruction casts nothing.
+                let barred = self.cant_cast_now(*player);
                 let hand: Vec<CardId> = self.player(*player).hand.iter().copied().collect();
                 // CR 709.3a: a split card as the half cast, its front.
                 let known = |c: &CardId| self.known(*c).map(|k| self.evaluated(*c, k));
@@ -150,9 +153,11 @@ impl Game {
                     legal: hand
                         .iter()
                         .copied()
-                        .filter(|c| read(c).is_some_and(|ch| filter.matches(ch)) && castable(c))
+                        .filter(|c| {
+                            !barred && read(c).is_some_and(|ch| filter.matches(ch)) && castable(c)
+                        })
                         .collect(),
-                    unsure: hand.iter().filter(|c| read(c).is_none()).count(),
+                    unsure: hand.iter().filter(|c| !barred && read(c).is_none()).count(),
                     max: *max,
                     hand,
                 }

@@ -28656,9 +28656,9 @@ fn a_defending_player_of_a_creature_not_attacking_is_refused() {
 /// CR 101.2: Test Hush's "You can't cast spells this turn." resolved above
 /// my Electrodominance, its "You may cast a spell with mana value X or
 /// less from your hand without paying its mana cost." can't cast Isamaru:
-/// refused by name rather than cast.
+/// none of my hand is offered, and it resolves casting nothing.
 #[test]
-fn a_spell_cast_as_an_instruction_resolves_by_a_player_who_cant_is_refused() {
+fn a_spell_cast_as_an_instruction_by_a_player_who_cant_is_none() {
     let mut game = deal(
         &[
             ("Mountain", 30),
@@ -28691,15 +28691,10 @@ fn a_spell_cast_as_an_instruction_resolves_by_a_player_who_cant_is_refused() {
         panic!("{d:?}")
     };
     let isamaru = in_hand(&game, ME, ISAMARU).unwrap();
-    assert!(legal.contains(&isamaru));
-    let cast = game.step(Answer::Pick(Some(isamaru)));
-    let Err(Rejected::Refused { refusal, .. }) = cast else {
-        panic!("{cast:?}")
-    };
-    assert_eq!(
-        refusal.node,
-        "a spell cast by a player who can't cast spells"
-    );
+    assert!(legal.is_empty(), "{legal:?}");
+    assert!(game.step(Answer::Pick(Some(isamaru))).is_err());
+    step(&mut game, Answer::Pick(None));
+    assert!(game.player(ME).hand().contains(&isamaru), "not cast");
 }
 
 /// Only "can't cast spells" is every spell: a restriction to some of them
@@ -33416,4 +33411,160 @@ fn headless_rider_doesnt_trigger_on_a_zombie_token_dying() {
     resolve(&mut game);
     assert_eq!(creatures(&game), 1, "the token died");
     assert!(game.stack().is_empty(), "a token Zombie: no trigger");
+}
+
+/// CR 101.2, 602.1, 605.1a: Grand Abolisher's "During your turn, your
+/// opponents can't cast spells or activate abilities of artifacts,
+/// creatures, or enchantments.": in my turn they are offered no Giant
+/// Growth, no Mogg Fanatic sacrifice and no Llanowar Elves mana, a mana
+/// ability being an activated ability, while their Forest's mana, a
+/// land's, still is. In their own turn all of them are.
+#[test]
+fn grand_abolisher_locks_its_opponents_out_during_its_controllers_turn() {
+    let mut game = deal_both(
+        &[("Plains", 40), ("Grand Abolisher", 20)],
+        &[
+            ("Forest", 20),
+            ("Mountain", 20),
+            ("Llanowar Elves", 7),
+            ("Mogg Fanatic", 7),
+            ("Giant Growth", 6),
+        ],
+        &[("Plains", 2), ("Grand Abolisher", 1)],
+        &[
+            ("Forest", 1),
+            ("Mountain", 1),
+            ("Llanowar Elves", 1),
+            ("Mogg Fanatic", 1),
+            ("Giant Growth", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Llanowar Elves", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Grand Abolisher", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(&mut game, THEM, "Mogg Fanatic", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let growth = in_hand(&game, THEM, "Giant Growth").expect("dealt");
+    let elves = creature(&game, "Llanowar Elves").unwrap();
+    let fanatic = creature(&game, "Mogg Fanatic").unwrap();
+    let forest = creature(&game, "Forest").unwrap();
+    let offered = |game: &Game| match game.decision() {
+        Decision::Priority {
+            player: THEM,
+            actions,
+        } => (
+            actions.contains(&Action::Cast(growth)),
+            actions
+                .iter()
+                .any(|a| matches!(a, Action::Mana(m) if m.source == elves)),
+            actions
+                .iter()
+                .any(|a| matches!(a, Action::Activate(x) if x.source == fanatic)),
+            actions
+                .iter()
+                .any(|a| matches!(a, Action::Mana(m) if m.source == forest)),
+        ),
+        d => panic!("their priority, not {d:?}"),
+    };
+    step(&mut game, Answer::Act(Action::Pass));
+    assert_eq!(
+        offered(&game),
+        (false, false, false, true),
+        "in my turn, only the land's mana"
+    );
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    assert_eq!(offered(&game), (true, true, true, true), "in their turn");
+}
+
+/// CR 101.2, 702.35a: Grand Abolisher's opponent, made to discard Basking
+/// Rootwalla in its controller's turn, can't cast it for its madness cost:
+/// taking the "may", they still don't, and it goes to their graveyard.
+#[test]
+fn grand_abolishers_opponent_cant_cast_a_madness_card_in_its_turn() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 20),
+            ("Swamp", 20),
+            ("Grand Abolisher", 10),
+            ("Mind Rot", 10),
+        ],
+        &[("Forest", 40), ("Basking Rootwalla", 20)],
+        &[
+            ("Plains", 2),
+            ("Swamp", 1),
+            ("Grand Abolisher", 1),
+            ("Mind Rot", 1),
+        ],
+        &[("Forest", 2), ("Basking Rootwalla", 1)],
+    );
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Grand Abolisher", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Mind Rot", Some(vec![Target::Player(THEM)]));
+    let Decision::Discard { player: THEM, .. } = resolve(&mut game) else {
+        panic!("their discard")
+    };
+    let walla = in_hand(&game, THEM, "Basking Rootwalla").unwrap();
+    let other = *game
+        .player(THEM)
+        .hand()
+        .iter()
+        .find(|c| **c != walla)
+        .unwrap();
+    step(&mut game, Answer::Discard(vec![walla, other]));
+    assert!(game.exile().contains(&walla));
+    let d = resolve(&mut game);
+    assert_eq!(
+        d,
+        Decision::May {
+            player: THEM,
+            card: walla
+        }
+    );
+    step(&mut game, Answer::May(true));
+    assert!(game.stack().is_empty(), "no Rootwalla spell");
+    assert!(game.player(THEM).graveyard().contains(&walla));
+    assert!(!game.exile().contains(&walla));
+}
+
+/// Grand Abolisher's restriction is read only of every spell and of
+/// abilities by their permanent's card type: one to some spells, or of
+/// abilities of some permanents by more than their type, is refused, never
+/// read as all.
+#[test]
+fn a_lockout_during_your_turn_of_some_spells_or_sources_is_refused() {
+    let with = |text: &str| CardText {
+        oracle: Oracle::OneFace(text.into()),
+        ..card("Grand Abolisher")
+    };
+    let (refused, _) = Game::reads(&with(
+        "During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments.",
+    ));
+    assert!(refused.is_none(), "{refused:?}");
+    for (text, node) in [
+        (
+            "During your turn, your opponents can't cast instant spells or activate abilities of artifacts, creatures, or enchantments.",
+            "a cast restriction during your turn to some spells",
+        ),
+        (
+            "During your turn, your opponents can't cast spells or activate abilities of untapped creatures.",
+            "an activation restriction of other than permanents by type",
+        ),
+    ] {
+        let (refused, _) = Game::reads(&with(text));
+        assert_eq!(refused.map(|r| r.node), Some(node.into()), "{text}");
+    }
 }

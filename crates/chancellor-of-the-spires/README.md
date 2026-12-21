@@ -1380,11 +1380,11 @@ cast trigger now counts the caster's spells this turn that its filter
 matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
-Worked card by card from there, **on 2026-12-21 364 of the 500 replay to
-the end and 87.81% of their lines are followed** (27,801 of 31,659), 3
+Worked card by card from there, **on 2026-12-21 365 of the 500 replay to
+the end and 87.94% of their lines are followed** (27,841 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
-and 412 games have no card the engine refuses before any game (from 21). The
+and 413 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2900,6 +2900,15 @@ and each other creature's its filter matches looked back at as it last
 existed, whichever of them left first in an event that destroys them
 together: Headless Rider's "Whenever this creature or another nontoken
 Zombie you control dies, create a 2/2 black Zombie creature token.".
+And a player locked out during another's turn (CR 101.2, 602.5): Grand
+Abolisher's "During your turn, your opponents can't cast spells or
+activate abilities of artifacts, creatures, or enchantments.", so its
+game replays to the end. The permanents' mana abilities are locked too
+(CR 605.1a), and the cards' cycling and graveyard abilities are not (CR
+109.2). A locked-out player's madness card goes to the graveyard (CR
+702.35a), and an instruction letting them cast from their hand offers
+none of it, as one letting a player who "can't cast spells this turn"
+now does, where it used to refuse.
 And
 the replay's inferences: a hand of one card revealed to Duress, which
 Magic Online prints without its count ("reveals [Disenchant] with
