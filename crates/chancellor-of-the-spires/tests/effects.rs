@@ -32299,6 +32299,143 @@ fn overload_changes_only_the_targets_each_can_say() {
     assert_eq!(dormant, ["overload: an overloaded spell with a gift"]);
 }
 
+/// CR 109.5, 613.1b, 303.4e: Annex's "You control enchanted land": the
+/// Aura's controller controls the land it enchants, and taps it for
+/// mana; their other land stays theirs.
+#[test]
+fn annex_controls_the_land_it_enchants() {
+    let mut game = deal_both(
+        &[("Island", 30), ("Annex", 30)],
+        &[("Forest", 60)],
+        &[("Island", 4), ("Annex", 1)],
+        &[("Forest", 2)],
+    );
+    for _ in 0..2 {
+        play(&mut game, "Island");
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Forest");
+        pass_until(&mut game, ME, Step::PrecombatMain);
+    }
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    let forests: Vec<ObjectId> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Forest"))
+        .map(|(id, _)| *id)
+        .collect();
+    assert_eq!(forests.len(), 2);
+    cast(&mut game, "Annex", Some(vec![Target::Object(forests[0])]));
+    resolve(&mut game);
+    let chars = game.characteristics();
+    assert_eq!(chars[&forests[0]].controller, ME);
+    assert_eq!(chars[&forests[1]].controller, THEM);
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    assert!(actions
+        .iter()
+        .any(|a| matches!(a, Action::Mana(m) if m.source == forests[0])));
+    assert!(!actions
+        .iter()
+        .any(|a| matches!(a, Action::Mana(m) if m.source == forests[1])));
+}
+
+/// CR 302.6, 109.5: a creature Control Magic takes is under my control
+/// only from now, so it can't attack this turn, and can on my next.
+#[test]
+fn a_creature_a_static_takes_is_sick_under_its_new_controller() {
+    let mut game = deal_both(
+        &[("Island", 30), ("Control Magic", 30)],
+        &[("Forest", 30), ("Grizzly Bears", 30)],
+        &[("Island", 4), ("Control Magic", 1)],
+        &[("Forest", 2), ("Grizzly Bears", 1)],
+    );
+    for k in 0..3 {
+        play(&mut game, "Island");
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        if k < 2 {
+            play_as(&mut game, THEM, "Forest");
+        }
+        if k == 1 {
+            cast_as(&mut game, THEM, "Grizzly Bears", None);
+            resolve(&mut game);
+        }
+        pass_until(&mut game, ME, Step::PrecombatMain);
+    }
+    play(&mut game, "Island");
+    let bears = creature(&game, "Grizzly Bears").expect("theirs on the battlefield");
+    cast(
+        &mut game,
+        "Control Magic",
+        Some(vec![Target::Object(bears)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.characteristics()[&bears].controller, ME);
+    // The creatures I'm asked to attack with this turn, none asked if
+    // none can.
+    let attackers = |game: &mut Game| -> Vec<ObjectId> {
+        while game.active() == ME {
+            match game.decision() {
+                Decision::Attackers { can, .. } => return can,
+                _ => {
+                    step(game, Answer::Act(Action::Pass));
+                }
+            }
+        }
+        Vec::new()
+    };
+    assert!(!attackers(&mut game).contains(&bears));
+    my_next_main(&mut game);
+    assert!(attackers(&mut game).contains(&bears));
+}
+
+/// CR 613.8a: Steal Enchantment taking my Annex changes what Annex does,
+/// its "you" now theirs, so Annex waits for it, and the land is theirs
+/// again though Annex has the earlier timestamp.
+#[test]
+fn an_aura_whose_control_changes_gives_its_land_to_its_new_controller() {
+    let mut game = deal_both(
+        &[("Island", 30), ("Annex", 30)],
+        &[("Island", 30), ("Steal Enchantment", 30)],
+        &[("Island", 4), ("Annex", 1)],
+        &[("Island", 4), ("Steal Enchantment", 1)],
+    );
+    for _ in 0..3 {
+        play(&mut game, "Island");
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Island");
+        pass_until(&mut game, ME, Step::PrecombatMain);
+    }
+    play(&mut game, "Island");
+    let theirs = game
+        .permanents()
+        .iter()
+        .find(|(id, p)| {
+            game.card(p.card).is_some_and(|t| t.name == "Island")
+                && game.characteristics()[*id].controller == THEM
+        })
+        .map(|(id, _)| *id)
+        .unwrap();
+    cast(&mut game, "Annex", Some(vec![Target::Object(theirs)]));
+    resolve(&mut game);
+    assert_eq!(game.characteristics()[&theirs].controller, ME);
+    let annex = creature(&game, "Annex").expect("on the battlefield");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    cast_as(
+        &mut game,
+        THEM,
+        "Steal Enchantment",
+        Some(vec![Target::Object(annex)]),
+    );
+    resolve(&mut game);
+    let chars = game.characteristics();
+    assert_eq!(chars[&annex].controller, THEM);
+    assert_eq!(chars[&theirs].controller, THEM);
+}
+
 /// CR 205.2a, 406.3, 608.2c: Portent of Calamity reveals the top X cards
 /// and its controller exiles any of them, each for a card type of its own:
 /// two Ornithopters are one artifact and one creature, a third artifact

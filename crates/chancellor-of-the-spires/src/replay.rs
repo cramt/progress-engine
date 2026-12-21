@@ -267,6 +267,10 @@ pub enum Divergence {
     /// Tokens the log creates "under [a player]'s control" that the engine
     /// has fewer of under that player's.
     TokenController { token: String },
+    /// The log gives a player control of a permanent of that name another
+    /// player controlled, and once what is on the stack has resolved the
+    /// engine gives them none.
+    Controller { card: String },
     /// The log counters a spell the engine let leave the stack otherwise,
     /// or countered with another card.
     Countered { card: String },
@@ -361,7 +365,8 @@ impl Divergence {
             | Divergence::UnloggedReplacement { card }
             | Divergence::Countered { card }
             | Divergence::Sacrificed { card }
-            | Divergence::Protector { card } => Some(card),
+            | Divergence::Protector { card }
+            | Divergence::Controller { card } => Some(card),
             _ => None,
         }
     }
@@ -669,6 +674,10 @@ impl Reasons {
                     | Divergence::StaysHome { .. }
                     // A target named for what a search found.
                     | Divergence::Targets { .. }
+                    // Or of two permanents of a name, the other one's
+                    // control the log changes (Annex on a Cloudpost
+                    // beside a Vesuva copying it).
+                    | Divergence::Controller { .. }
                     // A card a cost exiles that an earlier
                     // choice put elsewhere.
                     | Divergence::NotInGraveyard { .. }
@@ -4413,6 +4422,52 @@ impl Driver<'_> {
             // Followed with the cast before it (`mode_said`).
             Sacrifices { player, card } => return self.sacrificed(i, *player, card),
             ChosenMode(_) if self.consumed.contains(&i) => {}
+            // "gains control of [Cloudpost] from bob": printed as what
+            // changes it resolves, which the replay may not have resolved
+            // yet (Annex, CR 613.1b), so followed once a permanent of that
+            // name the other player controlled is the player's, what is on
+            // the stack resolving this turn until it is. With none of
+            // theirs (a player who left, a spell's control) it isn't
+            // followed.
+            GainsControl { player, card, from } => {
+                let (to, from) = (self.seat(*player), self.seat(*from));
+                let name = card.name().to_string();
+                let of = |game: &Game, by: PlayerId| -> BTreeSet<ObjectId> {
+                    let chars = game.characteristics();
+                    game.permanents()
+                        .iter()
+                        .filter(|(id, perm)| {
+                            !perm.face_down
+                                && game.card(perm.card).is_some_and(|t| t.is_called(&name))
+                                && chars.get(id).is_some_and(|c| c.controller == by)
+                        })
+                        .map(|(id, _)| *id)
+                        .collect()
+                };
+                let theirs = of(self.game(), from);
+                if theirs.is_empty() {
+                    return Err(unfollowed(Some(card.name())));
+                }
+                let turn = self.game().turn();
+                loop {
+                    let game = self.game();
+                    if of(game, to).iter().any(|id| theirs.contains(id)) {
+                        break;
+                    }
+                    match game.decision() {
+                        Decision::Priority { .. }
+                            if !game.stack().is_empty() && game.turn() == turn =>
+                        {
+                            self.pass()?
+                        }
+                        Decision::Priority { .. } => {
+                            return Err(Stop::Diverged(Divergence::Controller { card: name }))
+                        }
+                        _ => return Err(unfollowed(Some(card.name()))),
+                    }
+                }
+                self.did(i, format!("{name}'s control changed (CR 613.1b)"));
+            }
             // "is protecting bob's [Invasion of Ixalan]": the battle the
             // spell before it puts onto the battlefield, its protector
             // chosen as it enters (CR 310.9a), though the line comes before

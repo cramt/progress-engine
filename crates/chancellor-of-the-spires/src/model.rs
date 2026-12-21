@@ -535,6 +535,10 @@ impl Layer {
 pub enum Op {
     /// Layer 2: "target opponent gains control of it" (CR 613.1b).
     SetController(PlayerId),
+    /// Layer 2: "You control enchanted land" (Annex, Control Magic's
+    /// "enchanted creature"): the static's "you", the current controller
+    /// of the object it's on (CR 109.5, 613.1b).
+    SourceControllerControls,
     /// Layer 4: "is a creature in addition to its other types".
     AddTypes(BTreeSet<CardType>),
     /// Layer 4: "is a Swamp in addition to its other land types".
@@ -655,7 +659,7 @@ impl Op {
 
     pub fn layer(&self) -> Layer {
         match self {
-            Op::SetController(_) => Layer::Control,
+            Op::SetController(_) | Op::SourceControllerControls => Layer::Control,
             Op::AddTypes(_)
             | Op::AddSubtypes(_)
             | Op::SetTypes { .. }
@@ -670,10 +674,14 @@ impl Op {
     }
 
     /// `printed` is the object as printed, for what its rules text gives
-    /// it; `source` is the static ability's object, if a static's effect.
-    pub fn apply(&self, c: &mut Chars, printed: &Chars, source: Option<ObjectId>) {
+    /// it; `source` is the static ability's object and its controller as
+    /// the layers have it so far, if a static's effect.
+    pub fn apply(&self, c: &mut Chars, printed: &Chars, source: Option<(ObjectId, PlayerId)>) {
         match self {
             Op::SetController(p) => c.controller = *p,
+            Op::SourceControllerControls => {
+                c.controller = source.expect("only a static's lowering says it").1
+            }
             Op::AddTypes(t) => c.types.extend(t.iter().copied()),
             Op::AddSubtypes(t) => c.subtypes.extend(t.iter().cloned()),
             Op::SetTypes { types, subtypes } => {
@@ -716,7 +724,7 @@ impl Op {
             }
             // Only a static's lowering says it (`lower::static_part`).
             Op::GrantQuoted(n) => {
-                let from = source.expect("only a static grants quoted text");
+                let (from, _) = source.expect("only a static grants quoted text");
                 c.abilities.insert(Ability::Granted { from, n: *n });
             }
             Op::SetBasePt(v) => {

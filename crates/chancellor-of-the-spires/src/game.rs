@@ -1058,6 +1058,10 @@ pub struct Permanent {
     pub tapped: bool,
     /// The turn it came under its controller's control (CR 302.6).
     pub since: u32,
+    /// Its controller at the last check of state: one changed since, by
+    /// a resolved effect or a static's (Control Magic's), starts `since`
+    /// again and removes it from combat (CR 302.6, 506.4).
+    pub controlled_by: PlayerId,
     /// The turn it entered the battlefield, which a change of control
     /// leaves alone: it is the same object (CR 400.7).
     pub entered: u32,

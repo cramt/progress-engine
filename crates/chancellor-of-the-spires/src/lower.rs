@@ -2075,6 +2075,10 @@ fn static_part<'a>(
                 [CardType::Artifact, CardType::Creature].into(),
             )],
         ),
+        // "You control enchanted land" (Annex, Control Magic's "enchanted
+        // creature"): the static's "you" controls it, in layer 2 (CR 109.5,
+        // 613.1b).
+        i::Static::Control(what) => (what, vec![Op::SourceControllerControls]),
         // "each equal to its mana value": the object's own, `Itself` each in
         // turn ([each-itself]).
         i::Static::BasePtEqual {

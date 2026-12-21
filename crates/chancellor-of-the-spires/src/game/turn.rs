@@ -210,6 +210,7 @@ impl Game {
         };
         let token = self.cards[card.0 as usize].made == Made::Token;
         let tapped = tapped || self.tapped_by_others(&chars, &statics, token);
+        let controlled_by = chars.controller;
         let id = if token {
             self.battlefield.create_token(chars, statics)
         } else {
@@ -221,6 +222,7 @@ impl Game {
                 card,
                 tapped,
                 since: self.turn,
+                controlled_by,
                 entered: self.turn,
                 damage: 0,
                 deathtouched: false,
@@ -485,6 +487,7 @@ impl Game {
                 card,
                 tapped,
                 since: self.turn,
+                controlled_by: controller,
                 entered: self.turn,
                 damage: 0,
                 deathtouched: false,
@@ -1042,6 +1045,27 @@ impl Game {
     /// who loses leaves the game, and the game ends when one player or none
     /// is left. A commander's owner choosing where it goes stops the check
     /// with a decision (CR 903.9a).
+    /// A permanent whose controller the layers now give differs from the
+    /// last check's came under that control now: sick again (CR 302.6)
+    /// and out of combat (CR 506.4), however the control changed.
+    fn control_changed(&mut self, now: &BTreeMap<ObjectId, Chars>) {
+        let changed: Vec<(ObjectId, PlayerId)> = self
+            .permanents
+            .iter()
+            .filter_map(|(id, perm)| {
+                let c = now.get(id)?.controller;
+                (c != perm.controlled_by).then_some((*id, c))
+            })
+            .collect();
+        for (id, c) in changed {
+            let turn = self.turn;
+            let perm = self.permanents.get_mut(&id).expect("listed above");
+            perm.controlled_by = c;
+            perm.since = turn;
+            self.remove_from_combat(id);
+        }
+    }
+
     pub(super) fn state_based_actions(&mut self) -> Checked {
         let mut checked = Checked::Nothing;
         // CR 310.12b: a Siege's last defense counter removed triggers its
@@ -1049,6 +1073,7 @@ impl Game {
         // the battlefield until that leaves the stack (CR 704.5v). The
         // engine can't cast a card transformed yet.
         let now = self.characteristics();
+        self.control_changed(&now);
         if let Some(id) = self.permanents.keys().find(|id| {
             now.get(*id)
                 .is_some_and(|c| c.is(CardType::Battle) && is_siege(c))

@@ -339,6 +339,7 @@ fn trick_goblin() -> CardText {
 
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
+    "Annex",
     "Portent of Calamity",
     "Nissa, Who Shakes the World",
     "Omen of the Sea",
@@ -15184,6 +15185,87 @@ fn a_surveil_reads_no_line_past_the_next_cast() {
     assert!(
         matches!(stop, Stop::Diverged(Divergence::Unlogged { what }) if what == "a surveil"),
         "{stop:?}"
+    );
+}
+
+/// Annex's control line, read before the replay has resolved it: the
+/// enchanted land is followed as the caster's once the Aura has resolved
+/// (CR 613.1b), the target gone back over when the one chosen isn't the
+/// one whose control changed. A line giving it to the other player
+/// diverges.
+#[test]
+fn a_control_line_printed_as_annex_is_cast_is_followed_as_it_resolves() {
+    let lines = "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Plains].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Island].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Plains].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Island].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Plains].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Island].
+        alice casts [Annex] targeting [Plains].
+        alice gains control of [Plains] from bob.
+        bob has conceded from the game.
+    ";
+    let (_, r) = run(lines);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.unwrap();
+    let chars = game.characteristics();
+    let plains: Vec<PlayerId> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Plains"))
+        .map(|(id, _)| chars[id].controller)
+        .collect();
+    // Her own, and the one Annex took: of the Plains to target, one the
+    // log says changed control.
+    assert_eq!(plains.iter().filter(|p| **p == ALICE).count(), 2);
+    assert_eq!(plains.iter().filter(|p| **p == BOB).count(), 2);
+
+    // Of a name the other player controls nothing of: no change the
+    // replay can follow, not the engine disagreeing.
+    let none = lines.replace(
+        "alice gains control of [Plains] from bob.",
+        "alice gains control of [Swamp] from bob.",
+    );
+    assert_ne!(none, lines);
+    let (_, r) = run(&none);
+    assert!(
+        matches!(r.end.stop(), Some(Stop::Unfollowed { card: Some(c), .. }) if c == "Swamp"),
+        "{:?}",
+        r.end
+    );
+
+    let backwards = lines.replace(
+        "alice gains control of [Plains] from bob.",
+        "bob gains control of [Plains] from alice.",
+    );
+    assert_ne!(backwards, lines);
+    let (_, r) = run(&backwards);
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Diverged(Divergence::Controller {
+            card: "Plains".into()
+        })),
+        "{:?}",
+        r.end
     );
 }
 

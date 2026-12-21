@@ -333,7 +333,9 @@ impl Run<'_> {
                 let mut c = self.now[&o].clone();
                 for op in self.ops(e).iter().filter(|op| op.layer() == layer) {
                     let source = match e {
-                        Effect::Static(o, _) => Some(o),
+                        Effect::Static(s, _) => {
+                            Some((s, self.source_chars(s, &self.now).controller))
+                        }
                         Effect::Resolved(_) => None,
                     };
                     op.apply(&mut c, &self.state.objects[&o].printed, source);
@@ -344,7 +346,7 @@ impl Run<'_> {
     }
 
     /// CR 613.8a, for an effect `b` that hasn't begun: would applying `a`
-    /// change `b`'s existence, or whether `b` applies to `o`? A resolved
+    /// change `b`'s existence, whether `b` applies to `o`, or what it does? A resolved
     /// effect's set was fixed as it began, so only a static can depend.
     fn depends(&self, b: Effect, o: ObjectId, after_a: &Chars) -> bool {
         let Effect::Static(source, s) = b else {
@@ -364,6 +366,14 @@ impl Run<'_> {
             if self.holds(cond, source, &self.now) != self.holds(cond, source, &after) {
                 return true;
             }
+        }
+        // Or what it does: "you control enchanted land" gives its source's
+        // controller, which a change of the source's control changes.
+        if o == source
+            && before.controller != after_a.controller
+            && ability.ops.contains(&Op::SourceControllerControls)
+        {
+            return true;
         }
         let source_before = self.source_chars(source, &self.now);
         let source_after = if o == source { after_a } else { source_before };
@@ -438,6 +448,9 @@ impl Run<'_> {
             Effect::Static(o, _) => Some(o),
             Effect::Resolved(_) => None,
         };
+        // CR 109.5: a static's "you" is its object's controller now, as
+        // the effects applied before this one left it.
+        let source_controller = source.map(|s| (s, self.source_chars(s, &self.now).controller));
         for o in set {
             // An object that left the battlefield since the effect began
             // is gone, and a new object if it returns (CR 400.7).
@@ -486,10 +499,13 @@ impl Run<'_> {
                         }
                         Op::ModifyPtPer { each, .. } => {
                             let n = per.next().expect("counted above");
-                            Op::ModifyPt(pt(each.power * n, each.toughness * n))
-                                .apply(c, printed, source);
+                            Op::ModifyPt(pt(each.power * n, each.toughness * n)).apply(
+                                c,
+                                printed,
+                                source_controller,
+                            );
                         }
-                        _ => op.apply(c, printed, source),
+                        _ => op.apply(c, printed, source_controller),
                     }
                 }
             }

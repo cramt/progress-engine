@@ -1361,11 +1361,11 @@ cast trigger now counts the caster's spells this turn that its filter
 matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
-Worked card by card from there, **on 2026-12-21 360 of the 500 replay to
-the end and 87.41% of their lines are followed** (27,674 of 31,659), 3
+Worked card by card from there, **on 2026-12-21 361 of the 500 replay to
+the end and 87.48% of their lines are followed** (27,694 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
-and 407 games have no card the engine refuses before any game (from 21). The
+and 408 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2842,6 +2842,16 @@ exiled refused by name at its cast, so both its games replay to the
 end. The replay reads the exiled cards off the unbracketed "chooses
 Swamp and Nature's Lore." right after the reveal, as a list of the
 revealed names, commas inside a name and all.
+And a static's "you control" in layer 2, the controller being the
+static's own object's controller as the layers have it (CR 109.5,
+613.1b), which waits for an effect changing that object's control (CR
+613.8a: Steal Enchantment on the Aura): Annex's "You control enchanted
+land.", so its game replays to the end. A permanent whose controller
+changes, by a static or a resolved effect, is sick again under its new
+controller and leaves combat (CR 302.6, 506.4). The replay follows
+"gains control of [Cloudpost] from …" once what changes it has
+resolved, and a permanent of that name still the other player's is a
+divergence that goes back over the target and what paid for it.
 And
 the replay's inferences: a hand of one card revealed to Duress, which
 Magic Online prints without its count ("reveals [Disenchant] with
