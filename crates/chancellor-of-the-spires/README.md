@@ -3304,9 +3304,14 @@ Insight's grammar breaks on (`Whose::Insight` on the refusal, so the
 engine never sees the card and Insight's own batches, which work the same
 list first, own it); **refused** at a reason, the node `Unrunnable::node`
 names (what the worklist ranks by, most cards first, with examples); or
-**runs**. The JSON holds each card's status, with its reason and the whole
-message when it is refused. `gate-cards` fails, naming each card, on a card
-that ran and no longer runs, a card that still runs but carries more
+**runs**. A card that runs **runs whole** when it carries nothing (below):
+every ability it has is one a game offers. `cards` counts both, and ranks
+the kinds of ability the cards that run carry (an activated ability, crew,
+warp, …) by the cards carrying each, as it ranks refusals. The JSON holds
+the counts and each card's status, with its reason and the whole message
+when it is refused, or what it carries when it runs. `gate-cards` fails,
+naming each card, on a card that ran and no longer runs, one that ran
+whole and now carries an ability, one that still runs but carries more
 abilities nothing offers, a card whose status got worse, or a card gone
 from the run. A card refused at one node and then another is no breach: a
 rule that gets it past its first stop shows its next. Otherwise it passes
@@ -3368,7 +3373,7 @@ Boss's "with an exhaust ability", Boom Scholar's cost change and the
 triggers on activating one. **That ran 23 more cards, 1,614 of 3,825
 (42.2%)**, among them Prowcatcher Specialist, Camera Launcher, Liliana the
 Repentant and Shimmering Citadel. 293 of the cards that run carry at least
-one ability nothing offers. Ten of the 23 are among them, and in four
+one ability nothing offers, so 1,321 run whole (34.5%). Ten of the 23 are among them, and in four
 the exhaust ability itself is carried, so nothing the text adds is
 offered: Greasewrench Goblin's "Discard up to two cards", Rebellious
 Captives' earthbend, Riverchurn Monument's "any number of target
@@ -3377,7 +3382,10 @@ always been for an activated ability. The exhaust cards that still stop now stop
 their next node: Afterburner Expert's trigger on an exhaust activation,
 Jeong Jeong's firebending. KeywordOn is down to 33 cards, max speed's and
 Baron Helmut Zemo's boast, below Effect::Action (59), Chapter (48), Effect::Move (46),
-Station (42), Effect::If (41) and With (37).
+Station (42), Effect::If (41) and With (37). What keeps the 293 from
+running whole, by the cards carrying each kind: an activated ability the
+engine can't run (220), crew (36), warp (17), a loyalty ability (10), a
+transforming card's back face (7), sneak (7) and kicker (3).
 
 ## Speed
 

@@ -812,19 +812,22 @@ mod native {
         };
         print_cards(&run, top);
         if let Some(path) = json_to {
-            let json = facet_json::to_string(&run).map_err(|e| anyhow::anyhow!("{e}"))?;
+            let json = facet_json::to_string(&cards::Written::of(&run))
+                .map_err(|e| anyhow::anyhow!("{e}"))?;
             fs::write(&path, json).with_context(|| format!("writing {path}"))?;
         }
         Ok(())
     }
 
     fn print_cards(run: &cards::Run, top: usize) {
-        let all = run.cards.len();
-        let count =
-            |f: &dyn Fn(&cards::Status) -> bool| run.cards.iter().filter(|c| f(&c.status)).count();
-        let runs = count(&|s| s.runs());
-        let refused = count(&|s| matches!(s, cards::Status::Refused { .. }));
-        let insight = count(&|s| matches!(s, cards::Status::InsightBreaks { .. }));
+        let cards::Counts {
+            cards: all,
+            runs,
+            runs_whole,
+            refused,
+            insight_breaks: insight,
+            ..
+        } = cards::Counts::of(run);
         let missing: Vec<&str> = run
             .cards
             .iter()
@@ -832,29 +835,40 @@ mod native {
             .map(|c| c.card.as_str())
             .collect();
         println!(
-            "{}: {all} cards, {runs} run ({}), {refused} refused by the engine, {insight} Insight can't read, {} not in the bulk file",
+            "{}: {all} cards, {runs} run ({}), {runs_whole} of them whole ({}), {refused} refused by the engine, {insight} Insight can't read, {} not in the bulk file",
             run.list,
             pct(runs, all),
+            pct(runs_whole, all),
             missing.len()
         );
+        let ranked = |worklist: &[(&str, Vec<&str>)]| {
+            for (key, cards) in worklist.iter().take(top) {
+                let more = cards.len().saturating_sub(3);
+                let tail = if more > 0 {
+                    format!(" and {more} more")
+                } else {
+                    String::new()
+                };
+                println!(
+                    "  {:>4}  {key}: {}{tail}",
+                    cards.len(),
+                    cards[..cards.len().min(3)].join("; ")
+                );
+            }
+        };
         let worklist = cards::worklist(run);
         println!(
             "the worklist, {} reasons, by the cards each blocks:",
             worklist.len()
         );
-        for (reason, blocked) in worklist.iter().take(top) {
-            let more = blocked.len().saturating_sub(3);
-            let tail = if more > 0 {
-                format!(" and {more} more")
-            } else {
-                String::new()
-            };
-            println!(
-                "  {:>4}  {reason}: {}{tail}",
-                blocked.len(),
-                blocked[..blocked.len().min(3)].join("; ")
-            );
-        }
+        ranked(&worklist);
+        let carried = cards::carried_worklist(run);
+        println!(
+            "what keeps {} running cards from running whole, {} kinds carried and never offered, by the cards carrying each:",
+            runs - runs_whole,
+            carried.len()
+        );
+        ranked(&carried);
         if insight > 0 {
             println!("Insight's queue: {insight} cards whose stop is a line Insight can't read");
         }

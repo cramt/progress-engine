@@ -69,6 +69,12 @@ impl Status {
         matches!(self, Status::Runs { .. })
     }
 
+    /// It runs carrying nothing: every ability it has is one a game
+    /// offers.
+    pub fn whole(&self) -> bool {
+        matches!(self, Status::Runs { carried } if carried.is_empty())
+    }
+
     /// Worse is lower. Refused at one node and then another is the same
     /// rank: a rule that gets a card past its first stop shows the next.
     fn rank(&self) -> u8 {
@@ -102,6 +108,8 @@ pub enum Breach {
     Gone { card: String },
     /// It ran and doesn't.
     StopsRunning { card: String, now: Status },
+    /// It ran whole and now runs carrying an ability nothing offers.
+    NoLongerWhole { card: String, now: Vec<String> },
     /// It still runs, carrying more abilities nothing offers: one that ran
     /// is now refused when activated.
     CarriesMore {
@@ -122,6 +130,9 @@ impl fmt::Display for Breach {
         match self {
             Breach::Gone { card } => write!(f, "{card}: no longer in the run"),
             Breach::StopsRunning { card, now } => write!(f, "{card}: ran, now {now}"),
+            Breach::NoLongerWhole { card, now } => {
+                write!(f, "{card}: ran whole, now carries {}", now.join("; "))
+            }
             Breach::CarriesMore { card, was, now } => write!(
                 f,
                 "{card}: carries {} abilities never offered, from {} ({})",
@@ -139,6 +150,7 @@ impl Breach {
         match self {
             Breach::Gone { card }
             | Breach::StopsRunning { card, .. }
+            | Breach::NoLongerWhole { card, .. }
             | Breach::CarriesMore { card, .. }
             | Breach::Worse { card, .. } => card,
         }
@@ -149,7 +161,9 @@ impl Breach {
     /// file's to explain, never a batch's.
     fn allowed_by(&self) -> Option<Allow> {
         let now = match self {
-            Breach::CarriesMore { .. } => return Some(Allow::Refusal),
+            Breach::NoLongerWhole { .. } | Breach::CarriesMore { .. } => {
+                return Some(Allow::Refusal)
+            }
             Breach::StopsRunning { now, .. } | Breach::Worse { now, .. } => now,
             Breach::Gone { .. } => return None,
         };
@@ -242,6 +256,14 @@ pub fn check(baseline: &Run, after: &Run, allowed: &Allowed) -> Verdict {
             continue;
         };
         let breach = match (before, now) {
+            (Status::Runs { carried: c0 }, Status::Runs { carried: c1 })
+                if c0.is_empty() && !c1.is_empty() =>
+            {
+                Some(Breach::NoLongerWhole {
+                    card: card.into(),
+                    now: c1.clone(),
+                })
+            }
             (Status::Runs { carried: c0 }, Status::Runs { carried: c1 }) if c1.len() > c0.len() => {
                 Some(Breach::CarriesMore {
                     card: card.into(),
@@ -290,15 +312,93 @@ pub fn check(baseline: &Run, after: &Run, allowed: &Allowed) -> Verdict {
 /// most first, the reason's name breaking ties: each with its cards, in
 /// the list's order.
 pub fn worklist(run: &Run) -> Vec<(&str, Vec<&str>)> {
+    ranked(run, |s| match s {
+        Status::Refused { reason, .. } => vec![reason.as_str()],
+        _ => Vec::new(),
+    })
+}
+
+/// The kinds of ability the cards that run carry and nothing offers,
+/// ranked as `worklist` ranks refusals: what keeps a card from running
+/// whole. A card carrying two of a kind counts once.
+pub fn carried_worklist(run: &Run) -> Vec<(&str, Vec<&str>)> {
+    ranked(run, |s| match s {
+        Status::Runs { carried } => {
+            let mut kinds: Vec<&str> = carried.iter().map(|c| carried_kind(c)).collect();
+            kinds.sort_unstable();
+            kinds.dedup();
+            kinds
+        }
+        _ => Vec::new(),
+    })
+}
+
+/// A carried ability's kind: what `Game::reads` names it by, before the
+/// node it stopped at ("a loyalty ability: Effect::Move", "kicker: With")
+/// or the whole of it when it names none ("crew", "warp").
+pub fn carried_kind(carried: &str) -> &str {
+    carried.split_once(": ").map_or(carried, |(kind, _)| kind)
+}
+
+fn ranked<'a>(
+    run: &'a Run,
+    keys: impl Fn(&'a Status) -> Vec<&'a str>,
+) -> Vec<(&'a str, Vec<&'a str>)> {
     let mut by: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     for c in &run.cards {
-        if let Status::Refused { reason, .. } = &c.status {
-            by.entry(reason.as_str()).or_default().push(c.card.as_str());
+        for key in keys(&c.status) {
+            by.entry(key).or_default().push(c.card.as_str());
         }
     }
     let mut ranked: Vec<_> = by.into_iter().collect();
     ranked.sort_by(|a, b| b.1.len().cmp(&a.1.len()).then(a.0.cmp(b.0)));
     ranked
+}
+
+/// A run's totals, as `cards` prints them and writes them beside the
+/// cards in its JSON.
+#[derive(Facet, Clone, Debug, PartialEq, Eq)]
+pub struct Counts {
+    pub cards: usize,
+    pub runs: usize,
+    pub runs_whole: usize,
+    pub refused: usize,
+    pub insight_breaks: usize,
+    pub missing: usize,
+}
+
+impl Counts {
+    pub fn of(run: &Run) -> Counts {
+        let count = |f: &dyn Fn(&Status) -> bool| run.cards.iter().filter(|c| f(&c.status)).count();
+        Counts {
+            cards: run.cards.len(),
+            runs: count(&Status::runs),
+            runs_whole: count(&Status::whole),
+            refused: count(&|s| matches!(s, Status::Refused { .. })),
+            insight_breaks: count(&|s| matches!(s, Status::InsightBreaks { .. })),
+            missing: count(&|s| *s == Status::Missing),
+        }
+    }
+}
+
+/// What `cards --json` writes: the run, and its counts for a reader that
+/// wants them without counting. `gate-cards` reads it back as a `Run`,
+/// which counts from its cards, so the two can't disagree.
+#[derive(Facet)]
+pub struct Written<'a> {
+    pub list: &'a str,
+    pub counts: Counts,
+    pub cards: &'a [CardEnd],
+}
+
+impl<'a> Written<'a> {
+    pub fn of(run: &'a Run) -> Written<'a> {
+        Written {
+            list: &run.list,
+            counts: Counts::of(run),
+            cards: &run.cards,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -390,6 +490,24 @@ mod tests {
     }
 
     #[test]
+    fn a_whole_card_that_carries_one_is_a_breach() {
+        let before = run(&[("A", runs()), ("B", carrying(&["crew"]))]);
+        let after = run(&[("A", carrying(&["crew"])), ("B", runs())]);
+        let v = check(&before, &after, &Allowed::default());
+        assert_eq!(
+            v.breaches,
+            vec![Breach::NoLongerWhole {
+                card: "A".into(),
+                now: vec!["crew".into()]
+            }]
+        );
+        // B was running already: whole now, but not gained.
+        assert!(v.gained.is_empty());
+        let c = Counts::of(&after);
+        assert_eq!((c.runs, c.runs_whole), (2, 1));
+    }
+
+    #[test]
     fn an_allow_line_lets_its_card_get_worse_and_no_other() {
         let before = run(&[
             ("Circle of Protection: Red", runs()),
@@ -438,6 +556,29 @@ mod tests {
         assert!(Allowed::parse("refusal  | why").is_err(), "no card");
         assert!(Allowed::parse("masked A | why").is_err(), "a replay kind");
         assert!(Allowed::parse("insight A | why").is_ok());
+    }
+
+    #[test]
+    fn the_carried_worklist_ranks_kinds_by_cards_carrying_them() {
+        let r = run(&[
+            ("A", carrying(&["crew", "kicker: With"])),
+            ("B", carrying(&["kicker: Effect::If", "kicker: With"])),
+            ("C", runs()),
+            ("D", refused("With")),
+        ]);
+        assert_eq!(
+            carried_worklist(&r),
+            vec![("kicker", vec!["A", "B"]), ("crew", vec!["A"])]
+        );
+    }
+
+    #[test]
+    fn the_json_carries_counts_and_reads_back_as_the_run() {
+        let r = run(&[("A", runs()), ("B", carrying(&["crew"]))]);
+        let json = facet_json::to_string(&Written::of(&r)).unwrap();
+        assert!(json.contains("\"runs_whole\":1"), "{json}");
+        let back: Run = facet_json::from_str(&json).unwrap();
+        assert_eq!(back, r);
     }
 
     #[test]

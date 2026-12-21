@@ -115,17 +115,18 @@ Forty-five threads in a row then found the tree dirty and stopped.
      `target/release/chancellor-logs gate-cards <state>/batches/<n>/cards-baseline.json
      <state>/batches/<n>/cards-after.json --allow <state>/batches/<n>/cards-allow.txt`
      (a missing allow file allows nothing). Each `FAIL` line names a card:
-     one that ran and no longer does, one that still runs carrying more
-     abilities nothing offers, or one whose stop got worse (refused, then
-     Insight can't read it, then not in the bulk file, worst last). A card
-     refused at one node and then another is no breach. Write
-     `cards-allow.txt` only for a worsening you did on purpose and can say
-     why: `refusal <card> | <the guess the card ran by>` when a silent
-     guess became a named refusal, `insight <card> | <the line Insight read
-     wrong>` when Insight now breaks on it. Name the same in the commit
-     body and copy every line into the handoff. Allowing is never a way to
-     raise the baseline: a card that got worse by accident is a regression
-     to fix. The gate lists the allowances no card used. Delete those. "Runs" is the README's ("Post-rotation Standard"): never make
+     one that ran and no longer does, one that ran whole and now carries
+     an ability nothing offers, one that still runs carrying more, or one
+     whose stop got worse (refused, then Insight can't read it, then not
+     in the bulk file, worst last). A card refused at one node and then
+     another is no breach. Write `cards-allow.txt` only for a worsening
+     you did on purpose and can say why: `refusal <card> | <the guess the
+     card ran by>` when a silent guess became a named refusal, `insight
+     <card> | <the line Insight read wrong>` when Insight now breaks on
+     it. Name the same in the commit body and copy every line into the
+     handoff. Allowing is never a way to raise the baseline: a card that
+     got worse by accident is a regression to fix. The gate lists the
+     allowances no card used. Delete those. "Runs" is the README's ("Post-rotation Standard"): never make
      a card run by carrying a kind of ability `card` didn't carry before
      (a mana ability, a triggered or static one, a spell's effect): that
      loosens "runs", and the gate can't see it. A Standard rule is gated on both replay runs below too, so it
@@ -217,7 +218,9 @@ Forty-five threads in a row then found the tree dirty and stopped.
    about the game, ending with the milestone, as the history does:
    `chancellor: <what the game now does>, so <card> <does what>; milestone 85 of 500, 46.10% of its lines`,
    and for a rule the card milestone asked for, its count too:
-   `chancellor: <what the game now does>, so <card> and 22 more run; post-rotation standard 1,614 of 3,825, milestone 366 of 500`.
+   `chancellor: <what the game now does>, so <card> and 22 more run; post-rotation standard 1,614 of 3,825 run, 1,321 whole, milestone 366 of 500`,
+   both counts from `cards`' first line: the cards that run and those of
+   them that run whole.
    Every card text quoted in a subject, body or README is that card's
    Oracle text, copied from Scryfall: a game is named for its commander, not
    for the card that stopped it, so don't put a test's text in its mouth.
