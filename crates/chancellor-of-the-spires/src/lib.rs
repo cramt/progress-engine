@@ -7,6 +7,7 @@
 //! (ADR-0037). docs/research/rules-engine.md is the plan.
 
 pub mod arena;
+pub mod cards;
 pub mod deck;
 pub mod game;
 pub mod layers;

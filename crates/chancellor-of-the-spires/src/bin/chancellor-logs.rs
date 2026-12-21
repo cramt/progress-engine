@@ -30,6 +30,7 @@ mod native {
 
     use anyhow::{bail, Context, Result};
     use chancellor_of_the_spires::arena;
+    use chancellor_of_the_spires::cards;
     use chancellor_of_the_spires::deck::{self, CardText};
     use chancellor_of_the_spires::game::Game;
     use chancellor_of_the_spires::log;
@@ -50,7 +51,7 @@ mod native {
     /// The margin keeps it under that whatever the clock does.
     const GAP: Duration = Duration::from_millis(1050);
 
-    const USAGE: &str = "usage: chancellor-logs fetch [--formats Freeform,PennyDreadful] [--max N] | chancellor-logs arena pull [--host H] | chancellor-logs arena show MATCH | chancellor-logs arena fixture MATCH --game N --states K --out PREFIX | chancellor-logs coverage [--arena | --commander] [--bulk F] [--top N] | chancellor-logs replay [--arena | --commander] [--bulk F] [--top N] [--game ID] [--finished F] [--lines F] [--json F] | chancellor-logs gate BASELINE.json AFTER.json [--allow F]... [--bulk F] | chancellor-logs milestone [--commander] [--bulk F] [--games N] | chancellor-logs card NAME... | chancellor-logs fixture GAME --lines K --out PREFIX";
+    const USAGE: &str = "usage: chancellor-logs fetch [--formats Freeform,PennyDreadful] [--max N] | chancellor-logs arena pull [--host H] | chancellor-logs arena show MATCH | chancellor-logs arena fixture MATCH --game N --states K --out PREFIX | chancellor-logs coverage [--arena | --commander] [--bulk F] [--top N] | chancellor-logs replay [--arena | --commander] [--bulk F] [--top N] [--game ID] [--finished F] [--lines F] [--json F] | chancellor-logs gate BASELINE.json AFTER.json [--allow F]... [--bulk F] | chancellor-logs milestone [--commander] [--bulk F] [--games N] | chancellor-logs card NAME... | chancellor-logs cards LIST [--json F] [--top N] [--bulk F] | chancellor-logs gate-cards BASELINE.json AFTER.json | chancellor-logs fixture GAME --lines K --out PREFIX";
 
     pub fn main() -> Result<()> {
         let args: Vec<String> = std::env::args().skip(1).collect();
@@ -67,6 +68,8 @@ mod native {
             Some("gate") => gate(&args[1..]),
             Some("milestone") => milestone(&args[1..]),
             Some("card") => card(&args[1..]),
+            Some("cards") => cards(&args[1..]),
+            Some("gate-cards") => gate_cards(&args[1..]),
             Some("fixture") => fixture(&args[1..]),
             _ => bail!("{USAGE}"),
         }
@@ -766,6 +769,134 @@ mod native {
                 println!("  carried, never offered: {d}");
             }
         }
+        Ok(())
+    }
+
+    /// `cards LIST [--json F] [--top N]`: `card` over every name of a
+    /// milestone list (one per line, `#` lines aside), its totals and the
+    /// engine's refusals ranked by how many cards each blocks.
+    fn cards(args: &[String]) -> Result<()> {
+        let mut bulk = corpus::cache("oracle-cards.jsonl");
+        let mut json_to = None;
+        let mut top = 15;
+        let mut list = None;
+        let mut it = args.iter();
+        while let Some(a) = it.next() {
+            match a.as_str() {
+                "--bulk" => bulk = it.next().context("--bulk needs a path")?.clone(),
+                "--json" => json_to = Some(it.next().context("--json needs a path")?.clone()),
+                "--top" => top = it.next().context("--top needs a number")?.parse()?,
+                path if !path.starts_with("--") && list.is_none() => list = Some(path.to_string()),
+                other => bail!("unknown argument {other}\n{USAGE}"),
+            }
+        }
+        let list = list.context("cards needs a list")?;
+        let text = fs::read_to_string(&list).with_context(|| format!("reading {list}"))?;
+        let names: Vec<&str> = text
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+            .collect();
+        let texts = card_texts(&bulk)?;
+        let run = cards::Run {
+            list: std::path::Path::new(&list)
+                .file_stem()
+                .map_or(list.clone(), |s| s.to_string_lossy().into_owned()),
+            cards: names
+                .par_iter()
+                .map(|&name| cards::CardEnd {
+                    card: name.to_string(),
+                    status: cards::Status::of(texts.get(name)),
+                })
+                .collect(),
+        };
+        print_cards(&run, top);
+        if let Some(path) = json_to {
+            let json = facet_json::to_string(&run).map_err(|e| anyhow::anyhow!("{e}"))?;
+            fs::write(&path, json).with_context(|| format!("writing {path}"))?;
+        }
+        Ok(())
+    }
+
+    fn print_cards(run: &cards::Run, top: usize) {
+        let all = run.cards.len();
+        let count =
+            |f: &dyn Fn(&cards::Status) -> bool| run.cards.iter().filter(|c| f(&c.status)).count();
+        let runs = count(&|s| s.runs());
+        let refused = count(&|s| matches!(s, cards::Status::Refused { .. }));
+        let insight = count(&|s| matches!(s, cards::Status::InsightBreaks { .. }));
+        let missing: Vec<&str> = run
+            .cards
+            .iter()
+            .filter(|c| c.status == cards::Status::Missing)
+            .map(|c| c.card.as_str())
+            .collect();
+        println!(
+            "{}: {all} cards, {runs} run ({}), {refused} refused by the engine, {insight} Insight can't read, {} not in the bulk file",
+            run.list,
+            pct(runs, all),
+            missing.len()
+        );
+        let worklist = cards::worklist(run);
+        println!(
+            "the worklist, {} reasons, by the cards each blocks:",
+            worklist.len()
+        );
+        for (reason, blocked) in worklist.iter().take(top) {
+            let more = blocked.len().saturating_sub(3);
+            let tail = if more > 0 {
+                format!(" and {more} more")
+            } else {
+                String::new()
+            };
+            println!(
+                "  {:>4}  {reason}: {}{tail}",
+                blocked.len(),
+                blocked[..blocked.len().min(3)].join("; ")
+            );
+        }
+        if insight > 0 {
+            println!("Insight's queue: {insight} cards whose stop is a line Insight can't read");
+        }
+        if !missing.is_empty() {
+            println!("not in the bulk file: {}", missing.join("; "));
+        }
+    }
+
+    /// `gate-cards BASELINE.json AFTER.json`: fails on every card of the
+    /// list that a change made worse (`cards::check`).
+    fn gate_cards(args: &[String]) -> Result<()> {
+        let [baseline, after] = args else {
+            bail!("gate-cards needs a baseline and an after run\n{USAGE}");
+        };
+        let read = |path: &str| -> Result<cards::Run> {
+            let text = fs::read_to_string(path).with_context(|| format!("reading {path}"))?;
+            facet_json::from_str(&text).map_err(|e| anyhow::anyhow!("{path}: {e}"))
+        };
+        let (baseline, after) = (read(baseline)?, read(after)?);
+        if baseline.list != after.list {
+            bail!(
+                "the baseline is a run of {} and the after run of {}",
+                baseline.list,
+                after.list
+            );
+        }
+        print_cards(&after, 0);
+        let verdict = cards::check(&baseline, &after);
+        for breach in &verdict.breaches {
+            println!("FAIL {breach}");
+        }
+        if !verdict.breaches.is_empty() {
+            bail!(
+                "the card gate failed: {} cards worse than the baseline",
+                verdict.breaches.len()
+            );
+        }
+        println!(
+            "the card gate passes, {} cards gained: {}",
+            verdict.gained.len(),
+            verdict.gained.join("; ")
+        );
         Ok(())
     }
 

@@ -3282,6 +3282,72 @@ binds a description and no target, taken for an ability that isn't a
 mana ability and carried, where now the card is refused by name (CR
 605.1a).
 
+### Post-rotation Standard
+
+The player wants post-rotation Standard playable first, ahead of
+Commander, so the engine has a card milestone beside the replayed games:
+[`post-rotation-standard.txt`](../vivisurgeons-insight/milestones/post-rotation-standard.txt),
+Insight's list of the 3,825 cards Scryfall makes legal in Standard after
+the early-2027 rotation. It has no games. Each card either runs or is
+stopped by name.
+
+```
+chancellor-logs cards crates/vivisurgeons-insight/milestones/post-rotation-standard.txt --top 40 --json cards.json
+chancellor-logs gate-cards cards-baseline.json cards-after.json
+chancellor-logs card NAME...      # one card, as `cards` reads it
+```
+
+`cards` reads every name of a list (`#` lines aside) and gives each card
+one of four statuses, worst first: **not in the bulk file**; **Insight
+can't read it**, a line of the card, or of a token it makes, that
+Insight's grammar breaks on (`Whose::Insight` on the refusal, so the
+engine never sees the card and Insight's own batches, which work the same
+list first, own it); **refused** at a reason, the node `Unrunnable::node`
+names (what the worklist ranks by, most cards first, with examples); or
+**runs**. The JSON holds each card's status, with its reason and the whole
+message when it is refused. `gate-cards` fails, naming each card, on a card
+that ran and no longer runs, a card that still runs but carries more
+abilities nothing offers, a card whose status got worse, or a card gone
+from the run. It has no allow file. A card refused at one node and then
+another is no breach: a rule that gets it past its first stop shows its
+next. Otherwise it passes and prints the cards gained.
+
+**What "runs" means** is exactly what `card` has always said "runs" for:
+`Game::reads` refuses nothing. That is, before any game:
+
+- the card is in the bulk file, and Insight reads every line of every face
+  it can be cast or played by: its front, and its back unless it is a
+  transforming card (CR 701.27a), whose back face is reached only by
+  transforming;
+- the engine lowers every ability of those faces but the non-mana
+  activated abilities below, and every token it creates runs too. A mana
+  ability it can't run refuses the card, except a "where X is" amount
+  other than a count, which `mana_ability` carries as a non-mana
+  ability (Redshift, Rocketeer Chief's);
+- a land needs nothing more. Any other card can be cast for its mana cost,
+  or for an alternative cost or by suspend when it has one. A battle must
+  be a Siege (CR 310.9a), and an Aura must have an enchant ability the
+  engine reads (CR 303.4a).
+
+It does **not** mean that every ability works. A non-mana activated
+ability the engine can't run is carried, so the card still runs, and
+nothing offers that ability. It is refused only if a game's line
+activates it. This covers loyalty and power-up abilities, equip,
+crew, and the alternative costs and keyword costs `card` lists (warp,
+sneak, kicker, flashback, typecycling and the rest). So does a
+transforming card's back face that the engine refuses, refused only as it
+transforms. `card` prints each of these as "carried, never offered: …",
+and the JSON keeps them as the card's `carried`. A game can still refuse
+a card that runs at a check only play makes: a hidden card named, a cost
+the moment can't pay.
+
+**At its writing (2026-12-21) 1,591 of the 3,825 ran (41.6%)**, 1,851 were
+refused by the engine at 379 reasons, Insight couldn't read 383, and none
+was missing from the bulk file. 283 of the cards that ran carried at least
+one ability nothing offers. The top of the worklist was KeywordOn (66
+cards: exhaust, max speed and boast), Effect::Action (59), Chapter (48),
+Effect::Move (46), Station (42), Effect::If (41) and With (37).
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

@@ -357,10 +357,15 @@ impl Known {
                     .find_map(|f| known(f).runs.as_ref().err().cloned())
             });
             match refused {
-                Some(why) => Err(Unrunnable::new(
-                    format!("a token: {}", why.node),
-                    format!("a token it creates: {why}"),
-                )),
+                // A token's line Insight can't read waits on Insight as
+                // the card's own would.
+                Some(why) => Err(Unrunnable {
+                    whose: why.whose,
+                    ..Unrunnable::new(
+                        format!("a token: {}", why.node),
+                        format!("a token it creates: {why}"),
+                    )
+                }),
                 None => Ok(r),
             }
         });
@@ -899,11 +904,21 @@ impl HowEnters {
 }
 
 /// Why the engine refuses a card: the node of Insight's tree (or the rule)
-/// it can't run yet, and the whole reason.
+/// it can't run yet, the whole reason, and whose work it waits on.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Unrunnable {
     pub node: String,
     pub why: String,
+    pub whose: Whose,
+}
+
+/// Whose work a refusal waits on: the engine's, a node it has no rule
+/// for, or Insight's, a line its grammar can't read, which no rule here
+/// can fix.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Whose {
+    Engine,
+    Insight,
 }
 
 impl fmt::Display for Unrunnable {
@@ -917,6 +932,7 @@ impl Unrunnable {
         Unrunnable {
             node: node.into(),
             why: why.into(),
+            whose: Whose::Engine,
         }
     }
 }
@@ -5418,12 +5434,15 @@ enum ExiledFrom {
 }
 
 fn unlowered(r: Refusal) -> Unrunnable {
-    let node = match &r {
-        Refusal::TypeLine(_) => "type line".to_string(),
-        Refusal::Unparsed { .. } => "Insight breaks".to_string(),
-        Refusal::Unlowered { node, .. } => node.clone(),
+    let (node, whose) = match &r {
+        Refusal::TypeLine(_) => ("type line".to_string(), Whose::Engine),
+        Refusal::Unparsed { .. } => ("Insight breaks".to_string(), Whose::Insight),
+        Refusal::Unlowered { node, .. } => (node.clone(), Whose::Engine),
     };
-    Unrunnable::new(node, r.to_string())
+    Unrunnable {
+        whose,
+        ..Unrunnable::new(node, r.to_string())
+    }
 }
 
 /// Partner, which works before the game (CR 702.124a), and companion,

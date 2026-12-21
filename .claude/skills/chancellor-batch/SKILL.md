@@ -1,16 +1,22 @@
 ---
 name: chancellor-batch
-description: Run one unattended batch of Chancellor of the Spires rules-engine work - take the replay milestone's worklist card by card, gate on the replay ratchet, push to main. Use when a prompt says to run a chancellor batch.
+description: Run one unattended batch of Chancellor of the Spires rules-engine work - take post-rotation Standard's card worklist first and the replay milestone's after it, gate on the card milestone and both replay ratchets, push to main. Use when a prompt says to run a chancellor batch.
 ---
 
 # One Chancellor batch
 
 You are the writer of one batch, and nobody is watching. Chancellor of the
-Spires (`crates/chancellor-of-the-spires/`) is the rules engine. Its acceptance
-test is real Magic Online games replayed line by line, and its milestone is
-`milestones/replay-500.txt`: 500 games and their 804 cards. The batch moves
-that milestone forward and never back. Read the crate's README ("Real games",
-"Replay", "The milestone") and `docs/research/rules-engine.md` before writing.
+Spires (`crates/chancellor-of-the-spires/`) is the rules engine. The player
+wants post-rotation Standard playable first, so the batch's first milestone
+is a card list:
+`crates/vivisurgeons-insight/milestones/post-rotation-standard.txt`, every
+card Scryfall makes legal in Standard after the rotation, each of which
+either runs or is refused by name (`chancellor-logs cards`). Its acceptance
+test is still real Magic Online games replayed line by line, and that
+milestone, `milestones/replay-500.txt` (500 games and their 804 cards), is
+the second worklist. The batch moves both forward and neither back. Read the
+crate's README ("Real games", "Replay", "The milestone", "Post-rotation
+Standard") and `docs/research/rules-engine.md` before writing.
 
 Your cwd is the runner's clone, on main. `<state>` is the state dir your
 prompt names. Run cargo through `nix develop --command`. Long commands (the
@@ -46,7 +52,9 @@ Forty-five threads in a row then found the tree dirty and stopped.
    -p chancellor-of-the-spires --bin chancellor-logs`, then write the baseline:
    `target/release/chancellor-logs replay --top 40 --json <state>/batches/<n>/baseline.json > <state>/batches/<n>/baseline.txt`,
    and the Commander rooms' too, which the two-player run leaves out:
-   `target/release/chancellor-logs replay --commander --top 40 --json <state>/batches/<n>/commander-baseline.json > <state>/batches/<n>/commander-baseline.txt`.
+   `target/release/chancellor-logs replay --commander --top 40 --json <state>/batches/<n>/commander-baseline.json > <state>/batches/<n>/commander-baseline.txt`,
+   and the card milestone's:
+   `target/release/chancellor-logs cards crates/vivisurgeons-insight/milestones/post-rotation-standard.txt --top 40 --json <state>/batches/<n>/cards-baseline.json > <state>/batches/<n>/cards-baseline.txt`.
    Read `<state>/handoff.md` (the last writer's notes) whole.
    Then ask CI: `gh run list --workflow CI --branch main --event push --limit 5`.
    If the newest finished run failed, your cargo gates can be green while
@@ -54,13 +62,23 @@ Forty-five threads in a row then found the tree dirty and stopped.
    Read `gh run view <id> --log-failed`. If Chancellor or the replay broke it,
    the fix is your first card. Otherwise say so at the top of your handoff and
    carry on.
-2. **Write.** Work the milestone's worklist from the top: the card blocking the
-   most games first, unless the handoff says why not. For each, find the
-   general rule the card needs, not a special case for it, as the crate's
-   history does ("Thalia: cost changes", "Stifle: an ability on the stack as a
-   target"). Then the card itself. A card whose stop is Insight's (a node the
-   grammar reads wrong) is fixed in Insight, under Insight's own rules
-   (`crates/vivisurgeons-insight/README.md`, `semantics/`).
+2. **Write.** Work the card milestone's worklist (`cards-baseline.txt`) from
+   the top: the refusal reason blocking the most post-rotation Standard
+   cards first, unless the handoff says why not. A reason is one node the
+   engine has no rule for, so find the general rule that node needs, not a
+   special case for its first card, as the crate's history does ("Thalia:
+   cost changes", "Stifle: an ability on the stack as a target"). Then run
+   the cards it blocks with `chancellor-logs card NAME...`: some will stop
+   at a second node, and that is progress, not a breach. A rule a replayed
+   game also needs is worth more than one only the list has, so read the
+   replay worklist's top beside it. Once the card worklist's top reasons
+   are each a handful of cards, or the handoff says the remaining ones wait
+   on something else, work the replay milestone's worklist the same way:
+   the card blocking the most games first. A card whose stop is Insight's
+   (a node the grammar reads wrong) is fixed in Insight, under Insight's
+   own rules (`crates/vivisurgeons-insight/README.md`, `semantics/`). The
+   cards `cards` counts as "Insight can't read" are already Insight's: its
+   driver works the same list first, so they need no queue line.
    A wrong Insight reading you find and don't fix (one you lower around, or
    a hazard a review turned up) goes on Insight's queue as well as your
    handoff: append one line per card to
@@ -90,6 +108,21 @@ Forty-five threads in a row then found the tree dirty and stopped.
      Run each command on its own and read its exit status. A pipe through
      `sort`, `grep` or `tail` returns the last command's status: batch 18's
      gate passed with a failing test that way.
+   - Rerun the card milestone: `target/release/chancellor-logs cards
+     crates/vivisurgeons-insight/milestones/post-rotation-standard.txt --top 40
+     --json <state>/batches/<n>/cards-after.json > <state>/batches/<n>/cards-after.txt`,
+     then its gate on its own, reading its exit status:
+     `target/release/chancellor-logs gate-cards <state>/batches/<n>/cards-baseline.json
+     <state>/batches/<n>/cards-after.json`. It has no allow file. Each
+     `FAIL` line names a card: one that ran and no longer does, one that
+     still runs carrying more abilities nothing offers, or one whose stop
+     got worse (refused, then Insight can't read it, then not in the bulk
+     file, worst last). A card refused at one node and then another is no
+     breach. "Runs" is the README's ("Post-rotation Standard"): never make
+     a card run by carrying a kind of ability `card` didn't carry before
+     (a mana ability, a triggered or static one, a spell's effect): that
+     loosens "runs", and the gate can't see it. A Standard rule is gated on both replay runs below too, so it
+     can't regress a replayed game.
    - Rerun the replay: `target/release/chancellor-logs replay --top 40
      --json <state>/batches/<n>/after.json > <state>/batches/<n>/after.txt`.
      Then run the ratchet on its own and read its exit status:
@@ -100,7 +133,7 @@ Forty-five threads in a row then found the tree dirty and stopped.
      <state>/batches/<n>/commander-after.json`, then `gate
      commander-baseline.json commander-after.json` (same `--allow`). A
      two-player fix that breaks a Commander game is a regression too, and
-     only this run sees it. Nonzero from either gate is red,
+     only this run sees it. Nonzero from any of the three gates is red,
      whatever the totals say. It checks every milestone game, not the
      counts, because a count hides a game that finished traded for one
      that diverged. Each `FAIL` line names a game and what it did:
@@ -175,12 +208,15 @@ Forty-five threads in a row then found the tree dirty and stopped.
      in the handoff.
 4. **Commit and push.** One commit per rule, its subject a lowercase claim
    about the game, ending with the milestone, as the history does:
-   `chancellor: <what the game now does>, so <card> <does what>; milestone 85 of 500, 46.10% of its lines`.
+   `chancellor: <what the game now does>, so <card> <does what>; milestone 85 of 500, 46.10% of its lines`,
+   and for a rule the card milestone asked for, its count too:
+   `chancellor: <what the game now does>, so <card> and 22 more run; post-rotation standard 1,614 of 3,825, milestone 366 of 500`.
    Every card text quoted in a subject, body or README is that card's
    Oracle text, copied from Scryfall: a game is named for its commander, not
    for the card that stopped it, so don't put a test's text in its mouth.
    Update the README's milestone paragraph ("Worked card by card from there…")
-   with the new numbers and the rules you added, in the same commit. No AI
+   and its "Post-rotation Standard" numbers with the new numbers and the
+   rules you added, in the same commit. No AI
    attribution. Push only with `.claude/skills/chancellor-batch/push.sh`,
    never a bare `git push`. It rebases onto `origin/main` and pushes, or exits
    2 when what came in touches anything outside `.claude/` (an Insight
@@ -189,8 +225,9 @@ Forty-five threads in a row then found the tree dirty and stopped.
 5. **Handoff.** Rewrite `<state>/handoff.md`: what you did, the measured
    numbers, what the top of the worklist now needs and anything you half
    understood. The next writer reads all of it.
-6. **Summary.** End with the milestone before and after (games to the end,
-   lines followed), the commits and what you left.
+6. **Summary.** End with both milestones before and after (post-rotation
+   Standard's cards that run; the replay's games to the end and lines
+   followed), the commits and what you left.
 
 ## Rules
 
@@ -201,6 +238,7 @@ Forty-five threads in a row then found the tree dirty and stopped.
   time it killed a mutation loop before the loop restored `game.rs`. Find the
   PID in one call and kill it in the next. Wait for any background loop that
   restores files to finish before you start a gate.
-- Never touch `milestones/replay-500.txt`, the CR pin or the cached logs.
+- Never touch `milestones/replay-500.txt`, the milestone lists under
+  `crates/vivisurgeons-insight/milestones/`, the CR pin or the cached logs.
 - The logs are cached in `~/.cache/chancellor/pdlogs`; never commit them or
   anything quoting a player's name.
