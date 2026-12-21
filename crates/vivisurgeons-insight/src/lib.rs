@@ -11969,6 +11969,47 @@ mod round_b114 {
     }
 
     #[test]
+    fn targeted_subject_by_verb() {
+        // Fabled Hero ([targeted-subject-it]): counters go on the creature
+        // the spell targets, never on the spell.
+        let hero = trees(
+            "Creature",
+            "Whenever you cast a spell that targets this creature, put a +1/+1 counter on it.",
+        );
+        assert!(
+            hero.contains("PutCounters { n: N(1), kind: \"+1/+1\", on: Objects { quant: SelfRef"),
+            "{hero}"
+        );
+        // Near miss: "copy it" copies the spell.
+        let copy = trees(
+            "Creature",
+            "Whenever you cast a spell that targets this creature, copy it.",
+        );
+        assert!(
+            !copy.contains(
+                "quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }]"
+            ),
+            "{copy}"
+        );
+        assert!(copy.contains("Bound(0)"), "{copy}");
+        // Dack Fayden's emblem: "those permanents" are what the spell
+        // targets, bound where they are said.
+        let dack = trees("Creature", "Whenever you cast a spell that targets one or more permanents, gain control of those permanents.");
+        assert!(dack.contains("Let { bind: [Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Permanent)"), "{dack}");
+        // Near miss: "that spell" is still the spell.
+        let spell = trees(
+            "Creature",
+            "Whenever you cast a spell that targets one or more permanents, copy that spell.",
+        );
+        assert!(
+            spell.contains(
+                "Let { bind: [Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell)"
+            ),
+            "{spell}"
+        );
+    }
+
+    #[test]
     fn additional_steps() {
         // Obeka, Sphinx of the Second Sun, Full Throttle ([additional-steps]).
         let obeka = trees("Creature", "Whenever Some Card deals combat damage to a player, you get that many additional upkeep steps after this phase.");

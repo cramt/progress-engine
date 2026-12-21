@@ -1261,6 +1261,13 @@ fn compat(r: &Objects, e: &Ev) -> bool {
     {
         return false;
     }
+    // "Whenever you cast a spell that targets one or more permanents, gain
+    // control of those permanents" (Dack Fayden's emblem): a spell is on
+    // the stack and an ability is no object at all, so neither is ever
+    // "those permanents" ([targeted-subject-it]).
+    if matches!(ek, Some(Noun::Spell | Noun::Ability)) && matches!(rf.kind, Some(Noun::Permanent)) {
+        return false;
+    }
     let ctl = |f: &Filter| {
         f.posts.iter().find_map(|p| match p {
             Post::Controller(x) => Some(x.clone()),
@@ -3508,6 +3515,34 @@ fn resolve_one(
         if matches!((subject_before, first_targeting), (Some(s), Some(t)) if s < t) {
             cands.retain(|t| !targeting(t));
             note = "the trigger's targeted subject, not what targeted it".into();
+        }
+    }
+    // "Whenever you cast a spell that targets this creature, put a +1/+1
+    // counter on it" (Fabled Hero): the verb decides, not the order.
+    // Counters, a size or a tap only ever land on a permanent, so "it" is
+    // the creature the spell targets; "copy it" and "counter it" stay the
+    // spell ([targeted-subject-it]).
+    if matches!(k, Kind::Text(Hint::Triggering | Hint::Antecedent))
+        && r.filter == Filter::default()
+        && matches!(e.verb.as_str(), "PutCounters" | "Modify" | "Tap" | "Untap")
+        && cands.contains(&Target::SelfCard)
+    {
+        let spell_targeting_this = |t: &Target| {
+            matches!(t, Target::Intro(l, i) if {
+                let x = get((*l, *i));
+                x.in_trigger
+                    && x.obj.as_ref().is_some_and(|o| {
+                        matches!(o.filter.kind, Some(Noun::Spell | Noun::SpellOrAbility | Noun::Ability))
+                            && o.filter.posts.iter().any(|p| matches!(p, Post::Targets(x) if x.quant == Quant::SelfRef))
+                    })
+            })
+        };
+        if cands
+            .iter()
+            .all(|t| *t == Target::SelfCard || spell_targeting_this(t))
+        {
+            cands = vec![Target::SelfCard];
+            note = "what the spell targets: counters never go on a spell".into();
         }
     }
     let class = match cands.len() {
