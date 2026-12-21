@@ -4057,6 +4057,16 @@ fn filter(o: &mut Out, f: &Filter, n: Num) {
 /// alternative with "other" reads "or another": "a Shaman or another
 /// Wizard you control".
 fn filter_q(o: &mut Out, f: &Filter, n: Num, another: bool) {
+    // [kinds-and-or]: "artifact tokens and/or creature tokens you control
+    // with different names" (Battle for Bretagard): the set's post, on the
+    // head alone, said once after the whole list.
+    if f.or.is_some() && f.posts.last() == Some(&Post::DifferentNames) {
+        let mut rest = f.clone();
+        rest.posts.pop();
+        filter_q(o, &rest, n, another);
+        posts(o, &[Post::DifferentNames], n);
+        return;
+    }
     // [named-or]: "a card named Festering Newt or Bubbling Cauldron", the
     // two names of one slot said once.
     if let Some(x) = f.or.as_deref() {

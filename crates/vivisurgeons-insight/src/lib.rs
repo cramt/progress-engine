@@ -9637,12 +9637,10 @@ mod round_nine_d {
         let a = trees_of("Sorcery", "Search your library for up to two basic land cards and/or Gate cards, put them onto the battlefield tapped, then shuffle.");
         assert!(a.contains("quant: UpTo(N(2)), filter: Filter { alts: [[Supertype(\"basic\"), Type(\"land\")]], kind: Some(Card), posts: [], or: Some(Filter { alts: [[Subtype(\"gate\")]], kind: Some(Card)"), "{a}");
         let b = trees_of("Saga", "III — Choose any number of artifact tokens and/or creature tokens you control with different names. For each of them, create a token that's a copy of it.");
-        assert_eq!(
-            b.matches("posts: [Controller(You), DifferentNames]")
-                .count(),
-            2,
-            "{b}"
-        );
+        // "with different names" limits the whole set: once, on the head;
+        // "you control" holds of each kind.
+        assert_eq!(b.matches("DifferentNames").count(), 1, "{b}");
+        assert!(b.contains("posts: [Controller(You), DifferentNames], or: Some(Filter { alts: [[Type(\"creature\")]], kind: Some(Token), posts: [Controller(You)]"), "{b}");
         let c = trees_of("Creature", "When this creature is turned face up, you may choose new targets for any number of other spells and/or abilities.");
         assert_eq!(c.matches("alts: [[State(Other)]]").count(), 2, "{c}");
         // Near miss: "a land card and/or a Gate card" is one of each, never

@@ -811,6 +811,10 @@ pub(super) fn filter(p: &mut P) -> Option<Filter> {
             if let Some(second) = or.as_deref_mut() {
                 if posts.is_empty() && second.or.is_none() {
                     posts.clone_from(&second.posts);
+                    // "with different names" limits the whole chosen set,
+                    // not each kind's share of it (Battle for Bretagard's
+                    // ruling): one post, on the head, which is the set's.
+                    second.posts.retain(|p| *p != Post::DifferentNames);
                 }
                 if groups.len() == 1
                     && groups[0] == [Adj::State(State::Other)]
