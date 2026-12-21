@@ -3332,7 +3332,7 @@ next. Otherwise it passes and prints the cards gained.
 It does **not** mean that every ability works. A non-mana activated
 ability the engine can't run is carried, so the card still runs, and
 nothing offers that ability. It is refused only if a game's line
-activates it. This covers loyalty and power-up abilities, equip,
+activates it. This covers loyalty, power-up and exhaust abilities, equip,
 crew, and the alternative costs and keyword costs `card` lists (warp,
 sneak, kicker, flashback, typecycling and the rest). So does a
 transforming card's back face that the engine refuses, refused only as it
@@ -3347,6 +3347,26 @@ was missing from the bulk file. 283 of the cards that ran carried at least
 one ability nothing offers. The top of the worklist was KeywordOn (66
 cards: exhaust, max speed and boast), Effect::Action (59), Chapter (48),
 Effect::Move (46), Station (42), Effect::If (41) and With (37).
+
+Exhaust came first, a general rule: "Exhaust — [Cost]: [Effect]" is that
+ability, activated only once (CR 702.177a), the once-only limit
+power-up's already had (CR 702.193a), kept apart from power-up's cost
+reduction. An exhaust or power-up mana ability is refused by that name
+(Loot, the Pathfinder). So is any card that reads exhaust abilities: Sala, Deck
+Boss's "with an exhaust ability", Boom Scholar's cost change and the
+triggers on activating one. **That ran 23 more cards, 1,614 of 3,825
+(42.2%)**, among them Prowcatcher Specialist, Camera Launcher, Liliana the
+Repentant and Shimmering Citadel. 293 of the cards that run carry at least
+one ability nothing offers. Ten of the 23 are among them, and in four
+the exhaust ability itself is carried, so nothing the text adds is
+offered: Greasewrench Goblin's "Discard up to two cards", Rebellious
+Captives' earthbend, Riverchurn Monument's "any number of target
+players" and Spire Mechcycle's tapping cost. That is "runs" as it has
+always been for an activated ability. The exhaust cards that still stop now stop at
+their next node: Afterburner Expert's trigger on an exhaust activation,
+Jeong Jeong's firebending. KeywordOn is down to 33 cards, max speed's and
+Baron Helmut Zemo's boast, below Effect::Action (59), Chapter (48), Effect::Move (46),
+Station (42), Effect::If (41) and With (37).
 
 ## Speed
 

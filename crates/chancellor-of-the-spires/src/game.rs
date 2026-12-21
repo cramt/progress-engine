@@ -3468,10 +3468,10 @@ pub struct Game {
     /// The permanents a loyalty ability of was activated this turn (CR
     /// 606.3), each of its object (CR 400.7).
     loyal: OrdSet<ObjectId>,
-    /// The power-up abilities activated this game, each of its object (CR
-    /// 702.193a), which a permanent that enters again is a new one of
-    /// (CR 400.7).
-    powered_up: OrdSet<(ObjectId, u16)>,
+    /// The exhaust and power-up abilities activated this game, each of its
+    /// object (CR 702.177a, 702.193a), which a permanent that enters again
+    /// is a new one of (CR 400.7).
+    activated_once: OrdSet<(ObjectId, u16)>,
     /// The counters each permanent that left had as it last existed, for
     /// an ability of its that counts them (CR 608.2h, 113.7a).
     last_known: OrdMap<ObjectId, LastKnown>,
@@ -3797,7 +3797,7 @@ impl Game {
             used: OrdSet::new(),
             spent_uncounterable: OrdSet::new(),
             loyal: OrdSet::new(),
-            powered_up: OrdSet::new(),
+            activated_once: OrdSet::new(),
             exile: Vector::new(),
             exile_stamps: OrdMap::new(),
             exiled_with: OrdMap::new(),
@@ -5745,13 +5745,18 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
             }
             // CR 702.193a: "Power-up — [Cost]: [Effect]" is that ability,
             // activated only once and costing less the turn its permanent
-            // entered.
+            // entered; CR 702.177a: "Exhaust — [Cost]: [Effect]" is that
+            // ability, activated only once.
             i::Ability::KeywordOn {
-                keyword: i::Prefix::PowerUp,
+                keyword: keyword @ (i::Prefix::PowerUp | i::Prefix::Exhaust),
                 ability,
             } if matches!(&**ability, i::Ability::Activated { .. })
                 && m::mana_ability(ability, &[]).is_none() =>
             {
+                let (power_up, name) = match keyword {
+                    i::Prefix::PowerUp => (true, "power-up"),
+                    _ => (false, "exhaust"),
+                };
                 let i::Ability::Activated {
                     cost,
                     effect,
@@ -5762,17 +5767,18 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                 };
                 let def = lower::activated(bind, cost, effect, limits)
                     .and_then(|def| match def.limits.in_graveyard {
-                        true => Err("a power-up ability from a graveyard".to_string()),
+                        true => Err(format!("a {name} ability from a graveyard")),
                         false => Ok(def),
                     })
                     .map(|mut def| {
-                        def.limits.power_up = true;
+                        def.limits.only_once = true;
+                        def.limits.power_up = power_up;
                         def
                     })
                     .map_err(|node| {
                         Unrunnable::new(
                             node.clone(),
-                            format!("the game can't run its power-up ability: {node}"),
+                            format!("the game can't run its {name} ability: {node}"),
                         )
                     });
                 if let Err(r) = &def {
@@ -5780,6 +5786,22 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         .push(format!("an activated ability: {}", r.node));
                 }
                 runs.activated.insert(n, def);
+            }
+            // A mana ability activated only once is no mana ability the
+            // engine runs yet (CR 702.177a, 702.193a), and a mana ability
+            // it can't run refuses the card.
+            i::Ability::KeywordOn {
+                keyword: keyword @ (i::Prefix::PowerUp | i::Prefix::Exhaust),
+                ability,
+            } if m::mana_ability(ability, &[]).is_some() => {
+                let name = match keyword {
+                    i::Prefix::PowerUp => "power-up",
+                    _ => "exhaust",
+                };
+                return Err(Unrunnable::new(
+                    format!("an {name} mana ability"),
+                    format!("the game can't run its {name} mana ability, activated only once"),
+                ));
             }
             i::Ability::Keywords(ks) => {
                 for k in ks {

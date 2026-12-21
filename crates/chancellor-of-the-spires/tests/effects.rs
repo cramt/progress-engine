@@ -6303,6 +6303,71 @@ fn quicksilver_powers_up_once_for_less_the_turn_it_entered() {
     );
 }
 
+/// CR 702.177a: Prowcatcher Specialist's "Exhaust — {3}{R}: Put two +1/+1
+/// counters on this creature." is activated once, and never again on a
+/// later turn, where "Activate only once each turn" would offer it again;
+/// the turn it entered it costs all of {3}{R}, power-up's reduction being
+/// power-up's alone (CR 702.193a).
+#[test]
+fn prowcatcher_specialist_exhausts_once_ever() {
+    use chancellor_of_the_spires::model::Counter;
+    let mut game = deal(
+        &[("Mountain", 40), ("Prowcatcher Specialist", 20)],
+        &[("Forest", 60)],
+        &[("Mountain", 6), ("Prowcatcher Specialist", 1)],
+    );
+    play(&mut game, "Mountain");
+    for _ in 0..5 {
+        my_next_main(&mut game);
+        play(&mut game, "Mountain");
+    }
+    cast(&mut game, "Prowcatcher Specialist", None);
+    resolve(&mut game);
+    let pro = creature(&game, "Prowcatcher Specialist").unwrap();
+    let mut d = activate(&mut game, pro);
+    let Decision::Pay { owed, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(
+        owed.to_string(),
+        "{3}{R}",
+        "no reduction the turn it entered"
+    );
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .unwrap();
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    resolve(&mut game);
+    assert_eq!(game.counters_on(pro, &Counter::PlusOne), 2);
+    my_next_main(&mut game);
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    assert!(
+        !actions
+            .iter()
+            .any(|a| matches!(a, Action::Activate(x) if x.source == pro)),
+        "only once, on any turn"
+    );
+}
+
+/// An exhaust mana ability is no ability the engine runs yet: Loot, the
+/// Pathfinder's "Exhaust — {G}, {T}: Add three mana of any one color." is
+/// refused by name, not run as a mana ability any number of times.
+#[test]
+fn an_exhaust_mana_ability_is_refused() {
+    let (refused, _) = Game::reads(&card("Loot, the Pathfinder"));
+    assert_eq!(
+        refused.map(|r| r.node).as_deref(),
+        Some("an exhaust mana ability")
+    );
+}
+
 /// CR 602.2b, 601.2g–h, 701.26a: Rishadan Port's "{1}, {T}: Tap target
 /// land" has its target chosen, then its {1} paid from another land.
 #[test]

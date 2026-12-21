@@ -855,7 +855,7 @@ impl Game {
                     || tap_short
                     || def.cost.life > 0 && player.life < def.cost.life as i32
                     || def.limits.once_per_turn && self.used.contains(&(id, *k))
-                    || def.limits.power_up && self.powered_up.contains(&(id, *k))
+                    || def.limits.only_once && self.activated_once.contains(&(id, *k))
                     || !def
                         .limits
                         .only_if

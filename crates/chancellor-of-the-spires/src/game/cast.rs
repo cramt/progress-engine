@@ -254,8 +254,8 @@ impl Game {
                 if limits.once_per_turn {
                     self.used.insert((a.source, n));
                 }
-                if limits.power_up {
-                    self.powered_up.insert((a.source, n));
+                if limits.only_once {
+                    self.activated_once.insert((a.source, n));
                 }
                 self.before_cast = Some(Box::new(self.clone()));
                 if cost.loyalty.is_some() {

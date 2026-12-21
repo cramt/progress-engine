@@ -633,9 +633,10 @@ fn carried(a: &i::Ability) -> bool {
             parts.iter().all(not_characteristics) || grants_escape(&[], parts).is_some()
         }
         i::Ability::Let { ability, .. } | i::Ability::Labelled { ability, .. } => carried(ability),
-        // Power-up's rules ride on the activated ability (CR 702.193a).
+        // Power-up's and exhaust's rules ride on the activated ability (CR
+        // 702.193a, 702.177a).
         i::Ability::KeywordOn {
-            keyword: i::Prefix::PowerUp,
+            keyword: i::Prefix::PowerUp | i::Prefix::Exhaust,
             ability,
         } => carried(ability),
         _ => false,
@@ -11490,9 +11491,11 @@ pub struct ActivationLimits {
     /// "Activate only as a sorcery": in its controller's main phase with
     /// the stack empty (CR 602.5d, 307.1).
     pub sorcery_speed: bool,
-    /// Power-up's "Activate this ability only once", of this object (CR
-    /// 702.193a), and its cost reduced by the permanent's mana cost if it
-    /// entered this turn.
+    /// Exhaust's "Activate only once" and power-up's "Activate this
+    /// ability only once", of this object (CR 702.177a, 702.193a).
+    pub only_once: bool,
+    /// Power-up's cost reduced by the permanent's mana cost if it entered
+    /// this turn (CR 702.193a).
     pub power_up: bool,
     /// "Activate only during your upkeep": its controller's upkeep step,
     /// in their own turn (CR 602.5, 503.1).
@@ -11628,7 +11631,7 @@ fn activated_with(
         if !scope.program.targets.is_empty() {
             return Err("an activated ability from a graveyard with a target".into());
         }
-        if limited.once_per_turn || limited.power_up || !limited.only_if.is_empty() {
+        if limited.once_per_turn || limited.only_once || !limited.only_if.is_empty() {
             return Err("an activated ability from a graveyard limited by more than timing".into());
         }
         // `actions`' graveyard scan reads only sorcery speed and the upkeep.
