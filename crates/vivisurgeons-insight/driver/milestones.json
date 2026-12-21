@@ -1,5 +1,15 @@
 [
   {
+    "name": "post-rotation-standard",
+    "coverageLabel": "post-rotation-standard",
+    "target": "post-rotation-standard"
+  },
+  {
+    "name": "standard",
+    "coverageLabel": "standard",
+    "target": "standard"
+  },
+  {
     "name": "mtgo-logs",
     "coverageLabel": "mtgo-logs",
     "target": "mtgo-logs"
@@ -23,15 +33,5 @@
     "name": "precons",
     "coverageLabel": "precons",
     "target": "precons"
-  },
-  {
-    "name": "post-rotation-standard",
-    "coverageLabel": "post-rotation-standard",
-    "target": "post-rotation-standard"
-  },
-  {
-    "name": "standard",
-    "coverageLabel": "standard",
-    "target": "standard"
   }
 ]
