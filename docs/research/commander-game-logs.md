@@ -218,6 +218,27 @@ against a judge ruling or a bug report, but some test XMage's quirks (for
 instance the 20-life test base, not CR 903.7's 40). Port each one only
 after reading the CR.
 
+**Triaged at `33eab477` (2026-12-21).** 165 classes extend the five bases
+(the 166 above counted a base class among them; five reach
+`CardTestCommander4Players` through `CardTestCommander4PlayersWithAIHelps`),
+with 578 tests. `CardTestMultiPlayerBaseWithRangeAll` puts every player in
+range, as Chancellor plays, so only `RangeOfInfluence.ONE` tests are
+skipped as range of influence. By what Chancellor does with each class's rule:
+
+| Verdict | Classes | What |
+|---|---|---|
+| Holds, ported and running | 9 | commander cast and tax, partners, the command-zone return, 21 commander damage, a player leaving (their commander, permanents, the turn, a target), turn order |
+| Could: the rule runs, the card doesn't | 5 | Adeline's opponent count, Serra Ascendant, Marath, Painter's Servant's colour change, a partner exiled |
+| Lacks the rule | 136 | colour identity, a commander to hand or library (CR 903.9b), cost changes and mana for commanders, mutate and meld, control changes, durations of a leaver (CR 800.4m), monarch, goad, voting, and 57 classes testing one card's own text |
+| Skipped | 15 | a limited range of influence (CR 801; 6), AI and UI (6), XMage's internal player lists and a smoke test (2), an empty base (1) |
+
+The ports are [`scenarios/commander.md`](../../crates/chancellor-of-the-spires/scenarios/commander.md)
+3–10 and [`scenarios/multiplayer.md`](../../crates/chancellor-of-the-spires/scenarios/multiplayer.md),
+with each refused or pending class listed under its file's *Pending*. Where
+XMage and the CR differ, the port follows the CR: the 20-life bases (CR
+903.7), a land commander played from the command zone (CR 305.1, 903.8),
+and Duel Commander's one-partner rule, which is not in the CR.
+
 **XMage's saved replays are not a corpus.** The server writes a gzipped,
 Java-serialised `Game` and `GameStates` to `saved/<uuid>.game`
 ([GameReplay.java](https://github.com/magefree/mage/blob/master/Mage.Server/src/main/java/mage/server/game/GameReplay.java)).

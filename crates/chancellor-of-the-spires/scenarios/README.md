@@ -11,6 +11,16 @@ corners the logs rarely reach.
 A scenario keeps what a video claims, never its transcript. `fetch.sh`
 caches the auto-captions in `~/.cache/chancellor/yt/`, outside the repo.
 
+A third source is XMage's rules tests ([magefree/mage](https://github.com/magefree/mage),
+MIT): its Commander and multiplayer test classes, hand-picked at commit
+`33eab477` and triaged in
+[the research](../../../docs/research/commander-game-logs.md). A port is our
+own board for the rule an XMage test checks, never its code or comments, and
+its **Source** is the test's file and method. `commander.md` 3–10 and
+`multiplayer.md` are those ports. Where the engine runs one, it is a test in
+`tests/xmage.rs`, named in its **Engine** line. XMage's 20-life Commander
+test bases are one of its quirks; CR 903.7 says 40.
+
 ## A video is not the authority
 
 The Comprehensive Rules are. Every scenario's expected outcome is checked
@@ -23,7 +33,8 @@ Ritual): every name is checked against Scryfall before it is written.
 ## Files
 
 One file per theme (`layers.md`, `replacement.md`, `stack-and-priority.md`,
-`copies.md`, `combat.md`, `costs.md`, `zones.md`, `triggers.md`, …), the
+`copies.md`, `combat.md`, `costs.md`, `zones.md`, `triggers.md`,
+`commander.md`, `multiplayer.md`, …), the
 scenarios in it numbered in order of addition. A video that isn't about
 the rules (a dice box, how to pronounce a card) gives none.
 
@@ -39,7 +50,7 @@ they matter, and whose turn and step it is.
 **Then:** the outcome, stated so a test can assert it: life totals, zones,
 what triggered and in what order.
 **Because:** CR 603.3b, CR 101.4; one or two sentences of why.
-**Source:** [Video title](https://www.youtube.com/watch?v=ID)
+**Source:** [Video title](https://www.youtube.com/watch?v=ID), or an XMage test's path and method
 **Engine:** what Chancellor would need first (a refused node, a missing
 mechanic), or "runs today" if a test could be written now.
 ```
