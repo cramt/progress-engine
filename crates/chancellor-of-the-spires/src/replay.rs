@@ -3289,11 +3289,29 @@ impl Driver<'_> {
                 );
             }
             Reveals {
+                player,
                 how: log::Reveal::With(log::Source::Card(by)),
                 cards,
-                ..
             } => {
                 if !self.until_consumed(i)? {
+                    // A hand of one revealed to the instruction resolving,
+                    // printed without its count (`hand_choice`).
+                    if let [_] = cards.as_slice() {
+                        let p = self.seat(*player);
+                        // Duress's discard only: a hand looked at (`Chosen`)
+                        // or exiled from prints otherwise.
+                        if let Decision::ChooseFromHand {
+                            whose,
+                            then: lower::HandChoice::Discard,
+                            ..
+                        } = self.until_choice()?
+                        {
+                            let resolving = self.game().resolving().map(|c| self.name_of(c));
+                            if whose == p && resolving.as_deref() == Some(by.name()) {
+                                return self.hand_choice(g, i, p);
+                            }
+                        }
+                    }
                     let card = cards.first().map(|c| c.name().to_string());
                     return Err(Stop::Unfollowed {
                         event: format!("Reveals with {}", by.name()),
@@ -10231,7 +10249,8 @@ impl Driver<'_> {
     /// A card chosen from `p`'s revealed hand, and the hand the log shows:
     /// "discards [X]" and "reveals their hand to [Duress], containing …"
     /// (the hand after the discard), or "reveals 5 cards with [Duress]: …"
-    /// (all of it), in either order, or the reveal alone when no card
+    /// or, for a hand of one, "reveals [X] with [Duress]." (all of it), in
+    /// either order, or the reveal alone when no card
     /// could be chosen.
     /// The hand's hidden cards are named from them, and the engine's hand
     /// must have as many cards as the log's.
@@ -10247,6 +10266,7 @@ impl Driver<'_> {
         let mut revealed: Option<Vec<String>> = None;
         // Whether the reveal is the whole hand, the discarded card with it.
         let mut whole = false;
+        let by = self.game().resolving().map(|c| self.name_of(c));
         let mut j = i;
         while j < g.entries.len() {
             match &g.entries[j].event {
@@ -10269,6 +10289,20 @@ impl Driver<'_> {
                     how: how @ (log::Reveal::HandTo(_) | log::Reveal::Many { .. }),
                 } if self.seat(*player) == p && revealed.is_none() => {
                     whole = matches!(how, log::Reveal::Many { .. });
+                    revealed = Some(cards.iter().map(|c| c.name().to_string()).collect())
+                }
+                // A hand of one card, which Magic Online prints without
+                // its count: "reveals [Disenchant] with [Duress]."
+                Event::Reveals {
+                    player,
+                    cards,
+                    how: log::Reveal::With(log::Source::Card(s)),
+                } if self.seat(*player) == p
+                    && revealed.is_none()
+                    && cards.len() == 1
+                    && by.as_deref() == Some(s.name()) =>
+                {
+                    whole = true;
                     revealed = Some(cards.iter().map(|c| c.name().to_string()).collect())
                 }
                 Event::Chat { .. } | Event::Watching { .. } => {}

@@ -1638,6 +1638,64 @@ fn a_hand_looked_at_names_its_cards() {
     );
 }
 
+/// A hand of one card revealed to Duress, which Magic Online prints
+/// without its count, "reveals [Duress] with [Duress].", is the whole
+/// hand (CR 701.20a): it names the hidden card, and the card chosen is
+/// discarded. A line revealing it with another card is no reveal of this
+/// hand, which then stops by name.
+#[test]
+fn a_hand_of_one_revealed_to_duress_is_its_line() {
+    let lines = "
+        alice chooses to play first.
+        bob mulligans to six cards.
+        bob mulligans to five cards.
+        bob mulligans to four cards.
+        bob mulligans to three cards.
+        bob mulligans to two cards.
+        alice begins the game with seven cards in hand.
+        bob puts five cards on the bottom of their library and begins the game with two cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Plains].
+        bob casts [Elite Vanguard].
+        Turn 2: alice
+        alice draws a card.
+        alice casts [Duress] targeting bob.
+        bob reveals [Duress] with [Duress].
+        bob discards [Duress].
+        alice has conceded from the game.
+    ";
+    let (_, r) = run(lines);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.unwrap();
+    let names = |cards: &imbl::Vector<chancellor_of_the_spires::game::CardId>| -> Vec<String> {
+        cards
+            .iter()
+            .filter_map(|c| game.card(*c).map(|t| t.name.clone()))
+            .collect()
+    };
+    assert_eq!(names(game.player(BOB).graveyard()), ["Duress"]);
+    assert!(game.player(BOB).hand().is_empty());
+
+    let other = lines.replace(
+        "bob reveals [Duress] with [Duress].",
+        "bob reveals [Duress] with [Gitaxian Probe].",
+    );
+    let (_, r) = run(&other);
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Unfollowed {
+            event: "Reveals with Gitaxian Probe".into(),
+            card: Some("Duress".into()),
+        }),
+        "{:?}",
+        r.end
+    );
+}
+
 /// Duress and Champion of the Parish, as newer logs print them: the
 /// target chosen as Duress is cast (CR 601.2c); bob's whole hand revealed
 /// (CR 701.20a), which names its hidden cards and must be as many as the

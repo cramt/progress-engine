@@ -1361,8 +1361,8 @@ cast trigger now counts the caster's spells this turn that its filter
 matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
-Worked card by card from there, **on 2026-12-21 356 of the 500 replay to
-the end and 87.16% of their lines are followed** (27,595 of 31,659), 3
+Worked card by card from there, **on 2026-12-21 357 of the 500 replay to
+the end and 87.24% of their lines are followed** (27,620 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
 and 406 games have no card the engine refuses before any game (from 21). The
@@ -2820,7 +2820,10 @@ entwine, the choice of every mode at once for its cost more (CR 702.42a,
 "Chosen mode:" lines are its entwine paid; one of its two games now
 replays to the end, the other plays on to Concealing Curtains).
 And
-the replay's inferences: a modal activated ability's mode, quoted after
+the replay's inferences: a hand of one card revealed to Duress, which
+Magic Online prints without its count ("reveals [Disenchant] with
+[Duress]."), read as the whole hand, as its "reveals 5 cards with
+[Duress]: …" is; a modal activated ability's mode, quoted after
 "choosing" on its line or its text, one of the ability's bullets, a
 line saying none of them a stop (Breya's Apprentice); a trigger on
 going to a graveyard of a permanent still on the battlefield whose own
