@@ -955,7 +955,7 @@ type: Sorcery
 cost: {2}{U}
 > This spell costs {1} less to cast if you've committed a crime this turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
 > Draw two cards.
-= BROKE at "committed" after: this spell costs {1} less to cast if you've
+= Static([If { order: Trailing, cond: DidThisTurn(CommitsCrime(You)), then: [CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1"]), less: true, per: None }] }])
 = Spell([Draw { who: You, n: N(2) }])
 
 ## Shattering Spree

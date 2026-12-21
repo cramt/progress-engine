@@ -13063,6 +13063,11 @@ fn event(o: &mut Out, e: &Event) {
             o.verb("commit", player_num(who));
             o.w("a crime");
         }
+        Event::FacesDilemma(who) => {
+            player(o, who);
+            o.verb("face", player_num(who));
+            o.w("a dilemma");
+        }
         Event::Expends { who, n } => {
             player(o, who);
             o.verb("expend", player_num(who));
@@ -13665,6 +13670,7 @@ fn event_subject(e: &Event) -> Option<Subject<'_>> {
         } => Subject::Player(who),
         Event::BecomesMonarch(p)
         | Event::CommitsCrime(p)
+        | Event::FacesDilemma(p)
         | Event::Expends { who: p, .. }
         | Event::GainsLife(p)
         | Event::PlayerDealtDamage { who: p, .. }
@@ -14552,6 +14558,21 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 player(o, who);
                 syn::did_tense(o, "lost", out(|o| o.verb("lose", player_num(who))));
                 o.w("life this turn");
+            }
+            // "you've faced a dilemma this turn", "you've committed a crime
+            // this turn" ([faces-dilemma]).
+            Event::FacesDilemma(who) | Event::CommitsCrime(who) => {
+                let past = if matches!(&**e, Event::FacesDilemma(_)) {
+                    "faced a dilemma"
+                } else {
+                    "committed a crime"
+                };
+                let you = *who == Player::You;
+                if !you {
+                    player(o, who);
+                }
+                syn::did_this_turn(o, you, past);
+                o.w("this turn");
             }
             Event::Searches { who, zone: z } => {
                 player(o, who);

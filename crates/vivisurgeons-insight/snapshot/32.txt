@@ -613,7 +613,7 @@ face: Omenport Vigilante
 type: Creature — Human Mercenary
 cost: {1}{W}
 > This creature has double strike as long as you've committed a crime this turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
-= BROKE at "committed" after: this creature has double strike as long as you've
+= Static([AsLongAs { order: Trailing, cond: DidThisTurn(CommitsCrime(You)), then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "double strike", param: None }], per: None }] }])
 
 ## Parasitic Bond
 face: Parasitic Bond

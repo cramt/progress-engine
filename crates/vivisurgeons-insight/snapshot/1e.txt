@@ -461,7 +461,7 @@ cost: {4}{B}
 > Menace
 > Whenever you face a dilemma, you may pay {B}. If you do, return this card from your graveyard to your hand. (You face a dilemma as you choose one or more modes for a spell or ability.)
 = Keywords([Keyword { name: "menace", param: None }])
-= BROKE at "," after: whenever you face a dilemma
+= Triggered { trigger: When(FacesDilemma(You)), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["B"]))] }] }, IfYouDo([Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }])], limits: [] }
 
 ## Geist of Saint Traft
 face: Geist of Saint Traft

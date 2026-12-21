@@ -838,7 +838,7 @@ cost: {1}{B}
 > When this enchantment enters, target opponent may have you draw a card. If they don't, they lose 4 life and you surveil 1.
 > Whenever you face a dilemma, you may return this enchantment to its owner's hand. (You face a dilemma as you choose one or more modes for a spell or ability.)
 = BROKE at "surveil" after: when this enchantment enters , target opponent may have you draw a card . if they don't , they lose 4 life and you
-= BROKE at "," after: whenever you face a dilemma
+= Triggered { trigger: When(FacesDilemma(You)), effect: [May { who: You, then: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }] }], limits: [] }
 
 ## Tenacious Dead
 face: Tenacious Dead

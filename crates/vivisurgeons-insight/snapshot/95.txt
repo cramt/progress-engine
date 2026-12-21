@@ -741,7 +741,7 @@ type: Creature — Human Rogue
 cost: {2}{U}
 > This creature can't be blocked if you've committed a crime this turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)
 > Whenever this creature deals combat damage to a player, draw a card.
-= BROKE at "committed" after: this creature can't be blocked if you've
+= Static([If { order: Trailing, cond: DidThisTurn(CommitsCrime(You)), then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }] }])
 = Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Obelisk of Grixis

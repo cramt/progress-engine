@@ -269,7 +269,7 @@ cost: {2}{B}
 > Menace
 > Whenever you face a dilemma, each opponent loses 2 life and you gain 2 life. (You face a dilemma as you choose one or more modes for a spell or ability.)
 = Keywords([Keyword { name: "menace", param: None }])
-= BROKE at "," after: whenever you face a dilemma
+= Triggered { trigger: When(FacesDilemma(You)), effect: [LoseLife { who: EachOpponent, n: N(2) }, GainLife { who: You, n: N(2) }], limits: [] }
 
 ## Emergency Phytomedic // Seed Suture
 face: Emergency Phytomedic

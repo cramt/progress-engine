@@ -238,6 +238,8 @@ fn player_predicate(p: &mut P, who: &Player) -> Option<Event> {
         |p| { p.verb("exert")?; let what = objects(p)?; Some(Event::Exerts { who: who.clone(), what }) },
         |p| { p.verb("become")?; p.words("the monarch")?; Some(Event::BecomesMonarch(who.clone())) },
         |p| { p.verb("commit")?; p.words("a crime")?; Some(Event::CommitsCrime(who.clone())) },
+        // "Whenever you face a dilemma" (CR 700.17, [faces-dilemma]).
+        |p| { p.verb("face")?; p.words("a dilemma")?; Some(Event::FacesDilemma(who.clone())) },
         // "Whenever you expend 4" (CR 700.14).
         |p| { p.verb("expend")?; let n = number(p)?; Some(Event::Expends { who: who.clone(), n }) },
         // "Whenever you scry or surveil", "Whenever you investigate": a
@@ -340,7 +342,7 @@ pub(super) fn single_event(p: &mut P) -> Option<Event> {
             }
             v.extend(items.into_iter().map(|(_, _, e)| e));
             // A lone verb the rules below read is theirs to read.
-            if v.len() == 1 && !matches!(v[0], Event::AttacksWith { .. } | Event::PlayerAttacks { .. } | Event::PlaysLand { .. } | Event::TapsFor { .. } | Event::CountersPut { .. } | Event::Puts { .. } | Event::Exiles { .. } | Event::Performs { .. } | Event::Exerts { .. } | Event::BecomesMonarch(_) | Event::CommitsCrime(_) | Event::Expends { .. } | Event::Unlocks { .. } | Event::WinsFlip { .. }) {
+            if v.len() == 1 && !matches!(v[0], Event::AttacksWith { .. } | Event::PlayerAttacks { .. } | Event::PlaysLand { .. } | Event::TapsFor { .. } | Event::CountersPut { .. } | Event::Puts { .. } | Event::Exiles { .. } | Event::Performs { .. } | Event::Exerts { .. } | Event::BecomesMonarch(_) | Event::CommitsCrime(_) | Event::FacesDilemma(_) | Event::Expends { .. } | Event::Unlocks { .. } | Event::WinsFlip { .. }) {
                 return None;
             }
             Some(if v.len() == 1 { v.remove(0) } else { Event::Or(v) })

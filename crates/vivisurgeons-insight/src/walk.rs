@@ -2174,6 +2174,9 @@ impl Walk for Event {
             Event::CommitsCrime(f0) => {
                 Walk::walk(f0, v);
             }
+            Event::FacesDilemma(f0) => {
+                Walk::walk(f0, v);
+            }
             Event::Expends { who, .. } => {
                 Walk::walk(who, v);
             }

@@ -557,7 +557,7 @@ face: Obsidian Order Operative
 type: Creature — Cardassian Officer Spy
 cost: {3}{B}
 > Whenever you face a dilemma, each opponent loses 1 life and you gain 1 life. (You face a dilemma as you choose one or more modes for a spell or ability.)
-= BROKE at "," after: whenever you face a dilemma
+= Triggered { trigger: When(FacesDilemma(You)), effect: [LoseLife { who: EachOpponent, n: N(1) }, GainLife { who: You, n: N(1) }], limits: [] }
 
 ## Orbital Plunge
 face: Orbital Plunge

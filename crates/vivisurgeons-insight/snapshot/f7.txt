@@ -621,7 +621,7 @@ cost: {2}{U}
 > Flying, vigilance
 > Whenever you face a dilemma, put a +1/+1 counter on this creature. (You face a dilemma as you choose one or more modes for a spell or ability.)
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }])
-= BROKE at "," after: whenever you face a dilemma
+= Triggered { trigger: When(FacesDilemma(You)), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Minion Missile
 face: Minion Missile

@@ -350,6 +350,21 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             p.words("descended this turn")?;
             Some(Condition::DidThisTurn(Box::new(crate::ast::descended(who))))
         },
+        // "if you faced a dilemma this turn" (The Caretaker, CR 700.17), "as
+        // long as you've committed a crime this turn" (CR 700.13)
+        // ([faces-dilemma]).
+        |p| {
+            let who = alt!(p;
+                |p| p.word("you've").map(|_| Player::You),
+                |p| { let who = alt!(p; |p| p.word("you").map(|_| Player::You), player_simple)?; p.attempt(|p| p.one_of(&["has", "have"])); Some(who) },
+            )?;
+            let e = alt!(p;
+                |p| p.words("faced a dilemma").map(|_| Event::FacesDilemma(who.clone())),
+                |p| p.words("committed a crime").map(|_| Event::CommitsCrime(who.clone())),
+            )?;
+            p.words("this turn")?;
+            Some(Condition::DidThisTurn(Box::new(e)))
+        },
         // "you gained life this turn", "an opponent searched their library
         // this turn".
         |p| {

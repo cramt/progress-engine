@@ -12056,3 +12056,51 @@ mod round_b114 {
         assert!(!walls.contains("Either"), "{walls}");
     }
 }
+
+#[cfg(test)]
+mod round_b115 {
+    use super::*;
+
+    fn trees(type_line: &str, text: &str) -> String {
+        let face = Face {
+            name: "Some Card",
+            type_line,
+            text,
+        };
+        format!(
+            "{:?}",
+            read_face(&face, "Some Card")
+                .iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        )
+    }
+
+    #[test]
+    fn faces_dilemma() {
+        // Seven of Nine, The Caretaker, Omenport Vigilante ([faces-dilemma]).
+        let seven = trees("Creature", "Whenever you face a dilemma, draw a card.");
+        assert!(seven.contains("When(FacesDilemma(You))"), "{seven}");
+        let caretaker = trees(
+            "Creature",
+            "At the beginning of each end step, if you faced a dilemma this turn, draw a card.",
+        );
+        assert!(
+            caretaker.contains("DidThisTurn(FacesDilemma(You))"),
+            "{caretaker}"
+        );
+        let crime = trees(
+            "Creature",
+            "This creature has double strike as long as you've committed a crime this turn.",
+        );
+        assert!(crime.contains("DidThisTurn(CommitsCrime(You))"), "{crime}");
+        // Near misses: another thing faced, another span of time.
+        let choice = trees("Creature", "Whenever you face a choice, draw a card.");
+        assert!(!choice.contains("FacesDilemma"), "{choice}");
+        let game = trees(
+            "Creature",
+            "At the beginning of each end step, if you faced a dilemma, draw a card.",
+        );
+        assert!(!game.contains("FacesDilemma"), "{game}");
+    }
+}

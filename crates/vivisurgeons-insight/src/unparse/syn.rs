@@ -2002,6 +2002,21 @@ pub fn you_have_cast(o: &mut Out) {
     any_of(o, &["you cast", "you have cast", "you've cast"]);
 }
 
+/// "you faced a dilemma this turn", "you've faced …", "an opponent has
+/// committed a crime …": with "this turn" the tense says nothing more.
+pub fn did_this_turn(o: &mut Out, you: bool, past: &str) {
+    let forms: Vec<String> = if you {
+        vec![
+            format!("you {past}"),
+            format!("you have {past}"),
+            format!("you've {past}"),
+        ]
+    } else {
+        vec![past.into(), format!("has {past}"), format!("have {past}")]
+    };
+    alt(o, forms.iter().map(|f| of(f)).collect());
+}
+
 /// "you haven't cast a spell this turn", "you didn't cast a spell this
 /// turn": with "this turn" the tense says nothing more.
 pub fn hasnt_cast(o: &mut Out) {
