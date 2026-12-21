@@ -977,15 +977,26 @@ impl Game {
                 Effect::Mill { who: w, n } => {
                     let Some(q) = who(w) else { continue };
                     let n = self.amount(&at, n) as usize;
-                    let cards: Vec<CardId> =
-                        self.player(q).library.iter().take(n).copied().collect();
-                    for c in cards {
-                        self.players[q.0 as usize].library.keep(|x| *x != c);
-                        // CR 400.3: its owner's graveyard.
-                        let owner = self.owner(c);
-                        self.put_into_graveyard(owner, c, Left::Library);
-                        self.milled.push_back(c);
-                        self.milled_now.push_back(c);
+                    self.mill(q, n);
+                }
+                Effect::EachOpponentMills(n) => {
+                    let milling = self.opponents_in_game(p);
+                    if milling.len() > 1 {
+                        self.halted = Some(Rejected::Refused {
+                            card: self
+                                .face_name(at.what.card())
+                                .unwrap_or("an ability")
+                                .to_string(),
+                            refusal: Unrunnable::new(
+                                "each of several opponents milling",
+                                "each of several opponents mills, which a log prints a line \
+                                 apiece for and the replay doesn't read as one instruction's yet",
+                            ),
+                        });
+                        return;
+                    }
+                    for q in milling {
+                        self.mill(q, n as usize);
                     }
                 }
                 Effect::Discard {

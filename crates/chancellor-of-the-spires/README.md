@@ -1381,7 +1381,7 @@ matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
 Worked card by card from there, **on 2026-12-21 366 of the 500 replay to
-the end and 87.99% of their lines are followed** (27,858 of 31,659), 3
+the end and 88.02% of their lines are followed** (27,866 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
 and 414 games have no card the engine refuses before any game (from 21). The
@@ -2923,6 +2923,13 @@ card its player has suspended, whose text says it works only then
 (Greater Gargadon's "Activate only if this card is suspended."), as the
 exiled card's, a stop by name, where it looked for a permanent of that
 name to come from the stack and gave up.
+And "as long as an opponent has eight or more cards in their graveyard"
+(CR 611.3a), the graveyard of any player but the static's controller,
+and "or fewer" refused, since a player who left the game has none there
+(CR 800.4a); and "each opponent mills two cards" (CR 701.17a), among
+several opponents refused by name, as the log prints a line apiece:
+Thieves' Guild Enforcer, whose game now stops at Kitsune's Technique's
+sneak.
 And
 the replay's inferences: a hand of one card revealed to Duress, which
 Magic Online prints without its count ("reveals [Disenchant] with

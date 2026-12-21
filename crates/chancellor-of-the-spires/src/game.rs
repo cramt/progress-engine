@@ -4875,6 +4875,20 @@ impl Game {
         }
     }
 
+    /// CR 701.17a, 701.17b: `q` puts the top `n` cards of their library
+    /// into their graveyard, as many as possible.
+    fn mill(&mut self, q: PlayerId, n: usize) {
+        let cards: Vec<CardId> = self.player(q).library.iter().take(n).copied().collect();
+        for c in cards {
+            self.players[q.0 as usize].library.keep(|x| *x != c);
+            // CR 400.3: its owner's graveyard.
+            let owner = self.owner(c);
+            self.put_into_graveyard(owner, c, Left::Library);
+            self.milled.push_back(c);
+            self.milled_now.push_back(c);
+        }
+    }
+
     /// Put a card on top of its owner's graveyard (CR 404.1), a new object
     /// with a new timestamp (CR 400.7, 613.7d).
     /// Its "when this card is put into a graveyard from anywhere" triggers

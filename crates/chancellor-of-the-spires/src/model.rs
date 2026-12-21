@@ -774,6 +774,11 @@ pub enum Condition {
     /// Threshold's "as long as there are seven or more cards in your
     /// graveyard": how many cards its controller's graveyard holds.
     CardsInYourGraveyard(Count),
+    /// Thieves' Guild Enforcer's "As long as an opponent has eight or more
+    /// cards in their graveyard": the graveyard of some player other than
+    /// its controller holds at least this many. A player who left the game
+    /// has no cards there (CR 800.4a), so holds none.
+    OpponentCardsInGraveyard(u32),
     /// "As long as this creature has three or more +1/+1 counters on it":
     /// how many of that kind its source has.
     CountersOnItself(Counter, Count),

@@ -33808,3 +33808,135 @@ fn stony_silence_locks_every_players_artifacts_mana_abilities_among_them() {
         "their Mind Stone"
     );
 }
+
+/// CR 701.17a, 611.3a: Thieves' Guild Enforcer's "Whenever this creature
+/// or another Rogue you control enters, each opponent mills two cards."
+/// mills them two as it enters, and its "As long as an opponent has eight
+/// or more cards in their graveyard, this creature gets +2/+1 and has
+/// deathtouch." waits for their graveyard: Glimpse the Unthinkable milling
+/// me ten leaves it a 1/1, milling them ten makes it a 3/2 with deathtouch.
+#[test]
+fn thieves_guild_enforcer_grows_once_an_opponents_graveyard_holds_eight() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 20),
+            ("Island", 20),
+            ("Thieves' Guild Enforcer", 10),
+            ("Glimpse the Unthinkable", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Swamp", 2),
+            ("Island", 2),
+            ("Thieves' Guild Enforcer", 1),
+            ("Glimpse the Unthinkable", 2),
+        ],
+        &[],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Thieves' Guild Enforcer", None);
+    resolve(&mut game);
+    let enforcer = creature(&game, "Thieves' Guild Enforcer").unwrap();
+    assert_eq!(game.stack().len(), 1, "its own entering");
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).graveyard().len(), 2, "they milled two");
+    let deathtouch = |game: &Game| {
+        game.characteristics()[&enforcer].has(chancellor_of_the_spires::model::Keyword::Deathtouch)
+    };
+    assert_eq!(game.characteristics()[&enforcer].pt, Some(pt(1, 1)));
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(
+        &mut game,
+        "Glimpse the Unthinkable",
+        Some(vec![Target::Player(ME)]),
+    );
+    resolve(&mut game);
+    assert!(game.player(ME).graveyard().len() >= 10);
+    assert!(
+        game.player(THEM).graveyard().len() < 8,
+        "theirs, two and discards"
+    );
+    assert_eq!(
+        (game.characteristics()[&enforcer].pt, deathtouch(&game)),
+        (Some(pt(1, 1)), false),
+        "my graveyard isn't an opponent's"
+    );
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(
+        &mut game,
+        "Glimpse the Unthinkable",
+        Some(vec![Target::Player(THEM)]),
+    );
+    resolve(&mut game);
+    assert!(game.player(THEM).graveyard().len() >= 12);
+    assert_eq!(
+        (game.characteristics()[&enforcer].pt, deathtouch(&game)),
+        (Some(pt(3, 2)), true)
+    );
+}
+
+/// "As long as an opponent has N or more cards in their graveyard" is
+/// read; "N or fewer" would hold of a player who left the game with none
+/// (CR 800.4a), and is refused by name.
+#[test]
+fn an_opponents_graveyard_of_few_cards_as_a_condition_is_refused() {
+    let with = |text: &str| CardText {
+        oracle: Oracle::OneFace(text.into()),
+        ..card("Thieves' Guild Enforcer")
+    };
+    let (refused, _) = Game::reads(&with(
+        "As long as an opponent has eight or more cards in their graveyard, this creature gets +2/+1 and has deathtouch.",
+    ));
+    assert!(refused.is_none(), "{refused:?}");
+    let (refused, _) = Game::reads(&with(
+        "As long as an opponent has two or fewer cards in their graveyard, this creature gets +2/+1 and has deathtouch.",
+    ));
+    assert_eq!(
+        refused.map(|r| r.node),
+        Some("AsLongAs(PlayerHas) of an opponent with few cards in a graveyard".into())
+    );
+}
+
+/// Thieves' Guild Enforcer's "each opponent mills two cards" with two
+/// opponents in the game: a log prints each one's milling on a line of
+/// its own, which the replay doesn't read as one instruction's, so it is
+/// refused by name as it resolves, not followed.
+#[test]
+fn each_of_several_opponents_milling_is_refused() {
+    let mut game = (0..500)
+        .map(|seed| {
+            Game::start(Setup {
+                format: Format::Constructed,
+                decks: vec![
+                    deck(&[("Swamp", 40), ("Thieves' Guild Enforcer", 20)]),
+                    deck(&[("Forest", 60)]),
+                    deck(&[("Forest", 60)]),
+                ],
+                mulligans: false,
+                seed,
+            })
+            .unwrap()
+        })
+        .find(|g| {
+            named(g, g.player(ME).hand(), "Swamp") >= 1
+                && named(g, g.player(ME).hand(), "Thieves' Guild Enforcer") >= 1
+        })
+        .expect("a seed deals a Swamp and the Enforcer");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Thieves' Guild Enforcer", None);
+    let mut refused = None;
+    for _ in 0..8 {
+        if let Err(r) = game.step(Answer::Act(Action::Pass)) {
+            refused = Some(r);
+            break;
+        }
+    }
+    let Some(Rejected::Refused { refusal, .. }) = refused else {
+        panic!("{refused:?}")
+    };
+    assert_eq!(refusal.node, "each of several opponents milling");
+    assert!(game.player(PlayerId(1)).graveyard().is_empty());
+}

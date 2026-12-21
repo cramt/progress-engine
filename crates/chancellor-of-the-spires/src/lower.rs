@@ -1905,6 +1905,22 @@ fn as_long_as(cond: &i::Condition) -> Result<Condition, String> {
             n,
             what: i::Holding::Life,
         } => Condition::Life(count_of(*op, *n)?),
+        // Thieves' Guild Enforcer's "As long as an opponent has eight or
+        // more cards in their graveyard": "or more" only, since "or
+        // fewer" would hold of a player who left with none (CR 800.4a).
+        i::Condition::PlayerHas {
+            who: i::Player::AnOpponent,
+            op,
+            n,
+            what: i::Holding::CardsInGraveyard,
+        } => match count_of(*op, *n)? {
+            Count::AtLeast(k) => Condition::OpponentCardsInGraveyard(k),
+            Count::AtMost(_) => {
+                return Err(
+                    "AsLongAs(PlayerHas) of an opponent with few cards in a graveyard".into(),
+                )
+            }
+        },
         // "As long as this creature has three or more +1/+1 counters
         // on it".
         i::Condition::AmountIs {
@@ -3017,6 +3033,12 @@ pub enum Effect {
         who: Who,
         n: Amount,
     },
+    /// Thieves' Guild Enforcer's "each opponent mills two cards": the
+    /// instruction's controller's opponent still in the game mills that
+    /// many (CR 701.17a, 800.4a). Among several, refused by name as it
+    /// resolves: a log prints each player's milling on a line of its own,
+    /// which the replay doesn't read as one instruction's.
+    EachOpponentMills(u32),
     /// "Each opponent loses 1 life": each of those players still in the
     /// game, relative to the instruction's controller, the amount worked
     /// out once (CR 119.3, 608.2h, 800.4a).
@@ -6825,6 +6847,10 @@ impl<'a> Scope<'a> {
             i::Effect::Mill { .. } if self.made.is_some() => {
                 return Err("cards milled that a later instruction reads".into())
             }
+            i::Effect::Mill {
+                who: i::Player::EachOpponent,
+                n: k,
+            } => Effect::EachOpponentMills(n(k)?),
             i::Effect::Mill { who, n: k } => Effect::Mill {
                 who: self.who(who)?,
                 n: match k {
