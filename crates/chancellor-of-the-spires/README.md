@@ -3459,6 +3459,20 @@ Wurmwall Sweeper. Station is gone from the worklist; the other station
 cards stop at a row of a triggered or activated ability, a striation's
 next line, or a node of their own.
 
+Then changeling (CR 702.73a): "This object is every creature type", a
+characteristic-defining ability that works in every zone (CR 604.3) and
+applies first in layer 4 (CR 613.3), so the card's own characteristics
+hold every creature type Insight's vocabulary names, in a hand, a library
+and a graveyard too, and no effect removing abilities undoes it. A
+changeling card the engine can't lower is still every creature type
+wherever a filter reads it, its "Changeling" line read off its words. On
+what is neither a creature nor kindred it is refused by name (CR 205.3d).
+**That ran 13 more cards, 1,666 of 3,825 (43.6%), 1,373 of them whole
+(35.9%)**, all thirteen whole: Changeling Wayfinder, Chitinous Graspling,
+Chomping Changeling, Feisty Spikeling, Firdoch Core, Flock Impostor,
+Gangly Stompling, Graveshifter, Mischievous Sneakling, Prideful
+Feastling, Sizzling Changeling, Taurean Mauler and Three Tree Mascot.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

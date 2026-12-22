@@ -451,18 +451,10 @@ impl Known {
                 .cloned()
                 .expect("characteristics unread only for a card that doesn't run"));
         };
+        // CR 702.73a, 604.3: a changeling card is every creature type
+        // wherever it is, which its characteristics say (`lower::printed`).
         if !filter.matches(printed) {
-            // CR 702.73a, 604.3: changeling makes the card every creature
-            // type wherever it is, a hand and a library too, which its
-            // printed type line doesn't say. One the engine doesn't read
-            // is refused where those types would make the filter match it,
-            // and is no match where they wouldn't ("a land card").
-            return match &self.runs {
-                Err(r) if r.node == "keyword changeling" && filter.matches_changeling(printed) => {
-                    Err(r.clone())
-                }
-                _ => Ok(false),
-            };
+            return Ok(false);
         }
         if !enters {
             return Ok(true);

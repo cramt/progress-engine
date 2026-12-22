@@ -1880,6 +1880,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             Some(pt(5, 5)),
         ),
+        // Changeling on what can have no creature type (CR 205.3d).
+        "Test Changeling Relic" => (
+            "Artifact",
+            "{1}",
+            "Changeling",
+            vec![],
+            None,
+        ),
         // Two payments of any amount of {E} in one spell.
         "Test Twin Discharge" => (
             "Instant",
@@ -12161,8 +12169,10 @@ fn diregraf_colossus_enters_with_a_counter_for_each_zombie_card_in_my_graveyard(
 }
 
 /// CR 604.3, 614.1c: a changeling card is every creature type in a
-/// graveyard too, which the engine doesn't read, so Colossus entering
-/// beside Changeling Outcast is refused rather than count it as no Zombie.
+/// graveyard too, a Zombie the Colossus counts. Changeling Outcast is a
+/// card the engine refuses ("can't block and can't be blocked", a static
+/// of several parts), so Colossus entering beside it is refused rather
+/// than count it as no Zombie.
 #[test]
 fn diregraf_colossus_cant_count_a_changeling_card_in_my_graveyard() {
     let mut game = deal_both(
@@ -18746,11 +18756,10 @@ fn invasion_of_tarkir_reveals_only_dragon_cards() {
 }
 
 /// CR 702.73a, 604.3: a changeling card is a Dragon card in a hand, which
-/// its printed type line doesn't say and the engine doesn't read:
-/// revealing Changeling Outcast is refused by name, not taken for a card
-/// that isn't one.
+/// its printed type line doesn't say: Changeling Outcast is revealed as
+/// one, and the reflexive trigger's target is chosen next.
 #[test]
-fn invasion_of_tarkir_refuses_revealing_a_changeling() {
+fn invasion_of_tarkir_reveals_a_changeling_as_a_dragon() {
     let mut game = deal(
         &[("Mountain", 30), (TARKIR, 10), ("Changeling Outcast", 20)],
         &[("Island", 60)],
@@ -18764,9 +18773,30 @@ fn invasion_of_tarkir_refuses_revealing_a_changeling() {
     resolve(&mut game);
     let outcast = in_hand(&game, ME, "Changeling Outcast").expect("in hand");
     match game.step(Answer::Finds(vec![Found::Card(outcast)])) {
-        Err(Rejected::Refused { refusal, .. }) => {
-            assert_eq!(refusal.node, "keyword changeling")
-        }
+        Ok(Decision::Targets { .. }) => {}
+        other => panic!("{other:?}"),
+    }
+}
+
+/// CR 702.73a, 604.3: Mutable Explorer, a changeling card the engine
+/// doesn't run (Insight can't read a line of it), is still every creature
+/// type in a hand: revealed as a Dragon card.
+#[test]
+fn invasion_of_tarkir_reveals_a_changeling_it_cant_run_as_a_dragon() {
+    let mut game = deal(
+        &[("Mountain", 30), (TARKIR, 10), ("Mutable Explorer", 20)],
+        &[("Island", 60)],
+        &[("Mountain", 3), (TARKIR, 1), ("Mutable Explorer", 1)],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, TARKIR, None);
+    resolve(&mut game);
+    resolve(&mut game);
+    let explorer = in_hand(&game, ME, "Mutable Explorer").expect("in hand");
+    match game.step(Answer::Finds(vec![Found::Card(explorer)])) {
+        Ok(Decision::Targets { .. }) => {}
         other => panic!("{other:?}"),
     }
 }
@@ -34740,5 +34770,53 @@ fn an_ability_in_a_station_striation_is_refused() {
         refused.node.contains("station symbol's striation"),
         "{}",
         refused.node
+    );
+}
+
+/// CR 702.73a: "Changeling" means "This object is every creature type."
+/// Lord of Atlantis's "Other Merfolk get +1/+1 and have islandwalk" gives
+/// Mischievous Sneakling, a Shapeshifter, both: a 3/3 with islandwalk.
+#[test]
+fn a_changeling_is_every_creature_type_to_a_lord() {
+    let mut game = deal_both(
+        &[
+            ("Island", 30),
+            ("Lord of Atlantis", 15),
+            ("Mischievous Sneakling", 15),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Island", 3),
+            ("Lord of Atlantis", 1),
+            ("Mischievous Sneakling", 1),
+        ],
+        &[],
+    );
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Lord of Atlantis", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Mischievous Sneakling", None);
+    resolve(&mut game);
+    let sneakling = creature(&game, "Mischievous Sneakling").expect("it entered");
+    let lord = creature(&game, "Lord of Atlantis").expect("the Lord");
+    let all = game.characteristics();
+    assert_eq!(all[&sneakling].pt, Some(pt(3, 3)));
+    assert_eq!(all[&lord].pt, Some(pt(2, 2)), "other Merfolk only");
+}
+
+/// CR 205.3d: an object can't have a subtype that doesn't correspond to
+/// one of its card types, so changeling on an artifact that is neither a
+/// creature nor kindred is refused by name.
+#[test]
+fn changeling_on_what_has_no_creature_types_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Changeling Relic"));
+    let refused = refused.expect("refused");
+    assert_eq!(
+        refused.node,
+        "changeling on neither a creature nor a kindred"
     );
 }

@@ -234,6 +234,27 @@ pub fn printed(c: &crate::deck::CardText) -> Result<Chars, Refusal> {
         supertypes.extend(sup);
         subtypes.extend(sub);
     }
+    // CR 702.73a, 604.3: changeling works in every zone, so a card the
+    // engine can't lower is still every creature type wherever a filter
+    // reads it, read off its words where Insight can't.
+    let changeling = match &c.oracle {
+        crate::deck::Oracle::OneFace(text) => says_changeling(text),
+        crate::deck::Oracle::TwoFaces { front, .. } => match &front.oracle {
+            crate::deck::Oracle::OneFace(text) => says_changeling(text),
+            _ => unreachable!("a face is one face"),
+        },
+        // Which face says it isn't known from joined text.
+        crate::deck::Oracle::Faces { joined, .. } if says_changeling(joined) => {
+            return Err(Refusal::Unlowered {
+                line: "Changeling".into(),
+                node: "changeling on a card of faces the engine doesn't play".into(),
+            })
+        }
+        crate::deck::Oracle::Faces { .. } => false,
+    };
+    if changeling {
+        subtypes.extend(every_creature_type(&types)?);
+    }
     Ok(Chars {
         types,
         supertypes,
@@ -460,6 +481,41 @@ fn read_as_mana_ability(mut a: &i::Ability) -> bool {
     crate::mana::mana_ability(a, bind).is_some()
 }
 
+/// Whether a line of a card's words is its changeling keyword, read
+/// without Insight: "Changeling", alone or before its reminder text.
+pub fn says_changeling(text: &str) -> bool {
+    text.lines().any(|l| {
+        let l = l.trim();
+        l == "Changeling" || l.starts_with("Changeling (")
+    })
+}
+
+/// "This object is every creature type" (CR 702.73a), for an object of
+/// these card types: only a creature or kindred has creature types (CR
+/// 205.3d). Each read as a type line's word is, so a filter matches it.
+fn every_creature_type(types: &BTreeSet<CardType>) -> Result<Vec<Subtype>, Refusal> {
+    let refused = |node: String| Refusal::Unlowered {
+        line: "Changeling".into(),
+        node,
+    };
+    if !types.contains(&CardType::Creature) && !types.contains(&CardType::Kindred) {
+        return Err(refused(
+            "changeling on neither a creature nor a kindred".into(),
+        ));
+    }
+    let every: Vec<Subtype> = vivisurgeons_insight::vocab::vocab()
+        .creature_types
+        .iter()
+        .map(|t| subtype(t, types))
+        .collect();
+    if let Some(t) = every.iter().find(|t| !matches!(t, Subtype::Creature(_))) {
+        return Err(refused(format!(
+            "changeling's creature type {t:?} read as another kind"
+        )));
+    }
+    Ok(every)
+}
+
 /// Whether words say mana is added, read without Insight.
 pub fn says_adds_mana(text: &str) -> bool {
     let text = text.to_lowercase();
@@ -633,6 +689,22 @@ impl Lowered {
             }
             i::Ability::Keywords(keywords) => {
                 for k in keywords {
+                    // CR 702.73a: "Changeling" means "This object is every
+                    // creature type", a characteristic-defining ability
+                    // that works everywhere (CR 604.3), so it is applied
+                    // first in layer 4 (CR 613.3) and no later effect
+                    // removing the ability undoes it: the card's own
+                    // characteristics, in every zone. Only an object with
+                    // creature types to have (CR 205.3d).
+                    if k.name.eq_ignore_ascii_case("changeling") && k.param.is_none() {
+                        let every =
+                            every_creature_type(&self.chars.types).map_err(|r| match r {
+                                Refusal::Unlowered { node, .. } => node,
+                                other => other.to_string(),
+                            })?;
+                        self.chars.subtypes.extend(every);
+                        continue;
+                    }
                     if let Some(n) = printed_toxic(&k) {
                         self.chars
                             .abilities
@@ -2780,33 +2852,6 @@ pub struct CardFilter(pub Vec<Filter>);
 impl CardFilter {
     pub fn matches(&self, c: &Chars) -> bool {
         self.0.iter().any(|f| f.matches_card(c))
-    }
-
-    /// Whether these characteristics with every creature type would match
-    /// (CR 702.73a): each creature type a filter asks for added, and one
-    /// "of the chosen type" taken as matching, whatever was chosen.
-    pub fn matches_changeling(&self, c: &Chars) -> bool {
-        self.0.iter().any(|f| {
-            let mut every = c.clone();
-            let mut rest = Vec::new();
-            for p in &f.0 {
-                match p {
-                    Pred::Is(Prop::Subtype(t @ Subtype::Creature(_))) => {
-                        every.subtypes.insert(t.clone());
-                    }
-                    Pred::IsAny(props) => {
-                        every.subtypes.extend(props.iter().filter_map(|q| match q {
-                            Prop::Subtype(t @ Subtype::Creature(_)) => Some(t.clone()),
-                            _ => None,
-                        }));
-                        rest.push(p.clone());
-                    }
-                    Pred::OfChosenType => {}
-                    _ => rest.push(p.clone()),
-                }
-            }
-            Filter(rest).matches_card(&every)
-        })
     }
 }
 
