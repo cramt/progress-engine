@@ -2001,6 +2001,9 @@ pub enum Duration {
     /// this one begins, or of this turn while it is yet to come
     /// ([until-your-next-end-step]).
     UntilYourNextEndStep,
+    /// "until your next upkeep": until your next upkeep step begins
+    /// ([until-your-next-upkeep]).
+    UntilYourNextUpkeep,
     /// "until this card is cast from exile".
     UntilEvent(Box<Event>),
 }

@@ -1167,7 +1167,7 @@ face: Xenic Poltergeist
 type: Creature — Spirit
 cost: {1}{B}{B}
 > {T}: Until your next upkeep, target noncreature artifact becomes an artifact creature with power and toughness each equal to its mana value.
-= BROKE at "upkeep" after: {T} : until your next
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("creature"), Type("artifact")]], kind: None, posts: [], or: None } }], ability: Activated { cost: [Tap], effect: [BecomesSized { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, types: [Type("artifact"), Type("creature")], keeps: OtherTypes, each_equal_to: ManaValueOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), dur: UntilYourNextUpkeep }], limits: [] } }
 
 ## Zhur-Taa Goblin
 face: Zhur-Taa Goblin

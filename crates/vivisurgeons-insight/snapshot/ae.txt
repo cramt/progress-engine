@@ -1011,7 +1011,7 @@ face: Spatial Binding
 type: Enchantment
 cost: {U}{B}
 > Pay 1 life: Until your next upkeep, target permanent can't phase out.
-= BROKE at "upkeep" after: pay 1 life : until your next
+= BROKE at "phase" after: pay 1 life : until your next upkeep , target permanent can't
 
 ## Spiders-Man, Heroic Horde
 face: Spiders-Man, Heroic Horde

@@ -292,7 +292,7 @@ cost: {1}{U}
 > {U}: Until your next upkeep, this creature can't phase out.
 = Keywords([Keyword { name: "phasing", param: None }])
 = BROKE at "the" after: when this creature phases out or leaves
-= BROKE at "upkeep" after: {U} : until your next
+= BROKE at "phase" after: {U} : until your next upkeep , this creature can't
 
 ## Expose Evil
 face: Expose Evil

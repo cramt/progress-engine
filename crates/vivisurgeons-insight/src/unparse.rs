@@ -7564,6 +7564,7 @@ fn dur(o: &mut Out, d: &Duration) {
         }
         Duration::UntilEndOfYourNextTurn => o.w("until the end of your next turn"),
         Duration::UntilYourNextEndStep => o.w("until your next end step"),
+        Duration::UntilYourNextUpkeep => o.w("until your next upkeep"),
         Duration::UntilEvent(e) => {
             o.w("until");
             event(o, e);

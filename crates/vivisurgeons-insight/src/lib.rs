@@ -12353,4 +12353,14 @@ mod round_b116 {
         );
         assert!(!one.contains("bands with other"), "{one}");
     }
+
+    #[test]
+    fn until_your_next_upkeep() {
+        // Erhnam Djinn ([until-your-next-upkeep]).
+        let djinn = trees("Creature", "At the beginning of your upkeep, target non-Wall creature an opponent controls gains forestwalk until your next upkeep.");
+        assert!(djinn.contains("dur: UntilYourNextUpkeep"), "{djinn}");
+        // Near miss: another step of your next turn.
+        let draw = trees("Creature", "At the beginning of your upkeep, target non-Wall creature an opponent controls gains forestwalk until your next draw step.");
+        assert!(!draw.contains("UntilYourNext"), "{draw}");
+    }
 }

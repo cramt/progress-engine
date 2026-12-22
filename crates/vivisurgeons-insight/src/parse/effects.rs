@@ -11,6 +11,7 @@ pub(super) fn duration(p: &mut P) -> Option<Duration> {
         |p| p.words("until your next turn").map(|_| Duration::UntilYourNextTurn),
         |p| p.words("until the end of your next turn").map(|_| Duration::UntilEndOfYourNextTurn),
         |p| p.words("until your next end step").map(|_| Duration::UntilYourNextEndStep),
+        |p| p.words("until your next upkeep").map(|_| Duration::UntilYourNextUpkeep),
         |p| p.words("until ~ leaves the battlefield").map(|_| Duration::WhileSelfOnBattlefield),
         |p| p.words("for the rest of the game").map(|_| Duration::RestOfGame),
         |p| { p.words("for as long as")?; condition(p).map(|c| Duration::ForAsLongAs(Box::new(c))) },

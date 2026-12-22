@@ -229,7 +229,7 @@ face: Erhnam Djinn
 type: Creature — Djinn
 cost: {3}{G}
 > At the beginning of your upkeep, target non-Wall creature an opponent controls gains forestwalk until your next upkeep. (It can't be blocked as long as defending player controls a Forest.)
-= BROKE at "upkeep" after: at the beginning of your upkeep , target non-wall creature an opponent controls gains forestwalk until your next
+= Triggered { trigger: At(Upkeep(Yours)), effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("wall"), Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }, pt: None, gains: [Keyword { name: "forestwalk", param: None }], dur: UntilYourNextUpkeep }], limits: [] }
 
 ## Essenceknit Scholar
 face: Essenceknit Scholar
