@@ -1069,7 +1069,7 @@ face: Treefolk Seedlings
 type: Creature — Treefolk
 cost: {2}{G}
 > Treefolk Seedlings's toughness is equal to the number of Forests you control.
-= BROKE at "of" after: ~ 's toughness is equal to the number
+= Static([SetToughness { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("forest")]], kind: None, posts: [Controller(You)], or: None } }) }])
 
 ## Twisted Sewer-Witch
 face: Twisted Sewer-Witch

@@ -89,7 +89,7 @@ cost: {2}{W}
 > Flying
 > Domain — Aven Trailblazer's toughness is equal to the number of basic land types among lands you control.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "of" after: domain — ~ 's toughness is equal to the number
+= Labelled { label: "domain", ability: Static([SetToughness { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, equal_to: NumberOfBasicLandTypes(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }) }]) }
 
 ## Battlemage's Bracers
 face: Battlemage's Bracers

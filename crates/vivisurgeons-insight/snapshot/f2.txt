@@ -3,7 +3,7 @@ face: An-Havva Constable
 type: Creature — Human
 cost: {1}{G}{G}
 > An-Havva Constable's toughness is equal to 1 plus the number of green creatures on the battlefield.
-= BROKE at "1" after: ~ 's toughness is equal to
+= Static([SetToughness { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, equal_to: Plus(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Color(Green), Type("creature")]], kind: None, posts: [In(Battlefield)], or: None } }), 1) }])
 
 ## Ancient Cornucopia
 face: Ancient Cornucopia

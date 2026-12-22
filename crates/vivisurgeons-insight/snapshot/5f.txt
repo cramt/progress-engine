@@ -978,7 +978,7 @@ cost: {W}{B}
 > Wintermoor Commander's toughness is equal to the number of Knights you control.
 > Whenever this creature attacks, another target Knight you control gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
 = Keywords([Keyword { name: "deathtouch", param: None }])
-= BROKE at "of" after: ~ 's toughness is equal to the number
+= Static([SetToughness { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("knight")]], kind: None, posts: [Controller(You)], or: None } }) }])
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Subtype("knight")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "indestructible", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Xantcha, Sleeper Agent

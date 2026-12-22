@@ -1162,7 +1162,7 @@ type: Legendary Enchantment Creature — Demigod
 cost: {B}{B}
 > Tymaret's toughness is equal to your devotion to black. (Each {B} in the mana costs of permanents you control counts toward your devotion to black.)
 > {1}{B}: Exile up to two target cards from graveyards. You gain 1 life for each creature card exiled this way.
-= BROKE at "to" after: ~ 's toughness is equal to your devotion
+= Static([SetToughness { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, equal_to: Devotion { who: You, to: Listed([Black]) } }])
 = Activated { cost: [Mana(Mana(["1", "B"]))], effect: [Exile(Objects { quant: Target { n: N(2), up_to: true }, filter: Filter { alts: [], kind: Some(Card), posts: [In(AGraveyard)], or: None } }), GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [Marked(Exiled)], or: None } }) }], limits: [] }
 
 ## Umara Wizard // Umara Skyfalls

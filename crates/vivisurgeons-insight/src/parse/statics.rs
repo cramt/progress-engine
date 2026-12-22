@@ -1453,6 +1453,16 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
             let equal_to = measure(p)?;
             Some(vec![Static::SetPower { what, equal_to }])
         },
+        // "~'s toughness is equal to the number of Forests you control"
+        // (People of the Woods): the toughness alone, a characteristic-
+        // defining ability as the power's is ([toughness-equal-to]).
+        |p| {
+            let what = objects(p)?;
+            p.tok(&Tok::Possessive)?;
+            p.words("toughness is equal to")?;
+            let equal_to = measure(p)?;
+            Some(vec![Static::SetToughness { what, equal_to }])
+        },
         // "You may pay {0} rather than pay the mana cost for Zombie creature
         // spells you cast": the same alternative cost (CR 118.9), said
         // with the cost first.

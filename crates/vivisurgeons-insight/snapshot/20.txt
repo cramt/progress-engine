@@ -988,7 +988,7 @@ cost: {G}
 > Defender; reach (This creature can block creatures with flying.)
 > Traproot Kami's toughness is equal to the number of Forests on the battlefield.
 = Keywords([Keyword { name: "defender", param: None }, Keyword { name: "reach", param: None }])
-= BROKE at "of" after: ~ 's toughness is equal to the number
+= Static([SetToughness { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("forest")]], kind: None, posts: [In(Battlefield)], or: None } }) }])
 
 ## Trazyn the Infinite
 face: Trazyn the Infinite

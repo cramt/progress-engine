@@ -626,7 +626,7 @@ face: People of the Woods
 type: Creature — Human
 cost: {G}{G}
 > People of the Woods's toughness is equal to the number of Forests you control.
-= BROKE at "of" after: ~ 's toughness is equal to the number
+= Static([SetToughness { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("forest")]], kind: None, posts: [Controller(You)], or: None } }) }])
 
 ## Proft's Eidetic Memory
 face: Proft's Eidetic Memory

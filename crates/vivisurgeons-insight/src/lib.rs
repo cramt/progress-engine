@@ -12288,4 +12288,20 @@ mod round_b116 {
         );
         assert!(!might.contains("NumberOfColors"), "{might}");
     }
+
+    #[test]
+    fn toughness_equal_to() {
+        // People of the Woods ([toughness-equal-to]).
+        let people = trees(
+            "Creature",
+            "Some Card's toughness is equal to the number of Forests you control.",
+        );
+        assert!(
+            people.contains("SetToughness { what: Objects { quant: SelfRef"),
+            "{people}"
+        );
+        // Near miss: a duration makes it no characteristic-defining ability.
+        let turn = trees("Creature", "Some Card's toughness is equal to the number of Forests you control until end of turn.");
+        assert!(!turn.contains("SetToughness"), "{turn}");
+    }
 }

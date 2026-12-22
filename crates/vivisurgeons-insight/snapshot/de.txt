@@ -241,7 +241,7 @@ type: Legendary Enchantment Creature — Demigod
 cost: {W}{W}
 > Daxos's toughness is equal to your devotion to white. (Each {W} in the mana costs of permanents you control counts toward your devotion to white.)
 > Whenever another creature you control enters or dies, you gain 1 life.
-= BROKE at "to" after: ~ 's toughness is equal to your devotion
+= Static([SetToughness { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, equal_to: Devotion { who: You, to: Listed([White]) } }])
 = Triggered { trigger: When(Or([Enters { what: Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }, Dies(Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })])), effect: [GainLife { who: You, n: N(1) }], limits: [] }
 
 ## Dimir Doppelganger

@@ -1139,7 +1139,7 @@ cost: {2}{R}{G}
 > Yavimaya Kavu's power is equal to the number of red creatures on the battlefield.
 > Yavimaya Kavu's toughness is equal to the number of green creatures on the battlefield.
 = Static([SetPower { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Color(Red), Type("creature")]], kind: None, posts: [In(Battlefield)], or: None } }) }])
-= BROKE at "of" after: ~ 's toughness is equal to the number
+= Static([SetToughness { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Color(Green), Type("creature")]], kind: None, posts: [In(Battlefield)], or: None } }) }])
 
 ## Yuma, Proud Protector
 face: Yuma, Proud Protector
