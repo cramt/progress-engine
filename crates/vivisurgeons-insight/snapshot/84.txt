@@ -584,7 +584,7 @@ face: Master of the Hunt
 type: Creature — Human
 cost: {2}{G}{G}
 > {2}{G}{G}: Create a 1/1 green Wolf creature token named Wolves of the Hunt. It has "bands with other creatures named Wolves of the Hunt." (Any creatures named Wolves of the Hunt can attack in a band as long as at least one has "bands with other creatures named Wolves of the Hunt." Bands are blocked as a group. If at least two creatures named Wolves of the Hunt you control, one of which has "bands with other creatures named Wolves of the Hunt," are blocking or being blocked by the same creature, you divide that creature's combat damage, not its controller, among any of the creatures it's being blocked by or is blocking.)
-= BROKE at "the" after: {2} {G} {G} : create a <pt> green wolf creature token named wolves of the hunt . it has " bands with other creatures named wolves of
+= Activated { cost: [Mana(Mana(["2", "G", "G"]))], effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["wolf", "creature"], keywords: [], abilities: [Keywords([Keyword { name: "bands with other", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [NamedCard("wolves of the hunt")], or: None } })) }])], named: None, attacking: None }, name: "wolves of the hunt" }], limits: [] }
 
 ## Memory Crystal
 face: Memory Crystal

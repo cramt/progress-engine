@@ -12332,4 +12332,25 @@ mod round_b116 {
         );
         assert!(!pump.contains("CardsDrawnThisTurn"), "{pump}");
     }
+
+    #[test]
+    fn bands_with_other() {
+        // Cathedral of Serra ([bands-with-other]).
+        let cathedral = trees(
+            "Land",
+            "White legendary creatures you control have \"bands with other legendary creatures.\"",
+        );
+        assert!(
+            cathedral.contains(
+                "Keyword { name: \"bands with other\", param: Some(Objects(Objects { quant: Plural"
+            ),
+            "{cathedral}"
+        );
+        // Near miss: the quality said in the singular.
+        let one = trees(
+            "Land",
+            "White legendary creatures you control have \"bands with other legendary creature.\"",
+        );
+        assert!(!one.contains("bands with other"), "{one}");
+    }
 }

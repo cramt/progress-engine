@@ -2,7 +2,7 @@
 face: Adventurers' Guildhouse
 type: Land
 > Green legendary creatures you control have "bands with other legendary creatures." (Any legendary creatures can attack in a band as long as at least one has "bands with other legendary creatures." Bands are blocked as a group. If at least two legendary creatures you control, one of which has "bands with other legendary creatures," are blocking or being blocked by the same creature, you divide that creature's combat damage, not its controller, among any of the creatures it's being blocked by or is blocking.)
-= BROKE at "." after: green legendary creatures you control have " bands with other legendary creatures
+= Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Color(Green), Supertype("legendary"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, ability: Keywords([Keyword { name: "bands with other", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: None, posts: [], or: None } })) }]) }])
 
 ## An Unearthly Child
 face: An Unearthly Child

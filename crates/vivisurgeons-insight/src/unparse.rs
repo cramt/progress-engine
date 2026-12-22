@@ -1452,7 +1452,8 @@ fn keyword(o: &mut Out, k: &Keyword) {
                     each_objects(o, x);
                     return;
                 }
-                "champion" => {}
+                // "bands with other legendary creatures" ([bands-with-other]).
+                "champion" | "bands with other" => {}
                 _ => o.w("from"),
             }
             objects(o, x);

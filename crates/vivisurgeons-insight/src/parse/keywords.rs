@@ -145,6 +145,21 @@ pub(super) fn keyword(p: &mut P) -> Option<Keyword> {
             )?;
             Some(Keyword { name: "gift".into(), param: Some(KeywordParam::Gift(gift)) })
         },
+        // "bands with other legendary creatures" (Cathedral of Serra): the
+        // banding variant of CR 702.22c, the quality as the creatures it bands
+        // with ([bands-with-other]).
+        |p| {
+            p.words("bands with other")?;
+            let start = p.i;
+            let o = objects(p)?;
+            // A bare noun reads `Plural` either way, so the word decides:
+            // "legendary creatures", "creatures named Wolves of the Hunt".
+            let plural = p.t[start..p.i].iter().any(|t| matches!(t, Tok::Word(w) if w == "creatures"));
+            if o.quant != Quant::Plural || !plural {
+                return None;
+            }
+            Some(Keyword { name: "bands with other".into(), param: Some(KeywordParam::Objects(Box::new(o))) })
+        },
         |p| {
             let name = keyword_name(p)?;
             if name == "splice" {
