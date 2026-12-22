@@ -12150,3 +12150,41 @@ mod round_b115 {
         assert!(!cards.contains("NumberOfCardTypes"), "{cards}");
     }
 }
+
+#[cfg(test)]
+mod round_b116 {
+    use super::*;
+
+    fn trees(type_line: &str, text: &str) -> String {
+        let face = Face {
+            name: "Some Card",
+            type_line,
+            text,
+        };
+        format!(
+            "{:?}",
+            read_face(&face, "Some Card")
+                .iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        )
+    }
+
+    #[test]
+    fn named_token_it_has() {
+        // Sparkspitter, Rite of the Raging Storm ([token-has-quoted]).
+        let spark = trees("Creature", "{R}, {T}, Discard a card: Create a 3/1 red Elemental creature token named Spark Elemental. It has trample, haste, and \"At the beginning of the end step, sacrifice this token.\"");
+        assert!(spark.contains("name: \"spark elemental\""), "{spark}");
+        assert!(spark.contains("keywords: [Keyword { name: \"trample\", param: None }, Keyword { name: \"haste\", param: None }], abilities: [Triggered"), "{spark}");
+        // Nahiri, the Lithomancer: a keyword after the quoted ability.
+        let blade = trees("Legendary Planeswalker", "−10: Create a colorless Equipment artifact token named Stoneforged Blade. It has indestructible, \"Equipped creature gets +5/+5 and has double strike,\" and equip {0}.");
+        assert!(
+            blade.contains("name: \"equip\", param: Some(Cost("),
+            "{blade}"
+        );
+        // Near miss: a token created with what it has already says it there,
+        // so a second "It has" is not its list.
+        let twice = trees("Creature", "{R}, {T}: Create a 3/1 red Elemental creature token with trample named Spark Elemental. It has haste.");
+        assert!(!twice.contains("CreateNamed"), "{twice}");
+    }
+}

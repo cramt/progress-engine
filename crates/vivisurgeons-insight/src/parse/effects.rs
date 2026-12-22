@@ -302,6 +302,35 @@ pub(super) fn token(p: &mut P) -> Option<(Amount, Token)> {
     }
 }
 
+/// "flying and "…"", "indestructible, "…," and equip {0}": what a token is
+/// created with, keywords and quoted abilities in any order. A separator
+/// belongs to the list only with an item after it: "with islandwalk, where
+/// X is …" ends the list at the comma.
+pub(super) fn token_has_list(p: &mut P) -> Option<(Vec<Keyword>, Vec<Ability>)> {
+    let mut keywords = Vec::new();
+    let mut abilities = Vec::new();
+    let mut first = true;
+    loop {
+        let item = p.attempt(|p| {
+            if !first {
+                p.one_of(&[", and", "and", ","])?;
+            }
+            match p.attempt(quoted) {
+                Some(a) => Some(Err(a)),
+                None => keyword(p).map(Ok),
+            }
+        });
+        match item {
+            Some(Ok(k)) => keywords.push(k),
+            Some(Err(a)) => abilities.push(a),
+            None if first => return None,
+            None => break,
+        }
+        first = false;
+    }
+    Some((keywords, abilities))
+}
+
 /// A token, and the name "named Munitions" gives it.
 pub(super) fn token_named(p: &mut P) -> Option<(Amount, Token, Option<String>)> {
     // "create half X Food tokens, rounded up": the rounding is said after
@@ -416,31 +445,10 @@ pub(super) fn token_named(p: &mut P) -> Option<(Amount, Token, Option<String>)> 
     {
         types.extend(BASIC_LAND_TYPES.iter().map(|t| t.to_string()));
     }
-    let mut keywords = Vec::new();
-    let mut abilities = Vec::new();
-    if p.attempt(|p| p.word("with")).is_some() {
-        // A separator belongs to the list only with an item after it: "with
-        // islandwalk, where X is …" ends the list at the comma.
-        let mut first = true;
-        loop {
-            let item = p.attempt(|p| {
-                if !first {
-                    p.one_of(&[", and", "and", ","])?;
-                }
-                match p.attempt(quoted) {
-                    Some(a) => Some(Err(a)),
-                    None => keyword(p).map(Ok),
-                }
-            });
-            match item {
-                Some(Ok(k)) => keywords.push(k),
-                Some(Err(a)) => abilities.push(a),
-                None if first => return None,
-                None => break,
-            }
-            first = false;
-        }
-    }
+    let (keywords, abilities) = match p.attempt(|p| p.word("with")) {
+        Some(()) => token_has_list(p)?,
+        None => (Vec::new(), Vec::new()),
+    };
     // "a 1/2 blue Bird creature token with flying named Storm Crow": the
     // name after what the token has.
     let name = match name {

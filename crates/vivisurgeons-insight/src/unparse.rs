@@ -1497,6 +1497,25 @@ fn quoted(o: &mut Out, a: &Ability) {
     o.tok(Tok::Quote);
 }
 
+/// A quoted ability that ends a list's item with the list's comma inside
+/// its closing quote: `indestructible, "…," and equip {0}`.
+fn quoted_with_comma(o: &mut Out, a: &Ability) {
+    fn to_comma(ps: &mut [Piece]) {
+        match ps.last_mut() {
+            Some(Piece::Alt(alts)) => alts.iter_mut().for_each(|a| to_comma(a)),
+            Some(Piece::Toks(ts)) if ts.last() == Some(&Tok::Period) => {
+                *ts.last_mut().expect("checked") = Tok::Comma;
+            }
+            _ => {}
+        }
+    }
+    o.tok(Tok::Quote);
+    let mut inner = ability(a);
+    to_comma(&mut inner.0);
+    o.add(inner);
+    o.tok(Tok::Quote);
+}
+
 fn optional_final_period(ps: &mut Vec<Piece>) {
     match ps.last_mut() {
         Some(Piece::Alt(alts)) => {
@@ -7808,41 +7827,77 @@ fn token_attacking(o: &mut Out, n: &Amount, t: &Token, say_tapped: bool) {
 /// "with flying and "…"": what a token has, keywords and quoted abilities
 /// in either order, since the tree keeps them apart.
 fn token_has(o: &mut Out, t: &Token) {
+    if t.keywords.is_empty() && t.abilities.is_empty() {
+        return;
+    }
+    o.w("with");
+    token_list(o, t);
+}
+
+/// ". It has trample, haste, and "…"": what a token was created with, said
+/// as a sentence of its own after the clause that creates it
+/// ([token-has-quoted]).
+fn token_it_has(o: &mut Out, n: &Amount, t: &Token) {
+    o.tok(Tok::Period);
+    syn::the_token(o, amount_num(n));
+    o.verb("have", amount_num(n));
+    token_list(o, t);
+}
+
+/// "flying and "…"": a token's keywords and quoted abilities in any order
+/// that keeps each kind's own, since the tree keeps them apart: the quoted
+/// abilities said after the first `j` keywords ("indestructible, "…," and
+/// equip {0}", Nahiri, the Lithomancer).
+fn token_list(o: &mut Out, t: &Token) {
     let items = t.keywords.len() + t.abilities.len();
     if items == 0 {
         return;
     }
-    let list = |o: &mut Out, keywords_first: bool| {
-        o.w("with");
-        let mut i = 0;
-        let ks = |o: &mut Out, i: &mut usize| {
-            for k in &t.keywords {
-                list_sep(o, *i, items, "and");
-                keyword(o, k);
-                *i += 1;
-            }
-        };
-        let abilities = |o: &mut Out, i: &mut usize| {
-            for a in &t.abilities {
-                list_sep(o, *i, items, "and");
-                quoted(o, a);
-                *i += 1;
-            }
-        };
-        if keywords_first {
-            ks(o, &mut i);
-            abilities(o, &mut i);
-        } else {
-            abilities(o, &mut i);
-            ks(o, &mut i);
+    // Each item then the separator after it, so a quoted ability can take
+    // the list's comma inside its closing quote: "…," and equip {0}.
+    let sep = |o: &mut Out, i: usize| {
+        if i < items {
+            list_sep(o, i, items, "and");
         }
     };
+    let list = |o: &mut Out, j: usize| {
+        let mut i = 0;
+        let ks = |o: &mut Out, i: &mut usize, ks: &[Keyword]| {
+            for k in ks {
+                keyword(o, k);
+                *i += 1;
+                sep(o, *i);
+            }
+        };
+        ks(o, &mut i, &t.keywords[..j]);
+        for a in &t.abilities {
+            i += 1;
+            if i < items && items > 2 {
+                let outside = out(|o| {
+                    quoted(o, a);
+                    sep(o, i);
+                });
+                let inside = out(|o| {
+                    quoted_with_comma(o, a);
+                    if i + 1 == items {
+                        o.w("and");
+                    }
+                });
+                syn::comma_in_quote(o, outside, inside);
+            } else {
+                quoted(o, a);
+                sep(o, i);
+            }
+        }
+        ks(o, &mut i, &t.keywords[j..]);
+    };
     if t.keywords.is_empty() || t.abilities.is_empty() {
-        list(o, true);
+        list(o, t.keywords.len());
     } else {
-        let keywords_first = out(|o| list(o, true));
-        let abilities_first = out(|o| list(o, false));
-        syn::position(o, keywords_first, abilities_first);
+        let keywords_first = out(|o| list(o, t.keywords.len()));
+        let abilities_first = out(|o| list(o, 0));
+        let between = (1..t.keywords.len()).map(|j| out(|o| list(o, j))).collect();
+        syn::token_list_order(o, keywords_first, abilities_first, between);
     }
 }
 
@@ -8729,24 +8784,21 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
         }
         Effect::Create { who, n, token: t } => {
             subj(o, who, "create", cx);
-            match &t.abilities[..] {
-                // "Create a … token. It has "Sacrifice this token: Add {C}."".
-                [a] if t.keywords.is_empty() && t.attacking.is_none() => {
-                    let with = out(|o| token(o, n, t));
-                    let it_has = out(|o| {
-                        let bare = Token {
-                            abilities: vec![],
-                            ..t.clone()
-                        };
-                        token(o, n, &bare);
-                        o.tok(Tok::Period);
-                        syn::it(o);
-                        o.verb("have", amount_num(n));
-                        quoted(o, a);
-                    });
-                    syn::token_has(o, with, it_has);
-                }
-                _ => token(o, n, t),
+            // "Create a … token. It has "Sacrifice this token: Add {C}."".
+            if (!t.keywords.is_empty() || !t.abilities.is_empty()) && t.attacking.is_none() {
+                let with = out(|o| token(o, n, t));
+                let it_has = out(|o| {
+                    let bare = Token {
+                        keywords: vec![],
+                        abilities: vec![],
+                        ..t.clone()
+                    };
+                    token(o, n, &bare);
+                    token_it_has(o, n, t);
+                });
+                syn::token_has(o, with, it_has);
+            } else {
+                token(o, n, t)
             }
         }
         // "put a number of +1/+1 counters on it equal to its power", the
@@ -11308,7 +11360,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                     tapped: with.tapped || lead,
                     ..with.clone()
                 };
-                token(o, n, &with);
+                let tok = out(|o| token(o, n, &with));
                 let name_first = out(|o| {
                     o.w("named");
                     o.w(name);
@@ -11324,11 +11376,58 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                     o.w(name);
                 });
                 if every_basic || t.keywords.is_empty() && t.abilities.is_empty() {
+                    o.add(tok);
                     o.add(name_first);
+                    token_attacking(o, n, t, !lead);
                 } else {
-                    syn::named_after(o, name_first, name_after);
+                    // "… token named Spark Elemental. It has trample, haste,
+                    // and "…"": what it has, said as a sentence of its own,
+                    // and "named Reliquary Dragon that's all colors. It has
+                    // …" says the colors after the name.
+                    let it_has_after = |o: &mut Out, all_colors: bool| {
+                        o.w("named");
+                        o.w(name);
+                        if all_colors {
+                            that_is(o, amount_num(n));
+                            o.w("all colors");
+                        }
+                        token_attacking(o, n, t, !lead);
+                        token_it_has(o, n, t);
+                    };
+                    let it_has = if with.colors.len() == 5 && matches!(n, Amount::N(_)) {
+                        let spelled = out(|o| {
+                            amount_a(o, n);
+                            token_body_as(o, n, &with, None, false, with.tapped, false);
+                            it_has_after(o, false);
+                        });
+                        let all = out(|o| {
+                            let colorless = Token {
+                                colors: vec![],
+                                ..with.clone()
+                            };
+                            amount_a(o, n);
+                            token_body_as(o, n, &colorless, None, false, with.tapped, false);
+                            it_has_after(o, true);
+                        });
+                        out(|o| syn::all_colors(o, spelled, all))
+                    } else {
+                        out(|o| {
+                            o.add(tok.clone());
+                            it_has_after(o, false);
+                        })
+                    };
+                    let name_first = out(|o| {
+                        o.add(tok.clone());
+                        o.add(name_first);
+                        token_attacking(o, n, t, !lead);
+                    });
+                    let name_after = out(|o| {
+                        o.add(tok);
+                        o.add(name_after);
+                        token_attacking(o, n, t, !lead);
+                    });
+                    syn::named_after(o, name_first, name_after, it_has);
                 }
-                token_attacking(o, n, t, !lead);
             };
             if t.tapped && t.attacking.is_some() {
                 let lead = out(|o| body(o, true));

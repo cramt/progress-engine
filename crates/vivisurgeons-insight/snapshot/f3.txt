@@ -538,7 +538,7 @@ face: Goldmeadow Lookout
 type: Creature — Kithkin Spellshaper
 cost: {3}{W}
 > {W}, {T}, Discard a card: Create a 1/1 white Kithkin Soldier creature token named Goldmeadow Harrier. It has "{W}, {T}: Tap target creature."
-= BROKE at "\"" after: {W} , {T} , discard a card : create a <pt> white kithkin soldier creature token named goldmeadow harrier . it has
+= Activated { cost: [Mana(Mana(["W"])), Tap, Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["kithkin", "soldier", "creature"], keywords: [], abilities: [Activated { cost: [Mana(Mana(["W"])), Tap], effect: [Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [] }], named: None, attacking: None }, name: "goldmeadow harrier" }], limits: [] }
 
 ## Gorilla Titan
 face: Gorilla Titan

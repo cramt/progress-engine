@@ -867,7 +867,7 @@ face: Sparkspitter
 type: Creature — Elemental Spellshaper
 cost: {2}{R}
 > {R}, {T}, Discard a card: Create a 3/1 red Elemental creature token named Spark Elemental. It has trample, haste, and "At the beginning of the end step, sacrifice this token."
-= BROKE at "trample" after: {R} , {T} , discard a card : create a <pt> red elemental creature token named spark elemental . it has
+= Activated { cost: [Mana(Mana(["R"])), Tap, Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(1), signed: false }), colors: [Red], types: ["elemental", "creature"], keywords: [Keyword { name: "trample", param: None }, Keyword { name: "haste", param: None }], abilities: [Triggered { trigger: At(EndStep(EachTurns)), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }], named: None, attacking: None }, name: "spark elemental" }], limits: [] }
 
 ## Specimen Freighter
 face: Specimen Freighter

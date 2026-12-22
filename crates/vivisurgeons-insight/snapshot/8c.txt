@@ -205,7 +205,7 @@ cost: {1}{U}
 > Flying
 > {U}, {T}, Discard a card: Create a 1/1 blue Faerie creature token named Cloud Sprite. It has flying and "This token can block only creatures with flying."
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "flying" after: {U} , {T} , discard a card : create a <pt> blue faerie creature token named cloud sprite . it has
+= Activated { cost: [Mana(Mana(["U"])), Tap, Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Blue], types: ["faerie", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CanBlockOnly(Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("flying")], or: None }) }])], named: None, attacking: None }, name: "cloud sprite" }], limits: [] }
 
 ## Cogwork Grinder
 face: Cogwork Grinder

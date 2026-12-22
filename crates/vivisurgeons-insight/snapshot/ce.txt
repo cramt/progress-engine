@@ -638,7 +638,7 @@ type: Legendary Creature — Human Soldier
 cost: {2}{R}{G}{W}
 > At the beginning of combat on your turn, create a green Aura enchantment token named Settlement attached to up to one target land you control. It has enchant land and "Enchanted land has '{T}: Add one mana of any color.'"
 > Whenever Preston Garvey attacks, untap each enchanted permanent you control.
-= BROKE at "enchant" after: at the beginning of combat on your turn , create a green aura enchantment token named settlement attached to up to one target land you control . it has
+= Triggered { trigger: At(Combat(Yours)), effect: [CreateAttached { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [Green], types: ["aura", "enchantment"], keywords: [Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } })) }], abilities: [Static([HasAbility { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }, ability: Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] } }])], named: None, attacking: None }, to: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, name: Some("settlement") }], limits: [] }
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Untap(Objects { quant: Each, filter: Filter { alts: [[State(Enchanted)]], kind: Some(Permanent), posts: [Controller(You)], or: None } })], limits: [] }
 
 ## Public Thoroughfare

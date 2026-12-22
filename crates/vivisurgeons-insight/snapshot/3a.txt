@@ -852,7 +852,7 @@ cost: {3}{R}{R}
 > Creatures named Lightning Rager can't attack you or planeswalkers you control.
 > At the beginning of each player's upkeep, that player creates a 5/1 red Elemental creature token named Lightning Rager. It has trample, haste, and "At the beginning of the end step, sacrifice this token."
 = BROKE at "." after: creatures named lightning rager can't attack you or planeswalkers you control
-= BROKE at "trample" after: at the beginning of each player 's upkeep , that player creates a <pt> red elemental creature token named lightning rager . it has
+= Triggered { trigger: At(Upkeep(Each)), effect: [CreateNamed { who: That, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(5), toughness: N(1), signed: false }), colors: [Red], types: ["elemental", "creature"], keywords: [Keyword { name: "trample", param: None }, Keyword { name: "haste", param: None }], abilities: [Triggered { trigger: At(EndStep(EachTurns)), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }], named: None, attacking: None }, name: "lightning rager" }], limits: [] }
 
 ## Rogue Elephant
 face: Rogue Elephant

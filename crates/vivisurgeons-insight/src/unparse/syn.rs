@@ -970,6 +970,22 @@ pub fn position(o: &mut Out, before: Out, after: Out) {
     alt(o, vec![before, after]);
 }
 
+/// `"…", and equip {0}` and `"…," and equip {0}`: a list's comma after a
+/// quoted item, outside its quote or inside it, as American punctuation
+/// sets it.
+pub fn comma_in_quote(o: &mut Out, outside: Out, inside: Out) {
+    alt(o, vec![outside, inside]);
+}
+
+/// A token's keywords and quoted abilities, each kind in its own order,
+/// the quoted ones said first, last or after some of the keywords
+/// ("indestructible, "…," and equip {0}"): one list either way.
+pub fn token_list_order(o: &mut Out, keywords_first: Out, abilities_first: Out, between: Vec<Out>) {
+    let mut v = vec![keywords_first, abilities_first];
+    v.extend(between);
+    alt(o, v);
+}
+
 /// A step said after the first of a delayed trigger's clauses, the rest
 /// its own sentences or joined by "then": "exile it at end of combat,
 /// then return it to the battlefield transformed" (Conqueror's
@@ -1527,10 +1543,12 @@ pub fn this_way_or_not(o: &mut Out) {
     alt(o, vec![Out::default(), of("this way")]);
 }
 
-/// "a … token named Wirefly with flying" and "a … token with flying
-/// named Wirefly": one token, its name said before or after what it has.
-pub fn named_after(o: &mut Out, before: Out, after: Out) {
-    alt(o, vec![before, after]);
+/// "a … token named Wirefly with flying", "a … token with flying named
+/// Wirefly" and "a … token named Spark Elemental. It has trample": one
+/// token, its name said before or after what it has, or what it has said
+/// as a sentence of its own ([token-has-quoted]).
+pub fn named_after(o: &mut Out, before: Out, after: Out, it_has: Out) {
+    alt(o, vec![before, after, it_has]);
 }
 
 /// "in their mana costs" and "in their mana cost": each object has
@@ -2146,7 +2164,7 @@ pub fn the_token(o: &mut Out, n: Num) {
     if n == Num::Pl {
         any_of(o, &["the tokens", "they"]);
     } else {
-        any_of(o, &["the token", "it"]);
+        any_of(o, &["the token", "that token", "it"]);
     }
 }
 

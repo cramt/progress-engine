@@ -2280,16 +2280,13 @@ pub(super) fn sentence(p: &mut P) -> Option<Vec<Effect>> {
             }
             if let Some(token) = last_token(&mut e) {
                 if token.abilities.is_empty() && token.keywords.is_empty() {
-                    if let Some(a) = p.attempt(|p| { p.one_of(&["it has", "they have"])?; let a = quoted(p)?; p.end_sentence()?; Some(a) }) {
-                        token.abilities.push(a);
-                    } else if let Some((k, a)) = p.attempt(|p| {
-                        // "The token has enchant creature and "Whenever …""
-                        // (Scriv, the Obligator): keywords too.
-                        p.one_of(&["the token has", "the tokens have"])?;
-                        let ka = alt!(p;
-                            super::keywords_then_quoted,
-                            |p| super::keyword_list(p).map(|k| (k, vec![])),
-                        )?;
+                    // "It has "…"", "The token has enchant creature and
+                    // "Whenever …"" (Scriv, the Obligator), "… token named
+                    // Spark Elemental. It has trample, haste, and "…""
+                    // ([token-has-quoted]).
+                    if let Some((k, a)) = p.attempt(|p| {
+                        p.one_of(&["the token has", "the tokens have", "that token has", "it has", "they have"])?;
+                        let ka = super::effects::token_has_list(p)?;
                         p.end_sentence()?;
                         Some(ka)
                     }) {
@@ -3672,7 +3669,9 @@ fn may_cast_either(p: &mut P) -> Option<Vec<Effect>> {
 /// The token the last effect creates, in the branch it ends with.
 fn last_token(e: &mut [Effect]) -> Option<&mut Token> {
     match e.last_mut()? {
-        Effect::Create { token, .. } | Effect::CreateAttached { token, .. } => Some(token),
+        Effect::Create { token, .. }
+        | Effect::CreateNamed { token, .. }
+        | Effect::CreateAttached { token, .. } => Some(token),
         Effect::May { then, .. } | Effect::IfYouDo(then) | Effect::If { then, .. } => {
             last_token(then)
         }

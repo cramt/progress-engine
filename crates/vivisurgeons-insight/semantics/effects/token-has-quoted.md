@@ -1,7 +1,7 @@
 # [token-has-quoted]
 
-**Text:** "Create a … token. It has "…"", "create two 1/1 colorless Eldrazi Scion creature tokens. They have "…""
+**Text:** "Create a … token. It has "…"", "create two 1/1 colorless Eldrazi Scion creature tokens. They have "…"", "Create a 3/1 red Elemental creature token named Spark Elemental. It has trample, haste, and "At the beginning of the end step, sacrifice this token."" (Sparkspitter), "create a red Aura enchantment token named Mark of the Rani attached to another target creature. That token has enchant creature and "…"" (The Rani)
 
-**Tree:** the ability in the token's own list
+**Tree:** the keywords and abilities in the token's own lists, as "with …" would put them
 
-**Status:** settled: CR 111.3, the effect that creates a token defines what it has. The plural "They have" likewise, and a token created in a branch ("you may create …", "If you do, create …"): each token has it
+**Status:** settled: CR 111.3, the effect that creates a token defines what it has. The plural "They have" likewise, and a token created in a branch ("you may create …", "If you do, create …"): each token has it. Keywords as well as quoted abilities, after a named token too (b116: Sparkspitter, Cloudseeder, Goldmeadow Lookout, Llanowar Mentor, Skirk Ridge Exhumer, Rite of the Raging Storm, Dragonbroods' Relic, Splintering Wind, Preston Garvey, The Rani). Only a token created with nothing yet takes the sentence: "a … token with trample named Spark Elemental. It has haste" says what it has twice, and stays unread (near miss in `round_b116::named_token_it_has`). The renderer offers the sentence form beside "with …" (`syn::token_has`, `syn::named_after`), and says "that's all colors" after the name in it ("named Reliquary Dragon that's all colors. It has …").
