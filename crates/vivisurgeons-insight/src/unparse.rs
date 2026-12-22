@@ -13135,10 +13135,22 @@ fn palette_named(o: &mut Out, p: &Palette) {
 fn trigger(o: &mut Out, t: &Trigger) {
     match t {
         Trigger::WhenAndAt(e, s) => {
-            syn::when_is_whenever(o);
-            event(o, e);
-            o.w("and at the beginning of");
-            printed_step(o, s);
+            let event_first = out(|o| {
+                syn::when_is_whenever(o);
+                event(o, e);
+                o.w("and at the beginning of");
+                printed_step(o, s);
+            });
+            // "At the beginning of your upkeep and whenever you cast a white
+            // spell" ([when-and-at]).
+            let step_first = out(|o| {
+                o.w("at the beginning of");
+                printed_step(o, s);
+                o.w("and");
+                syn::when_is_whenever(o);
+                event(o, e);
+            });
+            syn::position(o, event_first, step_first);
         }
         Trigger::At(s) => {
             at_step(o, s, true);

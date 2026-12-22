@@ -764,7 +764,7 @@ cost: {1}{R}{R}
 > When the last ore counter is removed from this Aura, destroy enchanted land and this Aura deals 2 damage to that land's controller.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } })) }])
 = Static([EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(3), kind: "ore" }])
-= BROKE at "whenever" after: at the beginning of your upkeep and
+= Triggered { trigger: WhenAndAt(BecomesTapped(Objects { quant: Enchanted, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }), Upkeep(Yours)), effect: [RemoveCounters { n: N(1), kind: "ore", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = BROKE at "from" after: when the last ore counter is removed
 
 ## Overgrown Estate

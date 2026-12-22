@@ -659,7 +659,18 @@ pub(super) fn event(p: &mut P) -> Option<Event> {
 
 pub(super) fn trigger(p: &mut P) -> Option<Trigger> {
     alt!(p;
-        |p| { p.words("at the beginning of")?; printed_step(p).map(Trigger::At) },
+        |p| {
+            p.words("at the beginning of")?;
+            let s = printed_step(p)?;
+            // "At the beginning of your upkeep and whenever you cast a white
+            // spell" (Shrine of Loyal Legions): the two trigger conditions of
+            // "When … and at the beginning of …" (CR 603.1b), the step said
+            // first ([when-and-at]).
+            match p.attempt(|p| { p.word("and")?; p.one_of(&["whenever", "when"])?; event(p) }) {
+                Some(e) => Some(Trigger::WhenAndAt(Box::new(e), s)),
+                None => Some(Trigger::At(s)),
+            }
+        },
         // "At end of combat, …": as each end of combat step begins (CR
         // 511.2), printed so every one ([printed-the-step]).
         |p| p.words("at end of combat").map(|_| Trigger::At(Step::EndOfCombat(Whose::EachTurns))),

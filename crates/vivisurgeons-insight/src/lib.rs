@@ -12304,4 +12304,14 @@ mod round_b116 {
         let turn = trees("Creature", "Some Card's toughness is equal to the number of Forests you control until end of turn.");
         assert!(!turn.contains("SetToughness"), "{turn}");
     }
+
+    #[test]
+    fn step_and_whenever() {
+        // Shrine of Loyal Legions ([when-and-at]).
+        let shrine = trees("Artifact", "At the beginning of your upkeep and whenever you cast a white spell, put a charge counter on this artifact.");
+        assert!(shrine.contains("trigger: WhenAndAt(Casts {"), "{shrine}");
+        // Near miss: a second step is no event.
+        let steps = trees("Artifact", "At the beginning of your upkeep and your draw step, put a charge counter on this artifact.");
+        assert!(!steps.contains("WhenAndAt"), "{steps}");
+    }
 }
