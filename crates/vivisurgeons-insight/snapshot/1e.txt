@@ -364,7 +364,7 @@ cost: {5}{B}
 > This creature gets -1/-1 for each card in your opponents' hands.
 > At the beginning of your upkeep, each player discards a card.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "'s" after: this creature gets <pt> for each card in your opponents
+= Static([Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(-1), toughness: N(-1), signed: true }), has: [], per: Some(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(EachOpponent))], or: None } })) }])
 = Triggered { trigger: At(Upkeep(Yours)), effect: [Discard { who: Each, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }], limits: [] }
 
 ## Engulf the Shore

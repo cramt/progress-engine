@@ -12192,7 +12192,31 @@ mod round_b116 {
         );
         // Near miss: the creation is not the clause before the sentence, so
         // "It has" is no part of the token.
-        let draw = trees("Creature", "{R}, {T}: Create a 3/1 red Elemental creature token, then draw a card. It has haste.");
+        let draw = trees(
+            "Creature",
+            "{R}, {T}: Create a 3/1 red Elemental creature token, then draw a card. It has haste.",
+        );
         assert!(!draw.contains("Create {"), "{draw}");
+    }
+
+    #[test]
+    fn your_opponents_zones() {
+        // Consuming Aberration, Enemy of Enlightenment ([your-opponents-zones]).
+        let aberration = trees("Creature", "Some Card's power and toughness are each equal to the number of cards in your opponents' graveyards.");
+        assert!(
+            aberration.contains("In(Graveyard(EachOpponent))"),
+            "{aberration}"
+        );
+        let enemy = trees(
+            "Creature",
+            "This creature gets -1/-1 for each card in your opponents' hands.",
+        );
+        assert!(enemy.contains("In(Hand(EachOpponent))"), "{enemy}");
+        // Near miss: one opponent's graveyard is not each opponent's.
+        let one = trees(
+            "Creature",
+            "This creature gets +1/+1 for each card in your opponent's graveyard.",
+        );
+        assert!(!one.contains("EachOpponent"), "{one}");
     }
 }

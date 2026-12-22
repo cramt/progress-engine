@@ -169,6 +169,9 @@ fn player_read(p: &mut P) -> Option<Player> {
 /// A player followed by `'s`, or "your" and "their".
 pub(super) fn whose(p: &mut P) -> Option<Player> {
     alt!(p;
+        // "in your opponents' graveyards": each opponent's, as "all
+        // opponents' graveyards" reads ([your-opponents-zones]).
+        |p| { p.words("your opponents")?; p.tok(&Tok::Possessive)?; Some(Player::EachOpponent) },
         |p| p.word("your").map(|_| Player::You),
         |p| p.word("their").map(|_| Player::That),
         // "its controller's graveyard": the player controlling it, who for a

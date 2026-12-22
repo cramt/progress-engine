@@ -1083,7 +1083,7 @@ face: Wight of Precinct Six
 type: Creature — Zombie
 cost: {1}{B}
 > This creature gets +1/+1 for each creature card in your opponents' graveyards.
-= BROKE at "'s" after: this creature gets <pt> for each creature card in your opponents
+= Static([Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: Some(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(EachOpponent))], or: None } })) }])
 
 ## Wild Swing
 face: Wild Swing
