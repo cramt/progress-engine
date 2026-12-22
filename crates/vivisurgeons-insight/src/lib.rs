@@ -12275,5 +12275,17 @@ mod round_b116 {
             "Each other multicolored creature you control gets +1/+1 for each of their colors.",
         );
         assert!(!their.contains("NumberOfColors"), "{their}");
+        // Ramos, Breathe Your Last: the verb's own amount.
+        let ramos = trees("Creature", "Whenever you cast a spell, put a +1/+1 counter on Some Card for each of that spell's colors.");
+        assert!(
+            ramos.contains("PutCounters { n: NumberOfColors(ColorsOf(Objects { quant: Bound(0)"),
+            "{ramos}"
+        );
+        // Near miss: a pump has no amount to scale (Might of the Nephilim).
+        let might = trees(
+            "Instant",
+            "Target creature gets +2/+2 until end of turn for each of its colors.",
+        );
+        assert!(!might.contains("NumberOfColors"), "{might}");
     }
 }

@@ -637,7 +637,7 @@ face: Might of the Nephilim
 type: Instant
 cost: {1}{G}
 > Target creature gets +2/+2 until end of turn for each of its colors.
-= BROKE at "its" after: target creature gets <pt> until end of turn for each of
+= BROKE at "." after: target creature gets <pt> until end of turn for each of its colors
 
 ## Moonsilver Spear
 face: Moonsilver Spear

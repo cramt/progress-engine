@@ -80,7 +80,7 @@ face: Belbe, Corrupted Observer
 type: Legendary Creature — Phyrexian Zombie Elf
 cost: {B}{G}
 > At the beginning of each postcombat main phase, the active player adds {C}{C} for each of your opponents who lost life this turn. (Damage causes loss of life.)
-= BROKE at "your" after: at the beginning of each postcombat main phase , the active player adds {C} {C} for each of
+= BROKE at "." after: at the beginning of each postcombat main phase , the active player adds {C} {C} for each of your opponents who lost life this turn
 
 ## Betrayer's Bargain
 face: Betrayer's Bargain

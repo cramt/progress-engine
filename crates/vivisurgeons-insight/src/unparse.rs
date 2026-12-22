@@ -8374,6 +8374,11 @@ fn effect(o: &mut Out, e: &Effect, cx: &Cx) {
                 o.w("party");
             })
         }),
+        // "You gain 1 life for each of its colors" ([per-its-colors]).
+        Amount::NumberOfColors(p) => {
+            let x = one_objects_colors(p).expect("per_count counts one object's colors");
+            out(|o| trailing(o, &|o| of_its_colors(o, x)))
+        }
         // "For each land you control, create a Treasure token" said with
         // the count first, as a loop is ([for-each-is-the-amount]).
         Amount::CountOf(each) => {
@@ -8533,6 +8538,30 @@ fn effect_plain(o: &mut Out, e: &Effect, cx: &Cx) {
     })
 }
 
+/// "its colors", "that spell's colors": one object's colors, counted
+/// ([per-its-colors]); a set's ("colors among permanents you control") is
+/// none.
+fn one_objects_colors(p: &Palette) -> Option<&Objects> {
+    match p {
+        Palette::ColorsOf(x)
+            if !matches!(
+                x.quant,
+                Quant::Plural | Quant::All | Quant::Each | Quant::One
+            ) =>
+        {
+            Some(x)
+        }
+        _ => None,
+    }
+}
+
+/// "of its colors", "of that spell's colors".
+fn of_its_colors(o: &mut Out, x: &Objects) {
+    o.w("of");
+    possessive_of(o, x);
+    o.w("colors");
+}
+
 /// A life gain, token creation, counter placement, life loss, damage, mill
 /// or discard whose amount is a count, or two, three or four times one, as the
 /// verb's one event of a unit and what it counts ([for-each-is-the-amount],
@@ -8553,7 +8582,7 @@ fn per_count(e: &Effect) -> Option<(Effect, &Amount)> {
                     | Amount::DamagePrevented
                     | Amount::RolledResults(_)
                     | Amount::Votes(_)
-            )
+            ) || matches!(a, Amount::NumberOfColors(p) if one_objects_colors(p).is_some())
         };
         match n {
             a if counted(a) => Some((1, a)),
@@ -10838,6 +10867,11 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 o.w("for each creature in");
                 whose(o, p);
                 o.w("party");
+            }
+            Amount::NumberOfColors(p) if then.len() == 1 && one_objects_colors(p).is_some() => {
+                clauses(o, then, cx);
+                o.w("for each");
+                of_its_colors(o, one_objects_colors(p).expect("checked"));
             }
             t => {
                 let process = out(|o| {

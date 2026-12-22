@@ -210,6 +210,23 @@ pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
                 times: per,
                 then: vec![*e],
             });
+        } else if let Some(counted) = p.attempt(|p| {
+            // "You gain 1 life for each of its colors" (Breathe Your Last),
+            // "put a +1/+1 counter on ~ for each of that spell's colors"
+            // (Ramos): a count of one object's colors, as domain's is, and
+            // the verb's own amount ([per-its-colors]). A clause with no
+            // amount to scale is left unread: a `Repeat` walks its count
+            // before its clause, so "its" would have nothing to refer to
+            // (Might of the Nephilim).
+            p.words("for each of")?;
+            let of = alt!(p;
+                |p| p.word("its").map(|_| antecedent()),
+                |p| { let o = objects(p)?; p.tok(&Tok::Possessive)?; Some(o) },
+            )?;
+            p.word("colors")?;
+            per_count(e.clone(), Amount::NumberOfColors(Box::new(Palette::ColorsOf(Box::new(of))))).ok()
+        }) {
+            e = counted;
         } else if let Some(among) = p.attempt(|p| {
             p.words("for each color among")?;
             objects(p)
