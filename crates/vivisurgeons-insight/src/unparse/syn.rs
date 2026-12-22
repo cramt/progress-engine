@@ -1943,8 +1943,10 @@ pub fn not_in(o: &mut Out, that_isnt: Out, not: Out) {
 /// "create a token with "…"" and "create a token. It has "…"": what the
 /// token is created with, said inside the clause or as a sentence of
 /// its own.
-pub fn token_has(o: &mut Out, with: Out, it_has: Out) {
-    alt(o, vec![with, it_has]);
+pub fn token_has(o: &mut Out, with: Out, it_has: Out, split: Option<Out>) {
+    let mut v = vec![with, it_has];
+    v.extend(split);
+    alt(o, v);
 }
 
 /// Named rewrite [exactly]: "if its power is exactly 20" (Amalia
@@ -2162,7 +2164,7 @@ pub fn other_than_self(o: &mut Out, me: Out) {
 /// token just created, by its noun or a pronoun.
 pub fn the_token(o: &mut Out, n: Num) {
     if n == Num::Pl {
-        any_of(o, &["the tokens", "they"]);
+        any_of(o, &["the tokens", "those tokens", "they"]);
     } else {
         any_of(o, &["the token", "that token", "it"]);
     }

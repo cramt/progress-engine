@@ -803,7 +803,7 @@ cost: {3}{B}{B}
 > Flying
 > {1}{B}, Exile this creature: Create a 1/2 black Bat creature token with flying. It has "{1}{B}, Sacrifice this token: Return an exiled card named Sengir Nosferatu to the battlefield under its owner's control."
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "\"" after: {1} {B} , exile this creature : create a <pt> black bat creature token with flying . it has
+= Activated { cost: [Mana(Mana(["1", "B"])), Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(2), signed: false }), colors: [Black], types: ["bat", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [Activated { cost: [Mana(Mana(["1", "B"])), Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [With { bind: [/* moved */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Exile), Named(PrintedName("Sengir Nosferatu"))], or: None } }], then: [Move { what: Objects { quant: Introduced(0) /* moved */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: Some(OwnerOf(Objects { quant: Bound(0) /* moved */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), order: None }] }], limits: [] }], named: None, attacking: None } }], limits: [] }
 
 ## Shaman of Forgotten Ways
 face: Shaman of Forgotten Ways

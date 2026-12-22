@@ -2278,21 +2278,27 @@ pub(super) fn sentence(p: &mut P) -> Option<Vec<Effect>> {
                     }
                 }
             }
+            // "It has "…"", "The token has enchant creature and "Whenever …""
+            // (Scriv, the Obligator), "… token named Spark Elemental. It has
+            // trample, haste, and "…"", "a … token with flying. It has "…""
+            // (Triskelion): more of what the token is created with
+            // ([token-has-quoted]).
             if let Some(token) = last_token(&mut e) {
-                if token.abilities.is_empty() && token.keywords.is_empty() {
-                    // "It has "…"", "The token has enchant creature and
-                    // "Whenever …"" (Scriv, the Obligator), "… token named
-                    // Spark Elemental. It has trample, haste, and "…""
-                    // ([token-has-quoted]).
-                    if let Some((k, a)) = p.attempt(|p| {
-                        p.one_of(&["the token has", "the tokens have", "that token has", "it has", "they have"])?;
-                        let ka = super::effects::token_has_list(p)?;
-                        p.end_sentence()?;
-                        Some(ka)
-                    }) {
-                        token.keywords = k;
-                        token.abilities = a;
-                    }
+                if let Some((k, a)) = p.attempt(|p| {
+                    p.one_of(&[
+                        "the token has",
+                        "the tokens have",
+                        "that token has",
+                        "those tokens have",
+                        "it has",
+                        "they have",
+                    ])?;
+                    let ka = super::effects::token_has_list(p)?;
+                    p.end_sentence()?;
+                    Some(ka)
+                }) {
+                    token.keywords.extend(k);
+                    token.abilities.extend(a);
                 }
             }
             Some(e)
@@ -3672,9 +3678,10 @@ fn last_token(e: &mut [Effect]) -> Option<&mut Token> {
         Effect::Create { token, .. }
         | Effect::CreateNamed { token, .. }
         | Effect::CreateAttached { token, .. } => Some(token),
-        Effect::May { then, .. } | Effect::IfYouDo(then) | Effect::If { then, .. } => {
-            last_token(then)
-        }
+        Effect::May { then, .. }
+        | Effect::IfYouDo(then)
+        | Effect::If { then, .. }
+        | Effect::With { then, .. } => last_token(then),
         _ => None,
     }
 }

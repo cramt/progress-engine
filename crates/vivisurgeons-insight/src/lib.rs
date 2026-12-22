@@ -12182,9 +12182,17 @@ mod round_b116 {
             blade.contains("name: \"equip\", param: Some(Cost("),
             "{blade}"
         );
-        // Near miss: a token created with what it has already says it there,
-        // so a second "It has" is not its list.
-        let twice = trees("Creature", "{R}, {T}: Create a 3/1 red Elemental creature token with trample named Spark Elemental. It has haste.");
-        assert!(!twice.contains("CreateNamed"), "{twice}");
+        // Triskelavus: "with flying. It has "…"" adds to the keywords.
+        let trisk = trees("Creature", "{1}: Create a 1/1 colorless Triskelavite artifact creature token with flying. It has \"Sacrifice this token: This token deals 1 damage to any target.\"");
+        assert!(
+            trisk.contains(
+                "keywords: [Keyword { name: \"flying\", param: None }], abilities: [Activated"
+            ),
+            "{trisk}"
+        );
+        // Near miss: the creation is not the clause before the sentence, so
+        // "It has" is no part of the token.
+        let draw = trees("Creature", "{R}, {T}: Create a 3/1 red Elemental creature token, then draw a card. It has haste.");
+        assert!(!draw.contains("Create {"), "{draw}");
     }
 }

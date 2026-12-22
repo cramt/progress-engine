@@ -1010,7 +1010,7 @@ cost: {2}{G}
 > When you cast this spell, you may pay {C}. If you do, create a 1/1 colorless Eldrazi Scion creature token for each nontoken creature that died under your control this turn. Those tokens have "Sacrifice this token: Add {C}."
 = Keywords([Keyword { name: "devoid", param: None }])
 = Keywords([Keyword { name: "flash", param: None }])
-= BROKE at "\"" after: when you cast this spell , you may pay {C} . if you do , create a <pt> colorless eldrazi scion creature token for each nontoken creature that died under your control this turn . those tokens have
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["C"]))] }] }, IfYouDo([Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[State(Nontoken), Type("creature")]], kind: None, posts: [DiedUnderControlThisTurn(You)], or: None } }), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Colorless], types: ["eldrazi", "scion", "creature"], keywords: [], abilities: [Activated { cost: [Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }], named: None, attacking: None } }])], limits: [] }
 
 ## Wall of Forgotten Pharaohs
 face: Wall of Forgotten Pharaohs

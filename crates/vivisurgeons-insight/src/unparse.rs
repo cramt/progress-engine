@@ -7837,10 +7837,10 @@ fn token_has(o: &mut Out, t: &Token) {
 /// ". It has trample, haste, and "…"": what a token was created with, said
 /// as a sentence of its own after the clause that creates it
 /// ([token-has-quoted]).
-fn token_it_has(o: &mut Out, n: &Amount, t: &Token) {
+fn token_it_has(o: &mut Out, num: Num, t: &Token) {
     o.tok(Tok::Period);
-    syn::the_token(o, amount_num(n));
-    o.verb("have", amount_num(n));
+    syn::the_token(o, num);
+    o.verb("have", num);
     token_list(o, t);
 }
 
@@ -8313,10 +8313,40 @@ fn effect(o: &mut Out, e: &Effect, cx: &Cx) {
         return effect_plain(o, e, cx);
     };
     let counted = out(|o| effect_plain(o, e, cx));
-    let trailing = |o: &mut Out, count: &dyn Fn(&mut Out)| {
-        effect(o, &unit, cx);
-        o.w("for each");
-        count(o);
+    let trailing = |o: &mut Out, count: &dyn Fn(&mut Out)| match &unit {
+        // "create a … token for each nontoken creature that died …. Those
+        // tokens have "…"" (Vile Redeemer): what the tokens have said
+        // after the count ([token-has-quoted]).
+        Effect::Create { who, n, token: t }
+            if (!t.keywords.is_empty() || !t.abilities.is_empty()) && t.attacking.is_none() =>
+        {
+            let inline = out(|o| {
+                effect(o, &unit, cx);
+                o.w("for each");
+                count(o);
+            });
+            let it_has = out(|o| {
+                let bare = Effect::Create {
+                    who: who.clone(),
+                    n: n.clone(),
+                    token: Token {
+                        keywords: vec![],
+                        abilities: vec![],
+                        ..t.clone()
+                    },
+                };
+                effect(o, &bare, cx);
+                o.w("for each");
+                count(o);
+                token_it_has(o, Num::Pl, t);
+            });
+            syn::token_has(o, inline, it_has, None);
+        }
+        _ => {
+            effect(o, &unit, cx);
+            o.w("for each");
+            count(o);
+        }
     };
     let per_each = match per {
         Amount::NumberOfBasicLandTypes(among) => out(|o| {
@@ -8794,9 +8824,24 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                         ..t.clone()
                     };
                     token(o, n, &bare);
-                    token_it_has(o, n, t);
+                    token_it_has(o, amount_num(n), t);
                 });
-                syn::token_has(o, with, it_has);
+                // "a … token with flying. It has "…"" (Triskelion).
+                let split = (!t.keywords.is_empty() && !t.abilities.is_empty()).then(|| {
+                    out(|o| {
+                        let keywords = Token {
+                            abilities: vec![],
+                            ..t.clone()
+                        };
+                        token(o, n, &keywords);
+                        let abilities = Token {
+                            keywords: vec![],
+                            ..t.clone()
+                        };
+                        token_it_has(o, amount_num(n), &abilities);
+                    })
+                });
+                syn::token_has(o, with, it_has, split);
             } else {
                 token(o, n, t)
             }
@@ -11392,7 +11437,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                             o.w("all colors");
                         }
                         token_attacking(o, n, t, !lead);
-                        token_it_has(o, n, t);
+                        token_it_has(o, amount_num(n), t);
                     };
                     let it_has = if with.colors.len() == 5 && matches!(n, Amount::N(_)) {
                         let spelled = out(|o| {
