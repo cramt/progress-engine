@@ -9308,6 +9308,30 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             o.w("if damage is prevented this way,");
             effect(o, &that_much, cx);
         }
+        // "The next creature spell you cast this turn can be cast as though
+        // it had flash" ([next-spell-flash]).
+        Effect::May {
+            who: Player::You,
+            then,
+        } if matches!(
+            then.as_slice(),
+            [Effect::CastAsThoughFlash { what, dur: Duration::Permanent }] if what.quant == Quant::Next
+        ) =>
+        {
+            let [Effect::CastAsThoughFlash { what, .. }] = then.as_slice() else {
+                unreachable!()
+            };
+            let may = out(|o| {
+                o.w("you may cast");
+                objects(o, what);
+                o.w("as though it had flash");
+            });
+            let can_be = out(|o| {
+                objects(o, what);
+                o.w("can be cast as though it had flash");
+            });
+            syn::can_be_cast(o, may, can_be);
+        }
         Effect::May { who, then } => {
             let inner = Cx {
                 implied: Some(match who {

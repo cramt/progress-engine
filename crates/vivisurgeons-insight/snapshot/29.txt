@@ -884,7 +884,7 @@ cost: {G}
 > This spell can't be countered.
 > The next creature spell you cast this turn can be cast as though it had flash. That spell can't be countered. That creature enters with an additional +1/+1 counter on it.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeCountered }])
-= BROKE at "cast" after: the next creature spell you cast this turn can be
+= Spell([With { bind: [/* cast */ Objects { quant: Next, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [WillCastThisTurn(You)], or: None } }], then: [May { who: You, then: [CastAsThoughFlash { what: Objects { quant: Introduced(0) /* cast */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, dur: Permanent }] }, Restrict { what: Objects { quant: Bound(0) /* cast */, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, rule: CantBeCountered, dur: Permanent }, EntersWithCounters { what: Objects { quant: Bound(0) /* cast */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, n: Additional(N(1)), kind: "+1/+1" }] }])
 
 ## Scale of Chiss-Goria
 face: Scale of Chiss-Goria

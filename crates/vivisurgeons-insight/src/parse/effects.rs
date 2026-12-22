@@ -2127,6 +2127,26 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             p.words("as though they had flash")?;
             Some(Effect::CastAsThoughFlash { what, dur })
         },
+        // "The next creature spell you cast this turn can be cast as though
+        // it had flash" (Quicken): you may cast that spell so
+        // ([next-spell-flash]).
+        |p| {
+            if p.peek_word() != Some("the") {
+                return None;
+            }
+            let what = objects(p)?;
+            if what.quant != Quant::Next {
+                return None;
+            }
+            p.words("can be cast as though it had flash")?;
+            Some(Effect::May {
+                who: Player::You,
+                then: vec![Effect::CastAsThoughFlash {
+                    what,
+                    dur: Duration::Permanent,
+                }],
+            })
+        },
         // "you may cast it by paying {1} rather than paying its mana cost".
         |p| {
             p.word("cast")?;

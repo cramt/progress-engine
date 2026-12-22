@@ -12219,4 +12219,24 @@ mod round_b116 {
         );
         assert!(!one.contains("EachOpponent"), "{one}");
     }
+
+    #[test]
+    fn next_spell_flash() {
+        // Quicken ([next-spell-flash]).
+        let quicken = trees(
+            "Sorcery",
+            "The next sorcery spell you cast this turn can be cast as though it had flash.",
+        );
+        assert!(
+            quicken
+                .contains("May { who: You, then: [CastAsThoughFlash { what: Objects { quant: Next"),
+            "{quicken}"
+        );
+        // Near miss: a subject that is not the next spell cast.
+        let card = trees(
+            "Sorcery",
+            "The creature card in your hand can be cast as though it had flash.",
+        );
+        assert!(!card.contains("CastAsThoughFlash"), "{card}");
+    }
 }

@@ -592,7 +592,7 @@ face: Ride the Avalanche
 type: Instant
 cost: {G}{U}
 > The next spell you cast this turn can be cast as though it had flash. When you next cast a spell this turn, put X +1/+1 counters on up to one target creature, where X is the mana value of that spell.
-= BROKE at "cast" after: the next spell you cast this turn can be
+= Spell([May { who: You, then: [CastAsThoughFlash { what: Objects { quant: Next, filter: Filter { alts: [], kind: Some(Spell), posts: [WillCastThisTurn(You)], or: None } }, dur: Permanent }] }, DelayedNext { event: Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }, dur: ThisTurn, then: [Where { then: [PutCounters { n: X, kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], x: ManaValueOf(Objects { quant: Bound(0), filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }) }] }])
 
 ## Ripchain Razorkin
 face: Ripchain Razorkin

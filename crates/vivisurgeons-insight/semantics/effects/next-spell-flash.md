@@ -1,0 +1,7 @@
+# [next-spell-flash]
+
+**Text:** "The next sorcery spell you cast this turn can be cast as though it had flash." (Quicken), "{T}: The next spell of the chosen type you cast this turn can be cast as though it had flash." (Progenitor's Icon), Savage Summoning, Ride the Avalanche
+
+**Tree:** `May { who: You, then: [CastAsThoughFlash { what: <the next spell>, dur: Permanent }] }`, the same permission as "You may cast spells this turn as though they had flash", over the one `Quant::Next` spell (`WillCastThisTurn(You)`, as Insist's "can't be countered" reads it).
+
+**Status:** settled (b116). Flash means "You may play this card any time you could cast an instant" (CR 702.8a), so "can be cast as though it had flash" is that permission, and only its caster can use it: the passive is named rewrite [next-spell-flash] (`syn::can_be_cast`), Oracle's "X can be cast as though it had flash" for "you may cast X as though it had flash". The turn is in the object's post, so the permission has no duration of its own. Only a `Next` subject: "The creature card in your hand can be cast as though it had flash." stays unread (near miss in `round_b116::next_spell_flash`). Unread siblings: Radagast of Rhosgobel ("The first creature spell you cast each turn costs {2} less to cast and can be cast as though it had flash", a static whose subject is the first each turn), World War Hulk and Eye of Ojer Taq ("can be cast without paying its mana cost", a free-cast permission for a later spell, not this one).

@@ -970,6 +970,14 @@ pub fn position(o: &mut Out, before: Out, after: Out) {
     alt(o, vec![before, after]);
 }
 
+/// Named rewrite [next-spell-flash]: "The next creature spell you cast this
+/// turn can be cast as though it had flash" (Quicken) is "you may cast the
+/// next creature spell you cast this turn as though it had flash": only
+/// its caster casts it.
+pub fn can_be_cast(o: &mut Out, may: Out, can_be: Out) {
+    alt(o, vec![may, can_be]);
+}
+
 /// `"…", and equip {0}` and `"…," and equip {0}`: a list's comma after a
 /// quoted item, outside its quote or inside it, as American punctuation
 /// sets it.
