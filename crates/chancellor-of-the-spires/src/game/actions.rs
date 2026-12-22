@@ -848,11 +848,10 @@ impl Game {
                     .as_ref()
                     .is_some_and(|(n, f)| self.sacrificable(p, f).len() < *n as usize);
                 // CR 118.3: a tapped permanent can't be tapped to pay.
-                let tap_short = def
-                    .cost
-                    .tap_others
-                    .as_ref()
-                    .is_some_and(|(n, f)| self.tappable(p, f).len() < *n as usize);
+                let tap_short =
+                    def.cost.tap_others.as_ref().is_some_and(|(n, f)| {
+                        self.tappable(p, &f.other_than(id)).len() < *n as usize
+                    });
                 let sacrifice_short = def.cost.sacrifice_others.as_ref().is_some_and(|(n, f)| {
                     let legal = self.sacrificable(p, &f.other_than(id));
                     let legal = legal
@@ -1939,6 +1938,7 @@ impl Game {
     pub(super) fn ability_taps(&self) -> Option<(u32, Filter)> {
         let Some(StackObject::Ability {
             source,
+            object,
             printed,
             ability,
             ..
@@ -1948,7 +1948,12 @@ impl Game {
         };
         let runs = self.face_runs(*source, *printed);
         match runs.activated.get(ability) {
-            Some(Ok(def)) => def.cost.tap_others.clone(),
+            Some(Ok(def)) => def.cost.tap_others.as_ref().map(|(n, f)| {
+                let Some(object) = object else {
+                    unreachable!("only a permanent's ability taps others")
+                };
+                (*n, f.other_than(*object))
+            }),
             // Cycling's, embalm's, eternalize's and a graveyard ability's
             // costs tap nothing (`lower::activated`).
             None if runs.cycling.as_ref().is_some_and(|(k, _)| k == ability) => None,

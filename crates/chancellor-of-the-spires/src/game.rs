@@ -1389,10 +1389,18 @@ struct Paid {
     energy: Option<u32>,
     /// Whether its controller won the coin it flipped (CR 705.2).
     flip: Option<bool>,
-    /// The one permanent an activated ability's cost sacrificed, "the
-    /// sacrificed creature" (CR 602.2b, 601.2h), read as it last existed
-    /// (CR 608.2h).
-    sacrificed: Option<ObjectId>,
+    /// The one permanent an activated ability's cost sacrificed or
+    /// tapped, "the sacrificed creature", "the tapped creature" (CR
+    /// 602.2b, 601.2h), read as it is, or as it last existed (CR 608.2h).
+    cost_object: Option<CostObject>,
+}
+
+/// The one permanent an activated ability's cost names, and what the cost
+/// did to it: a cost that does both is refused (`lower::activated_with`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CostObject {
+    Sacrificed(ObjectId),
+    Tapped(ObjectId),
 }
 
 /// What tapping permanents for a cost is part of.
@@ -3301,9 +3309,9 @@ pub struct Game {
     /// How many activated and triggered abilities have been put on the
     /// stack, each one's `seq`.
     abilities: u32,
-    /// The one permanent each activated ability's cost sacrificed, by the
-    /// ability's `seq`.
-    cost_sacrificed: OrdMap<u32, ObjectId>,
+    /// The one permanent each activated ability's cost sacrificed or
+    /// tapped, by the ability's `seq`.
+    cost_object: OrdMap<u32, CostObject>,
     /// Every delayed triggered ability created this game (CR 603.7a).
     delayed: Vector<Delayed>,
     /// The instructions of every ward trigger this game (CR 702.21a):
@@ -3778,7 +3786,7 @@ impl Game {
             reflexive: Vector::new(),
             countered: Vector::new(),
             last_known: OrdMap::new(),
-            cost_sacrificed: OrdMap::new(),
+            cost_object: OrdMap::new(),
             bottomed: 0,
             left_this_turn: Vector::new(),
             attacked_this_turn: OrdSet::new(),
@@ -5931,6 +5939,14 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                             }
                             Err(node) => runs.dormant.push(format!("sneak: {node}")),
                         }
+                    } else if let Some(station) = lower::station(k) {
+                        // CR 702.184a: an activated ability, offered as
+                        // any is; one the engine can't read refuses the
+                        // card, since its thresholds hang on it.
+                        let def = station.map_err(|node| {
+                            Unrunnable::new(node.clone(), format!("the game can't run {node} yet"))
+                        })?;
+                        runs.activated.insert(n, Ok(def));
                     } else if let Some(equip) = lower::equip(k) {
                         let def = equip.map_err(|node| {
                             Unrunnable::new(node.clone(), format!("the game can't run {node} yet"))

@@ -1871,6 +1871,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Borg Scout Sphere's static row ("6+ | Artifact creatures you
+        // control have flying", 5/5) at a threshold one creature reaches.
+        "Test Scout Ship" => (
+            "Artifact — Spacecraft",
+            "{1}",
+            "Station\n2+ | Artifact creatures you control have flying.",
+            vec![],
+            Some(pt(5, 5)),
+        ),
         // Two payments of any amount of {E} in one spell.
         "Test Twin Discharge" => (
             "Instant",
@@ -34538,4 +34547,198 @@ fn a_connive_discarding_a_card_the_engine_cant_read_is_refused() {
         panic!("{refused:?}")
     };
     assert_eq!(refusal.node, "Amount::PerFound");
+}
+
+/// Wurmwall Sweeper on my fourth turn, with a Grizzly Bears (2/2) and a
+/// Centaur Courser (3/3) that came before it, its enters trigger's
+/// surveil answered by keeping both cards.
+fn wurmwall_sweeper_with_two_creatures() -> (Game, ObjectId, [ObjectId; 2]) {
+    let mut game = deal_both(
+        &[
+            ("Forest", 30),
+            ("Grizzly Bears", 10),
+            ("Centaur Courser", 10),
+            ("Wurmwall Sweeper", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Forest", 4),
+            ("Grizzly Bears", 1),
+            ("Centaur Courser", 1),
+            ("Wurmwall Sweeper", 1),
+        ],
+        &[],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Centaur Courser", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Wurmwall Sweeper", None);
+    resolve(&mut game);
+    let sweeper = creature(&game, "Wurmwall Sweeper").expect("it entered");
+    while !game.stack().is_empty() {
+        match resolve(&mut game) {
+            Decision::Surveil { cards, .. } => {
+                step(
+                    &mut game,
+                    Answer::Surveil {
+                        top: cards,
+                        graveyard: vec![],
+                    },
+                );
+            }
+            Decision::Priority { .. } => {}
+            d => panic!("{d:?}"),
+        }
+    }
+    let bears = creature(&game, "Grizzly Bears").expect("Bears");
+    let courser = creature(&game, "Centaur Courser").expect("Courser");
+    (game, sweeper, [bears, courser])
+}
+
+/// Station `sweeper` by tapping `with`, and resolve it.
+fn station(game: &mut Game, sweeper: ObjectId, with: ObjectId) {
+    let Decision::TapForCost { count, legal, .. } = activate(game, sweeper) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(count, 1);
+    assert!(legal.contains(&with), "{legal:?}");
+    step(game, Answer::Tap(vec![with]));
+    resolve(game);
+}
+
+/// CR 702.184a: "Tap another untapped creature you control: Put a number
+/// of charge counters on this permanent equal to the tapped creature's
+/// power. Activate only as a sorcery." CR 722.2b: Wurmwall Sweeper's "4+ |
+/// Flying" makes it an artifact creature with base power and toughness 2/2
+/// and flying while it has four or more charge counters, and nothing
+/// before (CR 722.2c). The counters are the tapped creature's power: the
+/// Courser's 3, then the Bears' 2.
+#[test]
+fn a_spacecraft_stationed_to_its_threshold_becomes_a_flying_creature() {
+    let (mut game, sweeper, [bears, courser]) = wurmwall_sweeper_with_two_creatures();
+    let chars = &game.characteristics()[&sweeper];
+    assert!(!chars.is(CardType::Creature));
+    assert_eq!(chars.pt, None);
+    station(&mut game, sweeper, courser);
+    assert!(game.permanents()[&courser].tapped);
+    assert!(!game.permanents()[&bears].tapped);
+    assert_eq!(game.counters_on(sweeper, &Counter::named("charge")), 3);
+    let chars = &game.characteristics()[&sweeper];
+    assert!(!chars.is(CardType::Creature), "3 is below 4+");
+    assert!(!chars.has(chancellor_of_the_spires::model::Keyword::Flying));
+    station(&mut game, sweeper, bears);
+    assert_eq!(game.counters_on(sweeper, &Counter::named("charge")), 5);
+    let chars = &game.characteristics()[&sweeper];
+    assert!(chars.is(CardType::Creature) && chars.is(CardType::Artifact));
+    assert_eq!(chars.pt, Some(pt(2, 2)));
+    assert!(chars.has(chancellor_of_the_spires::model::Keyword::Flying));
+}
+
+/// "Another": once a creature itself, the Spacecraft isn't among what
+/// its station taps, and with no other creature untapped it isn't
+/// offered.
+#[test]
+fn a_spacecraft_never_stations_itself() {
+    let (mut game, sweeper, [a, b]) = wurmwall_sweeper_with_two_creatures();
+    station(&mut game, sweeper, a);
+    station(&mut game, sweeper, b);
+    assert!(
+        activations_of(&game, "Wurmwall Sweeper").is_empty(),
+        "both Bears tapped, and the Sweeper is no other creature"
+    );
+    my_next_main(&mut game);
+    let Decision::TapForCost { legal, .. } = activate(&mut game, sweeper) else {
+        panic!("{:?}", game.decision())
+    };
+    assert!(!legal.contains(&sweeper), "{legal:?}");
+    assert_eq!(legal.len(), 2, "{legal:?}");
+}
+
+/// Station only as a sorcery (CR 702.184a, 602.5d): not in the end step.
+#[test]
+fn a_spacecraft_stations_only_as_a_sorcery() {
+    let (mut game, _, _) = wurmwall_sweeper_with_two_creatures();
+    assert!(!activations_of(&game, "Wurmwall Sweeper").is_empty());
+    pass_until(&mut game, ME, Step::End);
+    assert!(
+        activations_of(&game, "Wurmwall Sweeper").is_empty(),
+        "not in the end step"
+    );
+}
+
+/// CR 722.2b: the power and toughness box makes *this permanent* a
+/// creature, whatever its striation's static applies to. Test Scout
+/// Ship's "2+ | Artifact creatures you control have flying" (Borg Scout
+/// Sphere's shape) makes the Ship a 5/5 artifact creature, which its own
+/// static then gives flying, and leaves the Grizzly Bears that stationed
+/// it a 2/2 without flying.
+#[test]
+fn a_station_box_makes_the_spacecraft_a_creature_beside_a_static_row() {
+    use chancellor_of_the_spires::model::Keyword;
+    let mut game = deal_both(
+        &[
+            ("Forest", 30),
+            ("Grizzly Bears", 15),
+            ("Test Scout Ship", 15),
+        ],
+        &[("Island", 60)],
+        &[("Forest", 3), ("Grizzly Bears", 1), ("Test Scout Ship", 1)],
+        &[],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Test Scout Ship", None);
+    resolve(&mut game);
+    let ship = creature(&game, "Test Scout Ship").expect("it entered");
+    let bears = creature(&game, "Grizzly Bears").expect("Bears");
+    station(&mut game, ship, bears);
+    let all = game.characteristics();
+    assert!(all[&ship].is(CardType::Creature) && all[&ship].is(CardType::Artifact));
+    assert_eq!(all[&ship].pt, Some(pt(5, 5)));
+    assert!(all[&ship].has(Keyword::Flying));
+    assert_eq!(all[&bears].pt, Some(pt(2, 2)));
+    assert!(!all[&bears].has(Keyword::Flying));
+}
+
+/// CR 722.2b: a card's power and toughness box is printed in one
+/// striation, and Oracle text doesn't say which when there are several:
+/// Lumen-Class Frigate's 2+ and 12+ are refused by name.
+#[test]
+fn a_station_card_with_several_thresholds_and_a_pt_box_is_refused() {
+    let (refused, _) = Game::reads(&card("Lumen-Class Frigate"));
+    let refused = refused.expect("refused");
+    assert!(
+        refused
+            .node
+            .contains("power and toughness among several thresholds"),
+        "{}",
+        refused.node
+    );
+}
+
+/// CR 722.2: Sledge-Class Seedship's "Whenever this Spacecraft attacks"
+/// is printed in its 7+ striation, on a line Insight reads as an ability
+/// the card always has: refused by name.
+#[test]
+fn an_ability_in_a_station_striation_is_refused() {
+    let (refused, _) = Game::reads(&card("Sledge-Class Seedship"));
+    let refused = refused.expect("refused");
+    assert!(
+        refused.node.contains("station symbol's striation"),
+        "{}",
+        refused.node
+    );
 }

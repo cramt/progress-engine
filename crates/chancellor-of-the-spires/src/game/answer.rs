@@ -1419,7 +1419,7 @@ impl Game {
                 // "the sacrificed creature".
                 if let (AfterSacrifice::Ability, [o]) = (&then, chosen.as_slice()) {
                     if let Some(StackObject::Ability { seq, .. }) = self.stack.back() {
-                        self.cost_sacrificed.insert(*seq, *o);
+                        self.cost_object.insert(*seq, CostObject::Sacrificed(*o));
                     }
                 }
                 // Sacrificed together, one event (CR 603.2c).
@@ -1453,6 +1453,13 @@ impl Game {
                     || !chosen.iter().all(|o| legal.contains(o))
                 {
                     return Err(Rejected::Illegal(answer));
+                }
+                // CR 601.2h: which it was, for an instruction that reads
+                // "the tapped creature".
+                if let (AfterTap::Ability, [o]) = (&then, chosen.as_slice()) {
+                    if let Some(StackObject::Ability { seq, .. }) = self.stack.back() {
+                        self.cost_object.insert(*seq, CostObject::Tapped(*o));
+                    }
                 }
                 for o in chosen {
                     self.tap(*o);

@@ -3431,6 +3431,34 @@ whose type line the engine can't read, rather than counting it as a land.
 Madame Masque; Prowler, Clawed Thief; and Red Room Recruit.
 Effect::Action is down to 32, most of it earthbend, endure and blight.
 
+Station came next (CR 702.184a): "Tap another untapped creature you
+control: Put a number of charge counters on this permanent equal to the
+tapped creature's power. Activate only as a sorcery", the rule's own
+words read by Insight and offered as any activated ability is. The
+tapped creature is the one the cost named, as "the sacrificed creature"
+was, and its power is read as the ability resolves (CR 608.2h). "Another"
+now keeps an activated ability's tapping cost off its own source, as it
+did a sacrifice's. A station symbol "{N+}[abilities]" is a static ability
+on itself while it has N or more charge counters (CR 722.2a), read where
+its abilities are keywords the layers grant or a static that changes
+characteristics; a row of a triggered, activated or rules-only ability is
+refused by name. The power and toughness box makes the permanent an
+artifact creature with that base power and toughness at its threshold
+and leaves it none before (CR 722.2b–c). Only the reminder text says which
+striation holds it, which Insight doesn't read, so a card with one station
+symbol is read and one with several is refused by name. Oracle text prints
+the rest of a striation on lines after its symbol, which Insight reads as
+abilities the card always has: those are refused by name and on Insight's
+queue. **That ran 16 more cards, 1,653 of 3,825 (43.2%), 1,360 of them
+whole (35.6%)**, all sixteen whole: Atmospheric Greenhouse, Class-F
+Shuttlecraft, Enterprise NX-01, Extinguisher Battleship, Galvanizing
+Sawship, Oberth-Class Starship, Pinnacle Kill-Ship, Rescue Skiff,
+Susurian Dirgecraft, Suurok-Class Science Vessel, U.S.S. Cerritos, U.S.S.
+Enterprise-A, Uthros Scanship, Warmaker Gunship, Wedgelight Rammer and
+Wurmwall Sweeper. Station is gone from the worklist; the other station
+cards stop at a row of a triggered or activated ability, a striation's
+next line, or a node of their own.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

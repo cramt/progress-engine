@@ -498,19 +498,60 @@ pub fn card(card: &Card) -> Result<Lowered, Refusal> {
         type_line: card.type_line,
         text: card.oracle_text,
     };
+    // Each station symbol's static ability, by its place among the
+    // statics, and the line it was read from.
+    let mut rows: Vec<(usize, String)> = Vec::new();
     for line in read_face(&face, card.name) {
         let ability = line.parsed.map_err(|b| Refusal::Unparsed {
             line: line.text.clone(),
             at: b.at,
         })?;
+        let row = matches!(ability, i::Ability::Station { .. });
+        // CR 722.2: everything printed in a station symbol's striation is
+        // part of its static ability, and Oracle text prints that
+        // striation's other abilities on lines after it, where Insight
+        // reads them as abilities the card has at all times.
+        if !rows.is_empty() && !row {
+            return Err(Refusal::Unlowered {
+                line: line.text.clone(),
+                node: "an ability in a station symbol's striation".into(),
+            });
+        }
         lowered
             .ability(ability)
             .map_err(|node| Refusal::Unlowered {
                 line: line.text.clone(),
                 node,
             })?;
+        if row {
+            rows.push((lowered.statics.len() - 1, line.text.clone()));
+        }
         let read = lowered.unread.len();
         lowered.unread_text.resize(read, line.text.clone());
+    }
+    // CR 722.2b–c: a station card's power and toughness box is part of
+    // the static ability of the striation it is printed in, making this
+    // permanent a creature, whatever else that striation's abilities
+    // apply to, and the card has none elsewhere. Only the reminder text
+    // says which striation that is, and Insight doesn't read reminder
+    // text, so only a card with one station symbol is read.
+    if let (Some(pt), false) = (lowered.chars.pt, rows.is_empty()) {
+        let [(k, _)] = rows.as_slice() else {
+            return Err(Refusal::Unlowered {
+                line: rows[0].1.clone(),
+                node: "a station card's power and toughness among several thresholds".into(),
+            });
+        };
+        let condition = lowered.statics[*k].condition.clone();
+        lowered.statics.push(StaticAbility {
+            filter: Filter(vec![Pred::Itself]),
+            ops: vec![
+                Op::AddTypes([CardType::Creature].into()),
+                Op::SetBasePt(PtValue::Fixed(pt)),
+            ],
+            condition,
+        });
+        lowered.chars.pt = None;
     }
     // Past the printed abilities, so their places stay as they were. Only
     // a line whose quoted passages are those abilities, one each, tells
@@ -586,6 +627,10 @@ impl Lowered {
                 }
                 other => return Err(short(&other)),
             },
+            i::Ability::Station { at_least, ability } => {
+                let s = station_row(at_least, *ability, &mut self.granted)?;
+                self.statics.push(s)
+            }
             i::Ability::Keywords(keywords) => {
                 for k in keywords {
                     if let Some(n) = printed_toxic(&k) {
@@ -1794,6 +1839,54 @@ fn graveyard_static(parts: &[i::Static]) -> Result<Option<StaticAbility>, String
         return Err(format!("a graveyard static that does {}", short(op)));
     }
     Ok(Some(ability))
+}
+
+/// "{N+}[abilities]": as long as the permanent has N or more charge
+/// counters on it, it has those abilities (CR 722.2a), a static ability on
+/// itself. Only abilities the layers grant by name, or a static ability of
+/// its own that changes characteristics, are read.
+fn station_row(
+    at_least: u32,
+    ability: i::Ability,
+    granted: &mut Vec<i::Ability>,
+) -> Result<StaticAbility, String> {
+    let condition = Condition::CountersOnItself(Counter::named("charge"), Count::AtLeast(at_least));
+    match ability {
+        i::Ability::Keywords(ks) => {
+            let mut ops = Vec::new();
+            for k in &ks {
+                let Some(kws) = keyword(k) else {
+                    return Err(format!(
+                        "a station symbol granting {}",
+                        k.name.to_lowercase()
+                    ));
+                };
+                ops.extend(kws.into_iter().map(|k| Op::Grant(Ability::Keyword(k))));
+            }
+            Ok(StaticAbility {
+                filter: Filter(vec![Pred::Itself]),
+                ops,
+                condition: Some(condition),
+            })
+        }
+        i::Ability::Static(parts) => {
+            if parts.iter().all(not_characteristics) {
+                return Err("a station symbol over a rule".into());
+            }
+            if graveyard_static(&parts)?.is_some() {
+                return Err("a station symbol over a graveyard static".into());
+            }
+            let s = static_ability(&parts, &[], granted)?;
+            if s.condition.is_some() {
+                return Err("a station symbol over a static with a condition".into());
+            }
+            Ok(StaticAbility {
+                condition: Some(condition),
+                ..s
+            })
+        }
+        other => Err(format!("a station symbol over {}", short(&other))),
+    }
 }
 
 /// A static ability is one ability however many sentences it has: each
@@ -3960,6 +4053,9 @@ pub enum Obj {
     /// The one permanent the activated ability's cost sacrificed, Altar
     /// of Dementia's "the sacrificed creature" (CR 601.2h, 602.2b).
     Sacrificed,
+    /// The one permanent the activated ability's cost tapped, station's
+    /// "the tapped creature" (CR 601.2h, 602.2b, 702.184a).
+    Tapped,
 }
 
 /// What an instruction acts on: one object, or each permanent a filter
@@ -6197,9 +6293,11 @@ struct Scope<'a> {
     /// this card" then returns from exile.
     own_death: bool,
     exiled_died: bool,
-    /// The `Let` binder an activated ability's cost sacrifices, "Sacrifice
-    /// a creature", which "the sacrificed creature" names.
-    sacrificed: Option<usize>,
+    /// The `Let` binder an activated ability's cost sacrifices or taps,
+    /// "Sacrifice a creature", "Tap another untapped creature you control",
+    /// which "the sacrificed creature", "the tapped creature" names: the
+    /// binder, and `Obj::Sacrificed` or `Obj::Tapped`.
+    paid: Option<(usize, Obj)>,
     /// Whether an instruction before has paid any amount of {E}, which
     /// "that much" and "the amount of {E} paid this way" read.
     energy_paid: bool,
@@ -6247,7 +6345,7 @@ impl<'a> Scope<'a> {
             own_enters: false,
             own_death: false,
             exiled_died: false,
-            sacrificed: None,
+            paid: None,
             energy_paid: false,
             flipped: false,
         }
@@ -6562,17 +6660,34 @@ impl<'a> Scope<'a> {
     }
 
     fn obj(&mut self, o: &Objects) -> Result<Obj, String> {
-        if let (Quant::Introduced(i) | Quant::Bound(i), Some(b)) = (&o.quant, self.sacrificed) {
+        if let (Quant::Introduced(i) | Quant::Bound(i), Some((b, paid))) = (&o.quant, self.paid) {
             let named = (*i as usize)
                 .checked_sub(self.withs.len())
                 .and_then(|i| self.bind.len().checked_sub(1 + i));
-            if named == Some(b)
-                && matches!(
+            // "The tapped creature": said again as tapped, and as
+            // nothing the cost didn't say of it.
+            let as_tapped = |f: &i::Filter| {
+                f.posts.is_empty()
+                    && f.kind.is_none()
+                    && f.or.is_none()
+                    && f.alts.iter().all(|alt| {
+                        alt.contains(&i::Adj::State(i::State::Tapped))
+                            && alt.iter().all(|a| {
+                                *a == i::Adj::State(i::State::Tapped)
+                                    || self.bind[b].filter.alts.iter().any(|had| had.contains(a))
+                            })
+                    })
+            };
+            let says = match paid {
+                Obj::Sacrificed => matches!(
                     o.filter.posts.as_slice(),
                     [] | [Post::Marked(i::Marked::Sacrificed)]
-                )
-            {
-                return Ok(Obj::Sacrificed);
+                ),
+                Obj::Tapped => as_tapped(&o.filter),
+                _ => unreachable!("a cost pays with a sacrifice or a tap"),
+            };
+            if named == Some(b) && says {
+                return Ok(paid);
             }
         }
         match o.quant {
@@ -6703,6 +6818,9 @@ impl<'a> Scope<'a> {
                         Obj::Sacrificed => {
                             Err("an instruction acting on the sacrificed permanent".into())
                         }
+                        // Only what is read of it lowers yet: nothing has
+                        // asked to act on it.
+                        Obj::Tapped => Err("an instruction acting on the tapped permanent".into()),
                         obj => Ok(On::One(obj)),
                     },
                 };
@@ -6865,8 +6983,8 @@ impl<'a> Scope<'a> {
             }
             [i::Recipient::Objects(o)] => match self.obj(o)? {
                 Obj::Target(s) => Ok(DamageTo::Target(s)),
-                Obj::Itself | Obj::Triggering | Obj::Found(_) | Obj::Sacrificed => {
-                    Err("damage to its own source, a card found or one sacrificed".into())
+                Obj::Itself | Obj::Triggering | Obj::Found(_) | Obj::Sacrificed | Obj::Tapped => {
+                    Err("damage to its own source, a card found or one a cost paid with".into())
                 }
             },
             _ => Err("damage to several recipients".into()),
@@ -8197,6 +8315,17 @@ impl<'a> Scope<'a> {
                 counter: put_counter(kind)?,
                 n: match k {
                     i::Amount::X => self.resolved_amount(k)?,
+                    // Station's "equal to the tapped creature's power":
+                    // the one permanent its cost named, read as it is or
+                    // as it last existed (CR 608.2h).
+                    i::Amount::PowerOf(o) => match self.obj(o)? {
+                        obj @ (Obj::Tapped | Obj::Sacrificed) => Amount::PowerOf(obj),
+                        _ => {
+                            return Err(
+                                "counters as many as the power of other than a cost's".into()
+                            )
+                        }
+                    },
                     k => Amount::N(n(k)?),
                 },
             },
@@ -11752,9 +11881,11 @@ fn activated_with(
             other => return Err(format!("an activated ability limited by {}", short(other))),
         }
     }
-    // "Sacrifice a creature: …the sacrificed creature's power": the cost
-    // names a `Let` binder, the one permanent sacrificed (CR 602.2b).
-    let mut sacrificed = None;
+    // "Sacrifice a creature: …the sacrificed creature's power", station's
+    // "Tap another untapped creature you control: …the tapped creature's
+    // power": the cost names a `Let` binder, the one permanent sacrificed
+    // or tapped (CR 602.2b, 601.2h).
+    let mut paid = None;
     let cost: Vec<i::Cost> = cost
         .iter()
         .map(|c| match c {
@@ -11766,11 +11897,28 @@ fn activated_with(
                     .len()
                     .checked_sub(1 + *k as usize)
                     .ok_or("a sacrifice cost out of scope")?;
-                if bind[b].quant != Quant::One || sacrificed.is_some() {
+                if bind[b].quant != Quant::One || paid.is_some() {
                     return Err(format!("a cost sacrificing {}", short(&bind[b].quant)));
                 }
-                sacrificed = Some(b);
+                paid = Some((b, Obj::Sacrificed));
                 Ok(i::Cost::Sacrifice(bind[b].clone()))
+            }
+            i::Cost::TapUntapped(Objects {
+                quant: Quant::Introduced(k),
+                filter,
+            }) if *filter == i::Filter::default() => {
+                let b = bind
+                    .len()
+                    .checked_sub(1 + *k as usize)
+                    .ok_or("a tapping cost out of scope")?;
+                if paid.is_some() {
+                    return Err("a cost paid with two permanents it names".into());
+                }
+                if !matches!(bind[b].quant, Quant::One | Quant::Another) {
+                    return Err(format!("a cost tapping {}", short(&bind[b].quant)));
+                }
+                paid = Some((b, Obj::Tapped));
+                Ok(i::Cost::TapUntapped(bind[b].clone()))
             }
             c => Ok(c.clone()),
         })
@@ -11778,7 +11926,7 @@ fn activated_with(
     let mut cost = activation_cost(&cost)?;
     cost.loyalty = loyalty;
     let mut scope = Scope::new(bind);
-    scope.sacrificed = sacrificed;
+    scope.paid = paid;
     // CR 107.3a: an X in its cost, "{X}" or "−X", is announced.
     scope.cost_x = cost.x > 0 || loyalty == Some(LoyaltyCost::RemoveX);
     let effects = scope.effects(effect)?;
@@ -11961,6 +12109,16 @@ fn activation_cost(cost: &[i::Cost]) -> Result<ActivationCost, String> {
             {
                 paid.cards = Some(ability_cards_paid(PaidWith::ExileFromGraveyard, o)?)
             }
+            // Station's "Tap another untapped creature you control": one
+            // that isn't the ability's source (`Filter::other_than`).
+            i::Cost::TapUntapped(o) if paid.tap_others.is_none() && o.quant == Quant::Another => {
+                let (n, mut f) = permanents_tapped(&Objects {
+                    quant: Quant::One,
+                    filter: o.filter.clone(),
+                })?;
+                f.0.push(Pred::Other);
+                paid.tap_others = Some((n, f))
+            }
             i::Cost::TapUntapped(o) if paid.tap_others.is_none() => {
                 paid.tap_others = Some(permanents_tapped(o)?)
             }
@@ -12073,6 +12231,46 @@ pub fn opening_reveal(effects: &[i::Effect]) -> Result<Program, String> {
     Ok(Program {
         targets: Vec::new(),
         effects,
+    })
+}
+
+/// Station (CR 702.184a): "Tap another untapped creature you control:
+/// Put a number of charge counters on this permanent equal to the tapped
+/// creature's power. Activate only as a sorcery." The rule's own words,
+/// read by Insight and lowered as any activated ability is, the tapped
+/// creature's power read as the ability resolves (CR 608.2h). A static
+/// that has it use another characteristic (CR 702.184c) is refused where
+/// it is printed, since no lowering reads one.
+pub fn station(k: &i::Keyword) -> Option<Result<Activated, String>> {
+    if !k.name.eq_ignore_ascii_case("station") {
+        return None;
+    }
+    if k.param.is_some() {
+        return Some(Err("station with a parameter".into()));
+    }
+    const MEANS: &str = "Tap another untapped creature you control: Put a number of charge \
+                         counters on this permanent equal to the tapped creature's power. \
+                         Activate only as a sorcery.";
+    let face = Face {
+        name: "Station",
+        type_line: "Artifact",
+        text: MEANS,
+    };
+    let mut lines = read_face(&face, "Station");
+    if lines.len() != 1 {
+        return Some(Err("station read as several lines".into()));
+    }
+    Some(match lines.remove(0).parsed {
+        Ok(i::Ability::Let { bind, ability }) => match *ability {
+            i::Ability::Activated {
+                cost,
+                effect,
+                limits,
+            } => activated(&bind, &cost, &effect, &limits),
+            other => Err(format!("station read as {}", short(&other))),
+        },
+        Ok(other) => Err(format!("station read as {}", short(&other))),
+        Err(b) => Err(format!("station unread at {}", b.at)),
     })
 }
 

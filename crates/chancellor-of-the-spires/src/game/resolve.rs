@@ -113,13 +113,13 @@ impl Game {
                         return self.give_priority(self.active, 0);
                     }
                 }
-                let sacrificed = self.cost_sacrificed.get(&seq).copied();
+                let paid = self.cost_object.get(&seq).copied();
                 self.begin_resolving(
                     Instructions::Activated(source, printed, ability, x, mode),
                     controller,
                     (object, None, None, None),
                     targets,
-                    sacrificed,
+                    paid,
                 )
             }
             Some(StackObject::Trigger {
@@ -167,7 +167,7 @@ impl Game {
             Option<PlayerId>,
         ),
         targets: Vec<Target>,
-        sacrificed: Option<ObjectId>,
+        cost_object: Option<CostObject>,
     ) {
         let slots = self.program(what).targets.clone();
         let source = self.source_chars(what.card(), object);
@@ -209,12 +209,12 @@ impl Game {
             },
             held: OrdMap::new(),
             name: None,
-            paid: sacrificed.map(|o| {
+            paid: cost_object.map(|o| {
                 Box::new(Paid {
                     x: None,
                     energy: None,
                     flip: None,
-                    sacrificed: Some(o),
+                    cost_object: Some(o),
                 })
             }),
             exiles_itself: false,
@@ -4226,7 +4226,14 @@ impl Game {
         match on {
             Obj::Itself => at.object,
             Obj::Triggering => at.triggering,
-            Obj::Sacrificed => at.paid.as_ref().and_then(|p| p.sacrificed),
+            Obj::Sacrificed => match at.paid.as_ref().and_then(|p| p.cost_object) {
+                Some(CostObject::Sacrificed(o)) => Some(o),
+                _ => None,
+            },
+            Obj::Tapped => match at.paid.as_ref().and_then(|p| p.cost_object) {
+                Some(CostObject::Tapped(o)) => Some(o),
+                _ => None,
+            },
             Obj::Target(s) => match at.targets[s] {
                 Some(Target::Object(o)) => Some(o),
                 _ => None,
