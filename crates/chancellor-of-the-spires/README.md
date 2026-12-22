@@ -3473,6 +3473,19 @@ Chomping Changeling, Feisty Spikeling, Firdoch Core, Flock Impostor,
 Gangly Stompling, Graveshifter, Mischievous Sneakling, Prideful
 Feastling, Sizzling Changeling, Taurean Mauler and Three Tree Mascot.
 
+Then several target cards returned from a graveyard: "Return up to two
+target creature cards from your graveyard to your hand" is one word
+"target" naming up to two cards, each slot up to one and no card chosen
+twice (CR 115.6, 601.2c), each returned as one target is, and an illegal
+one left where it is (CR 608.2b). Only from the graveyard of the player
+whose hand they go to; an exact number of targets is refused by name. A
+commander returned from a graveyard to a hand is now refused by name, as
+it was from the battlefield, since its owner may put it into the command
+zone instead (CR 903.9b). **That ran 5 more
+cards, 1,671 of 3,825 (43.7%), 1,378 of them whole (36.0%)**, all five
+whole: Fight On!, Ishgard, the Holy See // Faith & Grief, Macabre Waltz,
+Pull from the Grave and Rite of Renewal.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

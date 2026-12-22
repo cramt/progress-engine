@@ -7056,6 +7056,42 @@ impl<'a> Scope<'a> {
             _ => Ok(Amount::N(n(k)?)),
         };
         let node = || effect_node(e);
+        // Fight On!'s "Return up to two target creature cards from your
+        // graveyard to your hand": one word "target" naming up to two
+        // cards, each slot up to one, no card chosen twice (CR 601.2c,
+        // 115.6), and each returned as one target is (CR 608.2b), only
+        // from the graveyard of the player whose hand it goes to.
+        if let i::Effect::Move {
+            what,
+            from: None,
+            to: i::Zone::Hand(i::Player::You) | i::Zone::OwnersHand,
+            tapped: false,
+            transformed: false,
+            under: None,
+            order: None,
+        } = e
+        {
+            if let (Some((k, up_to)), Some(spec)) = (several(what), graveyard_card(what)) {
+                if !up_to {
+                    return Err("exactly some target cards in a graveyard".into());
+                }
+                let spec = spec?;
+                if !matches!(
+                    spec,
+                    TargetSpec::GraveyardCard {
+                        whose: Graveyards::Of(Whose::Yours),
+                        ..
+                    }
+                ) {
+                    return Err("target cards returned to a hand from a graveyard not yours".into());
+                }
+                return Ok(self
+                    .slots_of_word(spec, 0, k)
+                    .into_iter()
+                    .map(Effect::FromGraveyardToHand)
+                    .collect());
+            }
+        }
         Ok(vec![match e {
             i::Effect::Draw {
                 who: i::Player::Each,

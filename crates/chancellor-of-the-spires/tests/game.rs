@@ -1818,6 +1818,79 @@ fn a_commander_shuffled_from_a_graveyard_into_a_library_is_refused() {
     }
 }
 
+/// CR 903.9b: Raise Dead's "Return target creature card from your
+/// graveyard to your hand." at my commander, Rograkh, left in my graveyard
+/// as it died: I may put it into the command zone instead, a choice the
+/// engine doesn't offer, so the spell is refused by name.
+#[test]
+fn a_commander_returned_from_a_graveyard_to_a_hand_is_refused() {
+    let deck = || DeckCards {
+        hidden: 0,
+        companion: None,
+        commander: vec![card("Rograkh, Son of Rohgahh")],
+        library: [
+            copies(&CardText::basic("Swamp"), 20),
+            copies(&card("Disfigure"), 5),
+            copies(&card("Raise Dead"), 5),
+        ]
+        .concat(),
+    };
+    let seed = (0..)
+        .find(|s| {
+            let game = Game::new(vec![deck(), forests(20)], *s);
+            ["Disfigure", "Raise Dead", "Swamp"]
+                .iter()
+                .all(|n| in_hand(&game, ME, n).is_some())
+                && game
+                    .player(ME)
+                    .hand()
+                    .iter()
+                    .filter(|c| game.card(**c).unwrap().name == "Swamp")
+                    .count()
+                    >= 2
+        })
+        .unwrap();
+    let mut game = Game::new(vec![deck(), forests(20)], seed);
+    let rograkh = game.command()[0];
+    let drop_swamp = |game: &mut Game| {
+        let swamp = in_hand(game, ME, "Swamp").expect("a Swamp");
+        act(game, Action::PlayLand(swamp));
+    };
+    my_next_main(&mut game);
+    drop_swamp(&mut game);
+    act(&mut game, Action::Cast(rograkh));
+    assert!(pay(&mut game));
+    resolve_stack(&mut game);
+    let id = permanent(&game, rograkh).expect("on the battlefield");
+
+    my_next_main(&mut game);
+    drop_swamp(&mut game);
+    let disfigure = in_hand(&game, ME, "Disfigure").unwrap();
+    act(&mut game, Action::Cast(disfigure));
+    game.step(Answer::Targets(vec![Target::Object(id)]))
+        .unwrap();
+    assert!(pay(&mut game));
+    act(&mut game, Action::Pass);
+    let d = act(&mut game, Action::Pass);
+    assert!(matches!(d, Decision::ReturnCommander { .. }), "{d:?}");
+    game.step(Answer::CommandZone(false)).unwrap();
+    assert!(game.player(ME).graveyard().contains(&rograkh));
+
+    let raise = in_hand(&game, ME, "Raise Dead").unwrap();
+    act(&mut game, Action::Cast(raise));
+    game.step(Answer::Targets(vec![Target::Card(rograkh)]))
+        .unwrap();
+    assert!(pay(&mut game));
+    act(&mut game, Action::Pass);
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Raise Dead");
+            assert_eq!(refusal.node, "a commander put into a hand");
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
 /// CR 903.9a: Rograkh, Son of Rohgahh dies to Night of Souls' Betrayal
 /// and I leave it in my graveyard. Raven Eagle's "exile up to one target
 /// card from a graveyard" exiles it there, and I'm asked again whether it

@@ -1888,6 +1888,22 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Cards of my choice put into my graveyard for nothing.
+        "Test Discard Two" => (
+            "Sorcery",
+            "{0}",
+            "Discard two cards.",
+            vec![],
+            None,
+        ),
+        // Several target cards from any graveyard, to one hand.
+        "Test Grave Theft" => (
+            "Sorcery",
+            "{0}",
+            "Return up to two target creature cards from a graveyard to your hand.",
+            vec![],
+            None,
+        ),
         // Two payments of any amount of {E} in one spell.
         "Test Twin Discharge" => (
             "Instant",
@@ -34818,5 +34834,134 @@ fn changeling_on_what_has_no_creature_types_is_refused() {
     assert_eq!(
         refused.node,
         "changeling on neither a creature nor a kindred"
+    );
+}
+
+/// Two Grizzly Bears discarded on my third turn, and Fight On! ("Return up
+/// to two target creature cards from your graveyard to your hand.") cast,
+/// waiting for its targets: the Bears, and the targets' decision.
+fn fight_on_over_two_bears() -> (Game, [CardId; 2], Decision) {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 20),
+            ("Grizzly Bears", 20),
+            ("Fight On!", 10),
+            ("Test Discard Two", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Swamp", 3),
+            ("Grizzly Bears", 2),
+            ("Fight On!", 1),
+            ("Test Discard Two", 1),
+        ],
+        &[],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Test Discard Two", None);
+    let Decision::Discard { .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    let bears: Vec<CardId> = game
+        .player(ME)
+        .hand()
+        .iter()
+        .copied()
+        .filter(|c| game.card(*c).is_some_and(|t| t.name == "Grizzly Bears"))
+        .take(2)
+        .collect();
+    step(&mut game, Answer::Discard(bears.clone()));
+    let bears: [CardId; 2] = bears.try_into().expect("two Bears");
+    assert!(bears
+        .iter()
+        .all(|b| game.player(ME).graveyard().contains(b)));
+    let fight_on = in_hand(&game, ME, "Fight On!").expect("in hand");
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let a = actions
+        .iter()
+        .find(|a| matches!(a, Action::Cast(c) if *c == fight_on))
+        .copied()
+        .expect("offered");
+    let d = step(&mut game, Answer::Act(a));
+    (game, bears, d)
+}
+
+/// CR 115.6, 601.2c: "up to two target creature cards" is one word
+/// "target": two slots, each up to one, holding no card twice. Both Bears
+/// chosen return to my hand.
+#[test]
+fn up_to_two_target_cards_return_from_my_graveyard_to_my_hand() {
+    let (mut game, [a, b], d) = fight_on_over_two_bears();
+    let Decision::Targets { slots, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(slots.len(), 2);
+    assert!(slots
+        .iter()
+        .all(|s| s.contains(&Target::Card(a)) && s.contains(&Target::Card(b))));
+    assert!(
+        game.clone()
+            .step(Answer::Targets(vec![Target::Card(a), Target::Card(a)]))
+            .is_err(),
+        "one card for both slots of one word"
+    );
+    let mut d = step(
+        &mut game,
+        Answer::Targets(vec![Target::Card(a), Target::Card(b)]),
+    );
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a way to pay");
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    resolve(&mut game);
+    assert!(game.player(ME).hand().contains(&a));
+    assert!(game.player(ME).hand().contains(&b));
+    assert!(!game.player(ME).graveyard().contains(&a));
+}
+
+/// "Up to": one Bears chosen and the other slot left empty returns that
+/// one alone (CR 115.6).
+#[test]
+fn up_to_two_target_cards_may_be_one() {
+    let (mut game, [a, b], _) = fight_on_over_two_bears();
+    let mut d = step(
+        &mut game,
+        Answer::Targets(vec![Target::Card(a), Target::Nothing]),
+    );
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a way to pay");
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    resolve(&mut game);
+    assert!(game.player(ME).hand().contains(&a));
+    assert!(game.player(ME).graveyard().contains(&b));
+}
+
+/// "To your hand" of several target cards "from a graveyard", any
+/// player's, says a hand a card may not go to (CR 400.3: only its
+/// owner's): refused by name, not read as its owner's.
+#[test]
+fn target_cards_from_a_graveyard_not_yours_to_your_hand_are_refused() {
+    let (refused, _) = Game::reads(&card("Test Grave Theft"));
+    let refused = refused.expect("refused");
+    assert_eq!(
+        refused.node,
+        "target cards returned to a hand from a graveyard not yours"
     );
 }

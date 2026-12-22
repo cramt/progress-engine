@@ -1330,12 +1330,28 @@ impl Game {
                     }
                 }
                 // CR 608.2b: a target that has left the graveyard is
-                // illegal, and the card isn't moved.
+                // illegal, and the card isn't moved. A commander may go to
+                // the command zone instead (CR 903.9b), a choice the engine
+                // doesn't ask: refused, as from the battlefield.
                 Effect::FromGraveyardToHand(slot) => {
                     if let Some(Target::Card(c)) = at.targets[slot] {
                         let owner = self.owner(c);
-                        let player = &mut self.players[owner.0 as usize];
-                        if player.graveyard.contains(&c) {
+                        let there = self.players[owner.0 as usize].graveyard.contains(&c);
+                        if there && self.cards[c.0 as usize].commander {
+                            self.unknowable.borrow_mut().get_or_insert_with(|| {
+                                Rejected::Refused {
+                                    card: self
+                                        .face_name(at.what.card())
+                                        .unwrap_or("an instruction")
+                                        .to_string(),
+                                    refusal: Unrunnable::new(
+                                        "a commander put into a hand",
+                                        "puts a commander into its owner's hand, which its owner may replace",
+                                    ),
+                                }
+                            });
+                        } else if there {
+                            let player = &mut self.players[owner.0 as usize];
                             player.graveyard.keep(|x| *x != c);
                             player.hand.push_back(c);
                             self.returned += 1;
