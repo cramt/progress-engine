@@ -646,7 +646,7 @@ impl Game {
                 Some(n) => {
                     self.put_in_exile(*c);
                     self.madness.insert(*c);
-                    self.pending.push_back(Pending {
+                    let t = Pending {
                         source: *c,
                         object: None,
                         ability: TriggerOf::Printed(Printed::Face(Side::Front), n),
@@ -656,7 +656,10 @@ impl Game {
                         player: None,
                         ordered: false,
                         exiled: None,
-                    });
+                    };
+                    if self.keeps_once_each_turn(&t) {
+                        self.pending.push_back(t);
+                    }
                 }
                 None => self.put_into_graveyard(p, *c, Left::Elsewhere),
             }
@@ -715,6 +718,7 @@ impl Game {
         self.created = 0;
         self.discarded = 0;
         self.used = OrdSet::new();
+        self.triggered_once = OrdSet::new();
         self.loyal = OrdSet::new();
         self.active = p;
         let player = &mut self.players[p.0 as usize];

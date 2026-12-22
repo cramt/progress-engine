@@ -3486,6 +3486,18 @@ cards, 1,671 of 3,825 (43.7%), 1,378 of them whole (36.0%)**, all five
 whole: Fight On!, Ishgard, the Holy See // Faith & Grief, Macabre Waltz,
 Pull from the Grave and Rite of Renewal.
 
+Then "This ability triggers only once each turn", printed on a triggered
+ability: each object's ability triggers at most once each turn, a later
+triggering that turn none at all, and a new object's is another (CR
+400.7). The limit is applied once, as each trigger becomes pending, so a
+trigger waiting to be ordered or for another's targets isn't counted
+twice. One from a card off the battlefield, which nothing keys, is
+refused by name as it triggers, and a granted one is refused. **That ran 8 more cards,
+1,679 of 3,825 (43.9%), 1,385 of them whole (36.2%)**: Battle-Scarred
+Survivalist; Crossbones, Malicious Mercenary; Flying Octobot; G'raha
+Tia; Grand Nagus Zek; Mary Jane Watson; and Mechan Assembler whole, and
+Venat, Heart of Hydaelyn carrying its back face.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

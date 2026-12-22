@@ -1904,6 +1904,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // A triggered ability limited to once each turn.
+        "Test Once Watcher" => (
+            "Creature — Human",
+            "{0}",
+            "Whenever another creature you control enters, you gain 1 life. This ability triggers only once each turn.",
+            vec![Color::White],
+            Some(pt(1, 1)),
+        ),
         // Two payments of any amount of {E} in one spell.
         "Test Twin Discharge" => (
             "Instant",
@@ -34964,4 +34972,96 @@ fn target_cards_from_a_graveyard_not_yours_to_your_hand_are_refused() {
         refused.node,
         "target cards returned to a hand from a graveyard not yours"
     );
+}
+
+/// "This ability triggers only once each turn": Test Once Watcher sees
+/// two Ornithopters enter in one turn and gains me 1 life, not 2. A
+/// second Watcher, another object, triggers on its own; and the next turn
+/// each triggers again.
+#[test]
+fn a_trigger_limited_to_once_each_turn_triggers_once_each_turn() {
+    let mut game = deal_both(
+        &[
+            ("Forest", 30),
+            ("Ornithopter", 20),
+            ("Test Once Watcher", 10),
+        ],
+        &[("Island", 60)],
+        &[("Ornithopter", 3), ("Test Once Watcher", 2)],
+        &[],
+    );
+    let settle = |game: &mut Game| {
+        while !game.stack().is_empty() {
+            if let Decision::Order { triggers, .. } = game.decision() {
+                step(game, Answer::Order((0..triggers.len()).collect()));
+                continue;
+            }
+            resolve(game);
+        }
+    };
+    cast(&mut game, "Test Once Watcher", None);
+    settle(&mut game);
+    let life = game.player(ME).life();
+    my_next_main(&mut game);
+    for _ in 0..2 {
+        cast(&mut game, "Ornithopter", None);
+        settle(&mut game);
+    }
+    assert_eq!(game.player(ME).life(), life + 1, "once this turn");
+    my_next_main(&mut game);
+    cast(&mut game, "Test Once Watcher", None);
+    settle(&mut game);
+    assert_eq!(
+        game.player(ME).life(),
+        life + 2,
+        "the first Watcher again, a turn later"
+    );
+    cast(&mut game, "Ornithopter", None);
+    settle(&mut game);
+    assert_eq!(
+        game.player(ME).life(),
+        life + 3,
+        "the second Watcher, another object; the first already did"
+    );
+}
+
+/// Two Test Once Watchers that each trigger once on one Ornithopter: the
+/// two triggers are put in order (CR 603.3b) and both resolve. Each has
+/// triggered once this turn, which waiting to be ordered doesn't repeat.
+#[test]
+fn two_triggers_limited_to_once_each_turn_both_resolve_after_ordering() {
+    let mut game = deal_both(
+        &[
+            ("Forest", 30),
+            ("Ornithopter", 20),
+            ("Test Once Watcher", 10),
+        ],
+        &[("Island", 60)],
+        &[("Ornithopter", 1), ("Test Once Watcher", 2)],
+        &[],
+    );
+    cast(&mut game, "Test Once Watcher", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    cast(&mut game, "Test Once Watcher", None);
+    while !game.stack().is_empty() {
+        resolve(&mut game);
+    }
+    my_next_main(&mut game);
+    let life = game.player(ME).life();
+    cast(&mut game, "Ornithopter", None);
+    let mut ordered = false;
+    loop {
+        if let Decision::Order { triggers, .. } = game.decision() {
+            ordered = true;
+            step(&mut game, Answer::Order((0..triggers.len()).collect()));
+            continue;
+        }
+        if game.stack().is_empty() {
+            break;
+        }
+        resolve(&mut game);
+    }
+    assert!(ordered, "two triggers of mine at once");
+    assert_eq!(game.player(ME).life(), life + 2);
 }

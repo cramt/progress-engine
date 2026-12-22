@@ -1526,7 +1526,38 @@ impl Game {
                 }
             }
         }
-        self.pending.extend(triggered);
+        for t in triggered {
+            if self.keeps_once_each_turn(&t) {
+                self.pending.push_back(t);
+            }
+        }
+    }
+
+    /// "This ability triggers only once each turn": whether `t`, as it
+    /// triggers, is kept. Each object's limited ability triggers at most
+    /// once each turn; a later triggering that turn is no triggering and
+    /// is dropped. Called once for each trigger as it becomes pending,
+    /// never again as it waits there. One with no object to key it by is
+    /// refused by name (the game halts) and dropped.
+    pub(super) fn keeps_once_each_turn(&mut self, t: &Pending) -> bool {
+        let TriggerOf::Printed(side, n) = t.ability else {
+            return true;
+        };
+        if !self.face_runs(t.source, side).once_each_turn.contains(&n) {
+            return true;
+        }
+        let Some(o) = t.object else {
+            self.halted.get_or_insert(Rejected::Refused {
+                card: self.face_name(t.source).unwrap_or("a card").to_string(),
+                refusal: Unrunnable::new(
+                    "a trigger limited to once each turn from no permanent",
+                    "limits a triggered ability of a card not on the battlefield to once each \
+                     turn, which the game doesn't key",
+                ),
+            });
+            return false;
+        };
+        self.triggered_once.insert((o, t.ability)).is_none()
     }
 
     /// Whether an intervening "if" holds (CR 603.4): the permanents the

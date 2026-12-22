@@ -674,6 +674,11 @@ struct Runnable {
     enchant: Option<Filter>,
     /// Its triggered mana abilities (CR 605.1b), by index.
     mana_triggers: BTreeMap<u16, lower::ManaTrigger>,
+    /// The triggered abilities, by index, whose text says "This ability
+    /// triggers only once each turn": a limit on the ability, which
+    /// triggers once each turn for each object that has it (CR 400.7: a
+    /// new object's is another).
+    once_each_turn: BTreeSet<u16>,
     /// "You may play an additional land on each of your turns" (CR
     /// 305.2a), by index: how many more.
     extra_lands: BTreeMap<u16, u32>,
@@ -3468,6 +3473,9 @@ pub struct Game {
     /// The abilities limited to once each turn activated this turn, by
     /// their permanent and index (CR 602.5b).
     used: OrdSet<(ObjectId, u16)>,
+    /// Each object's triggered abilities limited to once each turn that
+    /// have triggered this turn.
+    triggered_once: OrdSet<(ObjectId, TriggerOf)>,
     /// The spells on the stack that mana was spent on that makes them
     /// uncounterable (CR 106.6, Cavern of Souls). A card put on the stack
     /// is a new object (CR 400.7) and leaves it.
@@ -3802,6 +3810,7 @@ impl Game {
             created: 0,
             discarded: 0,
             used: OrdSet::new(),
+            triggered_once: OrdSet::new(),
             spent_uncounterable: OrdSet::new(),
             loyal: OrdSet::new(),
             activated_once: OrdSet::new(),
@@ -4962,7 +4971,7 @@ impl Game {
             .collect();
         let printed = self.printed_up(card);
         for n in went {
-            self.pending.push_back(Pending {
+            let t = Pending {
                 source: card,
                 object: None,
                 ability: TriggerOf::Printed(printed, n),
@@ -4972,7 +4981,10 @@ impl Game {
                 player: None,
                 ordered: false,
                 exiled: None,
-            });
+            };
+            if self.keeps_once_each_turn(&t) {
+                self.pending.push_back(t);
+            }
         }
     }
 
@@ -5651,6 +5663,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         additional: None,
         enchant: None,
         mana_triggers: BTreeMap::new(),
+        once_each_turn: BTreeSet::new(),
         extra_lands: BTreeMap::new(),
         graveyard_casts: BTreeMap::new(),
         grants_escape: BTreeMap::new(),
@@ -6391,15 +6404,23 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                 effect,
                 limits,
             } => {
+                let quoted = runs.lowered.quoted.iter().find(|(_, k)| *k == n);
+                // "This ability triggers only once each turn", printed: a
+                // granted one would be limited for each object granted it,
+                // which nothing keys yet, so it stays refused.
+                let once = quoted.is_none() && limits.as_slice() == [i::Limit::TimesPerTurn(1)];
+                let limits: &[i::Limit] = if once { &[] } else { limits };
                 let def = lower::triggered(bind, trigger, effect, limits).map_err(|node| {
                     Unrunnable::new(
                         node.clone(),
                         format!("the game can't run its triggered ability: {node}"),
                     )
                 });
-                let quoted = runs.lowered.quoted.iter().find(|(_, k)| *k == n);
                 match (def, quoted) {
                     (Ok(def), _) => {
+                        if once {
+                            runs.once_each_turn.insert(n);
+                        }
                         runs.triggered.insert(n, def);
                     }
                     (Err(r), Some((q, _))) => quoted_refused.push((

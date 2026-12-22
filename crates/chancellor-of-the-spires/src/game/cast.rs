@@ -397,7 +397,7 @@ impl Game {
             .map(|(n, _)| *n)
             .collect();
         for k in cycled {
-            self.pending.push_back(Pending {
+            let t = Pending {
                 source: card,
                 object: None,
                 ability: TriggerOf::Printed(Printed::Face(Side::Front), k),
@@ -407,7 +407,10 @@ impl Game {
                 player: None,
                 ordered: false,
                 exiled: None,
-            });
+            };
+            if self.keeps_once_each_turn(&t) {
+                self.pending.push_back(t);
+            }
         }
     }
 
