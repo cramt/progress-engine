@@ -1925,6 +1925,16 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
                 p.words("for each")?;
                 alt!(p;
                     |p| { p.words("color among")?; objects(p).map(|o| Amount::NumberOfColors(Box::new(Palette::ColorsOf(Box::new(o))))) },
+                    // "gets +1/+1 for each of its colors": the colors of each
+                    // object getting it, each its own ([per-its-colors]).
+                    |p| {
+                        p.words("of its colors")?;
+                        let itself = Objects { quant: Quant::Itself, filter: Filter::default() };
+                        Some(Amount::NumberOfColors(Box::new(Palette::ColorsOf(Box::new(itself)))))
+                    },
+                    // Domain: "gets +1/+1 for each basic land type among lands
+                    // you control".
+                    |p| { p.words("basic land type among")?; objects(p).map(|o| Amount::NumberOfBasicLandTypes(Box::new(o))) },
                     |p| {
                         p.word("time")?;
                         let o = alt!(p;

@@ -69,7 +69,7 @@ cost: {W}
 > Enchant creature
 > Enchanted creature gets +1/+1 for each of its colors.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "its" after: enchanted creature gets <pt> for each of
+= Static([Modify { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: Some(NumberOfColors(ColorsOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }))) }])
 
 ## Blue Dragon
 face: Blue Dragon

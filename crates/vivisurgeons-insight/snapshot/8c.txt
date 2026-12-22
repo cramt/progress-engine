@@ -181,7 +181,7 @@ type: Artifact — Equipment
 cost: {1}
 > Equipped creature gets +1/+0 for each of its colors.
 > Equip {1}
-= BROKE at "its" after: equipped creature gets <pt> for each of
+= Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), has: [], per: Some(NumberOfColors(ColorsOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }))) }])
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["1"]))])) }])
 
 ## Cleansing Beam

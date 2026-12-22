@@ -1214,7 +1214,7 @@ face: Wayfaring Giant
 type: Creature — Giant
 cost: {5}{W}
 > Domain — This creature gets +1/+1 for each basic land type among lands you control.
-= BROKE at "among" after: domain — this creature gets <pt> for each basic land type
+= Labelled { label: "domain", ability: Static([Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: Some(NumberOfBasicLandTypes(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } })) }]) }
 
 ## Wildwood Rebirth
 face: Wildwood Rebirth

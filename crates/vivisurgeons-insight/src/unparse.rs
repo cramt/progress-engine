@@ -16476,11 +16476,26 @@ fn static_predicate(o: &mut Out, s: &Static) {
                         "for each"
                     });
                     match per {
+                        // "gets +1/+1 for each of its colors" ([per-its-colors]):
+                        // the `Said` visitor hands `Itself` over as an Antecedent.
+                        Amount::NumberOfColors(p)
+                            if matches!(&**p, Palette::ColorsOf(x)
+                                if matches!(x.quant, Quant::Itself | Quant::Unresolved(Hint::Antecedent))
+                                    && x.filter == Filter::default()) =>
+                        {
+                            o.w("of its colors");
+                        }
                         Amount::NumberOfColors(p) => {
                             o.w("color among");
                             if let Palette::ColorsOf(x) = &**p {
                                 objects(o, x);
                             }
+                        }
+                        // Domain: "gets +1/+1 for each basic land type among
+                        // lands you control" ([per-its-colors]).
+                        Amount::NumberOfBasicLandTypes(x) => {
+                            o.w("basic land type among");
+                            objects(o, x);
                         }
                         Amount::TimesAttackedThisTurn(_) => measure(o, per),
                         Amount::CountOf(x) => each_objects(o, x),

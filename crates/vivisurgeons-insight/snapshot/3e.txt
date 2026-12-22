@@ -611,7 +611,7 @@ face: Knight of New Alara
 type: Creature — Human Knight
 cost: {2}{G}{W}
 > Each other multicolored creature you control gets +1/+1 for each of its colors.
-= BROKE at "its" after: each other multicolored creature you control gets <pt> for each of
+= Static([Modify { what: Objects { quant: Each, filter: Filter { alts: [[State(Other), Color(Multicolored), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: Some(NumberOfColors(ColorsOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }))) }])
 
 ## Lightwielder Paladin
 face: Lightwielder Paladin

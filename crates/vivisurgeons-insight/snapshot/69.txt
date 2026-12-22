@@ -207,7 +207,7 @@ face: Diligent Zookeeper
 type: Creature — Human Citizen Ally
 cost: {3}{G}
 > Each non-Human creature you control gets +1/+1 for each of its creature types, to a maximum of 10.
-= BROKE at "its" after: each non-human creature you control gets <pt> for each of
+= BROKE at "creature" after: each non-human creature you control gets <pt> for each of its
 
 ## Diregraf Scavenger
 face: Diregraf Scavenger

@@ -12252,4 +12252,28 @@ mod round_b116 {
         let one = trees("Instant", "Target creature you control each deal damage equal to their power to target creature an opponent controls.");
         assert!(!one.contains("PowerOf"), "{one}");
     }
+
+    #[test]
+    fn per_its_colors() {
+        // Knight of New Alara, Manaforce Mace ([per-its-colors]).
+        let knight = trees(
+            "Creature",
+            "Each other multicolored creature you control gets +1/+1 for each of its colors.",
+        );
+        assert!(
+            knight.contains("per: Some(NumberOfColors(ColorsOf(Objects { quant: Itself"),
+            "{knight}"
+        );
+        let mace = trees(
+            "Artifact",
+            "Equipped creature gets +1/+1 for each basic land type among lands you control.",
+        );
+        assert!(mace.contains("per: Some(NumberOfBasicLandTypes("), "{mace}");
+        // Near miss: "their colors" is not the one object's own.
+        let their = trees(
+            "Creature",
+            "Each other multicolored creature you control gets +1/+1 for each of their colors.",
+        );
+        assert!(!their.contains("NumberOfColors"), "{their}");
+    }
 }
