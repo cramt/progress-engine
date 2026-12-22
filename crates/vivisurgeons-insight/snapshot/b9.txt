@@ -456,7 +456,7 @@ type: Legendary Creature — Human Wizard
 cost: {2}{G}{U}
 > {T}: Add {C} for each card you've drawn this turn.
 > Partner (You can have two commanders if both have partner.)
-= BROKE at "drawn" after: {T} : add {C} for each card you've
+= Activated { cost: [Tap], effect: [Repeat { times: CardsDrawnThisTurn(You), then: [AddMana(Symbols(Mana(["C"])))] }], limits: [] }
 = Keywords([Keyword { name: "partner", param: None }])
 
 ## Lake-town Mariners // Gone Fishing

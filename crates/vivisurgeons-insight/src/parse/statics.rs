@@ -2185,6 +2185,9 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
                 |p| { p.words("basic land type among")?; objects(p).map(|o| Amount::NumberOfBasicLandTypes(Box::new(o))) },
                 // "for each creature in your party" ([party]).
                 |p| p.words("creature in your party").map(|_| Amount::PartySize(Player::You)),
+                // Inspired Fire: "for each card you've drawn this turn"
+                // ([for-each-card-drawn]).
+                |p| p.words("card you've drawn this turn").map(|_| Amount::CardsDrawnThisTurn(Player::You)),
                 // Rakdos, Lord of Riots: "for each 1 life your opponents
                 // have lost this turn" ([for-each-life-point]).
                 super::amounts::one_life_this_turn,

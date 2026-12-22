@@ -12314,4 +12314,22 @@ mod round_b116 {
         let steps = trees("Artifact", "At the beginning of your upkeep and your draw step, put a charge counter on this artifact.");
         assert!(!steps.contains("WhenAndAt"), "{steps}");
     }
+
+    #[test]
+    fn cards_drawn_this_turn() {
+        // Niko Aris, Inspired Fire ([for-each-card-drawn]).
+        let niko = trees("Planeswalker", "−1: Some Card deals 2 damage to target tapped creature for each card you've drawn this turn.");
+        assert!(niko.contains("n: Twice(CardsDrawnThisTurn(You))"), "{niko}");
+        let fire = trees(
+            "Instant",
+            "This spell costs {1} less to cast for each card you've drawn this turn.",
+        );
+        assert!(fire.contains("per: CardsDrawnThisTurn(You)"), "{fire}");
+        // Near miss: a pump has no amount to scale.
+        let pump = trees(
+            "Instant",
+            "Target creature gets +1/+0 until end of turn for each card you've drawn this turn.",
+        );
+        assert!(!pump.contains("CardsDrawnThisTurn"), "{pump}");
+    }
 }

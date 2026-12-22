@@ -568,7 +568,7 @@ type: Legendary Creature — Human Hero Villain
 cost: {2}{U}{U}
 > {T}: Add {U} for each card you've drawn this turn. Spend this mana only to cast noncreature spells.
 > Power-up — {5}{U}{U}: Each player shuffles their hand and graveyard into their library, then draws seven cards. Put a +1/+1 counter on Immortus. (Activate each power-up ability only once. Reduce the cost by his mana cost if he entered this turn.)
-= BROKE at "drawn" after: {T} : add {U} for each card you've
+= Activated { cost: [Tap], effect: [Repeat { times: CardsDrawnThisTurn(You), then: [AddMana(Symbols(Mana(["U"])))] }], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
 = KeywordOn { keyword: PowerUp, ability: Activated { cost: [Mana(Mana(["5", "U", "U"]))], effect: [ShuffleZones { who: Each, zones: [Hand(That), Graveyard(That)] }, Draw { who: Each, n: N(7) }, PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }
 
 ## Inscription of Ruin

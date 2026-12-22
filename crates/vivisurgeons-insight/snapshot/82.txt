@@ -446,7 +446,7 @@ face: Fists of Flame
 type: Instant
 cost: {1}{R}
 > Draw a card. Until end of turn, target creature gains trample and gets +1/+0 for each card you've drawn this turn. (A creature with trample can deal excess combat damage to the player or planeswalker it's attacking.)
-= BROKE at "drawn" after: draw a card . until end of turn , target creature gains trample and gets <pt> for each card you've
+= BROKE at "." after: draw a card . until end of turn , target creature gains trample and gets <pt> for each card you've drawn this turn
 
 ## Force Spike
 face: Force Spike

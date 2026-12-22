@@ -203,6 +203,23 @@ pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
                 times: per,
                 then: vec![*e],
             });
+        } else if let Some(counted) = p.attempt(|p| {
+            // "~ deals 2 damage to target tapped creature for each card
+            // you've drawn this turn" (Niko Aris), "Add {C} for each card
+            // you've drawn this turn" (Kydele): a count as domain's is, the
+            // verb's amount, or a repeat of an added mana
+            // ([for-each-card-drawn]). A pump is left unread: under
+            // "Until end of turn" its grant split from the loop kept a second,
+            // unbound target (Fists of Flame).
+            p.words("for each card you've drawn this turn")?;
+            let per = Amount::CardsDrawnThisTurn(Player::You);
+            match per_count(e.clone(), per.clone()) {
+                Ok(c) => Some(c),
+                Err(e) if matches!(*e, Effect::AddMana(_)) => Some(Effect::Repeat { times: per, then: vec![*e] }),
+                Err(_) => None,
+            }
+        }) {
+            e = counted;
         } else if p.attempt(|p| p.words("for each creature in your party")).is_some() {
             // A count as domain's is, the verb's amount or a repeat ([party]).
             let per = Amount::PartySize(Player::You);

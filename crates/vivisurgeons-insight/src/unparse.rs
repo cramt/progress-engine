@@ -6089,6 +6089,14 @@ fn grant_then_loop<'a>(
                 objects(o, among);
             }),
         ),
+        // Fists of Flame ([for-each-card-drawn]).
+        Effect::Repeat {
+            times: Amount::CardsDrawnThisTurn(Player::You),
+            then,
+        } => (
+            then,
+            Box::new(move |o: &mut Out| o.w("for each card you've drawn this turn")),
+        ),
         _ => return None,
     };
     match body {
@@ -8374,6 +8382,11 @@ fn effect(o: &mut Out, e: &Effect, cx: &Cx) {
                 o.w("party");
             })
         }),
+        // "deals 2 damage … for each card you've drawn this turn"
+        // ([for-each-card-drawn]).
+        Amount::CardsDrawnThisTurn(_) => {
+            out(|o| trailing(o, &|o| o.w("card you've drawn this turn")))
+        }
         // "You gain 1 life for each of its colors" ([per-its-colors]).
         Amount::NumberOfColors(p) => {
             let x = one_objects_colors(p).expect("per_count counts one object's colors");
@@ -8582,6 +8595,7 @@ fn per_count(e: &Effect) -> Option<(Effect, &Amount)> {
                     | Amount::DamagePrevented
                     | Amount::RolledResults(_)
                     | Amount::Votes(_)
+                    | Amount::CardsDrawnThisTurn(Player::You)
             ) || matches!(a, Amount::NumberOfColors(p) if one_objects_colors(p).is_some())
         };
         match n {
@@ -10867,6 +10881,10 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 o.w("for each creature in");
                 whose(o, p);
                 o.w("party");
+            }
+            Amount::CardsDrawnThisTurn(Player::You) if then.len() == 1 => {
+                clauses(o, then, cx);
+                o.w("for each card you've drawn this turn");
             }
             Amount::NumberOfColors(p) if then.len() == 1 && one_objects_colors(p).is_some() => {
                 clauses(o, then, cx);
@@ -16695,6 +16713,8 @@ fn static_predicate(o: &mut Out, s: &Static) {
                     whose(o, p);
                     o.w("party");
                 }
+                // [for-each-card-drawn]
+                Amount::CardsDrawnThisTurn(Player::You) => o.w("card you've drawn this turn"),
                 // [targets-beyond-the-first]
                 Amount::Minus(a, b)
                     if matches!(**a, Amount::NumberOfTargets(_)) && **b == Amount::N(1) =>

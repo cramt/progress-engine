@@ -410,7 +410,7 @@ type: Instant
 cost: {3}{R}
 > This spell costs {1} less to cast for each card you've drawn this turn.
 > Inspired Fire deals 4 damage to target creature.
-= BROKE at "drawn" after: this spell costs {1} less to cast for each card you've
+= Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1"]), less: true, per: CardsDrawnThisTurn(You) }])
 = Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }])
 
 ## Isu the Abominable
