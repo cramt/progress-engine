@@ -62,7 +62,7 @@ cost: {2}{G}
 > Affinity for Allies (This spell costs {1} less to cast for each Ally you control.)
 > Up to two target creatures you control each deal damage equal to their power to target creature an opponent controls.
 = Keywords([Keyword { name: "affinity", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Subtype("ally")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "deal" after: up to two target creatures you control each
+= Spell([Damage { source: Some(Objects { quant: Target { n: N(2), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }), n: PowerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } })] }])
 
 ## Angelheart Protector
 face: Angelheart Protector

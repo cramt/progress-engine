@@ -8719,6 +8719,20 @@ fn created_attacking(o: &mut Out, e: &Effect, cx: &Cx) {
 
 /// "~ deals 3 damage to any target", "deals damage equal to …".
 fn damage(o: &mut Out, source: &Option<Objects>, n: &Amount, to: &[Recipient], cx: &Cx) {
+    // "Up to two target creatures you control each deal damage equal to
+    // their power to …" ([each-deal-their-power]).
+    if let (Some(s), Amount::PowerOf(x)) = (source, n) {
+        // The `Said` visitor hands `Itself` over as an Antecedent.
+        let itself = matches!(x.quant, Quant::Itself | Quant::Unresolved(Hint::Antecedent))
+            && x.filter == Filter::default();
+        let plural_targets = matches!(&s.quant, Quant::Target { n, .. } if *n != Amount::N(1));
+        if itself && plural_targets && !cx.modal {
+            objects(o, s);
+            o.w("each deal damage equal to their power to");
+            recipients(o, to);
+            return;
+        }
+    }
     match source {
         // "you may have this land deal 3 damage": after "may", an
         // object's verb is said with "have".

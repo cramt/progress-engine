@@ -240,7 +240,7 @@ face: Common Goal
 type: Sorcery
 cost: {1}{G}
 > One or two target creatures you control each deal damage equal to their power to target creature an opponent controls.
-= BROKE at "deal" after: one or two target creatures you control each
+= Spell([Damage { source: Some(Objects { quant: Target { n: Between(1, 2), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }), n: PowerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } })] }])
 
 ## Contraband Livestock
 face: Contraband Livestock

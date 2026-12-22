@@ -939,6 +939,24 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             Some(Effect::Discard { who, what })
         },
         // damage
+        // "Up to two target creatures you control each deal damage equal
+        // to their power to target creature an opponent controls" (Allies
+        // at Last): each target deals damage equal to its own power, as
+        // Lukka's "Each creature you control deals damage equal to its
+        // power" reads ([each-deal-their-power]).
+        |p| {
+            let source = objects(p)?;
+            if !matches!(&source.quant, Quant::Target { n, .. } if *n != Amount::N(1)) {
+                return None;
+            }
+            p.words("each deal damage equal to their power to")?;
+            let to = recipients(p)?;
+            Some(Effect::Damage {
+                source: Some(source),
+                n: Amount::PowerOf(Box::new(Objects { quant: Quant::Itself, filter: Filter::default() })),
+                to,
+            })
+        },
         |p| {
             let source = p.attempt(objects);
             p.verb("deal")?;

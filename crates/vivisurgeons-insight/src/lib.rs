@@ -12239,4 +12239,17 @@ mod round_b116 {
         );
         assert!(!card.contains("CastAsThoughFlash"), "{card}");
     }
+
+    #[test]
+    fn each_deal_their_power() {
+        // Allies at Last ([each-deal-their-power]).
+        let allies = trees("Instant", "Up to two target creatures you control each deal damage equal to their power to target creature an opponent controls.");
+        assert!(
+            allies.contains("n: PowerOf(Objects { quant: Itself"),
+            "{allies}"
+        );
+        // Near miss: one target is no set of sources.
+        let one = trees("Instant", "Target creature you control each deal damage equal to their power to target creature an opponent controls.");
+        assert!(!one.contains("PowerOf"), "{one}");
+    }
 }

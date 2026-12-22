@@ -55,7 +55,7 @@ face: Band Together
 type: Instant
 cost: {2}{G}
 > Up to two target creatures you control each deal damage equal to their power to another target creature.
-= BROKE at "deal" after: up to two target creatures you control each
+= Spell([Damage { source: Some(Objects { quant: Target { n: N(2), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }), n: PowerOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }), to: [Objects(Objects { quant: OtherTarget { n: N(1), up_to: false, than: EarlierTargets }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }])
 
 ## Basri, Tomorrow's Champion
 face: Basri, Tomorrow's Champion
