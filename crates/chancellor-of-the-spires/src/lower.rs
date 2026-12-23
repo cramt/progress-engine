@@ -2869,6 +2869,21 @@ pub enum ThisTurn {
         yours: bool,
         at_least: u32,
     },
+    /// "If an artifact entered the battlefield under your control this
+    /// turn": a permanent the filter matches entered, by its
+    /// characteristics as it entered (CR 603.10), wherever it is now. With
+    /// `yours`, its controller then was the asking ability's; with
+    /// `another`, it isn't the ability's source (Wary Farmer's "another
+    /// creature").
+    Entered {
+        entered: Filter,
+        yours: bool,
+        another: bool,
+    },
+    /// "If you've cast two or more spells this turn": at least that many
+    /// spells the filter matches, cast by the asking ability's controller,
+    /// by their characteristics as each became cast (CR 601.2i).
+    YouCast { spells: CardFilter, at_least: u32 },
 }
 
 /// What an "instead" asks of the game as its spell resolves, other than
@@ -13576,6 +13591,54 @@ fn this_turn(cond: &i::Condition) -> Option<Result<ThisTurn, String>> {
                 died,
                 yours,
                 at_least,
+            }))
+        }
+        i::Event::Enters {
+            what,
+            under,
+            state: None,
+        } if matches!(what.quant, Quant::One | Quant::Another) => {
+            let yours = match under {
+                None => false,
+                Some(i::Player::You) => true,
+                Some(p) => {
+                    return Some(Err(format!(
+                        "a permanent that entered under the control of {}",
+                        short(p)
+                    )))
+                }
+            };
+            Some(last_existed(what, false).map(|entered| ThisTurn::Entered {
+                entered,
+                yours,
+                another: what.quant == Quant::Another,
+            }))
+        }
+        i::Event::Casts {
+            who: i::Player::You,
+            what,
+        } => {
+            let at_least = match what.quant {
+                Quant::One => 1,
+                Quant::AtLeast(i::Amount::N(n)) => n,
+                _ => {
+                    return Some(Err(format!(
+                        "spells cast this turn counted as {}",
+                        short(&what.quant)
+                    )))
+                }
+            };
+            Some(spell_filter(what).and_then(|spells| {
+                // The record keeps a spell's characteristics as it became
+                // cast, not its X on the stack (CR 202.3e).
+                if spells
+                    .0
+                    .iter()
+                    .any(|f| f.0.iter().any(|p| matches!(p, Pred::ManaValue(..))))
+                {
+                    return Err("a spell of a mana value cast this turn".into());
+                }
+                Ok(ThisTurn::YouCast { spells, at_least })
             }))
         }
         _ => None,

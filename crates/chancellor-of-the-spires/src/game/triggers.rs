@@ -693,6 +693,11 @@ impl Game {
     /// attacks alone (CR 506.5); prowess for its controller's spell.
     pub(super) fn trigger_on(&mut self, event: Event) {
         let all = self.characteristics();
+        if let Event::Entered(id) = &event {
+            if let Some(c) = all.get(id) {
+                self.arrived_this_turn.push_back((*id, c.clone()));
+            }
+        }
         let mut triggered = Vec::new();
         for (src, chars) in &all {
             let card = self.permanents[src].card;
@@ -1583,7 +1588,12 @@ impl Game {
     /// Whether what happened this turn holds, asked by an ability `you`
     /// control: of the permanents as they last existed on the battlefield
     /// (CR 608.2h), and "under your control" of their controller then.
-    pub(super) fn happened_this_turn(&self, t: &lower::ThisTurn, you: PlayerId) -> bool {
+    pub(super) fn happened_this_turn(
+        &self,
+        t: &lower::ThisTurn,
+        you: PlayerId,
+        source: Option<ObjectId>,
+    ) -> bool {
         let of = |yours: bool, c: &Chars| !yours || c.controller == you;
         match t {
             lower::ThisTurn::PermanentLeft { left, yours } => self
@@ -1598,6 +1608,20 @@ impl Game {
                 self.died_this_turn
                     .iter()
                     .filter(|c| of(*yours, c) && died.matches_card(c))
+                    .count() as u32
+                    >= *at_least
+            }
+            lower::ThisTurn::Entered {
+                entered,
+                yours,
+                another,
+            } => self.arrived_this_turn.iter().any(|(id, c)| {
+                of(*yours, c) && !(*another && Some(*id) == source) && entered.matches_card(c)
+            }),
+            lower::ThisTurn::YouCast { spells, at_least } => {
+                self.cast_this_turn
+                    .iter()
+                    .filter(|(q, c)| *q == you && spells.matches(c))
                     .count() as u32
                     >= *at_least
             }
@@ -1667,7 +1691,7 @@ impl Game {
                 return self.opponent_lost_life(source_chars.controller)
             }
             lower::Intervening::ThisTurn(t) => {
-                return self.happened_this_turn(t, source_chars.controller)
+                return self.happened_this_turn(t, source_chars.controller, Some(source))
             }
             // Lowered only of a step's beginning, which names its player.
             lower::Intervening::HandOf(count) => {

@@ -709,6 +709,7 @@ impl Game {
         self.bottomed = 0;
         self.left_this_turn.clear();
         self.died_this_turn.clear();
+        self.arrived_this_turn.clear();
         self.attacked_this_turn = OrdSet::new();
         self.cast_this_turn.clear();
         self.unstunned.clear();

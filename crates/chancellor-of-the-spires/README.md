@@ -3548,6 +3548,18 @@ Planetary Bombardment, Slumbering Cerberus, Stromkirk Bloodthief,
 Voidforged Titan and Wardens of the Cycle whole, and Lord Dregg, Insect
 Invader and Rat King, Verminister carrying an activated ability.
 
+Then the same intervening "if" of what entered and what was cast this
+turn: "if an artifact entered the battlefield under your control this
+turn", read of each permanent as it entered (CR 603.10) from a record of
+what entered this turn, wherever it is now, "another" other than the
+ability's source; and "if you've cast two or more spells this turn",
+counted among the spells its controller cast, by their characteristics
+as each became cast (CR 601.2i). A spell's mana value cast this turn is
+refused, since the record keeps no X (CR 202.3e). **That ran 4 more
+cards, 1,722 of 3,825 (45.0%), 1,423 of them whole (37.2%)**: Iron Man,
+Master of Machines; Reverberating Summons; Sulu, Space Swashbuckler; and
+Wary Farmer, all whole.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

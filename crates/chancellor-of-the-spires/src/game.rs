@@ -3410,6 +3410,9 @@ pub struct Game {
     /// Those of them put into a graveyard, which died (CR 700.4), for
     /// morbid's "if a creature died this turn".
     died_this_turn: Vector<Chars>,
+    /// The permanents that entered the battlefield this turn, each as it
+    /// entered (CR 603.10), wherever it is now.
+    arrived_this_turn: Vector<(ObjectId, Chars)>,
     /// The permanents declared as attackers this turn, in any of its
     /// combats (CR 508.1a), and no creature put onto the battlefield
     /// attacking, which never attacked (CR 508.4): "creatures that
@@ -3796,6 +3799,7 @@ impl Game {
             bottomed: 0,
             left_this_turn: Vector::new(),
             died_this_turn: Vector::new(),
+            arrived_this_turn: Vector::new(),
             attacked_this_turn: OrdSet::new(),
             together: None,
             died_together: Vec::new(),

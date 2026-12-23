@@ -2003,6 +2003,42 @@ fn invented(name: &str) -> Option<CardText> {
             Some(pt(1, 1)),
         ),
         "Test Small Mercy" => ("Instant", "{0}", "You gain 1 life.", vec![], None),
+        "Test Arrival Watcher" => (
+            "Artifact Creature — Construct",
+            "{0}",
+            "At the beginning of your end step, if an artifact entered the battlefield under your control this turn, you gain 1 life.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        "Test Farmer Watcher" => (
+            "Artifact Creature — Construct",
+            "{0}",
+            "At the beginning of your end step, if another creature entered the battlefield under your control this turn, you gain 1 life.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        "Test Storm Watcher" => (
+            "Artifact Creature — Construct",
+            "{0}",
+            "At the beginning of your end step, if you've cast two or more spells this turn, you gain 1 life.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        "Test Spellcraft Watcher" => (
+            "Artifact Creature — Construct",
+            "{0}",
+            "At the beginning of your end step, if you've cast a noncreature spell this turn, you gain 1 life.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        // An artifact creature with flash, for them to cast on my turn.
+        "Test Ambusher" => (
+            "Artifact Creature — Construct",
+            "{0}",
+            "Flash",
+            vec![],
+            Some(pt(1, 1)),
+        ),
         _ => return None,
     };
     Some(CardText {
@@ -5357,11 +5393,26 @@ fn through_my_end_step(game: &mut Game) -> usize {
 /// A game with these in my hand, free to cast, beside Memnite to die and
 /// Test Unmake to kill it, and their own Memnite to cast on their turn.
 fn watching(watcher: &str, more: &[(&str, usize)]) -> Game {
+    watching_against(watcher, more, "Memnite")
+}
+
+/// As `watching`, them dealt `theirs`.
+fn watching_against(watcher: &str, more: &[(&str, usize)], theirs: &str) -> Game {
     let mut me = vec![(watcher, 15), ("Memnite", 15), ("Test Unmake", 15)];
     me.extend_from_slice(more);
     let mut wants = vec![(watcher, 1), ("Memnite", 2), ("Test Unmake", 2)];
     wants.extend(more.iter().map(|(n, _)| (*n, 1)));
-    deal_both(&me, &[("Memnite", 60)], &wants, &[("Memnite", 1)])
+    deal_both(&me, &[(theirs, 60)], &wants, &[(theirs, 1)])
+}
+
+/// I pass priority in my main phase, and they cast Test Ambusher, which
+/// resolves.
+fn they_ambush(game: &mut Game) {
+    step(game, Answer::Act(Action::Pass));
+    cast_as(game, THEM, "Test Ambusher", None);
+    resolve(game);
+    assert_eq!(game.active(), ME);
+    assert_eq!(game.step_now(), Step::PrecombatMain);
 }
 
 fn their_memnite(game: &Game) -> ObjectId {
@@ -5466,6 +5517,83 @@ fn died_under_your_control_counts_mine_only() {
     unmake(&mut game, memnite);
     assert_eq!(through_my_end_step(&mut game), 1, "mine died");
     assert_eq!(game.player(ME).life(), 21);
+}
+
+/// CR 603.4, 603.10: "if an artifact entered the battlefield under your
+/// control this turn" counts the Watcher itself, and a Memnite that
+/// entered and was destroyed; not a land, nor their artifact creature
+/// that entered on my turn.
+#[test]
+fn an_artifact_entered_under_your_control_this_turn() {
+    let mut game = watching_against("Test Arrival Watcher", &[("Mountain", 15)], "Test Ambusher");
+    cast(&mut game, "Test Arrival Watcher", None);
+    resolve(&mut game);
+    assert_eq!(through_my_end_step(&mut game), 1, "itself");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    they_ambush(&mut game);
+    assert_eq!(through_my_end_step(&mut game), 0, "a land, and theirs");
+    my_next_main(&mut game);
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = creature(&game, "Memnite").unwrap();
+    unmake(&mut game, memnite);
+    assert_eq!(through_my_end_step(&mut game), 1, "the Memnite, gone");
+}
+
+/// Wary Farmer's "another creature": not the Watcher itself entering.
+#[test]
+fn another_creature_entered_isnt_the_source() {
+    let mut game = watching("Test Farmer Watcher", &[]);
+    cast(&mut game, "Test Farmer Watcher", None);
+    resolve(&mut game);
+    assert_eq!(through_my_end_step(&mut game), 0, "only itself");
+    my_next_main(&mut game);
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    assert_eq!(through_my_end_step(&mut game), 1, "the Memnite");
+}
+
+/// "If you've cast two or more spells this turn" (CR 601.2i) counts the
+/// spells its controller cast, the Watcher itself among them; their spell
+/// on my turn doesn't count.
+#[test]
+fn two_or_more_spells_cast_are_mine() {
+    let mut game = watching_against("Test Storm Watcher", &[], "Test Ambusher");
+    cast(&mut game, "Test Storm Watcher", None);
+    resolve(&mut game);
+    assert_eq!(through_my_end_step(&mut game), 0, "one spell");
+    my_next_main(&mut game);
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    they_ambush(&mut game);
+    assert_eq!(
+        through_my_end_step(&mut game),
+        0,
+        "one of mine, one of theirs"
+    );
+    my_next_main(&mut game);
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = creature(&game, "Memnite").unwrap();
+    unmake(&mut game, memnite);
+    assert_eq!(through_my_end_step(&mut game), 1, "two of mine");
+}
+
+/// "A noncreature spell": the Watcher and Memnite are creature spells,
+/// Test Unmake isn't.
+#[test]
+fn a_noncreature_spell_cast_this_turn() {
+    let mut game = watching("Test Spellcraft Watcher", &[]);
+    cast(&mut game, "Test Spellcraft Watcher", None);
+    resolve(&mut game);
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    assert_eq!(through_my_end_step(&mut game), 0, "creature spells");
+    my_next_main(&mut game);
+    let memnite = creature(&game, "Memnite").unwrap();
+    unmake(&mut game, memnite);
+    assert_eq!(through_my_end_step(&mut game), 1, "Test Unmake");
 }
 
 /// "If two or more creatures died this turn" counts them (CR 700.4): one
