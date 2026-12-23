@@ -2050,6 +2050,10 @@ fn as_long_as(cond: &i::Condition) -> Result<Condition, String> {
         {
             Condition::EnteredThisTurn
         }
+        // Infusion's "as long as you gained life this turn".
+        i::Condition::DidThisTurn(e) if **e == i::Event::GainsLife(i::Player::You) => {
+            Condition::GainedLifeThisTurn
+        }
         // "As long as you have at least 7 life more than your starting
         // life total".
         i::Condition::AmountIs {

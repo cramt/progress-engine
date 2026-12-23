@@ -3560,6 +3560,13 @@ cards, 1,722 of 3,825 (45.0%), 1,423 of them whole (37.2%)**: Iron Man,
 Master of Machines; Reverberating Summons; Sulu, Space Swashbuckler; and
 Wary Farmer, all whole.
 
+Then infusion's static "as long as you gained life this turn", read of
+the static's controller (CR 109.5, 119.3) by the layers each time they
+run (CR 611.3a), so another player's gain doesn't count and the effect
+ends with the turn. **That ran 2 more cards, 1,724 of 3,825 (45.1%),
+1,425 of them whole (37.3%)**: Thornfist Striker and Ulna Alley
+Shopkeep, both whole.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

@@ -5070,6 +5070,13 @@ impl Game {
                 *state.exiled_with.entry(*object).or_insert(0) += 1;
             }
         }
+        state.gained_life_this_turn = self
+            .players
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.gained_life > 0)
+            .map(|(q, _)| PlayerId(q as u8))
+            .collect();
         state.entered_this_turn = self
             .permanents
             .iter()

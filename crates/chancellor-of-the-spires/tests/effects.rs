@@ -2031,6 +2031,13 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             Some(pt(1, 1)),
         ),
+        "Test Infused Bear" => (
+            "Creature — Bear",
+            "{0}",
+            "Infusion — This creature gets +2/+0 as long as you gained life this turn.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
         // An artifact creature with flash, for them to cast on my turn.
         "Test Ambusher" => (
             "Artifact Creature — Construct",
@@ -5594,6 +5601,33 @@ fn a_noncreature_spell_cast_this_turn() {
     let memnite = creature(&game, "Memnite").unwrap();
     unmake(&mut game, memnite);
     assert_eq!(through_my_end_step(&mut game), 1, "Test Unmake");
+}
+
+/// Infusion's static (CR 611.3a, 119.3): +2/+0 while its controller has
+/// gained life this turn. Their life gained on my turn doesn't count, and
+/// mine ends with the turn.
+#[test]
+fn infusion_pumps_while_its_controller_gained_life_this_turn() {
+    let mut game = deal_both(
+        &[("Test Infused Bear", 30), ("Test Small Mercy", 30)],
+        &[("Test Small Mercy", 60)],
+        &[("Test Infused Bear", 1), ("Test Small Mercy", 1)],
+        &[("Test Small Mercy", 1)],
+    );
+    cast(&mut game, "Test Infused Bear", None);
+    resolve(&mut game);
+    let bear = creature(&game, "Test Infused Bear").unwrap();
+    assert_eq!(pt_of(&game, bear), pt(1, 1));
+    step(&mut game, Answer::Act(Action::Pass));
+    cast_as(&mut game, THEM, "Test Small Mercy", None);
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 21);
+    assert_eq!(pt_of(&game, bear), pt(1, 1), "they gained life");
+    cast(&mut game, "Test Small Mercy", None);
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, bear), pt(3, 1), "I gained life");
+    my_next_main(&mut game);
+    assert_eq!(pt_of(&game, bear), pt(1, 1), "last turn");
 }
 
 /// "If two or more creatures died this turn" counts them (CR 700.4): one

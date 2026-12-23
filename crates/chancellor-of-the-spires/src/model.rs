@@ -789,6 +789,9 @@ pub enum Condition {
     /// "As long as this Aura entered this turn": its source entered the
     /// battlefield this turn, as the object it is now (CR 400.7).
     EnteredThisTurn,
+    /// Infusion's "as long as you gained life this turn": its controller
+    /// has (CR 119.3).
+    GainedLifeThisTurn,
     /// Leyline of Hope's "As long as you have at least 7 life more than
     /// your starting life total": its controller's life less the life they
     /// began the game with (CR 103.4, 119.1) is at least this.
@@ -962,6 +965,9 @@ pub struct State {
     /// The permanents that entered the battlefield this turn, for "as
     /// long as this Aura entered this turn"; the game sets it too.
     pub entered_this_turn: OrdSet<ObjectId>,
+    /// The players who gained life this turn, for "as long as you gained
+    /// life this turn"; the game sets it too.
+    pub gained_life_this_turn: OrdSet<PlayerId>,
     /// The cards in every graveyard, by their owner and their own
     /// characteristics, for a static that counts them; the game sets it
     /// only while a static on the battlefield reads it.

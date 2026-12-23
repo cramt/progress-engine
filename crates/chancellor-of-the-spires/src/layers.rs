@@ -220,6 +220,12 @@ impl Run<'_> {
             }
             Condition::YourTurn => return self.state.active == Some(source_chars.controller),
             Condition::EnteredThisTurn => return self.state.entered_this_turn.contains(&source),
+            Condition::GainedLifeThisTurn => {
+                return self
+                    .state
+                    .gained_life_this_turn
+                    .contains(&source_chars.controller)
+            }
             Condition::LifeAboveStart(n) => {
                 return self
                     .state
