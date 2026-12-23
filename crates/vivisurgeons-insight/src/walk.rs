@@ -928,6 +928,23 @@ impl Walk for Effect {
             Effect::AddMana(f0) => {
                 Walk::walk(f0, v);
             }
+            Effect::SpendOnly { uses, then } => {
+                for x0 in (uses).iter_mut() {
+                    Walk::walk(x0, v);
+                }
+                if let Some(x0) = (then).as_mut() {
+                    {
+                        let (t1_0, t1_1) = x0;
+                        Walk::walk(t1_0, v);
+                        Walk::walk(t1_1, v);
+                    }
+                }
+            }
+            Effect::SpendNot(f0) => {
+                for x0 in (f0).iter_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
             Effect::Search {
                 who,
                 zones,
@@ -2332,23 +2349,6 @@ impl Walk for Limit {
         match self {
             Limit::OnlyIf(f0) => {
                 Walk::walk(f0, v);
-            }
-            Limit::SpendOnly { uses, then } => {
-                for x0 in (uses).iter_mut() {
-                    Walk::walk(x0, v);
-                }
-                if let Some(x0) = (then).as_mut() {
-                    {
-                        let (t1_0, t1_1) = x0;
-                        Walk::walk(t1_0, v);
-                        Walk::walk(t1_1, v);
-                    }
-                }
-            }
-            Limit::SpendNot(f0) => {
-                for x0 in (f0).iter_mut() {
-                    Walk::walk(x0, v);
-                }
             }
             Limit::CostChange { per, cond, .. } => {
                 if let Some(x0) = (per).as_mut() {

@@ -492,16 +492,6 @@ pub enum Limit {
     TimesPerTurn(u32),
     OnlyDuringYourTurn,
     OnlyIf(Condition),
-    /// "Spend this mana only to cast …": a rule on the mana the ability made,
-    /// and perhaps one on what it paid for ("that spell can't be countered").
-    SpendOnly {
-        uses: Vec<SpendUse>,
-        then: Option<(Objects, Restriction)>,
-    },
-    /// "This mana can't be spent to cast nonartifact spells" (The Mightstone
-    /// and Weakstone): what the mana the ability made may not pay for, and
-    /// it pays for anything else ([spend-not]).
-    SpendNot(Vec<SpendUse>),
     /// "This ability costs {1} less to activate for each …", "… if you
     /// control a creature with a +1/+1 counter on it", "This ability costs
     /// {X} less to activate, where X is …".
@@ -2104,6 +2094,20 @@ pub enum Effect {
         n: Amount,
     },
     AddMana(ManaAdd),
+    /// "Spend this mana only to cast …": a rule on the mana the effects
+    /// before it added, and perhaps one on what it paid for ("that spell
+    /// can't be countered"). The spell or ability that makes the mana
+    /// restricts it (CR 106.6), so it is one of its effects, said after the
+    /// mana, on an activated, triggered or loyalty ability, a spell or a
+    /// mode alike ([spend-this-mana]).
+    SpendOnly {
+        uses: Vec<SpendUse>,
+        then: Option<(Objects, Restriction)>,
+    },
+    /// "This mana can't be spent to cast nonartifact spells" (The Mightstone
+    /// and Weakstone): what the mana the effects before it added may not pay
+    /// for, and it pays for anything else ([spend-not], [spend-this-mana]).
+    SpendNot(Vec<SpendUse>),
     Search {
         who: Player,
         /// The zones searched, in the order said: whose library, and the

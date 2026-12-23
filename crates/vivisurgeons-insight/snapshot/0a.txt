@@ -187,7 +187,7 @@ type: Land
 > {T}: Add {C}. ({C} represents colorless mana.)
 > {T}, Pay 1 life: Add one mana of any color. Spend this mana only to cast a spell with devoid.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [WithKeyword("devoid")], or: None } })], then: None }] }
+= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None }), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [WithKeyword("devoid")], or: None } })], then: None }], limits: [] }
 
 ## Court Hussar
 face: Court Hussar
@@ -213,7 +213,7 @@ type: Creature — Homunculus
 cost: {1}{U}
 > {T}: Add {C}. Spend this mana only to cast an instant or sorcery spell.
 > At the beginning of your upkeep, if there are three or more instant and/or sorcery cards in your graveyard, transform this creature.
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"]))), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 = Triggered { trigger: InterveningIf(At(Upkeep(Yours)), AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }), op: Ge, value: N(3) }), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Curious Homunculus // Voracious Reader
@@ -505,7 +505,7 @@ face: Jeweled Lotus
 type: Artifact
 cost: {0}
 > {T}, Sacrifice this artifact: Add three mana of any one color. Spend this mana only to cast your commander.
-= Activated { cost: [Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [AddMana(Of { n: N(3), pick: AnyOneColor, within: None })], limits: [SpendOnly { uses: [Cast(Objects { quant: Possessive(You), filter: Filter { alts: [], kind: Some(Commander), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [AddMana(Of { n: N(3), pick: AnyOneColor, within: None }), SpendOnly { uses: [Cast(Objects { quant: Possessive(You), filter: Filter { alts: [], kind: Some(Commander), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Judith, Carnage Connoisseur
 face: Judith, Carnage Connoisseur

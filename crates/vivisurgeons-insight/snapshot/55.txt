@@ -151,7 +151,7 @@ cost: {2}{R}{R}
 > Desolation of Smaug deals 3 damage to each non-Dragon creature.
 > Add four mana in any combination of colors. Spend this mana only to cast Dragon spells.
 = Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Non("dragon"), Type("creature")]], kind: None, posts: [], or: None } })] }])
-= BROKE at "this" after: add four mana in any combination of colors . spend
+= Spell([AddMana(Of { n: N(4), pick: AnyCombination, within: None }), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Subtype("dragon")]], kind: Some(Spell), posts: [], or: None } })], then: None }])
 
 ## Disrupt Decorum
 face: Disrupt Decorum

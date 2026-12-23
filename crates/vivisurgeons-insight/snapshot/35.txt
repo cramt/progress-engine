@@ -961,7 +961,7 @@ face: Somberwald Sage
 type: Creature — Human Druid
 cost: {2}{G}
 > {T}: Add three mana of any one color. Spend this mana only to cast creature spells.
-= Activated { cost: [Tap], effect: [AddMana(Of { n: N(3), pick: AnyOneColor, within: None })], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(3), pick: AnyOneColor, within: None }), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Start Your Engines
 face: Start Your Engines

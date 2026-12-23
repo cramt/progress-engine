@@ -364,7 +364,7 @@ face: Geosurge
 type: Sorcery
 cost: {R}{R}{R}{R}
 > Add {R}{R}{R}{R}{R}{R}{R}. Spend this mana only to cast artifact or creature spells.
-= BROKE at "this" after: add {R} {R} {R} {R} {R} {R} {R} . spend
+= Spell([AddMana(Symbols(Mana(["R", "R", "R", "R", "R", "R", "R"]))), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: Some(Spell), posts: [], or: None } })], then: None }])
 
 ## Gerrard's Hourglass Pendant
 face: Gerrard's Hourglass Pendant

@@ -801,8 +801,8 @@ cost: {1}{U}
 > {T}: Add {U}. Spend this mana only to cast an artifact spell.
 > {T}: Add {U}{U}. Spend this mana only to activate abilities of artifact sources.
 = Keywords([Keyword { name: "flying", param: None }])
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["U"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["U", "U"])))], limits: [SpendOnly { uses: [ActivateAbilityOf(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: Some(Source), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["U"]))), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["U", "U"]))), SpendOnly { uses: [ActivateAbilityOf(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: Some(Source), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Stoke the Flames
 face: Stoke the Flames

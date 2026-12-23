@@ -722,7 +722,7 @@ cost: {1}{W}{U}
 > II — Add {W}{U}. Spend this mana only to foretell cards or cast spells that have foretell.
 > III — Return target card with foretell from your graveyard to your hand.
 = BROKE at "card" after: i — you gain 2 life for each foretold
-= BROKE at "this" after: ii — add {W} {U} . spend
+= BROKE at "foretell" after: ii — add {W} {U} . spend this mana only to
 = Chapter { chapters: [3], effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Card), posts: [WithKeyword("foretell"), In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }
 
 ## No Mercy

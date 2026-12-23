@@ -654,7 +654,7 @@ face: Master of Dark Rites
 type: Creature — Vampire Cleric
 cost: {B}
 > {T}, Sacrifice another creature: Add {B}{B}{B}. Spend this mana only to cast Vampire, Cleric, and/or Demon spells.
-= Activated { cost: [Tap, Sacrifice(Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], effect: [AddMana(Symbols(Mana(["B", "B", "B"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Subtype("vampire")], [Subtype("cleric")], [Subtype("demon")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap, Sacrifice(Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], effect: [AddMana(Symbols(Mana(["B", "B", "B"]))), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Subtype("vampire")], [Subtype("cleric")], [Subtype("demon")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Mesmeric Sliver
 face: Mesmeric Sliver

@@ -818,7 +818,7 @@ cost: {G}{U}
 > {T}: Add two mana of any one color. Spend this mana only to cast spells from your graveyard.
 > {G}{U}, {T}, Exile this creature: Return target card with flashback you own from exile to your hand.
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Of { n: N(2), pick: AnyOneColor, within: None })], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [CastFrom(Graveyard(You))], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(2), pick: AnyOneColor, within: None }), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [CastFrom(Graveyard(You))], or: None } })], then: None }], limits: [] }
 = Activated { cost: [Mana(Mana(["G", "U"])), Tap, Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Card), posts: [WithKeyword("flashback"), Owner(You), In(Exile)], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
 ## Sage of the Maze

@@ -369,7 +369,7 @@ cost: {1}{W}
 > {T}: Add {W}. Spend this mana only to cast an Angel spell.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }])
 = Static([EntersWithCounters { what: Objects { quant: Each, filter: Filter { alts: [[State(Other), Subtype("angel")]], kind: None, posts: [Controller(You)], or: None } }, n: Additional(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("angel")]], kind: None, posts: [Controller(You)], or: None } })), kind: "+1/+1" }])
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["W"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Subtype("angel")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["W"]))), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Subtype("angel")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Gnashing of Teeth
 face: Gnashing of Teeth

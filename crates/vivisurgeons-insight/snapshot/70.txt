@@ -491,8 +491,8 @@ type: Creature — Merfolk Wizard
 cost: {1}{U}
 > {T}: Add {U}. Spend this mana only to cast an instant or sorcery spell.
 > {1}, {T}: Add one mana of any color. Spend this mana only to cast an instant or sorcery spell.
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["U"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
-= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["U"]))), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
+= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None }), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Ikra Shidiqi, the Usurper
 face: Ikra Shidiqi, the Usurper

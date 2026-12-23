@@ -1017,7 +1017,7 @@ cost: {1}{B}
 > Deathtouch, lifelink
 > {T}, Pay 1 life: Add two mana of any one color. Spend this mana only to cast spells you don't own.
 = Keywords([Keyword { name: "deathtouch", param: None }, Keyword { name: "lifelink", param: None }])
-= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Of { n: N(2), pick: AnyOneColor, within: None })], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [NotOwnedBy(You)], or: None } })], then: None }] }
+= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Of { n: N(2), pick: AnyOneColor, within: None }), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [NotOwnedBy(You)], or: None } })], then: None }], limits: [] }
 
 ## Ticket Turbotubes
 face: Ticket Turbotubes

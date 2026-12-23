@@ -562,7 +562,7 @@ face: Omen Hawker
 type: Creature — Octopus Advisor
 cost: {U}
 > {T}: Add {C}{U}. Spend this mana only to activate abilities.
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "U"])))], limits: [SpendOnly { uses: [ActivateAny], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "U"]))), SpendOnly { uses: [ActivateAny], then: None }], limits: [] }
 
 ## Ondu Knotmaster // Throw a Line
 face: Ondu Knotmaster

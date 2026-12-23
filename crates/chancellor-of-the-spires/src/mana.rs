@@ -720,13 +720,23 @@ fn lower_mana_ability(
     let mut only_if = Vec::new();
     let mut once_per_turn = false;
     let mut spend_only = None;
+    // CR 106.6: the rule on the mana is one of the ability's effects, said
+    // after the mana; read first, as the limit it once was.
+    for e in effect {
+        match e {
+            i::Effect::SpendOnly { uses, then } if spend_only.is_none() => {
+                spend_only = Some(spend_only_of(uses, then.as_ref(), bind)?)
+            }
+            i::Effect::SpendOnly { .. } | i::Effect::SpendNot(_) => {
+                return Err(format!("a mana ability limited by {}", short(e)));
+            }
+            _ => {}
+        }
+    }
     for l in limits {
         match l {
             i::Limit::TimesPerTurn(1) => once_per_turn = true,
             i::Limit::OnlyIf(c) => only_if.push(lower::only_if(c)?),
-            i::Limit::SpendOnly { uses, then } if spend_only.is_none() => {
-                spend_only = Some(spend_only_of(uses, then.as_ref(), bind)?)
-            }
             other => return Err(format!("a mana ability limited by {}", short(other))),
         }
     }
@@ -841,6 +851,8 @@ fn lower_mana_ability(
     };
     for (k, e) in rest.iter().enumerate() {
         match e {
+            // Read above, before the limits.
+            i::Effect::SpendOnly { .. } => {}
             // "If there are no mining counters on this land, sacrifice
             // it": of the counter its cost removes.
             i::Effect::If {

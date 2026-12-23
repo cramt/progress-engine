@@ -314,7 +314,7 @@ type: Land
 > {T}: Add {C}.
 > {T}: Add {C}{C}. Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Color(Colorless), Subtype("eldrazi")]], kind: Some(Spell), posts: [], or: None } }), ActivateAbilityOf(Objects { quant: Plural, filter: Filter { alts: [[Color(Colorless), Subtype("eldrazi")]], kind: None, posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"]))), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Color(Colorless), Subtype("eldrazi")]], kind: Some(Spell), posts: [], or: None } }), ActivateAbilityOf(Objects { quant: Plural, filter: Filter { alts: [[Color(Colorless), Subtype("eldrazi")]], kind: None, posts: [], or: None } })], then: None }], limits: [] }
 
 ## Ephara's Dispersal
 face: Ephara's Dispersal

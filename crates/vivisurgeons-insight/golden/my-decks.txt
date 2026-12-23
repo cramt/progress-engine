@@ -2172,7 +2172,7 @@ type: Land
 > {T}: Add {C}.
 > {T}: Add {C}{C}. Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Color(Colorless), Subtype("eldrazi")]], kind: Some(Spell), posts: [], or: None } }), ActivateAbilityOf(Objects { quant: Plural, filter: Filter { alts: [[Color(Colorless), Subtype("eldrazi")]], kind: None, posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"]))), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Color(Colorless), Subtype("eldrazi")]], kind: Some(Spell), posts: [], or: None } }), ActivateAbilityOf(Objects { quant: Plural, filter: Filter { alts: [[Color(Colorless), Subtype("eldrazi")]], kind: None, posts: [], or: None } })], then: None }], limits: [] }
 
 ## Eldritch Immunity
 face: Eldritch Immunity
@@ -2199,7 +2199,7 @@ cost: {3}
 > {T}: Add {C} for each charge counter on this artifact. Spend this mana only on costs that contain {X}.
 = Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [XInManaCost], or: None } } }), effect: [PutCounters { n: N(2), kind: "charge", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
-= Activated { cost: [Tap], effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("charge"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, then: [AddMana(Symbols(Mana(["C"])))] }], limits: [SpendOnly { uses: [CostsWithX], then: None }] }
+= Activated { cost: [Tap], effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("charge"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, then: [AddMana(Symbols(Mana(["C"])))] }, SpendOnly { uses: [CostsWithX], then: None }], limits: [] }
 
 ## Elusive Otter // Grove's Bounty
 face: Elusive Otter
@@ -3801,7 +3801,7 @@ cost: {1}{G}
 > {T}: Add two mana of any one color. Spend this mana only to cast Mount or Vehicle spells.
 = Keywords([Keyword { name: "reach", param: None }])
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["G"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Of { n: N(2), pick: AnyOneColor, within: None })], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Subtype("mount")], [Subtype("vehicle")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(2), pick: AnyOneColor, within: None }), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Subtype("mount")], [Subtype("vehicle")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Invasion of Ikoria // Zilortha, Apex of Ikoria
 face: Invasion of Ikoria
@@ -4848,7 +4848,7 @@ type: Land
 > {T}: Add one mana of any color. Spend this mana only to cast a Pilot or Vehicle spell.
 > {3}, {T}: Target Vehicle becomes an artifact creature until end of turn.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Subtype("pilot")], [Subtype("vehicle")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None }), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Subtype("pilot")], [Subtype("vehicle")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 = Activated { cost: [Mana(Mana(["3"])), Tap], effect: [Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("vehicle")]], kind: None, posts: [], or: None } }, pt: None, types: [Type("artifact"), Type("creature")], gains: [], keeps: OtherTypes, dur: UntilEndOfTurn }], limits: [] }
 
 ## Mechtitan Core
@@ -5469,7 +5469,7 @@ face: Omen Hawker
 type: Creature — Octopus Advisor
 cost: {U}
 > {T}: Add {C}{U}. Spend this mana only to activate abilities.
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "U"])))], limits: [SpendOnly { uses: [ActivateAny], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "U"]))), SpendOnly { uses: [ActivateAny], then: None }], limits: [] }
 
 ## Ominous Harvest
 face: Ominous Harvest
@@ -5787,7 +5787,7 @@ cost: {2}
 > {T}: Add {C}{C}. Spend this mana only to activate abilities.
 > {2}, {T}: When you next activate an exhaust ability that isn't a mana ability this turn, copy it. You may choose new targets for the copy.
 = Keywords([Keyword { name: "defender", param: None }])
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"])))], limits: [SpendOnly { uses: [ActivateAny], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"]))), SpendOnly { uses: [ActivateAny], then: None }], limits: [] }
 = Activated { cost: [Mana(Mana(["2"])), Tap], effect: [DelayedNext { event: Activates { who: You, what: Objects { quant: One, filter: Filter { alts: [[Ability(Exhaust)]], kind: Some(Ability), posts: [Not(ThatIs(Filter { alts: [[Ability(Mana)]], kind: Some(Ability), posts: [], or: None }))], or: None } } }, dur: ThisTurn, then: [Copy { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: true }] }], limits: [] }
 
 ## Pitiless Plunderer
@@ -6814,7 +6814,7 @@ type: Land
 > {T}: Add {C}.
 > {T}: Add {C}{C}. Spend this mana only to cast colorless spells. Activate only if you control seven or more lands.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Color(Colorless)]], kind: Some(Spell), posts: [], or: None } })], then: None }, OnlyIf(YouControl(Objects { quant: AtLeast(N(7)), filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }))] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"]))), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Color(Colorless)]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [OnlyIf(YouControl(Objects { quant: AtLeast(N(7)), filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }))] }
 
 ## Sigarda, Champion of Light
 face: Sigarda, Champion of Light
@@ -7949,7 +7949,7 @@ cost: {U}
 > {T}: Add {C}{C}. Spend this mana only to activate abilities.
 > Craft with four or more nonlands with activated abilities {8}{U} ({8}{U}, Exile this artifact, Exile the four or more from among other permanents you control and/or cards in your graveyard: Return this card transformed under its owner's control. Craft only as a sorcery.)
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"])))], limits: [SpendOnly { uses: [ActivateAny], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"]))), SpendOnly { uses: [ActivateAny], then: None }], limits: [] }
 = Keywords([Keyword { name: "craft", param: Some(CostFor { what: Objects { quant: AtLeast(N(4)), filter: Filter { alts: [[Non("land")]], kind: None, posts: [WithAbilityOf(Activated)], or: None } }, cost: [Mana(Mana(["8", "U"]))] }) }])
 
 ## The Enigma Jewel // Locus of Enlightenment
@@ -8221,7 +8221,7 @@ cost: {5}
 > {T}: Add four mana of the chosen color. Spend this mana only to cast monocolored spells of that color.
 > {3}, {T}: Draw two cards. Spend only mana of the chosen color to activate this ability.
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Color)] }])
-= Activated { cost: [Tap], effect: [AddMana(Of { n: N(4), pick: Stated, within: Some(Chosen) })], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Color(Monocolored)]], kind: Some(Spell), posts: [OfThatColor], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(4), pick: Stated, within: Some(Chosen) }), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Color(Monocolored)]], kind: Some(Spell), posts: [OfThatColor], or: None } })], then: None }], limits: [] }
 = Activated { cost: [Mana(Mana(["3"])), Tap], effect: [Draw { who: You, n: N(2) }], limits: [SpendOnlyManaOf(Chosen)] }
 
 ## Thrumming Stone
@@ -8429,7 +8429,7 @@ type: Legendary Creature — Vedalken Scout
 cost: {1}{G}{U}
 > {T}: Add {G}{U}. Spend this mana only to cast spells with mana value 5 or greater or spells with {X} in their mana costs.
 > {U}, {T}: Draw a card, then discard a card.
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["G", "U"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [With(Compare { stat: ManaValue, op: Ge, value: N(5) })], or: Some(Filter { alts: [], kind: Some(Spell), posts: [XInManaCost], or: None }) } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["G", "U"]))), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [With(Compare { stat: ManaValue, op: Ge, value: N(5) })], or: Some(Filter { alts: [], kind: Some(Spell), posts: [XInManaCost], or: None }) } })], then: None }], limits: [] }
 = Activated { cost: [Mana(Mana(["U"])), Tap], effect: [Draw { who: You, n: N(1) }, Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }], limits: [] }
 
 ## Trudge Garden

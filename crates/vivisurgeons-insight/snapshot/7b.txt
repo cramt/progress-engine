@@ -481,7 +481,7 @@ cost: {4}{B}{B}
 > Pay 1 life: Add {C}. Spend this mana only to cast a spell from your graveyard.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "trample", param: None }])
 = Activated { cost: [Mana(Mana(["B"])), Sacrifice(Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], effect: [Mill { who: Target, n: N(3) }], limits: [] }
-= Activated { cost: [PayLife(N(1))], effect: [AddMana(Symbols(Mana(["C"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [CastFrom(Graveyard(You))], or: None } })], then: None }] }
+= Activated { cost: [PayLife(N(1))], effect: [AddMana(Symbols(Mana(["C"]))), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [CastFrom(Graveyard(You))], or: None } })], then: None }], limits: [] }
 
 ## Loxodon Gatekeeper
 face: Loxodon Gatekeeper

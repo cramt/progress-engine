@@ -466,23 +466,6 @@ fn limits(p: &mut P) -> Vec<Limit> {
                 p.words("to activate this ability")?;
                 Some(vec![Limit::SpendOnlyManaOf(pal)])
             },
-            // [spend-not]: "This mana can't be spent to cast nonartifact spells".
-            |p| {
-                p.words("this mana can't be spent")?;
-                spend_uses(p).map(|uses| vec![Limit::SpendNot(uses)])
-            },
-            |p| {
-                p.words("spend this mana only")?;
-                let uses = spend_uses(p)?;
-                // "…, and that spell can't be countered": a rule for what the mana paid for.
-                let then = p.attempt(|p| {
-                    p.words(", and")?;
-                    let what = pronoun(p)?;
-                    let rule = restriction(p)?;
-                    Some((what, rule))
-                });
-                Some(vec![Limit::SpendOnly { uses, then }])
-            },
             |p| {
                 p.words("this ability costs")?;
                 let by = mana(p)?;
@@ -699,7 +682,9 @@ fn window_part(p: &mut P, first: bool) -> Option<Condition> {
 pub(super) fn spend_uses(p: &mut P) -> Option<Vec<SpendUse>> {
     let one = |p: &mut P| {
         alt!(p;
-            |p| { p.words("to cast")?; objects(p).map(SpendUse::Cast) },
+            // "to activate an ability or cast an artifact spell" (Automated
+            // Artificer): "to" said once for both.
+            |p| { p.attempt(|p| p.word("to")); p.word("cast")?; objects(p).map(SpendUse::Cast) },
             |p| {
                 p.attempt(|p| p.word("to"));
                 p.one_of(&["activate an ability of", "activate abilities of"])?;

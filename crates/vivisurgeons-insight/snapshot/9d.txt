@@ -339,7 +339,7 @@ face: Flamebraider
 type: Creature — Elemental Bard
 cost: {1}{R}
 > {T}: Add two mana in any combination of colors. Spend this mana only to cast Elemental spells or activate abilities of Elemental sources.
-= Activated { cost: [Tap], effect: [AddMana(Of { n: N(2), pick: AnyCombination, within: None })], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Subtype("elemental")]], kind: Some(Spell), posts: [], or: None } }), ActivateAbilityOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("elemental")]], kind: Some(Source), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(2), pick: AnyCombination, within: None }), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Subtype("elemental")]], kind: Some(Spell), posts: [], or: None } }), ActivateAbilityOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("elemental")]], kind: Some(Source), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Floriferous Vinewall
 face: Floriferous Vinewall
@@ -884,7 +884,7 @@ cost: {R}{G}
 > {T}: Add X mana of any one color, where X is Redshift's power. Spend this mana only to activate abilities.
 > Exhaust — {10}{R}{G}: Put any number of permanent cards from your hand onto the battlefield. (Activate each exhaust ability only once.)
 = Keywords([Keyword { name: "vigilance", param: None }])
-= Activated { cost: [Tap], effect: [Where { then: [AddMana(Of { n: X, pick: AnyOneColor, within: None })], x: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }], limits: [SpendOnly { uses: [ActivateAny], then: None }] }
+= Activated { cost: [Tap], effect: [Where { then: [AddMana(Of { n: X, pick: AnyOneColor, within: None })], x: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }, SpendOnly { uses: [ActivateAny], then: None }], limits: [] }
 = KeywordOn { keyword: Exhaust, ability: Activated { cost: [Mana(Mana(["10", "R", "G"]))], effect: [Move { what: Objects { quant: AnyNumber, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [In(Hand(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }], limits: [] } }
 
 ## Resilient Khenra

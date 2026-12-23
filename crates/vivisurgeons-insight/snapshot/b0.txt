@@ -867,7 +867,7 @@ face: Rosheen Meanderer
 type: Legendary Creature — Giant Shaman
 cost: {3}{R/G}
 > {T}: Add {C}{C}{C}{C}. Spend this mana only on costs that contain {X}.
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C", "C", "C"])))], limits: [SpendOnly { uses: [CostsWithX], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C", "C", "C"]))), SpendOnly { uses: [CostsWithX], then: None }], limits: [] }
 
 ## Sanctuary Lockdown
 face: Sanctuary Lockdown

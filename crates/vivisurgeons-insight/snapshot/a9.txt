@@ -1226,7 +1226,7 @@ type: Land
 > {T}: Add one mana of any color. Spend this mana only to cast a Lesson or Shrine spell.
 > {1}, {T}: Add one mana of any color.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Subtype("lesson")], [Subtype("shrine")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None }), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Subtype("lesson")], [Subtype("shrine")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 = Activated { cost: [Mana(Mana(["1"])), Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
 
 ## Wriggling Grub

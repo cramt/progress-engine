@@ -334,7 +334,7 @@ type: Artifact
 cost: {1}{W}
 > {T}: Add {W}. Spend this mana only to cast an artifact spell or activate an ability of an artifact source.
 > {2}{W}, {T}, Exile one or more other artifacts you control with total mana value X: Return target artifact card with mana value X or less from your graveyard to the battlefield. Activate only as a sorcery.
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["W"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } }), ActivateAbilityOf(Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Source), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["W"]))), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } }), ActivateAbilityOf(Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Source), posts: [], or: None } })], then: None }], limits: [] }
 = Activated { cost: [Mana(Mana(["2", "W"])), Tap, Exile(Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[State(Other), Type("artifact")]], kind: None, posts: [Controller(You), Total(Compare { stat: ManaValue, op: Eq, value: X })], or: None } })], effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: Some(Card), posts: [With(Compare { stat: ManaValue, op: Le, value: X }), In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }], limits: [SorcerySpeed] }
 
 ## Falkenrath Reaver
@@ -643,7 +643,7 @@ cost: {G}{W}
 face: Mishra's Workshop
 type: Land
 > {T}: Add {C}{C}{C}. Spend this mana only to cast artifact spells.
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C", "C"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C", "C"]))), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Mogis, God of Slaughter
 face: Mogis, God of Slaughter

@@ -1045,7 +1045,7 @@ type: Land
 > {T}: Add one mana of any color. Spend this mana only to cast a Villain spell or to activate an ability of a Villain source.
 > {3}, {T}: Target Villain you control connives. Activate only as a sorcery. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on that creature.)
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Subtype("villain")]], kind: Some(Spell), posts: [], or: None } }), ActivateAbilityOf(Objects { quant: One, filter: Filter { alts: [[Subtype("villain")]], kind: Some(Source), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None }), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Subtype("villain")]], kind: Some(Spell), posts: [], or: None } }), ActivateAbilityOf(Objects { quant: One, filter: Filter { alts: [[Subtype("villain")]], kind: Some(Source), posts: [], or: None } })], then: None }], limits: [] }
 = Activated { cost: [Mana(Mana(["3"])), Tap], effect: [Action { by: Some(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("villain")]], kind: None, posts: [Controller(You)], or: None } }), name: "connive", n: None }], limits: [SorcerySpeed] }
 
 ## Wall of One Thousand Cuts

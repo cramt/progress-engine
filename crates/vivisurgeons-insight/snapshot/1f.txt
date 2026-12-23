@@ -30,7 +30,7 @@ type: Land
 > {T}: Add one mana of any color. Spend this mana only to cast an Ally spell.
 > {1}, {T}, Sacrifice this land: Return target Ally you control to its owner's hand.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Subtype("ally")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None }), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Subtype("ally")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 = Activated { cost: [Mana(Mana(["1"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("ally")]], kind: None, posts: [Controller(You)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
 ## Altar of the Lost
@@ -40,7 +40,7 @@ cost: {3}
 > This artifact enters tapped.
 > {T}: Add two mana in any combination of colors. Spend this mana only to cast spells with flashback from a graveyard.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Of { n: N(2), pick: AnyCombination, within: None })], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [WithKeyword("flashback"), CastFrom(AGraveyard)], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(2), pick: AnyCombination, within: None }), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [WithKeyword("flashback"), CastFrom(AGraveyard)], or: None } })], then: None }], limits: [] }
 
 ## Ancestral Reminiscence
 face: Ancestral Reminiscence

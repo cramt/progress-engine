@@ -62,7 +62,7 @@ cost: {1}{G}
 > Haste
 > {T}: Add one mana of any color. Spend this mana only to cast a creature spell.
 = Keywords([Keyword { name: "haste", param: None }])
-= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None }), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Bell Borca, Spectral Sergeant
 face: Bell Borca, Spectral Sergeant
@@ -663,7 +663,7 @@ type: Land
 > {T}: Add {U}. Spend this mana only to cast a creature spell.
 > {U}, {T}: Surveil 2. Activate only if a Bird, Frog, Otter, or Rat entered the battlefield under your control this turn.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["U"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["U"]))), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 = Activated { cost: [Mana(Mana(["U"])), Tap], effect: [Surveil(N(2))], limits: [OnlyIf(DidThisTurn(Enters { what: Objects { quant: One, filter: Filter { alts: [[Subtype("bird")], [Subtype("frog")], [Subtype("otter")], [Subtype("rat")]], kind: None, posts: [], or: None } }, under: Some(You), state: None }))] }
 
 ## Marsh Casualties

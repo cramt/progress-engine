@@ -559,6 +559,8 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::RollDie { .. }
         | Effect::RollDice { .. }
         | Effect::KeepsMana { .. }
+        | Effect::SpendOnly { .. }
+        | Effect::SpendNot(_)
         | Effect::Repeat { .. }
         | Effect::RepeatUntil(_)
         | Effect::Process(_)

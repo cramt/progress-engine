@@ -403,7 +403,7 @@ face: Food Chain
 type: Enchantment
 cost: {2}{G}
 > Exile a creature you control: Add X mana of any one color, where X is 1 plus the exiled creature's mana value. Spend this mana only to cast creature spells.
-= Let { bind: [/* exiled */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Activated { cost: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Where { then: [AddMana(Of { n: X, pick: AnyOneColor, within: None })], x: Plus(ManaValueOf(Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Exiled)], or: None } }), 1) }], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } })], then: None }] } }
+= Let { bind: [/* exiled */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Activated { cost: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Where { then: [AddMana(Of { n: X, pick: AnyOneColor, within: None })], x: Plus(ManaValueOf(Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Exiled)], or: None } }), 1) }, SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] } }
 
 ## Foriysian Totem
 face: Foriysian Totem

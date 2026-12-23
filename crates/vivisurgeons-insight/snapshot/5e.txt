@@ -782,7 +782,7 @@ face: Nexos
 type: Creature — Human Tyranid Advisor
 cost: {1}{G}
 > Strategic Coordinator — Basic lands you control have "{T}: Add {C}{C}. Spend this mana only on costs that contain {X}."
-= Labelled { label: "strategic coordinator", ability: Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: None, posts: [Controller(You)], or: None } }, ability: Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"])))], limits: [SpendOnly { uses: [CostsWithX], then: None }] } }]) }
+= Labelled { label: "strategic coordinator", ability: Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: None, posts: [Controller(You)], or: None } }, ability: Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"]))), SpendOnly { uses: [CostsWithX], then: None }], limits: [] } }]) }
 
 ## Offender at Large
 face: Offender at Large

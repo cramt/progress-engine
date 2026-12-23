@@ -573,8 +573,8 @@ type: Sorcery
 cost: {G}
 > As an additional cost to cast this spell, sacrifice a creature.
 > Add X mana of any one color, where X is 1 plus the sacrificed creature's mana value. Spend this mana only to cast creature spells.
-= Static([AdditionalCost([Sacrifice(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })])])
-= BROKE at "this" after: add x mana of any one color , where x is 1 plus the sacrificed creature 's mana value . spend
+= Let { bind: [/* sacrificed */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Static([AdditionalCost([Sacrifice(Objects { quant: Introduced(0) /* sacrificed */, filter: Filter { alts: [], kind: None, posts: [], or: None } })])]) }
+= Spell([Where { then: [AddMana(Of { n: X, pick: AnyOneColor, within: None })], x: Plus(ManaValueOf(Objects { quant: LinkedBound { line: 0, binder: 0 }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Sacrificed)], or: None } }), 1) }, SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } })], then: None }])
 
 ## Midnight Reaper
 face: Midnight Reaper

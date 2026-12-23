@@ -763,7 +763,7 @@ cost: {1}{G}
 > You may activate abilities of creatures you control as though those creatures had haste.
 > {T}: Add two mana of any one color. Spend this mana only to activate abilities of creature sources.
 = Static([ActivateAsThoughHaste(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Of { n: N(2), pick: AnyOneColor, within: None })], limits: [SpendOnly { uses: [ActivateAbilityOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Source), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(2), pick: AnyOneColor, within: None }), SpendOnly { uses: [ActivateAbilityOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Source), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Shiko, Paragon of the Way
 face: Shiko, Paragon of the Way
@@ -919,7 +919,7 @@ cost: {5}
 > {T}: Add {C}{C}. This mana can't be spent to cast nonartifact spells.
 > (Melds with Urza, Lord Protector.)
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Modal { choose: One, modes: [[Draw { who: You, n: N(2) }], [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(-5), toughness: N(-5), signed: true }), gains: [], dur: UntilEndOfTurn }]] }], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"])))], limits: [SpendNot([Cast(Objects { quant: Plural, filter: Filter { alts: [[Non("artifact")]], kind: Some(Spell), posts: [], or: None } })])] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"]))), SpendNot([Cast(Objects { quant: Plural, filter: Filter { alts: [[Non("artifact")]], kind: Some(Spell), posts: [], or: None } })])], limits: [] }
 
 ## Thornscape Battlemage
 face: Thornscape Battlemage

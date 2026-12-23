@@ -1027,7 +1027,7 @@ face: Thran Turbine
 type: Artifact
 cost: {1}
 > At the beginning of your upkeep, you may add {C}{C}. This mana can't be spent to cast spells.
-= Triggered { trigger: At(Upkeep(Yours)), effect: [May { who: You, then: [AddMana(Symbols(Mana(["C", "C"])))] }], limits: [SpendNot([Cast(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } })])] }
+= Triggered { trigger: At(Upkeep(Yours)), effect: [May { who: You, then: [AddMana(Symbols(Mana(["C", "C"])))] }, SpendNot([Cast(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } })])], limits: [] }
 
 ## Tooth of Chiss-Goria
 face: Tooth of Chiss-Goria
@@ -1058,7 +1058,7 @@ type: Land
 > {T}: Add one mana of any color. Spend this mana only to cast a Ninja or Turtle spell.
 > {3}, {T}: Target Ninja or Turtle can't be blocked this turn.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Subtype("ninja")], [Subtype("turtle")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None }), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Subtype("ninja")], [Subtype("turtle")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 = Activated { cost: [Mana(Mana(["3"])), Tap], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("ninja")], [Subtype("turtle")]], kind: None, posts: [], or: None } }, rule: CantBeBlocked, dur: ThisTurn }], limits: [] }
 
 ## Ulvenwald Hydra

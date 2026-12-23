@@ -1131,7 +1131,7 @@ cost: {5}
 > {T}: Add four mana of the chosen color. Spend this mana only to cast monocolored spells of that color.
 > {3}, {T}: Draw two cards. Spend only mana of the chosen color to activate this ability.
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Color)] }])
-= Activated { cost: [Tap], effect: [AddMana(Of { n: N(4), pick: Stated, within: Some(Chosen) })], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Color(Monocolored)]], kind: Some(Spell), posts: [OfThatColor], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(4), pick: Stated, within: Some(Chosen) }), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Color(Monocolored)]], kind: Some(Spell), posts: [OfThatColor], or: None } })], then: None }], limits: [] }
 = Activated { cost: [Mana(Mana(["3"])), Tap], effect: [Draw { who: You, n: N(2) }], limits: [SpendOnlyManaOf(Chosen)] }
 
 ## Travel the Overworld

@@ -849,7 +849,7 @@ face: Soldevi Machinist
 type: Creature — Human Wizard Artificer
 cost: {1}{U}
 > {T}: Add {C}{C}. Spend this mana only to activate abilities of artifacts.
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"])))], limits: [SpendOnly { uses: [ActivateAbilityOf(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"]))), SpendOnly { uses: [ActivateAbilityOf(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } })], then: None }], limits: [] }
 
 ## Spider-Man, Web-Spinner
 face: Spider-Man, Web-Spinner

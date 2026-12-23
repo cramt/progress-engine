@@ -482,7 +482,7 @@ cost: {1}{U}
 > Vigilance (Attacking doesn't cause this creature to tap.)
 > {T}: Add {U}. Spend this mana only to cast an artifact spell.
 = Keywords([Keyword { name: "vigilance", param: None }])
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["U"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["U"]))), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Lamentation
 face: Lamentation

@@ -214,7 +214,7 @@ type: Land
 > {T}: Add one mana of any color. Spend this mana only to cast a spell of the chosen type or activate an ability of a source of the chosen type.
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Objects(Objects { quant: Plural, filter: Filter { alts: [[Subtype("elemental")], [Subtype("elf")], [Subtype("faerie")], [Subtype("giant")], [Subtype("goblin")], [Subtype("kithkin")], [Subtype("merfolk")], [Subtype("treefolk")]], kind: None, posts: [], or: None } }))] }])
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [OfChosenType], or: None } }), ActivateAbilityOf(Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [OfChosenType], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None }), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [OfChosenType], or: None } }), ActivateAbilityOf(Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [OfChosenType], or: None } })], then: None }], limits: [] }
 
 ## Elkin Bottle
 face: Elkin Bottle

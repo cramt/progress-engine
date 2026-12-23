@@ -291,7 +291,7 @@ cost: {2}{R}
 > Haste
 > {T}: Add {R}{R}. Spend this mana only to cast Dwarf, Equipment, and Saga spells.
 = Keywords([Keyword { name: "haste", param: None }])
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["R", "R"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Subtype("dwarf")], [Subtype("equipment")], [Subtype("saga")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["R", "R"]))), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Subtype("dwarf")], [Subtype("equipment")], [Subtype("saga")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Geistwave
 face: Geistwave

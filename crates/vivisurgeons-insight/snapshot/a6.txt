@@ -337,7 +337,7 @@ face: Guidelight Optimizer
 type: Artifact Creature — Robot
 cost: {1}{U}
 > {T}: Add {U}. Spend this mana only to cast an artifact spell or activate an ability.
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["U"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } }), ActivateAny], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["U"]))), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } }), ActivateAny], then: None }], limits: [] }
 
 ## Guul Draz Assassin
 face: Guul Draz Assassin

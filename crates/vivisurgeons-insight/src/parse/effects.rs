@@ -1288,6 +1288,29 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             p.words("as steps and phases end")?;
             Some(Effect::KeepsMana { who, mana })
         },
+        // [spend-not]: "This mana can't be spent to cast nonartifact
+        // spells"; a rule on the mana, an effect of the ability that made it
+        // ([spend-this-mana]).
+        // Both end their sentence: "Spend this mana only to activate an
+        // ability or cast an artifact spell" is one rule with two uses, never
+        // a rule "or" a cast.
+        |p| {
+            p.words("this mana can't be spent")?;
+            let uses = super::spend_uses(p)?;
+            matches!(p.peek(), None | Some(Tok::Period | Tok::Quote)).then_some(Effect::SpendNot(uses))
+        },
+        |p| {
+            p.words("spend this mana only")?;
+            let uses = super::spend_uses(p)?;
+            // "…, and that spell can't be countered": a rule for what the mana paid for.
+            let then = p.attempt(|p| {
+                p.words(", and")?;
+                let what = super::pronoun(p)?;
+                let rule = restriction(p)?;
+                Some((what, rule))
+            });
+            matches!(p.peek(), None | Some(Tok::Period | Tok::Quote)).then_some(Effect::SpendOnly { uses, then })
+        },
         // "Double the amount of each type of unspent mana you have"
         // (Doubling Cube) ([double-unspent-mana]).
         |p| p.words("double the amount of each type of unspent mana you have").map(|_| Effect::AddMana(ManaAdd::EachTypeUnspent)),

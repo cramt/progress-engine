@@ -3,7 +3,7 @@ face: Abstract Paintmage
 type: Creature — Djinn Sorcerer
 cost: {U}{U/R}{R}
 > At the beginning of your first main phase, add {U}{R}. Spend this mana only to cast instant and sorcery spells.
-= Triggered { trigger: At(PrecombatMain(Yours)), effect: [AddMana(Symbols(Mana(["U", "R"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Triggered { trigger: At(PrecombatMain(Yours)), effect: [AddMana(Symbols(Mana(["U", "R"]))), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Abzan Devotee
 face: Abzan Devotee

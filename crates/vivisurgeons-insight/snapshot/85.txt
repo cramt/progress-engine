@@ -578,7 +578,7 @@ cost: {1}{G}
 > {T}: Add two mana of any one color. Spend this mana only to cast Mount or Vehicle spells.
 = Keywords([Keyword { name: "reach", param: None }])
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["G"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Of { n: N(2), pick: AnyOneColor, within: None })], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Subtype("mount")], [Subtype("vehicle")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(2), pick: AnyOneColor, within: None }), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Subtype("mount")], [Subtype("vehicle")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Kavaron, Memorial World
 face: Kavaron, Memorial World
@@ -792,7 +792,7 @@ cost: {2}
 > As this artifact enters, choose a creature type.
 > {T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type.
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(CreatureType)] }])
-= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [OfChosenType], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None }), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [OfChosenType], or: None } })], then: None }], limits: [] }
 
 ## Piper's Melody
 face: Piper's Melody

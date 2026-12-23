@@ -681,7 +681,7 @@ face: Purple Dragon Punks
 type: Creature — Human Rogue
 cost: {1}{R}
 > {T}: Add {R}. Spend this mana only to cast an artifact spell or to activate an ability.
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["R"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } }), ActivateAny], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["R"]))), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } }), ActivateAny], then: None }], limits: [] }
 
 ## Radioactive Spider
 face: Radioactive Spider

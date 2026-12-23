@@ -610,7 +610,7 @@ cost: {2}{R}{R/G/P}{G}
 > −1: Create a 3/3 green Phyrexian Beast creature token with toxic 1.
 > −4: Lukka deals X damage divided as you choose among any number of target creatures and/or planeswalkers, where X is the greatest power among creatures you control as you activate this ability.
 = Keywords([Keyword { name: "compleated", param: None }])
-= BROKE at "this" after: N(1) : add {R} {G} . spend
+= Loyalty { change: N(1), effect: [AddMana(Symbols(Mana(["R", "G"]))), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } }), ActivateAbilityOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], then: None }] }
 = Loyalty { change: N(-1), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), colors: [Green], types: ["phyrexian", "beast", "creature"], keywords: [Keyword { name: "toxic", param: Some(N(N(1))) }], abilities: [], named: None, attacking: None } }] }
 = BROKE at "as" after: N(-4) : ~ deals x damage divided as you choose among any number of target creatures and/or planeswalkers , where x is the greatest power among creatures you control
 

@@ -85,7 +85,7 @@ cost: {1}{G}{U}
 > Frogs you control have "{T}: Add {G} or {U}. Spend this mana only to cast a creature spell."
 = Keywords([Keyword { name: "vigilance", param: None }])
 = Let { bind: [/* trigger */ Objects { quant: SelfOrAnother(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Move { what: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), With(Compare { stat: ManaValue, op: Lt, value: ManaValueOf(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }) })], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] } }
-= Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("frog")]], kind: None, posts: [Controller(You)], or: None } }, ability: Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["U"]))]))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } })], then: None }] } }])
+= Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("frog")]], kind: None, posts: [Controller(You)], or: None } }, ability: Activated { cost: [Tap], effect: [AddMana(Or([Symbols(Mana(["G"])), Symbols(Mana(["U"]))])), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] } }])
 
 ## Cloudheath Drake
 face: Cloudheath Drake
@@ -445,7 +445,7 @@ cost: {4}{R/G}
 > Companion — No card in your starting deck has more than one of the same mana symbol in its mana cost. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)
 > {T}: Add {W}{U}{B}{R}{G}. This mana can't be spent to pay generic mana costs.
 = Keywords([Keyword { name: "companion", param: Some(Condition(AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(StartingDeck(You)), RepeatedManaSymbol], or: None } }), op: Eq, value: N(0) })) }])
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["W", "U", "B", "R", "G"])))], limits: [SpendNot([GenericCosts])] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["W", "U", "B", "R", "G"]))), SpendNot([GenericCosts])], limits: [] }
 
 ## Judge of Currents
 face: Judge of Currents

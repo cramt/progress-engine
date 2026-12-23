@@ -425,7 +425,7 @@ type: Creature — Elf Druid
 cost: {B}
 > {T}, Pay 1 life: Add {G}. Spend this mana only to cast an Elf creature spell.
 > {T}: Target attacking Elf you control gains deathtouch until end of turn. (Any amount of damage it deals to a creature is enough to destroy it.)
-= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Symbols(Mana(["G"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Subtype("elf"), Type("creature")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Symbols(Mana(["G"]))), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Subtype("elf"), Type("creature")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 = Activated { cost: [Tap], effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Attacking), Subtype("elf")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "deathtouch", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Goblin Ski Patrol

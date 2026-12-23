@@ -12636,4 +12636,37 @@ mod round_b116 {
         let land = trees("Artifact — Spacecraft", "Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 10+.)\n10+ | Flying\nThis creature gets +1/+1 for each basic land you control.");
         assert_eq!(land.matches("Station { at_least: 10").count(), 2, "{land}");
     }
+
+    #[test]
+    fn spend_this_mana() {
+        // Jaya Ballard, Geosurge, Automated Artificer ([spend-this-mana]).
+        let jaya = trees(
+            "Legendary Planeswalker — Jaya",
+            "+1: Add {R}{R}{R}. Spend this mana only to cast instant or sorcery spells.",
+        );
+        assert!(jaya.contains("Loyalty { change: N(1), effect: [AddMana(Symbols(Mana([\"R\", \"R\", \"R\"]))), SpendOnly { uses: [Cast("), "{jaya}");
+        let geosurge = trees(
+            "Sorcery",
+            "Add {R}{R}{R}{R}{R}{R}{R}. Spend this mana only to cast artifact or creature spells.",
+        );
+        assert!(
+            geosurge.contains("Spell([AddMana(") && geosurge.contains("SpendOnly { uses: [Cast("),
+            "{geosurge}"
+        );
+        let artificer = trees(
+            "Artifact Creature — Dwarf Artificer",
+            "{T}: Add {C}. Spend this mana only to activate an ability or cast an artifact spell.",
+        );
+        assert!(
+            artificer.contains("SpendOnly { uses: [ActivateAny, Cast("),
+            "{artificer}"
+        );
+        // Near miss: a rule that doesn't end its sentence is no rule "or" an
+        // effect.
+        let or_draw = trees(
+            "Artifact Creature — Dwarf Artificer",
+            "{T}: Add {C}. Spend this mana only to cast an artifact spell or draw a card.",
+        );
+        assert!(!or_draw.contains("SpendOnly"), "{or_draw}");
+    }
 }

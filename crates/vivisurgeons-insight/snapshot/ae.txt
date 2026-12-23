@@ -228,7 +228,7 @@ type: Legendary Creature — Merfolk Artificer
 cost: {1}{U}{R}
 > {T}: Add {C}{C}. Spend this mana only to cast artifact spells or activate abilities of artifacts.
 > Equipped creatures you control have flying and haste.
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } }), ActivateAbilityOf(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"]))), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } }), ActivateAbilityOf(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } })], then: None }], limits: [] }
 = Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "flying", param: None }, Keyword { name: "haste", param: None }], per: None }])
 
 ## Dancing Sword
@@ -512,7 +512,7 @@ cost: {G}
 > This creature enters prepared. (While it's prepared, you may cast a copy of its spell. Doing so unprepares it.)
 > {T}: Add {C}. This mana can't be spent to cast spells from your hand.
 = Static([EntersPrepared(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [SpendNot([Cast(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [CastFrom(Hand(You))], or: None } })])] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"]))), SpendNot([Cast(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [CastFrom(Hand(You))], or: None } })])], limits: [] }
 
 ## Heartwood Crafter // Soul Tether
 face: Soul Tether

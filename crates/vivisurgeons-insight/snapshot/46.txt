@@ -406,7 +406,7 @@ face: James, Wandering Dad
 type: Legendary Creature — Human Scientist
 cost: {2}{U}
 > {T}: Add {C}{C}. Spend this mana only to activate abilities.
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"])))], limits: [SpendOnly { uses: [ActivateAny], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"]))), SpendOnly { uses: [ActivateAny], then: None }], limits: [] }
 
 ## James, Wandering Dad // Follow Him
 face: Follow Him

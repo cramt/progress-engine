@@ -630,7 +630,7 @@ cost: {2}{W}
 face: Pillar of the Paruns
 type: Land
 > {T}: Add one mana of any color. Spend this mana only to cast a multicolored spell.
-= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Color(Multicolored)]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None }), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Color(Multicolored)]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Port Town
 face: Port Town
@@ -942,7 +942,7 @@ type: Land — Sphere
 > {T}: Add one mana of any color. Spend this mana only to cast Phyrexian creature spells.
 > Corrupted — {T}: Target 1/1 creature gets +2/+1 until end of turn. Activate only if an opponent has three or more poison counters.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Subtype("phyrexian"), Type("creature")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None }), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Subtype("phyrexian"), Type("creature")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 = BROKE at "<pt>" after: corrupted — {T} : target
 
 ## The World Spell

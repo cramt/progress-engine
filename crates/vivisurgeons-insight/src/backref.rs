@@ -874,7 +874,12 @@ impl Visitor for Collect {
                 }
             };
             if let Some(r) = self.roots.last_mut() {
-                r.1 = Some(n - 1);
+                // "Spend this mana only to cast a legendary spell, and that
+                // spell can't be countered" (Delighted Halfling): the spell
+                // is none the ability finds as it resolves, so the ability's
+                // `Let` binds it, as it did when the rule was a limit
+                // ([spend-this-mana]).
+                r.1 = (!matches!(e, Effect::SpendOnly { .. })).then_some(n - 1);
             }
         }
         self.push_frame(Fk::Effect, verb_of(e));

@@ -895,7 +895,7 @@ type: Land — Cave
 > {T}: Add two mana of the chosen color. Spend this mana only to activate abilities of land sources.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Color)] }])
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: Stated, within: Some(Chosen) })], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Of { n: N(2), pick: Stated, within: Some(Chosen) })], limits: [SpendOnly { uses: [ActivateAbilityOf(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: Some(Source), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(2), pick: Stated, within: Some(Chosen) }), SpendOnly { uses: [ActivateAbilityOf(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: Some(Source), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Sunken Hope
 face: Sunken Hope

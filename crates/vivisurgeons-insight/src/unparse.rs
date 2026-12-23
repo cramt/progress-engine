@@ -992,15 +992,6 @@ fn limits(o: &mut Out, ls: &[Limit], triggered: bool) {
                 syn::times(o, *n);
                 o.w("each turn");
             }
-            Limit::SpendOnly { uses, then } => {
-                o.w("spend this mana only");
-                spend_uses(o, uses);
-                if let Some((what, rule)) = then {
-                    o.w(", and");
-                    objects(o, what);
-                    restriction(o, rule, obj_num(what));
-                }
-            }
             Limit::CostChange {
                 by,
                 less,
@@ -1048,10 +1039,6 @@ fn limits(o: &mut Out, ls: &[Limit], triggered: bool) {
                     o.w("if");
                     condition(o, c);
                 }
-            }
-            Limit::SpendNot(uses) => {
-                o.w("this mana can't be spent");
-                spend_uses(o, uses);
             }
             Limit::SpendOnlyManaOf(pal) => {
                 o.w("spend only mana of");
@@ -10872,6 +10859,19 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 }
             }
             o.w("as steps and phases end");
+        }
+        Effect::SpendOnly { uses, then } => {
+            o.w("spend this mana only");
+            spend_uses(o, uses);
+            if let Some((what, rule)) = then {
+                o.w(", and");
+                objects(o, what);
+                restriction(o, rule, obj_num(what));
+            }
+        }
+        Effect::SpendNot(uses) => {
+            o.w("this mana can't be spent");
+            spend_uses(o, uses);
         }
         Effect::Repeat { times, then } => match times {
             Amount::RolledResults(_) | Amount::Votes(_) => {

@@ -156,7 +156,7 @@ cost: {1}{U}{B}{R}
 > {1}, {T}: Add {U}{B}{R}. Spend this mana only to cast instant and/or sorcery spells.
 > When Cormela dies, return up to one target instant or sorcery card from your graveyard to your hand.
 = Keywords([Keyword { name: "haste", param: None }])
-= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [AddMana(Symbols(Mana(["U", "B", "R"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [AddMana(Symbols(Mana(["U", "B", "R"]))), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 = Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Move { what: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
 ## Corpse Churn
@@ -446,7 +446,7 @@ cost: {1}{G}
 > As The Ringhart Crest enters, choose a creature type.
 > {T}: Add {G}. Spend this mana only to cast a creature spell of the chosen type or a legendary creature spell.
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(CreatureType)] }])
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["G"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [OfChosenType], or: Some(Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: Some(Spell), posts: [], or: None }) } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["G"]))), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [OfChosenType], or: Some(Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: Some(Spell), posts: [], or: None }) } })], then: None }], limits: [] }
 
 ## Lier, Disciple of the Drowned
 face: Lier, Disciple of the Drowned

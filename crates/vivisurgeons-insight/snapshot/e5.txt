@@ -461,7 +461,7 @@ type: Legendary Creature — Human
 cost: {2}{W}{U}
 > {T}: Add {C}{C}. Spend this mana only to cast artifact spells or activate abilities of artifacts.
 > Partner—Friends forever (You can have two commanders if both have this ability.)
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } }), ActivateAbilityOf(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C", "C"]))), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } }), ActivateAbilityOf(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } })], then: None }], limits: [] }
 = Keywords([Keyword { name: "partner", param: Some(PartnerText(FriendsForever)) }])
 
 ## Hero of the Nyxborn
@@ -707,7 +707,7 @@ type: Land
 > {T}: Add {G}. Spend this mana only to cast a creature spell.
 > {G}, {T}: Put a +1/+1 counter on each Frog, Rabbit, Raccoon, or Squirrel you control that entered the battlefield this turn.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["G"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["G"]))), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 = Activated { cost: [Mana(Mana(["G"])), Tap], effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Each, filter: Filter { alts: [[Subtype("frog")], [Subtype("rabbit")], [Subtype("raccoon")], [Subtype("squirrel")]], kind: None, posts: [Controller(You), EnteredThisTurn], or: None } } }], limits: [] }
 
 ## Peema Trailblazer

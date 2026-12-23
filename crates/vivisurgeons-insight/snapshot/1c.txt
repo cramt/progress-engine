@@ -447,7 +447,7 @@ cost: {2}{R}{R}{R}
 > +1: Add {R}{R}{R}. Spend this mana only to cast instant or sorcery spells.
 > +1: Discard up to three cards, then draw that many cards.
 > −8: You get an emblem with "You may cast instant and sorcery spells from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead."
-= BROKE at "this" after: N(1) : add {R} {R} {R} . spend
+= Loyalty { change: N(1), effect: [AddMana(Symbols(Mana(["R", "R", "R"]))), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
 = Loyalty { change: N(1), effect: [Discard { who: You, what: Objects { quant: UpTo(N(3)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, Draw { who: You, n: ThatMany }] }
 = Loyalty { change: N(-8), effect: [Emblem { who: You, abilities: [Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [Marked(Cast)], or: None } }], ability: Static([PlayFrom { verb: Cast, what: Objects { quant: Plural, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }, zone: Graveyard(You) }, Replacement { event: PutInto { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Graveyard(You), from: Anywhere }, instead: [Exile(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }]) }] }] }
 

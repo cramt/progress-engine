@@ -963,7 +963,7 @@ type: Legendary Land
 > Untaidake enters tapped.
 > {T}, Pay 2 life: Add {C}{C}. Spend this mana only to cast legendary spells.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
-= Activated { cost: [Tap, PayLife(N(2))], effect: [AddMana(Symbols(Mana(["C", "C"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Supertype("legendary")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap, PayLife(N(2))], effect: [AddMana(Symbols(Mana(["C", "C"]))), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Supertype("legendary")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Updraft
 face: Updraft

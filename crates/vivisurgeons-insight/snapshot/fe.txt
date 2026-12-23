@@ -641,7 +641,7 @@ cost: {1}{B}
 face: Memory of Toshiro
 type: Enchantment Creature — Human Samurai
 > {T}, Pay 1 life: Add {B}. Spend this mana only to cast an instant or sorcery spell.
-= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Symbols(Mana(["B"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } })], then: None }] }
+= Activated { cost: [Tap, PayLife(N(1))], effect: [AddMana(Symbols(Mana(["B"]))), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Lonely Arroyo
 face: Lonely Arroyo

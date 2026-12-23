@@ -80,7 +80,7 @@ cost: {2}{R}{R}
 > When this Vehicle enters, add four mana of any one color. Spend this mana only to activate abilities.
 > Exhaust — {X}{2}{R}: This Vehicle deals X damage to any target. Put a +1/+1 counter on this Vehicle. (Activate each exhaust ability only once.)
 > Crew 2
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [AddMana(Of { n: N(4), pick: AnyOneColor, within: None })], limits: [SpendOnly { uses: [ActivateAny], then: None }] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [AddMana(Of { n: N(4), pick: AnyOneColor, within: None }), SpendOnly { uses: [ActivateAny], then: None }], limits: [] }
 = KeywordOn { keyword: Exhaust, ability: Activated { cost: [Mana(Mana(["X", "2", "R"]))], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }
 = Keywords([Keyword { name: "crew", param: Some(N(N(2))) }])
 

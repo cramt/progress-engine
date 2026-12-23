@@ -45,7 +45,7 @@ face: Automated Artificer
 type: Artifact Creature — Artificer
 cost: {2}
 > {T}: Add {C}. Spend this mana only to activate an ability or cast an artifact spell.
-= BROKE at "cast" after: {T} : add {C} . spend this mana only to activate an ability or
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"]))), SpendOnly { uses: [ActivateAny, Cast(Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Bash to Bits
 face: Bash to Bits

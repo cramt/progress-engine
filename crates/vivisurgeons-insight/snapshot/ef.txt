@@ -770,7 +770,7 @@ face: Sage of the Unknowable
 type: Creature — Human Wizard
 cost: {1}{U}
 > {T}: Add {C}. Spend this mana only to cast a colorless spell or to activate an ability.
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Color(Colorless)]], kind: Some(Spell), posts: [], or: None } }), ActivateAny], then: None }] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"]))), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Color(Colorless)]], kind: Some(Spell), posts: [], or: None } }), ActivateAny], then: None }], limits: [] }
 
 ## Salt Vampire
 face: Salt Vampire
@@ -1027,7 +1027,7 @@ cost: {1}{B}{G}{U}
 > At the beginning of your upkeep, surveil 1. (Look at the top card of your library. You may put that card into your graveyard.)
 > Exile a card from your graveyard: Add {C}. Spend this mana only to cast a spell that's one or more colors without {X} in its mana cost.
 = Triggered { trigger: At(Upkeep(Yours)), effect: [Surveil(N(1))], limits: [] }
-= Activated { cost: [Exile(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } })], effect: [AddMana(Symbols(Mana(["C"])))], limits: [SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [OneOrMoreColors, NoXInManaCost], or: None } })], then: None }] }
+= Activated { cost: [Exile(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } })], effect: [AddMana(Symbols(Mana(["C"]))), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [OneOrMoreColors, NoXInManaCost], or: None } })], then: None }], limits: [] }
 
 ## Tomik, Orzhov Lawmage
 face: Tomik, Orzhov Lawmage
