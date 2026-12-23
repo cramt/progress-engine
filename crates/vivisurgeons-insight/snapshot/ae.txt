@@ -649,7 +649,7 @@ face: Karfell Harbinger
 type: Creature — Zombie Wizard
 cost: {1}{U}
 > {T}: Add {U}. Spend this mana only to foretell a card from your hand or cast an instant or sorcery spell.
-= BROKE at "foretell" after: {T} : add {U} . spend this mana only to
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["U"]))), SpendOnly { uses: [Foretell(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } }), Cast(Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Kitsune Dawnblade
 face: Kitsune Dawnblade

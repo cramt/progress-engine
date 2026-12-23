@@ -565,6 +565,19 @@ pub enum SpendUse {
     /// "This mana can't be spent to pay generic mana costs" (Jegantha, the
     /// Wellspring): the generic part of any cost (CR 107.4b).
     GenericCosts,
+    /// "to activate an equip ability", "activate equip abilities" (Freya
+    /// Crescent): the keyword's activated ability, of any object (CR 702.6a)
+    /// ([spend-special-uses]).
+    ActivateKeyword(String),
+    /// "to pay cumulative upkeep costs" (Adarkar Unicorn): the cost a
+    /// cumulative upkeep trigger asks for (CR 702.24a).
+    CumulativeUpkeep,
+    /// "to turn permanents face up" (Overgrown Zealot): the cost of the
+    /// special action that turns these face up (CR 116.2b, 702.37e).
+    TurnFaceUp(Objects),
+    /// "to foretell a card from your hand" (Karfell Harbinger): the {2} of
+    /// foretell's special action, for these cards (CR 116.2h, 702.143a).
+    Foretell(Objects),
 }
 
 /// A die result's parity: "each odd result", "each even result".

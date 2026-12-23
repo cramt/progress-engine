@@ -1216,6 +1216,43 @@ fn spend_uses(o: &mut Out, uses: &[SpendUse]) {
             o.tok(Tok::Sym("X".into()));
             continue;
         }
+        // [spend-special-uses]: "to" said once after "or".
+        let special = |o: &mut Out| match u {
+            SpendUse::ActivateKeyword(k) => {
+                o.w("activate");
+                syn::an_ability_named(o, k);
+            }
+            SpendUse::CumulativeUpkeep => o.w("pay cumulative upkeep costs"),
+            SpendUse::TurnFaceUp(x) => {
+                o.w("turn");
+                objects(o, x);
+                o.w("face up");
+            }
+            // Foretelling exiles the card from where it is (CR 702.143a).
+            SpendUse::Foretell(x) => {
+                o.w("foretell");
+                zone_from(true, || objects(o, x));
+            }
+            _ => {}
+        };
+        if matches!(
+            u,
+            SpendUse::ActivateKeyword(_)
+                | SpendUse::CumulativeUpkeep
+                | SpendUse::TurnFaceUp(_)
+                | SpendUse::Foretell(_)
+        ) {
+            let with_to = out(|o| {
+                o.w("to");
+                special(o);
+            });
+            if i > 0 {
+                syn::gapped(o, with_to, out(special));
+            } else {
+                o.add(with_to);
+            }
+            continue;
+        }
         // "to cast creature spells or activate abilities of creatures":
         // "to" said once for both.
         let verb = match u {
@@ -1224,7 +1261,11 @@ fn spend_uses(o: &mut Out, uses: &[SpendUse]) {
             | SpendUse::ActivateAny
             | SpendUse::CostsWithX
             | SpendUse::GenericCosts
-            | SpendUse::CastOrActivate(_) => "activate",
+            | SpendUse::CastOrActivate(_)
+            | SpendUse::ActivateKeyword(_)
+            | SpendUse::CumulativeUpkeep
+            | SpendUse::TurnFaceUp(_)
+            | SpendUse::Foretell(_) => "activate",
         };
         if let (0, SpendUse::ActivateAbilityOf(x)) = (i, u) {
             let activate = out(|o| {
@@ -1253,7 +1294,13 @@ fn spend_uses(o: &mut Out, uses: &[SpendUse]) {
                 objects(o, x);
             }
             SpendUse::ActivateAny => syn::an_ability(o),
-            SpendUse::CostsWithX | SpendUse::GenericCosts | SpendUse::CastOrActivate(_) => {}
+            SpendUse::CostsWithX
+            | SpendUse::GenericCosts
+            | SpendUse::CastOrActivate(_)
+            | SpendUse::ActivateKeyword(_)
+            | SpendUse::CumulativeUpkeep
+            | SpendUse::TurnFaceUp(_)
+            | SpendUse::Foretell(_) => {}
         }
     }
 }

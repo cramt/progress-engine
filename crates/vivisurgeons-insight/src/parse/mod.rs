@@ -697,6 +697,30 @@ pub(super) fn spend_uses(p: &mut P) -> Option<Vec<SpendUse>> {
                 Some(SpendUse::ActivateAny)
             },
             |p| p.words("to pay generic mana costs").map(|_| SpendUse::GenericCosts),
+            // [spend-special-uses]: "activate an equip ability", "pay
+            // cumulative upkeep costs", "turn permanents face up",
+            // "foretell a card from your hand"; "to" said once after "or".
+            |p| {
+                p.attempt(|p| p.word("to"));
+                p.word("activate")?;
+                let one = p.attempt(|p| p.word("an")).is_some();
+                p.word("equip")?;
+                p.word(if one { "ability" } else { "abilities" })?;
+                Some(SpendUse::ActivateKeyword("equip".into()))
+            },
+            |p| { p.attempt(|p| p.word("to")); p.words("pay cumulative upkeep costs").map(|_| SpendUse::CumulativeUpkeep) },
+            |p| {
+                p.attempt(|p| p.word("to"));
+                p.word("turn")?;
+                let what = objects(p)?;
+                p.words("face up")?;
+                Some(SpendUse::TurnFaceUp(what))
+            },
+            |p| {
+                p.attempt(|p| p.word("to"));
+                p.word("foretell")?;
+                objects(p).map(SpendUse::Foretell)
+            },
             // "to pay the activation costs of this creature's abilities"
             // (Quicksilver Elemental): activating them is paying those
             // costs (CR 602.2b), [spend-mana-of-type].

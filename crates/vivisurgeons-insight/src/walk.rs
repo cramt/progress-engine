@@ -3013,6 +3013,12 @@ impl Walk for SpendUse {
             SpendUse::CastOrActivate(f0) => {
                 Walk::walk(f0, v);
             }
+            SpendUse::TurnFaceUp(f0) => {
+                Walk::walk(f0, v);
+            }
+            SpendUse::Foretell(f0) => {
+                Walk::walk(f0, v);
+            }
             _ => {}
         }
     }

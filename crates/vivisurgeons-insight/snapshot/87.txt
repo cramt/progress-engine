@@ -998,7 +998,7 @@ cost: {2}{U}
 > Cumulative upkeep {U} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)
 > Whenever an Island is tapped for mana, its controller may add an additional {U}. If that Island is snow, its controller may add an additional {U}{U} instead. Spend this mana only to pay cumulative upkeep costs.
 = Keywords([Keyword { name: "cumulative upkeep", param: Some(Cost([Mana(Mana(["U"]))])) }])
-= BROKE at "cumulative" after: whenever an island is tapped for mana , its controller may add an additional {U} . if that island is snow , its controller may add an additional {U} {U} instead . spend this mana only to pay
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Subtype("island")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: When(TappedForMana(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [May { who: ControllerOf(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), then: [AddMana(Additional(Symbols(Mana(["U"]))))] }, Instead { cond: Is { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Subtype("island")]], kind: None, posts: [], or: None } }, filter: Filter { alts: [[Supertype("snow")]], kind: None, posts: [], or: None } }, then: [May { who: ControllerOf(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), then: [AddMana(Additional(Symbols(Mana(["U", "U"]))))] }] }, SpendOnly { uses: [CumulativeUpkeep], then: None }], limits: [] } }
 
 ## Soulgorger Orgg
 face: Soulgorger Orgg

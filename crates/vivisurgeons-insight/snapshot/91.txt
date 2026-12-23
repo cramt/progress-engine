@@ -447,7 +447,7 @@ cost: {R}
 > Jump — During your turn, Freya Crescent has flying.
 > {T}: Add {R}. Spend this mana only to cast an Equipment spell or activate an equip ability.
 = Labelled { label: "jump", ability: Static([AsLongAs { order: Leading, cond: ItsYourTurn, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "flying", param: None }], per: None }] }]) }
-= BROKE at "equip" after: {T} : add {R} . spend this mana only to cast an equipment spell or activate an
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["R"]))), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Subtype("equipment")]], kind: Some(Spell), posts: [], or: None } }), ActivateKeyword("equip")], then: None }], limits: [] }
 
 ## Goblins of the Flarg
 face: Goblins of the Flarg
@@ -744,7 +744,7 @@ cost: {1}{G}
 > {T}: Add one mana of any color.
 > {T}: Add two mana of any one color. Spend this mana only to turn permanents face up.
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
-= BROKE at "turn" after: {T} : add two mana of any one color . spend this mana only to
+= Activated { cost: [Tap], effect: [AddMana(Of { n: N(2), pick: AnyOneColor, within: None }), SpendOnly { uses: [TurnFaceUp(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Panoptic Projektor
 face: Panoptic Projektor

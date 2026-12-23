@@ -12669,4 +12669,35 @@ mod round_b116 {
         );
         assert!(!or_draw.contains("SpendOnly"), "{or_draw}");
     }
+
+    #[test]
+    fn spend_special_uses() {
+        // Freya Crescent, Adarkar Unicorn, Overgrown Zealot, Karfell
+        // Harbinger ([spend-special-uses]).
+        let freya = trees("Legendary Creature — Rat Dragoon", "{T}: Add {R}. Spend this mana only to cast an Equipment spell or activate an equip ability.");
+        assert!(freya.contains("ActivateKeyword(\"equip\")"), "{freya}");
+        let unicorn = trees(
+            "Creature — Unicorn",
+            "{T}: Add {U} or {C}{U}. Spend this mana only to pay cumulative upkeep costs.",
+        );
+        assert!(unicorn.contains("uses: [CumulativeUpkeep]"), "{unicorn}");
+        let zealot = trees(
+            "Creature — Elf Druid",
+            "{T}: Add two mana of any one color. Spend this mana only to turn permanents face up.",
+        );
+        assert!(zealot.contains("TurnFaceUp(Objects"), "{zealot}");
+        let karfell = trees("Creature — Human Warrior", "{T}: Add {U}. Spend this mana only to foretell a card from your hand or cast an instant or sorcery spell.");
+        assert!(karfell.contains("Foretell(Objects"), "{karfell}");
+        // Near misses: another keyword's ability, and turning face down.
+        let boast = trees(
+            "Creature — Elf Druid",
+            "{T}: Add {R}. Spend this mana only to activate a boast ability.",
+        );
+        assert!(!boast.contains("ActivateKeyword"), "{boast}");
+        let down = trees(
+            "Creature — Elf Druid",
+            "{T}: Add {U}. Spend this mana only to turn permanents face down.",
+        );
+        assert!(!down.contains("TurnFaceUp"), "{down}");
+    }
 }

@@ -486,6 +486,19 @@ pub fn an_ability(o: &mut Out) {
     any_of(o, &["abilities", "an ability"]);
 }
 
+/// "an equip ability" and "equip abilities" (Freya Crescent, Ronin, Shadow
+/// Stalker): the mana pays for any one of them, so the number says nothing
+/// ([spend-special-uses]).
+pub fn an_ability_named(o: &mut Out, keyword: &str) {
+    alt(
+        o,
+        vec![
+            of(&format!("an {keyword} ability")),
+            of(&format!("{keyword} abilities")),
+        ],
+    );
+}
+
 /// "You may have this creature assign …", "Enchanted creature's
 /// controller may have it assign …", "For each creature you control,
 /// you may have that creature assign …": the player who assigns a

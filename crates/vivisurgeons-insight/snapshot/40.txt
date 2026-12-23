@@ -1078,7 +1078,7 @@ cost: {2}{R}{G}
 > Vigilance
 > {T}: Add {R}{G}. Spend this mana only to cast face-down spells or to turn creatures face up.
 = Keywords([Keyword { name: "vigilance", param: None }])
-= BROKE at "turn" after: {T} : add {R} {G} . spend this mana only to cast face-down spells or to
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["R", "G"]))), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[State(FaceDown)]], kind: Some(Spell), posts: [], or: None } }), TurnFaceUp(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], then: None }], limits: [] }
 
 ## Twisted Embrace
 face: Twisted Embrace
