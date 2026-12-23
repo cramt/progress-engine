@@ -3498,6 +3498,19 @@ Survivalist; Crossbones, Malicious Mercenary; Flying Octobot; G'raha
 Tia; Grand Nagus Zek; Mary Jane Watson; and Mechan Assembler whole, and
 Venat, Heart of Hydaelyn carrying its back face.
 
+Then "whenever you gain life", read as whenever a source causes you to
+(CR 119.9): each source's gain is its own event, so two lifelinkers'
+combat damage dealt at once triggers it twice (CR 120.3f, 510.2), a
+gain of 0 or under "can't gain life" none, and "that much" is the life
+gained, a replacement's "plus 1" included. "You", "a player" and "an
+opponent" are read; any other player is refused. **That ran 15 more
+cards, 1,695 of 3,825 (44.3%), 1,399 of them whole (36.6%)**: Ajani's
+Pridemate; Blech, Loafing Pest; Bloombrute; Comforting Counsel; Drogskol
+Reaver; Excalibur II; Lyra, Archangel of Dawn; Marauding Blight-Priest;
+Minwu, White Mage; Neelix, Moral Support; Pest Mascot; Tigra, Feline
+Fury; Twinblade Paladin; and Unflinching Hortimancer whole, and Leonardo,
+Cutting Edge carrying its sneak.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

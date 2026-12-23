@@ -4492,6 +4492,11 @@ pub enum TriggerEvent {
     /// (CR 119.3, 120.3a); once for combat damage dealt at once, its total
     /// (CR 510.2).
     LosesLife(CastBy),
+    /// "Whenever you gain life": a player `by` names, relative to its
+    /// controller, gains life, the amount the event's, "that much"; once
+    /// for each source that causes a gain (CR 119.9), none for a gain of
+    /// 0.
+    GainsLife(CastBy),
     /// "Whenever this creature is dealt damage": a permanent the filter
     /// matches is dealt damage, the amount the event's (CR 120.3).
     DealtDamage(Filter),
@@ -5162,6 +5167,7 @@ pub fn triggered(
     scope.amount = matches!(
         event,
         TriggerEvent::LosesLife(_)
+            | TriggerEvent::GainsLife(_)
             | TriggerEvent::DealtDamage(_)
             | TriggerEvent::DealsDamage { .. }
             | TriggerEvent::DamagedBySource(_)
@@ -5516,6 +5522,12 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
                 _ => None,
             },
         },
+        i::Event::GainsLife(who) => TriggerEvent::GainsLife(match who {
+            i::Player::You => CastBy::You,
+            i::Player::APlayer | i::Player::Each => CastBy::Anyone,
+            i::Player::AnOpponent | i::Player::EachOpponent => CastBy::Opponents,
+            _ => return Err(format!("Trigger::When(Event::{})", short(e))),
+        }),
         i::Event::LosesLife(who) => TriggerEvent::LosesLife(match who {
             i::Player::You => CastBy::You,
             i::Player::APlayer | i::Player::Each => CastBy::Anyone,

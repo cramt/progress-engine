@@ -1548,6 +1548,9 @@ enum Event {
     Transformed(ObjectId),
     /// A player lost life, `amount` of it at once (CR 119.3).
     LostLife { player: PlayerId, amount: u32 },
+    /// A source caused a player to gain life, `amount` of it (CR 119.3,
+    /// 119.9): each source's gain its own event.
+    GainedLife { player: PlayerId, amount: u32 },
     /// A source this player controls dealt damage to that player, a spell
     /// or a permanent (CR 120.3).
     PlayerDamaged {
@@ -3983,6 +3986,12 @@ impl Game {
         let player = &mut self.players[q.0 as usize];
         player.life += (n + more) as i32;
         player.gained_life += n + more;
+        // CR 119.9: "whenever [a player] gains life" is whenever a source
+        // causes them to, so each call, one source's gain, is an event.
+        self.trigger_on(Event::GainedLife {
+            player: q,
+            amount: n + more,
+        });
     }
 
     /// Whether `card`'s text has a replacement effect the engine records

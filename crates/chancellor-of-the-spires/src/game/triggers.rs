@@ -968,6 +968,17 @@ impl Game {
                             };
                             lost.then_some((None, Some(*amount))).into_iter().collect()
                         }
+                        (TriggerEvent::GainsLife(by), Event::GainedLife { player, amount }) => {
+                            let gained = match by {
+                                lower::CastBy::Anyone => true,
+                                lower::CastBy::You => *player == chars.controller,
+                                lower::CastBy::Opponents => *player != chars.controller,
+                            };
+                            gained
+                                .then_some((None, Some(*amount)))
+                                .into_iter()
+                                .collect()
+                        }
                         (TriggerEvent::Draws { by, nth }, Event::Drew(q)) => {
                             let drew = match by {
                                 lower::CastBy::Anyone => true,
@@ -1115,6 +1126,7 @@ impl Game {
                     Event::Cast { controller, .. } => Some(EventPlayer::Is(*controller)),
                     Event::Drew(q) => Some(EventPlayer::Is(*q)),
                     Event::LostLife { player, .. } => Some(EventPlayer::Is(*player)),
+                    Event::GainedLife { player, .. } => Some(EventPlayer::Is(*player)),
                     Event::Discarded { player, .. } => Some(EventPlayer::Is(*player)),
                     Event::DamagedPlayer { player, .. } => Some(EventPlayer::Is(*player)),
                     Event::BecameTarget { controller, .. } => Some(EventPlayer::Is(*controller)),

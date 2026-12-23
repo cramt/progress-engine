@@ -463,6 +463,36 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             Some(pt(1, 1)),
         ),
+        // Ajani's Pridemate's trigger, for one mana.
+        "Test Pridemate" => (
+            "Creature — Cat Soldier",
+            "{W}",
+            "Whenever you gain life, put a +1/+1 counter on this creature.",
+            vec![Color::White],
+            Some(pt(1, 1)),
+        ),
+        // A life gain trigger on an opponent's gain, of the gain's amount.
+        "Test Bond" => (
+            "Enchantment",
+            "{W}",
+            "Whenever an opponent gains life, you gain that much life.",
+            vec![Color::White],
+            None,
+        ),
+        "Test Lifelinker" => (
+            "Creature — Bat",
+            "{W}",
+            "Haste\nLifelink",
+            vec![Color::White],
+            Some(pt(1, 1)),
+        ),
+        "Test Heal" => (
+            "Instant",
+            "{W}",
+            "Target player gains 3 life.",
+            vec![Color::White],
+            None,
+        ),
         // Anticausal Vestige's leaving trigger for one mana, and a way to
         // return it to its owner's hand rather than a graveyard.
         "Test Vestige" => (
@@ -30057,6 +30087,94 @@ fn a_life_loss_trigger_is_once_for_combat_damage_dealt_at_once() {
     assert_eq!(game.stack().len(), 1, "their loss: {:?}", game.stack());
     resolve(&mut game);
     assert_eq!(game.player(ME).life(), 22, "that much, 3");
+}
+
+/// CR 119.9, 120.3f, 510.2: "Whenever you gain life" is whenever a
+/// source causes you to, so two lifelinkers' combat damage, dealt at once,
+/// triggers it twice; an opponent's gain doesn't, but does trigger
+/// "whenever an opponent gains life", "that much" the gain's.
+#[test]
+fn a_life_gain_trigger_is_once_for_each_source_that_gains_life() {
+    let mut game = deal(
+        &[
+            ("Plains", 24),
+            ("Test Pridemate", 8),
+            ("Test Lifelinker", 12),
+            ("Test Heal", 8),
+            ("Test Bond", 8),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Plains", 2),
+            ("Test Pridemate", 1),
+            ("Test Lifelinker", 2),
+            ("Test Heal", 1),
+            ("Test Bond", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Test Pridemate", None);
+    resolve(&mut game);
+    let mate = creature(&game, "Test Pridemate").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Test Lifelinker", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Lifelinker", None);
+    resolve(&mut game);
+    let linkers: Vec<_> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| {
+            game.card(p.card)
+                .is_some_and(|t| t.name == "Test Lifelinker")
+        })
+        .map(|(id, _)| *id)
+        .collect();
+    assert_eq!(linkers.len(), 2);
+    to_attackers(&mut game);
+    step(
+        &mut game,
+        Answer::Attack(linkers.iter().map(|l| (*l, THEM)).collect()),
+    );
+    while !(game.step_now() == Step::CombatDamage
+        && matches!(game.decision(), Decision::Priority { .. }))
+    {
+        match game.decision() {
+            Decision::Blockers { .. } => step(&mut game, Answer::Block(vec![])),
+            Decision::Order { triggers, .. } => {
+                step(&mut game, Answer::Order((0..triggers.len()).collect()))
+            }
+            _ => step(&mut game, Answer::Act(Action::Pass)),
+        };
+    }
+    assert_eq!(game.player(ME).life(), 22);
+    assert_eq!(
+        game.stack().len(),
+        2,
+        "one for each lifelinker: {:?}",
+        game.stack()
+    );
+    resolve(&mut game);
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, mate), pt(3, 3));
+    my_next_main(&mut game);
+    cast(&mut game, "Test Bond", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Heal", Some(vec![Target::Player(THEM)]));
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 21);
+    assert_eq!(
+        game.stack().len(),
+        1,
+        "the bond's, not the mate's: {:?}",
+        game.stack()
+    );
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 25, "that much, 3");
+    assert_eq!(game.stack().len(), 1, "the mate's: {:?}", game.stack());
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, mate), pt(4, 4));
 }
 
 /// CR 701.16a, 608.2h, 111.2: Fateful Absence's "Destroy target creature
