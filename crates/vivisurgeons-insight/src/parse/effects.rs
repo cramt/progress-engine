@@ -3261,6 +3261,21 @@ pub(super) fn exceptions(p: &mut P) -> Option<Vec<Exception>> {
     while let Some(e) = p.attempt(|p| {
         if !first {
             p.one_of(&[", and", ",", "and"])?;
+            // "except it isn't legendary and is a Mutant in addition to its
+            // other types" (The Cloning of Shredder): the copy said once
+            // ([copy-also-is-again]).
+            if let Some(e) = p.attempt(|p| {
+                p.one_of(&["is", "are"])?;
+                p.one_of(&["a", "an"])?;
+                let types = group(p)?;
+                p.one_of(&[
+                    "in addition to its other types",
+                    "in addition to their other types",
+                ])?;
+                Some(Exception::AlsoIs(types))
+            }) {
+                return Some(e);
+            }
         }
         exception(p)
     }) {

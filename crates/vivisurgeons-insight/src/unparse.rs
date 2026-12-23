@@ -12821,7 +12821,11 @@ fn exceptions(o: &mut Out, es: &[Exception]) {
                 measure(o, equal_to);
             }
             Exception::AlsoIs(v) => {
-                syn::copy_is(o, false);
+                if i > 0 {
+                    syn::copy_is_again(o);
+                } else {
+                    syn::copy_is(o, false);
+                }
                 o.w("a");
                 for a in v {
                     adj(o, a, None);

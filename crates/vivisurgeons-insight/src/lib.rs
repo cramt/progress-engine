@@ -12713,4 +12713,14 @@ mod round_b116 {
         let double = trees("Instant", "Copy target creature spell you control, except it isn't legendary if the spell is legendary.");
         assert!(!double.contains("Copy {"), "{double}");
     }
+
+    #[test]
+    fn copy_also_is_again() {
+        // The Cloning of Shredder ([copy-also-is-again]).
+        let saga = trees("Sorcery", "Create a token that's a copy of target creature you control, except it isn't legendary and is a Mutant in addition to its other types.");
+        assert!(saga.contains("AlsoIs([Subtype(\"mutant\")])"), "{saga}");
+        // Near miss: "and is a Mutant" with no "in addition".
+        let bare = trees("Sorcery", "Create a token that's a copy of target creature you control, except it isn't legendary and is a Mutant.");
+        assert!(!bare.contains("AlsoIs"), "{bare}");
+    }
 }

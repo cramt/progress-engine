@@ -1306,6 +1306,15 @@ pub fn its_counters(o: &mut Out) {
 /// "it's", "the copy is", "they're" (or "it isn't", "the copy isn't",
 /// "they're not"): the copy or copies a copy effect's exception is said
 /// of, by pronoun or noun.
+/// Named rewrite [copy-also-is-again]: "except it isn't legendary and is a
+/// Mutant in addition to its other types" (The Cloning of Shredder) ->
+/// "… and it's a Mutant …": after an earlier exception, the copy is said
+/// once for both.
+pub fn copy_is_again(o: &mut Out) {
+    let full = out(|o| copy_is(o, false));
+    alt(o, vec![full, of("is"), of("are")]);
+}
+
 pub fn copy_is(o: &mut Out, neg: bool) {
     let forms: &[&str] = if neg {
         &[
