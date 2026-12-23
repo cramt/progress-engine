@@ -463,6 +463,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             Some(pt(1, 1)),
         ),
+        // Inspiration from Beyond's return without the mill, for nothing.
+        "Test Gravedigging" => (
+            "Sorcery",
+            "{0}",
+            "Return a creature card from your graveyard to your hand.",
+            vec![],
+            None,
+        ),
         // Ajani's Pridemate's trigger, for one mana.
         "Test Pridemate" => (
             "Creature — Cat Soldier",
@@ -30087,6 +30095,119 @@ fn a_life_loss_trigger_is_once_for_combat_damage_dealt_at_once() {
     assert_eq!(game.stack().len(), 1, "their loss: {:?}", game.stack());
     resolve(&mut game);
     assert_eq!(game.player(ME).life(), 22, "that much, 3");
+}
+
+/// CR 608.2d, 115.10a: "Return a creature card from your graveyard to
+/// your hand" targets nothing; the card is chosen as it resolves, from
+/// the creature cards there alone: of two Raging Goblins and two
+/// Lightning Bolts, a Goblin, the other left where it is.
+#[test]
+fn a_card_returned_from_a_graveyard_untargeted_is_chosen_as_it_resolves() {
+    let mut game = deal(
+        &[
+            ("Mountain", 24),
+            ("Raging Goblin", 12),
+            ("Lightning Bolt", 12),
+            ("Test Gravedigging", 12),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Mountain", 2),
+            ("Raging Goblin", 2),
+            ("Lightning Bolt", 2),
+            ("Test Gravedigging", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Raging Goblin", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Raging Goblin", None);
+    resolve(&mut game);
+    let goblin = creature(&game, "Raging Goblin").unwrap();
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(goblin)]),
+    );
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let goblin = creature(&game, "Raging Goblin").unwrap();
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(goblin)]),
+    );
+    resolve(&mut game);
+    let goblins = |game: &Game| -> Vec<CardId> {
+        game.player(ME)
+            .graveyard()
+            .iter()
+            .copied()
+            .filter(|c| game.card(*c).is_some_and(|t| t.name == "Raging Goblin"))
+            .collect()
+    };
+    let dead = goblins(&game);
+    assert_eq!(dead.len(), 2);
+    let in_hand = named(&game, game.player(ME).hand(), "Raging Goblin");
+    cast(&mut game, "Test Gravedigging", None);
+    match resolve(&mut game) {
+        Decision::ChooseAmong { cards, n, .. } => {
+            assert_eq!(n, 1);
+            assert_eq!(cards, dead, "the Goblins, not the Bolts");
+        }
+        other => panic!("{other:?}"),
+    }
+    step(&mut game, Answer::Choose(vec![dead[1]]));
+    assert_eq!(goblins(&game), vec![dead[0]]);
+    assert!(game.player(ME).hand().contains(&dead[1]));
+    assert_eq!(
+        named(&game, game.player(ME).hand(), "Raging Goblin"),
+        in_hand + 1
+    );
+    assert_eq!(
+        named(&game, game.player(ME).graveyard(), "Lightning Bolt"),
+        2
+    );
+}
+
+/// With one creature card and a card no one named in my graveyard (two
+/// cards Strategic Planning put there, one hidden), the choice is
+/// among cards the game can't see all of: refused by name, not made
+/// among those it can.
+#[test]
+fn a_card_chosen_from_a_graveyard_holding_a_hidden_card_is_refused() {
+    let mut game = planned(
+        &[
+            ("Forest", 5),
+            ("Island", 5),
+            ("Test Gravedigging", 5),
+            ("Strategic Planning", 5),
+        ],
+        true,
+    );
+    assert!(
+        game.player(ME)
+            .graveyard()
+            .iter()
+            .any(|c| game.card(*c).is_none()),
+        "a hidden card in my graveyard"
+    );
+    let c = in_hand(&game, ME, "Test Gravedigging").unwrap();
+    let mut d = game.step(Answer::Act(Action::Cast(c)));
+    let refused = loop {
+        match d {
+            Ok(Decision::Priority { .. }) => d = game.step(Answer::Act(Action::Pass)),
+            Ok(Decision::Pay { ref actions, .. }) => d = game.step(Answer::Pay(actions[0])),
+            Err(Rejected::Refused { refusal, .. }) => break refusal,
+            other => panic!("{other:?}"),
+        }
+    };
+    assert_eq!(
+        refused.node,
+        "a card chosen from a graveyard holding a hidden card"
+    );
 }
 
 /// CR 119.9, 120.3f, 510.2: "Whenever you gain life" is whenever a

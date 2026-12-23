@@ -3511,6 +3511,20 @@ Minwu, White Mage; Neelix, Moral Support; Pest Mascot; Tigra, Feline
 Fury; Twinblade Paladin; and Unflinching Hortimancer whole, and Leonardo,
 Cutting Edge carrying its sneak.
 
+Then "return a land card from your graveyard to your hand" with no
+target: the card is chosen as the instruction resolves (CR 608.2d,
+115.10a), from the cards of that kind in the graveyard of the player
+following it, with nothing to choose when there are one or none. A
+graveyard holding a card the game can't read is refused by name, since
+that card may be one of them, and a commander chosen is refused, as a
+target one is (CR 903.9b). The replay answers the choice with the card
+the log's "is returned to … hand from the graveyard" line names, and a
+line naming none of them is unfollowed. In a replay the mill before
+such a return leaves cards the log hasn't named yet, so Inspiration from
+Beyond and its kin refuse there. **That ran 4 more cards, 1,699 of 3,825
+(44.4%), 1,402 of them whole (36.7%)**: Fell Gravship, Inspiration from
+Beyond and Pothole Mole whole, and Carrion Cruiser carrying its crew.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

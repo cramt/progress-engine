@@ -3080,6 +3080,18 @@ pub enum Effect {
     /// (CR 608.2b), put into its owner's hand, who is the one following
     /// the instruction.
     FromGraveyardToHand(usize),
+    /// Inspiration from Beyond's "return an instant or sorcery card from
+    /// your graveyard to your hand", no target: the controller chooses
+    /// one of the cards of their graveyard the filter matches as it
+    /// resolves (CR 608.2d, 115.10), bound to `into`, none if there is
+    /// none.
+    ChooseFromGraveyard {
+        filter: CardFilter,
+        into: Slot,
+    },
+    /// The cards bound to that slot still in their owner's graveyard (CR
+    /// 400.7), put into their owner's hand.
+    ChosenFromGraveyardToHand(Slot),
     /// "Then shuffle": a player's library (CR 701.24a).
     Shuffle(Who),
     /// "Shuffles their graveyard into their library": every card of the
@@ -7943,6 +7955,28 @@ impl<'a> Scope<'a> {
                     slot: self.slot(spec),
                     tapped: *tapped,
                 }
+            }
+            // "Return a land card from your graveyard to your hand": one
+            // card, chosen as it resolves rather than targeted (CR
+            // 115.10a), from the graveyard of the player whose hand it
+            // goes to.
+            i::Effect::Move {
+                what,
+                from: None,
+                to: i::Zone::Hand(i::Player::You),
+                tapped: false,
+                transformed: false,
+                under: None,
+                order: None,
+            } if what.quant == Quant::One
+                && what.filter.posts == [Post::In(i::Zone::Graveyard(i::Player::You))] =>
+            {
+                let filter = graveyard_card_filter(&what.filter)?;
+                let into = self.new_slot();
+                return Ok(vec![
+                    Effect::ChooseFromGraveyard { filter, into },
+                    Effect::ChosenFromGraveyardToHand(into),
+                ]);
             }
             // "Return target creature card from your graveyard to your
             // hand": only from the graveyard of the player whose hand it

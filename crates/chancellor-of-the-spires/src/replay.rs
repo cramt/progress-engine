@@ -1986,8 +1986,11 @@ impl Driver<'_> {
                 return Ok(Next::Line(i + 1));
             }
             // An ability that returned it from the graveyard, which a line
-            // before said it used (Squee's, CR 113.6m): it is in the
-            // engine's hand of that player once that ability resolves.
+            // before said it used (Squee's, CR 113.6m), or an instruction
+            // that chose it there (Inspiration from Beyond's "return an
+            // instant or sorcery card from your graveyard to your hand"):
+            // it is in the engine's hand of that player once that
+            // resolves.
             ReturnedToHand {
                 card,
                 owner,
@@ -2003,20 +2006,47 @@ impl Driver<'_> {
                         .any(|c| game.face_name(*c) == Some(name))
                 };
                 // Until it has resolved: the engine has taken it off the
-                // stack by the time its "may" (CR 608.2d) is asked.
-                while !has(self)
-                    && (!self.game().stack().is_empty()
-                        || matches!(self.game().decision(), Decision::May { .. }))
-                {
+                // stack by the time its "may" (CR 608.2d) or that player's
+                // choice among the cards of their graveyard is asked. That
+                // choice is the card the line names; with none of that
+                // name among them, the line isn't followed.
+                loop {
+                    let game = self.game();
+                    let chosen = match game.decision() {
+                        Decision::ChooseAmong {
+                            player,
+                            cards,
+                            n: 1,
+                            ..
+                        } if player == p
+                            && cards.iter().all(|c| game.player(p).graveyard().contains(c)) =>
+                        {
+                            Some(
+                                cards
+                                    .iter()
+                                    .copied()
+                                    .find(|c| game.face_name(*c) == Some(name))
+                                    .ok_or_else(|| unfollowed(Some(name)))?,
+                            )
+                        }
+                        _ => None,
+                    };
+                    if let Some(c) = chosen {
+                        self.act(Answer::Choose(vec![c]))?;
+                        break;
+                    }
+                    if has(self)
+                        || !(!self.game().stack().is_empty()
+                            || matches!(self.game().decision(), Decision::May { .. }))
+                    {
+                        break;
+                    }
                     self.pass()?;
                 }
                 if !has(self) {
                     return Err(unfollowed(Some(name)));
                 }
-                self.did(
-                    i,
-                    format!("returned {name} from the graveyard by its ability"),
-                );
+                self.did(i, format!("returned {name} from the graveyard"));
                 return Ok(Next::Line(i + 1));
             }
             Casts(cast) => {

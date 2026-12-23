@@ -7587,6 +7587,109 @@ fn squee_returned_with_no_trigger_is_unfollowed() {
     );
 }
 
+/// Inspiration from Beyond's return without its mill, for nothing.
+fn gravedigging() -> CardText {
+    face(
+        "Gravedigging Rite",
+        "Sorcery",
+        "{0}",
+        "Return a creature card from your graveyard to your hand.",
+        &[],
+    )
+}
+
+/// Two creature cards discarded to Survival of the Fittest, then
+/// Gravedigging Rite, and the line naming the card it returned.
+fn gravedigging_returns(returned: &str) -> Replay {
+    run_with(
+        &format!(
+            "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Survival of the Fittest].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice discards [Raging Goblin].
+        alice activates an ability of [Survival of the Fittest] ( Search your library for a creature card, reveal that card, put it into your hand, then shuffle.).
+        alice reveals [Wall of Roots].
+        alice discards [Grizzly Bears].
+        alice activates an ability of [Survival of the Fittest] ( Search your library for a creature card, reveal that card, put it into your hand, then shuffle.).
+        alice reveals [Wall of Roots].
+        alice casts [Gravedigging Rite].
+        [{returned}] is returned to alice's hand from the graveyard.
+        Turn 3: bob
+        bob draws a card.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    "
+        ),
+        &mut |n| match n {
+            "Gravedigging Rite" => Some(gravedigging()),
+            n => cards(n),
+        },
+        &[],
+    )
+    .1
+}
+
+/// CR 608.2d: Gravedigging Rite's untargeted "return a creature card
+/// from your graveyard to your hand" is a choice among Raging Goblin and
+/// Grizzly Bears made as it resolves, which the line after names: the
+/// Bears, the second discarded, not the first card offered.
+#[test]
+fn a_card_chosen_from_a_graveyard_is_the_one_the_log_returns() {
+    let r = gravedigging_returns("Grizzly Bears");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(
+        named_in(&game, game.player(ALICE).hand(), "Grizzly Bears"),
+        1
+    );
+    assert_eq!(
+        named_in(&game, game.player(ALICE).graveyard(), "Raging Goblin"),
+        1
+    );
+    let r = gravedigging_returns("Raging Goblin");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(
+        named_in(&game, game.player(ALICE).hand(), "Raging Goblin"),
+        1
+    );
+    assert_eq!(
+        named_in(&game, game.player(ALICE).graveyard(), "Grizzly Bears"),
+        1
+    );
+}
+
+/// A line returning Llanowar Elves, which isn't among the cards the
+/// choice offers, is unfollowed by name, the choice left unanswered.
+#[test]
+fn a_card_returned_that_the_choice_doesnt_offer_is_unfollowed() {
+    let r = gravedigging_returns("Llanowar Elves");
+    assert!(
+        matches!(&r.end, End::Stopped { stop: Stop::Unfollowed { card: Some(c), .. }, .. }
+            if c == "Llanowar Elves"),
+        "{:?}",
+        r.end
+    );
+}
+
 /// An Elf that taps for one color of mana for each enchantment, as no
 /// printed Elf does: Sanctum Weaver's text.
 fn elvish_weaver() -> CardText {

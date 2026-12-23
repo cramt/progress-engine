@@ -1329,6 +1329,79 @@ impl Game {
                         }
                     }
                 }
+                Effect::ChooseFromGraveyard { filter, into } => {
+                    let graveyard: Vec<CardId> = self.player(p).graveyard.iter().copied().collect();
+                    // A card the game can't read the characteristics of may
+                    // be one the filter matches, so what there is to
+                    // choose from isn't known.
+                    if graveyard
+                        .iter()
+                        .any(|c| self.known(*c).and_then(|k| k.printed.as_ref()).is_none())
+                    {
+                        self.halted = Some(Rejected::Refused {
+                            card: self
+                                .face_name(at.what.card())
+                                .unwrap_or("an instruction")
+                                .to_string(),
+                            refusal: Unrunnable::new(
+                                "a card chosen from a graveyard holding a hidden card",
+                                "chooses a card of some kind from a graveyard holding a card \
+                                 the game can't read, hidden or with a type line it can't read",
+                            ),
+                        });
+                        return;
+                    }
+                    let cards: Vec<CardId> = graveyard
+                        .into_iter()
+                        .filter(|c| {
+                            self.known(*c)
+                                .and_then(|k| k.printed.as_ref())
+                                .is_some_and(|ch| filter.matches(ch))
+                        })
+                        .collect();
+                    // CR 608.2d: with one or none, there is nothing to
+                    // choose.
+                    if cards.len() <= 1 {
+                        at.found.insert(into, cards);
+                    } else {
+                        self.waiting = Waiting::ChooseAmong {
+                            player: p,
+                            cards,
+                            n: 1,
+                            into,
+                            resume: at,
+                        };
+                        return;
+                    }
+                }
+                Effect::ChosenFromGraveyardToHand(slot) => {
+                    // zero: a slot nothing was bound to holds no card.
+                    for c in at.found.get(&slot).cloned().unwrap_or_default() {
+                        let owner = self.owner(c);
+                        if !self.players[owner.0 as usize].graveyard.contains(&c) {
+                            continue;
+                        }
+                        // CR 903.9b: its owner may put it into the command
+                        // zone instead, which isn't asked.
+                        if self.cards[c.0 as usize].commander {
+                            self.halted = Some(Rejected::Refused {
+                                card: self
+                                    .face_name(at.what.card())
+                                    .unwrap_or("an instruction")
+                                    .to_string(),
+                                refusal: Unrunnable::new(
+                                    "a commander put into a hand",
+                                    "puts a commander into its owner's hand, which its owner may replace",
+                                ),
+                            });
+                            return;
+                        }
+                        let player = &mut self.players[owner.0 as usize];
+                        player.graveyard.keep(|x| *x != c);
+                        player.hand.push_back(c);
+                        self.returned += 1;
+                    }
+                }
                 // CR 608.2b: a target that has left the graveyard is
                 // illegal, and the card isn't moved. A commander may go to
                 // the command zone instead (CR 903.9b), a choice the engine
