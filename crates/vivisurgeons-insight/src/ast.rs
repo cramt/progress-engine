@@ -1604,6 +1604,10 @@ pub enum Post {
     /// tapped to pay for mana in that spell's total cost (CR 702.51c); on a
     /// card's own text "it" is the card ([convoked]).
     Convoked(Box<Objects>),
+    /// "each creature it devoured" (Skullmulcher): a permanent sacrificed
+    /// as a result of that permanent's devour ability as it entered (CR
+    /// 702.82b); on a card's own text "it" is the card ([devoured]).
+    Devoured(Box<Objects>),
     /// "that shares a creature type with it"; with no object, with each other.
     SharesType {
         card_type: String,

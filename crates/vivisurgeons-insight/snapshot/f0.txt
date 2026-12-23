@@ -26,7 +26,7 @@ face: Aura Graft
 type: Instant
 cost: {1}{U}
 > Gain control of target Aura that's attached to a permanent. Attach it to another permanent it can enchant.
-= BROKE at "it" after: gain control of target aura that's attached to a permanent . attach it to another permanent
+= BROKE at "can" after: gain control of target aura that's attached to a permanent . attach it to another permanent it
 
 ## Awe for the Guilds
 face: Awe for the Guilds

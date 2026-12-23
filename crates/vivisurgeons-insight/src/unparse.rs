@@ -4882,6 +4882,11 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             o.w("that convoked");
             objects(o, x);
         }
+        Post::Devoured(x) if x.quant == Quant::SelfRef => o.w("it devoured"),
+        Post::Devoured(x) => {
+            objects(o, x);
+            o.w("devoured");
+        }
         Post::SharesType { card_type, with } => {
             o.w("that");
             o.verb("share", n);

@@ -1447,6 +1447,8 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             let o = alt!(p; |p| p.word("it").map(|_| self_ref()), self_noun)?;
             Some(Post::Convoked(Box::new(o)))
         },
+        // "for each creature it devoured" (CR 702.82b, [devoured]).
+        |p| p.words("it devoured").map(|_| Post::Devoured(Box::new(self_ref()))),
         |p| { p.words("exiled with")?; self_noun(p).map(|o| Post::ExiledWith(Box::new(o))) },
         |p| { p.words("exiled with")?; objects(p).map(|o| Post::ExiledWith(Box::new(o))) },
         |p| p.words("you cast").map(|_| Post::Cast(Player::You)),

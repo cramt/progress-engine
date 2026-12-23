@@ -1062,6 +1062,28 @@ mod tests {
         assert_eq!(keyword("Devour land"), None);
     }
 
+    /// [devoured]: "each creature it devoured" is what this card
+    /// sacrificed to its devour; near miss, "devoured this way" is not.
+    #[test]
+    fn a_creature_it_devoured_is_one_this_card_sacrificed_to_devour() {
+        let line = |text: &str| {
+            let read = read_face_unresolved(
+                &Face {
+                    name: "Skullmulcher",
+                    type_line: "Creature — Elemental",
+                    text,
+                },
+                "Skullmulcher",
+            );
+            format!("{:?}", read.into_iter().next().unwrap().parsed.ok())
+        };
+        let it = line("When this creature enters, draw a card for each creature it devoured.");
+        assert!(it.contains("Devoured(Objects { quant: SelfRef"), "{it}");
+        let this_way =
+            line("When this creature enters, draw a card for each creature devoured this way.");
+        assert!(!this_way.contains("Devoured"), "{this_way}");
+    }
+
     /// [station-striation]: a line below a station symbol is in its
     /// striation, the nearest symbol above it; a line above the first
     /// symbol is the card's at all times.

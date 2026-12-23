@@ -1035,7 +1035,7 @@ cost: {5}{B}
 > Devour 2 (As this creature enters, you may sacrifice any number of creatures. It enters with twice that many +1/+1 counters on it.)
 > When this creature enters, target player discards a card for each creature it devoured.
 = Keywords([Keyword { name: "devour", param: Some(N(N(2))) }])
-= BROKE at "devoured" after: when this creature enters , target player discards a card for each creature it
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Discard { who: Target, what: Objects { quant: N(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Devoured(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } })), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }], limits: [] }
 
 ## Tatterkite
 face: Tatterkite

@@ -966,7 +966,7 @@ cost: {4}{G}
 > Devour 1 (As this creature enters, you may sacrifice any number of creatures. It enters with that many +1/+1 counters on it.)
 > When this creature enters, draw a card for each creature it devoured.
 = Keywords([Keyword { name: "devour", param: Some(N(N(1))) }])
-= BROKE at "devoured" after: when this creature enters , draw a card for each creature it
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Devoured(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, then: [Draw { who: You, n: N(1) }] }], limits: [] }
 
 ## Skyclave Geopede
 face: Skyclave Geopede

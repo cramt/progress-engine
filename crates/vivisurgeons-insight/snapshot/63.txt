@@ -933,7 +933,7 @@ cost: {3}{R}{R}
 > When this creature enters, it deals damage to any target equal to twice the number of Goblins it devoured.
 = Keywords([Keyword { name: "flying", param: None }])
 = Keywords([Keyword { name: "devour", param: Some(N(N(1))) }])
-= BROKE at "devoured" after: when this creature enters , it deals damage to any target equal to twice the number of goblins it
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("goblin")]], kind: None, posts: [Devoured(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } })), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
 
 ## Wheel of Potential
 face: Wheel of Potential
