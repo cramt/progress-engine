@@ -1572,6 +1572,38 @@ impl Game {
         self.triggered_once.insert((o, t.ability)).is_none()
     }
 
+    /// Whether some player other than `p` lost life this turn (CR 119.3).
+    pub(super) fn opponent_lost_life(&self, p: PlayerId) -> bool {
+        self.players
+            .iter()
+            .enumerate()
+            .any(|(q, pl)| q != p.0 as usize && pl.lost_life)
+    }
+
+    /// Whether what happened this turn holds, asked by an ability `you`
+    /// control: of the permanents as they last existed on the battlefield
+    /// (CR 608.2h), and "under your control" of their controller then.
+    pub(super) fn happened_this_turn(&self, t: &lower::ThisTurn, you: PlayerId) -> bool {
+        let of = |yours: bool, c: &Chars| !yours || c.controller == you;
+        match t {
+            lower::ThisTurn::PermanentLeft { left, yours } => self
+                .left_this_turn
+                .iter()
+                .any(|c| of(*yours, c) && left.matches_card(c)),
+            lower::ThisTurn::Died {
+                died,
+                yours,
+                at_least,
+            } => {
+                self.died_this_turn
+                    .iter()
+                    .filter(|c| of(*yours, c) && died.matches_card(c))
+                    .count() as u32
+                    >= *at_least
+            }
+        }
+    }
+
     /// Whether an intervening "if" holds (CR 603.4): the permanents the
     /// source's controller controls that it counts, read from the source,
     /// less the object the event names when it says "other"; or the source
@@ -1630,6 +1662,12 @@ impl Game {
             }
             lower::Intervening::LifeGained(cmp, n) => {
                 return cmp.holds(self.player(source_chars.controller).gained_life, *n)
+            }
+            lower::Intervening::OpponentLostLife => {
+                return self.opponent_lost_life(source_chars.controller)
+            }
+            lower::Intervening::ThisTurn(t) => {
+                return self.happened_this_turn(t, source_chars.controller)
             }
             // Lowered only of a step's beginning, which names its player.
             lower::Intervening::HandOf(count) => {

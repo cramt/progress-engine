@@ -1958,6 +1958,51 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Intervening "if"s of what happened this turn, each gaining a life
+        // a test can count.
+        "Test Morbid Watcher" => (
+            "Artifact Creature — Construct",
+            "{0}",
+            "Morbid — At the beginning of your end step, if a creature died this turn, you gain 1 life.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        "Test Grim Watcher" => (
+            "Artifact Creature — Construct",
+            "{0}",
+            "At the beginning of your end step, if a creature died under your control this turn, you gain 1 life.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        "Test Massacre Watcher" => (
+            "Artifact Creature — Construct",
+            "{0}",
+            "At the beginning of your end step, if two or more creatures died this turn, you gain 1 life.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        "Test Disappear Watcher" => (
+            "Artifact Creature — Construct",
+            "{0}",
+            "Disappear — At the beginning of your end step, if a permanent left the battlefield under your control this turn, you gain 1 life.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        "Test Bloodthirst Watcher" => (
+            "Artifact Creature — Construct",
+            "{0}",
+            "At the beginning of your end step, if an opponent lost life this turn, you gain 1 life.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        "Test Infusion Watcher" => (
+            "Artifact Creature — Construct",
+            "{0}",
+            "Infusion — At the beginning of your end step, if you gained life this turn, draw a card.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        "Test Small Mercy" => ("Instant", "{0}", "You gain 1 life.", vec![], None),
         _ => return None,
     };
     Some(CardText {
@@ -5296,6 +5341,240 @@ fn warp_is_never_offered() {
     let (refused, dormant) = Game::reads(&warp);
     assert!(refused.is_none(), "{refused:?}");
     assert_eq!(dormant, vec!["warp"]);
+}
+
+/// To my end step: the triggers put on the stack as it began, each
+/// resolved, and how many there were.
+fn through_my_end_step(game: &mut Game) -> usize {
+    pass_until(game, ME, Step::End);
+    let n = game.stack().len();
+    for _ in 0..n {
+        resolve(game);
+    }
+    n
+}
+
+/// A game with these in my hand, free to cast, beside Memnite to die and
+/// Test Unmake to kill it, and their own Memnite to cast on their turn.
+fn watching(watcher: &str, more: &[(&str, usize)]) -> Game {
+    let mut me = vec![(watcher, 15), ("Memnite", 15), ("Test Unmake", 15)];
+    me.extend_from_slice(more);
+    let mut wants = vec![(watcher, 1), ("Memnite", 2), ("Test Unmake", 2)];
+    wants.extend(more.iter().map(|(n, _)| (*n, 1)));
+    deal_both(&me, &[("Memnite", 60)], &wants, &[("Memnite", 1)])
+}
+
+fn their_memnite(game: &Game) -> ObjectId {
+    game.characteristics()
+        .iter()
+        .find(|(_, c)| c.controller == THEM)
+        .map(|(id, _)| *id)
+        .expect("their Memnite")
+}
+
+fn unmake(game: &mut Game, victim: ObjectId) {
+    cast(game, "Test Unmake", Some(vec![Target::Object(victim)]));
+    resolve(game);
+}
+
+/// Morbid (CR 207.2c, 603.4, 700.4): a creature that died this turn, mine
+/// destroyed, makes its end-step trigger hold; the next turn, with none
+/// dead, it doesn't trigger.
+#[test]
+fn morbid_triggers_at_the_end_step_of_a_turn_a_creature_died() {
+    let mut game = watching("Test Morbid Watcher", &[]);
+    cast(&mut game, "Test Morbid Watcher", None);
+    resolve(&mut game);
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = creature(&game, "Memnite").unwrap();
+    unmake(&mut game, memnite);
+    assert_eq!(through_my_end_step(&mut game), 1);
+    assert_eq!(game.player(ME).life(), 21);
+    my_next_main(&mut game);
+    assert_eq!(through_my_end_step(&mut game), 0, "nothing died this turn");
+    assert_eq!(game.player(ME).life(), 21);
+}
+
+/// CR 603.4, 113.7a: the condition is checked again as the trigger
+/// resolves, and it is of the turn, not of its source, so the Watcher
+/// destroyed with its trigger on the stack still gains me the life; its
+/// own death makes the condition hold either way.
+#[test]
+fn morbid_still_holds_as_it_resolves_with_its_source_gone() {
+    let mut game = watching("Test Morbid Watcher", &[]);
+    cast(&mut game, "Test Morbid Watcher", None);
+    resolve(&mut game);
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = creature(&game, "Memnite").unwrap();
+    unmake(&mut game, memnite);
+    pass_until(&mut game, ME, Step::End);
+    assert_eq!(game.stack().len(), 1);
+    let watcher = creature(&game, "Test Morbid Watcher").unwrap();
+    unmake(&mut game, watcher);
+    assert!(creature(&game, "Test Morbid Watcher").is_none());
+    resolve(&mut game);
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    assert_eq!(game.player(ME).life(), 21);
+}
+
+/// A land put into a graveyard from the battlefield dies too (CR 700.4),
+/// but morbid asks for a creature: Evolving Wilds sacrificed for its
+/// search leaves it untriggered.
+#[test]
+fn morbid_doesnt_count_a_land_that_died() {
+    let mut game = watching("Test Morbid Watcher", &[("Evolving Wilds", 15)]);
+    cast(&mut game, "Test Morbid Watcher", None);
+    resolve(&mut game);
+    play(&mut game, "Evolving Wilds");
+    let wilds = creature(&game, "Evolving Wilds").expect("on the battlefield");
+    activate(&mut game, wilds);
+    assert!(matches!(resolve(&mut game), Decision::Search { .. }));
+    step(&mut game, Answer::Find(Found::Nothing));
+    assert!(creature(&game, "Evolving Wilds").is_none(), "sacrificed");
+    assert_eq!(through_my_end_step(&mut game), 0);
+    assert_eq!(game.player(ME).life(), 20);
+}
+
+/// Morbid counts any player's creature (CR 700.4): their Memnite,
+/// destroyed on my turn, makes it hold. "Died under your control" is of
+/// the creature's controller as it last existed (CR 608.2h), so theirs
+/// doesn't, and mine does.
+#[test]
+fn died_under_your_control_counts_mine_only() {
+    let start = |w: &str| {
+        let mut game = watching(w, &[]);
+        cast(&mut game, w, None);
+        resolve(&mut game);
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        cast_as(&mut game, THEM, "Memnite", None);
+        resolve(&mut game);
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        let theirs = their_memnite(&game);
+        unmake(&mut game, theirs);
+        game
+    };
+    let mut game = start("Test Morbid Watcher");
+    assert_eq!(through_my_end_step(&mut game), 1, "any creature");
+    let mut game = start("Test Grim Watcher");
+    assert_eq!(through_my_end_step(&mut game), 0, "theirs died");
+    let mut game = start("Test Grim Watcher");
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = creature(&game, "Memnite").unwrap();
+    unmake(&mut game, memnite);
+    assert_eq!(through_my_end_step(&mut game), 1, "mine died");
+    assert_eq!(game.player(ME).life(), 21);
+}
+
+/// "If two or more creatures died this turn" counts them (CR 700.4): one
+/// isn't enough, two are.
+#[test]
+fn two_or_more_creatures_died_counts_them() {
+    let mut game = deal(
+        &[
+            ("Test Massacre Watcher", 15),
+            ("Memnite", 15),
+            ("Test Unmake", 15),
+        ],
+        &[("Memnite", 60)],
+        &[
+            ("Test Massacre Watcher", 1),
+            ("Memnite", 3),
+            ("Test Unmake", 3),
+        ],
+    );
+    cast(&mut game, "Test Massacre Watcher", None);
+    resolve(&mut game);
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = creature(&game, "Memnite").unwrap();
+    unmake(&mut game, memnite);
+    assert_eq!(through_my_end_step(&mut game), 0, "one died");
+    my_next_main(&mut game);
+    for _ in 0..2 {
+        cast(&mut game, "Memnite", None);
+        resolve(&mut game);
+        let memnite = creature(&game, "Memnite").unwrap();
+        unmake(&mut game, memnite);
+    }
+    assert_eq!(through_my_end_step(&mut game), 1, "two died");
+}
+
+/// Disappear (CR 207.2c): a permanent of mine that left the battlefield
+/// this turn, a land as much as a creature, makes it hold; their Memnite
+/// destroyed doesn't, as it was never under my control.
+#[test]
+fn disappear_counts_a_permanent_that_left_under_my_control() {
+    let start = || {
+        let mut game = watching("Test Disappear Watcher", &[("Evolving Wilds", 15)]);
+        cast(&mut game, "Test Disappear Watcher", None);
+        resolve(&mut game);
+        game
+    };
+    let mut game = start();
+    play(&mut game, "Evolving Wilds");
+    let wilds = creature(&game, "Evolving Wilds").expect("on the battlefield");
+    activate(&mut game, wilds);
+    assert!(matches!(resolve(&mut game), Decision::Search { .. }));
+    step(&mut game, Answer::Find(Found::Nothing));
+    assert_eq!(through_my_end_step(&mut game), 1, "my land left");
+    assert_eq!(game.player(ME).life(), 21);
+    let mut game = start();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Memnite", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let theirs = their_memnite(&game);
+    unmake(&mut game, theirs);
+    assert_eq!(through_my_end_step(&mut game), 0, "theirs left");
+}
+
+/// "If an opponent lost life this turn" (CR 119.3): Lightning Bolt to
+/// them makes it hold; to me, it doesn't.
+#[test]
+fn an_opponent_lost_life_this_turn_is_theirs_not_mine() {
+    let start = || {
+        let mut game = watching(
+            "Test Bloodthirst Watcher",
+            &[("Mountain", 15), ("Lightning Bolt", 15)],
+        );
+        cast(&mut game, "Test Bloodthirst Watcher", None);
+        resolve(&mut game);
+        play(&mut game, "Mountain");
+        game
+    };
+    let mut game = start();
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Player(THEM)]),
+    );
+    resolve(&mut game);
+    assert_eq!(through_my_end_step(&mut game), 1, "they lost life");
+    assert_eq!(game.player(ME).life(), 21);
+    let mut game = start();
+    cast(&mut game, "Lightning Bolt", Some(vec![Target::Player(ME)]));
+    resolve(&mut game);
+    assert_eq!(through_my_end_step(&mut game), 0, "only I lost life");
+}
+
+/// Infusion's "if you gained life this turn" (CR 119.3): any life at all.
+#[test]
+fn infusion_holds_once_i_gained_any_life() {
+    let start = || {
+        let mut game = watching("Test Infusion Watcher", &[("Test Small Mercy", 15)]);
+        cast(&mut game, "Test Infusion Watcher", None);
+        resolve(&mut game);
+        game
+    };
+    let mut game = start();
+    assert_eq!(through_my_end_step(&mut game), 0, "no life gained");
+    let mut game = start();
+    cast(&mut game, "Test Small Mercy", None);
+    resolve(&mut game);
+    assert_eq!(through_my_end_step(&mut game), 1, "1 life gained");
 }
 
 /// The ability "When this creature leaves the battlefield" of the

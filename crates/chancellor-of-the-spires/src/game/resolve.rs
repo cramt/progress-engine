@@ -3582,11 +3582,7 @@ impl Game {
                     self.discarded += cards.len() as u32;
                 }
                 Effect::IfThisTurn { cond, holds, .. } => {
-                    let held = match &cond {
-                        lower::ThisTurn::PermanentLeft(f) => {
-                            self.left_this_turn.iter().any(|c| f.matches_card(c))
-                        }
-                    };
+                    let held = self.happened_this_turn(&cond, p);
                     if held == holds {
                         at = here;
                         at.next.push(0);

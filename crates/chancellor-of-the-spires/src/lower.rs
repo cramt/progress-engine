@@ -2850,14 +2850,25 @@ impl CardFilter {
     }
 }
 
-/// Something that happened this turn, which an instruction asks of as it
-/// is followed.
+/// Something that happened this turn, which an instruction or an
+/// intervening "if" asks of as it is followed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ThisTurn {
     /// "A nonland permanent left the battlefield this turn": one the
     /// filter matches, by its characteristics as it last existed there
-    /// (CR 608.2h), left for any zone.
-    PermanentLeft(Filter),
+    /// (CR 608.2h), left for any zone. With `yours`, disappear's "a
+    /// permanent left the battlefield under your control": its controller
+    /// as it last existed was the asking ability's.
+    PermanentLeft { left: Filter, yours: bool },
+    /// Morbid's "a creature died this turn" (CR 700.4): at least that many
+    /// permanents put into a graveyard from the battlefield the filter
+    /// matches, as each last existed there. With `yours`, "died under your
+    /// control".
+    Died {
+        died: Filter,
+        yours: bool,
+        at_least: u32,
+    },
 }
 
 /// What an "instead" asks of the game as its spell resolves, other than
@@ -4786,6 +4797,13 @@ pub enum Intervening {
     /// compared with the number. Not of a trigger that works from a
     /// graveyard, which `Game::begin_step` never looks for with it.
     LifeGained(Cmp, u32),
+    /// "If an opponent lost life this turn" (CR 603.4, 119.3): some player
+    /// other than the ability's controller has.
+    OpponentLostLife,
+    /// Morbid's "if a creature died this turn", disappear's "if a permanent
+    /// left the battlefield under your control this turn" (CR 603.4): of
+    /// the ability's controller (CR 109.5).
+    ThisTurn(ThisTurn),
     /// Lavaborn Muse's "if that player has two or fewer cards in hand":
     /// the cards in the hand of the player the event names, the one whose
     /// step began (CR 603.4, 102.1). Only of a step's beginning.
@@ -5900,6 +5918,19 @@ fn intervening(cond: &i::Condition, bind: &[Objects]) -> Result<Intervening, Str
     } = cond
     {
         return Ok(Intervening::LifeGained(cmp(*op), *v));
+    }
+    if let i::Condition::DidThisTurn(e) = cond {
+        match &**e {
+            // "If you gained life this turn": one or more (CR 119.3).
+            i::Event::GainsLife(i::Player::You) => {
+                return Ok(Intervening::LifeGained(cmp(i::Op::Ge), 1))
+            }
+            i::Event::LosesLife(i::Player::AnOpponent) => return Ok(Intervening::OpponentLostLife),
+            _ => {}
+        }
+    }
+    if let Some(t) = this_turn(cond) {
+        return t.map(Intervening::ThisTurn);
     }
     if let i::Condition::PlayerHas {
         who: i::Player::That,
@@ -13481,34 +13512,71 @@ fn check(cond: &i::Condition) -> Option<Check> {
 /// it never offers a warp cost (CR 702.185c: cast for its warp cost), and
 /// so says nothing; `warp_is_never_offered` holds that up.
 fn this_turn(cond: &i::Condition) -> Option<Result<ThisTurn, String>> {
+    // What was on the battlefield was a permanent, so the kind says
+    // nothing more; whose it was is `yours`, read from the controller as
+    // it last existed, so the filter keeps only its characteristics.
+    let last_existed = |what: &Objects, yours: bool| -> Result<Filter, String> {
+        let mut filter = what.filter.clone();
+        if filter.kind == Some(i::Noun::Permanent) {
+            filter.kind = None;
+        }
+        if yours {
+            filter
+                .posts
+                .retain(|p| *p != i::Post::Controller(i::Player::You));
+        }
+        // Disappear's bare "a permanent".
+        if filter == i::Filter::default() {
+            return Ok(Filter(Vec::new()));
+        }
+        let f = objects(&Objects {
+            quant: Quant::All,
+            filter,
+        })?;
+        if f.0.iter().all(|p| {
+            matches!(
+                p,
+                Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_) | Pred::ManaValue(..)
+            )
+        }) {
+            Ok(f)
+        } else {
+            Err("a permanent that left, by more than its characteristics".into())
+        }
+    };
     let left = |e: &i::Event| match e {
         i::Event::Leaves {
             what,
             from: i::Zone::Battlefield,
+        } if what.quant == Quant::One && what.filter.kind == Some(i::Noun::Permanent) => Some(
+            last_existed(what, false).map(|left| ThisTurn::PermanentLeft { left, yours: false }),
+        ),
+        i::Event::LeftUnderControlOf {
+            what,
+            who: i::Player::You,
         } if what.quant == Quant::One && what.filter.kind == Some(i::Noun::Permanent) => {
-            // What was on the battlefield was a permanent, so the kind
-            // says nothing more.
-            Some(
-                objects(&Objects {
-                    quant: Quant::All,
-                    filter: i::Filter {
-                        kind: None,
-                        ..what.filter.clone()
-                    },
-                })
-                .and_then(|f| {
-                    if f.0.iter().all(|p| {
-                        matches!(
-                            p,
-                            Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_) | Pred::ManaValue(..)
-                        )
-                    }) {
-                        Ok(ThisTurn::PermanentLeft(f))
-                    } else {
-                        Err("a permanent that left, by more than its characteristics".into())
-                    }
-                }),
-            )
+            Some(last_existed(what, true).map(|left| ThisTurn::PermanentLeft { left, yours: true }))
+        }
+        i::Event::Dies(what) => {
+            let at_least = match what.quant {
+                Quant::One => 1,
+                Quant::AtLeast(i::Amount::N(n)) => n,
+                _ => {
+                    return Some(Err(format!(
+                        "a death this turn counted as {}",
+                        short(&what.quant)
+                    )))
+                }
+            };
+            let yours = what
+                .filter
+                .posts
+                .contains(&i::Post::Controller(i::Player::You));
+            Some(last_existed(what, yours).map(|died| ThisTurn::Died {
+                died,
+                yours,
+                at_least,
+            }))
         }
         _ => None,
     };

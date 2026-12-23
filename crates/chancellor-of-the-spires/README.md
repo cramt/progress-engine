@@ -3530,6 +3530,24 @@ Beyond and its kin refuse there. **That ran 4 more cards, 1,699 of 3,825
 (44.4%), 1,402 of them whole (36.7%)**: Fell Gravship, Inspiration from
 Beyond and Pothole Mole whole, and Carrion Cruiser carrying its crew.
 
+Then an intervening "if" of what happened this turn (CR 603.4): morbid's
+"if a creature died this turn", counted ("two or more") and "under your
+control" read of each permanent as it last existed on the battlefield
+(CR 700.4, 608.2h), from a record of what died this turn; disappear's
+"if a permanent left the battlefield under your control this turn" and
+void's "if a nonland permanent left the battlefield this turn", from the
+record of what left; "if you gained life this turn"; and "if an
+opponent lost life this turn" (CR 119.3). A land that died doesn't
+count for a creature, and a creature of another player's doesn't for
+"under your control". **That ran 19 more cards, 1,718 of 3,825 (44.9%),
+1,419 of them whole (37.1%)**: Bloodline Recollector, Cackling Prowler,
+Elegy Acolyte, Emeritus of Woe, Essenceknit Scholar, Foot Mystic,
+Insatiable Skittermaw, Insectoid Exterminator, Interceptor Mechan,
+Kavaron Skywarden, Michelangelo, Game Master, Needletooth Pack,
+Planetary Bombardment, Slumbering Cerberus, Stromkirk Bloodthief,
+Voidforged Titan and Wardens of the Cycle whole, and Lord Dregg, Insect
+Invader and Rat King, Verminister carrying an activated ability.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

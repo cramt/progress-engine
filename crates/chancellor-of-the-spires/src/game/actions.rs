@@ -1743,11 +1743,7 @@ impl Game {
     ) -> bool {
         match c {
             lower::OnlyIf::CitysBlessing => self.player(p).citys_blessing,
-            lower::OnlyIf::OpponentLostLife => self
-                .players
-                .iter()
-                .enumerate()
-                .any(|(q, pl)| q != p.0 as usize && pl.lost_life),
+            lower::OnlyIf::OpponentLostLife => self.opponent_lost_life(p),
             // A hidden card in a graveyard is still a card there.
             lower::OnlyIf::CardsInYourGraveyard(count) => {
                 count.holds(self.player(p).graveyard.len() as u32)

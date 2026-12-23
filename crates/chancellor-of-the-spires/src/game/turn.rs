@@ -708,6 +708,7 @@ impl Game {
         self.battlefield.active = Some(p);
         self.bottomed = 0;
         self.left_this_turn.clear();
+        self.died_this_turn.clear();
         self.attacked_this_turn = OrdSet::new();
         self.cast_this_turn.clear();
         self.unstunned.clear();
@@ -1559,6 +1560,9 @@ impl Game {
             },
         );
         self.left_this_turn.push_back(chars.clone());
+        if to == Zone::Graveyard {
+            self.died_this_turn.push_back(chars.clone());
+        }
         self.battlefield.leave(id);
         // CR 723.3c: its copy stays in exile only while it is on the
         // battlefield prepared; gone, the copy ceases to exist (CR 704.5e).

@@ -3407,6 +3407,9 @@ pub struct Game {
     /// existed there (CR 608.2h), for void's "if a nonland permanent left
     /// the battlefield this turn".
     left_this_turn: Vector<Chars>,
+    /// Those of them put into a graveyard, which died (CR 700.4), for
+    /// morbid's "if a creature died this turn".
+    died_this_turn: Vector<Chars>,
     /// The permanents declared as attackers this turn, in any of its
     /// combats (CR 508.1a), and no creature put onto the battlefield
     /// attacking, which never attacked (CR 508.4): "creatures that
@@ -3792,6 +3795,7 @@ impl Game {
             cost_object: OrdMap::new(),
             bottomed: 0,
             left_this_turn: Vector::new(),
+            died_this_turn: Vector::new(),
             attacked_this_turn: OrdSet::new(),
             together: None,
             died_together: Vec::new(),
