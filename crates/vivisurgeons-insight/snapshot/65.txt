@@ -274,7 +274,7 @@ type: Sorcery
 cost: {3}{U}{U}
 > When you cast this spell, copy it for each time you've cast your commander from the command zone this game. You may choose new targets for the copies.
 > Create a token that's a copy of target artifact.
-= Triggered { trigger: When(Casts { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Repeat { times: TimesCast { who: You, what: Objects { quant: Possessive(You), filter: Filter { alts: [], kind: Some(Commander), posts: [], or: None } }, zone: CommandZone }, then: [Copy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: true }] }], limits: [] }
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Repeat { times: TimesCast { who: You, what: Objects { quant: Possessive(You), filter: Filter { alts: [], kind: Some(Commander), posts: [], or: None } }, zone: CommandZone }, then: [Copy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: true, except: [] }] }], limits: [] }
 = Spell([CreateCopy { n: N(1), tapped: false, attacking: None, of: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }, except: [] }])
 
 ## Empty-Shrine Kannushi
@@ -1030,5 +1030,5 @@ cost: {1}{W}{U}
 > Whenever Zethi attacks, copy each exiled card you own with a kick counter on it. You may cast the copies.
 = Keywords([Keyword { name: "multikicker", param: Some(Cost([Mana(Mana(["W/U"]))])) }])
 = BROKE at "was" after: when ~ enters , exile up to x target instant cards from your graveyard , where x is the number of times ~
-= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [Copy { what: Objects { quant: Each, filter: Filter { alts: [], kind: Some(Card), posts: [In(Exile), Owner(You), WithCounter(Some("kick"))], or: None } }, may_choose_new_targets: false }, May { who: You, then: [Cast { verb: Cast, what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: Some(Copy), posts: [], or: None } }, payment: ManaCost, dur: Permanent }] }] }], limits: [] }
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [Copy { what: Objects { quant: Each, filter: Filter { alts: [], kind: Some(Card), posts: [In(Exile), Owner(You), WithCounter(Some("kick"))], or: None } }, may_choose_new_targets: false, except: [] }, May { who: You, then: [Cast { verb: Cast, what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: Some(Copy), posts: [], or: None } }, payment: ManaCost, dur: Permanent }] }] }], limits: [] }
 

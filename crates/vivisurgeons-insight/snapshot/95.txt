@@ -580,7 +580,7 @@ cost: {U}{R}
 > {3}{U}, {T}: Draw a card.
 > {X}{R}, {T}: Copy target instant or sorcery spell you control with mana value X. You may choose new targets for the copy.
 = Activated { cost: [Mana(Mana(["3", "U"])), Tap], effect: [Draw { who: You, n: N(1) }], limits: [] }
-= Activated { cost: [Mana(Mana(["X", "R"])), Tap], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [Controller(You), With(Compare { stat: ManaValue, op: Eq, value: X })], or: None } }, may_choose_new_targets: true }], limits: [] }
+= Activated { cost: [Mana(Mana(["X", "R"])), Tap], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [Controller(You), With(Compare { stat: ManaValue, op: Eq, value: X })], or: None } }, may_choose_new_targets: true, except: [] }], limits: [] }
 
 ## Leinore, Autumn Sovereign
 face: Leinore, Autumn Sovereign

@@ -34,7 +34,7 @@ cost: {4}{U}
 > Flying, ward {2}
 > Whenever you cast a Faerie or Wizard permanent spell, copy it. (The copy becomes a token.)
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "ward", param: Some(Cost([Mana(Mana(["2"]))])) }])
-= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Subtype("faerie"), Permanent], [Subtype("wizard"), Permanent]], kind: Some(Spell), posts: [], or: None } }], ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Copy { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: false }], limits: [] } }
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Subtype("faerie"), Permanent], [Subtype("wizard"), Permanent]], kind: Some(Spell), posts: [], or: None } }], ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Copy { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: false, except: [] }], limits: [] } }
 
 ## Ardbert, Warrior of Darkness
 face: Ardbert, Warrior of Darkness

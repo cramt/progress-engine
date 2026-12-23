@@ -574,8 +574,8 @@ cost: {U/R}{U/R}
 > ({U/R} can be paid with either {U} or {R}.)
 > {2}{U}: Copy target instant spell you control with mana value 2 or less. You may choose new targets for the copy.
 > {2}{R}: Copy target sorcery spell you control with mana value 2 or less. You may choose new targets for the copy.
-= Activated { cost: [Mana(Mana(["2", "U"]))], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")]], kind: Some(Spell), posts: [Controller(You), With(Compare { stat: ManaValue, op: Le, value: N(2) })], or: None } }, may_choose_new_targets: true }], limits: [] }
-= Activated { cost: [Mana(Mana(["2", "R"]))], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("sorcery")]], kind: Some(Spell), posts: [Controller(You), With(Compare { stat: ManaValue, op: Le, value: N(2) })], or: None } }, may_choose_new_targets: true }], limits: [] }
+= Activated { cost: [Mana(Mana(["2", "U"]))], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")]], kind: Some(Spell), posts: [Controller(You), With(Compare { stat: ManaValue, op: Le, value: N(2) })], or: None } }, may_choose_new_targets: true, except: [] }], limits: [] }
+= Activated { cost: [Mana(Mana(["2", "R"]))], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("sorcery")]], kind: Some(Spell), posts: [Controller(You), With(Compare { stat: ManaValue, op: Le, value: N(2) })], or: None } }, may_choose_new_targets: true, except: [] }], limits: [] }
 
 ## Jasmine Boreal of the Seven
 face: Jasmine Boreal of the Seven
@@ -987,7 +987,7 @@ cost: {3}
 > Whenever equipped creature deals combat damage to a player, create a Treasure token. When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.
 > Equip {2}
 = BROKE at "from" after: equipped creature gets <pt> and has protection from instants and
-= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }, DelayedNext { event: Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } } }, dur: ThisTurn, then: [Copy { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, may_choose_new_targets: true }] }], limits: [] }
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }, DelayedNext { event: Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } } }, dur: ThisTurn, then: [Copy { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, may_choose_new_targets: true, except: [] }] }], limits: [] }
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["2"]))])) }])
 
 ## Tavern Brawler

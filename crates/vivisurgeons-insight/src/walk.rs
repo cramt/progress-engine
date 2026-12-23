@@ -1030,8 +1030,11 @@ impl Walk for Effect {
                 Walk::walk(what, v);
                 Walk::walk(to, v);
             }
-            Effect::Copy { what, .. } => {
+            Effect::Copy { what, except, .. } => {
                 Walk::walk(what, v);
+                for x0 in (except).iter_mut() {
+                    Walk::walk(x0, v);
+                }
             }
             Effect::ExtraTurn { who, n, .. } => {
                 Walk::walk(who, v);

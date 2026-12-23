@@ -257,7 +257,7 @@ cost: {1}{R}{R}
 > This spell can't be copied.
 > Copy any number of target instant and/or sorcery spells. You may choose new targets for the copies.
 = BROKE at "." after: this spell can't be copied
-= Spell([Copy { what: Objects { quant: AnyNumberOfTarget, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }, may_choose_new_targets: true }])
+= Spell([Copy { what: Objects { quant: AnyNumberOfTarget, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }, may_choose_new_targets: true, except: [] }])
 
 ## Divine Presence
 face: Divine Presence
@@ -908,7 +908,7 @@ face: Rings of Brighthearth
 type: Artifact
 cost: {3}
 > Whenever you activate an ability, if it isn't a mana ability, you may pay {2}. If you do, copy that ability. You may choose new targets for the copy.
-= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Ability), posts: [], or: None } }], ability: Triggered { trigger: InterveningIf(When(Activates { who: You, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), Not(Is { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[Ability(Mana)]], kind: Some(Ability), posts: [], or: None } })), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["2"]))] }] }, IfYouDo([Copy { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: Some(Ability), posts: [], or: None } }, may_choose_new_targets: true }])], limits: [] } }
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Ability), posts: [], or: None } }], ability: Triggered { trigger: InterveningIf(When(Activates { who: You, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), Not(Is { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[Ability(Mana)]], kind: Some(Ability), posts: [], or: None } })), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["2"]))] }] }, IfYouDo([Copy { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: Some(Ability), posts: [], or: None } }, may_choose_new_targets: true, except: [] }])], limits: [] } }
 
 ## Rootborn Defenses
 face: Rootborn Defenses

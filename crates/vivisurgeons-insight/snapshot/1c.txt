@@ -538,7 +538,7 @@ cost: {4}{U}
 > When this creature is turned face up, copy target instant or sorcery spell. You may choose new targets for that copy.
 = BROKE at "down" after: {3} {U} {U} : turn this creature face
 = Keywords([Keyword { name: "morph", param: Some(Cost([Mana(Mana(["1", "U", "U"]))])) }])
-= Triggered { trigger: When(TurnedFaceUp(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }, may_choose_new_targets: true }], limits: [] }
+= Triggered { trigger: When(TurnedFaceUp(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }, may_choose_new_targets: true, except: [] }], limits: [] }
 
 ## Mistfire Adept
 face: Mistfire Adept
@@ -838,7 +838,7 @@ cost: {4}{U}{U}
 > Ward {3}
 > Whenever you cast your second spell each turn, copy it, except the copy isn't legendary. You may choose new targets for the copy. (A copy of a permanent spell becomes a token.)
 = Keywords([Keyword { name: "ward", param: Some(Cost([Mana(Mana(["3"]))])) }])
-= BROKE at "the" after: whenever you cast your second spell each turn , copy it , except
+= Let { bind: [/* trigger */ Objects { quant: NthEachTurn { n: 2, of: You }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }], ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Copy { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: true, except: [IsNot([Supertype("legendary")])] }], limits: [] } }
 
 ## Synthesizer Labship
 face: Synthesizer Labship
@@ -960,7 +960,7 @@ cost: {1}{G}
 > Other enchantment creatures you control get +1/+1.
 > {G}, {T}: Copy target activated or triggered ability you control from an enchantment source. You may choose new targets for the copy. (Mana abilities can't be targeted.)
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Type("enchantment"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: None }])
-= Activated { cost: [Mana(Mana(["G"])), Tap], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Ability(Activated)], [Ability(Triggered)]], kind: Some(Ability), posts: [Controller(You), FromSource([Type("enchantment")])], or: None } }, may_choose_new_targets: true }], limits: [] }
+= Activated { cost: [Mana(Mana(["G"])), Tap], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Ability(Activated)], [Ability(Triggered)]], kind: Some(Ability), posts: [Controller(You), FromSource([Type("enchantment")])], or: None } }, may_choose_new_targets: true, except: [] }], limits: [] }
 
 ## Wild Dogs
 face: Wild Dogs

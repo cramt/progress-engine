@@ -834,7 +834,7 @@ face: Reverberate
 type: Instant
 cost: {R}{R}
 > Copy target instant or sorcery spell. You may choose new targets for the copy.
-= Spell([Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }, may_choose_new_targets: true }])
+= Spell([Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }, may_choose_new_targets: true, except: [] }])
 
 ## Righteous Cause
 face: Righteous Cause
@@ -1140,7 +1140,7 @@ face: Vantress Visions
 type: Instant — Adventure
 cost: {1}{U}
 > Copy target activated or triggered ability you control. You may choose new targets for the copy.
-= Spell([Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Ability(Activated)], [Ability(Triggered)]], kind: Some(Ability), posts: [Controller(You)], or: None } }, may_choose_new_targets: true }])
+= Spell([Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Ability(Activated)], [Ability(Triggered)]], kind: Some(Ability), posts: [Controller(You)], or: None } }, may_choose_new_targets: true, except: [] }])
 
 ## Vision of Love
 face: Vision of Love

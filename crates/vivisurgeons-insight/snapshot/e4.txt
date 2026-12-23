@@ -587,7 +587,7 @@ cost: {2}{R}
 > Firebending 1 (Whenever this creature attacks, add {R}. This mana lasts until end of combat.)
 > Exhaust — {3}: Put a +1/+1 counter on Jeong Jeong. When you next cast a Lesson spell this turn, copy it and you may choose new targets for the copy. (Activate each exhaust ability only once.)
 = Keywords([Keyword { name: "firebending", param: Some(N(N(1))) }])
-= KeywordOn { keyword: Exhaust, ability: Activated { cost: [Mana(Mana(["3"]))], effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, DelayedNext { event: Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Subtype("lesson")]], kind: Some(Spell), posts: [], or: None } } }, dur: ThisTurn, then: [Copy { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: true }] }], limits: [] } }
+= KeywordOn { keyword: Exhaust, ability: Activated { cost: [Mana(Mana(["3"]))], effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, DelayedNext { event: Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Subtype("lesson")]], kind: Some(Spell), posts: [], or: None } } }, dur: ThisTurn, then: [Copy { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: true, except: [] }] }], limits: [] } }
 
 ## Journey to Eternity // Atzal, Cave of Eternity
 face: Journey to Eternity
@@ -718,7 +718,7 @@ cost: {1}{U/R}{U/R}
 > When Lutri enters, if you cast it, copy target instant or sorcery spell you control. You may choose new targets for the copy.
 = BROKE at "name" after: companion — each nonland card in your starting deck has a different
 = Keywords([Keyword { name: "flash", param: None }])
-= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), YouCastIt(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [Controller(You)], or: None } }, may_choose_new_targets: true }], limits: [] }
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), YouCastIt(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [Controller(You)], or: None } }, may_choose_new_targets: true, except: [] }], limits: [] }
 
 ## Markov Retribution
 face: Markov Retribution
@@ -1015,7 +1015,7 @@ cost: {1}{U}{R}
 > Whenever you cast your second spell each turn, exile the top card of your library. Until the end of your next turn, you may play that card.
 > {T}: Copy target instant or sorcery spell you control. You may choose new targets for the copy. Activate only if you've cast three or more spells this turn.
 = Triggered { trigger: When(Casts { who: You, what: Objects { quant: NthEachTurn { n: 2, of: You }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }), effect: [With { bind: [/* exiled */ Objects { quant: N(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } }], then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: You, then: [Cast { verb: Play, what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, payment: ManaCost, dur: UntilEndOfYourNextTurn }] }] }], limits: [] }
-= Activated { cost: [Tap], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [Controller(You)], or: None } }, may_choose_new_targets: true }], limits: [OnlyIf(DidThisTurn(Casts { who: You, what: Objects { quant: AtLeast(N(3)), filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }))] }
+= Activated { cost: [Tap], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [Controller(You)], or: None } }, may_choose_new_targets: true, except: [] }], limits: [OnlyIf(DidThisTurn(Casts { who: You, what: Objects { quant: AtLeast(N(3)), filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }))] }
 
 ## Summit Intimidator
 face: Summit Intimidator

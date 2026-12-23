@@ -553,7 +553,7 @@ cost: {2}{U}
 = Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [With(Compare { stat: ManaValue, op: Ge, value: N(3) })], or: None } }], ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [RollDie { sides: 20, add: None }], limits: [] } }
 = BROKE at "N(-9)" after: 1
 = BROKE at "N(-19)" after: 10
-= DieRow { from: 20, to: Some(20), effect: [Copy { what: Objects { quant: LinkedBound { line: 0, binder: 0 }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, may_choose_new_targets: true }] }
+= DieRow { from: 20, to: Some(20), effect: [Copy { what: Objects { quant: LinkedBound { line: 0, binder: 0 }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, may_choose_new_targets: true, except: [] }] }
 
 ## Molten Blast
 face: Molten Blast

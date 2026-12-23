@@ -268,7 +268,7 @@ cost: {3}{C}{C}{C}
 > If a triggered ability of a colorless spell you control or another colorless permanent you control triggers, that ability triggers an additional time.
 > Whenever you cast a colorless spell, copy it. You may choose new targets for the copy. (A copy of a permanent spell becomes a token.)
 = Static([AdditionalTrigger { of: Objects { quant: One, filter: Filter { alts: [[Color(Colorless)]], kind: Some(Spell), posts: [Controller(You)], or: Some(Filter { alts: [[Color(Colorless)]], kind: Some(Permanent), posts: [OtherThanSelf, Controller(You)], or: None }) } }, cause: None }])
-= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Color(Colorless)]], kind: Some(Spell), posts: [], or: None } }], ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Copy { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: true }], limits: [] } }
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Color(Colorless)]], kind: Some(Spell), posts: [], or: None } }], ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Copy { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: true, except: [] }], limits: [] } }
 
 ## Enormous Energy Blade
 face: Enormous Energy Blade

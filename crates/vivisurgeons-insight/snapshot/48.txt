@@ -379,7 +379,7 @@ cost: {1}{R}{R}
 > You may sacrifice a nontoken red creature rather than pay this spell's mana cost.
 > Copy target instant or sorcery spell. You may choose new targets for the copy.
 = Static([AlternativeCost([Sacrifice(Objects { quant: One, filter: Filter { alts: [[State(Nontoken), Color(Red), Type("creature")]], kind: None, posts: [], or: None } })])])
-= Spell([Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }, may_choose_new_targets: true }])
+= Spell([Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }, may_choose_new_targets: true, except: [] }])
 
 ## Fledgling Mawcor
 face: Fledgling Mawcor
@@ -592,7 +592,7 @@ face: Kirol, Attentive First-Year
 type: Legendary Creature — Vampire Cleric
 cost: {1}{R/W}{R/W}
 > Tap two untapped creatures you control: Copy target triggered ability you control. You may choose new targets for the copy. Activate only once each turn.
-= Activated { cost: [TapUntapped(Objects { quant: N(N(2)), filter: Filter { alts: [[State(Untapped), Type("creature")]], kind: None, posts: [Controller(You)], or: None } })], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Ability(Triggered)]], kind: Some(Ability), posts: [Controller(You)], or: None } }, may_choose_new_targets: true }], limits: [TimesPerTurn(1)] }
+= Activated { cost: [TapUntapped(Objects { quant: N(N(2)), filter: Filter { alts: [[State(Untapped), Type("creature")]], kind: None, posts: [Controller(You)], or: None } })], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Ability(Triggered)]], kind: Some(Ability), posts: [Controller(You)], or: None } }, may_choose_new_targets: true, except: [] }], limits: [TimesPerTurn(1)] }
 
 ## Knight Exemplar
 face: Knight Exemplar

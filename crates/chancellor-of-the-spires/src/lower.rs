@@ -9383,8 +9383,8 @@ impl<'a> Scope<'a> {
                     if w == who
                         && what.quant == Quant::One
                         && self.made_by(what).is_none()
-                        && matches!(copy.as_slice(), [i::Effect::Copy { what, .. }]
-                            if what.quant == Quant::SelfRef && what.filter == i::Filter::default())) =>
+                        && matches!(copy.as_slice(), [i::Effect::Copy { what, except, .. }]
+                            if what.quant == Quant::SelfRef && what.filter == i::Filter::default() && except.is_empty())) =>
             {
                 let lowered = self.who(who)?;
                 let sacrifice = self.effect(&then[0])?;

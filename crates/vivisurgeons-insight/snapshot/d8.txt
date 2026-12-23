@@ -810,7 +810,7 @@ cost: {2}{R}{R}
 > Whenever you activate a loyalty ability of enchanted planeswalker, copy that ability. You may choose new targets for the copy.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } })) }])
 = Static([HasAbility { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } }, ability: Loyalty { change: N(1), effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), gains: [Keyword { name: "first strike", param: None }, Keyword { name: "trample", param: None }], dur: UntilEndOfTurn }] } }])
-= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Ability(Loyalty)]], kind: Some(Ability), posts: [AbilityOf(Objects { quant: Enchanted, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } })], or: None } }], ability: Triggered { trigger: When(Activates { who: You, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Copy { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: Some(Ability), posts: [], or: None } }, may_choose_new_targets: true }], limits: [] } }
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Ability(Loyalty)]], kind: Some(Ability), posts: [AbilityOf(Objects { quant: Enchanted, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } })], or: None } }], ability: Triggered { trigger: When(Activates { who: You, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Copy { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: Some(Ability), posts: [], or: None } }, may_choose_new_targets: true, except: [] }], limits: [] } }
 
 ## Sage of the Skies
 face: Sage of the Skies
@@ -818,7 +818,7 @@ type: Creature — Human Monk
 cost: {2}{W}
 > When you cast this spell, if you've cast another spell this turn, copy this spell. (The copy becomes a token.)
 > Flying, lifelink
-= Triggered { trigger: InterveningIf(When(Casts { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), DidThisTurn(Casts { who: You, what: Objects { quant: Another, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } })), effect: [Copy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: false }], limits: [] }
+= Triggered { trigger: InterveningIf(When(Casts { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), DidThisTurn(Casts { who: You, what: Objects { quant: Another, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } })), effect: [Copy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: false, except: [] }], limits: [] }
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "lifelink", param: None }])
 
 ## Savage Smash

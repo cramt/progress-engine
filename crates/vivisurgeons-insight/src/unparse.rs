@@ -9342,9 +9342,11 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
         Effect::Copy {
             what,
             may_choose_new_targets,
+            except,
         } => {
             o.w("copy");
             objects(o, what);
+            exceptions(o, except);
             // "you may copy this spell and may choose a new target for the
             // copy"; otherwise the choice is its own sentence, said after
             // the clause that holds the copy (`new_targets_sentence`).

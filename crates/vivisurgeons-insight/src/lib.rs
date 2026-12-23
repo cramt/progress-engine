@@ -12700,4 +12700,17 @@ mod round_b116 {
         );
         assert!(!down.contains("TurnFaceUp"), "{down}");
     }
+
+    #[test]
+    fn spell_copy_except() {
+        // Storm of Saruman ([spell-copy-except]).
+        let storm = trees("Legendary Enchantment", "Whenever you cast your second spell each turn, copy it, except the copy isn't legendary. You may choose new targets for the copy.");
+        assert!(
+            storm.contains("except: [IsNot([Supertype(\"legendary\")])]"),
+            "{storm}"
+        );
+        // Near miss: an exception with its own condition (Double Major).
+        let double = trees("Instant", "Copy target creature spell you control, except it isn't legendary if the spell is legendary.");
+        assert!(!double.contains("Copy {"), "{double}");
+    }
 }

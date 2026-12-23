@@ -599,7 +599,7 @@ cost: {3}{U}{U}
 > Flying
 > Whenever you cast an artifact spell, you may copy it, except the copy isn't legendary. Do this only once each turn. (The copy becomes a token.)
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "the" after: whenever you cast an artifact spell , you may copy it , except
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } }], ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [May { who: You, then: [Copy { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: false, except: [IsNot([Supertype("legendary")])] }] }], limits: [DoOnlyOncePerTurn] } }
 
 ## Jack of Hearts, Volatile Hero
 face: Jack of Hearts, Volatile Hero

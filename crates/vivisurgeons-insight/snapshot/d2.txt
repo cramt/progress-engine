@@ -213,7 +213,7 @@ face: Donal, Herald of Wings
 type: Legendary Creature — Human Wizard
 cost: {2}{U}{U}
 > Whenever you cast a nonlegendary creature spell with flying, you may copy it, except the copy is a 1/1 Spirit in addition to its other types. Do this only once each turn. (The copy becomes a token.)
-= BROKE at "the" after: whenever you cast a nonlegendary creature spell with flying , you may copy it , except
+= BROKE at "in" after: whenever you cast a nonlegendary creature spell with flying , you may copy it , except the copy is a <pt> spirit
 
 ## Duskmantle Operative
 face: Duskmantle Operative

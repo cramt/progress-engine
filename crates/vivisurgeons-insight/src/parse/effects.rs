@@ -2165,11 +2165,19 @@ fn effect_main(p: &mut P) -> Option<Effect> {
         |p| {
             p.word("copy")?;
             let what = objects(p)?;
+            // "copy it, except the copy isn't legendary" ([spell-copy-except]).
+            let except = p.attempt(exceptions).unwrap_or_default();
+            // "except it isn't legendary if the spell is legendary" (Double
+            // Major): the condition is the exception's alone, never the
+            // copy's; not read.
+            if !except.is_empty() && p.peek_word() == Some("if") {
+                return None;
+            }
             let may_choose_new_targets = p.attempt(|p| {
                 p.one_of(&["and may choose a new target for", "and may choose new targets for"])?;
                 p.one_of(&["the copy", "that copy"])
             }).is_some();
-            Some(Effect::Copy { what, may_choose_new_targets })
+            Some(Effect::Copy { what, may_choose_new_targets, except })
         },
         // "choose new targets for the copy", "You may choose a new target
         // for it" (Lightning Storm): as many as the spell has, which the

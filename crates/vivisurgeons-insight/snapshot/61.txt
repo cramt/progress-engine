@@ -321,7 +321,7 @@ face: Fork
 type: Instant
 cost: {R}{R}
 > Copy target instant or sorcery spell, except that the copy is red. You may choose new targets for the copy.
-= BROKE at "that" after: copy target instant or sorcery spell , except
+= BROKE at "the" after: copy target instant or sorcery spell , except that
 
 ## Ghoulcaller's Accomplice
 face: Ghoulcaller's Accomplice

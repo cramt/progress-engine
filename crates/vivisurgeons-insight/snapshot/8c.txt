@@ -665,7 +665,7 @@ type: Sorcery
 cost: {2}{U}
 > When you cast this spell, copy it if you control a planeswalker, Cleric, Druid, Shaman, Warlock, or Wizard.
 > Scry 1, then draw a card.
-= Triggered { trigger: When(Casts { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [If { order: Trailing, cond: YouControl(Objects { quant: One, filter: Filter { alts: [[Type("planeswalker")], [Subtype("cleric")], [Subtype("druid")], [Subtype("shaman")], [Subtype("warlock")], [Subtype("wizard")]], kind: None, posts: [], or: None } }), then: [Copy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: false }] }], limits: [] }
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [If { order: Trailing, cond: YouControl(Objects { quant: One, filter: Filter { alts: [[Type("planeswalker")], [Subtype("cleric")], [Subtype("druid")], [Subtype("shaman")], [Subtype("warlock")], [Subtype("wizard")]], kind: None, posts: [], or: None } }), then: [Copy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: false, except: [] }] }], limits: [] }
 = Spell([Scry(N(1)), Draw { who: You, n: N(1) }])
 
 ## Migratory Route

@@ -275,7 +275,7 @@ face: Double Major
 type: Instant
 cost: {G}{U}
 > Copy target creature spell you control, except it isn't legendary if the spell is legendary. (A copy of a creature spell becomes a token.)
-= BROKE at "it" after: copy target creature spell you control , except
+= BROKE at "if" after: copy target creature spell you control , except it isn't legendary
 
 ## Edgewall Innkeeper
 face: Edgewall Innkeeper

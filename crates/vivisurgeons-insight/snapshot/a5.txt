@@ -531,7 +531,7 @@ type: Instant
 cost: {1}{G}
 > Infusion — When you cast this spell, copy it if you gained life this turn. You may choose new targets for the copy.
 > Target creature gets +2/+4 until end of turn.
-= Labelled { label: "infusion", ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [If { order: Trailing, cond: DidThisTurn(GainsLife(You)), then: [Copy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: true }] }], limits: [] } }
+= Labelled { label: "infusion", ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [If { order: Trailing, cond: DidThisTurn(GainsLife(You)), then: [Copy { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: true, except: [] }] }], limits: [] } }
 = Spell([Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(4), signed: true }), gains: [], dur: UntilEndOfTurn }])
 
 ## Maelstrom Muse

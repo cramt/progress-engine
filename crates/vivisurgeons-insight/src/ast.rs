@@ -2194,6 +2194,10 @@ pub enum Effect {
     Copy {
         what: Objects,
         may_choose_new_targets: bool,
+        /// "copy it, except the copy isn't legendary" (Storm of Saruman):
+        /// the copy's values but these, as for a copy token (CR 707.9b)
+        /// ([spell-copy-except]).
+        except: Vec<Exception>,
     },
     /// "Take an extra turn after this one", "Target player takes two extra
     /// turns after this one", "After that turn, that player takes an extra

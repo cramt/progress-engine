@@ -1041,7 +1041,7 @@ cost: {C/W}{C/U}{C/B}{C/R}{C/G}
 > Devoid (This card has no color.)
 > Whenever you cast an Eldrazi spell, you may pay {C}{C}. If you do, copy all spells you control, then copy all other activated and triggered abilities you control. You may choose new targets for the copies. (Mana abilities can't be copied.)
 = Keywords([Keyword { name: "devoid", param: None }])
-= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Subtype("eldrazi")]], kind: Some(Spell), posts: [], or: None } } }), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["C", "C"]))] }] }, IfYouDo([Copy { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Spell), posts: [Controller(You)], or: None } }, may_choose_new_targets: true }, Copy { what: Objects { quant: All, filter: Filter { alts: [[State(Other), Ability(Activated)], [State(Other), Ability(Triggered)]], kind: Some(Ability), posts: [Controller(You)], or: None } }, may_choose_new_targets: true }])], limits: [] }
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Subtype("eldrazi")]], kind: Some(Spell), posts: [], or: None } } }), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["C", "C"]))] }] }, IfYouDo([Copy { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Spell), posts: [Controller(You)], or: None } }, may_choose_new_targets: true, except: [] }, Copy { what: Objects { quant: All, filter: Filter { alts: [[State(Other), Ability(Activated)], [State(Other), Ability(Triggered)]], kind: Some(Ability), posts: [Controller(You)], or: None } }, may_choose_new_targets: true, except: [] }])], limits: [] }
 
 ## Unholy Officiant
 face: Unholy Officiant

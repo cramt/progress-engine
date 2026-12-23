@@ -1084,7 +1084,7 @@ cost: {3}{U}
 > II — When you next cast a creature spell this turn, copy it, except the copy isn't legendary.
 > III — Choose a card name. Whenever a creature with the chosen name deals combat damage to a player this turn, draw a card.
 = Chapter { chapters: [1], effect: [Surveil(N(3))] }
-= BROKE at "the" after: ii — when you next cast a creature spell this turn , copy it , except
+= Chapter { chapters: [2], effect: [DelayedNext { event: Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } } }, dur: ThisTurn, then: [Copy { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: false, except: [IsNot([Supertype("legendary")])] }] }] }
 = Chapter { chapters: [3], effect: [Choose(CardName(Filter { alts: [], kind: Some(Card), posts: [], or: None })), During { dur: ThisTurn, then: [DelayedWhenever { event: DealsCombatDamageToPlayer(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithChosenName], or: None } }), then: [Draw { who: You, n: N(1) }] }] }] }
 
 ## The Reaver Cleaver

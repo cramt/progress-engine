@@ -263,7 +263,7 @@ face: Expansion
 type: Instant
 cost: {U/R}{U/R}
 > Copy target instant or sorcery spell with mana value 4 or less. You may choose new targets for the copy.
-= Spell([Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [With(Compare { stat: ManaValue, op: Le, value: N(4) })], or: None } }, may_choose_new_targets: true }])
+= Spell([Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [With(Compare { stat: ManaValue, op: Le, value: N(4) })], or: None } }, may_choose_new_targets: true, except: [] }])
 
 ## Expansion // Explosion
 face: Explosion
@@ -629,7 +629,7 @@ cost: {2}{U}
 > Aftermath (Cast this spell only from your graveyard. Then exile it.)
 > Copy target instant or sorcery spell. You may choose new targets for the copy.
 = Keywords([Keyword { name: "aftermath", param: None }])
-= Spell([Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }, may_choose_new_targets: true }])
+= Spell([Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }, may_choose_new_targets: true, except: [] }])
 
 ## Resolute Archangel
 face: Resolute Archangel

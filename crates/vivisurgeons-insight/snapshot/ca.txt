@@ -727,7 +727,7 @@ cost: {1}{R}{R}
 > Buyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)
 > Copy target instant or sorcery spell. You may choose new targets for the copy.
 = Keywords([Keyword { name: "buyback", param: Some(Cost([Mana(Mana(["3"]))])) }])
-= Spell([Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }, may_choose_new_targets: true }])
+= Spell([Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }, may_choose_new_targets: true, except: [] }])
 
 ## Riot Spikes
 face: Riot Spikes

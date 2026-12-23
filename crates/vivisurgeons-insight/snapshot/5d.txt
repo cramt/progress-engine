@@ -212,7 +212,7 @@ cost: {1}{U}
 > {1}{U}: Return target artifact you control to its owner's hand.
 > {3}, {T}: Copy target artifact spell you control. (The copy becomes a token.)
 = Activated { cost: [Mana(Mana(["1", "U"]))], effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [Controller(You)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] }
-= Activated { cost: [Mana(Mana(["3"])), Tap], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [Controller(You)], or: None } }, may_choose_new_targets: false }], limits: [] }
+= Activated { cost: [Mana(Mana(["3"])), Tap], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [Controller(You)], or: None } }, may_choose_new_targets: false, except: [] }], limits: [] }
 
 ## Dragon's Rage Channeler
 face: Dragon's Rage Channeler

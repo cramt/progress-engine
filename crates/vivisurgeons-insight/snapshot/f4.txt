@@ -820,7 +820,7 @@ face: Sigil Tracer
 type: Creature — Merfolk Wizard
 cost: {1}{U}{U}
 > {1}{U}, Tap two untapped Wizards you control: Copy target instant or sorcery spell. You may choose new targets for the copy.
-= Activated { cost: [Mana(Mana(["1", "U"])), TapUntapped(Objects { quant: N(N(2)), filter: Filter { alts: [[State(Untapped), Subtype("wizard")]], kind: None, posts: [Controller(You)], or: None } })], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }, may_choose_new_targets: true }], limits: [] }
+= Activated { cost: [Mana(Mana(["1", "U"])), TapUntapped(Objects { quant: N(N(2)), filter: Filter { alts: [[State(Untapped), Subtype("wizard")]], kind: None, posts: [Controller(You)], or: None } })], effect: [Copy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }, may_choose_new_targets: true, except: [] }], limits: [] }
 
 ## Silvar, Devourer of the Free
 face: Silvar, Devourer of the Free

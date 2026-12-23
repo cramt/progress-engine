@@ -1240,7 +1240,7 @@ cost: {4}{U}{U}
 > Will Kenrith can be your commander.
 = BROKE at "have" after: N(2) : until your next turn , up to two target creatures each
 = Loyalty { change: N(-2), effect: [Draw { who: Target, n: N(2) }, CostChange { what: Objects { quant: Plural, filter: Filter { alts: [[Type("instant")], [Type("sorcery")], [Type("planeswalker")]], kind: Some(Spell), posts: [Cast(That)], or: None } }, by: Mana(["2"]), less: true, dur: UntilYourNextTurn }] }
-= Loyalty { change: N(-8), effect: [Emblem { who: Target, abilities: [Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }], ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Copy { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: true }], limits: [] } }] }] }
+= Loyalty { change: N(-8), effect: [Emblem { who: Target, abilities: [Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }], ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Copy { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: true, except: [] }], limits: [] } }] }] }
 = Keywords([Keyword { name: "partner with", param: Some(PartnerWith("rowan kenrith")) }])
 = Static([CanBeCommander])
 
