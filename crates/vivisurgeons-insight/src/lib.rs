@@ -12621,4 +12621,19 @@ mod round_b116 {
         let other = trees("Artifact — Spacecraft", "Whenever Some Card deals combat damage to a player, draw a card. If a Whale is attacking and haven't begun an extra turn this game, take an extra turn after this one.");
         assert!(!other.contains("BeginsExtraTurn"), "{other}");
     }
+
+    #[test]
+    fn station_rows_outside_the_corpus() {
+        // Candela, Aegis of Adagia and Land Station, both outside the
+        // Vintage corpus: their last line is part of the striation above it
+        // ([station-striation]).
+        let candela = trees("Legendary Artifact — Spacecraft", "Station\n8+ | Flying\nWhenever Some Card deals combat damage to a player, you may put a creature card with mana value 3 or less from your hand onto the battlefield.");
+        assert_eq!(
+            candela.matches("Station { at_least: 8").count(),
+            2,
+            "{candela}"
+        );
+        let land = trees("Artifact — Spacecraft", "Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 10+.)\n10+ | Flying\nThis creature gets +1/+1 for each basic land you control.");
+        assert_eq!(land.matches("Station { at_least: 10").count(), 2, "{land}");
+    }
 }
