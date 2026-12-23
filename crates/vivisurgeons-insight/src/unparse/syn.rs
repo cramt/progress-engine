@@ -2053,6 +2053,14 @@ pub fn did_this_turn(o: &mut Out, you: bool, past: &str) {
 
 /// "you haven't cast a spell this turn", "you didn't cast a spell this
 /// turn": with "this turn" the tense says nothing more.
+/// Named rewrite [not-begun-extra-turn]: "you control a Whale and haven't
+/// begun …" -> "you control a Whale and you haven't begun …" (H.M.S.
+/// Bounty): English drops the second "you" of two conditions on one
+/// player.
+pub fn subject_said_once(o: &mut Out, again: Out, once: Out) {
+    alt(o, vec![again, once]);
+}
+
 pub fn hasnt_cast(o: &mut Out) {
     any_of(o, &["haven't cast", "hasn't cast", "didn't cast"]);
 }

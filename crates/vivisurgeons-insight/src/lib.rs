@@ -12607,4 +12607,18 @@ mod round_b116 {
         let twice = trees("Creature", "Whenever this creature attacks, create a tapped and attacking 1/1 red Devil creature token that's attacking that player.");
         assert!(!twice.contains("attacking: Some"), "{twice}");
     }
+
+    #[test]
+    fn not_begun_extra_turn() {
+        // H.M.S. Bounty ([not-begun-extra-turn]).
+        let bounty = trees("Artifact — Spacecraft", "Whenever Some Card deals combat damage to a player, draw a card. If you control a Whale and haven't begun an extra turn this game, take an extra turn after this one.");
+        assert!(
+            bounty.contains("Not(DidThisGame(BeginsExtraTurn(You)))") && bounty.contains("And(["),
+            "{bounty}"
+        );
+        // Near miss: the first condition is not said of "you", so no "you"
+        // is dropped.
+        let other = trees("Artifact — Spacecraft", "Whenever Some Card deals combat damage to a player, draw a card. If a Whale is attacking and haven't begun an extra turn this game, take an extra turn after this one.");
+        assert!(!other.contains("BeginsExtraTurn"), "{other}");
+    }
 }

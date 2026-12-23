@@ -13,11 +13,18 @@ pub(super) fn holding(p: &mut P) -> Option<Holding> {
 }
 
 pub(super) fn condition(p: &mut P) -> Option<Condition> {
+    let you_first = p.peek_word() == Some("you");
     let first = condition_one(p)?;
     // "this card is in your opening hand and you're not the starting player".
     let mut v = vec![first];
     while let Some(c) = p.attempt(|p| {
         p.word("and")?;
+        // "If you control a Whale and haven't begun an extra turn this
+        // game" (H.M.S. Bounty): "you" said once for both
+        // ([not-begun-extra-turn]).
+        if you_first && p.peek_word() == Some("haven't") {
+            return not_begun_extra_turn(p, Player::You);
+        }
         condition_one(p)
     }) {
         v.push(c);
@@ -77,8 +84,23 @@ pub(super) fn vote_option(p: &mut P, stop: &str) -> Option<String> {
     Some(words.join(" "))
 }
 
+/// "haven't begun an extra turn this game": no extra turn of the player's
+/// has begun earlier in the game ([not-begun-extra-turn]).
+fn not_begun_extra_turn(p: &mut P, who: Player) -> Option<Condition> {
+    p.word(if who == Player::You {
+        "haven't"
+    } else {
+        "hasn't"
+    })?;
+    p.words("begun an extra turn this game")?;
+    Some(Condition::Not(Box::new(Condition::DidThisGame(Box::new(
+        Event::BeginsExtraTurn(who),
+    )))))
+}
+
 pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
     alt!(p;
+        |p| { p.word("you")?; not_begun_extra_turn(p, Player::You) },
         // "if you have a full party": four creatures in your party, the
         // most it can hold (CR 700.8) ([full-party]).
         |p| p.words("you have a full party").map(|_| Condition::AmountIs {

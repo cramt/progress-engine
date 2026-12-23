@@ -14588,6 +14588,20 @@ fn condition_said(o: &mut Out, c: &Condition) {
         }
         Condition::Not(c) => not_condition(o, c),
         Condition::And(v) => {
+            // "If you control a Whale and haven't begun an extra turn this
+            // game" (H.M.S. Bounty): "you" said once or again
+            // ([not-begun-extra-turn]).
+            if let [first, Condition::Not(c)] = &v[..] {
+                if let Condition::DidThisGame(e) = &**c {
+                    if let Event::BeginsExtraTurn(Player::You) = &**e {
+                        condition(o, first);
+                        o.w("and");
+                        let again = out(|o| not_condition(o, c));
+                        let once = out(|o| o.w("haven't begun an extra turn this game"));
+                        return syn::subject_said_once(o, again, once);
+                    }
+                }
+            }
             // "If ~ and a creature named Phyrexian Dragon Engine are
             // attacking, and you both own and control them" ([meld-attacking]).
             if let [Condition::Is { what: a, filter: f }, Condition::OwnAndControl(both)] = &v[..] {
@@ -15827,6 +15841,17 @@ fn not_condition(o: &mut Out, c: &Condition) {
         Condition::WasCycled(x) => {
             objects(o, x);
             o.w("wasn't cycled");
+        }
+        Condition::DidThisGame(e) if matches!(&**e, Event::BeginsExtraTurn(_)) => {
+            if let Event::BeginsExtraTurn(who) = &**e {
+                player(o, who);
+                o.w(if *who == Player::You {
+                    "haven't"
+                } else {
+                    "hasn't"
+                });
+                o.w("begun an extra turn this game");
+            }
         }
         Condition::DidThisTurn(e) => {
             if let Event::Casts { who, what } = &**e {
