@@ -123,6 +123,17 @@ pub(super) fn keyword(p: &mut P) -> Option<Keyword> {
             )) {
                 return Some(Keyword { name: "hexproof".into(), param: Some(KeywordParam::Color(pal)) });
             }
+            if p.attempt(|p| p.words("each color")).is_some() {
+                let each = vec![Color::White, Color::Blue, Color::Black, Color::Red, Color::Green];
+                return Some(Keyword { name: "hexproof".into(), param: Some(KeywordParam::Colors(each)) });
+            }
+            // "hexproof from instants", "… from planeswalkers": a quality
+            // that is no color, read as protection's is (CR 702.11d)
+            // ([hexproof-from-quality]).
+            if color_word(p.peek_word()?).is_none() {
+                let o = objects(p)?;
+                return Some(Keyword { name: "hexproof".into(), param: Some(KeywordParam::Objects(Box::new(o))) });
+            }
             let mut cs = vec![color_word(p.peek_word()?)?];
             p.bump();
             while let Some(c) = p.attempt(|p| { p.one_of(&["and from", ", from", ", and from"])?; let c = color_word(p.peek_word()?)?; p.bump(); Some(c) }) {

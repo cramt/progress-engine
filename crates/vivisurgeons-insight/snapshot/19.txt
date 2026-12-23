@@ -152,7 +152,7 @@ cost: {6}{C}{C}
 > Hexproof from each color
 > Annihilator 2 (Whenever this creature attacks, defending player sacrifices two permanents of their choice.)
 = Triggered { trigger: When(Casts { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Color(Colorless)]], kind: Some(Permanent), posts: [Controller(You)], or: None } }) }], limits: [] }
-= BROKE at "<end>" after: hexproof from each color
+= Keywords([Keyword { name: "hexproof", param: Some(Colors([White, Blue, Black, Red, Green])) }])
 = Keywords([Keyword { name: "annihilator", param: Some(N(N(2))) }])
 
 ## Brightstone Ritual

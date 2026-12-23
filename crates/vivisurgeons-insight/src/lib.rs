@@ -1062,6 +1062,31 @@ mod tests {
         assert_eq!(keyword("Devour land"), None);
     }
 
+    /// [hexproof-from-quality]: "hexproof from instants" is a quality of
+    /// objects; near miss, "hexproof from blue" stays a color.
+    #[test]
+    fn hexproof_from_a_quality_reads_as_protection_from_one_does() {
+        let line = |text: &str| {
+            let read = read_face_unresolved(
+                &Face {
+                    name: "Test Saint",
+                    type_line: "Creature — Avatar",
+                    text,
+                },
+                "Test Saint",
+            );
+            format!("{:?}", read.into_iter().next().unwrap().parsed.ok())
+        };
+        let instants = line("Lifelink, hexproof from instants");
+        assert!(
+            instants.contains("name: \"hexproof\", param: Some(Objects(")
+                && instants.contains("Type(\"instant\")"),
+            "{instants}"
+        );
+        let blue = line("Hexproof from blue");
+        assert!(blue.contains("Colors([Blue])"), "{blue}");
+    }
+
     /// [devoured]: "each creature it devoured" is what this card
     /// sacrificed to its devour; near miss, "devoured this way" is not.
     #[test]

@@ -257,7 +257,7 @@ type: Creature — Angel Berserker
 cost: {2}{B}{B}
 > Flying, lifelink, hexproof from planeswalkers
 > Boast — {1}{B}, Sacrifice a creature: Each opponent sacrifices a creature or planeswalker. (Activate only if this creature attacked this turn and only once each turn.)
-= BROKE at "planeswalkers" after: flying , lifelink , hexproof from
+= Keywords([Keyword { name: "flying", param: None }, Keyword { name: "lifelink", param: None }, Keyword { name: "hexproof", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } })) }])
 = KeywordOn { keyword: Boast, ability: Activated { cost: [Mana(Mana(["1", "B"])), Sacrifice(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], effect: [Sacrifice { who: EachOpponent, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [], or: None } } }], limits: [] } }
 
 ## Essence Harvest

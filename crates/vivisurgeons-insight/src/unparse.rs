@@ -1276,7 +1276,7 @@ fn spend_uses(o: &mut Out, uses: &[SpendUse]) {
 fn keyword(o: &mut Out, k: &Keyword) {
     match &k.param {
         Some(KeywordParam::Colors(cs))
-            if k.name == "protection"
+            if (k.name == "protection" || k.name == "hexproof")
                 && cs[..]
                     == [
                         Color::White,
@@ -1286,9 +1286,13 @@ fn keyword(o: &mut Out, k: &Keyword) {
                         Color::Green,
                     ] =>
         {
-            let each = out(|o| o.w("protection from each color"));
+            let each = out(|o| {
+                o.w(&k.name);
+                o.w("from each color");
+            });
             let listed = out(|o| {
-                o.w("protection from");
+                o.w(&k.name);
+                o.w("from");
                 for (i, c) in cs.iter().enumerate() {
                     if i > 0 {
                         o.w(if i + 1 == cs.len() {
@@ -1351,6 +1355,11 @@ fn keyword(o: &mut Out, k: &Keyword) {
                 Player::EachOpponent => o.w("each of your opponents"),
                 _ => player(o, who),
             }
+        }
+        // "hexproof from instants" (CR 702.11d) ([hexproof-from-quality]).
+        Some(KeywordParam::Objects(x)) if k.name == "hexproof" => {
+            o.w("hexproof from");
+            objects(o, x);
         }
         Some(KeywordParam::Objects(x)) if k.name == "protection" => {
             o.w("protection from");
