@@ -1,68 +1,68 @@
 {
-  "version": "1.90.beta",
+  "version": "2.13.beta",
   "engine": [
     {
       "name": "version.txt",
-      "sha256": "0b197c29cab5fb6b9706021423f538d22ac5c30c5e465355e2ddd7438d113758"
+      "sha256": "784d4592cb21540f45e06ef22ffccbdee5180013e4b3002bc09972334662dde0"
     },
     {
       "name": "core.js",
-      "sha256": "b7df7f20309c1b01ed969ee0e33848e2f8675c7a6244aae4fa7db70c8ed1acec"
+      "sha256": "bb5f8e8b572e5d995aff6401a5a3680a492393559d29b1b7fea53a3cfa125845"
     },
     {
       "name": "core.wasm",
-      "sha256": "db596f260fdce390368bed5b85dd79b754ba7551b577095a4d6f930e98b72b77"
+      "sha256": "53e898060327d2a4c220250edb79598710394e513880b70264bf155d9aa37dd4"
     },
     {
       "name": "data.7z",
-      "sha256": "eade56b59341a0d9c7b2c7ede51e4f38e5f3a6824dde9b7d15a6aa89ed9ee563"
+      "sha256": "36e521319f2980e63fb8e6c1f5dedea9664c2e7e82cf3959a7e1a424e5d4af30"
     },
     {
       "name": "data.md5",
-      "sha256": "963239a66b078d74fed6dc6e669918983006e5d8814368c553dd0c9f50bc5ca3"
+      "sha256": "30ea7390a012c3e4deb79c81206ec9cf8ac573c63e66d3e7e85f3c02f37fceeb"
     },
     {
       "name": "data.size",
-      "sha256": "b28c4a1a9b92aba747d6c01f4cbb8407e2b443b46824af7e9968eb690171a292"
+      "sha256": "672abf823296b8c9981be16226775e3d0cc38c64c02b990da66a50668c77e63b"
     }
   ],
   "tiers": {
     "alpha": {
-      "tag": "delver-1.90.beta-alpha-aba617be6a6b",
+      "tag": "delver-2.13.beta-alpha-853a93b67f43",
       "model": [
         {
           "name": "model-alpha.7z",
-          "sha256": "6b5e0c7e5dec27895ec7d9a46ae091fd0fe980c6ab5cfd60e2f4971fcead5f61"
+          "sha256": "a223b09f1c03910d61eb8632cad806eaac15100a8e76f77331aea644f9648705"
         },
         {
           "name": "model-alpha.size",
-          "sha256": "5b481ee45fba44edcef9ef587048bafc4a623ac73479f8cb6330e0a3eb5b86ea"
+          "sha256": "866ffe166f7ff00b4907aab93f4a836986572440782c84286f7f3010032de6b2"
         }
       ]
     },
     "lambda": {
-      "tag": "delver-1.90.beta-lambda-1017bbb1e563",
+      "tag": "delver-2.13.beta-lambda-e7170c9b79ff",
       "model": [
         {
           "name": "model-lambda.7z",
-          "sha256": "dd871df861fca2337265523a77f6a2cd033cf519ac682bef73213cfe75606bd1"
+          "sha256": "38841af1f00cae6120d3adef41012caa1d47bb05342353d682c1305c0ade5e1b"
         },
         {
           "name": "model-lambda.size",
-          "sha256": "7f8f4533022360491b6ce354af9688f80ac68ccb41270ffcd8dd758ab1327c7a"
+          "sha256": "fb38e8483e4a3a1ac9b7e76749e4d3a4171394a214e06ec641ff5e7d753e45b1"
         }
       ]
     },
     "gamma": {
-      "tag": "delver-1.90.beta-gamma-2f539de2567f",
+      "tag": "delver-2.13.beta-gamma-149590da6f5d",
       "model": [
         {
           "name": "model-gamma.7z",
-          "sha256": "9bc3a100f32c822306ee55e276548f7a981f6e7c17779848686ebe0163a17d63"
+          "sha256": "2fef8e9d378c4cdebdf3039f00d2b8f98f65c33b14de3bb46f277aef365c5f36"
         },
         {
           "name": "model-gamma.size",
-          "sha256": "736b143fc5a6dab0c935a9c71bb86e9c209f2f208fc1f47d46a18dd09829a7f5"
+          "sha256": "f77f300c0ae0e0a94d792a85edab31ee5eed47b90bcbd168ac56f5ddb95fe2cc"
         }
       ]
     }
