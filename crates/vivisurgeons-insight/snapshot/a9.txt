@@ -671,7 +671,7 @@ face: Life
 type: Sorcery
 cost: {G}
 > All lands you control become 1/1 creatures until end of turn. They're still lands.
-= BROKE at "still" after: all lands you control become <pt> creatures until end of turn . they're
+= Spell([Becomes { what: Objects { quant: All, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), types: [Type("creature")], gains: [], keeps: Listed([Type("land")]), dur: UntilEndOfTurn }])
 
 ## Life // Death
 face: Death

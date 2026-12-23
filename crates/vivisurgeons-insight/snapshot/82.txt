@@ -759,7 +759,7 @@ face: Natural Affinity
 type: Instant
 cost: {2}{G}
 > All lands become 2/2 creatures until end of turn. They're still lands.
-= BROKE at "still" after: all lands become <pt> creatures until end of turn . they're
+= Spell([Becomes { what: Objects { quant: All, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), types: [Type("creature")], gains: [], keeps: Listed([Type("land")]), dur: UntilEndOfTurn }])
 
 ## Neck Snap
 face: Neck Snap

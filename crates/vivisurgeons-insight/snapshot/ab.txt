@@ -1170,7 +1170,7 @@ face: Thelonite Druid
 type: Creature — Human Cleric Druid
 cost: {2}{G}
 > {1}{G}, {T}, Sacrifice a creature: Forests you control become 2/3 creatures until end of turn. They're still lands.
-= BROKE at "still" after: {1} {G} , {T} , sacrifice a creature : forests you control become <pt> creatures until end of turn . they're
+= Activated { cost: [Mana(Mana(["1", "G"])), Tap, Sacrifice(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], effect: [Becomes { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("forest")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(3), signed: false }), types: [Type("creature")], gains: [], keeps: Listed([Type("land")]), dur: UntilEndOfTurn }], limits: [] }
 
 ## Tower Winder
 face: Tower Winder

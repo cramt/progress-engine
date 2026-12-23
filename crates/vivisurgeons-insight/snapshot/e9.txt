@@ -1121,7 +1121,7 @@ face: Sylvan Awakening
 type: Sorcery
 cost: {2}{G}
 > Until your next turn, all lands you control become 2/2 Elemental creatures with reach, indestructible, and haste. They're still lands.
-= BROKE at "still" after: until your next turn , all lands you control become <pt> elemental creatures with reach , indestructible , and haste . they're
+= Spell([Becomes { what: Objects { quant: All, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), types: [Subtype("elemental"), Type("creature")], gains: [Keyword { name: "reach", param: None }, Keyword { name: "indestructible", param: None }, Keyword { name: "haste", param: None }], keeps: Listed([Type("land")]), dur: UntilYourNextTurn }])
 
 ## Sythis, Harvest's Hand
 face: Sythis, Harvest's Hand

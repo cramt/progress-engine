@@ -137,9 +137,14 @@ pub(super) fn becomes(p: &mut P, what: Objects) -> Option<Effect> {
     };
     let dur = p.attempt(duration).unwrap_or(Duration::Permanent);
     // ". It's still a land." after the duration.
+    // A subject that refers back ("They become 6/6 Elemental creatures")
+    // carries no number, so the renderer would say "it" (Nissa, Vastwood
+    // Seer): only a subject said here takes the plural sentence.
+    let plural_said = !matches!(what.quant, Quant::Unresolved(_));
     let keeps = match keeps {
         None => p
             .attempt(still)
+            .or_else(|| plural_said.then(|| p.attempt(they_are_still)).flatten())
             .unwrap_or_else(|| Keeps::implied_by(&types)),
         Some(k) => k,
     };
@@ -164,6 +169,16 @@ pub(super) fn still(p: &mut P) -> Option<Keeps> {
     p.words("it's still")?;
     p.one_of(&["a", "an"])?;
     group(p).map(Keeps::Listed)
+}
+
+/// ". They're still lands." after "All lands you control become 1/1
+/// creatures until end of turn" ([still-a-land]): the plural sentence,
+/// with a plural noun.
+fn they_are_still(p: &mut P) -> Option<Keeps> {
+    p.tok(&Tok::Period)?;
+    p.words("they're still")?;
+    let g = group(p)?;
+    matches!(p.t.get(p.i - 1), Some(Tok::Word(w)) if w.ends_with('s')).then_some(Keeps::Listed(g))
 }
 
 /// What a "becomes" keeps of the types it had: "in addition to its other

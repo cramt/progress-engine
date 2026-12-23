@@ -12644,6 +12644,15 @@ fn keeps_then_dur(o: &mut Out, k: &Keeps, types: &[Adj], d: &Duration, n: Num) {
             });
             let sentence = out(|o| {
                 dur(o, d);
+                // "They're still lands." after several objects become
+                // creatures ([still-a-land]).
+                if n == Num::Pl {
+                    o.w(". they're still");
+                    for (i, a) in v.iter().enumerate() {
+                        adj(o, a, (i + 1 == v.len()).then_some(Num::Pl));
+                    }
+                    return;
+                }
                 o.w(". it's still a");
                 for a in v {
                     adj(o, a, None);

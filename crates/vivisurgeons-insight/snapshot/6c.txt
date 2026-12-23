@@ -493,7 +493,7 @@ face: Jolrael, Empress of Beasts
 type: Legendary Creature — Human Spellshaper
 cost: {3}{G}{G}
 > {2}{G}, {T}, Discard two cards: All lands target player controls become 3/3 creatures until end of turn. They're still lands.
-= BROKE at "still" after: {2} {G} , {T} , discard two cards : all lands target player controls become <pt> creatures until end of turn . they're
+= Activated { cost: [Mana(Mana(["2", "G"])), Tap, Discard(Objects { quant: N(N(2)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [Becomes { what: Objects { quant: All, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(Target)], or: None } }, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), types: [Type("creature")], gains: [], keeps: Listed([Type("land")]), dur: UntilEndOfTurn }], limits: [] }
 
 ## Kaleidoscorch
 face: Kaleidoscorch

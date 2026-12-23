@@ -1062,6 +1062,44 @@ mod tests {
         assert_eq!(keyword("Devour land"), None);
     }
 
+    /// [still-a-land]: "They're still lands." keeps the lands' type after
+    /// several lands become creatures; near misses, a singular noun after
+    /// "They're still", and a subject that refers back, are refused.
+    #[test]
+    fn several_lands_that_become_creatures_are_still_lands() {
+        let line = |text: &str| {
+            let read = read_face_unresolved(
+                &Face {
+                    name: "Test Awakening",
+                    type_line: "Sorcery",
+                    text,
+                },
+                "Test Awakening",
+            );
+            read.into_iter()
+                .next()
+                .unwrap()
+                .parsed
+                .ok()
+                .map(|a| format!("{a:?}"))
+        };
+        let all = line(
+            "All lands you control become 1/1 creatures until end of turn. They're still lands.",
+        );
+        assert!(
+            all.as_ref()
+                .is_some_and(|a| a.contains("keeps: Listed([Type(\"land\")])")),
+            "{all:?}"
+        );
+        assert_eq!(
+            line(
+                "All lands you control become 1/1 creatures until end of turn. They're still land."
+            ),
+            None
+        );
+        assert_eq!(line("Untap up to six target lands. They become 6/6 Elemental creatures. They're still lands."), None);
+    }
+
     /// [hexproof-from-quality]: "hexproof from instants" is a quality of
     /// objects; near miss, "hexproof from blue" stays a color.
     #[test]
