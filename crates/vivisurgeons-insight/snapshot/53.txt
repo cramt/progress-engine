@@ -1274,5 +1274,5 @@ face: Worf, Still Not Merry
 type: Legendary Creature — Klingon Warrior Officer
 cost: {3}{R}{W}
 > Whenever Worf attacks, for each attacking non-Faerie creature, create a tapped and attacking 1/1 blue Faerie creature token with flying.
-= BROKE at "<pt>" after: whenever ~ attacks , for each attacking non-faerie creature , create a tapped and attacking
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[State(Attacking), Non("faerie"), Type("creature")]], kind: None, posts: [], or: None } }), token: Token { tapped: true, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Blue], types: ["faerie", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [], named: None, attacking: Some(ControllerChooses) } }], limits: [] }
 

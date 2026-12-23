@@ -7766,11 +7766,36 @@ fn token(o: &mut Out, n: &Amount, t: &Token) {
     // token … that's tapped and attacking that opponent" (Combat
     // Calligrapher): the same token.
     if t.tapped && t.attacking.is_some() {
-        let lead = out(|o| token_body(o, n, t, half, counted, true));
-        let late = out(|o| token_body(o, n, t, half, counted, false));
+        let lead = out(|o| token_body(o, n, t, half, counted, Lead::Tapped));
+        let late = out(|o| token_body(o, n, t, half, counted, Lead::No));
+        // "a tapped and attacking 4/3 … token" (U.S.S. Stargazer): only
+        // when no player is named, which Oracle says after the token.
+        if t.attacking == Some(Recipient::ControllerChooses) {
+            let both = out(|o| token_body(o, n, t, half, counted, Lead::TappedAttacking));
+            return syn::tapped_and_attacking_first(o, lead, late, both);
+        }
         return syn::tapped_first(o, lead, late);
     }
-    token_body(o, n, t, half, counted, t.tapped);
+    token_body(o, n, t, half, counted, t.tapped.into());
+}
+
+/// What a token's description says before its size: nothing, "tapped", or
+/// "tapped and attacking".
+#[derive(Clone, Copy, PartialEq)]
+enum Lead {
+    No,
+    Tapped,
+    TappedAttacking,
+}
+
+impl From<bool> for Lead {
+    fn from(tapped: bool) -> Self {
+        if tapped {
+            Lead::Tapped
+        } else {
+            Lead::No
+        }
+    }
 }
 
 fn token_body(
@@ -7779,7 +7804,7 @@ fn token_body(
     t: &Token,
     half: Option<(&Amount, bool)>,
     counted: bool,
-    lead_tapped: bool,
+    lead_tapped: Lead,
 ) {
     // "a 1/1 Fish creature token that's all colors": the five colors said
     // out, or "all colors" after what the token has ([all-colors]).
@@ -7806,11 +7831,14 @@ fn token_body_as(
     t: &Token,
     half: Option<(&Amount, bool)>,
     counted: bool,
-    lead_tapped: bool,
+    lead_tapped: Lead,
     all_colors: bool,
 ) {
-    if lead_tapped {
+    if lead_tapped != Lead::No {
         o.w("tapped");
+    }
+    if lead_tapped == Lead::TappedAttacking {
+        o.w("and attacking");
     }
     // "a legendary 0/0 green and blue Fractal creature token": the supertype
     // before the size and colors.
@@ -7849,7 +7877,9 @@ fn token_body_as(
         that_is(o, amount_num(n));
         o.w("all colors");
     }
-    token_attacking(o, n, t, !lead_tapped);
+    if lead_tapped != Lead::TappedAttacking {
+        token_attacking(o, n, t, lead_tapped == Lead::No);
+    }
 }
 
 /// "that's tapped and attacking": said after everything else the token is.
@@ -11564,7 +11594,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                     let it_has = if with.colors.len() == 5 && matches!(n, Amount::N(_)) {
                         let spelled = out(|o| {
                             amount_a(o, n);
-                            token_body_as(o, n, &with, None, false, with.tapped, false);
+                            token_body_as(o, n, &with, None, false, with.tapped.into(), false);
                             it_has_after(o, false);
                         });
                         let all = out(|o| {
@@ -11573,7 +11603,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                                 ..with.clone()
                             };
                             amount_a(o, n);
-                            token_body_as(o, n, &colorless, None, false, with.tapped, false);
+                            token_body_as(o, n, &colorless, None, false, with.tapped.into(), false);
                             it_has_after(o, true);
                         });
                         out(|o| syn::all_colors(o, spelled, all))

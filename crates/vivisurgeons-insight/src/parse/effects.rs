@@ -367,6 +367,10 @@ pub(super) fn token_named(p: &mut P) -> Option<(Amount, Token, Option<String>)> 
         n => n,
     };
     let tapped = p.attempt(|p| p.word("tapped")).is_some();
+    // "a tapped and attacking 4/3 … token" (U.S.S. Stargazer): attacking
+    // whom its controller chooses, as "that's tapped and attacking" with
+    // no player named (CR 508.4).
+    let attacking_first = tapped && p.attempt(|p| p.words("and attacking")).is_some();
     // "a legendary 0/0 green and blue Fractal creature token": the
     // supertype first, before its size and colors.
     let legendary = p.attempt(|p| p.word("legendary")).is_some();
@@ -505,6 +509,7 @@ pub(super) fn token_named(p: &mut P) -> Option<(Amount, Token, Option<String>)> 
     // "that's tapped and attacking that player or a planeswalker they control";
     // with none named, its controller chooses (CR 508.4).
     let (tapped, attacking) = match p.attempt(|p| {
+        (!attacking_first).then_some(())?;
         p.one_of(&["that's", "that are"])?;
         let tapped = p.attempt(|p| p.words("tapped and")).is_some();
         p.word("attacking")?;
@@ -525,6 +530,7 @@ pub(super) fn token_named(p: &mut P) -> Option<(Amount, Token, Option<String>)> 
         Some((tapped, r))
     }) {
         Some((t, r)) => (tapped || t, Some(r)),
+        None if attacking_first => (true, Some(Recipient::ControllerChooses)),
         None => (tapped, None),
     };
     Some((

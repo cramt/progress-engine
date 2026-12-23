@@ -1008,6 +1008,12 @@ pub fn tapped_first(o: &mut Out, lead: Out, late: Out) {
     alt(o, vec![lead, late]);
 }
 
+/// The same, and "a tapped and attacking 4/3 … token" (U.S.S. Stargazer)
+/// when no player is named ([tokens-attacking-unnamed]).
+pub fn tapped_and_attacking_first(o: &mut Out, lead: Out, late: Out, both: Out) {
+    alt(o, vec![lead, late, both]);
+}
+
 /// "is a black Nightmare" and "is black and is a Nightmare" (Chainer):
 /// the same colors and types, the color its own predicate.
 pub fn color_predicate(o: &mut Out, joined: Out, split: Out) {

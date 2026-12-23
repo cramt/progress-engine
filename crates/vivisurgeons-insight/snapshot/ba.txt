@@ -602,7 +602,7 @@ cost: {U}{B}{R}
 > Deathtouch, haste
 > Whenever this creature attacks, if you don't control a Devil token, create a tapped and attacking 1/1 red Devil creature token with "When this token dies, it deals 1 damage to any target."
 = Keywords([Keyword { name: "deathtouch", param: None }, Keyword { name: "haste", param: None }])
-= BROKE at "<pt>" after: whenever this creature attacks , if you don't control a devil token , create a tapped and attacking
+= Triggered { trigger: InterveningIf(When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), YouDontControl(Objects { quant: One, filter: Filter { alts: [[Subtype("devil")]], kind: Some(Token), posts: [], or: None } })), effect: [Create { who: You, n: N(1), token: Token { tapped: true, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Red], types: ["devil", "creature"], keywords: [], abilities: [Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }], named: None, attacking: Some(ControllerChooses) } }], limits: [] }
 
 ## Mantle of Tides
 face: Mantle of Tides

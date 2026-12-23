@@ -12587,4 +12587,24 @@ mod round_b116 {
         let draw = trees("Creature", "At the beginning of your upkeep, target non-Wall creature an opponent controls gains forestwalk until your next draw step.");
         assert!(!draw.contains("UntilYourNext"), "{draw}");
     }
+
+    #[test]
+    fn tapped_and_attacking_first() {
+        // U.S.S. Stargazer, Pugnacious Pugilist ([tokens-attacking-unnamed]).
+        let pugilist = trees("Creature", "Whenever this creature attacks, create a tapped and attacking 1/1 red Devil creature token with \"When this token dies, it deals 1 damage to any target.\"");
+        assert!(
+            pugilist.contains("tapped: true")
+                && pugilist.contains("attacking: Some(ControllerChooses)"),
+            "{pugilist}"
+        );
+        // Near miss: "attacking" with no "tapped" before it.
+        let untapped = trees(
+            "Creature",
+            "Whenever this creature attacks, create an attacking 1/1 red Devil creature token.",
+        );
+        assert!(!untapped.contains("attacking: Some"), "{untapped}");
+        // Near miss: attacking said twice, once before and once after.
+        let twice = trees("Creature", "Whenever this creature attacks, create a tapped and attacking 1/1 red Devil creature token that's attacking that player.");
+        assert!(!twice.contains("attacking: Some"), "{twice}");
+    }
 }
