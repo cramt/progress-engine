@@ -1008,6 +1008,34 @@ mod tests {
         .collect()
     }
 
+    /// [cast-this-turn-permanent]: a creature "you cast this turn" was
+    /// cast already; near miss, a creature spell you cast this turn is
+    /// still to come ([next-spell-this-turn]).
+    #[test]
+    fn a_creature_you_cast_this_turn_was_cast_and_a_spell_is_yet_to_be() {
+        let cycle = format!(
+            "{:?}",
+            read(
+                "Cycle of Life",
+                "Enchantment",
+                "Return this enchantment to its owner's hand: Target creature you cast this turn has base power and toughness 0/1 until your next upkeep.",
+            )
+        );
+        assert!(
+            cycle.contains("CastThisTurn(You)") && !cycle.contains("WillCastThisTurn"),
+            "{cycle}"
+        );
+        let insist = format!(
+            "{:?}",
+            read(
+                "Insist",
+                "Instant",
+                "The next creature spell you cast this turn can't be countered.",
+            )
+        );
+        assert!(insist.contains("WillCastThisTurn(You)"), "{insist}");
+    }
+
     /// [station-striation]: a line below a station symbol is in its
     /// striation, the nearest symbol above it; a line above the first
     /// symbol is the card's at all times.

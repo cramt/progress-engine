@@ -4227,7 +4227,18 @@ fn filter_q(o: &mut Out, f: &Filter, n: Num, another: bool) {
             _ => ps.to_vec(),
         }
     };
-    posts(o, &without_zone(&f.posts), n);
+    let mut said = without_zone(&f.posts);
+    // "target creature you cast this turn" (Cycle of Life): only a spell
+    // is still to be cast, so Oracle says a permanent's past casting in
+    // the present ([cast-this-turn-permanent]).
+    if f.kind != Some(Noun::Spell) {
+        for q in &mut said {
+            if let Post::CastThisTurn(w) = q {
+                *q = Post::WillCastThisTurn(w.clone());
+            }
+        }
+    }
+    posts(o, &said, n);
     // "instant spell, sorcery spell, activated ability, or triggered
     // ability": a chain of kinds, listed.
     let len = chain.len() + 1;

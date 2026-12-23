@@ -715,6 +715,16 @@ pub(super) fn filter(p: &mut P) -> Option<Filter> {
             posts.extend(more);
         }
     }
+    // "Target creature you cast this turn" (Cycle of Life): only a spell is
+    // still to be cast; anything else was cast already
+    // ([cast-this-turn-permanent]).
+    if kind != Some(Noun::Spell) {
+        for q in &mut posts {
+            if let Post::WillCastThisTurn(w) = q {
+                *q = Post::CastThisTurn(w.clone());
+            }
+        }
+    }
     // "spell or nonland permanent": two kinds of object, so two filters. Both
     // must name their kind, or "creature or planeswalker" would split here
     // instead of reading as one filter's alternatives above.
