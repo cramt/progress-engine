@@ -2829,15 +2829,25 @@ fn restated_run(es: &mut Vec<Effect>) {
     if k < 2 || k > i {
         return;
     }
-    let same = loot
-        || es[i - k..i]
-            .iter()
-            .zip(again)
-            .all(|(a, b)| std::mem::discriminant(a) == std::mem::discriminant(b));
+    // "Create three … tokens and you gain 3 life. If …, instead create X of
+    // those tokens and you gain X life" (From Under the Floorboards): "those
+    // tokens" says the created token again, which the card-level pass makes
+    // a `Create` of it ([those-tokens-described]), so it restates that
+    // `Create` and its pointer is no reference back.
+    let restates = |a: &Effect, b: &Effect| {
+        std::mem::discriminant(a) == std::mem::discriminant(b)
+            || matches!((a, b), (Effect::Create { .. }, Effect::CreateThose { .. }))
+    };
+    let same = loot || es[i - k..i].iter().zip(again).all(|(a, b)| restates(a, b));
     let mut v = Refers(false);
-    for e in es[i - k..=i].iter_mut() {
+    for e in es[i - k..i].iter_mut() {
         e.walk(&mut v);
     }
+    let mut instead = es[i].clone();
+    if let Effect::Instead { then, .. } = &mut instead {
+        then.retain(|e| !matches!(e, Effect::CreateThose { .. }));
+    }
+    instead.walk(&mut v);
     if !same || v.0 {
         return;
     }

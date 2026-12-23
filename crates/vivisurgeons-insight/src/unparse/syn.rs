@@ -1289,6 +1289,24 @@ pub fn that_opponent(o: &mut Out) {
     alt(o, vec![of("that player"), of("that opponent")]);
 }
 
+/// Named rewrite [keyword-cost-paid]: "its prowl cost", "this spell's
+/// surge cost", "his sneak cost" -> "this card's prowl cost": the cost
+/// this card was cast for, whatever the text calls the card (CR 700.7's
+/// "this [something]" reading, the 2026-10-13 SelfRef ruling).
+pub fn this_cards(o: &mut Out) {
+    any_of(
+        o,
+        &[
+            "this card's",
+            "its",
+            "her",
+            "his",
+            "this spell's",
+            "this creature's",
+        ],
+    );
+}
+
 pub fn its(o: &mut Out) {
     any_of(o, &["its", "their", "his", "her"]);
 }

@@ -44,7 +44,7 @@ cost: {1}{R}
 > Madness {X}{R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
 > Avacyn's Judgment deals 2 damage divided as you choose among any number of targets. If this spell's madness cost was paid, it deals X damage divided as you choose among those permanents and/or players instead.
 = Keywords([Keyword { name: "madness", param: Some(Cost([Mana(Mana(["X", "R"]))])) }])
-= BROKE at "madness" after: ~ deals 2 damage divided as you choose among any number of targets . if this spell 's
+= Let { bind: [/* target */ Objects { quant: AnyTarget { n: AnyAmount, up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } }], ability: Spell([DamageDivided { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), among: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Instead { cond: KeywordCostPaid("madness"), then: [DamageDivided { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, among: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: Some(Filter { alts: [], kind: Some(Player), posts: [], or: None }) } } }] }]) }
 
 ## Blizzard Specter
 face: Blizzard Specter

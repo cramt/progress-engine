@@ -1032,7 +1032,7 @@ cost: {2}{U}{U}
 > Madness {X}{U}{U} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)
 > Gain control of target creature if its toughness is 2 or less. If this spell's madness cost was paid, instead gain control of that creature if its toughness is X or less.
 = Keywords([Keyword { name: "madness", param: Some(Cost([Mana(Mana(["X", "U", "U"]))])) }])
-= BROKE at "madness" after: gain control of target creature if its toughness is 2 or less . if this spell 's
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([If { order: Trailing, cond: AmountIs { n: ToughnessOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), op: Le, value: N(2) }, then: [GainControl { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, dur: Permanent }] }, Instead { cond: KeywordCostPaid("madness"), then: [If { order: Trailing, cond: AmountIs { n: ToughnessOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), op: Le, value: X }, then: [GainControl { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, dur: Permanent }] }] }]) }
 
 ## Wellgabber Apothecary
 face: Wellgabber Apothecary

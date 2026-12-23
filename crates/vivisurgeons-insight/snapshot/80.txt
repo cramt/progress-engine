@@ -555,7 +555,7 @@ cost: {3}{U}
 > When this creature enters, if its prowl cost was paid, draw a card.
 = Keywords([Keyword { name: "flying", param: None }])
 = Keywords([Keyword { name: "prowl", param: Some(Cost([Mana(Mana(["2", "U"]))])) }])
-= BROKE at "prowl" after: when this creature enters , if its
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), KeywordCostPaid("prowl")), effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Lazotep Behemoth
 face: Lazotep Behemoth

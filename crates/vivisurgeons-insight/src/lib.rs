@@ -12723,4 +12723,27 @@ mod round_b116 {
         let bare = trees("Sorcery", "Create a token that's a copy of target creature you control, except it isn't legendary and is a Mutant.");
         assert!(!bare.contains("AlsoIs"), "{bare}");
     }
+
+    #[test]
+    fn keyword_cost_paid() {
+        // Latchkey Faerie, Crush of Tentacles ([keyword-cost-paid]).
+        let faerie = trees(
+            "Creature — Faerie Rogue",
+            "When this creature enters, if its prowl cost was paid, draw a card.",
+        );
+        assert!(faerie.contains("KeywordCostPaid(\"prowl\")"), "{faerie}");
+        let crush = trees("Sorcery", "Return all nonland permanents to their owners' hands. If this spell's surge cost was paid, create an 8/8 blue Octopus creature token.");
+        assert!(crush.contains("KeywordCostPaid(\"surge\")"), "{crush}");
+        // Near misses: a word no keyword, and a cost paid this turn (Karai).
+        let blue = trees(
+            "Creature — Faerie Rogue",
+            "When this creature enters, if its blue cost was paid, draw a card.",
+        );
+        assert!(!blue.contains("KeywordCostPaid"), "{blue}");
+        let turn = trees(
+            "Creature — Faerie Rogue",
+            "When this creature enters, if its sneak cost was paid this turn, draw a card.",
+        );
+        assert!(!turn.contains("KeywordCostPaid"), "{turn}");
+    }
 }

@@ -657,7 +657,7 @@ cost: {2}{B}{R}
 > Spectacle {3}{B}{R} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)
 > When this creature enters, if its spectacle cost was paid, each opponent discards a card.
 = Keywords([Keyword { name: "spectacle", param: Some(Cost([Mana(Mana(["3", "B", "R"]))])) }])
-= BROKE at "spectacle" after: when this creature enters , if its
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), KeywordCostPaid("spectacle")), effect: [Discard { who: EachOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }], limits: [] }
 
 ## Ran and Shaw
 face: Ran and Shaw

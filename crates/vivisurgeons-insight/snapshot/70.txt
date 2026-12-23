@@ -1015,7 +1015,7 @@ cost: {3}{W}
 > Sneak {1}{W} (You may cast this spell for {1}{W} if you also return an unblocked attacker you control to hand during the declare blockers step.)
 > Create three 1/1 white Ninja Turtle Spirit creature tokens. If this spell's sneak cost was paid, they enter tapped and attacking.
 = Keywords([Keyword { name: "sneak", param: Some(Cost([Mana(Mana(["1", "W"]))])) }])
-= BROKE at "sneak" after: create three <pt> white ninja turtle spirit creature tokens . if this spell 's
+= BROKE at "." after: create three <pt> white ninja turtle spirit creature tokens . if this spell 's sneak cost was paid , they enter tapped and attacking
 
 ## The Speed Demon
 face: The Speed Demon

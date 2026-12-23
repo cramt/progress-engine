@@ -15438,6 +15438,11 @@ fn condition_said(o: &mut Out, c: &Condition) {
             o.w("cost was paid");
         }
         Condition::AdditionalCostPaid => o.w("this spell's additional cost was paid"),
+        Condition::KeywordCostPaid(k) => {
+            syn::this_cards(o);
+            o.w(k);
+            o.w("cost was paid");
+        }
         Condition::FaceDown(x) => {
             obj_subj(o, x, "are");
             o.w("face down");

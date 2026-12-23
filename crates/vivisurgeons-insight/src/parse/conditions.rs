@@ -228,6 +228,21 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
         },
         |p| { p.word("the")?; let m = mana(p)?; p.words("cost was paid")?; Some(Condition::CostPaid(m)) },
         |p| p.words("this spell 's additional cost was paid").map(|_| Condition::AdditionalCostPaid),
+        // "if its prowl cost was paid", "If this spell's surge cost was
+        // paid", "if his sneak cost was paid" ([keyword-cost-paid]): a
+        // keyword ability's word, and not "… was paid this turn" (Karai).
+        |p| {
+            p.one_of(&["its", "her", "his", "this spell 's", "this creature 's"])?;
+            let k = p.peek_word()?.to_string();
+            vocab().keyword_abilities.get(&k)?.contains(&k).then_some(())?;
+            // Emerge's cost sacrifices a creature that "the sacrificed
+            // creature" names after it (Adipose Offspring), which no binder
+            // reaches yet: not read.
+            (k != "emerge").then_some(())?;
+            p.bump();
+            p.words("cost was paid")?;
+            (p.peek_word() != Some("this")).then_some(Condition::KeywordCostPaid(k))
+        },
         |p| p.words("you win the flip").map(|_| Condition::WonFlip(true)),
         // A bare "you win" is a clash's: a coin flip always says "the flip".
         |p| { p.words("you win")?; (p.peek() == Some(&Tok::Comma)).then_some(Condition::WonClash) },

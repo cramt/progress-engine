@@ -1,0 +1,7 @@
+# [keyword-cost-paid]
+
+**Text:** "When this creature enters, if its prowl cost was paid, draw a card." (Latchkey Faerie), "If this spell's surge cost was paid, create an 8/8 blue Octopus creature token." (Crush of Tentacles), "if his sneak cost was paid" (Leonardo, Leader in Blue), "If this creature's spectacle cost was paid, instead …" (Rix Maadi Reveler)
+
+**Tree:** `Condition::KeywordCostPaid("prowl")`, the keyword's own word
+
+**Status:** settled (b118): this card was cast for the cost its keyword names, an alternative cost (CR 118.9; prowl 702.76a, surge 702.117a, spectacle 702.137a, freerunning 702.173a). The guard: "its", "her", "his", "this spell's" or "this creature's", then one word that is a keyword ability of its own in `vocab/keyword-abilities.txt`, then "cost was paid", not followed by "this" ("If her sneak cost was paid this turn", Karai, Future of the Foot, is a turn's history, not read). The possessive is this card whatever the text calls it: named rewrite `syn::this_cards` renders "this card's" and accepts the others. Emerge is left out: "the sacrificed creature" after it (Adipose Offspring) names the creature emerge's cost sacrificed, which no binder reaches, and reading it raised lint unresolved-reference. A second encoding to fold some time: `AdditionalCostPaid`, `EvidenceCollected`, `WasBargained` and this are all "this cost of the spell was paid". Unread: "If the {2}{U} cost was paid" with "If that cost wasn't paid" (Ingenious Mastery)

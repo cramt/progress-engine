@@ -13,3 +13,11 @@
 **Tree:** `[Run([Draw, Discard]), Instead { cond, then: [Draw] }]`
 
 **Status:** settled (b106): the replacement says the loot's draw again and drops its discard, and the card's ruling is "If you have a full party, you won't discard at all when The Destined Thief's last ability resolves", so the `Instead` replaces both. Read only for a one-draw `Instead` right after a draw and a discard by the same player (`restated_run`'s `loot`); the corpus has no loot said as two sentences before an "instead", where the draw alone could be the replaced one. Near miss in unit test `full_party_is_four_and_the_thief_does_not_discard`: an `Instead` that draws after a draw and a mill is not read.
+
+---
+
+**Text:** "Create three tapped 2/2 black Zombie creature tokens and you gain 3 life. If this spell's madness cost was paid, instead create X of those tokens and you gain X life." (From Under the Floorboards)
+
+**Tree:** `[Run([Create { n: N(3), .. }, GainLife { n: N(3) }]), Instead { cond: KeywordCostPaid("madness"), then: [Create { n: X, .. }, GainLife { n: X }] }]`
+
+**Status:** settled (b118): as Careful Consideration, the replacement says both instructions again, so it replaces both; else it made 3 + X Zombies (lint instead-restates-partial caught it). `restated_run` counts a `CreateThose` as restating the `Create` before it and does not count its "those" as a reference back, since the card-level pass turns it into a `Create` of that token ([those-tokens-described])

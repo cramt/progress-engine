@@ -1133,7 +1133,7 @@ cost: {5}{R}{R}
 > When this creature enters, if its surge cost was paid, it deals 3 damage to any target.
 = Keywords([Keyword { name: "surge", param: Some(Cost([Mana(Mana(["3", "R", "R"]))])) }])
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "surge" after: when this creature enters , if its
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), KeywordCostPaid("surge")), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
 
 ## Unstable Glyphbridge // Sandswirl Wanderglyph
 face: Unstable Glyphbridge

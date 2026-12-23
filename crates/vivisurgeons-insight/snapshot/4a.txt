@@ -353,7 +353,7 @@ cost: {3}{B}{B}
 > Prowl {2}{B} (You may cast this for its prowl cost if you dealt combat damage to a player this turn with a Goblin or Rogue.)
 > When this creature enters, if its prowl cost was paid, search target opponent's library for three cards and exile them. Then that player shuffles.
 = Keywords([Keyword { name: "prowl", param: Some(Cost([Mana(Mana(["2", "B"]))])) }])
-= BROKE at "prowl" after: when this creature enters , if its
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), KeywordCostPaid("prowl")), effect: [With { bind: [/* found */ Objects { quant: N(N(3)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }], then: [Search { who: You, zones: [Library(TargetOpponent)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Exile(Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Shuffle(That)] }], limits: [] }
 
 ## Firebender Ascension
 face: Firebender Ascension

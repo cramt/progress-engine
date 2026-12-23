@@ -707,7 +707,7 @@ cost: {2}{B}{B}
 > Prowl {1}{B} (You may cast this for its prowl cost if you dealt combat damage to a player this turn with a Rogue.)
 > Target player loses 3 life and you gain 3 life. If this spell's prowl cost was paid, draw a card.
 = Keywords([Keyword { name: "prowl", param: Some(Cost([Mana(Mana(["1", "B"]))])) }])
-= BROKE at "prowl" after: target player loses 3 life and you gain 3 life . if this spell 's
+= Spell([LoseLife { who: Target, n: N(3) }, GainLife { who: You, n: N(3) }, If { order: Leading, cond: KeywordCostPaid("prowl"), then: [Draw { who: You, n: N(1) }] }])
 
 ## Mutational Advantage
 face: Mutational Advantage

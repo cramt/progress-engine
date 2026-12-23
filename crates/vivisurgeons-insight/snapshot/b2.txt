@@ -166,7 +166,7 @@ cost: {4}{U}{U}
 > Surge {3}{U}{U} (You may cast this spell for its surge cost if you or a teammate has cast another spell this turn.)
 > Return all nonland permanents to their owners' hands. If this spell's surge cost was paid, create an 8/8 blue Octopus creature token.
 = Keywords([Keyword { name: "surge", param: Some(Cost([Mana(Mana(["3", "U", "U"]))])) }])
-= BROKE at "surge" after: return all nonland permanents to their owners 's hands . if this spell 's
+= Spell([Move { what: Objects { quant: All, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, If { order: Leading, cond: KeywordCostPaid("surge"), then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(8), toughness: N(8), signed: false }), colors: [Blue], types: ["octopus", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }])
 
 ## Culling Scales
 face: Culling Scales

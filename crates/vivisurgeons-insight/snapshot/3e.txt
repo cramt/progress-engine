@@ -795,7 +795,7 @@ cost: {2}{R}
 > When this creature enters, if its surge cost was paid, other creatures you control get +1/+0 and gain haste until end of turn.
 = Keywords([Keyword { name: "surge", param: Some(Cost([Mana(Mana(["1", "R"]))])) }])
 = Keywords([Keyword { name: "haste", param: None }])
-= BROKE at "surge" after: when this creature enters , if its
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), KeywordCostPaid("surge")), effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [Keyword { name: "haste", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Red Ward
 face: Red Ward
