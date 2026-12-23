@@ -554,33 +554,28 @@ pub fn card(card: &Card) -> Result<Lowered, Refusal> {
         type_line: card.type_line,
         text: card.oracle_text,
     };
-    // Each station symbol's static ability, by its place among the
-    // statics, and the line it was read from.
-    let mut rows: Vec<(usize, String)> = Vec::new();
+    // Each line of a station symbol's static ability, by its place among
+    // the statics, its threshold and the line it was read from. Every
+    // line of a striation is one (CR 722.2), its symbol's threshold on it
+    // ([station-striation]).
+    let mut rows: Vec<(usize, u32, String)> = Vec::new();
     for line in read_face(&face, card.name) {
         let ability = line.parsed.map_err(|b| Refusal::Unparsed {
             line: line.text.clone(),
             at: b.at,
         })?;
-        let row = matches!(ability, i::Ability::Station { .. });
-        // CR 722.2: everything printed in a station symbol's striation is
-        // part of its static ability, and Oracle text prints that
-        // striation's other abilities on lines after it, where Insight
-        // reads them as abilities the card has at all times.
-        if !rows.is_empty() && !row {
-            return Err(Refusal::Unlowered {
-                line: line.text.clone(),
-                node: "an ability in a station symbol's striation".into(),
-            });
-        }
+        let row = match ability {
+            i::Ability::Station { at_least, .. } => Some(at_least),
+            _ => None,
+        };
         lowered
             .ability(ability)
             .map_err(|node| Refusal::Unlowered {
                 line: line.text.clone(),
                 node,
             })?;
-        if row {
-            rows.push((lowered.statics.len() - 1, line.text.clone()));
+        if let Some(at_least) = row {
+            rows.push((lowered.statics.len() - 1, at_least, line.text.clone()));
         }
         let read = lowered.unread.len();
         lowered.unread_text.resize(read, line.text.clone());
@@ -591,13 +586,13 @@ pub fn card(card: &Card) -> Result<Lowered, Refusal> {
     // apply to, and the card has none elsewhere. Only the reminder text
     // says which striation that is, and Insight doesn't read reminder
     // text, so only a card with one station symbol is read.
-    if let (Some(pt), false) = (lowered.chars.pt, rows.is_empty()) {
-        let [(k, _)] = rows.as_slice() else {
+    if let (Some(pt), Some((k, first, text))) = (lowered.chars.pt, rows.first()) {
+        if rows.iter().any(|(_, at_least, _)| at_least != first) {
             return Err(Refusal::Unlowered {
-                line: rows[0].1.clone(),
+                line: text.clone(),
                 node: "a station card's power and toughness among several thresholds".into(),
             });
-        };
+        }
         let condition = lowered.statics[*k].condition.clone();
         lowered.statics.push(StaticAbility {
             filter: Filter(vec![Pred::Itself]),

@@ -3457,7 +3457,12 @@ Susurian Dirgecraft, Suurok-Class Science Vessel, U.S.S. Cerritos, U.S.S.
 Enterprise-A, Uthros Scanship, Warmaker Gunship, Wedgelight Rammer and
 Wurmwall Sweeper. Station is gone from the worklist; the other station
 cards stop at a row of a triggered or activated ability, a striation's
-next line, or a node of their own.
+next line, or a node of their own. Since Insight's b117 a striation's next
+line is its symbol's row too (Insight's [station-striation]), so those
+cards are refused at what the row holds instead, and a power and
+toughness box is read beside several rows of one threshold. Class-4
+Tactical Cube runs; no card of the milestone moved (1,680 run, 1,385
+whole, before and after).
 
 Then changeling (CR 702.73a): "This object is every creature type", a
 characteristic-defining ability that works in every zone (CR 604.3) and

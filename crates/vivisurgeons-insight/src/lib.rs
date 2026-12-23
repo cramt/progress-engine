@@ -164,7 +164,46 @@ pub fn read_face_unresolved(face: &Face, card_name: &str) -> Vec<Line> {
     whose_turn_player(&mut read);
     other_targets(&mut read);
     another_than_attached(&mut read, face.type_line);
+    // A die's "15+ |" row is no station symbol, on a permanent too.
+    if !spell && !face.text.to_lowercase().contains("roll a d") {
+        station_striations(&mut read);
+    }
     read
+}
+
+/// The threshold of a line that opens with a station symbol, "6+ | …".
+fn station_symbol(text: &str) -> Option<u32> {
+    let (n, rest) = text.split_once("+ |")?;
+    n.parse().ok().filter(|_| !rest.is_empty())
+}
+
+/// "6+ | Flying / Whenever ~ attacks, up to seven target attacking
+/// creatures gain flying until end of turn." (Shuttlecraft Galileo):
+/// every ability printed in a station symbol's striation is part of its
+/// static ability (CR 722.2), and Oracle text prints the striation's
+/// abilities after the first on the lines below the symbol, up to the
+/// next one. Each such line is the symbol's `Station` with the
+/// threshold of the nearest symbol above it ([station-striation]). The
+/// striations close the text box, so nothing after the first symbol is
+/// outside one. The round trip says the line as printed, without the
+/// symbol.
+fn station_striations(lines: &mut [Line]) {
+    let mut at = None;
+    for l in lines {
+        if let Some(n) = station_symbol(&l.text) {
+            at = Some(n);
+            continue;
+        }
+        let (Some(at_least), Ok(a)) = (at, &mut l.parsed) else {
+            continue;
+        };
+        let inner = a.clone();
+        l.said.get_or_insert_with(|| inner.clone());
+        *a = Ability::Station {
+            at_least,
+            ability: Box::new(inner),
+        };
+    }
 }
 
 /// "At the beginning of the upkeep of enchanted creature's controller, this
@@ -967,6 +1006,52 @@ mod tests {
             Err(b) => panic!("{}: broke at {:?} after {:?}", l.text, b.at, b.read),
         })
         .collect()
+    }
+
+    /// [station-striation]: a line below a station symbol is in its
+    /// striation, the nearest symbol above it; a line above the first
+    /// symbol is the card's at all times.
+    #[test]
+    fn a_line_below_a_station_symbol_is_part_of_its_static_ability() {
+        let a = read(
+            "Uthros Research Craft",
+            "Artifact — Spacecraft",
+            "Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 12+.)\nWhenever you cast an artifact spell, draw a card.\n3+ | Flying\n12+ | Trample\nThis Spacecraft gets +1/+0 for each artifact you control.",
+        );
+        let thresholds: Vec<Option<u32>> = a
+            .iter()
+            .map(|a| match a {
+                Ability::Station { at_least, .. } => Some(*at_least),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(thresholds, vec![None, None, Some(3), Some(12), Some(12)]);
+        let Ability::Station { ability, .. } = &a[4] else {
+            unreachable!()
+        };
+        assert!(matches!(**ability, Ability::Static(_)), "{ability:?}");
+    }
+
+    /// Near miss for [station-striation]: a die's results rows say "N+ |"
+    /// too, and the line after one is no row's, in a sorcery or on a
+    /// permanent that rolls.
+    #[test]
+    fn a_line_below_a_die_row_is_no_station_striation() {
+        let a = read(
+            "Test Roller",
+            "Artifact",
+            "{T}: Roll a d20.\n1—9 | Draw a card.\n10+ | Draw two cards.\nWhenever you draw a card, you gain 1 life.",
+        );
+        assert!(matches!(a[3], Ability::Triggered { .. }), "{:?}", a[3]);
+        let a = read(
+            "Test Divination",
+            "Sorcery",
+            "Roll a d20.\n1—14 | Draw a card.\n15+ | Draw two cards.\nYou gain 2 life.",
+        );
+        assert!(
+            a.iter().all(|a| !matches!(a, Ability::Station { .. })),
+            "{a:?}"
+        );
     }
 
     #[test]

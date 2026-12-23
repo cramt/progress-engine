@@ -494,7 +494,7 @@ cost: {W}{U}{B}{R}{G}
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Color(Multicolored)]], kind: Some(Permanent), posts: [Controller(You)], or: None } }), token: Token { tapped: true, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Colorless], types: ["robot", "artifact", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 = Keywords([Keyword { name: "station", param: None }])
 = Station { at_least: 12, ability: Keywords([Keyword { name: "flying", param: None }]) }
-= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Color(Multicolored)]], kind: Some(Permanent), posts: [Controller(You)], or: None } }, then: [Draw { who: You, n: N(1) }] }], limits: [] }
+= Station { at_least: 12, ability: Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Color(Multicolored)]], kind: Some(Permanent), posts: [Controller(You)], or: None } }, then: [Draw { who: You, n: N(1) }] }], limits: [] } }
 
 ## Insomnia, Crown City
 face: Insomnia, Crown City

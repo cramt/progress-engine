@@ -35023,16 +35023,19 @@ fn a_station_card_with_several_thresholds_and_a_pt_box_is_refused() {
 }
 
 /// CR 722.2: Sledge-Class Seedship's "Whenever this Spacecraft attacks"
-/// is printed in its 7+ striation, on a line Insight reads as an ability
-/// the card always has: refused by name.
+/// is printed in its 7+ striation, on the line after its symbol, so it is
+/// part of that symbol's static ability ([station-striation]), never an
+/// ability the card always has: refused as a station row over a trigger.
 #[test]
-fn an_ability_in_a_station_striation_is_refused() {
+fn an_ability_on_a_line_in_a_station_striation_is_its_row() {
     let (refused, _) = Game::reads(&card("Sledge-Class Seedship"));
     let refused = refused.expect("refused");
     assert!(
-        refused.node.contains("station symbol's striation"),
-        "{}",
-        refused.node
+        refused.node.starts_with("a station symbol over")
+            && refused.why.contains("Whenever this Spacecraft attacks"),
+        "{}: {}",
+        refused.node,
+        refused.why
     );
 }
 

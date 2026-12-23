@@ -410,7 +410,7 @@ cost: {U}{R}{W}
 = Keywords([Keyword { name: "station", param: None }])
 = BROKE at "two" after: 1 + | at the beginning of combat on your turn , put your choice of a <pt> counter or
 = Station { at_least: 8, ability: Keywords([Keyword { name: "flying", param: None }]) }
-= Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Type("artifact")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "hexproof", param: None }, Keyword { name: "indestructible", param: None }], per: None }])
+= Station { at_least: 8, ability: Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Type("artifact")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "hexproof", param: None }, Keyword { name: "indestructible", param: None }], per: None }]) }
 
 ## Invisible Force Field
 face: Invisible Force Field

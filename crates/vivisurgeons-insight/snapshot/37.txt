@@ -880,7 +880,7 @@ cost: {5}{U}
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Move { what: Objects { quant: Target { n: N(2), up_to: true }, filter: Filter { alts: [[Non("spacecraft"), Type("creature")]], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] }
 = Keywords([Keyword { name: "station", param: None }])
 = Station { at_least: 9, ability: Keywords([Keyword { name: "flying", param: None }]) }
-= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Mill { who: DefendingPlayer, n: N(4) }], limits: [] }
+= Station { at_least: 9, ability: Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Mill { who: DefendingPlayer, n: N(4) }], limits: [] } }
 
 ## Sporecap Spider
 face: Sporecap Spider
