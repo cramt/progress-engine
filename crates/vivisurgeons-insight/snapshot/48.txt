@@ -351,7 +351,7 @@ type: Creature — Halfling Citizen
 cost: {1}{G}
 > Devour Food 3 (As this creature enters, you may sacrifice any number of Foods. It enters with three times that many +1/+1 counters on it.)
 > Creatures with power less than this creature's power can't block it.
-= BROKE at "3" after: devour food
+= Keywords([Keyword { name: "devour", param: Some(QualityN { quality: Filter { alts: [[Subtype("food")]], kind: None, posts: [], or: None }, n: N(3) }) }])
 = Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [With(Compare { stat: Power, op: Lt, value: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) })], or: None } }, rule: CantBlockObject(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }])
 
 ## Fire Drake

@@ -194,6 +194,14 @@ pub(super) fn keyword(p: &mut P) -> Option<Keyword> {
                 |p| mana(p).map(|m| KeywordParam::Cost(vec![Cost::Mana(m)])),
                 // "Suspend 3—{1}{U}{U}".
                 |p| { let n = number(p)?; p.tok(&Tok::Dash)?; let cost = costs(p)?; Some(KeywordParam::NCost { n: Amount::N(n), cost }) },
+                // "Devour artifact 1", "Devour Food 3" (CR 702.82c)
+                // ([devour-quality]).
+                |p| {
+                    if name != "devour" { return None; }
+                    let quality = filter(p)?;
+                    let n = number(p)?;
+                    Some(KeywordParam::QualityN { quality, n: Amount::N(n) })
+                },
                 |p| number(p).map(|n| KeywordParam::N(Amount::N(n))),
                 |p| p.word("x").map(|_| KeywordParam::N(Amount::X)),
                 // Only affinity is "for" something; "prowess for each counter"

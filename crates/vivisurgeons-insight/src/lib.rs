@@ -1036,6 +1036,32 @@ mod tests {
         assert!(insist.contains("WillCastThisTurn(You)"), "{insist}");
     }
 
+    /// [devour-quality]: "Devour land 3" sacrifices lands; near miss,
+    /// plain "Devour 2" is creatures, and a quality with no number is no
+    /// devour at all.
+    #[test]
+    fn devour_with_a_quality_holds_what_it_sacrifices() {
+        let keyword = |text: &str| {
+            let read = read_face_unresolved(
+                &Face {
+                    name: "Test Devourer",
+                    type_line: "Creature — Beast",
+                    text,
+                },
+                "Test Devourer",
+            );
+            read.into_iter().next().unwrap().parsed.ok()
+        };
+        let land = format!("{:?}", keyword("Devour land 3"));
+        assert!(
+            land.contains("QualityN") && land.contains("Type(\"land\")") && land.contains("N(3)"),
+            "{land}"
+        );
+        let plain = format!("{:?}", keyword("Devour 2"));
+        assert!(plain.contains("param: Some(N(N(2)))"), "{plain}");
+        assert_eq!(keyword("Devour land"), None);
+    }
+
     /// [station-striation]: a line below a station symbol is in its
     /// striation, the nearest symbol above it; a line above the first
     /// symbol is the card's at all times.

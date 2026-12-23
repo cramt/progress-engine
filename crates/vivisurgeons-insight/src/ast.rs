@@ -323,6 +323,13 @@ pub enum KeywordParam {
     /// "Partner—Survivors": which "partner—[text]" ability, one of the four
     /// CR 702.124i names ([partner-text]).
     PartnerText(PartnerText),
+    /// "Devour land 3": the permanents it may sacrifice as it enters, and
+    /// the counters for each (CR 702.82c) ([devour-quality]). Plain
+    /// "Devour 2" is `N`, creatures by CR 702.82a.
+    QualityN {
+        quality: Filter,
+        n: Amount,
+    },
 }
 
 /// The "partner—[text]" abilities (CR 702.124i): two commanders may each

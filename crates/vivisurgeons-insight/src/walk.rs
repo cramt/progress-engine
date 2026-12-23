@@ -2317,6 +2317,10 @@ impl Walk for KeywordParam {
             KeywordParam::Condition(f0) => {
                 Walk::walk(&mut **f0, v);
             }
+            KeywordParam::QualityN { quality, n } => {
+                Walk::walk(quality, v);
+                Walk::walk(n, v);
+            }
             _ => {}
         }
     }

@@ -1416,6 +1416,11 @@ fn keyword(o: &mut Out, k: &Keyword) {
             filter(o, onto, Num::Sg);
             keyword_cost(o, cost);
         }
+        Some(KeywordParam::QualityN { quality, n }) => {
+            o.w(&k.name);
+            filter(o, quality, Num::Sg);
+            amount(o, n);
+        }
         Some(KeywordParam::CostFor { what, cost }) => {
             o.w(&k.name);
             if k.name == "craft" {

@@ -88,7 +88,7 @@ cost: {3}{W}
 > Devour artifact 1 (As this creature enters, you may sacrifice any number of artifacts. It enters with that many +1/+1 counters on it.)
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "vigilance", param: None }])
-= BROKE at "1" after: devour artifact
+= Keywords([Keyword { name: "devour", param: Some(QualityN { quality: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None }, n: N(1) }) }])
 
 ## Chakram Retriever
 face: Chakram Retriever
