@@ -14153,6 +14153,31 @@ mod round_b124 {
     }
 
     #[test]
+    fn all_other_tokens_after_a_creation_are_other_than_the_new_token() {
+        // Abyssal Harvester ([other-than-named-before], b126).
+        let a = trees(
+            "Creature — Nightmare Warlock",
+            "{T}: Exile target creature card from a graveyard. Create a token that's a copy of it, except it's a Nightmare in addition to its other types. Then exile all other Nightmare tokens you control.",
+        );
+        assert!(
+            a.contains("With { bind: [Objects { quant: Made")
+                && a.contains("alts: [[OtherThan(Objects { quant: Bound(0)")
+                && !a.contains("State(Other)"),
+            "{a}"
+        );
+        // Near miss: "all other creatures" after a creation is other than
+        // the permanent (fails when the token kind is not checked).
+        let b = trees(
+            "Creature — Nightmare Warlock",
+            "{T}: Create a 1/1 black Nightmare creature token. Then exile all other creatures you control.",
+        );
+        assert!(
+            b.contains("State(Other)") && !b.contains("OtherThan("),
+            "{b}"
+        );
+    }
+
+    #[test]
     fn the_damage_cant_be_prevented_is_the_damage_before() {
         // Combust, Arrow Storm ([damage-cant-be-prevented]).
         let a = trees(

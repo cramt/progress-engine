@@ -2895,6 +2895,32 @@ fn other_than_chosen_before(effect: &mut [Effect]) {
     }
 }
 
+/// "Create a token that's a copy of it, except it's a Nightmare in
+/// addition to its other types. Then exile all other Nightmare tokens you
+/// control." (Abyssal Harvester): in a permanent's ability, "all other"
+/// tokens after a creation is other than the token just made, not the
+/// permanent, which is no token, or the new token is exiled with the rest
+/// ([other-than-named-before]). Only tokens: "each other creature you
+/// control" after a creation is still other than the permanent.
+fn other_than_made_before(effect: &mut [Effect]) {
+    struct V;
+    impl Visitor for V {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            if matches!(o.quant, Quant::All | Quant::Each) && o.filter.kind == Some(Noun::Token) {
+                other_than(o, &antecedent(), None);
+            }
+            true
+        }
+    }
+    let made = |e: &Effect| matches!(e, Effect::Create { .. } | Effect::CreateCopy { .. });
+    let Some(at) = effect.iter().position(made) else {
+        return;
+    };
+    for x in &mut effect[at + 1..] {
+        x.walk(&mut V);
+    }
+}
+
 /// "The first spell you cast from exile each turn has cascade", "Players
 /// can't cast spells from graveyards": a spell is a card on the stack (CR
 /// 112.1), so a zone said of one is where it was cast from, as `casts`
@@ -3999,6 +4025,7 @@ pub fn parse_line(
             if let Some(es) = a.effects_mut() {
                 if !a_spell {
                     other_than_chosen_before(es);
+                    other_than_made_before(es);
                 }
                 restated_run(es);
                 instead_of_base_pt(es);
