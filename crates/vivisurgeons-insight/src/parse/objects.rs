@@ -845,6 +845,25 @@ pub(super) fn filter(p: &mut P) -> Option<Filter> {
                     second.alts.clone_from(&groups);
                 }
             }
+            // "artifact tokens and/or creature tokens", "basic land cards
+            // and/or Town cards": the same noun twice is one set of either
+            // group, the alts of one filter as "X spells and Y spells" is
+            // ([spells-and-spells]), so what follows is said of the set.
+            let shared = |ps: &[Post]| {
+                ps.iter()
+                    .filter(|q| **q != Post::DifferentNames)
+                    .cloned()
+                    .collect::<Vec<_>>()
+            };
+            let same_noun = or.as_deref().is_some_and(|s| {
+                s.kind == kind
+                    && s.or.is_none()
+                    && !s.alts.is_empty()
+                    && shared(&s.posts) == shared(&posts)
+            });
+            if same_noun && !groups.is_empty() {
+                groups.extend(or.take().expect("checked").alts);
+            }
         } else if !article_again && posts.is_empty() {
             share_trailing(kind.as_ref(), &mut posts, &or);
         }

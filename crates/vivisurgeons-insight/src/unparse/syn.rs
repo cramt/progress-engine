@@ -940,9 +940,11 @@ pub fn distributed(o: &mut Out, once: Out, again: Out) {
 /// Named rewrite [spells-and-spells]: "Kithkin spells and Soldier
 /// spells" is "Kithkin and Soldier spells", one set of spells of either
 /// group (Ballyrush Banneret's ruling: a spell of both costs {1} less,
-/// not {2}).
-pub fn spells_and_spells(o: &mut Out, once: Out, each: Out) {
-    alt(o, vec![once, each]);
+/// not {2}). "Artifact tokens and/or creature tokens" (Battle for
+/// Bretagard) is the same set, so "and/or" between the groups is one more
+/// spelling of it.
+pub fn spells_and_spells(o: &mut Out, once: Out, each: Out, each_and_or: Out) {
+    alt(o, vec![once, each, each_and_or]);
 }
 
 /// A qualifier before or after the clause it qualifies: "If you do,

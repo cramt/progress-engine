@@ -13,3 +13,11 @@
 **Tree:** `Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")], [Color(Red), Type("creature")]], kind: Some(Card), posts: [In(Hand(You))] } }`, the spells' shape with cards
 
 **Status:** settled (b122): one set of cards of either group, a card of both counted once, as the spells are; the posts said once after the second group are both groups' (CR 611.3a: the static's text indicates the set). The renderer's `syn::spells_and_spells` now takes either noun. Only the same noun twice: "artifact cards and red creature spells" is refused (`round_b122::cards_and_cards`, failing when the noun check is dropped)
+
+---
+
+**Text:** "Choose any number of artifact tokens and/or creature tokens you control with different names" (Battle for Bretagard), "up to two basic land cards and/or Town cards with different names" (Reach the Horizon)
+
+**Tree:** `Filter { alts: [[Type("artifact")], [Type("creature")]], kind: Some(Token), posts: [Controller(You), DifferentNames], or: None }`, the spells' shape with tokens and with "and/or"
+
+**Status:** settled (b123, b122 siblings review): a plural "Xs and/or Ys" of one noun is the same one set as "Xs and Ys" ([kinds-and-or]), and the posts said once after the second group are the set's, so "with different names" restricts every chosen object together. `syn::spells_and_spells` takes "and/or" between the groups as a third spelling, and now takes tokens. Two nouns stay an `or` chain ([kinds-and-or])
