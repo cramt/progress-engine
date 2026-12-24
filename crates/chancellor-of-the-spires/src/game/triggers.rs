@@ -65,9 +65,11 @@ impl Game {
                     Pred::DefendingControls => {
                         object.and_then(|o| self.defending(o)) == Some(c.controller)
                     }
-                    // "Other": not the permanent whose enters trigger it
-                    // is, the only reading lowered (`lower`'s `own_enters`).
-                    Pred::Other => object.is_some_and(|s| s != o),
+                    // "Another target creature": not the ability's source
+                    // (CR 113.7), which as it last existed, or as a card
+                    // that is no permanent, is none of them, as for
+                    // "any other target" below.
+                    Pred::Other => object.is_none_or(|s| s != o),
                     Pred::Counter(c) => self.has_counter(o, c),
                     other => Filter(vec![other.clone()]).matches_card(c),
                 })

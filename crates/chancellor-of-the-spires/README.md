@@ -3703,6 +3703,27 @@ of 3,825 (46.6%), 1,476 of them whole (38.6%)**: Lost in
 Space; Return to the Sewers; Trip Up; and Uncharted Voyage, all whole.
 Plan for All Outcomes now stops at its "up to one other target" instead.
 
+Then "another target" beyond a permanent's own enters trigger: Loxodon
+Battle Priest's "At the beginning of combat on your turn, put a +1/+1
+counter on another target creature you control" may target any creature
+but the ability's source (CR 113.7), in any triggered or activated
+ability naming no target before it, the trigger removed with none legal
+(CR 603.3d), and a `Let`-bound one is read again ("If that creature is a
+Bear"). A source that is no permanent (a card cycled into a graveyard)
+is none of them, as for "any other target". A spell's "another target",
+a target card in a graveyard and an up-to-one binder stay refused by
+name. **That ran 15 more cards, 1,797 of 3,825 (47.0%), 1,500 of them
+whole (39.2%)**: Ascendant Dustspeaker; Blooming Stinger; Fang Guardian;
+Foot Elite; Gladiolus Amicitia; Guru Pathik; Little Bear; Loxodon Battle
+Priest; Nanoform Sentinel; Passenger Ferry; Riling Dawnbreaker; Saru,
+Unthreatened; Shredder, Unrelenting; Starling, Aerial Ally; and
+Tributary Vaulter, all whole but Passenger Ferry and Shredder; and the
+activated abilities of Aetherjacket; Deserter's Disciple; D'Vana Tendi,
+Optimistic Ensign; Eardrum Rattler; Earth Kingdom Protectors; Formidable
+Speaker; Goblin Smuggler; Ingenious Leonin; Liliana the Faultless;
+Patriot, Shield Wielder; and Rescue Girl, First Responder are now
+offered, so they run whole too.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

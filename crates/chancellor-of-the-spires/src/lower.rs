@@ -5325,10 +5325,6 @@ pub fn triggered(
         .parts()
         .iter()
         .all(|e| **e == TriggerEvent::CyclesItself);
-    scope.own_enters = event
-        .parts()
-        .iter()
-        .all(|e| **e == TriggerEvent::Enters(Filter(vec![Pred::Itself])));
     scope.amount = matches!(
         event,
         TriggerEvent::LosesLife(_)
@@ -6518,10 +6514,6 @@ struct Scope<'a> {
     /// Whether these are a "when you cycle this card" trigger's, whose X
     /// is the one announced for its cycling cost (CR 107.3e).
     cycled_x: bool,
-    /// Whether these are a permanent's "when this enters" trigger's, whose
-    /// source is always the permanent that entered: the one object "other"
-    /// can mean, until a target before it names another.
-    own_enters: bool,
     /// Whether these are a permanent's own dies trigger's, whose "it" is
     /// the card it became in its owner's graveyard (CR 400.7e), and
     /// whether an instruction before has exiled that card, the one "return
@@ -6577,7 +6569,6 @@ impl<'a> Scope<'a> {
             piles: None,
             cost_x: false,
             cycled_x: false,
-            own_enters: false,
             own_death: false,
             exiled_died: false,
             paid: None,
@@ -6806,6 +6797,20 @@ impl<'a> Scope<'a> {
                 n: i::Amount::N(1),
                 up_to: false,
             } => self.permanent_target(o)?,
+            // Little Bear's "untap another target creature you control.
+            // If that creature is a Bear, …". One up to one, which a later
+            // "that creature" may find unchosen, is refused as "up to one
+            // target" is.
+            Quant::OtherTarget {
+                n: i::Amount::N(1),
+                up_to: false,
+                than: i::OtherThan::Source,
+            } => self.other_target(o)?,
+            Quant::OtherTarget {
+                n: i::Amount::N(1),
+                up_to: true,
+                than: i::OtherThan::Source,
+            } => return Err("a binder of up to one other target".into()),
             ref q => return Err(format!("a binder of {}", short(q))),
         };
         let s = self.slot(spec);
@@ -6962,31 +6967,12 @@ impl<'a> Scope<'a> {
                 than: i::OtherThan::EarlierTargets,
                 ..
             } => Err("an other target, other than a target before it".into()),
-            // "another target creature": Insight folded it into
-            // `OtherTarget` (b100); it was refused before the fold, and
-            // lowering it is its own change.
-            Quant::OtherTarget {
-                n: i::Amount::N(1),
-                up_to: false,
-                ..
-            } => Err("an object another target".into()),
-            // "up to one other target nonland permanent" (Aang's Iceberg):
-            // other than this permanent, in its own enters trigger naming
-            // no target before.
             Quant::OtherTarget {
                 n: i::Amount::N(1),
                 up_to,
                 than: i::OtherThan::Source,
             } => {
-                if !self.own_enters || !self.program.targets.is_empty() {
-                    return Err("an other target, other than a target before it".into());
-                }
-                if graveyard_card(o).is_some() {
-                    return Err("an other target card in a graveyard".into());
-                }
-                let mut f = target_filter(o)?;
-                f.0.push(Pred::Other);
-                let spec = TargetSpec::Permanent(f);
+                let spec = self.other_target(o)?;
                 Ok(Obj::Target(self.slot(if up_to {
                     TargetSpec::UpToOne(Box::new(spec))
                 } else {
@@ -6995,6 +6981,26 @@ impl<'a> Scope<'a> {
             }
             ref q => Err(format!("an object {}", short(q))),
         }
+    }
+
+    /// "Another target creature you control" (Loxodon Battle Priest's)
+    /// and "up to one other target nonland permanent" (Aang's Iceberg's):
+    /// a permanent but the ability's source (CR 113.7), in a triggered or
+    /// activated ability naming no target before it, which it might be
+    /// other than instead. A spell's is refused by name.
+    fn other_target(&self, o: &Objects) -> Result<TargetSpec, String> {
+        if !self.program.targets.is_empty() {
+            return Err("an other target, other than a target before it".into());
+        }
+        if self.spell {
+            return Err("another target of a spell's".into());
+        }
+        if graveyard_card(o).is_some() {
+            return Err("an other target card in a graveyard".into());
+        }
+        let mut f = target_filter(o)?;
+        f.0.push(Pred::Other);
+        Ok(TargetSpec::Permanent(f))
     }
 
     /// One object, or "each other Human you control", "all creatures":

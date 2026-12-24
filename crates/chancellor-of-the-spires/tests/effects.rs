@@ -546,6 +546,38 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             None,
         ),
+        // Loxodon Battle Priest's combat trigger, for {0}.
+        "Test Battle Priest" => (
+            "Creature — Elephant Cleric",
+            "{0}",
+            "At the beginning of combat on your turn, put a +1/+1 counter on another target creature you control.",
+            vec![Color::White],
+            Some(pt(1, 1)),
+        ),
+        // Little Bear's enters trigger, its target bound and read again.
+        "Test Little Bear" => (
+            "Creature — Bear",
+            "{0}",
+            "When this creature enters, untap another target creature you control. If that creature is a Bear, put a +1/+1 counter on it.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
+        // "Another target" of a cycling trigger, from the graveyard.
+        "Test Cycled Blessing" => (
+            "Instant",
+            "{3}",
+            "Cycling {0}\nWhen you cycle this card, put a +1/+1 counter on another target creature you control.",
+            vec![Color::White],
+            None,
+        ),
+        // "Another target" of a spell's.
+        "Test Other Blessing" => (
+            "Sorcery",
+            "{0}",
+            "Put a +1/+1 counter on another target creature you control.",
+            vec![Color::White],
+            None,
+        ),
         // Trip Up's owner's choice of an end, for {0}.
         "Test Trip Up" => (
             "Instant",
@@ -37049,6 +37081,144 @@ fn an_owners_choice_of_an_end_for_a_spell_is_refused() {
     let refusal = game.refusal(c).expect("refused");
     assert!(
         refusal.node.contains("for a target other than a permanent"),
+        "{refusal:?}"
+    );
+}
+
+/// CR 113.7: Loxodon Battle Priest's "At the beginning of combat on your
+/// turn, put a +1/+1 counter on another target creature you control": any
+/// creature I control but the Priest, which is no target, nor is their
+/// Ornithopter; with no other, the trigger is removed (CR 603.3d).
+#[test]
+fn another_target_of_a_combat_trigger_is_any_but_its_source() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 30),
+            ("Test Battle Priest", 15),
+            ("Ornithopter", 15),
+        ],
+        &[("Island", 40), ("Ornithopter", 20)],
+        &[("Test Battle Priest", 1), ("Ornithopter", 1)],
+        &[("Ornithopter", 1)],
+    );
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Ornithopter", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    cast(&mut game, "Test Battle Priest", None);
+    resolve(&mut game);
+    let priest = creature(&game, "Test Battle Priest").expect("mine");
+    let mut alone = game.clone();
+    pass_until(&mut alone, ME, Step::PostcombatMain);
+    assert_eq!(alone.counters_on(priest, &Counter::PlusOne), 0, "no other");
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    let thopter = *game
+        .permanents()
+        .iter()
+        .find(|(_, p)| {
+            game.card(p.card).is_some_and(|t| t.name == "Ornithopter") && p.controlled_by == ME
+        })
+        .expect("mine")
+        .0;
+    let mut d = game.decision();
+    for _ in 0..20 {
+        if matches!(d, Decision::Targets { .. }) {
+            break;
+        }
+        d = step(&mut game, Answer::Act(Action::Pass));
+    }
+    let Decision::Targets { slots, .. } = d else {
+        panic!("the trigger's target: {d:?}")
+    };
+    assert_eq!(slots[0], vec![Target::Object(thopter)], "not the Priest");
+    step(&mut game, Answer::Targets(vec![Target::Object(thopter)]));
+    resolve(&mut game);
+    assert_eq!(game.counters_on(thopter, &Counter::PlusOne), 1);
+    assert_eq!(game.counters_on(priest, &Counter::PlusOne), 0);
+}
+
+/// Little Bear's "untap another target creature you control. If that
+/// creature is a Bear, put a +1/+1 counter on it": the target bound once,
+/// never the Bear that entered, and read again by "that creature".
+#[test]
+fn another_target_bound_is_read_again_and_never_its_source() {
+    let mut game = deal(
+        &[("Forest", 30), ("Test Little Bear", 30)],
+        &[("Island", 60)],
+        &[("Test Little Bear", 2)],
+    );
+    cast(&mut game, "Test Little Bear", None);
+    resolve(&mut game);
+    let first = creature(&game, "Test Little Bear").expect("mine");
+    cast(&mut game, "Test Little Bear", None);
+    let mut d = game.decision();
+    for _ in 0..20 {
+        if matches!(d, Decision::Targets { .. }) {
+            break;
+        }
+        d = step(&mut game, Answer::Act(Action::Pass));
+    }
+    let Decision::Targets { slots, .. } = d else {
+        panic!("the trigger's target: {d:?}")
+    };
+    assert_eq!(
+        slots[0],
+        vec![Target::Object(first)],
+        "not the one entering"
+    );
+    step(&mut game, Answer::Targets(vec![Target::Object(first)]));
+    resolve(&mut game);
+    assert_eq!(game.counters_on(first, &Counter::PlusOne), 1, "a Bear");
+}
+
+/// "Another target" of a cycling trigger, whose source is a card in a
+/// graveyard and no permanent: every creature I control is another.
+#[test]
+fn another_target_of_no_permanent_is_any() {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Test Cycled Blessing", 15),
+            ("Ornithopter", 15),
+        ],
+        &[("Island", 60)],
+        &[("Test Cycled Blessing", 1), ("Ornithopter", 1)],
+    );
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    let thopter = creature(&game, "Ornithopter").expect("mine");
+    let blessing = in_hand(&game, ME, "Test Cycled Blessing").unwrap();
+    let mut d = step(&mut game, Answer::Act(Action::Cycle(blessing)));
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .copied()
+            .expect("{0} spends nothing");
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    let Decision::Targets { slots, .. } = d else {
+        panic!("the trigger's target: {d:?}")
+    };
+    assert_eq!(slots[0], vec![Target::Object(thopter)]);
+    step(&mut game, Answer::Targets(vec![Target::Object(thopter)]));
+    resolve(&mut game);
+    assert_eq!(game.counters_on(thopter, &Counter::PlusOne), 1);
+}
+
+/// A spell's "another target" has no permanent to be other than: refused.
+#[test]
+fn another_target_of_a_spell_is_refused() {
+    let game = deal(
+        &[("Plains", 30), ("Test Other Blessing", 30)],
+        &[("Island", 60)],
+        &[("Test Other Blessing", 1)],
+    );
+    let c = in_hand(&game, ME, "Test Other Blessing").unwrap();
+    let refusal = game.refusal(c).expect("refused");
+    assert!(
+        refusal.node.contains("another target of a spell"),
         "{refusal:?}"
     );
 }
