@@ -121,6 +121,9 @@ fn player_read(p: &mut P) -> Option<Player> {
         },
         |p| p.words("each player").map(|_| Player::Each),
         |p| p.words("each opponent").map(|_| Player::EachOpponent),
+        // "Each of your opponents discards a card" (Everything Pizza)
+        // ([each-of-your-opponents]).
+        |p| p.words("each of your opponents").map(|_| Player::EachOpponent),
         |p| p.words("your opponents").map(|_| Player::EachOpponent),
         |p| p.words("all opponents").map(|_| Player::EachOpponent),
         // "Players can't gain life this turn": a rule about each of them.

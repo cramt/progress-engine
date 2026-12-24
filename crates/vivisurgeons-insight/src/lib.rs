@@ -3350,17 +3350,13 @@ mod tests {
             a.contains("Draw { who: EachOpponentOf(That), n: N(3) }"),
             "{a}"
         );
-        // Near miss: "each of your opponents" would be each opponent, not
-        // this node; it stays unread.
-        let lines = read_face_unresolved(
-            &Face {
-                name: "Some Card",
-                type_line: "Sorcery",
-                text: "Each of your opponents draws a card.",
-            },
-            "Some Card",
+        // Near miss: "each of your opponents" is each opponent, not this
+        // node ([each-of-your-opponents]).
+        let b = one("Sorcery", "Each of your opponents draws a card.");
+        assert!(
+            b.contains("Draw { who: EachOpponent, n: N(1) }") && !b.contains("EachOpponentOf"),
+            "{b}"
         );
-        assert!(lines[0].parsed.is_err());
     }
 
     #[test]
@@ -13318,5 +13314,15 @@ mod round_b121 {
             any.starts_with("[Some(") && !any.contains("AttacksAlone"),
             "{any}"
         );
+    }
+
+    #[test]
+    fn each_of_your_opponents_is_each_opponent() {
+        // Everything Pizza, Aurelia ([each-of-your-opponents]).
+        let pizza = trees("Sorcery", "Each of your opponents discards a card.");
+        assert!(pizza.contains("Discard { who: EachOpponent"), "{pizza}");
+        // Near miss: "each of your" before another noun names no player.
+        let team = trees("Sorcery", "Each of your teammates discards a card.");
+        assert!(!team.contains("EachOpponent"), "{team}");
     }
 }

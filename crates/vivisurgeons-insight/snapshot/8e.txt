@@ -70,7 +70,7 @@ cost: {3}{R}{W}
 > Whenever a player attacks with five or more creatures, Aurelia deals 3 damage to each of your opponents and you gain 3 life.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }, Keyword { name: "haste", param: None }])
 = Triggered { trigger: When(AttacksWith { who: APlayer, what: Objects { quant: AtLeast(N(3)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, at: None }), effect: [Draw { who: You, n: N(1) }], limits: [] }
-= BROKE at "and" after: whenever a player attacks with five or more creatures , ~ deals 3 damage to each of your opponents
+= Triggered { trigger: When(AttacksWith { who: APlayer, what: Objects { quant: AtLeast(N(5)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, at: None }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Player(EachOpponent)] }, GainLife { who: You, n: N(3) }], limits: [] }
 
 ## Azure Mage
 face: Azure Mage

@@ -424,7 +424,7 @@ cost: {4}{B}{B}
 > I, II, III — Create a 3/3 black Dalek artifact creature token with menace for each lore counter on Genesis of the Daleks.
 > IV — Target opponent faces a villainous choice — Destroy all Dalek creatures and each of your opponents loses life equal to the total power of Daleks that died this turn, or destroy all non-Dalek creatures.
 = Chapter { chapters: [1, 2, 3], effect: [Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("lore"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), colors: [Black], types: ["dalek", "artifact", "creature"], keywords: [Keyword { name: "menace", param: None }], abilities: [], named: None, attacking: None } }] }
-= BROKE at "loses" after: iv — target opponent faces a villainous choice — destroy all dalek creatures and each of your opponents
+= BROKE at "destroy" after: iv — target opponent faces a villainous choice — destroy all dalek creatures and each of your opponents loses life equal to the total power of daleks that died this turn , or
 
 ## Ghitu Amplifier
 face: Ghitu Amplifier

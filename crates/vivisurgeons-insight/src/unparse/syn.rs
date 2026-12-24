@@ -2129,7 +2129,15 @@ pub fn all_graveyards(o: &mut Out) {
 }
 
 pub fn each_opponent(o: &mut Out) {
-    any_of(o, &["each opponent", "your opponents", "all opponents"]);
+    any_of(
+        o,
+        &[
+            "each opponent",
+            "your opponents",
+            "all opponents",
+            "each of your opponents",
+        ],
+    );
 }
 
 /// "Each player can't gain life", "Players can't gain life": a rule

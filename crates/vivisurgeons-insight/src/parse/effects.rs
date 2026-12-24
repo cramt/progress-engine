@@ -3622,7 +3622,7 @@ pub(super) fn recipient(p: &mut P) -> Option<Recipient> {
         },
         // [most-life]
         |p| super::objects::most_life(p).map(Recipient::Player),
-        |p| player_simple(p).or_else(|| p.words("each player").map(|_| Player::Each)).or_else(|| p.words("each opponent").map(|_| Player::EachOpponent)).or_else(|| p.word("you").map(|_| Player::You)).map(Recipient::Player),
+        |p| player_simple(p).or_else(|| p.words("each player").map(|_| Player::Each)).or_else(|| p.words("each opponent").map(|_| Player::EachOpponent)).or_else(|| p.words("each of your opponents").map(|_| Player::EachOpponent)).or_else(|| p.word("you").map(|_| Player::You)).map(Recipient::Player),
         // "that artifact's controller", "that source's controller".
         |p| {
             let o = objects_no_player(p)?;
