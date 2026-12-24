@@ -123,6 +123,10 @@ pub struct Lowered {
     /// The Oracle line each unread ability was read from, by the same
     /// index, so a log line's ability text can say which it is.
     pub unread_text: Vec<String>,
+    /// The face's ability line each unread ability was read from, by the
+    /// same index, as Insight's `LinkedBound` numbers lines; `None` for a
+    /// quoted ability a line grants.
+    pub unread_line: Vec<Option<usize>>,
     /// The quoted abilities its statics grant other objects ("enchanted
     /// land has \"{T}: Add one mana of any color.\""), by
     /// `Ability::Granted`'s index, for the state machine to run on the
@@ -546,6 +550,7 @@ pub fn card(card: &Card) -> Result<Lowered, Refusal> {
         graveyard_statics: Vec::new(),
         unread: Vec::new(),
         unread_text: Vec::new(),
+        unread_line: Vec::new(),
         granted: Vec::new(),
         quoted: Vec::new(),
     };
@@ -559,7 +564,7 @@ pub fn card(card: &Card) -> Result<Lowered, Refusal> {
     // line of a striation is one (CR 722.2), its symbol's threshold on it
     // ([station-striation]).
     let mut rows: Vec<(usize, u32, String)> = Vec::new();
-    for line in read_face(&face, card.name) {
+    for (k, line) in read_face(&face, card.name).into_iter().enumerate() {
         let ability = line.parsed.map_err(|b| Refusal::Unparsed {
             line: line.text.clone(),
             at: b.at,
@@ -579,6 +584,7 @@ pub fn card(card: &Card) -> Result<Lowered, Refusal> {
         }
         let read = lowered.unread.len();
         lowered.unread_text.resize(read, line.text.clone());
+        lowered.unread_line.resize(read, Some(k));
     }
     // CR 722.2b–c: a station card's power and toughness box is part of
     // the static ability of the striation it is printed in, making this
@@ -626,6 +632,7 @@ pub fn card(card: &Card) -> Result<Lowered, Refusal> {
             let index = lowered.unread.len() as u16;
             lowered.unread.push(a);
             lowered.unread_text.push(text);
+            lowered.unread_line.push(None);
             lowered.quoted.push((q, index));
         }
     }
@@ -4848,6 +4855,90 @@ pub fn spell(bind: &[Objects], effects: &[i::Effect]) -> Result<Program, String>
     let lowered = scope.effects(effects)?;
     scope.program.effects = lowered;
     Ok(scope.program)
+}
+
+/// Whether instructions refer to another line's binder anywhere in them
+/// (Insight's `LinkedBound`).
+pub fn links_back(effects: &[i::Effect]) -> bool {
+    use vivisurgeons_insight::walk::{Visitor, Walk};
+    struct Finds(bool);
+    impl Visitor for Finds {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            self.0 |= matches!(o.quant, Quant::LinkedBound { .. });
+            true
+        }
+    }
+    let mut finds = Finds(false);
+    for e in effects {
+        e.clone().walk(&mut finds);
+    }
+    finds.0
+}
+
+/// Infusion's "If you gained life this turn, that creature's controller
+/// loses 3 life", a paragraph of its own after "Destroy target
+/// creature.": a spell's paragraphs, followed in order (CR 608.2c), where
+/// the later one, `then`, names the earlier one's targets. Lowered as one,
+/// with each of the later one's `LinkedBound`s of line `line` rewritten to
+/// the earlier one's `Let` binder it names. Only a later paragraph that
+/// binds nothing of its own, so that each rewritten index counts the
+/// `Let`'s binders alone, and only of a binder that is the `Let`'s.
+pub fn spell_with_linked(
+    bind: &[Objects],
+    first: &[i::Effect],
+    line: usize,
+    then: &[i::Effect],
+) -> Result<Program, String> {
+    use vivisurgeons_insight::binders::{bindings, SiteKind};
+    use vivisurgeons_insight::walk::{Visitor, Walk};
+    let own = bindings(&i::Ability::Spell(then.to_vec()));
+    if !own.binders.is_empty() {
+        return Err("a later paragraph naming an earlier one's binder, binding its own".into());
+    }
+    let earlier = bindings(&i::Ability::Let {
+        bind: bind.to_vec(),
+        ability: Box::new(i::Ability::Spell(first.to_vec())),
+    });
+    struct Relink<'a> {
+        line: usize,
+        bind: &'a [Objects],
+        earlier: &'a [vivisurgeons_insight::binders::BinderInfo],
+        refused: Option<String>,
+    }
+    impl Visitor for Relink<'_> {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            if let Quant::LinkedBound { line, binder } = o.quant {
+                let b = usize::from(binder);
+                let lets = self.earlier.get(b).is_some_and(|info| {
+                    info.site == SiteKind::Let && self.bind.get(b) == Some(&info.what)
+                });
+                if usize::from(line) != self.line || !lets {
+                    self.refused =
+                        Some("a reference to a binder of other than the paragraph before".into());
+                } else {
+                    // `Bound(0)` is the innermost, the `Let`'s last.
+                    o.quant = Quant::Bound((self.bind.len() - 1 - b) as u8);
+                }
+            }
+            true
+        }
+    }
+    let mut relink = Relink {
+        line,
+        bind,
+        earlier: &earlier.binders,
+        refused: None,
+    };
+    let mut joined = first.to_vec();
+    for e in then {
+        let mut e = e.clone();
+        e.walk(&mut relink);
+        joined.push(e);
+    }
+    if let Some(node) = relink.refused {
+        return Err(node);
+    }
+    spell(bind, &joined)
 }
 
 /// A modal spell's choices (CR 700.2): each set of modes its "Choose one

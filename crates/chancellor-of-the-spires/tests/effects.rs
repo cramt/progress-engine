@@ -2039,7 +2039,7 @@ fn invented(name: &str) -> Option<CardText> {
             Some(pt(1, 1)),
         ),
         // Instructions conditioned on what happened this turn: Old-Growth
-        // Educator's and Thoughtweft Charge's shapes.
+        // Educator's, Thoughtweft Charge's and Foolish Fate's shapes.
         "Test Infused Grower" => (
             "Creature — Elf",
             "{0}",
@@ -2054,6 +2054,13 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        "Test Twin Ruin" => (
+            "Instant",
+            "{0}",
+            "Tap target artifact. Destroy target creature.\nInfusion — If you gained life this turn, that creature's controller loses 3 life and you untap that artifact.",
+            vec![],
+            None,
+        ),
         "Test Bloodied Draw" => (
             "Instant",
             "{0}",
@@ -2062,6 +2069,13 @@ fn invented(name: &str) -> Option<CardText> {
             None,
         ),
         "Test Bleed" => ("Instant", "{0}", "Each opponent loses 1 life.", vec![], None),
+        "Test Infused Ruin" => (
+            "Instant",
+            "{0}",
+            "Destroy target creature.\nInfusion — If you gained life this turn, that creature's controller loses 3 life.",
+            vec![],
+            None,
+        ),
         // An artifact creature with flash, for them to cast on my turn.
         "Test Ambusher" => (
             "Artifact Creature — Construct",
@@ -5731,6 +5745,105 @@ fn an_instruction_if_an_opponent_lost_life_this_turn() {
         hand - 2,
         "they lost 1, a card drawn"
     );
+}
+
+/// Infusion's later paragraph names the earlier one's target (CR 608.2c):
+/// "that creature's controller" is theirs, the Ambusher's, and only
+/// after I gained life; mine, my own Memnite destroyed.
+#[test]
+fn a_later_paragraph_names_the_earlier_ones_target() {
+    let mut game = deal_both(
+        &[
+            ("Test Infused Ruin", 20),
+            ("Test Small Mercy", 20),
+            ("Memnite", 20),
+        ],
+        &[("Test Ambusher", 60)],
+        &[
+            ("Test Infused Ruin", 3),
+            ("Test Small Mercy", 1),
+            ("Memnite", 1),
+        ],
+        &[("Test Ambusher", 2)],
+    );
+    let ruin = |game: &mut Game| {
+        let theirs = their_memnite(game);
+        cast(
+            game,
+            "Test Infused Ruin",
+            Some(vec![Target::Object(theirs)]),
+        );
+        resolve(game);
+        assert!(game
+            .characteristics()
+            .iter()
+            .all(|(_, c)| c.controller != THEM));
+    };
+    they_ambush(&mut game);
+    ruin(&mut game);
+    assert_eq!(game.player(THEM).life(), 20, "no life gained");
+    they_ambush(&mut game);
+    cast(&mut game, "Test Small Mercy", None);
+    resolve(&mut game);
+    ruin(&mut game);
+    assert_eq!(game.player(THEM).life(), 17, "the Ambusher's controller");
+    assert_eq!(game.player(ME).life(), 21);
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = creature(&game, "Memnite").unwrap();
+    cast(
+        &mut game,
+        "Test Infused Ruin",
+        Some(vec![Target::Object(memnite)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 18, "my Memnite's controller");
+    assert_eq!(game.player(THEM).life(), 17);
+}
+
+/// Of two targets the later paragraph names, each is its own: "that
+/// creature" the one destroyed, whose controller loses the life, not my
+/// tapped Memnite's, and "that artifact" the Memnite, untapped again.
+#[test]
+fn a_later_paragraph_names_the_right_one_of_two_targets() {
+    let mut game = deal_both(
+        &[
+            ("Test Twin Ruin", 20),
+            ("Test Small Mercy", 20),
+            ("Memnite", 20),
+        ],
+        &[("Test Ambusher", 60)],
+        &[
+            ("Test Twin Ruin", 1),
+            ("Test Small Mercy", 1),
+            ("Memnite", 1),
+        ],
+        &[("Test Ambusher", 1)],
+    );
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = creature(&game, "Memnite").unwrap();
+    they_ambush(&mut game);
+    let theirs = their_memnite(&game);
+    cast(&mut game, "Test Small Mercy", None);
+    resolve(&mut game);
+    cast(
+        &mut game,
+        "Test Twin Ruin",
+        Some(vec![Target::Object(memnite), Target::Object(theirs)]),
+    );
+    resolve(&mut game);
+    assert!(game
+        .characteristics()
+        .iter()
+        .all(|(_, c)| c.controller != THEM));
+    assert_eq!(
+        game.player(THEM).life(),
+        17,
+        "the destroyed creature's controller"
+    );
+    assert_eq!(game.player(ME).life(), 21);
+    assert!(!tapped(&game, memnite), "that artifact, untapped");
 }
 
 /// "If two or more creatures died this turn" counts them (CR 700.4): one
@@ -35850,6 +35963,40 @@ fn two_triggers_limited_to_once_each_turn_both_resolve_after_ordering() {
     }
     assert!(ordered, "two triggers of mine at once");
     assert_eq!(game.player(ME).life(), life + 2);
+}
+
+/// A later paragraph is read with the one before only where it names that
+/// one's targets and binds nothing of its own: the cast trigger's "that
+/// creature" isn't the paragraph before's target artifact, nor is the
+/// card a search put onto the battlefield, which isn't that paragraph's
+/// target; and a search of its own would count its binders apart. A
+/// keyword line the layers read, before the paragraphs, leaves them
+/// numbered as Insight numbers them.
+#[test]
+fn a_later_paragraph_names_only_the_paragraph_befores_targets() {
+    let reads = |text: &str| {
+        let c = CardText {
+            oracle: Oracle::OneFace(text.into()),
+            ..card("Test Infused Ruin")
+        };
+        Game::reads(&c).0.map(|u| u.node)
+    };
+    assert_eq!(
+        reads("When you cast this spell, target creature gets +1/+1 until end of turn.\nDestroy target artifact.\nIf you gained life this turn, that creature's controller loses 3 life.").as_deref(),
+        Some("a reference to a binder of other than the paragraph before")
+    );
+    assert_eq!(
+        reads("Destroy target creature.\nIf you gained life this turn, search your library for a card, put it into your hand, then shuffle. That creature's controller loses 3 life.").as_deref(),
+        Some("a later paragraph naming an earlier one's binder, binding its own")
+    );
+    assert_eq!(
+        reads("Search your library for a creature card, put it onto the battlefield, then shuffle.\nIf you gained life this turn, that creature gains haste until end of turn.").as_deref(),
+        Some("a reference to a binder of other than the paragraph before")
+    );
+    assert_eq!(
+        reads("Flying\nDestroy target creature.\nIf you gained life this turn, that creature's controller loses 3 life."),
+        None
+    );
 }
 
 /// Void's "instead" asks its condition around the damage and again

@@ -3576,6 +3576,16 @@ instruction is followed (CR 608.2c), "you" its controller (CR 109.5).
 (37.3%)**: Old-Growth Educator, Poisoner's Apprentice and Thoughtweft
 Charge, all whole.
 
+Then a spell's later paragraph that names the earlier one's target,
+infusion's "If you gained life this turn, that creature's controller
+loses 3 life." after Foolish Fate's "Destroy target creature.": the two
+lowered as one, in order (CR 608.2c), the later one's reference the
+earlier one's target. Only a later paragraph that binds nothing of its
+own is, and only a reference to the paragraph just before; a cast
+trigger's target is refused. **That ran 2 more cards, 1,730 of 3,825
+(45.2%), 1,430 of them whole (37.4%)**: Efflorescence and Foolish Fate,
+both whole.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

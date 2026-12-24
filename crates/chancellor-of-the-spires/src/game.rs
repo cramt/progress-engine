@@ -5696,10 +5696,11 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         dormant: Vec::new(),
         lowered,
     };
-    // The paragraph a spell's last was, when it was its only one, so that
-    // an "instead" said in a paragraph of its own (void's) reads the
-    // instruction it replaces.
-    let mut paragraph: Option<(&[i::Objects], Vec<i::Effect>)> = None;
+    // The paragraph a spell's last was, when it was its only one, and the
+    // face's line it was read from, so that an "instead" said in a
+    // paragraph of its own (void's) reads the instruction it replaces, and
+    // a paragraph naming its targets (infusion's) names them.
+    let mut paragraph: Option<(&[i::Objects], Vec<i::Effect>, usize)> = None;
     // Every paragraph of a spell's instructions, and an overload's cost by
     // its index, for the text overload changes (CR 702.96a).
     let mut paragraphs: Vec<(&[i::Objects], &[i::Effect])> = Vec::new();
@@ -6368,7 +6369,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                     && paragraph.is_some() =>
             {
                 paragraphs.push((bind, effects));
-                let (first_bind, mut joined) = paragraph.take().expect("matched");
+                let (first_bind, mut joined, _) = paragraph.take().expect("matched");
                 joined.extend(effects.iter().cloned());
                 let program = lower::spell(first_bind, &joined).map_err(|node| {
                     Unrunnable::new(
@@ -6378,9 +6379,33 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                 })?;
                 runs.spell = Some(SpellText::One(program));
             }
+            // Infusion's "If you gained life this turn, that creature's
+            // controller loses 3 life": a paragraph naming the one before's
+            // targets, lowered with it as one (CR 608.2c).
+            i::Ability::Spell(effects)
+                if bind.is_empty() && paragraph.is_some() && lower::links_back(effects) =>
+            {
+                paragraphs.push((bind, effects));
+                let (first_bind, first, line) = paragraph.take().expect("matched");
+                let program = lower::spell_with_linked(first_bind, &first, line, effects).map_err(
+                    |node| {
+                        Unrunnable::new(
+                            node.clone(),
+                            format!("the game can't run a spell's {node} yet"),
+                        )
+                    },
+                )?;
+                runs.spell = Some(SpellText::One(program));
+            }
             i::Ability::Spell(effects) => {
                 paragraphs.push((bind, effects));
-                paragraph = runs.spell.is_none().then(|| (bind, effects.clone()));
+                paragraph = runs
+                    .spell
+                    .is_none()
+                    .then(|| {
+                        runs.lowered.unread_line[n as usize].map(|l| (bind, effects.clone(), l))
+                    })
+                    .flatten();
                 let program = lower::spell(bind, effects).map_err(|node| {
                     Unrunnable::new(
                         node.clone(),
