@@ -904,6 +904,7 @@ impl Game {
                     self.combat_damage_prevented = false;
                     self.exile_if_creature_dies.clear();
                     self.cant_be_blocked.clear();
+                    self.cant_block.clear();
                     let ids: Vec<ObjectId> = self.permanents.keys().copied().collect();
                     for id in ids {
                         if let Some(perm) = self.permanents.get_mut(&id) {

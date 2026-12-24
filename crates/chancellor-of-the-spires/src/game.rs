@@ -3429,6 +3429,9 @@ pub struct Game {
     /// "It can't be blocked this turn": the attackers no block may
     /// include (CR 509.1b), until cleanup (CR 514.2).
     cant_be_blocked: Vec<ObjectId>,
+    /// "It can't block this turn": creatures no block may include (CR
+    /// 509.1b), until cleanup (CR 514.2).
+    cant_block: Vec<ObjectId>,
     /// Cards an instruction put on the bottom of a library this turn.
     bottomed: u32,
     /// The permanents that left the battlefield this turn, as they last
@@ -3823,6 +3826,7 @@ impl Game {
             exile_if_creature_dies: Vec::new(),
             damaged_this_way: None,
             cant_be_blocked: Vec::new(),
+            cant_block: Vec::new(),
             delayed: Vector::new(),
             wards: Vector::new(),
             reflexive: Vector::new(),

@@ -3672,6 +3672,15 @@ card, 1,770 of 3,825 (46.3%), 1,464 of them whole (38.3%)**:
 Weapons Vendor; Ty Lee, Speed, Ant-Man, Lich's Relic and Passenger Ferry
 now stop at their trigger's instructions instead.
 
+Then "target creature can't block this turn": a restriction on that
+object as it is now (CR 400.7, 509.1b), which no declaration of blockers
+may disobey until cleanup ends it (CR 514.2). Over a set of creatures,
+whose restriction would reach ones arriving later (CR 611.2c), it stays
+refused by name. **That ran 5 more cards, 1,775 of 3,825 (46.4%), 1,470
+of them whole (38.4%)**: Duel Tactics; Frenzied Goblin; Summit
+Intimidator; Ty Lee, Artful Acrobat; and Zog, Triceraton Castaway, all
+whole; and Sower of Chaos's activated ability is now offered.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

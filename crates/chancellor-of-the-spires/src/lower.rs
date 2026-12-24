@@ -3576,6 +3576,10 @@ pub enum Effect {
     /// on the object as it is now (CR 400.7, 509.1b), until cleanup (CR
     /// 514.2).
     CantBeBlockedThisTurn(Obj),
+    /// Summit Intimidator's "target creature can't block this turn": a
+    /// restriction on the object as it is now (CR 400.7, 509.1b), until
+    /// cleanup (CR 514.2).
+    CantBlockThisTurn(Obj),
     /// The controller scries (CR 701.22a).
     Scry(u32),
     /// The controller surveils (CR 701.25a).
@@ -8529,6 +8533,11 @@ impl<'a> Scope<'a> {
                 rule: i::Restriction::CantBeBlocked,
                 dur: i::Duration::ThisTurn | i::Duration::UntilEndOfTurn,
             } => Effect::CantBeBlockedThisTurn(self.obj(what)?),
+            i::Effect::Restrict {
+                what,
+                rule: i::Restriction::CantBlock,
+                dur: i::Duration::ThisTurn | i::Duration::UntilEndOfTurn,
+            } => Effect::CantBlockThisTurn(self.obj(what)?),
             i::Effect::Delayed {
                 step: i::Step::Upkeep(i::Whose::NextTurns),
                 then,

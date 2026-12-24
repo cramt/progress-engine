@@ -231,8 +231,8 @@ impl Game {
         Some(total)
     }
 
-    /// CR 509.1a: untapped creatures `p` controls that no static says
-    /// can't block (CR 509.1b).
+    /// CR 509.1a: untapped creatures `p` controls that no static, and no
+    /// "can't block this turn", says can't block (CR 509.1b).
     pub(super) fn can_block(&self, p: PlayerId) -> Vec<ObjectId> {
         let all = self.characteristics();
         all.iter()
@@ -241,6 +241,7 @@ impl Game {
                     && c.is(CardType::Creature)
                     && !self.permanents[*id].tapped
                     && !self.restrained(**id, &all, false)
+                    && !self.cant_block.contains(id)
             })
             .map(|(id, _)| *id)
             .collect()

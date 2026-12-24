@@ -2337,6 +2337,11 @@ impl Game {
                         self.cant_be_blocked.push(of);
                     }
                 }
+                Effect::CantBlockThisTurn(of) => {
+                    if let Some(of) = self.object(&at, of) {
+                        self.cant_block.push(of);
+                    }
+                }
                 // CR 702.39a: "this combat", so with the combat.
                 Effect::MustBlock { blocker, attacker } => {
                     if let (Some(b), Some(a)) =

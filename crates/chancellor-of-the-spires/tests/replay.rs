@@ -559,6 +559,7 @@ const INDEXED: &[&str] = &[
     "Springbloom Druid",
     "Scuzzback Scrounger",
     "Warren Torchmaster",
+    "Ty Lee, Artful Acrobat",
     "Excavating Anurid",
 ];
 
@@ -15911,5 +15912,87 @@ fn a_blight_s_reflexive_trigger_takes_its_logged_target() {
             .any(|t| t.did == "blighted Warren Torchmaster 1 (CR 701.68a)"),
         "{:#?}",
         r.trace
+    );
+}
+
+const TY_LEE: &str = "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Grizzly Bears].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Ty Lee, Artful Acrobat].
+        Turn 3: bob
+        bob draws a card.
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Mountain].
+        bob is being attacked by [Ty Lee, Artful Acrobat]
+        alice puts a triggered ability from [Ty Lee, Artful Acrobat] onto the stack (Whenever Ty Lee attacks, you may pay {1}. When you do, target creature can't block this turn.).
+        alice puts a triggered ability from [Ty Lee, Artful Acrobat] onto the stack (When you do, target creature can't block this turn.) targeting [Grizzly Bears].
+";
+
+/// Ty Lee's "you may pay {1}. When you do, target creature can't block
+/// this turn": the log prints no payment, only the reflexive trigger's
+/// line with its target, which declining can't explain, so the replay
+/// goes back and pays. Bob's Grizzly Bears then can't block her.
+#[test]
+fn a_paid_may_s_reflexive_trigger_is_paid_for_by_its_line() {
+    let (_, r) = run(&format!(
+        "{TY_LEE}
+        Turn 4: bob
+        bob draws a card.
+        bob has conceded from the game.
+    "
+    ));
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did.contains("paid {1} for Ty Lee")),
+        "{:#?}",
+        r.trace
+    );
+    assert_eq!(r.game.as_ref().unwrap().player(BOB).life(), 17, "unblocked");
+}
+
+/// CR 509.1b: a log that has bob's Grizzly Bears block Ty Lee once her
+/// trigger said they can't diverges: neither paying, which forbids the
+/// block, nor declining, which the trigger's line contradicts, follows
+/// it.
+#[test]
+fn a_block_by_a_creature_that_cant_block_diverges() {
+    let (_, r) = run(&format!(
+        "{TY_LEE}
+        [Grizzly Bears] blocks [Ty Lee, Artful Acrobat].
+        Turn 4: bob
+        bob draws a card.
+        bob has conceded from the game.
+    "
+    ));
+    assert!(
+        matches!(
+            r.end,
+            End::Stopped {
+                stop: Stop::Diverged(_),
+                ..
+            }
+        ),
+        "{:?}",
+        r.end
     );
 }

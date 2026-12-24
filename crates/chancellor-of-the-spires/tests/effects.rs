@@ -586,6 +586,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             None,
         ),
+        // A restriction on blocking this turn.
+        "Test Cowing Word" => (
+            "Sorcery",
+            "{0}",
+            "Target creature can't block this turn.",
+            vec![Color::Red],
+            None,
+        ),
         // A reflexive trigger after a "may" that is no price.
         "Test Clue Spark" => (
             "Sorcery",
@@ -36871,4 +36879,63 @@ fn a_reflexive_trigger_after_paying_life_is_refused() {
         refused.expect("refused").node,
         "a reflexive trigger after paying other than mana"
     );
+}
+
+/// CR 509.1b, 514.2: "Target creature can't block this turn": their
+/// Ornithopter isn't among the creatures that can block my attack this
+/// turn, and can block again on my next.
+#[test]
+fn a_creature_that_cant_block_this_turn_can_block_the_next() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 40),
+            ("Ornithopter", 10),
+            ("Test Cowing Word", 10),
+        ],
+        &[("Island", 40), ("Ornithopter", 20)],
+        &[("Ornithopter", 1), ("Test Cowing Word", 1)],
+        &[("Ornithopter", 1)],
+    );
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    let mine = creature(&game, "Ornithopter").unwrap();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Ornithopter", None);
+    resolve(&mut game);
+    let theirs = *game
+        .permanents()
+        .keys()
+        .find(|o| {
+            **o != mine
+                && game
+                    .card(game.permanents()[*o].card)
+                    .is_some_and(|t| t.name == "Ornithopter")
+        })
+        .unwrap();
+    my_next_main(&mut game);
+    cast(
+        &mut game,
+        "Test Cowing Word",
+        Some(vec![Target::Object(theirs)]),
+    );
+    resolve(&mut game);
+    let blockers = |game: &mut Game| {
+        let (can, _) = to_attackers(game);
+        assert_eq!(can, vec![mine]);
+        let mut d = step(game, Answer::Attack(vec![(mine, THEM)]));
+        // With none able to block, none is asked (CR 509.1a).
+        for _ in 0..20 {
+            if let Decision::Blockers { can, .. } = d {
+                return can;
+            }
+            if game.step_now() == Step::EndOfCombat {
+                return Vec::new();
+            }
+            d = step(game, Answer::Act(Action::Pass));
+        }
+        panic!("never past blockers: {d:?}")
+    };
+    assert!(blockers(&mut game).is_empty(), "it can't block this turn");
+    my_next_main(&mut game);
+    assert_eq!(blockers(&mut game), vec![theirs], "and can the next");
 }
