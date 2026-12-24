@@ -6941,6 +6941,9 @@ struct LastKnown {
     /// It was a kicked spell (CR 400.7d), which "if it was kicked" still
     /// reads of it once it has left (CR 608.2h).
     kicked: bool,
+    /// What it was attached to (CR 301.5, 303.4b), which "enchanted
+    /// creature" still reads of it once it has left (CR 608.2h).
+    attached_to: Option<ObjectId>,
 }
 
 /// Damage one source dealt at once (CR 120.3): to each permanent, how

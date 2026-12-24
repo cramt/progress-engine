@@ -3822,6 +3822,19 @@ Hardlight Containment's "Enchanted permanent has ward {1}" reads
 3,825 (48.4%), 1,550 of them whole (40.5%)**: Hardlight Containment,
 whole.
 
+Then the same in an instruction: Fire-Rim Form's "When this Aura enters,
+enchanted creature gains first strike until end of turn" acts on
+whatever its source is attached to as the ability resolves, or was
+attached to as it last existed once it has left (CR 303.4m, 301.5f,
+608.2h); an unattached Equipment's "equipped creature" is nothing, and a
+spell's is refused. **That ran 7 more cards, 1,858 of 3,825 (48.6%),
+1,559 of them whole (40.8%)**: Adventuring Gear; Aquitect's Defenses;
+Captain's Tutelage; Fire-Rim Form; Gilt-Leaf's Embrace; Silken Strength;
+and Super Speed, all whole. Path to Redemption and Uneasy Alliance, which
+carried an activated ability with it, now run whole. Sleep Magic,
+Starlight Snare, Ringing Strike Mastery and Tractor Beam now stop at
+their untap restriction on the creature they enchant.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

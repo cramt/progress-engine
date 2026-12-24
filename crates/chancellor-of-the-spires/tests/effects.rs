@@ -196,6 +196,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             None,
         ),
+        // Enchantment removal for nothing, so a test casts it in
+        // response to an Aura's enters trigger.
+        "Test Shatter" => (
+            "Instant",
+            "{0}",
+            "Destroy target enchantment.",
+            vec![Color::White],
+            None,
+        ),
         // Removal for nothing, so a test casts it in response.
         "Test Unmake" => (
             "Instant",
@@ -38306,4 +38315,138 @@ fn enchanted_permanent_is_whatever_the_aura_enchants() {
     let ward = |id| game.characteristics()[&id].has(Keyword::Ward(WardCost::Mana(1)));
     assert!(ward(first));
     assert!(!ward(second));
+}
+
+/// Fire-Rim Form on their Bears, for tests of its enters trigger: it is
+/// on the stack, the Aura on the Bears.
+fn fire_rim_form_on_their_bears() -> (Game, chancellor_of_the_spires::model::ObjectId) {
+    let mut game = deal_both(
+        &[
+            ("Mountain", 30),
+            ("Fire-Rim Form", 10),
+            ("Test Shatter", 20),
+        ],
+        &[("Forest", 40), ("Grizzly Bears", 20)],
+        &[("Mountain", 2), ("Fire-Rim Form", 1), ("Test Shatter", 1)],
+        &[("Forest", 2), ("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Mountain");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    my_next_main(&mut game);
+    cast(
+        &mut game,
+        "Fire-Rim Form",
+        Some(vec![Target::Object(bears)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.stack().len(), 1, "its own entering");
+    assert_eq!(pt_of(&game, bears), pt(4, 2), "enchanted");
+    (game, bears)
+}
+
+fn first_strike(game: &Game, id: chancellor_of_the_spires::model::ObjectId) -> bool {
+    game.characteristics()[&id].has(chancellor_of_the_spires::model::Keyword::FirstStrike)
+}
+
+/// CR 303.4m: Fire-Rim Form's "When this Aura enters, enchanted creature
+/// gains first strike until end of turn." gives it to the creature it
+/// enchants.
+#[test]
+fn an_auras_enters_trigger_acts_on_the_enchanted_creature() {
+    let (mut game, bears) = fire_rim_form_on_their_bears();
+    assert!(!first_strike(&game, bears));
+    resolve(&mut game);
+    assert!(first_strike(&game, bears));
+}
+
+/// CR 608.2h: with Fire-Rim Form destroyed in response, its trigger still
+/// gives first strike to the creature it enchanted as it last existed.
+#[test]
+fn enchanted_creature_is_read_as_the_aura_last_existed() {
+    let (mut game, bears) = fire_rim_form_on_their_bears();
+    let form = creature(&game, "Fire-Rim Form").expect("the Aura");
+    cast(&mut game, "Test Shatter", Some(vec![Target::Object(form)]));
+    resolve(&mut game);
+    assert!(creature(&game, "Fire-Rim Form").is_none(), "destroyed");
+    assert_eq!(pt_of(&game, bears), pt(2, 2));
+    assert_eq!(game.stack().len(), 1, "the trigger");
+    resolve(&mut game);
+    assert!(first_strike(&game, bears));
+}
+
+/// "Enchanted artifact" is no plain reference to what the Aura is
+/// attached to, and is refused by name, "an object Enchanted".
+#[test]
+fn enchanted_with_more_said_is_refused() {
+    let with = |text: &str| CardText {
+        oracle: Oracle::OneFace(text.into()),
+        ..card("Fire-Rim Form")
+    };
+    let (refused, _) = Game::reads(&with(
+        "Enchant creature\nWhen this Aura enters, enchanted creature gains first strike until end of turn.",
+    ));
+    assert!(refused.is_none(), "{refused:?}");
+    let (refused, _) = Game::reads(&with(
+        "Enchant creature\nWhen this Aura enters, enchanted artifact gains first strike until end of turn.",
+    ));
+    assert_eq!(refused.map(|r| r.node), Some("an object Enchanted".into()));
+}
+
+/// CR 301.5f: Adventuring Gear's "Landfall — Whenever a land you control
+/// enters, equipped creature gets +2/+2 until end of turn." pumps nothing
+/// while it is unattached, and the creature it equips once it is.
+#[test]
+fn equipped_creature_is_what_the_equipment_is_attached_to_or_nothing() {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Adventuring Gear", 10),
+            ("Savannah Lions", 20),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 3),
+            ("Adventuring Gear", 1),
+            ("Savannah Lions", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Adventuring Gear", None);
+    resolve(&mut game);
+    let gear = creature(&game, "Adventuring Gear").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    assert_eq!(game.stack().len(), 1, "landfall");
+    resolve(&mut game);
+    assert!(game.stack().is_empty(), "nothing equipped, nothing done");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Savannah Lions").unwrap();
+    my_next_main(&mut game);
+    equip_to(&mut game, gear, bears);
+    play(&mut game, "Plains");
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, bears), pt(4, 3));
+}
+
+/// A spell is attached to nothing, so its "enchanted creature" is refused
+/// by name, not read as no creature.
+#[test]
+fn a_spells_enchanted_creature_is_refused() {
+    let (refused, _) = Game::reads(&CardText {
+        oracle: Oracle::OneFace("Enchanted creature gains first strike until end of turn.".into()),
+        ..card("Test Shatter")
+    });
+    assert_eq!(
+        refused.map(|r| r.node),
+        Some("what a spell is attached to".into())
+    );
 }

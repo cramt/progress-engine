@@ -1551,6 +1551,7 @@ impl Game {
         let kicked = self.kicked.remove(&perm.card).is_some();
         let object = self.battlefield.objects.get(&id).cloned();
         let token = object.as_ref().is_some_and(|o| o.token);
+        let attached_to = object.as_ref().and_then(|o| o.attached_to);
         self.last_known.insert(
             id,
             LastKnown {
@@ -1560,6 +1561,7 @@ impl Game {
                 printed: self.printed_up(perm.card),
                 token,
                 kicked,
+                attached_to,
             },
         );
         self.left_this_turn.push_back(chars.clone());

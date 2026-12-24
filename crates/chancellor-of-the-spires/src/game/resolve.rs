@@ -4483,8 +4483,9 @@ impl Game {
                     self.refuse_reading(at, "source's characteristics");
                     return Vec::new();
                 };
-                // Nor is what a gone source was attached to or chose kept
-                // as it last existed.
+                // Nor is what a gone source chose kept as it last existed,
+                // and what it was attached to, which `Obj::Attached` reads
+                // from `LastKnown`, isn't read for a filter yet.
                 if here.is_none()
                     && f.0
                         .iter()
@@ -4522,6 +4523,21 @@ impl Game {
         match on {
             Obj::Itself => at.object,
             Obj::Triggering => at.triggering,
+            // Lowered only for a permanent's ability, so there is a source.
+            Obj::Attached => {
+                let source = at
+                    .object
+                    .expect("Obj::Attached is lowered for a permanent's ability only");
+                match self.battlefield.objects.get(&source) {
+                    Some(o) => o.attached_to,
+                    None => {
+                        self.last_known
+                            .get(&source)
+                            .expect("every permanent leaving the battlefield is recorded")
+                            .attached_to
+                    }
+                }
+            }
             Obj::Sacrificed => match at.paid.as_ref().and_then(|p| p.cost_object) {
                 Some(CostObject::Sacrificed(o)) => Some(o),
                 _ => None,

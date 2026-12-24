@@ -4210,6 +4210,12 @@ pub enum Obj {
     /// The one permanent the activated ability's cost tapped, station's
     /// "the tapped creature" (CR 601.2h, 602.2b, 702.184a).
     Tapped,
+    /// Fire-Rim Form's "When this Aura enters, enchanted creature gains
+    /// first strike until end of turn": whatever the ability's source is
+    /// attached to as the ability resolves (CR 303.4m, 301.5f), or was
+    /// attached to as it last existed on the battlefield once it has left
+    /// (CR 608.2h). Only a permanent's ability.
+    Attached,
 }
 
 /// What an instruction acts on: one object, or each permanent a filter
@@ -7039,6 +7045,23 @@ impl<'a> Scope<'a> {
         }
         match o.quant {
             Quant::SelfRef if o.filter == i::Filter::default() => Ok(Obj::Itself),
+            // "Enchanted creature", "equipped creature", "enchanted
+            // permanent", said as nothing more: whatever the permanent is
+            // attached to, the word naming it no filter (CR 303.4m,
+            // 301.5f). A spell is attached to nothing.
+            Quant::Enchanted | Quant::Equipped if self.spell => {
+                Err("what a spell is attached to".into())
+            }
+            Quant::Enchanted | Quant::Equipped
+                if o.filter.posts.is_empty()
+                    && o.filter.or.is_none()
+                    && ((o.filter.kind.is_none()
+                        && o.filter.alts == [vec![i::Adj::Type("creature".into())]])
+                        || (o.filter.kind == Some(i::Noun::Permanent)
+                            && o.filter.alts.is_empty())) =>
+            {
+                Ok(Obj::Attached)
+            }
             // Several, which `on` reads; no one object.
             Quant::Introduced(_) | Quant::Bound(_) if self.made_by(o).is_some() => {
                 Err("one of the permanents an instruction made".into())
@@ -7344,9 +7367,15 @@ impl<'a> Scope<'a> {
             }
             [i::Recipient::Objects(o)] => match self.obj(o)? {
                 Obj::Target(s) => Ok(DamageTo::Target(s)),
-                Obj::Itself | Obj::Triggering | Obj::Found(_) | Obj::Sacrificed | Obj::Tapped => {
-                    Err("damage to its own source, a card found or one a cost paid with".into())
-                }
+                Obj::Itself
+                | Obj::Triggering
+                | Obj::Found(_)
+                | Obj::Sacrificed
+                | Obj::Tapped
+                | Obj::Attached => Err(
+                    "damage to its own source, what it is attached to, a card found or one a cost paid with"
+                        .into(),
+                ),
             },
             _ => Err("damage to several recipients".into()),
         }
