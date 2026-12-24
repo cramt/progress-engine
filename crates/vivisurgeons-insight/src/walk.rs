@@ -858,7 +858,7 @@ impl Walk for Effect {
                 Walk::walk(who, v);
                 Walk::walk(n, v);
             }
-            Effect::Damage { source, n, to } => {
+            Effect::Damage { source, n, to, .. } => {
                 if let Some(x0) = (source).as_mut() {
                     Walk::walk(x0, v);
                 }

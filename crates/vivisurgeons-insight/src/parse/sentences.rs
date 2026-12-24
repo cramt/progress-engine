@@ -72,10 +72,16 @@ pub(crate) fn per_count(e: Effect, per: Amount) -> Result<Effect, Box<Effect>> {
                 from,
             }
         }
-        Effect::Damage { source, n, to } if scaled(&n).is_some() => Effect::Damage {
+        Effect::Damage {
+            source,
+            n,
+            to,
+            unpreventable,
+        } if scaled(&n).is_some() => Effect::Damage {
             source,
             n: scaled(&n).unwrap(),
             to,
+            unpreventable,
         },
         Effect::Mill { who, n } if scaled(&n).is_some() => Effect::Mill {
             who,
@@ -947,8 +953,8 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             let to1 = super::effects::damage_to_itself(Some(&source), to1)?;
             let to2 = super::effects::damage_to_itself(Some(&source), to2)?;
             Some(vec![
-                Effect::Damage { source: Some(source.clone()), n: n1, to: to1 },
-                Effect::Damage { source: Some(source), n: n2, to: to2 },
+                Effect::Damage { source: Some(source.clone()), n: n1, to: to1, unpreventable: false },
+                Effect::Damage { source: Some(source), n: n2, to: to2, unpreventable: false },
             ])
         },
         // "creatures your opponents control attack each combat if able and
@@ -3151,10 +3157,12 @@ fn prevented_that_much(s: &[Effect]) -> Option<Vec<Effect>> {
             source,
             n: Amount::ThatMany,
             to,
+            unpreventable,
         }] => Some(vec![Effect::Damage {
             source: source.clone(),
             n: Amount::DamagePrevented,
             to: to.clone(),
+            unpreventable: *unpreventable,
         }]),
         _ => None,
     };

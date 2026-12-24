@@ -2071,6 +2071,10 @@ pub enum Effect {
         source: Option<Objects>,
         n: Amount,
         to: Vec<Recipient>,
+        /// "The damage can't be prevented." said of this damage: prevention
+        /// effects apply to it but prevent none of it (CR 615.12,
+        /// [damage-cant-be-prevented]).
+        unpreventable: bool,
     },
     Destroy {
         what: Objects,

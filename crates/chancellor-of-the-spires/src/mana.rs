@@ -873,6 +873,7 @@ fn lower_mana_ability(
                 source: Some(source),
                 n: i::Amount::N(n),
                 to,
+                unpreventable: false,
             } if source.quant == i::Quant::SelfRef
                 && source.filter == i::Filter::default()
                 && matches!(to.as_slice(), [i::Recipient::Player(i::Player::You)]) =>

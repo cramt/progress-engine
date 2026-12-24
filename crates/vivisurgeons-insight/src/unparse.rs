@@ -8924,12 +8924,18 @@ fn per_count(e: &Effect) -> Option<(Effect, &Amount)> {
                 a,
             )
         }),
-        Effect::Damage { source, n, to } => per(n).map(|(k, a)| {
+        Effect::Damage {
+            source,
+            n,
+            to,
+            unpreventable,
+        } => per(n).map(|(k, a)| {
             (
                 Effect::Damage {
                     source: source.clone(),
                     n: unit(k),
                     to: to.clone(),
+                    unpreventable: *unpreventable,
                 },
                 a,
             )
@@ -9087,7 +9093,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
         // "If damage is prevented this way, this creature deals that much
         // damage to target player" (Vengeful Archon): in a shield's rest,
         // damage was always prevented when the rest is done.
-        Effect::Damage { source, n, to } if *n == Amount::DamagePrevented => {
+        Effect::Damage { source, n, to, .. } if *n == Amount::DamagePrevented => {
             let equal = out(|o| damage(o, source, n, to, cx));
             let that_much = out(|o| {
                 o.w("if damage is prevented this way,");
@@ -9095,7 +9101,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             });
             syn::damage_prevented_that_much(o, equal, that_much);
         }
-        Effect::Damage { source, n, to } => damage(o, source, n, to, cx),
+        Effect::Damage { source, n, to, .. } => damage(o, source, n, to, cx),
         Effect::Destroy { what, no_regen } => {
             o.w("destroy");
             objects(o, what);
@@ -9600,6 +9606,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                     source: source.clone(),
                     n: Amount::ThatMany,
                     to: to.clone(),
+                    unpreventable: false,
                 }],
             };
             o.w("if damage is prevented this way,");

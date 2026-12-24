@@ -1059,6 +1059,7 @@ fn effect_main(p: &mut P) -> Option<Effect> {
                 source: Some(source),
                 n: Amount::PowerOf(Box::new(Objects { quant: Quant::Itself, filter: Filter::default() })),
                 to,
+                unpreventable: false,
             })
         },
         |p| {
@@ -1088,7 +1089,7 @@ fn effect_main(p: &mut P) -> Option<Effect> {
                 |p| { p.words("damage to")?; let r = recipients(p)?; p.words("equal to")?; Some((measure(p)?, r)) },
             )?;
             let to = damage_to_itself(source.as_ref(), to)?;
-            Some(Effect::Damage { source, n, to })
+            Some(Effect::Damage { source, n, to, unpreventable: false })
         },
         // destroy / exile
         |p| {

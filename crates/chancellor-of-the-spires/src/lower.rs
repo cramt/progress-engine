@@ -8500,6 +8500,7 @@ impl<'a> Scope<'a> {
                 source: Some(source),
                 n: k,
                 to,
+                unpreventable: false,
             } if matches!(source.quant, Quant::Bound(_) | Quant::Introduced(_)) => {
                 if source.filter.kind.is_some()
                     || !source.filter.posts.is_empty()
@@ -8591,6 +8592,7 @@ impl<'a> Scope<'a> {
                 source: Some(source),
                 n: k,
                 to,
+                unpreventable: false,
             } if source.quant == Quant::SelfRef && source.filter == i::Filter::default() => {
                 if let [i::Recipient::Player(each @ (i::Player::Each | i::Player::EachOpponent))] =
                     to.as_slice()
@@ -11576,6 +11578,7 @@ impl<'a> Scope<'a> {
                     source: Some(source),
                     n,
                     to: same,
+                    unpreventable: false,
                 }],
             ) if same.as_slice() == [i::Recipient::Same] && source == was => {
                 Ok(vec![Effect::Damage {

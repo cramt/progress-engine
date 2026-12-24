@@ -2204,6 +2204,7 @@ fn refer(
                     source: Some(src),
                     n,
                     to: recipients,
+                    ..
                 } if src.quant == Quant::SelfRef => {
                     n.walk(&mut Bare(Quant::SelfRef));
                     if open {
@@ -3374,6 +3375,7 @@ impl Visitor for EachItself {
                 source: Some(src),
                 n,
                 to,
+                ..
             } => (&*src, n, Some(to)),
             _ => return,
         };
