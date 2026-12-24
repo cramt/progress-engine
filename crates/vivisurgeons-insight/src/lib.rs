@@ -142,15 +142,24 @@ pub fn read_face_unresolved(face: &Face, card_name: &str) -> Vec<Line> {
             let toks = lex::lex(&l);
             let text = l.replace('\u{E000}', "~");
             let continues = spell && i > 0;
-            let parsed =
-                parse::parse_line(&toks, face.name, spell, continues).map_err(|at| Broke {
-                    read: toks[..at.min(toks.len())]
-                        .iter()
-                        .map(show)
-                        .collect::<Vec<_>>()
-                        .join(" "),
-                    at: toks.get(at).map(show).unwrap_or_else(|| "<end>".into()),
-                });
+            // [gendered-pronoun]: a line that breaks is read again with its
+            // gendered pronouns said as the card's name, so no line that
+            // reads as printed moves.
+            let parsed = parse::parse_line(&toks, face.name, spell, continues).or_else(|at| {
+                let named = lex::gendered(toks.clone());
+                match named != toks {
+                    true => parse::parse_line(&named, face.name, spell, continues).map_err(|_| at),
+                    false => Err(at),
+                }
+            });
+            let parsed = parsed.map_err(|at| Broke {
+                read: toks[..at.min(toks.len())]
+                    .iter()
+                    .map(show)
+                    .collect::<Vec<_>>()
+                    .join(" "),
+                at: toks.get(at).map(show).unwrap_or_else(|| "<end>".into()),
+            });
             Line {
                 text,
                 parsed,
@@ -807,7 +816,10 @@ fn other_targets(lines: &mut [Line]) {
                 return;
             };
             if is_target(&s.quant)
-                || matches!(s.quant, Quant::SelfRef | Quant::Unresolved(_))
+                // "{T}: ~ deals damage equal to his power to any other
+                // target" granted (Iron Fist): the granter is the source,
+                // as the card is.
+                || matches!(s.quant, Quant::SelfRef | Quant::Granter | Quant::Unresolved(_))
                 || self.0.last().is_some_and(|b| !b.is_empty())
             {
                 return;
@@ -880,10 +892,17 @@ impl Line {
     /// for a line that did not parse.
     pub fn round_trip(&self) -> Option<Result<(), unparse::Diff>> {
         let a = self.parsed.as_ref().ok()?;
-        Some(unparse::compare(
-            &unparse::paragraph(self.said.as_ref().unwrap_or(a), self.continues),
-            &unparse::line_tokens(&self.text),
-        ))
+        let said = unparse::paragraph(self.said.as_ref().unwrap_or(a), self.continues);
+        let toks = unparse::line_tokens(&self.text);
+        // Named rewrite [gendered-pronoun]: "him", "his", "he's" are the
+        // card's name, as the reader takes them on a line that breaks.
+        Some(unparse::compare(&said, &toks).or_else(|d| {
+            let named = lex::gendered(toks.clone());
+            match named != toks {
+                true => unparse::compare(&said, &named).map_err(|_| d),
+                false => Err(d),
+            }
+        }))
     }
 }
 
@@ -12798,5 +12817,53 @@ mod round_b116 {
             "When this creature enters, if its kicker cost was paid, draw a card.",
         );
         assert!(!kicker.contains("KeywordCostPaid"), "{kicker}");
+    }
+
+    #[test]
+    fn a_line_that_breaks_reads_its_gendered_pronouns_as_the_card() {
+        // Storm, Queen of Wakanda ([gendered-pronoun]): "her power" is the
+        // card's, never the attacking creature's.
+        let storm = trees(
+            "Legendary Creature — Human Mutant Hero",
+            "Whenever a creature with flying attacks you, Some Card deals damage equal to her power to that creature.",
+        );
+        assert!(
+            storm.contains("n: PowerOf(Objects { quant: SelfRef"),
+            "{storm}"
+        );
+        // Near miss: a line that never names the card keeps "her" as
+        // printed, so Liliana's Defeat's controller is not this spell's.
+        let defeat = trees(
+            "Sorcery",
+            "Destroy target black creature or black planeswalker. If that permanent was a Liliana planeswalker, her controller loses 3 life.",
+        );
+        assert!(
+            !defeat.contains("ControllerOf(Objects { quant: SelfRef"),
+            "{defeat}"
+        );
+    }
+
+    #[test]
+    fn the_exiled_cards_of_a_linked_line_are_every_card_it_exiled() {
+        // The Spot, Living Portal ([linked-exiled-all]).
+        let spot = trees(
+            "Legendary Creature — Human Villain",
+            "When Some Card enters, exile up to one target nonland permanent and up to one target nonland permanent card from a graveyard.\nWhen Some Card dies, put him on the bottom of his owner's library. If you do, return the exiled cards to their owners' hands.",
+        );
+        assert!(
+            spot.contains(
+                "Bounds([LinkedBound { line: 0, binder: 0 }, LinkedBound { line: 0, binder: 1 }])"
+            ),
+            "{spot}"
+        );
+        // Near miss: a linked line that exiles one object leaves one.
+        let one = trees(
+            "Legendary Creature — Human Villain",
+            "When Some Card enters, exile up to one target nonland permanent.\nWhen Some Card dies, put him on the bottom of his owner's library. If you do, return the exiled cards to their owners' hands.",
+        );
+        assert!(
+            !one.contains("Bounds(") && one.contains("LinkedBound"),
+            "{one}"
+        );
     }
 }

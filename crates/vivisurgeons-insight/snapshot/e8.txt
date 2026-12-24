@@ -609,7 +609,7 @@ cost: {1}{R}{R}
 > When Jack of Hearts dies, he deals damage equal to his power to each creature.
 > Power-up — {4}{R}{R}: Discard your hand, then draw three cards. Put two +1/+1 counters on Jack of Hearts. (Activate each power-up ability only once. Reduce the cost by his mana cost if he entered this turn.)
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "haste", param: None }])
-= BROKE at "power" after: when ~ dies , he deals damage equal to his
+= Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }], limits: [] }
 = KeywordOn { keyword: PowerUp, ability: Activated { cost: [Mana(Mana(["4", "R", "R"]))], effect: [DiscardHand(You), Draw { who: You, n: N(3) }, PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }
 
 ## Jar of Eyeballs

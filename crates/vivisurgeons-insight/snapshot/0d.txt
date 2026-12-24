@@ -1066,7 +1066,7 @@ cost: {3}
 > Cybernetic Senses — Whenever Viv Vision attacks, draw a card if her power is 4 or greater.
 > Power-up — {7}: Put two +1/+1 counters on Viv Vision. (Activate each power-up ability only once. Reduce the cost by her mana cost if she entered this turn.)
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "power" after: cybernetic senses — whenever ~ attacks , draw a card if her
+= Labelled { label: "cybernetic senses", ability: Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [If { order: Trailing, cond: AmountIs { n: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), op: Ge, value: N(4) }, then: [Draw { who: You, n: N(1) }] }], limits: [] } }
 = KeywordOn { keyword: PowerUp, ability: Activated { cost: [Mana(Mana(["7"]))], effect: [PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }
 
 ## Wall of Stolen Identity

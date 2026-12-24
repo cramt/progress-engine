@@ -2419,6 +2419,7 @@ fn resolve_one(
                 }
             };
             push_pool(&mut cands, &vm);
+            let pooled = cands.len();
             for (lj, ints) in intros_per_line.iter().enumerate() {
                 if lj == li {
                     continue;
@@ -2429,6 +2430,28 @@ fn resolve_one(
                         cands.push(Target::Linked(lj, i));
                     }
                 }
+            }
+            // "When ~ enters, exile up to one target nonland permanent and up
+            // to one target nonland permanent card from a graveyard. … When
+            // ~ dies, … return the exiled cards" (The Spot, Living Portal):
+            // the cards a linked ability exiled are every card it exiled
+            // (CR 607.2a), so several on the one linked line are all of them
+            // ([linked-exiled-all]).
+            let linked = &cands[pooled..];
+            // "exile target nonland permanent … and all other permanents
+            // with the same name as that permanent" (Detention Sphere): one
+            // object that holds the others is already all of them.
+            let holds_the_rest = linked.iter().any(|t| {
+                matches!(t, Target::Linked(l, i) if lds[*l].c.evs[*i].obj.as_ref().is_some_and(|o| matches!(o.quant, Quant::WithAllOthers(_))))
+            });
+            if pooled == 0
+                && !holds_the_rest
+                && (verb == "Exile" || marked_how(&r.filter) == Some(Marked::Exiled))
+                && linked.len() > 1
+                && linked.iter().all(|t| matches!((t, &linked[0]), (Target::Linked(l, _), Target::Linked(l0, _)) if l == l0))
+            {
+                cands = vec![Target::Set(std::mem::take(&mut cands))];
+                note = "every card its linked line exiled".into();
             }
         }
         // "you may put a creature card that shares a creature type with

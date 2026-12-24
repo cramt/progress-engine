@@ -158,7 +158,7 @@ cost: {2}{R}{R}{G}{G}
 > Reach, trample
 > Enrage — Whenever The Incredible Hulk is dealt damage, put a +1/+1 counter on him. If he's attacking, untap him and there is an additional combat phase after this phase.
 = Keywords([Keyword { name: "reach", param: None }, Keyword { name: "trample", param: None }])
-= BROKE at "attacking" after: enrage — whenever ~ is dealt damage , put a <pt> counter on him . if he 's
+= Labelled { label: "enrage", ability: Triggered { trigger: When(IsDealtDamage(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, If { order: Leading, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Attacking)]], kind: None, posts: [], or: None } }, then: [Untap(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), AdditionalPhases { after: None, phases: [Combat] }] }], limits: [] } }
 
 ## Cantivore
 face: Cantivore

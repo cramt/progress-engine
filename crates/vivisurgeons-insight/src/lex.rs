@@ -253,6 +253,84 @@ pub fn lex(text: &str) -> Vec<Tok> {
     out
 }
 
+/// "put a +1/+1 counter on him", "his owner's library", "he was kicked"
+/// ([gendered-pronoun]): Oracle text gives a gendered pronoun to a
+/// character card naming itself, so on a line that names the card (`~` or
+/// "this") the pronoun is the card's name: "him", "he", "she" and an
+/// object "her" are `~`, "his" and a possessive "her" are `~'s`, "he's"
+/// is "it's" and "himself" is "itself". A line that never names the card
+/// is left alone: Liliana's Defeat's "her controller" is the destroyed
+/// planeswalker's. Not part of `lex`: a line is read this way only where
+/// it breaks as printed (`read_face`), since many rules read "him" and
+/// "his" themselves.
+pub fn gendered(toks: Vec<Tok>) -> Vec<Tok> {
+    let names_itself = toks
+        .iter()
+        .any(|t| *t == Tok::SelfRef || matches!(t, Tok::Word(w) if w == "this"));
+    if !names_itself {
+        return toks;
+    }
+    // A word "her" stands before as an object, never as a possessive.
+    const AFTER_OBJECT: &[&str] = &[
+        "into",
+        "onto",
+        "to",
+        "from",
+        "on",
+        "and",
+        "or",
+        "with",
+        "under",
+        "if",
+        "unless",
+        "until",
+        "as",
+        "at",
+        "in",
+        "for",
+        "than",
+        "when",
+        "whenever",
+        "then",
+        "this",
+        "that",
+        "the",
+        "a",
+        "an",
+        "tapped",
+        "attacking",
+        "face",
+        "instead",
+        "except",
+        "where",
+    ];
+    let mut out = Vec::with_capacity(toks.len() + 4);
+    let mut it = toks.into_iter().peekable();
+    while let Some(t) = it.next() {
+        let Tok::Word(w) = &t else {
+            out.push(t);
+            continue;
+        };
+        match w.as_str() {
+            "he" | "she" if it.peek() == Some(&Tok::Possessive) => {
+                it.next();
+                out.push(Tok::Word("it's".into()));
+            }
+            "he" | "she" | "him" => out.push(Tok::SelfRef),
+            "his" => out.extend([Tok::SelfRef, Tok::Possessive]),
+            "her" => {
+                out.push(Tok::SelfRef);
+                if matches!(it.peek(), Some(Tok::Word(n)) if !AFTER_OBJECT.contains(&n.as_str())) {
+                    out.push(Tok::Possessive);
+                }
+            }
+            "himself" | "herself" => out.push(Tok::Word("itself".into())),
+            _ => out.push(t),
+        }
+    }
+    out
+}
+
 fn push_word(out: &mut Vec<Tok>, raw: String) {
     if CONTRACTIONS.contains(&raw.as_str()) {
         out.push(Tok::Word(raw));

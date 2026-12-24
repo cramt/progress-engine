@@ -620,7 +620,7 @@ face: Iron Fist, Living Weapon
 type: Legendary Creature — Human Warrior Hero
 cost: {2}{R}
 > Whenever you cast a spell that targets a creature you control, Iron Fist gains "{T}: Iron Fist deals damage equal to his power to any other target" until end of turn.
-= BROKE at "power" after: whenever you cast a spell that targets a creature you control , ~ gains " {T} : ~ deals damage equal to his
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [Targets(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })], or: None } } }), effect: [GrantAbility { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, ability: Activated { cost: [Tap], effect: [Damage { source: Some(Objects { quant: Granter, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: PowerOf(Objects { quant: Granter, filter: Filter { alts: [], kind: None, posts: [], or: None } }), to: [Objects(Objects { quant: AnyOtherTarget { than: Source }, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }, dur: UntilEndOfTurn }], limits: [] }
 
 ## Killian, Decisive Mentor
 face: Killian, Decisive Mentor

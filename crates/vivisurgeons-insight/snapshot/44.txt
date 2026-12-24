@@ -413,7 +413,7 @@ type: Legendary Creature — Human Artificer
 cost: {1}{U}
 > Whenever Jett Reno becomes tapped, surveil 1. If her power is 4 or greater, instead draw a card.
 > Whenever you face a dilemma, put a +1/+1 counter on Jett Reno. (You face a dilemma as you choose one or more modes for a spell or ability.)
-= BROKE at "power" after: whenever ~ becomes tapped , surveil 1 . if her
+= Triggered { trigger: When(BecomesTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Surveil(N(1)), Instead { cond: AmountIs { n: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), op: Ge, value: N(4) }, then: [Draw { who: You, n: N(1) }] }], limits: [] }
 = Triggered { trigger: When(FacesDilemma(You)), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Jolting Merfolk
