@@ -3140,6 +3140,17 @@ pub(super) fn card_name(p: &mut P, stops: &[&str]) -> Option<String> {
                 words.push(w.clone());
                 p.bump();
             }
+            // "a 3/3 blue Serpent creature token named Koma's Coil" (Koma,
+            // Cosmos Serpent): this card's name inside the token's, kept as
+            // "~" so the name is this card's whatever it is called
+            // ([token-named-after-self]). Only before a possessive: "named
+            // ~" alone is a card named this, read by `Post::Named`.
+            Some(Tok::SelfRef)
+                if words.is_empty() && matches!(p.t.get(p.i + 1), Some(Tok::Possessive)) =>
+            {
+                words.push("~".into());
+                p.bump();
+            }
             // "a card named Chandra, Flame's Catalyst", "named Nissa's
             // Chosen": a possessive inside the name, which a word must
             // follow (the lexer split "flame's" in two).

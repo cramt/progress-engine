@@ -503,7 +503,7 @@ cost: {3}{G}{G}{U}{U}
 > Whenever Koma deals combat damage to a player, create four 3/3 blue Serpent creature tokens named Koma's Coil.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeCountered }])
 = Keywords([Keyword { name: "trample", param: None }, Keyword { name: "ward", param: Some(Cost([Mana(Mana(["4"]))])) }])
-= BROKE at "~" after: whenever ~ deals combat damage to a player , create four <pt> blue serpent creature tokens named
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [CreateNamed { who: You, n: N(4), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), colors: [Blue], types: ["serpent", "creature"], keywords: [], abilities: [], named: None, attacking: None }, name: "~'s coil" }], limits: [] }
 
 ## Labyrinth Guardian
 face: Labyrinth Guardian

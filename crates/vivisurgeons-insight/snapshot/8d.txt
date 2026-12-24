@@ -1068,7 +1068,7 @@ cost: {2}{U}
 > When Volo enters, create Volo's Journal, a legendary colorless Book artifact token with hexproof and "Whenever you cast a creature spell, note one of its creature types that hasn't been noted for Volo's Journal."
 > {2}, {T}: Draw a card for each creature type noted for target permanent you control named Volo's Journal.
 > Choose a Background
-= BROKE at "'s" after: when ~ enters , create ~
+= BROKE at "one" after: when ~ enters , create ~ 's journal , a legendary colorless book artifact token with hexproof and " whenever you cast a creature spell , note
 = BROKE at "noted" after: {2} , {T} : draw a card for each creature type
 = Keywords([Keyword { name: "choose a background", param: None }])
 

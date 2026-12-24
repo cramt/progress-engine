@@ -14337,3 +14337,43 @@ mod round_b124 {
         assert!(!b.contains("FirstTimeEachTurn"), "{b}");
     }
 }
+
+#[cfg(test)]
+mod round_b126 {
+    use super::*;
+
+    fn trees(type_line: &str, text: &str) -> String {
+        let face = Face {
+            name: "Some Card",
+            type_line,
+            text,
+        };
+        format!(
+            "{:?}",
+            read_face(&face, "Some Card")
+                .iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        )
+    }
+
+    #[test]
+    fn a_token_named_after_this_card_keeps_its_name() {
+        // Koma, Cosmos Serpent ([token-named-after-self]).
+        let a = trees(
+            "Legendary Creature — Serpent",
+            "At the beginning of each upkeep, create a 3/3 blue Serpent creature token named Some Card's Coil.",
+        );
+        assert!(
+            a.contains("CreateNamed {") && a.contains("name: \"~'s coil\""),
+            "{a}"
+        );
+        // Near miss: "named ~" with no possessive is no name built from
+        // this card's (fails when the possessive check is dropped).
+        let b = trees(
+            "Legendary Creature — Serpent",
+            "At the beginning of each upkeep, create a 3/3 blue Serpent creature token named Some Card.",
+        );
+        assert!(!b.contains("name: \"~\""), "{b}");
+    }
+}

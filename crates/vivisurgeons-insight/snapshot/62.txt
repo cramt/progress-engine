@@ -501,7 +501,7 @@ cost: {3}{G}{G}{U}{U}
 > • Tap target permanent. Its activated abilities can't be activated this turn.
 > • Koma gains indestructible until end of turn.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeCountered }])
-= BROKE at "~" after: at the beginning of each upkeep , create a <pt> blue serpent creature token named
+= Triggered { trigger: At(Upkeep(EachTurns)), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), colors: [Blue], types: ["serpent", "creature"], keywords: [], abilities: [], named: None, attacking: None }, name: "~'s coil" }], limits: [] }
 = BROKE at "activated" after: sacrifice another serpent : choose one — • tap target permanent . its
 
 ## Liliana's Caress
