@@ -1715,6 +1715,9 @@ pub enum Post {
     NotIn(Zone),
     /// "lands with different names".
     DifferentNames,
+    /// "two target creatures controlled by different players": no two of
+    /// the objects have the same controller ([different-controllers]).
+    DifferentControllers,
     /// "with a name originally printed in the Antiquities expansion"
     /// (Golgothian Sylex, City in a Bottle, Apocalypse Chime): its name is
     /// one of those the Comprehensive Rules list for that set (CR 206.3),

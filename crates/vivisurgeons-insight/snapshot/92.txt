@@ -628,7 +628,7 @@ face: Modify Memory
 type: Sorcery
 cost: {4}{U}
 > Exchange control of two target creatures controlled by different players. If you control neither creature, draw three cards.
-= BROKE at "by" after: exchange control of two target creatures controlled
+= BROKE at "creature" after: exchange control of two target creatures controlled by different players . if you control neither
 
 ## Molten Note
 face: Molten Note

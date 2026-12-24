@@ -1819,6 +1819,9 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             Some(Post::With(Compare { stat, op, value: stat_of(stat, antecedent()) }))
         },
         |p| p.words("with different names").map(|_| Post::DifferentNames),
+        // "two target creatures controlled by different players"
+        // ([different-controllers]).
+        |p| p.words("controlled by different players").map(|_| Post::DifferentControllers),
         // "with a name originally printed in the Antiquities expansion"
         // (CR 206.3) ([originally-printed-in]).
         |p| {

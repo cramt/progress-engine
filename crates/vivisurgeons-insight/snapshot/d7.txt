@@ -637,7 +637,7 @@ face: Lagrella, the Magpie
 type: Legendary Creature — Human Soldier
 cost: {G}{W}{U}
 > When Lagrella enters, exile any number of other target creatures controlled by different players until Lagrella leaves the battlefield. When an exiled card enters under your control this way, put two +1/+1 counters on it.
-= BROKE at "by" after: when ~ enters , exile any number of other target creatures controlled
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [ExileUntilLeaves { what: Objects { quant: AnyNumberOfOtherTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [DifferentControllers], or: None } }, until: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, With { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Exile)], or: None } }], then: [WhenThisWay { event: Enters { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: Some(You), state: None }, then: [PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }] }], limits: [] }
 
 ## Leopard-Spotted Jiao
 face: Leopard-Spotted Jiao

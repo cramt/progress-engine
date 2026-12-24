@@ -13450,4 +13450,20 @@ mod round_b122 {
             "{artifact}"
         );
     }
+
+    #[test]
+    fn targets_controlled_by_different_players() {
+        // Run Away Together ([different-controllers]).
+        let run = trees(
+            "Instant",
+            "Choose two target creatures controlled by different players. Return those creatures to their owners' hands.",
+        );
+        assert!(run.contains("posts: [DifferentControllers]"), "{run}");
+        // Near miss: "different opponents" is not this restriction.
+        let opp = trees(
+            "Instant",
+            "Choose two target creatures controlled by different opponents. Return those creatures to their owners' hands.",
+        );
+        assert!(!opp.contains("DifferentControllers"), "{opp}");
+    }
 }

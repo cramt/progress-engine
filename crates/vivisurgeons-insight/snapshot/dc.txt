@@ -655,7 +655,7 @@ cost: {4}{W}{W}
 > When this creature enters or becomes monstrous, exile up to two target artifacts and/or enchantments controlled by different players.
 > {4}{W}: Monstrosity 3. (If this creature isn't monstrous, put three +1/+1 counters on it and it becomes monstrous.)
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "by" after: when this creature enters or becomes monstrous , exile up to two target artifacts and/or enchantments controlled
+= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, BecomesDesignated { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, designation: Monstrous }])), effect: [Exile(Objects { quant: Target { n: N(2), up_to: true }, filter: Filter { alts: [[Type("artifact")], [Type("enchantment")]], kind: None, posts: [DifferentControllers], or: None } })], limits: [] }
 = Activated { cost: [Mana(Mana(["4", "W"]))], effect: [Action { by: None, name: "monstrosity", n: Some(N(3)) }], limits: [] }
 
 ## Proven Combatant

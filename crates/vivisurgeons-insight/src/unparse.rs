@@ -5456,6 +5456,7 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             syn::not_in(o, that_isnt, not);
         }
         Post::DifferentNames => o.w("with different names"),
+        Post::DifferentControllers => o.w("controlled by different players"),
         Post::NameOriginallyPrintedIn(set) => {
             o.w("with a name originally printed in the");
             o.w(match set {

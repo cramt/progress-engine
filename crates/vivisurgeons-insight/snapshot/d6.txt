@@ -931,7 +931,7 @@ face: Run Away Together
 type: Instant
 cost: {1}{U}
 > Choose two target creatures controlled by different players. Return those creatures to their owners' hands.
-= BROKE at "players" after: choose two target creatures controlled by different
+= Let { bind: [/* target */ Objects { quant: Target { n: N(2), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [DifferentControllers], or: None } }], ability: Spell([Choose(Objects(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Move { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }]) }
 
 ## Rune Snag
 face: Rune Snag

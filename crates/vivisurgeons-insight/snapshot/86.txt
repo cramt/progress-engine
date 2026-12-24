@@ -16,7 +16,7 @@ cost: {1}{U}{B}{R}
 > Other Pirates you control get +1/+1.
 > At the beginning of your end step, gain control of target nonland permanent controlled by a player who was dealt combat damage by three or more Pirates this turn.
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Subtype("pirate")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: None }])
-= BROKE at "controlled" after: at the beginning of your end step , gain control of target nonland permanent
+= BROKE at "a" after: at the beginning of your end step , gain control of target nonland permanent controlled by
 
 ## Adventure Awaits
 face: Adventure Awaits

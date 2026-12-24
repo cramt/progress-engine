@@ -346,7 +346,7 @@ cost: {3}{U}{U}
 > Whenever three or more creatures you control with flying attack, each player gains control of a nonland permanent of your choice controlled by the player to their right.
 = Keywords([Keyword { name: "flying", param: None }])
 = Activated { cost: [Mana(Mana(["2", "W/U"]))], effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [WithKeyword("flying")], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
-= BROKE at "controlled" after: whenever three or more creatures you control with flying attack , each player gains control of a nonland permanent of your choice
+= BROKE at "the" after: whenever three or more creatures you control with flying attack , each player gains control of a nonland permanent of your choice controlled by
 
 ## Jhessian Lookout
 face: Jhessian Lookout

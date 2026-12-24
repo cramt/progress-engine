@@ -219,7 +219,7 @@ cost: {3}{R}{R}
 > Concussive Bolt deals 4 damage to target player or planeswalker.
 > Metalcraft — If you control three or more artifacts, creatures controlled by that player or by that planeswalker's controller can't block this turn.
 = Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Or([Player(Target), Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } })])] }])
-= BROKE at "by" after: metalcraft — if you control three or more artifacts , creatures controlled
+= BROKE at "that" after: metalcraft — if you control three or more artifacts , creatures controlled by
 
 ## Consume the Meek
 face: Consume the Meek
