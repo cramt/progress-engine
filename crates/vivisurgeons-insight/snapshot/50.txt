@@ -638,9 +638,9 @@ cost: {4}{U}{B}{R}
 > When Lord Xander enters, target opponent discards half the cards in their hand, rounded down.
 > Whenever Lord Xander attacks, defending player mills half their library, rounded down.
 > When Lord Xander dies, target opponent sacrifices half the nonland permanents they control of their choice, rounded down.
-= BROKE at "the" after: when ~ enters , target opponent discards half
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Discard { who: TargetOpponent, what: Objects { quant: N(Half { of: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None } }), round_up: false }), filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None } } }], limits: [] }
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Mill { who: DefendingPlayer, n: Half { of: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Library(That))], or: None } }), round_up: false } }], limits: [] }
-= BROKE at "the" after: when ~ dies , target opponent sacrifices half
+= Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Sacrifice { who: TargetOpponent, what: Objects { quant: N(Half { of: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [Controller(That)], or: None } }), round_up: false }), filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [Controller(That), ChosenBy(That)], or: None } } }], limits: [] }
 
 ## Loxodon Line Breaker
 face: Loxodon Line Breaker

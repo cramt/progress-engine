@@ -1160,7 +1160,7 @@ cost: {2}{B}
 > Ascend (If you control ten or more permanents, you get the city's blessing for the rest of the game.)
 > Each opponent sacrifices a creature of their choice. If you have the city's blessing, instead each opponent sacrifices half the creatures they control of their choice, rounded up.
 = Keywords([Keyword { name: "ascend", param: None }])
-= BROKE at "the" after: each opponent sacrifices a creature of their choice . if you have the city 's blessing , instead each opponent sacrifices half
+= Spell([Sacrifice { who: EachOpponent, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }, Instead { cond: CitysBlessing(You), then: [Sacrifice { who: EachOpponent, what: Objects { quant: N(Half { of: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } }), round_up: true }), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That), ChosenBy(That)], or: None } } }] }])
 
 ## Vraska, Regal Gorgon
 face: Vraska, Regal Gorgon

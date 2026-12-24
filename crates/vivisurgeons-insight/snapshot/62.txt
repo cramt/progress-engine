@@ -1013,6 +1013,6 @@ cost: {B}{B}{B}{B}{B}
 > When Zodiark enters, each player sacrifices half the non-God creatures they control of their choice, rounded down.
 > Whenever a player sacrifices another creature, put a +1/+1 counter on Zodiark.
 = Keywords([Keyword { name: "indestructible", param: None }])
-= BROKE at "the" after: when ~ enters , each player sacrifices half
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Sacrifice { who: Each, what: Objects { quant: N(Half { of: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Non("god"), Type("creature")]], kind: None, posts: [Controller(That)], or: None } }), round_up: false }), filter: Filter { alts: [[Non("god"), Type("creature")]], kind: None, posts: [Controller(That), ChosenBy(That)], or: None } } }], limits: [] }
 = Triggered { trigger: When(Sacrifices { who: APlayer, what: Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 

@@ -687,7 +687,7 @@ face: Pox Plague
 type: Sorcery
 cost: {B}{B}{B}{B}{B}
 > Each player loses half their life, then discards half the cards in their hand, then sacrifices half the permanents they control of their choice. Round down each time.
-= BROKE at "the" after: each player loses half their life , then discards half
+= Spell([LoseLife { who: Each, n: Half { of: LifeTotal(That), round_up: false } }, Discard { who: Each, what: Objects { quant: N(Half { of: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None } }), round_up: false }), filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None } } }, Sacrifice { who: Each, what: Objects { quant: N(Half { of: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(That)], or: None } }), round_up: false }), filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(That), ChosenBy(That)], or: None } } }])
 
 ## Price of Progress
 face: Price of Progress

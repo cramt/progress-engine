@@ -3428,6 +3428,19 @@ fn objects_plain(o: &mut Out, x: &Objects) {
                 rounded(o, *round_up);
                 return;
             }
+            // "half the cards in their hand, rounded up" ([half-the-objects]).
+            if let Amount::Half { of, round_up } = k {
+                if let Amount::CountOf(c) = &**of {
+                    let mut counted = f.clone();
+                    counted.posts.retain(|q| !matches!(q, Post::ChosenBy(_)));
+                    if c.quant == Quant::Plural && c.filter == counted {
+                        o.w("half the");
+                        filter(o, f, Num::Pl);
+                        rounded(o, *round_up);
+                        return;
+                    }
+                }
+            }
             // "the bottom card of target player's graveyard".
             if f.kind == Some(Noun::Card) && f.alts.is_empty() && f.or.is_none() {
                 let end = match &f.posts[..] {

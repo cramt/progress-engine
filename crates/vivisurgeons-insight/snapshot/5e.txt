@@ -408,7 +408,7 @@ face: Fraying Omnipotence
 type: Sorcery
 cost: {3}{B}{B}
 > Each player loses half their life, then discards half the cards in their hand, then sacrifices half the creatures they control of their choice. Round up each time.
-= BROKE at "the" after: each player loses half their life , then discards half
+= Spell([LoseLife { who: Each, n: Half { of: LifeTotal(That), round_up: true } }, Discard { who: Each, what: Objects { quant: N(Half { of: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None } }), round_up: true }), filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None } } }, Sacrifice { who: Each, what: Objects { quant: N(Half { of: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } }), round_up: true }), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That), ChosenBy(That)], or: None } } }])
 
 ## Frenetic Ogre
 face: Frenetic Ogre

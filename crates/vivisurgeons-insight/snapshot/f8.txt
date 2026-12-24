@@ -874,7 +874,7 @@ cost: {4}{G}{G}
 > As an additional cost to cast this spell, sacrifice half the lands you control, rounded up.
 > Hexproof
 > Lands you control have "{T}: Add three mana of any one color."
-= BROKE at "the" after: as an additional cost to cast this spell , sacrifice half
+= Static([AdditionalCost([Sacrifice(Objects { quant: N(Half { of: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }), round_up: true }), filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } })])])
 = Keywords([Keyword { name: "hexproof", param: None }])
 = Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, ability: Activated { cost: [Tap], effect: [AddMana(Of { n: N(3), pick: AnyOneColor, within: None })], limits: [] } }])
 

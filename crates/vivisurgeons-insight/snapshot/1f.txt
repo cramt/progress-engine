@@ -893,8 +893,8 @@ cost: {2}{B}{B}{R}{R}
 > Whenever Rakdos attacks, sacrifice half the non-Demon permanents you control, rounded up.
 > Whenever Rakdos deals combat damage to a player, that player sacrifices half the non-Demon permanents they control of their choice, rounded up.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "trample", param: None }])
-= BROKE at "the" after: whenever ~ attacks , sacrifice half
-= BROKE at "the" after: whenever ~ deals combat damage to a player , that player sacrifices half
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Sacrifice { who: You, what: Objects { quant: N(Half { of: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Non("demon")]], kind: Some(Permanent), posts: [Controller(You)], or: None } }), round_up: true }), filter: Filter { alts: [[Non("demon")]], kind: Some(Permanent), posts: [Controller(You)], or: None } } }], limits: [] }
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Sacrifice { who: That, what: Objects { quant: N(Half { of: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Non("demon")]], kind: Some(Permanent), posts: [Controller(That)], or: None } }), round_up: true }), filter: Filter { alts: [[Non("demon")]], kind: Some(Permanent), posts: [Controller(That), ChosenBy(That)], or: None } } }], limits: [] }
 
 ## Red Cliffs Armada
 face: Red Cliffs Armada

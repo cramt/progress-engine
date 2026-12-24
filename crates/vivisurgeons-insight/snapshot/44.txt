@@ -727,8 +727,8 @@ cost: {1}{B}{B}
 > + {2} — Target opponent discards half the cards in their hand, rounded up.
 > + {2} — Target opponent loses half their life, rounded up.
 = Keywords([Keyword { name: "spree", param: None }])
-= BROKE at "the" after: + {1} — target opponent sacrifices half
-= BROKE at "the" after: + {2} — target opponent discards half
+= Spree { cost: Mana(["1"]), effect: [Sacrifice { who: TargetOpponent, what: Objects { quant: N(Half { of: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } }), round_up: true }), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That), ChosenBy(That)], or: None } } }] }
+= Spree { cost: Mana(["2"]), effect: [Discard { who: TargetOpponent, what: Objects { quant: N(Half { of: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None } }), round_up: true }), filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None } } }] }
 = Spree { cost: Mana(["2"]), effect: [LoseLife { who: TargetOpponent, n: Half { of: LifeTotal(That), round_up: true } }] }
 
 ## Sarkhan's Triumph

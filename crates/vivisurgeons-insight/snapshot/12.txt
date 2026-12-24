@@ -193,7 +193,7 @@ cost: {9}{B}
 > Target player sacrifices half the permanents they control of their choice, rounded down.
 > Suspend 2—{2}{B}{B} (Rather than cast this card from your hand, you may pay {2}{B}{B} and exile it with two time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)
 > At the beginning of each player's upkeep, if this card is suspended, that player may sacrifice a permanent of their choice. If the player does, put two time counters on this card.
-= BROKE at "control" after: target player sacrifices half the permanents they
+= Spell([Sacrifice { who: Target, what: Objects { quant: N(Half { of: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(That)], or: None } }), round_up: false }), filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(That), ChosenBy(That)], or: None } } }])
 = Keywords([Keyword { name: "suspend", param: Some(NCost { n: N(2), cost: [Mana(Mana(["2", "B", "B"]))] }) }])
 = Triggered { trigger: InterveningIf(At(Upkeep(Each)), Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Suspended)]], kind: None, posts: [], or: None } }), effect: [May { who: That, then: [Sacrifice { who: That, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [ChosenBy(That)], or: None } } }] }, IfYouDo([PutCounters { n: N(2), kind: "time", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }])], limits: [] }
 

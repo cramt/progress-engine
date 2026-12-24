@@ -935,7 +935,7 @@ face: Split the Party
 type: Sorcery
 cost: {3}{U}{U}
 > Choose target player. Return half the creatures they control to their owner's hand, rounded up.
-= BROKE at "the" after: choose target player . return half
+= BROKE at "to" after: choose target player . return half the creatures they control
 
 ## Stampeding Wildebeests
 face: Stampeding Wildebeests

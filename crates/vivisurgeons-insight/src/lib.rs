@@ -13021,6 +13021,35 @@ mod round_b116 {
     }
 
     #[test]
+    fn half_the_objects_rounded() {
+        // Lord Xander, the Collector, Zodiark, Umbral God ([half-the-objects]).
+        let discard = trees(
+            "Legendary Creature — Vampire Demon Noble",
+            "When Some Card enters, target opponent discards half the cards in their hand, rounded down.",
+        );
+        assert!(
+            discard.contains("Discard { who: TargetOpponent, what: Objects { quant: N(Half { of: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))]"),
+            "{discard}"
+        );
+        let zodiark = trees(
+            "Legendary Creature — God",
+            "When Some Card enters, each player sacrifices half the non-God creatures they control of their choice, rounded down.",
+        );
+        assert!(
+            zodiark.contains("posts: [Controller(That)], or: None } }), round_up: false })")
+                && zodiark.contains("posts: [Controller(That), ChosenBy(That)]"),
+            "{zodiark}"
+        );
+        // Near miss: a half with no rounding said is not read (CR 107.1a
+        // needs the direction).
+        let unrounded = trees(
+            "Sorcery",
+            "Target player sacrifices half the permanents they control of their choice.",
+        );
+        assert!(!unrounded.contains("Half"), "{unrounded}");
+    }
+
+    #[test]
     fn strike_counters_are_one_kind() {
         // Heightened Reflexes, Avenging Huntbonder ([keyword-counter-two-words]).
         let reflexes = trees(

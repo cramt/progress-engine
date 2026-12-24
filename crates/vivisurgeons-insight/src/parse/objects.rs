@@ -2163,6 +2163,21 @@ pub(super) fn pronoun(p: &mut P) -> Option<Objects> {
             let n = Amount::Half { of: Box::new(Amount::CountOf(Box::new(library))), round_up };
             Some(Objects { quant: Quant::N(n), filter: Filter { kind: Some(Noun::Card), posts: vec![Post::In(Zone::TopOfLibrary(w))], ..Filter::default() } })
         },
+        // "half the cards in their hand, rounded up", "half the nonland
+        // permanents they control of their choice, rounded down" (Lord
+        // Xander, the Collector): that many of the set, half its count
+        // rounded as said ([half-the-objects]).
+        |p| {
+            p.words("half the")?;
+            let f = filter(p)?;
+            if f.kind.is_none() && f.alts.is_empty() { return None; }
+            // Or "Round down each time." after the sentence (Pox Plague).
+            let round_up = super::amounts::rounded(p)?;
+            let mut counted = f.clone();
+            counted.posts.retain(|q| !matches!(q, Post::ChosenBy(_)));
+            let n = Amount::Half { of: Box::new(Amount::CountOf(Box::new(Objects { quant: Quant::Plural, filter: counted }))), round_up };
+            Some(Objects { quant: Quant::N(n), filter: f })
+        },
         // "If a spell cast this way would be put into your graveyard, exile
         // it instead. If X is 10 or more, copy each of those spells twice"
         // (Finale of Promise): every spell the ability cast, as "each spell
