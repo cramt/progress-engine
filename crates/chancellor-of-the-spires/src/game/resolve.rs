@@ -267,6 +267,11 @@ impl Game {
                 }
             }
         }
+        // Resolving now: one removed for its targets or its intervening
+        // "if" above did nothing and didn't resolve (CR 608.2b, 603.4).
+        if let (Some(key), Some(o)) = (resolution_key(what), object) {
+            *self.resolved_this_turn.entry((o, key)).or_insert(0) += 1;
+        }
         self.follow(at)
     }
 
@@ -3581,6 +3586,29 @@ impl Game {
                     self.discard(q, &cards);
                     self.discarded += cards.len() as u32;
                 }
+                Effect::IfNthResolution { n, .. } => {
+                    let count = match (resolution_key(at.what), at.object) {
+                        (Some(key), Some(o)) => self.resolved_this_turn.get(&(o, key)),
+                        _ => None,
+                    };
+                    let Some(count) = count else {
+                        self.halted = Some(Rejected::Refused {
+                            card: self
+                                .face_name(at.what.card())
+                                .unwrap_or("a card")
+                                .to_string(),
+                            refusal: Unrunnable::new(
+                                "a count of resolutions of other than a permanent's printed ability",
+                                "counts the resolutions of an ability the game doesn't count",
+                            ),
+                        });
+                        return;
+                    };
+                    if *count == n {
+                        at = here;
+                        at.next.push(0);
+                    }
+                }
                 Effect::IfThisTurn { cond, holds, .. } => {
                     // "Another" is other than the ability's source; a
                     // spell, with none, never entered.
@@ -4684,5 +4712,15 @@ impl Game {
             | (Choosing::Ability { .. }, Some(StackObject::Ability { x, .. })) => TargetX::Set(*x),
             _ => TargetX::Set(None),
         }
+    }
+}
+
+/// The printed ability a resolution is of, its mode aside: what "this
+/// ability has resolved" counts.
+fn resolution_key(what: Instructions) -> Option<Resolved> {
+    match what {
+        Instructions::Triggered(_, t) => t.printed().map(|(side, n)| Resolved::Triggered(side, n)),
+        Instructions::Activated(_, side, n, ..) => Some(Resolved::Activated(side, n)),
+        Instructions::Spell { .. } => None,
     }
 }

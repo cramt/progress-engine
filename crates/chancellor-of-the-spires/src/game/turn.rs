@@ -721,6 +721,7 @@ impl Game {
         self.discarded = 0;
         self.used = OrdSet::new();
         self.triggered_once = OrdSet::new();
+        self.resolved_this_turn = OrdMap::new();
         self.loyal = OrdSet::new();
         self.active = p;
         let player = &mut self.players[p.0 as usize];

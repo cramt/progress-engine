@@ -3853,6 +3853,15 @@ pub enum Effect {
         holds: bool,
         then: Vec<Effect>,
     },
+    /// "If this is the second time this ability has resolved this turn":
+    /// these instructions only if, counting this resolution, the ability
+    /// has resolved that many times this turn, of its permanent as the
+    /// object it is (CR 400.7). The engine copies no ability yet; a copy
+    /// would count as the ability (CR 707.10b).
+    IfNthResolution {
+        n: u32,
+        then: Vec<Effect>,
+    },
     /// "If this spell was kicked, …" (CR 702.33d): these instructions only
     /// if the spell resolving was kicked, or with `was` false only if it
     /// wasn't, as the instruction an "instead" replaces is.
@@ -4035,6 +4044,7 @@ impl Effect {
             | Effect::Kicked { then, .. }
             | Effect::Gifted { then }
             | Effect::IfThisTurn { then, .. }
+            | Effect::IfNthResolution { then, .. }
             | Effect::IfCheck { then, .. }
             | Effect::Unless {
                 otherwise: then, ..
@@ -9834,6 +9844,21 @@ impl<'a> Scope<'a> {
                 than: self.compared_amount(value)?,
                 then: self.effects(then)?,
             },
+            // "If this is the second time this ability has resolved this
+            // turn": a spell, resolving once, has no such count.
+            i::Effect::If {
+                cond: i::Condition::NthResolution(n),
+                then,
+                ..
+            } => {
+                if self.spell {
+                    return Err("a spell's count of its own resolutions".into());
+                }
+                Effect::IfNthResolution {
+                    n: *n,
+                    then: self.effects(then)?,
+                }
+            }
             // Infusion's "If you gained life this turn, that creature's
             // controller loses 3 life": what happened this turn, read as
             // the instruction is followed (CR 608.2c), "you" its

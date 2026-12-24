@@ -2061,6 +2061,29 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // South Pole Voyager's shape.
+        "Test Second Watcher" => (
+            "Creature — Human Ally",
+            "{0}",
+            "Whenever another creature you control enters, you gain 1 life. If this is the second time this ability has resolved this turn, draw a card.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        // Soulbright Seeker's shape, at the second time.
+        "Test Second Igniter" => (
+            "Creature — Elemental",
+            "{0}",
+            "{0}: You gain 1 life. If this is the second time this ability has resolved this turn, draw a card.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        "Test Delayed Second" => (
+            "Creature — Human",
+            "{0}",
+            "When this creature enters, at the beginning of the next end step, you gain 1 life. If this is the second time this ability has resolved this turn, draw a card.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
         "Test Bloodied Draw" => (
             "Instant",
             "{0}",
@@ -36024,4 +36047,104 @@ fn an_instead_of_life_this_turn_is_refused() {
         reads("Test Bleed deals 2 damage to any target.\nVoid — Test Bleed deals 4 damage instead if a nonland permanent left the battlefield this turn."),
         None
     );
+}
+
+/// "If this is the second time this ability has resolved this turn": of
+/// three Memnites entering, only the second's trigger draws; the count
+/// is the turn's, so the next turn's second draws again.
+#[test]
+fn the_second_resolution_this_turn_draws() {
+    let mut game = deal(
+        &[("Test Second Watcher", 1), ("Memnite", 59)],
+        &[("Island", 60)],
+        &[("Test Second Watcher", 1), ("Memnite", 5)],
+    );
+    cast(&mut game, "Test Second Watcher", None);
+    resolve(&mut game);
+    let memnite = |game: &mut Game| {
+        let hand = game.player(ME).hand().len();
+        cast(game, "Memnite", None);
+        resolve(game);
+        resolve(game);
+        game.player(ME).hand().len() + 1 - hand
+    };
+    assert_eq!(memnite(&mut game), 0, "the first");
+    assert_eq!(memnite(&mut game), 1, "the second");
+    assert_eq!(memnite(&mut game), 0, "the third");
+    assert_eq!(game.player(ME).life(), 23);
+    my_next_main(&mut game);
+    assert_eq!(memnite(&mut game), 0, "the next turn's first");
+    assert_eq!(memnite(&mut game), 1, "the next turn's second");
+}
+
+/// A spell resolves once and counts nothing: its "this ability" is
+/// refused by name.
+#[test]
+fn a_spells_count_of_its_resolutions_is_refused() {
+    let c = CardText {
+        oracle: Oracle::OneFace(
+            "Draw a card. If this is the second time this ability has resolved this turn, draw a card.".into(),
+        ),
+        ..card("Test Bleed")
+    };
+    assert_eq!(
+        Game::reads(&c).0.map(|u| u.node).as_deref(),
+        Some("a spell's count of its own resolutions")
+    );
+}
+
+/// The game counts the resolutions of a permanent's printed abilities, not
+/// of a delayed trigger one created, so that count halts the game by name
+/// as the delayed trigger resolves.
+#[test]
+fn a_delayed_triggers_count_of_its_resolutions_halts_by_name() {
+    let mut game = deal(
+        &[("Test Delayed Second", 60)],
+        &[("Island", 60)],
+        &[("Test Delayed Second", 1)],
+    );
+    cast(&mut game, "Test Delayed Second", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::End);
+    assert_eq!(game.stack().len(), 1, "the delayed trigger");
+    step(&mut game, Answer::Act(Action::Pass));
+    let Err(Rejected::Refused { refusal, .. }) = game.step(Answer::Act(Action::Pass)) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(
+        refusal.node,
+        "a count of resolutions of other than a permanent's printed ability"
+    );
+}
+
+/// An activated ability's resolutions are counted as a trigger's are:
+/// only the second activation's draws.
+#[test]
+fn an_activated_abilitys_second_resolution_draws() {
+    let mut game = deal(
+        &[("Test Second Igniter", 60)],
+        &[("Island", 60)],
+        &[("Test Second Igniter", 1)],
+    );
+    cast(&mut game, "Test Second Igniter", None);
+    resolve(&mut game);
+    let igniter = creature(&game, "Test Second Igniter").unwrap();
+    let activated = |game: &mut Game| {
+        let hand = game.player(ME).hand().len();
+        if let Decision::Pay { actions, .. } = activate(game, igniter) {
+            let spend = actions
+                .iter()
+                .find(|a| matches!(a, Payment::Spend(_)))
+                .copied()
+                .expect("{0} spends nothing");
+            step(game, Answer::Pay(spend));
+        }
+        resolve(game);
+        game.player(ME).hand().len() - hand
+    };
+    assert_eq!(activated(&mut game), 0, "the first");
+    assert_eq!(activated(&mut game), 1, "the second");
+    assert_eq!(activated(&mut game), 0, "the third");
+    assert_eq!(game.player(ME).life(), 23);
 }

@@ -3586,6 +3586,17 @@ trigger's target is refused. **That ran 2 more cards, 1,730 of 3,825
 (45.2%), 1,430 of them whole (37.4%)**: Efflorescence and Foolish Fate,
 both whole.
 
+Then South Pole Voyager's "If this is the second time this ability has
+resolved this turn, draw a card.": the game counts each permanent's
+printed triggered and activated abilities as they resolve this turn,
+of the permanent as the object it is (CR 400.7), one removed for its
+targets or its intervening "if" not counted (CR 608.2b, 603.4). A
+spell's count of its own is refused as it is read, and a delayed or
+reflexive trigger's as it resolves, since the game counts neither.
+**That ran 4 more cards, 1,734 of 3,825 (45.3%), 1,434 of them whole
+(37.5%)**: Jake Sisko, War Correspondent; South Pole Voyager; Tannuk,
+Memorial Ensign; and Venom Connoisseur, all whole.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

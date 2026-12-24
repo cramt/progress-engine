@@ -1250,6 +1250,15 @@ enum Instructions {
     Triggered(CardId, TriggerOf),
 }
 
+/// A printed ability whose resolutions this turn are counted, by the
+/// face and index it is printed at: triggered and activated abilities are
+/// numbered apart.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Resolved {
+    Triggered(Printed, u16),
+    Activated(Printed, u16),
+}
+
 /// Which triggered ability: one a card prints, by the face it is printed
 /// on and its index among that face's unread abilities, or a delayed one
 /// a resolving spell or ability created (CR 603.7a), by its place in
@@ -3485,6 +3494,11 @@ pub struct Game {
     /// Each object's triggered abilities limited to once each turn that
     /// have triggered this turn.
     triggered_once: OrdSet<(ObjectId, TriggerOf)>,
+    /// How many times each permanent's printed triggered and activated
+    /// abilities have resolved this turn, by whether it is activated and
+    /// the face and index it is printed at, a modal one's modes counted as
+    /// one ability.
+    resolved_this_turn: OrdMap<(ObjectId, Resolved), u32>,
     /// The spells on the stack that mana was spent on that makes them
     /// uncounterable (CR 106.6, Cavern of Souls). A card put on the stack
     /// is a new object (CR 400.7) and leaves it.
@@ -3822,6 +3836,7 @@ impl Game {
             discarded: 0,
             used: OrdSet::new(),
             triggered_once: OrdSet::new(),
+            resolved_this_turn: OrdMap::new(),
             spent_uncounterable: OrdSet::new(),
             loyal: OrdSet::new(),
             activated_once: OrdSet::new(),
@@ -4413,6 +4428,7 @@ impl Game {
                 | Effect::IfChosen { then: effects, .. }
                 | Effect::IfTarget { then: effects, .. }
                 | Effect::IfThisTurn { then: effects, .. }
+                | Effect::IfNthResolution { then: effects, .. }
                 | Effect::IfCheck { then: effects, .. }
                 | Effect::Kicked { then: effects, .. }
                 | Effect::Gifted { then: effects }
