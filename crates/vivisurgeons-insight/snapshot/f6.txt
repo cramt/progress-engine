@@ -934,7 +934,7 @@ cost: {W}{W}
 > Lands on the battlefield and land cards in graveyards can't be the targets of spells or abilities your opponents control.
 > Your opponents can't play land cards from graveyards.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "can't" after: lands on the battlefield and land cards in graveyards
+= Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [In(Battlefield)], or: Some(Filter { alts: [[Type("land")]], kind: Some(Card), posts: [In(AGraveyard)], or: None }) } }, rule: CantBeTargetOf(Filter { alts: [], kind: Some(SpellOrAbility), posts: [Controller(EachOpponent)], or: None }) }])
 = Static([PlayerRestrict { who: EachOpponent, rules: [CantPlayLands(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [In(AGraveyard)], or: None } })] }])
 
 ## Transcendent Master

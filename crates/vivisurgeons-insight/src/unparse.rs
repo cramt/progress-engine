@@ -4167,6 +4167,32 @@ fn filter(o: &mut Out, f: &Filter, n: Num) {
 /// alternative with "other" reads "or another": "a Shaman or another
 /// Wizard you control".
 fn filter_q(o: &mut Out, f: &Filter, n: Num, another: bool) {
+    // [groups-and-groups]: "Goblins you control and Elementals you
+    // control", the posts each group shares said with each of them too.
+    if let Some(x) = f.or.as_deref() {
+        if x.or.is_none() && !f.posts.is_empty() && x.posts == f.posts {
+            let once = out(|o| filter_q_plain(o, f, n, another));
+            let each = out(|o| {
+                filter_q(
+                    o,
+                    &Filter {
+                        or: None,
+                        ..f.clone()
+                    },
+                    n,
+                    another,
+                );
+                syn::list_conj(o, false);
+                filter_q(o, x, n, another);
+            });
+            syn::groups_each(o, once, each);
+            return;
+        }
+    }
+    filter_q_plain(o, f, n, another);
+}
+
+fn filter_q_plain(o: &mut Out, f: &Filter, n: Num, another: bool) {
     // [kinds-and-or]: "artifact tokens and/or creature tokens you control
     // with different names" (Battle for Bretagard): the set's post, on the
     // head alone, said once after the whole list.

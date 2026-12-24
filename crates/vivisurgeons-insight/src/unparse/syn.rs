@@ -2743,3 +2743,10 @@ pub fn every_creature_type(o: &mut Out) {
         ],
     );
 }
+
+/// Named rewrite [groups-and-groups]: "Goblins you control and Elementals
+/// you control" is "Goblins and Elementals you control", the shared posts
+/// said with each group.
+pub fn groups_each(o: &mut Out, once: Out, each: Out) {
+    alt(o, vec![once, each]);
+}

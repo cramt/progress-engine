@@ -683,7 +683,7 @@ face: Rootpath Purifier
 type: Creature — Elf Druid
 cost: {3}{G}
 > Lands you control and land cards in your library are basic.
-= BROKE at "are" after: lands you control and land cards in your library
+= Static([Is { what: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: Some(Filter { alts: [[Type("land")]], kind: Some(Card), posts: [In(Library(You))], or: None }) } }, types: Listed([Supertype("basic")]) }])
 
 ## Sadistic Glee
 face: Sadistic Glee

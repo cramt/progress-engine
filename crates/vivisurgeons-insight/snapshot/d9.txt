@@ -142,7 +142,7 @@ face: Caterwauling Boggart
 type: Creature — Goblin Shaman
 cost: {3}{R}
 > Goblins you control and Elementals you control have menace. (They can't be blocked except by two or more creatures.)
-= BROKE at "have" after: goblins you control and elementals you control
+= Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("goblin")]], kind: None, posts: [Controller(You)], or: Some(Filter { alts: [[Subtype("elemental")]], kind: None, posts: [Controller(You)], or: None }) } }, pt: None, has: [Keyword { name: "menace", param: None }], per: None }])
 
 ## Corpsehatch
 face: Corpsehatch

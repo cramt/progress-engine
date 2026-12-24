@@ -1655,7 +1655,18 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
         // "Equipped creature has ward {2}, is an Assassin in addition to its
         // other types, and can't be blocked": one subject, several predicates.
         |p| {
-            let what = objects(p)?;
+            let mut what = objects(p)?;
+            // "Skeletons you control and other Zombies you control get +1/+1"
+            // (Death Baron): one group of the objects either filter holds
+            // of, so a Zombie Skeleton gets +1/+1 once ([groups-and-groups]).
+            if let Some(b) = p.attempt(|p| {
+                p.word("and")?;
+                let b = objects(p)?;
+                let group = |x: &Objects| x.quant == Quant::Plural && !x.filter.posts.is_empty() && x.filter.or.is_none();
+                (group(&what) && group(&b)).then_some(b)
+            }) {
+                what.filter.or = Some(Box::new(b.filter));
+            }
             let mut v = predicate_static(p, &what)?;
             while let Some(more) = p.attempt(|p| {
                 p.one_of(&[", and", ",", "and"])?;

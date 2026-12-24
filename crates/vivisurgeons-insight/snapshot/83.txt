@@ -579,7 +579,7 @@ cost: {4}{B}
 > When Lo and Li enter, search your library for a Lesson or Noble card, reveal it, put it into your hand, then shuffle.
 > Noble creatures you control and Lesson spells you control have lifelink.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Subtype("lesson")], [Subtype("noble")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Reveal { who: You, what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, Shuffle(You)] }], limits: [] }
-= BROKE at "have" after: noble creatures you control and lesson spells you control
+= Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("noble"), Type("creature")]], kind: None, posts: [Controller(You)], or: Some(Filter { alts: [[Subtype("lesson")]], kind: Some(Spell), posts: [Controller(You)], or: None }) } }, pt: None, has: [Keyword { name: "lifelink", param: None }], per: None }])
 
 ## Mass Mutiny
 face: Mass Mutiny

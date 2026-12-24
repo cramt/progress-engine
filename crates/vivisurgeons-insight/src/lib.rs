@@ -13339,4 +13339,21 @@ mod round_b121 {
         );
         assert!(!by.contains("CantBeCopied"), "{by}");
     }
+
+    #[test]
+    fn groups_and_groups_are_one_group() {
+        // Death Baron ([groups-and-groups]).
+        let baron = trees(
+            "Creature — Zombie Wizard",
+            "Skeletons you control and other Zombies you control get +1/+1 and have deathtouch.",
+        );
+        assert!(baron.contains("posts: [Controller(You)], or: Some(Filter { alts: [[State(Other), Subtype(\"zombie\")]]"), "{baron}");
+        // Near miss: a group and one object are two subjects, not one
+        // group.
+        let one = trees(
+            "Enchantment",
+            "Goblins you control and enchanted creature have menace.",
+        );
+        assert!(!one.contains("or: Some("), "{one}");
+    }
 }

@@ -91,13 +91,13 @@ reports every one. The lists in `milestones/` say where they came from, and
 |---|---|---|---|
 | EDHREC top 1000 | 990/991 (99.9%) | 1800/1801 (99.9%) | pinned; Saw in Half was outside the old corpus |
 | My decks: every card in the 20 decks of cramt/mtg | 1201/1207 (99.5%) | 2498/2504 (99.8%) | reopened by 3 new decks; 1023 cards pinned |
-| Standard after the early-2027 rotation: every card Scryfall makes legal in `future` | 3492/3812 (91.6%) | 7271/7603 (95.6%) | TRK added; 7 previewed NAU cards stay outside the corpus until it releases on 2027-02-05 |
+| Standard after the early-2027 rotation: every card Scryfall makes legal in `future` | 3494/3812 (91.7%) | 7273/7603 (95.7%) | TRK added; 7 previewed NAU cards stay outside the corpus until it releases on 2027-02-05 |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
-| MTGO logs: every card that keeps a cached Magic Online game from Chancellor's replay | 173/554 (31.2%) | 835/1235 (67.6%) | round 1's 149 done; round 2 (2026-12-20) adds the 414 still blocking a game |
-| All of Standard | 4880/5452 (89.5%) | 10369/10969 (94.5%) | |
-| EDHREC top 2000 | 1894/1987 (95.3%) | 3742/3846 (97.3%) | |
-| EDHREC top 5000 | 4463/4977 (89.7%) | 9534/10084 (94.5%) | |
-| Commander precons | 5194/6151 (84.4%) | 11205/12228 (91.6%) | |
+| MTGO logs: every card that keeps a cached Magic Online game from Chancellor's replay | 175/554 (31.6%) | 837/1235 (67.8%) | round 1's 149 done; round 2 (2026-12-20) adds the 414 still blocking a game |
+| All of Standard | 4882/5452 (89.5%) | 10371/10969 (94.5%) | |
+| EDHREC top 2000 | 1895/1987 (95.4%) | 3743/3846 (97.3%) | |
+| EDHREC top 5000 | 4465/4977 (89.7%) | 9536/10084 (94.6%) | |
+| Commander precons | 5198/6151 (84.5%) | 11209/12228 (91.7%) | |
 
 Cards tagged `unique-cr-reference` are left out of the lists too, so Karn
 Liberated and Trinisphere show up as not matched.
@@ -164,7 +164,7 @@ The semantics log, `semantics/`, records each call, one row per file.
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
 | EDHREC top 2000 | 3742/3742 (100%) |
-| All parsed abilities | 54750/54769 (99.97%) |
+| All parsed abilities | 54757/54776 (99.97%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading

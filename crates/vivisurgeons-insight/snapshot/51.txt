@@ -230,7 +230,7 @@ face: Death Baron
 type: Creature — Zombie Wizard
 cost: {1}{B}{B}
 > Skeletons you control and other Zombies you control get +1/+1 and have deathtouch. (Any amount of damage they deal to a creature is enough to destroy it.)
-= BROKE at "get" after: skeletons you control and other zombies you control
+= Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("skeleton")]], kind: None, posts: [Controller(You)], or: Some(Filter { alts: [[State(Other), Subtype("zombie")]], kind: None, posts: [Controller(You)], or: None }) } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [Keyword { name: "deathtouch", param: None }], per: None }])
 
 ## Disposal Mummy
 face: Disposal Mummy

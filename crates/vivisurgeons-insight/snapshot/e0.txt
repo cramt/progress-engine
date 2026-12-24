@@ -284,7 +284,7 @@ cost: {2}{G}
 > Lands you control have "{T}: Add one mana of any color."
 > {T}: Mill two cards. You gain 1 life for each land card milled this way.
 = Keywords([Keyword { name: "reach", param: None }])
-= BROKE at "are" after: lands you control and land cards you own that aren't on the battlefield
+= Static([AlsoIs { what: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: Some(Filter { alts: [[Type("land")]], kind: Some(Card), posts: [Owner(You), NotIn(Battlefield)], or: None }) } }, types: Listed([Subtype("desert")]) }])
 = Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, ability: Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] } }])
 = Activated { cost: [Tap], effect: [Mill { who: You, n: N(2) }, GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [Marked(Milled)], or: None } }) }], limits: [] }
 

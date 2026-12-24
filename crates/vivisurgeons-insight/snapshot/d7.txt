@@ -918,7 +918,7 @@ cost: {W}{U}{B}{R}{G}
 > Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types. The same is true for creature spells you control and creature cards you own that aren't on the battlefield.
 > {3}, {T}: Create a 1/1 colorless Sliver creature token.
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(CreatureType)] }])
-= BROKE at "are" after: slivers you control and nontoken creatures you control
+= BROKE at "the" after: slivers you control and nontoken creatures you control are
 = Activated { cost: [Mana(Mana(["3"])), Tap], effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Colorless], types: ["sliver", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Sadistic Augermage
