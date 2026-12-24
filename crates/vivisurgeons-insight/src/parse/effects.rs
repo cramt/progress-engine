@@ -3121,6 +3121,13 @@ fn effect_more(p: &mut P) -> Option<Effect> {
     )
 }
 
+/// The name a legendary card's text calls it by: "Koma" for "Koma, Cosmos
+/// Serpent" (CR 201.5c), as `lex::mark_self` finds it; the full name when
+/// it has no comma.
+fn short_name(name: &str) -> &str {
+    name.split_once(',').map_or(name, |(short, _)| short)
+}
+
 /// A card's name, read to the first of `stops` or the sentence's end: the
 /// lexer folds case, so the name's own words cannot say where it ends.
 pub(super) fn card_name(p: &mut P, stops: &[&str]) -> Option<String> {
@@ -3141,14 +3148,16 @@ pub(super) fn card_name(p: &mut P, stops: &[&str]) -> Option<String> {
                 p.bump();
             }
             // "a 3/3 blue Serpent creature token named Koma's Coil" (Koma,
-            // Cosmos Serpent): this card's name inside the token's, kept as
-            // "~" so the name is this card's whatever it is called
+            // Cosmos Serpent): a token's name is the string the ability
+            // sets (CR 111.4), so the card's name the lexer marked is
+            // written out as printed, its short name (CR 201.5c), and
+            // reads as Ajani Resolute's literal "Ajani's Pridemate" does
             // ([token-named-after-self]). Only before a possessive: "named
             // ~" alone is a card named this, read by `Post::Named`.
             Some(Tok::SelfRef)
                 if words.is_empty() && matches!(p.t.get(p.i + 1), Some(Tok::Possessive)) =>
             {
-                words.push("~".into());
+                words.push(short_name(p.name).to_lowercase());
                 p.bump();
             }
             // "a card named Chandra, Flame's Catalyst", "named Nissa's

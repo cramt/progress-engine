@@ -11845,7 +11845,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 let tok = out(|o| token(o, n, &with));
                 let name_first = out(|o| {
                     o.w("named");
-                    o.w(name);
+                    syn::token_name(o, name);
                     if every_basic {
                         o.w("that is every basic land type");
                     }
@@ -11855,7 +11855,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 let name_after = out(|o| {
                     token_has(o, t);
                     o.w("named");
-                    o.w(name);
+                    syn::token_name(o, name);
                 });
                 if every_basic || t.keywords.is_empty() && t.abilities.is_empty() {
                     o.add(tok);
@@ -11868,7 +11868,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                     // …" says the colors after the name.
                     let it_has_after = |o: &mut Out, all_colors: bool| {
                         o.w("named");
-                        o.w(name);
+                        syn::token_name(o, name);
                         if all_colors {
                             that_is(o, amount_num(n));
                             o.w("all colors");
@@ -11920,7 +11920,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 // token" ([legendary-token-name]).
                 let spelled = out(|o| body(o, false));
                 let name_first = out(|o| {
-                    o.w(name);
+                    syn::token_name(o, name);
                     o.tok(Tok::Comma);
                     token(o, n, t);
                 });

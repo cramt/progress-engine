@@ -14365,11 +14365,11 @@ mod round_b126 {
             "At the beginning of each upkeep, create a 3/3 blue Serpent creature token named Some Card's Coil.",
         );
         assert!(
-            a.contains("CreateNamed {") && a.contains("name: \"~'s coil\""),
+            a.contains("CreateNamed {") && a.contains("name: \"some card's coil\""),
             "{a}"
         );
-        // Near miss: "named ~" with no possessive is no name built from
-        // this card's (fails when the possessive check is dropped).
+        // Near miss: "named ~" with no possessive is this card's name, and
+        // no token name is built from it.
         let b = trees(
             "Legendary Creature — Serpent",
             "At the beginning of each upkeep, create a 3/3 blue Serpent creature token named Some Card.",

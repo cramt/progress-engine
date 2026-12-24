@@ -2069,6 +2069,19 @@ pub fn enters_tapped_and_attacking(o: &mut Out, clause: Out, sentence: Out) {
 }
 
 /// The token just created, said again: "the token", "it", or its name.
+/// Named rewrite [token-named-after-self]: "named Koma's Coil" is a token
+/// name that starts with this card's printed short name, which the card's
+/// text marks as "~" (CR 201.5c); the tree holds the literal string
+/// (CR 111.4), so the round trip accepts "~'s" for its first word.
+pub fn token_name(o: &mut Out, name: &str) {
+    match name.split_once("'s ") {
+        Some((head, rest)) if !head.is_empty() && !head.contains([' ', ',']) => {
+            alt(o, vec![of(name), of(&format!("~'s {rest}"))]);
+        }
+        _ => o.w(name),
+    }
+}
+
 pub fn the_created_token(o: &mut Out, n: Num, name: Option<&str>) {
     let mut forms: Vec<Out> = match n {
         Num::Sg => vec![of("the token"), of("it")],
