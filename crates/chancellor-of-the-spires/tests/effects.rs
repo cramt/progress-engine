@@ -570,6 +570,22 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             None,
         ),
+        // A reflexive trigger priced by mana.
+        "Test Paid Spark" => (
+            "Sorcery",
+            "{0}",
+            "You may pay {1}. When you do, draw a card.",
+            vec![Color::Blue],
+            None,
+        ),
+        // A reflexive trigger priced by life.
+        "Test Bled Spark" => (
+            "Sorcery",
+            "{0}",
+            "You may pay 2 life. When you do, draw a card.",
+            vec![Color::Black],
+            None,
+        ),
         // A reflexive trigger after a "may" that is no price.
         "Test Clue Spark" => (
             "Sorcery",
@@ -36798,4 +36814,61 @@ fn a_reflexive_trigger_with_no_legal_target_is_removed() {
     assert!(!game.permanents().contains_key(&legal[0]));
     assert!(matches!(d, Decision::Priority { .. }), "{d:?}");
     assert!(game.stack().is_empty(), "no reflexive trigger");
+}
+
+/// CR 118.12, 603.12: "You may pay {1}. When you do, draw a card.": paid,
+/// its reflexive trigger draws; not paid, there is none.
+#[test]
+fn a_paid_may_s_reflexive_trigger_draws_only_once_paid() {
+    for pays in [false, true] {
+        let mut game = deal(
+            &[("Island", 40), ("Test Paid Spark", 20)],
+            &[("Forest", 60)],
+            &[("Island", 1), ("Test Paid Spark", 1)],
+        );
+        play(&mut game, "Island");
+        cast(&mut game, "Test Paid Spark", None);
+        let Decision::PayUnless {
+            player,
+            owed,
+            actions,
+            ..
+        } = resolve(&mut game)
+        else {
+            panic!("{:?}", game.decision())
+        };
+        assert_eq!((player, owed.generic), (ME, 1));
+        if pays {
+            let mut actions = actions;
+            loop {
+                let pay = actions
+                    .iter()
+                    .find(|a| matches!(a, Payment::Spend(_)))
+                    .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+                    .copied()
+                    .expect("an Island untapped");
+                match step(&mut game, Answer::Pay(pay)) {
+                    Decision::PayUnless { actions: a, .. } => actions = a,
+                    _ => break,
+                }
+            }
+            assert_eq!(game.stack().len(), 1, "the reflexive trigger");
+            let hand = game.player(ME).hand().len();
+            resolve(&mut game);
+            assert_eq!(game.player(ME).hand().len(), hand + 1);
+        } else {
+            step(&mut game, Answer::Pay(Payment::Cancel));
+            assert!(game.stack().is_empty(), "no reflexive trigger");
+        }
+    }
+}
+
+/// A reflexive trigger after paying other than mana is refused by name.
+#[test]
+fn a_reflexive_trigger_after_paying_life_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Bled Spark"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "a reflexive trigger after paying other than mana"
+    );
 }

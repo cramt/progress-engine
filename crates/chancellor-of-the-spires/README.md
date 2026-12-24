@@ -3660,6 +3660,18 @@ creature" stays refused, as does a reflexive trigger after any other
 Abzan; Gastal Blockbuster; General Traag, Heart of Stone; Lithobraking;
 Selfcraft Mechan; Warren Torchmaster; and Winter, Tormented Loner.
 
+Then a reflexive trigger after a "may" priced by mana: Weapons Vendor's
+"you may pay {1}. When you do, attach target Equipment you control to
+target creature you control" pays as the "may" resolves, offered only
+to a player who can (CR 118.12, 608.2d), and makes its trigger only once
+paid (CR 603.12). Magic Online prints no payment, so the replay declines
+first and pays on the way back a trigger's line asks for. {X}, a cost of
+more than mana, and another player's mana stay refused by name. With
+Insight's batches since, at 1,769 and 1,463 whole, **that ran 1 more
+card, 1,770 of 3,825 (46.3%), 1,464 of them whole (38.3%)**:
+Weapons Vendor; Ty Lee, Speed, Ant-Man, Lich's Relic and Passenger Ferry
+now stop at their trigger's instructions instead.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

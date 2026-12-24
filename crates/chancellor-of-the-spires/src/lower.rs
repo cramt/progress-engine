@@ -11122,6 +11122,39 @@ impl<'a> Scope<'a> {
                     continue;
                 }
             }
+            // Ty Lee's "you may pay {1}. When you do, target creature
+            // can't block this turn": the mana paid as the "may" resolves,
+            // offered only to a player who can pay it (CR 118.12, 608.2d),
+            // and its reflexive trigger made only once it is (CR 603.12),
+            // with its own targets (CR 603.3d).
+            if let (i::Effect::May { who, then }, Some(i::Effect::WhenYouDo(body))) =
+                (&effects[k], effects.get(k + 1))
+            {
+                if let [i::Effect::Pay { who: payer, cost }] = then.as_slice() {
+                    let [i::Cost::Mana(m)] = cost.as_slice() else {
+                        return Err("a reflexive trigger after paying other than mana".into());
+                    };
+                    if payer != who || m.0.iter().any(|s| s == "X") {
+                        return Err("a reflexive trigger after paying {X} or another's mana".into());
+                    }
+                    let owed = crate::mana::ManaCost::from_symbols(m)?;
+                    let who = self.who(who)?;
+                    let mut reflexive = Scope::new(&[]);
+                    reflexive.slots = self.slots;
+                    let body = reflexive.effects(body)?;
+                    self.slots = reflexive.slots;
+                    out.push(Effect::MayPayMana {
+                        who,
+                        owed,
+                        then: vec![Effect::Reflexive(Program {
+                            targets: reflexive.program.targets,
+                            effects: body,
+                        })],
+                    });
+                    k += 2;
+                    continue;
+                }
+            }
             // Ill-Timed Explosion's "Then you may discard two cards. When
             // you do, …": a reflexive triggered ability (CR 603.12),
             // created by the discard the "may" makes and so only if it is
