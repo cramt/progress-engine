@@ -1367,7 +1367,7 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             p.words("this turn")?;
             Some(Post::CrewedThisTurn { what: Box::new(what), saddle })
         },
-        |p| { p.one_of(&["that was", "that were"])?; p.words("put there from the battlefield this turn").map(|_| Post::PutThereFromBattlefieldThisTurn) },
+        |p| { p.one_of(&["that was", "that were"])?; p.words("put there from the battlefield this turn").map(|_| Post::PutThereThisTurn { from: Some(Zone::Battlefield) }) },
         // [in-pile]: "all permanents in the pile of their choice".
         |p| {
             p.word("in")?;

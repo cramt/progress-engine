@@ -645,8 +645,8 @@ cost: {2}{W}
 > Roll a d20 and add the number of creature cards in your graveyard that were put there from the battlefield this turn.
 > 1—14 | Return all creature cards in your graveyard that were put there from the battlefield this turn to your hand.
 > 15+ | Return those cards from your graveyard to the battlefield.
-= Spell([With { bind: [/* it */ Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You)), PutThereFromBattlefieldThisTurn], or: None } }], then: [RollDie { sides: 20, add: Some(CountOf(Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }] }])
-= DieRow { from: 1, to: Some(14), effect: [Move { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You)), PutThereFromBattlefieldThisTurn], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }
+= Spell([With { bind: [/* it */ Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You)), PutThereThisTurn { from: Some(Battlefield) }], or: None } }], then: [RollDie { sides: 20, add: Some(CountOf(Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }] }])
+= DieRow { from: 1, to: Some(14), effect: [Move { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You)), PutThereThisTurn { from: Some(Battlefield) }], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }
 = DieRow { from: 15, to: None, effect: [Move { what: Objects { quant: LinkedBound { line: 0, binder: 0 }, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }
 
 ## Reviving Melody

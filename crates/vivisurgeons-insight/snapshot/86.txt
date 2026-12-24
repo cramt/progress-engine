@@ -391,7 +391,7 @@ cost: {3}{B/G}{B/G}{B/G}
 > Trample
 > At the beginning of your end step, return to your hand all creature cards in your graveyard that were put there from the battlefield this turn.
 = Keywords([Keyword { name: "trample", param: None }])
-= Triggered { trigger: At(EndStep(Yours)), effect: [Move { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You)), PutThereFromBattlefieldThisTurn], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }], limits: [] }
+= Triggered { trigger: At(EndStep(Yours)), effect: [Move { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You)), PutThereThisTurn { from: Some(Battlefield) }], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
 ## Gnat Alley Creeper
 face: Gnat Alley Creeper

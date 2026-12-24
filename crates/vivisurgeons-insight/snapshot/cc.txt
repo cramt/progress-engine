@@ -5,7 +5,7 @@ cost: {2}{B}
 > Flash
 > You may have this creature enter as a copy of any creature card in a graveyard that was put there from the battlefield this turn, except it's a Phyrexian in addition to its other types.
 = Keywords([Keyword { name: "flash", param: None }])
-= Static([EntersAsCopy { may: true, tapped: false, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, of: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(AGraveyard), PutThereFromBattlefieldThisTurn], or: None } }, except: [AlsoIs([Subtype("phyrexian")])] }])
+= Static([EntersAsCopy { may: true, tapped: false, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, of: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(AGraveyard), PutThereThisTurn { from: Some(Battlefield) }], or: None } }, except: [AlsoIs([Subtype("phyrexian")])] }])
 
 ## Applied Biomancy
 face: Applied Biomancy
@@ -237,7 +237,7 @@ face: Faith's Reward
 type: Instant
 cost: {3}{W}
 > Return to the battlefield all permanent cards in your graveyard that were put there from the battlefield this turn.
-= Spell([Move { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [In(Graveyard(You)), PutThereFromBattlefieldThisTurn], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }])
+= Spell([Move { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [In(Graveyard(You)), PutThereThisTurn { from: Some(Battlefield) }], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }])
 
 ## Feather, the Redeemed
 face: Feather, the Redeemed

@@ -4471,7 +4471,7 @@ fn posts(o: &mut Out, ps: &[Post], n: Num) {
         // "exile target creature card from an opponent's graveyard that
         // was put there from the battlefield this turn" (Lobelia
         // Sackville-Baggins): an opponent's graveyard follows the verb.
-        Post::PutThereFromBattlefieldThisTurn => {
+        Post::PutThereThisTurn { .. } => {
             !ps.contains(&Post::In(Zone::Graveyard(Player::AnOpponent)))
         }
         // "return all cards in your graveyard destroyed this way"
@@ -5084,14 +5084,18 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             objects(o, what);
             o.w("this turn");
         }
-        Post::PutThereFromBattlefieldThisTurn => {
+        Post::PutThereThisTurn { from } => {
             o.w("that");
             match n {
                 Num::Sg => o.w("was"),
                 Num::Pl => o.w("were"),
                 Num::Any => syn::was_or_were(o),
             }
-            o.w("put there from the battlefield this turn");
+            o.w("put there");
+            if let Some(z) = from {
+                from_zone(o, z);
+            }
+            o.w("this turn");
         }
         Post::From(x) => {
             o.w("from");

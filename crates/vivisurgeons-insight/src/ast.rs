@@ -1749,9 +1749,11 @@ pub enum Post {
         saddle: bool,
     },
     /// "creature cards in your graveyard that were put there from the
-    /// battlefield this turn": put into that graveyard from the battlefield
-    /// this turn, creatures or not.
-    PutThereFromBattlefieldThisTurn,
+    /// battlefield this turn": put into the zone it is in this turn, from
+    /// `from` when it is said (from the battlefield, creatures or not).
+    PutThereThisTurn {
+        from: Option<Zone>,
+    },
     /// "a nonland card from it": from the hand or pile an earlier verb named.
     From(Box<Objects>),
     /// "Target opponent reveals their hand. You choose a nonland card from

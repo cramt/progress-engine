@@ -2739,6 +2739,11 @@ impl Walk for Post {
             Post::CrewedThisTurn { what, .. } => {
                 Walk::walk(&mut **what, v);
             }
+            Post::PutThereThisTurn { from } => {
+                if let Some(x0) = (from).as_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
             Post::From(f0) => {
                 Walk::walk(&mut **f0, v);
             }
