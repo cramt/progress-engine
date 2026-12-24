@@ -6227,9 +6227,9 @@ pub enum Condition {
     /// "this spell's additional cost was paid".
     AdditionalCostPaid,
     /// "if its prowl cost was paid" (Latchkey Faerie), "If this spell's
-    /// surge cost was paid" (Crush of Tentacles): this card was cast for the
-    /// cost its keyword names, an alternative cost (CR 118.9)
-    /// ([keyword-cost-paid]).
+    /// surge cost was paid" (Crush of Tentacles): the alternative cost its
+    /// keyword names was the spell's cost (CR 118.9), which a copy copies
+    /// though a copy is never cast (CR 707.10) ([keyword-cost-paid]).
     KeywordCostPaid(String),
     /// "enchanted creature is face down".
     FaceDown(Objects),
