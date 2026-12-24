@@ -427,7 +427,7 @@ cost: {R}{W}
 = Activated { cost: [Mana(Mana(["1", "R", "W"]))], effect: [ClassLevel(2)], limits: [] }
 = Static([ActivatedCostChange { kind: Equip, who: You, targeting: None, by: Mana(["2"]), less: true }])
 = Activated { cost: [Mana(Mana(["3", "R", "W"]))], effect: [ClassLevel(3)], limits: [] }
-= BROKE at "combat" after: whenever a creature you control attacks , up to one target creature blocks it this
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: When(Attacks(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: BlocksThisCombat(Some(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), dur: Permanent }], limits: [] } }
 
 ## Flame Burst
 face: Flame Burst

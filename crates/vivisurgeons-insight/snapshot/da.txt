@@ -896,7 +896,7 @@ cost: {2}{G}{W}{W}
 > Whenever a Wolf you control attacks, if Tolsimir attacked this combat, target creature an opponent controls blocks that Wolf this combat if able.
 = Keywords([Keyword { name: "lifelink", param: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(5), toughness: N(5), signed: false }), colors: [Green, White], types: ["legendary", "wolf", "creature"], keywords: [Keyword { name: "trample", param: None }], abilities: [], named: None, attacking: None }, name: "voja fenstalker" }], limits: [] }
-= BROKE at "combat" after: whenever a wolf you control attacks , if ~ attacked this combat , target creature an opponent controls blocks that wolf this
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Subtype("wolf")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: InterveningIf(When(Attacks(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Attacked { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, this_combat: true }), effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }, rule: BlocksThisCombat(Some(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Subtype("wolf")]], kind: None, posts: [], or: None } })), dur: Permanent }], limits: [] } }
 
 ## Traitorous Greed
 face: Traitorous Greed

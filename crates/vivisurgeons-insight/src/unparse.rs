@@ -8083,6 +8083,17 @@ fn restriction(o: &mut Out, r: &Restriction, n: Num) {
             }
             o.w("this turn if able");
         }
+        Restriction::AttacksThisCombat => {
+            o.verb("attack", n);
+            o.w("this combat if able");
+        }
+        Restriction::BlocksThisCombat(whom) => {
+            o.verb("block", n);
+            if let Some(whom) = whom {
+                objects(o, whom);
+            }
+            o.w("this combat if able");
+        }
         Restriction::CantBeRegenerated => o.w("can't be regenerated"),
         Restriction::CanBlockOnly(f) => {
             o.w("can block only");

@@ -251,7 +251,7 @@ fn verb_of(e: &Effect) -> String {
         // The attacker a creature must block is never that creature
         // ([blocks-this-turn]).
         Effect::Restrict {
-            rule: Restriction::BlocksThisTurn(Some(_)),
+            rule: Restriction::BlocksThisTurn(Some(_)) | Restriction::BlocksThisCombat(Some(_)),
             ..
         } => "Restrict>Blocks".into(),
         Effect::Sacrifice {

@@ -30,7 +30,7 @@ face: Avalanche Tusker
 type: Creature — Elephant Warrior
 cost: {2}{G}{U}{R}
 > Whenever this creature attacks, target creature defending player controls blocks it this combat if able.
-= BROKE at "combat" after: whenever this creature attacks , target creature defending player controls blocks it this
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(DefendingPlayer)], or: None } }, rule: BlocksThisCombat(Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), dur: Permanent }], limits: [] }
 
 ## Aven Fogbringer
 face: Aven Fogbringer

@@ -12871,6 +12871,30 @@ mod round_b116 {
     }
 
     #[test]
+    fn attacks_or_blocks_this_combat_if_able() {
+        // Howlsquad Heavy, Fighter Class ([this-combat-if-able]).
+        let heavy = trees(
+            "Creature — Goblin Warrior",
+            "At the beginning of combat on your turn, create a 1/1 red Goblin creature token. That token attacks this combat if able.",
+        );
+        assert!(heavy.contains("rule: AttacksThisCombat"), "{heavy}");
+        let class = trees(
+            "Enchantment — Class",
+            "Whenever a creature you control attacks, up to one target creature blocks it this combat if able.",
+        );
+        assert!(
+            class.contains("rule: BlocksThisCombat(Some(Objects { quant: Bound(0)"),
+            "{class}"
+        );
+        // Near miss: "this turn" stays the turn's requirement.
+        let turn = trees("Instant", "Target creature blocks this turn if able.");
+        assert!(
+            turn.contains("BlocksThisTurn(None)") && !turn.contains("ThisCombat"),
+            "{turn}"
+        );
+    }
+
+    #[test]
     fn unless_you_tap_an_untapped_permanent() {
         // Command Bridge ([unless-tap]).
         let bridge = trees(

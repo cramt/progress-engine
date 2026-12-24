@@ -2942,6 +2942,11 @@ impl Walk for Restriction {
                     Walk::walk(x0, v);
                 }
             }
+            Restriction::BlocksThisCombat(f0) => {
+                if let Some(x0) = (f0).as_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
             Restriction::CanBlockOnly(f0) => {
                 Walk::walk(f0, v);
             }

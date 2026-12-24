@@ -4654,6 +4654,12 @@ pub enum Restriction {
     /// (CR 509.1c), and with an object, on which attacker it blocks
     /// ([blocks-this-turn]).
     BlocksThisTurn(Option<Objects>),
+    /// "That token attacks this combat if able" (Howlsquad Heavy), "blocks
+    /// it this combat if able" (Fighter Class): the requirement holds for
+    /// this combat's declaration only (CR 508.1d, 509.1c), not a later
+    /// combat of the turn ([this-combat-if-able]).
+    AttacksThisCombat,
+    BlocksThisCombat(Option<Objects>),
     CantBeRegenerated,
     CanBlockOnly(Filter),
     CantBeBlockedBy(Filter),
