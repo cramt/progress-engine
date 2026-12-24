@@ -51,6 +51,9 @@ const BLOCK_READINGS: usize = 4096;
 /// lists: past it, it stops by name rather than drop some untried.
 const EVIDENCE_SETS: usize = 4096;
 
+/// The targets of what has none: speed's triggered ability (CR 702.179d).
+static NO_TARGETS: Vec<Target> = Vec::new();
+
 /// One game replayed: what the engine did for each line, how it ended,
 /// and the engine's game where it ended (`None` if it was never set up).
 #[derive(Clone)]
@@ -3701,6 +3704,8 @@ impl Driver<'_> {
                             StackObject::Trigger { source, .. }
                             | StackObject::Ability { source, .. } => called(game, source),
                             StackObject::Spell { card, .. } => called(game, card),
+                            // No card's: speed's ability has no source.
+                            StackObject::Speed { .. } => false,
                         })
                         .count()
                 };
@@ -4061,7 +4066,7 @@ impl Driver<'_> {
                         && game.stack().iter().any(|o| match o {
                             StackObject::Spell { card, .. }
                             | StackObject::Ability { source: card, .. } => called(card),
-                            StackObject::Trigger { .. } => false,
+                            StackObject::Trigger { .. } | StackObject::Speed { .. } => false,
                         })
                     {
                         return Err(unfollowed(Some(&name)));
@@ -4079,6 +4084,7 @@ impl Driver<'_> {
                         | StackObject::Ability { source: card, .. } => {
                             trigger_of.is_none() && called(card)
                         }
+                        StackObject::Speed { .. } => false,
                     });
                     // None of that name left on the stack: the engine
                     // resolved what the log says left for its targets,
@@ -4891,7 +4897,11 @@ impl Driver<'_> {
         game.stack().iter().any(|o| {
             let (StackObject::Spell { targets, .. }
             | StackObject::Trigger { targets, .. }
-            | StackObject::Ability { targets, .. }) = o;
+            | StackObject::Ability { targets, .. }) = o
+            else {
+                // Speed's ability has no targets (CR 702.179d).
+                return false;
+            };
             targets.iter().any(|t| match t {
                 Target::Object(id) => is_called(game, id, &called),
                 _ => false,
@@ -4920,6 +4930,8 @@ impl Driver<'_> {
                     targets,
                     ..
                 } => (*card, targets),
+                // No card names it, and it has no targets.
+                StackObject::Speed { .. } => return false,
             };
             targets.iter().any(|a| match &a.target {
                 log::Target::Object(Object::Card(c)) => {
@@ -4965,6 +4977,7 @@ impl Driver<'_> {
             | StackObject::Trigger { source: card, .. } => {
                 game.card(*card).is_some_and(|t| t.is_called(c.name()))
             }
+            StackObject::Speed { .. } => false,
         })
     }
 
@@ -5006,6 +5019,16 @@ impl Driver<'_> {
                 // A triggered ability no line has shown isn't resolved:
                 // the log shows each as it goes on the stack.
                 let top = self.game().stack().back().cloned();
+                // No log read yet shows speed's (CR 702.179d), so how one
+                // would is unknown.
+                if let Some(StackObject::Speed { .. }) = top {
+                    return Err(Stop::Refused {
+                        card: "a player's speed".into(),
+                        node: "speed's trigger in a log".into(),
+                        why: "the replay can't tell how a log shows speed's triggered ability yet"
+                            .into(),
+                    });
+                }
                 if let Some(StackObject::Trigger { source, seq, .. }) = top {
                     if !self.matched.contains(&seq) {
                         let card = self.name_of(source);
@@ -5949,7 +5972,7 @@ impl Driver<'_> {
             StackObject::Trigger { source, .. } | StackObject::Ability { source, .. } => {
                 game.card(*source).is_some_and(|t| t.is_called(name))
             }
-            StackObject::Spell { .. } => false,
+            StackObject::Spell { .. } | StackObject::Speed { .. } => false,
         })
     }
 
@@ -5973,7 +5996,8 @@ impl Driver<'_> {
             let (source, seq, is_trigger) = match o {
                 StackObject::Trigger { source, seq, .. } => (*source, *seq, true),
                 StackObject::Ability { source, seq, .. } => (*source, *seq, false),
-                StackObject::Spell { .. } => return None,
+                // No source for a log to name it by.
+                StackObject::Spell { .. } | StackObject::Speed { .. } => return None,
             };
             (trigger.is_none_or(|t| t == is_trigger)
                 && legal.contains(&Target::Ability(seq))
@@ -8605,6 +8629,8 @@ impl Driver<'_> {
                     controller,
                     ..
                 } => (controller != p).then_some(card),
+                // No card, so no colour to order by.
+                StackObject::Speed { .. } => None,
             })
             .collect();
         let mut colors: Vec<Color> = Vec::new();
@@ -8721,6 +8747,7 @@ impl Driver<'_> {
                         } => (Some(*source), targets),
                         StackObject::Spell { targets, .. }
                         | StackObject::Ability { targets, .. } => (None, targets),
+                        StackObject::Speed { .. } => (None, &NO_TARGETS),
                     };
                     from.into_iter()
                         .chain(targets.iter().filter_map(|t| match t {
@@ -9626,7 +9653,8 @@ impl Driver<'_> {
             game.stack().iter().all(|o| match o {
                 StackObject::Spell { controller, .. }
                 | StackObject::Trigger { controller, .. }
-                | StackObject::Ability { controller, .. } => *controller == p,
+                | StackObject::Ability { controller, .. }
+                | StackObject::Speed { controller, .. } => *controller == p,
             })
         };
         while !fast
@@ -10370,9 +10398,9 @@ impl Driver<'_> {
         // still waiting.
         let key = |o: &StackObject| match o {
             StackObject::Spell { card, .. } => (Some(*card), None),
-            StackObject::Ability { seq, .. } | StackObject::Trigger { seq, .. } => {
-                (None, Some(*seq))
-            }
+            StackObject::Ability { seq, .. }
+            | StackObject::Trigger { seq, .. }
+            | StackObject::Speed { seq, .. } => (None, Some(*seq)),
         };
         let there: Vec<_> = game
             .stack()
@@ -10381,6 +10409,7 @@ impl Driver<'_> {
                 StackObject::Spell { card, .. }
                 | StackObject::Ability { source: card, .. }
                 | StackObject::Trigger { source: card, .. } => named(game, card),
+                StackObject::Speed { .. } => false,
             })
             .map(key)
             .collect();
@@ -10450,7 +10479,7 @@ impl Driver<'_> {
                 StackObject::Trigger { source, .. } | StackObject::Ability { source, .. } => {
                     named(game, source) && !game.top_may_draw()
                 }
-                StackObject::Spell { .. } => false,
+                StackObject::Spell { .. } | StackObject::Speed { .. } => false,
             });
             self.pass()?;
             if passed_over && on_stack(self.game()) + 1 == waiting {
@@ -11165,6 +11194,8 @@ impl Driver<'_> {
             StackObject::Spell { card, .. }
             | StackObject::Ability { source: card, .. }
             | StackObject::Trigger { source: card, .. } => *card,
+            // No card's, so no line shows it drawing or revealing.
+            StackObject::Speed { .. } => return false,
         };
         let Some(text) = game.card(card) else {
             return false;

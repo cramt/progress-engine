@@ -177,7 +177,11 @@ impl Game {
                     .iter()
                     .filter_map(|o| match o {
                         StackObject::Ability { seq, .. } if *activated => Some(*seq),
-                        StackObject::Trigger { seq, .. } if *triggered => Some(*seq),
+                        StackObject::Trigger { seq, .. } | StackObject::Speed { seq, .. }
+                            if *triggered =>
+                        {
+                            Some(*seq)
+                        }
                         _ => None,
                     })
                     .filter(|seq| Some(*seq) != choosing)
@@ -378,6 +382,22 @@ impl Game {
         })
     }
 
+    /// CR 702.179d: the active player's speed's own ability triggers as
+    /// an opponent of theirs loses life, once each turn, and only if their
+    /// speed is less than 4 (an intervening "if", CR 603.4).
+    fn speed_triggers(&mut self, loser: PlayerId) {
+        let you = self.active;
+        let turn = self.turn;
+        let player = self.player(you);
+        if player.speed.is_some_and(|s| s < 4)
+            && player.speed_triggered != Some(turn)
+            && self.opponents_in_game(you).contains(&loser)
+        {
+            self.players[you.0 as usize].speed_triggered = Some(turn);
+            self.speed_pending = Some(you);
+        }
+    }
+
     /// CR 603.3b: the triggered abilities waiting, the active player's
     /// first, then each other player's in turn order, each player's in the
     /// order they choose. Whether any went on the stack, or the game now
@@ -387,6 +407,27 @@ impl Game {
         let n = self.players.len();
         for k in 0..n {
             let p = PlayerId(((self.active.0 as usize + k) % n) as u8);
+            if self.speed_pending == Some(p) {
+                // CR 603.3b: its controller would put it in order among
+                // their others, and an order needs a source to name.
+                if self.pending.iter().any(|t| t.controller == p) {
+                    self.halted.get_or_insert(Rejected::Refused {
+                        card: "a player's speed".into(),
+                        refusal: Unrunnable::new(
+                            "speed's trigger beside another",
+                            "the game can't order speed's triggered ability among a player's others yet",
+                        ),
+                    });
+                    return Put::Nothing;
+                }
+                self.speed_pending = None;
+                self.abilities += 1;
+                self.stack.push_back(StackObject::Speed {
+                    controller: p,
+                    seq: self.abilities,
+                });
+                put = Put::Some;
+            }
             loop {
                 let mine: Vec<Pending> = self
                     .pending
@@ -525,6 +566,8 @@ impl Game {
                 targets,
                 ..
             } => (Target::Ability(*seq), *controller, targets.clone()),
+            // Speed's ability has no targets (CR 702.179d).
+            StackObject::Speed { .. } => return,
         };
         // An object targeted in two slots of one spell or ability became
         // a target in one event, so it triggers once (CR 603.2c), as the
@@ -696,6 +739,9 @@ impl Game {
     /// for each attacker it matches (CR 508.3a), and exalted for one that
     /// attacks alone (CR 506.5); prowess for its controller's spell.
     pub(super) fn trigger_on(&mut self, event: Event) {
+        if let Event::LostLife { player, .. } = event {
+            self.speed_triggers(player);
+        }
         let all = self.characteristics();
         if let Event::Entered(id) = &event {
             if let Some(c) = all.get(id) {

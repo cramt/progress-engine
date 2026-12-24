@@ -149,6 +149,21 @@ impl Game {
                     None,
                 )
             }
+            // CR 702.179d: its speed increases by 1. CR 603.4 checks
+            // "if your speed is less than 4" again as it resolves, which
+            // can't fail yet: it triggers once each turn, and no effect
+            // the game runs increases speed (CR 702.179c's are refused as
+            // they are read).
+            Some(StackObject::Speed { controller, .. }) => {
+                let player = &mut self.players[controller.0 as usize];
+                let s = player
+                    .speed
+                    .expect("a player whose speed triggered has one");
+                player.speed = Some(s + 1);
+                // No card's spell or ability resolved.
+                self.last_resolved = None;
+                self.give_priority(self.active, 0)
+            }
             None => self.proceed(then),
         }
     }
@@ -2155,7 +2170,8 @@ impl Game {
                     Some(Target::Ability(n)) => {
                         let on_stack = self.stack.iter().position(|x| {
                             matches!(x, StackObject::Ability { seq, .. }
-                                | StackObject::Trigger { seq, .. } if *seq == n)
+                                | StackObject::Trigger { seq, .. }
+                                | StackObject::Speed { seq, .. } if *seq == n)
                         });
                         if let Some(k) = on_stack {
                             self.stack.remove(k);
@@ -4705,6 +4721,8 @@ impl Game {
                 (!object.is_some_and(|o| self.permanents.contains_key(&o)))
                     .then_some((source, object))
             }
+            // Speed's ability has no source to deal damage (CR 702.179d).
+            StackObject::Speed { .. } => None,
         });
         let commanders = self.command.iter().map(|c| (*c, None));
         let elsewhere: BTreeSet<CardId> = off_battlefield

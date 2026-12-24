@@ -187,6 +187,24 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             None,
         ),
+        // Start your engines! alone on an enchantment for nothing, so a
+        // test has a speed from its first turn.
+        "Test Engine" => (
+            "Enchantment",
+            "{0}",
+            "Start your engines!",
+            vec![Color::Red],
+            None,
+        ),
+        // And beside a trigger on an opponent's life loss, which goes on
+        // the stack with speed's.
+        "Test Engine Leech" => (
+            "Enchantment",
+            "{0}",
+            "Start your engines!\nWhenever an opponent loses life, you gain 1 life.",
+            vec![Color::Black],
+            None,
+        ),
         // Ancestor Dragon's one-or-more attack line on an enchantment for
         // nothing, so a test has it out on its first turn.
         "Test Rally Lifeline" => (
@@ -38854,4 +38872,190 @@ fn a_spells_enchanted_creature_is_refused() {
         refused.map(|r| r.node),
         Some("what a spell is attached to".into())
     );
+}
+
+/// Alice with Test Engine out and Lightning Bolts in hand, on her turn.
+fn engine_and_bolts() -> Game {
+    let mut game = deal(
+        &[("Mountain", 30), ("Test Engine", 5), ("Lightning Bolt", 25)],
+        &[("Island", 60)],
+        &[("Mountain", 1), ("Test Engine", 1), ("Lightning Bolt", 2)],
+    );
+    assert_eq!(
+        game.speed(ME),
+        None,
+        "no speed until a rule sets one (CR 702.179b)"
+    );
+    cast(&mut game, "Test Engine", None);
+    resolve(&mut game);
+    game
+}
+
+fn bolt_them(game: &mut Game) {
+    cast(game, "Lightning Bolt", Some(vec![Target::Player(THEM)]));
+    resolve(game);
+}
+
+/// CR 704.5aa: controlling a permanent with start your engines!, alice's
+/// speed becomes 1; bob, controlling none, has none.
+#[test]
+fn start_your_engines_gives_its_controller_speed_one() {
+    let game = engine_and_bolts();
+    assert_eq!(game.speed(ME), Some(1));
+    assert_eq!(game.speed(THEM), None);
+}
+
+/// CR 702.179d: bob losing life on alice's turn triggers her speed's
+/// ability, which has no source and increases it by 1 as it resolves;
+/// a second loss the same turn doesn't trigger it again.
+#[test]
+fn an_opponent_losing_life_on_your_turn_increases_your_speed_once_a_turn() {
+    let mut game = engine_and_bolts();
+    play(&mut game, "Mountain");
+    bolt_them(&mut game);
+    assert_eq!(game.player(THEM).life(), 17);
+    assert!(matches!(
+        game.stack().back(),
+        Some(StackObject::Speed { controller: ME, .. })
+    ));
+    resolve(&mut game);
+    assert_eq!(game.speed(ME), Some(2));
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    bolt_them(&mut game);
+    resolve(&mut game);
+    assert_eq!(game.speed(ME), Some(3));
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Player(THEM)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 11);
+    assert!(
+        game.stack().is_empty(),
+        "once each turn: {:?}",
+        game.stack()
+    );
+    assert_eq!(game.speed(ME), Some(3));
+}
+
+/// CR 702.179d's "if your speed is less than 4": at 4 it doesn't
+/// trigger, and speed stays 4.
+#[test]
+fn speed_stops_at_four() {
+    let mut game = deal(
+        &[("Mountain", 20), ("Test Engine", 5), ("Lightning Bolt", 35)],
+        &[("Island", 60)],
+        &[("Mountain", 1), ("Test Engine", 1), ("Lightning Bolt", 4)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Test Engine", None);
+    resolve(&mut game);
+    for want in 2..=4 {
+        my_next_main(&mut game);
+        bolt_them(&mut game);
+        resolve(&mut game);
+        assert_eq!(game.speed(ME), Some(want));
+    }
+    my_next_main(&mut game);
+    bolt_them(&mut game);
+    assert_eq!(game.player(THEM).life(), 8);
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    assert_eq!(game.speed(ME), Some(4));
+}
+
+/// "During your turn" and "opponents": alice bolting herself on her turn,
+/// or bob on his, raises nothing.
+#[test]
+fn speed_rises_only_for_an_opponent_on_your_turn() {
+    let mut game = deal(
+        &[("Mountain", 30), ("Test Engine", 5), ("Lightning Bolt", 25)],
+        &[("Island", 60)],
+        &[("Mountain", 2), ("Test Engine", 1), ("Lightning Bolt", 2)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Test Engine", None);
+    resolve(&mut game);
+    cast(&mut game, "Lightning Bolt", Some(vec![Target::Player(ME)]));
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 17);
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    pass_until(&mut game, THEM, Step::Upkeep);
+    step(&mut game, Answer::Act(Action::Pass));
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Player(THEM)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 17);
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    assert_eq!(game.speed(ME), Some(1));
+}
+
+/// Stifle counters speed's ability like any triggered ability (CR
+/// 702.179d, 115.1): it is among Stifle's targets, and countered, speed
+/// stays 1.
+#[test]
+fn stifle_counters_speeds_ability() {
+    let mut game = deal_both(
+        &[("Mountain", 30), ("Test Engine", 5), ("Lightning Bolt", 25)],
+        &[("Island", 40), ("Stifle", 20)],
+        &[("Mountain", 1), ("Test Engine", 1), ("Lightning Bolt", 1)],
+        &[("Island", 1), ("Stifle", 1)],
+    );
+    cast(&mut game, "Test Engine", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    bolt_them(&mut game);
+    let Some(StackObject::Speed { seq, .. }) = game.stack().back().cloned() else {
+        panic!("{:?}", game.stack())
+    };
+    step(&mut game, Answer::Act(Action::Pass));
+    cast_as(&mut game, THEM, "Stifle", Some(vec![Target::Ability(seq)]));
+    resolve(&mut game);
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    assert_eq!(game.speed(ME), Some(1));
+}
+
+/// CR 603.3b: speed's ability and another of alice's triggering on one
+/// loss would go on the stack in the order she chooses, which the game
+/// can't offer for an ability with no source yet: refused by name.
+#[test]
+fn speeds_ability_beside_another_of_its_controllers_is_refused() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Test Engine Leech", 5),
+            ("Lightning Bolt", 25),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Mountain", 1),
+            ("Test Engine Leech", 1),
+            ("Lightning Bolt", 1),
+        ],
+    );
+    cast(&mut game, "Test Engine Leech", None);
+    resolve(&mut game);
+    assert_eq!(game.speed(ME), Some(1));
+    play(&mut game, "Mountain");
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Player(THEM)]),
+    );
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { refusal, .. }) => {
+            assert_eq!(refusal.node, "speed's trigger beside another")
+        }
+        other => panic!("{other:?}"),
+    }
 }

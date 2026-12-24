@@ -665,6 +665,10 @@ struct Runnable {
     /// blessing once they control ten or more permanents. Its place among
     /// the unread abilities, which an effect may remove (CR 613.1f).
     ascend: Option<u16>,
+    /// Start your engines! on a permanent (CR 702.179a): its controller's
+    /// speed becomes 1 if they have none. Its place among the unread
+    /// abilities, as `ascend`'s.
+    start_your_engines: Option<u16>,
     /// "As an additional cost to cast this spell, sacrifice a land": paid
     /// whichever way it is cast (CR 601.2f, 118.9d), but face down, when
     /// it has no text (CR 702.37c).
@@ -999,6 +1003,11 @@ pub struct Player {
     gained_life: u32,
     /// The city's blessing (CR 702.131c), kept for the rest of the game.
     citys_blessing: bool,
+    /// Their speed (CR 702.179b): none until a rule or effect sets it.
+    speed: Option<u8>,
+    /// The turn their speed's own triggered ability last triggered in,
+    /// which triggers only once each turn (CR 702.179d).
+    speed_triggered: Option<u32>,
     /// The cards they drew this turn (CR 121.1), wherever they are now.
     drawn: Vector<CardId>,
     /// Their commanders' colour identity (CR 903.4), or `None` with no
@@ -1164,6 +1173,11 @@ pub enum StackObject {
         exiled: Option<Timestamp>,
         seq: u32,
     },
+    /// The triggered ability a player's speed has (CR 702.179d): "Whenever
+    /// one or more opponents lose life during your turn, if your speed is
+    /// less than 4, your speed increases by 1." It has no source, and is
+    /// controlled by that player.
+    Speed { controller: PlayerId, seq: u32 },
     /// An activated ability (CR 602.2a): the card whose ability it is, by
     /// its index among that card's unread abilities, and who activated
     /// it. It exists independently of its source (CR 113.7a), so a source
@@ -3361,6 +3375,10 @@ pub struct Game {
     stack: Vector<StackObject>,
     /// Triggered abilities waiting to be put on the stack (CR 603.3).
     pending: Vector<Pending>,
+    /// The player whose speed's own triggered ability triggered (CR
+    /// 702.179d), waiting to be put on the stack. It has no source, so it
+    /// is no `Pending`, and it is only ever the active player's.
+    speed_pending: Option<PlayerId>,
     /// How many activated and triggered abilities have been put on the
     /// stack, each one's `seq`.
     abilities: u32,
@@ -3816,6 +3834,8 @@ impl Game {
                 energy_gotten: 0,
                 gained_life: 0,
                 citys_blessing: false,
+                speed: None,
+                speed_triggered: None,
                 drawn: Vector::new(),
                 identity,
                 mulligans: 0,
@@ -3831,6 +3851,7 @@ impl Game {
             permanents: OrdMap::new(),
             stack: Vector::new(),
             pending: Vector::new(),
+            speed_pending: None,
             abilities: 0,
             last_resolved: None,
             fizzled: Vector::new(),
@@ -4766,7 +4787,8 @@ impl Game {
                 object,
                 ..
             } => (Instructions::Triggered(*source, *ability), (*object)?),
-            StackObject::Spell { .. } => return None,
+            // Speed's ability has no source (CR 702.179d).
+            StackObject::Spell { .. } | StackObject::Speed { .. } => return None,
         };
         removes(&self.program(what).effects, kind).then_some(object)
     }
@@ -5750,6 +5772,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         buyback: None,
         gift: false,
         ascend: None,
+        start_your_engines: None,
         additional: None,
         enchant: None,
         mana_triggers: BTreeMap::new(),
@@ -6129,6 +6152,10 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                             ));
                         }
                         runs.ascend = Some(n);
+                    } else if k.name.eq_ignore_ascii_case("start your engines!")
+                        && k.param.is_none()
+                    {
+                        runs.start_your_engines = Some(n);
                     } else if let Some(cost) = morph_cost(k) {
                         // Read with the card (`Known::morph`); one the
                         // engine can't pay is never turned face up.

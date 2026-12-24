@@ -915,7 +915,10 @@ impl Game {
                     // CR 514.3a: no one gets priority unless state-based
                     // actions were performed or abilities triggered
                     // (madness's, of a card discarded to hand size).
-                    if self.state_based_actions() != Checked::Nothing || !self.pending.is_empty() {
+                    if self.state_based_actions() != Checked::Nothing
+                        || !self.pending.is_empty()
+                        || self.speed_pending.is_some()
+                    {
                         return self.give_priority(self.active, 0);
                     }
                 }
@@ -1114,6 +1117,38 @@ impl Game {
         }
     }
 
+    /// CR 704.5aa, 702.179a: a player with no speed controlling a
+    /// permanent with start your engines! gets speed 1. Read from the
+    /// permanent as it is now, as ascend is. Whether any player's changed.
+    fn start_engines(&mut self) -> bool {
+        let now = self.characteristics();
+        let starting: Vec<PlayerId> = (0..self.players.len())
+            .map(|q| PlayerId(q as u8))
+            .filter(|q| {
+                self.player(*q).speed.is_none()
+                    && now.iter().any(|(id, c)| {
+                        c.controller == *q
+                            && self
+                                .permanents
+                                .get(id)
+                                .and_then(|perm| self.known(perm.card))
+                                .and_then(|k| k.runs.as_ref().ok())
+                                .and_then(|r| r.start_your_engines)
+                                .is_some_and(|n| c.abilities.contains(&Ability::Unread(n)))
+                    })
+            })
+            .collect();
+        for q in &starting {
+            self.players[q.0 as usize].speed = Some(1);
+        }
+        !starting.is_empty()
+    }
+
+    /// A player's speed (CR 702.179b), `None` while they have none.
+    pub fn speed(&self, p: PlayerId) -> Option<u8> {
+        self.player(p).speed
+    }
+
     /// Whether `p` has the city's blessing (CR 702.131c).
     pub fn citys_blessing(&self, p: PlayerId) -> bool {
         self.player(p).citys_blessing
@@ -1279,6 +1314,9 @@ impl Game {
                     self.battlefield.remove_counters(id, &Counter::PlusOne, n);
                     self.battlefield.remove_counters(id, &Counter::MinusOne, n);
                 }
+                checked = Checked::Performed;
+            }
+            if self.start_engines() {
                 checked = Checked::Performed;
             }
             if losers.is_empty() && dying.is_empty() && destroyed.is_empty() {
@@ -1746,11 +1784,14 @@ impl Game {
         // CR 800.4a: their spells and abilities on the stack cease to exist.
         self.stack.keep(|o| match o {
             StackObject::Spell { card, .. } => !owned(card),
-            StackObject::Ability { controller, .. } | StackObject::Trigger { controller, .. } => {
-                *controller != p
-            }
+            StackObject::Ability { controller, .. }
+            | StackObject::Trigger { controller, .. }
+            | StackObject::Speed { controller, .. } => *controller != p,
         });
         self.pending.keep(|t| t.controller != p);
+        if self.speed_pending == Some(p) {
+            self.speed_pending = None;
+        }
         let gone: Vec<ObjectId> = self
             .permanents
             .iter()

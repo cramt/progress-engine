@@ -3862,6 +3862,22 @@ of another player's creatures stays refused, as does what the attackers
 are ("they", "that many"). **That ran 1 more card, 1,866 of 3,825
 (48.8%), 1,567 of them whole (41.0%)**: Ancestor Dragon, whole.
 
+Then speed. A player has none until a rule sets it (CR 702.179b);
+controlling a permanent with start your engines! with none, theirs
+becomes 1, a state-based action (CR 704.5aa), read from the permanent as
+it is now, as ascend is. Speed's own triggered ability, "Whenever one or
+more opponents lose life during your turn, if your speed is less than 4,
+your speed increases by 1. This ability triggers only once each turn."
+(CR 702.179d), has no source, so it is its own kind of object on the
+stack: Stifle can target and counter it, and it deals no damage. Beside
+another triggered ability of its controller's it would be put in the
+order they choose (CR 603.3b), which the game can't offer for an ability
+with no source yet, so it refuses by name; the replay, which has no log
+showing one, refuses one too. **That ran 1 more card, 1,867 of 3,825
+(48.8%), 1,567 of them whole (41.0%)**: Point the Way, carrying its
+activated ability. Hazoret, Godseeker; Momentum Breaker; and The Speed
+Demon now stop at their next node, and the Raceways at max speed.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
