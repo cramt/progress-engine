@@ -193,7 +193,7 @@ face: Dream Prowler
 type: Creature — Illusion
 cost: {2}{U}{U}
 > This creature can't be blocked as long as it's attacking alone.
-= BROKE at "." after: this creature can't be blocked as long as it's attacking alone
+= Static([AsLongAs { order: Trailing, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(AttackingAlone)]], kind: None, posts: [], or: None } }, then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }] }])
 
 ## Dukhara Peafowl
 face: Dukhara Peafowl

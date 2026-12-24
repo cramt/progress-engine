@@ -1360,6 +1360,9 @@ pub enum State {
     Tapped,
     Untapped,
     Attacking,
+    /// "it's attacking alone", "target creature that's attacking alone":
+    /// attacking while no other creature is (CR 506.5) ([attacking-alone]).
+    AttackingAlone,
     Blocking,
     AttackingOrBlocking,
     Blocked,

@@ -4045,6 +4045,7 @@ fn state_word(s: State) -> &'static str {
         State::Attacking => "attacking",
         State::Blocking => "blocking",
         State::AttackingOrBlocking => "attacking or blocking",
+        State::AttackingAlone => "attacking alone",
         State::Blocked => "blocked",
         State::Unblocked => "unblocked",
         State::Token => "token",

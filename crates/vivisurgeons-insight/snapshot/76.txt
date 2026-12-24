@@ -328,7 +328,7 @@ type: Creature — Spirit
 cost: {3}{U}
 > This creature can't be blocked as long as it's attacking alone.
 > Disturb {3}{U} (You may cast this card from your graveyard transformed for its disturb cost.)
-= BROKE at "." after: this creature can't be blocked as long as it's attacking alone
+= Static([AsLongAs { order: Trailing, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(AttackingAlone)]], kind: None, posts: [], or: None } }, then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }] }])
 = Keywords([Keyword { name: "disturb", param: Some(Cost([Mana(Mana(["3", "U"]))])) }])
 
 ## Gutter Skulker // Gutter Shortcut
@@ -338,7 +338,7 @@ type: Enchantment — Aura
 > Enchanted creature can't be blocked as long as it's attacking alone.
 > If Gutter Shortcut would be put into a graveyard from anywhere, exile it instead.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "." after: enchanted creature can't be blocked as long as it's attacking alone
+= Let { bind: [/* enchanted */ Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Static([AsLongAs { order: Trailing, cond: Is { what: Objects { quant: Bound(0) /* enchanted */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(AttackingAlone)]], kind: None, posts: [], or: None } }, then: [Restrict { what: Objects { quant: Introduced(0) /* enchanted */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }] }]) }
 = Static([Replacement { event: PutInto { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: AGraveyard, from: Anywhere }, instead: [Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }])
 
 ## Heed the Mists

@@ -1186,8 +1186,8 @@ type: Legendary Creature — Human Assassin Villain
 cost: {1}{B}
 > {B}: Target creature that's attacking alone gets +1/+1 until end of turn.
 > {B}: Target creature that's attacking alone gains your choice of deathtouch or lifelink until end of turn.
-= BROKE at "alone" after: {B} : target creature that's attacking
-= BROKE at "alone" after: {B} : target creature that's attacking
+= Activated { cost: [Mana(Mana(["B"]))], effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ThatIs(Filter { alts: [[State(AttackingAlone)]], kind: None, posts: [], or: None })], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
+= Activated { cost: [Mana(Mana(["B"]))], effect: [GainsChoiceOf { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ThatIs(Filter { alts: [[State(AttackingAlone)]], kind: None, posts: [], or: None })], or: None } }, keywords: [Keyword { name: "deathtouch", param: None }, Keyword { name: "lifelink", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Vish Kal, Blood Arbiter
 face: Vish Kal, Blood Arbiter

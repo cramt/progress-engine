@@ -185,7 +185,7 @@ face: Crowd of True Believers
 type: Creature — Human Citizen
 cost: {W}
 > {T}: Target creature you control that's attacking alone gets +1/+0 until end of turn. You gain 1 life.
-= BROKE at "alone" after: {T} : target creature you control that's attacking
+= Activated { cost: [Tap], effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), ThatIs(Filter { alts: [[State(AttackingAlone)]], kind: None, posts: [], or: None })], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }, GainLife { who: You, n: N(1) }], limits: [] }
 
 ## Defend the Rider
 face: Defend the Rider

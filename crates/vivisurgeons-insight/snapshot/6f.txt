@@ -1143,7 +1143,7 @@ type: Creature — Snake Rogue
 cost: {1}{U}
 > This creature can't be blocked as long as it's attacking alone.
 > Whenever this creature deals combat damage to a player, venture into the dungeon. (Enter the first room or advance to the next room.)
-= BROKE at "." after: this creature can't be blocked as long as it's attacking alone
+= Static([AsLongAs { order: Trailing, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(AttackingAlone)]], kind: None, posts: [], or: None } }, then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }] }])
 = Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Action { by: None, name: "venture into the dungeon", n: None }], limits: [] }
 
 ## Zalto, Fire Giant Duke

@@ -307,6 +307,12 @@ pub(super) fn descriptor(p: &mut P) -> Option<Adj> {
     if p.words("attacking or blocking").is_some() {
         return Some(Adj::State(State::AttackingOrBlocking));
     }
+    // [attacking-alone]: only as what the object is, after "that's",
+    // "it's" or "is".
+    let being = matches!(p.i.checked_sub(1).and_then(|j| p.t.get(j)), Some(Tok::Word(b)) if b == "that's" || b == "it's" || b == "is");
+    if being && p.words("attacking alone").is_some() {
+        return Some(Adj::State(State::AttackingAlone));
+    }
     if attacking_a_player_after_type(p) || blocking_an_object_after_type(p) {
         return None;
     }
@@ -1396,7 +1402,12 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             Some(Post::ManaCost(v))
         },
         |p| { p.one_of(&["that's attacking", "that are attacking"])?; let pl = player_simple(p).or_else(|| p.word("you").map(|_| Player::You))?; Some(Post::AttackingPlayer(pl)) },
-        |p| p.one_of(&["that's attacking", "that are attacking"]).map(|_| Post::Attacking),
+        // "that's attacking alone" is the state ([attacking-alone]), read by
+        // `that's <filter>` below.
+        |p| {
+            p.one_of(&["that's attacking", "that are attacking"])?;
+            (p.peek_word() != Some("alone")).then_some(Post::Attacking)
+        },
         // "Creatures attacking you get -1/-0" (Boarded Window): the same
         // post with the relative clause reduced ([attacking-player]).
         |p| {

@@ -12953,6 +12953,38 @@ mod round_b116 {
     }
 
     #[test]
+    fn attacking_alone_is_a_state() {
+        // Dream Prowler, Viper, Cruel Conspirator, Security Bypass
+        // ([attacking-alone]).
+        let prowler = trees(
+            "Creature — Human Wizard",
+            "This creature can't be blocked as long as it's attacking alone.",
+        );
+        assert!(prowler.contains("State(AttackingAlone)"), "{prowler}");
+        let viper = trees(
+            "Legendary Creature — Human Villain",
+            "{B}: Target creature that's attacking alone gets +1/+1 until end of turn.",
+        );
+        assert!(
+            viper.contains("posts: [ThatIs(Filter { alts: [[State(AttackingAlone)]]"),
+            "{viper}"
+        );
+        // "that's attacking" without "alone" stays the attacking post.
+        let attacking = trees(
+            "Legendary Creature — Human Villain",
+            "{B}: Target creature that's attacking gets +1/+1 until end of turn.",
+        );
+        assert!(
+            attacking.contains("Attacking") && !attacking.contains("AttackingAlone"),
+            "{attacking}"
+        );
+        // Near miss: "attacking alone" said after the noun with no verb of
+        // being is not read as the state.
+        let bare = trees("Enchantment", "Each creature attacking alone gets +1/+0.");
+        assert!(!bare.contains("AttackingAlone"), "{bare}");
+    }
+
+    #[test]
     fn attacks_or_blocks_this_combat_if_able() {
         // Howlsquad Heavy, Fighter Class ([this-combat-if-able]).
         let heavy = trees(
