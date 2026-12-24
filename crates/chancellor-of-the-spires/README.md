@@ -3764,6 +3764,17 @@ Zephyr Awakener; and S.H.I.E.L.D. Flying Car, all whole but the Flying
 Car, which carries crew. Ennis, Debate Moderator now stops at its
 intervening if, "if one or more cards were put into exile this turn".
 
+Then raid (an ability word, CR 207.2c): "if you attacked this turn" is
+its controller having declared attackers this turn, which only the
+active player does (CR 508.1), as an intervening if or an instruction's
+condition, and Chart a Course's "Then discard a card unless you attacked
+this turn" negates it, as it negates any of what happened this turn.
+**That ran 10 more cards, 1,822 of 3,825 (47.6%), 1,522 of them whole
+(39.8%)**: Chart a Course; Fire Nation Engineer; Fire Nation Raider;
+Gorehorn Raider; Gutless Plunderer; Midnight Snack; Searslicer Goblin;
+Skyship Buccaneer; Storm Fleet Spy; and Strongbox Raider, all whole but
+Midnight Snack, which carries an activated ability.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

@@ -602,6 +602,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             None,
         ),
+        // Chart a Course's raid, at instant speed for {0}.
+        "Test Raid Draw" => (
+            "Instant",
+            "{0}",
+            "Draw a card. Then discard a card unless you attacked this turn.",
+            vec![Color::Blue],
+            None,
+        ),
         // Ennis, Debate Moderator's flicker, for {0}.
         "Test Ennis" => (
             "Creature — Human",
@@ -37768,4 +37776,100 @@ fn a_delayed_return_of_the_exiled_target_itself_is_refused() {
     assert!(refused.is_none(), "{refused:?}");
     let (refused, _) = Game::reads(&card("Test Ennis Creature"));
     assert_eq!(refused.expect("refused").node, "Effect::Move");
+}
+
+/// Whether a spell's resolution asks its controller for a discard, which
+/// is answered with the first card in hand.
+fn discards(game: &mut Game) -> bool {
+    match resolve(game) {
+        Decision::Discard { count, hand, .. } => {
+            step(game, Answer::Discard(hand[..count].to_vec()));
+            true
+        }
+        _ => false,
+    }
+}
+
+/// CR 207.2c, 508.1: Chart a Course's "Then discard a card unless you
+/// attacked this turn": before I attack I discard, after I attack I
+/// don't, and on their turn, once they attacked, I still do.
+#[test]
+fn chart_a_course_discards_unless_you_attacked_this_turn() {
+    let mut game = deal_both(
+        &[("Island", 30), ("Ornithopter", 10), ("Test Raid Draw", 20)],
+        &[("Island", 30), ("Ornithopter", 30)],
+        &[("Ornithopter", 1), ("Test Raid Draw", 3)],
+        &[("Ornithopter", 1)],
+    );
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    let mine = creature(&game, "Ornithopter").expect("mine");
+    cast(&mut game, "Test Raid Draw", None);
+    assert!(discards(&mut game), "no attack yet");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Ornithopter", None);
+    resolve(&mut game);
+    let theirs = game
+        .permanents()
+        .keys()
+        .copied()
+        .find(|o| *o != mine && game.characteristics()[o].controller == THEM)
+        .expect("theirs");
+    my_next_main(&mut game);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(mine, THEM)]));
+    through_combat(&mut game);
+    assert_eq!(game.step_now(), Step::PostcombatMain);
+    cast(&mut game, "Test Raid Draw", None);
+    assert!(!discards(&mut game), "I attacked");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(theirs, ME)]));
+    // Their attack declared, I cast it with priority in their combat.
+    for _ in 0..20 {
+        if let Decision::Priority { player: ME, .. } = game.decision() {
+            break;
+        }
+        match game.decision() {
+            Decision::Blockers { .. } => step(&mut game, Answer::Block(vec![])),
+            _ => step(&mut game, Answer::Act(Action::Pass)),
+        };
+    }
+    assert!(
+        game.step_now() > Step::BeginningOfCombat,
+        "{:?}",
+        game.step_now()
+    );
+    cast(&mut game, "Test Raid Draw", None);
+    assert!(discards(&mut game), "they attacked, not I");
+}
+
+/// CR 207.2c, 603.4: Searslicer Goblin's "Raid — At the beginning of your
+/// end step, if you attacked this turn, create a 1/1 red Goblin creature
+/// token": nothing on a turn I didn't attack, a Goblin on one I did.
+#[test]
+fn searslicer_goblin_makes_a_goblin_only_on_a_turn_you_attacked() {
+    let mut game = deal(
+        &[("Mountain", 30), ("Searslicer Goblin", 30)],
+        &[("Island", 60)],
+        &[("Mountain", 2), ("Searslicer Goblin", 1)],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Searslicer Goblin", None);
+    resolve(&mut game);
+    let goblin = creature(&game, "Searslicer Goblin").expect("cast");
+    through_end_step(&mut game);
+    assert_eq!(tokens(&game), 0, "no attack this turn");
+    my_next_main(&mut game);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(goblin, THEM)]));
+    through_combat(&mut game);
+    through_end_step(&mut game);
+    assert_eq!(tokens(&game), 1, "a Goblin");
+    // A later turn of mine without an attack: last turn's isn't this one's.
+    my_next_main(&mut game);
+    through_end_step(&mut game);
+    assert_eq!(tokens(&game), 1, "no attack this turn");
 }

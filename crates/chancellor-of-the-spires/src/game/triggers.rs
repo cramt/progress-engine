@@ -1631,6 +1631,11 @@ impl Game {
             }
             lower::ThisTurn::GainedLife => self.player(you).gained_life > 0,
             lower::ThisTurn::OpponentLostLife => self.opponent_lost_life(you),
+            // CR 508.1: only the active player declares attackers, and
+            // the record of them is this turn's.
+            lower::ThisTurn::YouAttacked => {
+                self.active() == you && !self.attacked_this_turn.is_empty()
+            }
         }
     }
 

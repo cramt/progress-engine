@@ -2901,6 +2901,10 @@ pub enum ThisTurn {
     /// "If an opponent lost life this turn": a player other than the
     /// asking ability's controller did (CR 119.3).
     OpponentLostLife,
+    /// Raid's "if you attacked this turn" (an ability word, CR 207.2c):
+    /// the asking ability's controller declared one or more attackers this
+    /// turn, which only the active player does (CR 508.1).
+    YouAttacked,
 }
 
 /// What an "instead" asks of the game as its spell resolves, other than
@@ -10084,6 +10088,17 @@ impl<'a> Scope<'a> {
                 holds: true,
                 then: self.effects(then)?,
             },
+            // Chart a Course's "Then discard a card unless you attacked
+            // this turn": followed only if it didn't happen.
+            i::Effect::If {
+                cond: i::Condition::Not(c),
+                then,
+                ..
+            } if this_turn(c).is_some() => Effect::IfThisTurn {
+                cond: this_turn(c).expect("matched")?,
+                holds: false,
+                then: self.effects(then)?,
+            },
             // "Then if it has no ice counters on it" (Thing in the Ice), of
             // the ability's source, as it is or last existed (CR 608.2h).
             i::Effect::If { cond, then, .. } if source_has_no_counters(cond).is_some() => {
@@ -14115,6 +14130,7 @@ fn this_turn(cond: &i::Condition) -> Option<Result<ThisTurn, String>> {
     };
     match cond {
         i::Condition::DidThisTurn(e) => left(e),
+        i::Condition::YouAttackedThisTurn => Some(Ok(ThisTurn::YouAttacked)),
         i::Condition::Or(cs) => match cs.as_slice() {
             [i::Condition::DidThisTurn(a), i::Condition::DidThisTurn(b)] if warped(b) => left(a),
             _ => None,
