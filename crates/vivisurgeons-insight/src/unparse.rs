@@ -4265,7 +4265,7 @@ fn filter_q_plain(o: &mut Out, f: &Filter, n: Num, another: bool) {
     };
     // "Kithkin spells and Soldier spells" (Ballyrush Banneret): two groups
     // of spells, each said with its noun ([spells-and-spells]).
-    let spells_each = f.kind == Some(Noun::Spell)
+    let spells_each = matches!(f.kind, Some(Noun::Spell | Noun::Card))
         && !matches!(n, Num::Sg)
         && f.alts.len() == 2
         && f.or.is_none()
@@ -4279,7 +4279,7 @@ fn filter_q_plain(o: &mut Out, f: &Filter, n: Num, another: bool) {
                 let again = out(|o| render(o, &f.alts));
                 syn::distributed(o, once, again);
             }
-            kind_noun(o, &Noun::Spell, n);
+            kind_noun(o, f.kind.as_ref().unwrap(), n);
         });
         let each = out(|o| {
             for (i, g) in f.alts.iter().enumerate() {
@@ -4287,7 +4287,7 @@ fn filter_q_plain(o: &mut Out, f: &Filter, n: Num, another: bool) {
                     o.w("and");
                 }
                 groups_words(o, std::slice::from_ref(g), false, n, 0, another);
-                kind_noun(o, &Noun::Spell, n);
+                kind_noun(o, f.kind.as_ref().unwrap(), n);
             }
         });
         syn::spells_and_spells(o, once, each);

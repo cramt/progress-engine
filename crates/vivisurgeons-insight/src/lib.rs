@@ -13599,4 +13599,28 @@ mod round_b122 {
         );
         assert!(!or.contains("SelfOrA(Objects { quant: SelfRef"), "{or}");
     }
+
+    #[test]
+    fn cards_and_cards() {
+        // Tannuk, Steadfast Second ([spells-and-spells]).
+        let tannuk = trees(
+            "Legendary Creature — Kavu Pilot",
+            "Artifact cards and red creature cards in your hand have warp {2}{R}.",
+        );
+        assert!(
+            tannuk.contains(
+                "alts: [[Type(\"artifact\")], [Color(Red), Type(\"creature\")]], kind: Some(Card)"
+            ),
+            "{tannuk}"
+        );
+        // Near miss: two different nouns are not one set of either.
+        let mixed = trees(
+            "Legendary Creature — Kavu Pilot",
+            "Artifact cards and red creature spells in your hand have warp {2}{R}.",
+        );
+        assert!(
+            !mixed.contains("alts: [[Type(\"artifact\")], [Color(Red), Type(\"creature\")]]"),
+            "{mixed}"
+        );
+    }
 }

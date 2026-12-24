@@ -2654,12 +2654,16 @@ fn objects_read(p: &mut P) -> Option<Objects> {
         // Banneret), "Blue spells and red spells": one set, a spell of
         // either group, as "instant and sorcery spells" is; a spell of both
         // is in it once ([spells-and-spells]).
+        // "Artifact cards and red creature cards in your hand have warp"
+        // (Tannuk, Steadfast Second): the same with cards, the posts
+        // said once after the second ([spells-and-spells]).
         |p| {
             let a = group(p)?;
-            p.words("spells and")?;
+            let noun = p.one_of(&["spells and", "cards and"])?;
             let b = group(p)?;
             let rest = filter(p)?;
-            (rest.kind == Some(Noun::Spell) && rest.alts.is_empty() && rest.or.is_none()).then_some(())?;
+            let kind = if noun == "spells and" { Noun::Spell } else { Noun::Card };
+            (rest.kind == Some(kind) && rest.alts.is_empty() && rest.or.is_none()).then_some(())?;
             Some(Objects { quant: Quant::Plural, filter: Filter { alts: vec![a, b], ..rest } })
         },
         // "for each graveyard with seven or more cards in it": each player

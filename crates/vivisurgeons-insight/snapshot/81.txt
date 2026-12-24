@@ -933,7 +933,7 @@ cost: {2}{R}{R}
 > Other creatures you control have haste.
 > Artifact cards and red creature cards in your hand have warp {2}{R}. (You may cast a card from your hand for its warp cost. Exile that permanent at the beginning of the next end step, then you may cast it from exile on a later turn.)
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "haste", param: None }], per: None }])
-= BROKE at "have" after: artifact cards and red creature cards in your hand
+= Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")], [Color(Red), Type("creature")]], kind: Some(Card), posts: [In(Hand(You))], or: None } }, pt: None, has: [Keyword { name: "warp", param: Some(Cost([Mana(Mana(["2", "R"]))])) }], per: None }])
 
 ## Taurean Mauler
 face: Taurean Mauler
