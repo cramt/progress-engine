@@ -49,9 +49,125 @@ pub struct Broke {
 /// "Choose one —" line above them. Every object a reference back points
 /// at is bound, and the reference names its binder ([binders]).
 pub fn read_face(face: &Face, card_name: &str) -> Vec<Line> {
+    let mut read = read_face_bound(face, card_name);
+    exiled_by_a_repeatable_link(&mut read);
+    read
+}
+
+/// `read_face` as binding leaves it, before the card-level passes that
+/// read bound references: what `tests/backref.rs` checks binding against.
+pub fn read_face_bound(face: &Face, card_name: &str) -> Vec<Line> {
     let mut read = read_face_pointers(face, card_name);
     binders::bind(&mut read, face.type_line);
     read
+}
+
+/// "When this creature leaves the battlefield, return the exiled card to
+/// the battlefield under its owner's control" (Oblivion Ring), "{T}:
+/// Return the exiled card to its owner's hand" (Ugin's Labyrinth): the
+/// card a trigger or an activated ability exiled, returned by another
+/// trigger or activated ability, is every card exiled with this object
+/// (CR 607.2a), since the exiling ability can resolve more than once
+/// (a copied trigger, Panharmonicon). Ugin's Labyrinth's ruling: "its last
+/// ability will return all such cards to their owners' hands". So a return
+/// of `LinkedBound` "the exiled card(s)" whose linked line is a trigger or
+/// activated ability is `All` cards `ExiledWith(SelfRef)`, each under its
+/// own owner's control ([exiled-with-it], b125). A die row or a spell's
+/// later paragraph is one resolution of its ability, and keeps the
+/// reference. The round trip says the line as printed.
+fn exiled_by_a_repeatable_link(lines: &mut [Line]) {
+    use ast::{Effect, Filter, Marked, Noun, Objects, Player, Post, Quant};
+    use walk::{Visitor, Walk};
+    fn repeatable(a: &Ability) -> bool {
+        match a {
+            Ability::Let { ability, .. } | Ability::Labelled { ability, .. } => repeatable(ability),
+            Ability::Triggered { .. } | Ability::Activated { .. } => true,
+            _ => false,
+        }
+    }
+    let reps: Vec<bool> = lines
+        .iter()
+        .map(|l| l.parsed.as_ref().is_ok_and(repeatable))
+        .collect();
+    struct Returns<'a> {
+        reps: &'a [bool],
+        here: usize,
+        changed: bool,
+    }
+    impl Visitor for Returns<'_> {
+        fn enter(&mut self, _: &mut Objects) -> bool {
+            true
+        }
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            true
+        }
+        fn effect(&mut self, e: &mut Effect) {
+            let Effect::Move { what, under, .. } = e else {
+                return;
+            };
+            // One linked line's binders: "the exiled cards" of The Spot's
+            // two targets is a `Bounds` of both.
+            fn linked_line(q: &Quant) -> Option<u8> {
+                match q {
+                    Quant::LinkedBound { line, .. } => Some(*line),
+                    Quant::Bounds(ps) => {
+                        let mut lines = ps.iter().map(|p| match p {
+                            ast::Pointer::LinkedBound { line, .. } => Some(*line),
+                            _ => None,
+                        });
+                        let first = lines.next()??;
+                        lines.all(|l| l == Some(first)).then_some(first)
+                    }
+                    _ => None,
+                }
+            }
+            let Some(line) = linked_line(&what.quant) else {
+                return;
+            };
+            let exiled = what.filter.kind == Some(Noun::Card)
+                && what.filter.alts.is_empty()
+                && what.filter.or.is_none()
+                && what.filter.posts == [Post::Marked(Marked::Exiled)];
+            let at = line as usize;
+            if !exiled || at == self.here || !self.reps.get(at).copied().unwrap_or(false) {
+                return;
+            }
+            *what = Objects {
+                quant: Quant::All,
+                filter: Filter {
+                    kind: Some(Noun::Card),
+                    posts: vec![Post::ExiledWith(Box::new(Objects {
+                        quant: Quant::SelfRef,
+                        filter: Filter::default(),
+                    }))],
+                    ..Filter::default()
+                },
+            };
+            if let Some(Player::OwnerOf(o)) = under {
+                if linked_line(&o.quant) == Some(line) {
+                    o.quant = Quant::Itself;
+                }
+            }
+            self.changed = true;
+        }
+    }
+    for i in 0..lines.len() {
+        if !reps[i] {
+            continue;
+        }
+        let mut v = Returns {
+            reps: &reps,
+            here: i,
+            changed: false,
+        };
+        let l = &mut lines[i];
+        let Ok(a) = &mut l.parsed else { continue };
+        let before = a.clone();
+        a.walk(&mut v);
+        if v.changed {
+            l.said.get_or_insert(before);
+        }
+    }
 }
 
 /// `read_face` with each reference a pointer counted back over the
@@ -10821,7 +10937,7 @@ mod round_nine_d {
             a.contains("Not(Named(PrintedName(\"Some Card\")))")
                 && a.contains("WithAllOthers(Objects { quant: Introduced(0) /* target */")
                 && a.contains("SameNameAs(Objects { quant: Bound(0) /* target */")
-                && a.contains("LinkedBound { line: 0, binder: 1 }")
+                && a.contains("Move { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(")
                 && !a.contains("Unresolved"),
             "{a}"
         );
@@ -13227,19 +13343,41 @@ mod round_b116 {
 
     #[test]
     fn the_exiled_cards_of_a_linked_line_are_every_card_it_exiled() {
-        // The Spot, Living Portal ([linked-exiled-all]).
-        let spot = trees(
-            "Legendary Creature — Human Villain",
-            "When Some Card enters, exile up to one target nonland permanent and up to one target nonland permanent card from a graveyard.\nWhen Some Card dies, put him on the bottom of his owner's library. If you do, return the exiled cards to their owners' hands.",
-        );
+        // The Spot, Living Portal ([linked-exiled-all]). As bound, before
+        // the return rule of [exiled-with-it] (b125) makes it every card
+        // exiled with it.
+        let bound = |type_line: &str, text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line,
+                text,
+            };
+            let mut read = read_face_pointers(&face, "Some Card");
+            binders::bind(&mut read, face.type_line);
+            format!(
+                "{:?}",
+                read.iter()
+                    .map(|l| l.parsed.as_ref().ok())
+                    .collect::<Vec<_>>()
+            )
+        };
+        let text = "When Some Card enters, exile up to one target nonland permanent and up to one target nonland permanent card from a graveyard.\nWhen Some Card dies, put him on the bottom of his owner's library. If you do, return the exiled cards to their owners' hands.";
+        let spot = bound("Legendary Creature — Human Villain", text);
         assert!(
             spot.contains(
                 "Bounds([LinkedBound { line: 0, binder: 0 }, LinkedBound { line: 0, binder: 1 }])"
             ),
             "{spot}"
         );
+        let all = trees("Legendary Creature — Human Villain", text);
+        assert!(
+            all.contains(
+                "quant: All, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith("
+            ) && !all.contains("LinkedBound"),
+            "{all}"
+        );
         // Near miss: a linked line that exiles one object leaves one.
-        let one = trees(
+        let one = bound(
             "Legendary Creature — Human Villain",
             "When Some Card enters, exile up to one target nonland permanent.\nWhen Some Card dies, put him on the bottom of his owner's library. If you do, return the exiled cards to their owners' hands.",
         );
@@ -13843,10 +13981,37 @@ mod round_b124 {
         assert!(a.contains("Move { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(Objects { quant: SelfRef"), "{a}");
         assert!(!a.contains("LinkedBound"), "{a}");
         // Near miss: one card exiled with it is still a reference to the
-        // card its link exiled.
+        // card its link exiled. (Its link happens once for this object:
+        // a trigger's would be every card, by the b125 return rule.)
         let b = trees(
             "Legendary Creature — Human Wizard",
-            "Whenever you discard a card, exile it from your graveyard.\nWhen this creature dies, put the card exiled with it into its owner's hand.",
+            "As this creature enters, you may exile a card from your graveyard.\nWhen this creature dies, put the card exiled with it into its owner's hand.",
+        );
+        assert!(
+            b.contains("Move { what: Objects { quant: LinkedBound"),
+            "{b}"
+        );
+    }
+
+    #[test]
+    fn a_return_of_what_a_trigger_exiled_is_every_card_exiled_with_it() {
+        // Oblivion Ring, Ugin's Labyrinth ([exiled-with-it], b125): the
+        // exiling trigger can resolve twice, so the return takes them all.
+        let a = trees(
+            "Enchantment",
+            "When this enchantment enters, exile another target nonland permanent.\nWhen this enchantment leaves the battlefield, return the exiled card to the battlefield under its owner's control.",
+        );
+        assert!(a.contains("Move { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(Objects { quant: SelfRef"), "{a}");
+        assert!(
+            a.contains("under: Some(OwnerOf(Objects { quant: Itself"),
+            "{a}"
+        );
+        assert!(!a.contains("LinkedBound"), "{a}");
+        // Near miss: "as this creature enters" happens once for this
+        // object, so its exiled card stays the one it exiled.
+        let b = trees(
+            "Creature — Beast",
+            "As this creature enters, you may exile a creature card from your graveyard.\nWhen this creature leaves the battlefield, return the exiled card to the battlefield under its owner's control.",
         );
         assert!(
             b.contains("Move { what: Objects { quant: LinkedBound"),

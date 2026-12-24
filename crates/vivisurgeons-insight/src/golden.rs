@@ -40,6 +40,16 @@ impl Entry {
         read_face(&face, &self.card)
     }
 
+    /// The face's lines as binding leaves them ([binders]).
+    pub fn lines_bound(&self) -> Vec<Line> {
+        let face = Face {
+            name: &self.face,
+            type_line: &self.type_line,
+            text: &self.text,
+        };
+        crate::read_face_bound(&face, &self.card)
+    }
+
     /// The face's lines with pointers, before their objects are bound.
     pub fn lines_pointers(&self) -> Vec<Line> {
         let face = Face {

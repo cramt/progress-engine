@@ -194,7 +194,7 @@ fn every_bound_names_a_binder_in_scope_and_binding_loses_nothing() {
         let (mut bound, mut binders, mut lets, mut withs) = (0, 0, 0, 0);
         let mut bad = Vec::new();
         for (e, _) in golden::read(text).unwrap() {
-            let done = e.lines();
+            let done = e.lines_bound();
             let pointers = e.lines_pointers();
             let counts: Vec<usize> = done
                 .iter()

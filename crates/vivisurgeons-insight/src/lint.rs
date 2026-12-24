@@ -1265,9 +1265,11 @@ mod tests {
         wrong.walk(&mut v);
         assert_eq!(owner(&wrong), "LinkedBound");
         assert_eq!(linked(&lines, &wrong), 1);
-        // Near miss: Oblivion Ring's exiled card is one, so its owner stays
-        // the linked binder and nothing is flagged.
-        let ring = "When this enchantment enters, exile another target nonland permanent.\nWhen this enchantment leaves the battlefield, return the exiled card to the battlefield under its owner's control.";
+        // Near miss: an exiled card linked to a line that happens once for
+        // this object is one, so its owner stays the linked binder and nothing
+        // is flagged. (A trigger's, as Oblivion Ring's, is every card exiled
+        // with it since b125, [exiled-with-it].)
+        let ring = "As this enchantment enters, you may exile a creature card from your graveyard.\nWhen this enchantment leaves the battlefield, return the exiled card to the battlefield under its owner's control.";
         let lines = face("Oblivion Ring", "Enchantment", ring);
         let Ok(leave) = lines[1].parsed.as_ref().map(Ability::clone) else {
             panic!("the leave trigger parses")
