@@ -546,6 +546,30 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             None,
         ),
+        // A "may" priced by another creature.
+        "Test Hungry Vestige" => (
+            "Creature — Eldrazi",
+            "{G}",
+            "When this creature enters, you may sacrifice another creature. If you do, draw a card.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
+        // Each player's sacrifice of another than it.
+        "Test Spiteful Vestige" => (
+            "Creature — Eldrazi",
+            "{G}",
+            "When this creature enters, each player sacrifices another creature.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
+        // The same of a spell, which no permanent is the source of.
+        "Test Hungry Rite" => (
+            "Sorcery",
+            "{0}",
+            "You may sacrifice another creature. If you do, draw a card.",
+            vec![Color::Green],
+            None,
+        ),
         // One only during its controller's turn.
         "Test Daytime Vestige" => (
             "Creature — Eldrazi",
@@ -16215,17 +16239,113 @@ fn a_may_priced_by_more_than_i_control_isnt_offered() {
     assert_eq!(game.player(ME).hand().len(), hand + 1, "a card drawn");
 }
 
-/// High-Society Hunter's "you may sacrifice another creature" is still
-/// refused by name: only a sacrifice of one or a number of permanents is
-/// a "may"'s price, and "another" needs the ability's source, which the
-/// choice of what to sacrifice doesn't see.
+/// CR 113.7, 608.2d: "you may sacrifice another creature" is of a
+/// creature other than the ability's source. Alone, the Vestige has none
+/// to sacrifice, so the "may" isn't offered; beside Llanowar Elves and
+/// the first Vestige, either may go, never the trigger's own, and the
+/// card is drawn.
 #[test]
-fn a_may_s_sacrifice_of_another_is_refused() {
-    let (refused, _) = Game::reads(&card("High-Society Hunter"));
+fn a_may_s_sacrifice_of_another_is_of_one_other_than_its_source() {
+    let mut game = deal(
+        &[
+            ("Forest", 40),
+            ("Test Hungry Vestige", 10),
+            ("Llanowar Elves", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Forest", 2),
+            ("Test Hungry Vestige", 2),
+            ("Llanowar Elves", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Test Hungry Vestige", None);
+    resolve(&mut game);
+    let hand = game.player(ME).hand().len();
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::Priority { .. }), "not offered: {d:?}");
+    assert_eq!(game.player(ME).hand().len(), hand, "nothing drawn");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Llanowar Elves", None);
+    resolve(&mut game);
+    let elves = creature(&game, "Llanowar Elves").expect("on the battlefield");
+    cast(&mut game, "Test Hungry Vestige", None);
+    resolve(&mut game);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::May { player: ME, .. }), "{d:?}");
+    let Decision::Sacrifice { legal, .. } = step(&mut game, Answer::May(true)) else {
+        panic!("the creature to sacrifice")
+    };
+    let first = creature(&game, "Test Hungry Vestige").expect("the first Vestige");
+    assert!(
+        legal.contains(&elves) && legal.contains(&first),
+        "{legal:?}"
+    );
+    let vestiges: Vec<_> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).unwrap().name == "Test Hungry Vestige")
+        .map(|(id, _)| *id)
+        .collect();
+    assert_eq!(vestiges.len(), 2);
+    assert_eq!(
+        legal.len(),
+        2,
+        "each but the trigger's own Vestige: {legal:?}"
+    );
+    let own = vestiges
+        .into_iter()
+        .find(|v| *v != first)
+        .expect("the second");
+    assert!(
+        game.clone().step(Answer::Sacrifice(vec![own])).is_err(),
+        "not the trigger's own Vestige"
+    );
+    let hand = game.player(ME).hand().len();
+    step(&mut game, Answer::Sacrifice(vec![elves]));
+    assert!(!game.permanents().contains_key(&elves));
+    assert_eq!(game.player(ME).hand().len(), hand + 1, "a card drawn");
+}
+
+/// "Each player sacrifices another creature" is refused by name: each
+/// player's choice reads no source to be other than.
+#[test]
+fn each_player_s_sacrifice_of_another_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Spiteful Vestige"));
     assert_eq!(
         refused.expect("refused").node,
-        "sacrificing permanents as a \"may\""
+        "each player sacrificing another"
     );
+}
+
+/// A spell's "you may sacrifice another creature" has no permanent to be
+/// other than, so it is refused by name as it resolves, not read as any.
+#[test]
+fn a_spell_s_sacrifice_of_another_is_refused() {
+    let mut game = deal(
+        &[
+            ("Forest", 40),
+            ("Test Hungry Rite", 10),
+            ("Llanowar Elves", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Forest", 1),
+            ("Test Hungry Rite", 1),
+            ("Llanowar Elves", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Llanowar Elves", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Hungry Rite", None);
+    step(&mut game, Answer::Act(Action::Pass));
+    let Err(Rejected::Refused { refusal, .. }) = game.step(Answer::Act(Action::Pass)) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(refusal.node, "sacrificing another of no permanent's");
 }
 
 /// CR 702.74a, 113.6k, 603.4: Nulldrifter cast for its evoke cost: its

@@ -1677,6 +1677,9 @@ impl Game {
                         });
                         continue;
                     };
+                    let Some(filter) = self.sacrificed_by(&at, &filter) else {
+                        continue;
+                    };
                     // Asked even when every one of them goes, as many
                     // as they can (CR 101.3), so who chose is the player's.
                     let legal = self.sacrificable(q, &filter);
@@ -2537,8 +2540,11 @@ impl Game {
                     // can't, can't choose to.
                     // The lowering makes the payer the one asked.
                     if let Some(Effect::SacrificeChosen { n, filter, .. }) = then.first() {
+                        let Some(filter) = self.sacrificed_by(&at, filter) else {
+                            continue;
+                        };
                         let count = self.amount(&at, n.clone());
-                        if (self.sacrificable(q, filter).len() as u32) < count {
+                        if (self.sacrificable(q, &filter).len() as u32) < count {
                             continue;
                         }
                     }
@@ -4435,6 +4441,36 @@ impl Game {
                 .object
                 .and_then(|o| self.combat.as_ref()?.attackers.get(&o).copied())
                 .map(Target::Player),
+        }
+    }
+
+    /// The permanents a sacrifice may choose among, "another" read as
+    /// other than the ability's source (CR 113.7). One of no permanent
+    /// (a spell's, or a trigger's from a hand, a graveyard or exile, or
+    /// on casting) is refused by name as the step ends, `None`.
+    fn sacrificed_by(&self, at: &Resuming, filter: &Filter) -> Option<Filter> {
+        if !filter.0.contains(&Pred::Other) {
+            return Some(filter.clone());
+        }
+        match at.object {
+            Some(o) => Some(filter.other_than(o)),
+            None => {
+                self.unknowable
+                    .borrow_mut()
+                    .get_or_insert_with(|| {
+                        Rejected::Refused {
+                    card: self
+                        .face_name(at.what.card())
+                        .unwrap_or("an instruction")
+                        .to_string(),
+                    refusal: Unrunnable::new(
+                        "sacrificing another of no permanent's",
+                        "sacrifices \"another\" where no permanent is the source to be other than",
+                    ),
+                }
+                    });
+                None
+            }
         }
     }
 

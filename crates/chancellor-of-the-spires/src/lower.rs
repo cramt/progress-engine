@@ -7992,8 +7992,11 @@ impl<'a> Scope<'a> {
                 return Err("sacrificing permanents as a \"may\"".into())
             }
             i::Effect::Sacrifice { who, what } => {
+                // "Sacrifice another creature": one, not the ability's
+                // source, which the game reads as it resolves.
+                let another = what.quant == Quant::Another;
                 let n = match &what.quant {
-                    Quant::One => Amount::N(1),
+                    Quant::One | Quant::Another => Amount::N(1),
                     Quant::N(k) => self.resolved_amount(k)?,
                     q => return Err(format!("sacrificing {}", short(q))),
                 };
@@ -8010,6 +8013,9 @@ impl<'a> Scope<'a> {
                     _ => None,
                 };
                 if let Some(whose) = whose {
+                    if another {
+                        return Err("each player sacrificing another".into());
+                    }
                     Effect::EachSacrifices {
                         whose,
                         n,
@@ -8020,11 +8026,11 @@ impl<'a> Scope<'a> {
                         i::Player::DefendingPlayer => Who::Defending,
                         w => self.who(w)?,
                     };
-                    Effect::SacrificeChosen {
-                        who,
-                        n,
-                        filter: sacrificed(&chosen)?,
+                    let mut filter = sacrificed(&chosen)?;
+                    if another {
+                        filter.0.push(Pred::Other);
                     }
+                    Effect::SacrificeChosen { who, n, filter }
                 }
             }
             i::Effect::Move {
@@ -9541,7 +9547,7 @@ impl<'a> Scope<'a> {
                 who: i::Player::You,
                 then,
             } if matches!(then.first(), Some(i::Effect::Sacrifice { who: i::Player::You, what })
-                if matches!(what.quant, Quant::One | Quant::N(i::Amount::N(_)))
+                if matches!(what.quant, Quant::One | Quant::Another | Quant::N(i::Amount::N(_)))
                     && self.made_by(what).is_none()) =>
             {
                 let who = self.who(&i::Player::You)?;

@@ -3625,6 +3625,16 @@ the card's shows it taken. **That ran 6 more cards, 1,744 of 3,825
 Moonlight; Larval Scoutlander; Midgar, City of Mako // Reactor Raid;
 Springbloom Druid; and Vengeful Villagers.
 
+Then High-Society Hunter's "you may sacrifice another creature": one
+permanent other than the ability's source (CR 113.7), read as it
+resolves, so one with no permanent for its source (a spell's, or a
+trigger's from a hand, a graveyard or exile) is refused by name, as is
+each player's sacrifice of another. **That ran 8 more cards, 1,752 of
+3,825 (45.8%), 1,450 of them whole (37.9%)**: Automated Warfare System;
+Beetle-Headed Merchants; Comet Crawler; High-Society Hunter; Namazu
+Trader; Swarm Culler; and Vampire Gourmand, all whole; and Sephiroth,
+Fabled SOLDIER, its back face carried.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
