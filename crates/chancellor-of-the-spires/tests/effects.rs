@@ -562,6 +562,46 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             Some(pt(1, 1)),
         ),
+        // Little Bear's, its target up to one: bound, and maybe unchosen.
+        "Test Up To Bear" => (
+            "Creature — Bear",
+            "{0}",
+            "When this creature enters, untap up to one other target creature you control. If that creature is a Bear, put a +1/+1 counter on it.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
+        // Ty Lee's shape, an amount read of an up-to target bound.
+        "Test Up To Tapper" => (
+            "Creature — Human",
+            "{0}",
+            "When this creature enters, tap up to one target creature. You gain life equal to that creature's power.",
+            vec![Color::White],
+            Some(pt(1, 1)),
+        ),
+        // A "may" on an up-to target, then "if you do".
+        "Test Up To Offer" => (
+            "Creature — Human",
+            "{0}",
+            "When this creature enters, you may tap up to one target creature. If you do, draw a card.",
+            vec![Color::Blue],
+            Some(pt(1, 1)),
+        ),
+        // An up-to target card in a graveyard, bound.
+        "Test Up To Recall" => (
+            "Sorcery",
+            "{0}",
+            "Exile up to one target card from a graveyard. If it was a creature card, you gain 2 life.",
+            vec![Color::Black],
+            None,
+        ),
+        // An up-to target spell, bound.
+        "Test Up To Denial" => (
+            "Instant",
+            "{0}",
+            "Counter up to one target spell. Its controller loses 2 life.",
+            vec![Color::Blue],
+            None,
+        ),
         // "Another target" of a cycling trigger, from the graveyard.
         "Test Cycled Blessing" => (
             "Instant",
@@ -37221,4 +37261,137 @@ fn another_target_of_a_spell_is_refused() {
         refusal.node.contains("another target of a spell"),
         "{refusal:?}"
     );
+}
+
+/// Pass until the trigger asks for its target.
+fn to_targets(game: &mut Game) -> Vec<Vec<Target>> {
+    let mut d = game.decision();
+    for _ in 0..20 {
+        if let Decision::Targets { slots, .. } = d {
+            return slots;
+        }
+        d = step(game, Answer::Act(Action::Pass));
+    }
+    panic!("no target asked: {d:?}")
+}
+
+/// CR 115.6: Little Bear's shape with "up to one other target": the
+/// target bound once, read again by "that creature", never its source.
+#[test]
+fn an_up_to_target_bound_is_read_again_and_never_its_source() {
+    let mut game = deal(
+        &[("Forest", 30), ("Test Up To Bear", 30)],
+        &[("Island", 60)],
+        &[("Test Up To Bear", 2)],
+    );
+    cast(&mut game, "Test Up To Bear", None);
+    let slots = to_targets(&mut game);
+    assert_eq!(slots[0], vec![Target::Nothing], "no other creature yet");
+    step(&mut game, Answer::Targets(vec![Target::Nothing]));
+    resolve(&mut game);
+    let first = creature(&game, "Test Up To Bear").expect("mine");
+    cast(&mut game, "Test Up To Bear", None);
+    let slots = to_targets(&mut game);
+    assert_eq!(
+        slots[0],
+        vec![Target::Object(first), Target::Nothing],
+        "not the one entering"
+    );
+    step(&mut game, Answer::Targets(vec![Target::Object(first)]));
+    resolve(&mut game);
+    assert_eq!(game.counters_on(first, &Counter::PlusOne), 1, "a Bear");
+}
+
+/// CR 115.6, 608.2b: none chosen, "that creature" is no object, and no
+/// counter goes anywhere.
+#[test]
+fn an_up_to_target_bound_and_unchosen_is_no_object() {
+    let mut game = deal(
+        &[("Forest", 30), ("Test Up To Bear", 30)],
+        &[("Island", 60)],
+        &[("Test Up To Bear", 2)],
+    );
+    cast(&mut game, "Test Up To Bear", None);
+    to_targets(&mut game);
+    step(&mut game, Answer::Targets(vec![Target::Nothing]));
+    resolve(&mut game);
+    let first = creature(&game, "Test Up To Bear").expect("mine");
+    cast(&mut game, "Test Up To Bear", None);
+    to_targets(&mut game);
+    step(&mut game, Answer::Targets(vec![Target::Nothing]));
+    resolve(&mut game);
+    assert!(
+        game.permanents()
+            .keys()
+            .all(|o| game.counters_on(*o, &Counter::PlusOne) == 0),
+        "nothing chosen, nothing countered"
+    );
+    assert_eq!(game.counters_on(first, &Counter::PlusOne), 0);
+}
+
+/// The power of an up-to target bound and chosen is read; of one left
+/// unchosen, it is refused rather than read as 0 (CR 608.2b).
+#[test]
+fn an_amount_of_an_up_to_target_bound_reads_it_or_refuses() {
+    let mut game = deal(
+        &[
+            ("Forest", 30),
+            ("Test Up To Tapper", 15),
+            ("Grizzly Bears", 15),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Test Up To Tapper", 2),
+            ("Grizzly Bears", 1),
+            ("Forest", 2),
+        ],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").expect("mine");
+    let life = game.player(ME).life();
+    cast(&mut game, "Test Up To Tapper", None);
+    to_targets(&mut game);
+    step(&mut game, Answer::Targets(vec![Target::Object(bears)]));
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), life + 2, "Grizzly Bears' power");
+    assert!(game.permanents()[&bears].tapped);
+    cast(&mut game, "Test Up To Tapper", None);
+    to_targets(&mut game);
+    step(&mut game, Answer::Targets(vec![Target::Nothing]));
+    step(&mut game, Answer::Act(Action::Pass));
+    let Err(Rejected::Refused { refusal, .. }) = game.step(Answer::Act(Action::Pass)) else {
+        panic!("{:?}", game.decision())
+    };
+    assert!(refusal.node.contains("power"), "{refusal:?}");
+}
+
+/// An up-to target binder read as a permanent where it is a card in a
+/// graveyard, or a spell, is refused by name, never lowered as one; and
+/// so is "if you do" after a "may" that may act on none.
+#[test]
+fn an_up_to_binder_of_a_graveyard_card_or_a_spell_is_refused() {
+    for (name, node) in [
+        (
+            "Test Up To Recall",
+            "a binder of up to one target card in a graveyard",
+        ),
+        ("Test Up To Denial", "a binder of Target"),
+        (
+            "Test Up To Offer",
+            "a \"may\" then \"if you do\" with an up-to target",
+        ),
+    ] {
+        let game = deal(
+            &[("Swamp", 30), (name, 30)],
+            &[("Island", 60)],
+            &[(name, 1)],
+        );
+        let c = in_hand(&game, ME, name).unwrap();
+        let refusal = game.refusal(c).expect("refused");
+        assert_eq!(refusal.node, node, "{name}");
+    }
 }

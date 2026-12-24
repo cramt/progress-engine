@@ -6797,20 +6797,35 @@ impl<'a> Scope<'a> {
                 n: i::Amount::N(1),
                 up_to: false,
             } => self.permanent_target(o)?,
-            // Little Bear's "untap another target creature you control.
-            // If that creature is a Bear, …". One up to one, which a later
-            // "that creature" may find unchosen, is refused as "up to one
-            // target" is.
-            Quant::OtherTarget {
-                n: i::Amount::N(1),
-                up_to: false,
-                than: i::OtherThan::Source,
-            } => self.other_target(o)?,
-            Quant::OtherTarget {
+            // Ty Lee's "tap up to one target creature. It doesn't untap
+            // …": a slot left empty is no object (CR 115.6), which each
+            // later "it" reads as an illegal target is read (CR 608.2b):
+            // an instruction on it does nothing. An amount of it is
+            // refused, not read as 0: which part of the effect "won't
+            // happen" without it is the engine's to find, and it doesn't.
+            Quant::Target {
                 n: i::Amount::N(1),
                 up_to: true,
+            } if o.filter.kind != Some(i::Noun::Spell) => {
+                if graveyard_card(o).is_some() {
+                    return Err("a binder of up to one target card in a graveyard".into());
+                }
+                TargetSpec::UpToOne(Box::new(self.permanent_target(o)?))
+            }
+            // Little Bear's "untap another target creature you control.
+            // If that creature is a Bear, …".
+            Quant::OtherTarget {
+                n: i::Amount::N(1),
+                up_to,
                 than: i::OtherThan::Source,
-            } => return Err("a binder of up to one other target".into()),
+            } => {
+                let spec = self.other_target(o)?;
+                if up_to {
+                    TargetSpec::UpToOne(Box::new(spec))
+                } else {
+                    spec
+                }
+            }
             ref q => return Err(format!("a binder of {}", short(q))),
         };
         let s = self.slot(spec);
@@ -11268,11 +11283,26 @@ impl<'a> Scope<'a> {
                     _ => None,
                 };
                 if let Some(more) = more {
+                    // "You may tap up to one target creature. If you do":
+                    // with none chosen the may does nothing, so isn't
+                    // done (CR 115.6, 609.3), and what follows "if you
+                    // do" can't be read as done for it.
+                    let up_to = |s: &TargetSpec| matches!(s, TargetSpec::UpToOne(_));
+                    let before = self.program.targets.len();
+                    let bound_up_to = self
+                        .bound
+                        .iter()
+                        .flatten()
+                        .any(|s| up_to(&self.program.targets[*s]));
                     let all: Vec<i::Effect> = then.iter().cloned().chain(more).collect();
-                    out.extend(self.effect(&i::Effect::May {
+                    let lowered = self.effect(&i::Effect::May {
                         who: who.clone(),
                         then: all,
-                    })?);
+                    })?;
+                    if bound_up_to || self.program.targets[before..].iter().any(up_to) {
+                        return Err("a \"may\" then \"if you do\" with an up-to target".into());
+                    }
+                    out.extend(lowered);
                     k += 2;
                     continue;
                 }

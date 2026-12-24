@@ -3724,6 +3724,21 @@ Speaker; Goblin Smuggler; Ingenious Leonin; Liliana the Faultless;
 Patriot, Shield Wielder; and Rescue Girl, First Responder are now
 offered, so they run whole too.
 
+Then an "up to one" target bound and read again: Beorn the Fierce's "put
+a trample counter on up to one target creature you control. It becomes a
+Bear in addition to its other types" binds one slot that may be left
+empty (CR 115.6), and each later "it" reads an empty one as an illegal
+target is read (CR 608.2b): an instruction on it does nothing, and an
+amount of it ("life equal to that creature's power") is refused rather
+than read as 0. "Up to one other target" binds the same way. An up-to
+binder that is a card in a graveyard or a spell stays refused by name,
+and so does "you may … up to one target …. If you do", which no longer
+reads a may that acted on nothing as done. **That ran 7 more cards,
+1,804 of 3,825 (47.2%), 1,506 of them whole (39.4%)**: Agonasaur Rex;
+Beorn the Fierce; Chandra, Spark Hunter; Plan for All Outcomes;
+Subcommander T'Pol; Tam's Resistance; and Utrom Scientists, all whole
+but Chandra.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
