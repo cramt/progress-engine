@@ -5033,11 +5033,13 @@ pub enum Event {
     },
     /// "Whenever a player attacks one of your opponents", "Whenever an
     /// opponent attacks you": one or more creatures that player controls
-    /// are declared as attackers (CR 508.3d), at `at` when it is said.
+    /// are declared as attackers (CR 508.3d), at any of `at` when it is
+    /// said (empty: anything). As for `AttacksAnyOf`, a singular recipient
+    /// triggers once per attacked one, "one or more planeswalkers" once.
     /// "you attack" alone is `YouAttack`.
     PlayerAttacks {
         who: Player,
-        at: Option<Player>,
+        at: Vec<Recipient>,
     },
     /// "an opponent attacks you with two or more creatures"; `at` is the
     /// player or planeswalker they attack, when the text says ("attacks a

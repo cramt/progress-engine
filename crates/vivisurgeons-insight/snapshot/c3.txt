@@ -477,7 +477,7 @@ type: Legendary Creature — Beholder
 cost: {3}{B}{R}
 > Whenever you attack a player, tap target creature that player controls and goad it. (Until your next turn, that creature attacks each combat if able and attacks a player other than you if able.)
 > Whenever an opponent attacks another one of your opponents, you and the attacking player each draw a card and lose 1 life.
-= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } }], ability: Triggered { trigger: When(PlayerAttacks { who: You, at: Some(APlayer) }), effect: [Tap(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), ActionOn { who: You, name: "goad", what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } }], ability: Triggered { trigger: When(PlayerAttacks { who: You, at: [Player(APlayer)] }), effect: [Tap(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), ActionOn { who: You, name: "goad", what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }
 = BROKE at "your" after: whenever an opponent attacks another one of
 
 ## Kashi-Tribe Warriors

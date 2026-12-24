@@ -480,7 +480,7 @@ cost: {2}{G}
 > Lands you control enter untapped.
 > Whenever you attack a player, create a Lander token. (It's an artifact with "{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.")
 = Static([EntersUntapped(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } })])
-= Triggered { trigger: When(PlayerAttacks { who: You, at: Some(APlayer) }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["lander"], keywords: [], abilities: [], named: Some("lander"), attacking: None } }], limits: [] }
+= Triggered { trigger: When(PlayerAttacks { who: You, at: [Player(APlayer)] }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["lander"], keywords: [], abilities: [], named: Some("lander"), attacking: None } }], limits: [] }
 
 ## Hum of the Radix
 face: Hum of the Radix

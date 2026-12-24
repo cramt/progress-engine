@@ -9985,7 +9985,7 @@ mod round_nine_d {
         // Horizon Explorer, Soaring Lightbringer, Akiri ([you-attack-a-player]).
         let a = trees_of("Creature", "Whenever you attack a player, create a 1/1 white Glimmer enchantment creature token that's tapped and attacking that player.");
         assert!(
-            a.contains("trigger: When(PlayerAttacks { who: You, at: Some(APlayer) })"),
+            a.contains("trigger: When(PlayerAttacks { who: You, at: [Player(APlayer)] })"),
             "{a}"
         );
         assert!(a.contains("attacking: Some(Player(That))"), "{a}");

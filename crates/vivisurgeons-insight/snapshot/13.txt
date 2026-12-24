@@ -212,7 +212,7 @@ type: Legendary Creature — Human Survivor
 cost: {1}{R}
 > Distract the Horde — Whenever a player attacks one of your opponents, that attacking player creates a tapped 1/1 black Fungus Zombie creature token named Cordyceps Infected that's attacking that opponent.
 > Partner—Survivors (You can have two commanders if both have this ability.)
-= Labelled { label: "distract the horde", ability: Triggered { trigger: When(PlayerAttacks { who: APlayer, at: Some(AnOpponent) }), effect: [CreateNamed { who: AttackingPlayer, n: N(1), token: Token { tapped: true, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Black], types: ["fungus", "zombie", "creature"], keywords: [], abilities: [], named: None, attacking: Some(Player(That)) }, name: "cordyceps infected" }], limits: [] } }
+= Labelled { label: "distract the horde", ability: Triggered { trigger: When(PlayerAttacks { who: APlayer, at: [Player(AnOpponent)] }), effect: [CreateNamed { who: AttackingPlayer, n: N(1), token: Token { tapped: true, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Black], types: ["fungus", "zombie", "creature"], keywords: [], abilities: [], named: None, attacking: Some(Player(That)) }, name: "cordyceps infected" }], limits: [] } }
 = Keywords([Keyword { name: "partner", param: Some(PartnerText(Survivors)) }])
 
 ## Equal Treatment

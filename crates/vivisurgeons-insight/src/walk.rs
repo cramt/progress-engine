@@ -2051,7 +2051,7 @@ impl Walk for Event {
             }
             Event::PlayerAttacks { who, at } => {
                 Walk::walk(who, v);
-                if let Some(x0) = (at).as_mut() {
+                for x0 in (at).iter_mut() {
                     Walk::walk(x0, v);
                 }
             }

@@ -14216,8 +14216,11 @@ fn event(o: &mut Out, e: &Event) {
         Event::PlayerAttacks { who, at } => {
             player(o, who);
             o.verb("attack", player_num(who));
-            if let Some(a) = at {
-                player(o, a);
+            for (i, a) in at.iter().enumerate() {
+                if i > 0 {
+                    syn::list_conj(o, false);
+                }
+                recipient(o, a);
             }
         }
         Event::BeginsExtraTurn(p) => {

@@ -756,7 +756,7 @@ cost: {2}{B}{R}
 > Whenever you attack a player, goad target creature that player controls.
 > Whenever a creature attacking one of your opponents becomes blocked by two or more creatures, that attacking creature gains deathtouch until end of turn.
 = Keywords([Keyword { name: "first strike", param: None }])
-= Triggered { trigger: When(PlayerAttacks { who: You, at: Some(APlayer) }), effect: [ActionOn { who: You, name: "goad", what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } } }], limits: [] }
+= Triggered { trigger: When(PlayerAttacks { who: You, at: [Player(APlayer)] }), effect: [ActionOn { who: You, name: "goad", what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } } }], limits: [] }
 = BROKE at "becomes" after: whenever a creature attacking one of your opponents
 
 ## Sek'Kuar, Deathkeeper

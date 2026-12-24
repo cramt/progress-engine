@@ -153,7 +153,7 @@ fn player_predicate(p: &mut P, who: &Player) -> Option<Event> {
                 // "you attack" alone is `YouAttack`; "Whenever you attack a
                 // player" (Horizon Explorer) once per player attacked
                 // ([you-attack-a-player]).
-                return (ends && (*who != Player::You || at.is_some())).then(|| Event::PlayerAttacks { who: who.clone(), at });
+                return (ends && (*who != Player::You || at.is_some())).then(|| Event::PlayerAttacks { who: who.clone(), at: at.map(Recipient::Player).into_iter().collect() });
             }
             let what = objects(p)?;
             Some(Event::AttacksWith { who: who.clone(), what, at: at.map(Recipient::Player) })
