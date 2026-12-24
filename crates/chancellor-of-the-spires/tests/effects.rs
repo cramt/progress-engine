@@ -602,6 +602,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             None,
         ),
+        // Tainted Treats' last known mana value, for {0}.
+        "Test Treats" => (
+            "Instant",
+            "{0}",
+            "Destroy target artifact or creature. If its mana value was 1 or less, create a Food token.",
+            vec![Color::Black],
+            None,
+        ),
         // Chart a Course's raid, at instant speed for {0}.
         "Test Raid Draw" => (
             "Instant",
@@ -37872,4 +37880,47 @@ fn searslicer_goblin_makes_a_goblin_only_on_a_turn_you_attacked() {
     my_next_main(&mut game);
     through_end_step(&mut game);
     assert_eq!(tokens(&game), 1, "no attack this turn");
+}
+
+/// CR 608.2h: Tainted Treats' "If its mana value was 4 or less, create a
+/// Food token", here "1 or less", of the target it destroyed, read as it
+/// last existed: Ornithopter's 0 makes a Food, Grizzly Bears' 2 doesn't.
+#[test]
+fn a_destroyed_target_s_mana_value_is_read_as_it_last_existed() {
+    let mut game = deal(
+        &[
+            ("Forest", 30),
+            ("Ornithopter", 10),
+            ("Grizzly Bears", 10),
+            ("Test Treats", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Forest", 2),
+            ("Ornithopter", 1),
+            ("Grizzly Bears", 1),
+            ("Test Treats", 2),
+        ],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    let thopter = creature(&game, "Ornithopter").expect("mine");
+    cast(
+        &mut game,
+        "Test Treats",
+        Some(vec![Target::Object(thopter)]),
+    );
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&thopter), "destroyed");
+    assert_eq!(tokens(&game), 1, "a Food");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").expect("mine");
+    cast(&mut game, "Test Treats", Some(vec![Target::Object(bears)]));
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&bears), "destroyed");
+    assert_eq!(tokens(&game), 1, "no second Food");
 }

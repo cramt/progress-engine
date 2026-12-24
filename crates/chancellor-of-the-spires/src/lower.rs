@@ -10198,6 +10198,38 @@ impl<'a> Scope<'a> {
                     then: self.effects(then)?,
                 }
             }
+            // Seedship Impact's "If its mana value was 2 or less", of the
+            // target permanent it destroyed: as it is, or as it last
+            // existed if it has left (CR 608.2h), which `compared` reads.
+            // Only a power, toughness or mana value against a number: any
+            // other amount "was" is of an earlier moment, and falls through
+            // to be refused. The guard doesn't check that an instruction
+            // before moved the object; every card that prints this does.
+            i::Effect::If {
+                cond: i::Condition::Past(was),
+                then,
+                ..
+            } if matches!(
+                &**was,
+                i::Condition::AmountIs {
+                    n: i::Amount::PowerOf(_)
+                        | i::Amount::ToughnessOf(_)
+                        | i::Amount::ManaValueOf(_),
+                    value: i::Amount::N(_),
+                    ..
+                }
+            ) =>
+            {
+                let i::Condition::AmountIs { n: k, op, value } = &**was else {
+                    unreachable!("matched in the guard")
+                };
+                Effect::IfAmount {
+                    n: self.compared_amount(k)?,
+                    cmp: cmp(*op),
+                    than: self.compared_amount(value)?,
+                    then: self.effects(then)?,
+                }
+            }
             // "If that land was nonbasic", of a target permanent: as it is,
             // or as it last existed if it has left (CR 608.2h). A spell
             // gone from the stack has no such reading here.

@@ -3775,6 +3775,14 @@ Gorehorn Raider; Gutless Plunderer; Midnight Snack; Searslicer Goblin;
 Skyship Buccaneer; Storm Fleet Spy; and Strongbox Raider, all whole but
 Midnight Snack, which carries an activated ability.
 
+Then what a target was: Tainted Treats' "Destroy target artifact or
+creature. If its mana value was 4 or less, create a Food token" reads
+the power, toughness or mana value of a target permanent as it is, or
+as it last existed once it has left (CR 608.2h), against a number; any
+other amount "was" is of an earlier moment and stays refused. **That ran
+2 more cards, 1,824 of 3,825 (47.7%), 1,524 of them whole (39.8%)**:
+Seedship Impact and Tainted Treats, both whole.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
