@@ -220,6 +220,7 @@ impl Run<'_> {
             }
             Condition::YourTurn => return self.state.active == Some(source_chars.controller),
             Condition::EnteredThisTurn => return self.state.entered_this_turn.contains(&source),
+            Condition::MaxSpeed => return self.state.max_speed.contains(&source_chars.controller),
             Condition::GainedLifeThisTurn => {
                 return self
                     .state

@@ -700,7 +700,23 @@ impl Lowered {
                 other => return Err(short(&other)),
             },
             i::Ability::Station { at_least, ability } => {
-                let s = station_row(at_least, *ability, &mut self.granted)?;
+                let condition =
+                    Condition::CountersOnItself(Counter::named("charge"), Count::AtLeast(at_least));
+                let s = granted_while(condition, "a station symbol", *ability, &mut self.granted)?;
+                self.statics.push(s)
+            }
+            // CR 702.178a: "Max speed — [Ability]" means "As long as your
+            // speed is 4, this object has '[Ability].'"
+            i::Ability::KeywordOn {
+                keyword: i::Prefix::MaxSpeed,
+                ability,
+            } => {
+                let s = granted_while(
+                    Condition::MaxSpeed,
+                    "max speed",
+                    *ability,
+                    &mut self.granted,
+                )?;
                 self.statics.push(s)
             }
             i::Ability::Keywords(keywords) => {
@@ -1930,24 +1946,23 @@ fn graveyard_static(parts: &[i::Static]) -> Result<Option<StaticAbility>, String
 }
 
 /// "{N+}[abilities]": as long as the permanent has N or more charge
-/// counters on it, it has those abilities (CR 722.2a), a static ability on
-/// itself. Only abilities the layers grant by name, or a static ability of
-/// its own that changes characteristics, are read.
-fn station_row(
-    at_least: u32,
+/// counters on it, it has those abilities (CR 722.2a); "Max speed —
+/// [Ability]": as long as its controller's speed is 4 (CR 702.178a). A
+/// static ability on itself, `what` naming the keyword in a refusal. Only
+/// abilities the layers grant by name, or a static ability of its own
+/// that changes characteristics, are read.
+fn granted_while(
+    condition: Condition,
+    what: &str,
     ability: i::Ability,
     granted: &mut Vec<i::Ability>,
 ) -> Result<StaticAbility, String> {
-    let condition = Condition::CountersOnItself(Counter::named("charge"), Count::AtLeast(at_least));
     match ability {
         i::Ability::Keywords(ks) => {
             let mut ops = Vec::new();
             for k in &ks {
                 let Some(kws) = keyword(k) else {
-                    return Err(format!(
-                        "a station symbol granting {}",
-                        k.name.to_lowercase()
-                    ));
+                    return Err(format!("{what} granting {}", k.name.to_lowercase()));
                 };
                 ops.extend(kws.into_iter().map(|k| Op::Grant(Ability::Keyword(k))));
             }
@@ -1959,21 +1974,21 @@ fn station_row(
         }
         i::Ability::Static(parts) => {
             if parts.iter().all(not_characteristics) {
-                return Err("a station symbol over a rule".into());
+                return Err(format!("{what} over a rule"));
             }
             if graveyard_static(&parts)?.is_some() {
-                return Err("a station symbol over a graveyard static".into());
+                return Err(format!("{what} over a graveyard static"));
             }
             let s = static_ability(&parts, &[], granted)?;
             if s.condition.is_some() {
-                return Err("a station symbol over a static with a condition".into());
+                return Err(format!("{what} over a static with a condition"));
             }
             Ok(StaticAbility {
                 condition: Some(condition),
                 ..s
             })
         }
-        other => Err(format!("a station symbol over {}", short(&other))),
+        other => Err(format!("{what} over {}", short(&other))),
     }
 }
 

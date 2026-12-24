@@ -196,6 +196,38 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             None,
         ),
+        // Gastal Raider's max speed line on a creature for nothing.
+        "Test Racer" => (
+            "Creature — Goblin",
+            "{0}",
+            "Start your engines!\nMax speed — This creature gets +1/+1 and has menace.",
+            vec![Color::Red],
+            Some(pt(1, 1)),
+        ),
+        // Max speed over a static on other objects than its own.
+        "Test Pit Crew" => (
+            "Enchantment",
+            "{0}",
+            "Max speed — Creatures you control get +1/+0.",
+            vec![Color::Red],
+            None,
+        ),
+        // Racers' Scoreboard's max speed line: a rule, no characteristic.
+        "Test Scoreboard" => (
+            "Artifact",
+            "{0}",
+            "Max speed — Spells you cast cost {1} less to cast.",
+            vec![Color::Red],
+            None,
+        ),
+        // Aether Syphon's max speed line: a triggered ability.
+        "Test Syphon" => (
+            "Artifact",
+            "{0}",
+            "Max speed — Whenever you draw a card, each opponent mills two cards.",
+            vec![Color::Blue],
+            None,
+        ),
         // And beside a trigger on an opponent's life loss, which goes on
         // the stack with speed's.
         "Test Engine Leech" => (
@@ -39058,4 +39090,108 @@ fn speeds_ability_beside_another_of_its_controllers_is_refused() {
         }
         other => panic!("{other:?}"),
     }
+}
+
+/// CR 702.178a: Gastal Raider's "Max speed — This creature gets +1/+1 and
+/// has menace." is off at speeds 1 to 3, and on at 4 (CR 702.179e).
+#[test]
+fn max_speed_turns_its_static_on_at_speed_four() {
+    let mut game = deal(
+        &[("Mountain", 20), ("Test Racer", 5), ("Lightning Bolt", 35)],
+        &[("Island", 60)],
+        &[("Mountain", 1), ("Test Racer", 1), ("Lightning Bolt", 4)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Test Racer", None);
+    resolve(&mut game);
+    let racer = creature(&game, "Test Racer").unwrap();
+    let menace = chancellor_of_the_spires::model::Keyword::Menace;
+    for want in 2..=4 {
+        assert_eq!(game.characteristics()[&racer].pt, Some(pt(1, 1)));
+        assert!(!game.characteristics()[&racer].has(menace));
+        my_next_main(&mut game);
+        bolt_them(&mut game);
+        resolve(&mut game);
+        assert_eq!(game.speed(ME), Some(want));
+    }
+    assert_eq!(game.characteristics()[&racer].pt, Some(pt(2, 2)));
+    assert!(game.characteristics()[&racer].has(menace));
+}
+
+/// "Your speed" is its controller's: bob's Test Racer stays a 1/1 at
+/// his speed 1 while alice is at 4.
+#[test]
+fn max_speed_reads_its_controllers_speed() {
+    let mut game = deal_both(
+        &[("Mountain", 20), ("Test Engine", 5), ("Lightning Bolt", 35)],
+        &[("Island", 40), ("Test Racer", 20)],
+        &[("Mountain", 1), ("Test Engine", 1), ("Lightning Bolt", 4)],
+        &[("Test Racer", 1)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Test Engine", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Test Racer", None);
+    resolve(&mut game);
+    let racer = creature(&game, "Test Racer").unwrap();
+    for _ in 2..=4 {
+        my_next_main(&mut game);
+        bolt_them(&mut game);
+        resolve(&mut game);
+    }
+    assert_eq!(game.speed(ME), Some(4));
+    assert_eq!(game.speed(THEM), Some(1));
+    assert_eq!(game.characteristics()[&racer].pt, Some(pt(1, 1)));
+}
+
+/// Max speed over an ability the layers don't grant is refused by name:
+/// Muraganda Raceway's "Max speed — {T}: Add {C}{C}."
+#[test]
+fn max_speed_over_an_activated_ability_is_refused_by_name() {
+    let (refused, _) = Game::reads(&card("Muraganda Raceway"));
+    assert_eq!(refused.expect("refused").node, "max speed over Activated");
+}
+
+/// Max speed over a static on other objects keeps that static's own
+/// objects: Test Pit Crew's "Creatures you control get +1/+0" pumps
+/// Test Racer at speed 4, as Racer's own +1/+1 does, so a 3/2.
+#[test]
+fn max_speed_over_a_static_keeps_its_objects() {
+    let mut game = deal(
+        &[
+            ("Mountain", 20),
+            ("Test Racer", 5),
+            ("Test Pit Crew", 5),
+            ("Lightning Bolt", 30),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Mountain", 1),
+            ("Test Racer", 1),
+            ("Test Pit Crew", 1),
+            ("Lightning Bolt", 3),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Test Racer", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Pit Crew", None);
+    resolve(&mut game);
+    let racer = creature(&game, "Test Racer").unwrap();
+    for _ in 2..=4 {
+        assert_eq!(game.characteristics()[&racer].pt, Some(pt(1, 1)));
+        my_next_main(&mut game);
+        bolt_them(&mut game);
+        resolve(&mut game);
+    }
+    assert_eq!(game.characteristics()[&racer].pt, Some(pt(3, 2)));
+}
+
+/// Max speed over a rule or a triggered ability is refused by name.
+#[test]
+fn max_speed_over_a_rule_or_a_trigger_is_refused_by_name() {
+    let node = |n: &str| Game::reads(&card(n)).0.expect("refused").node;
+    assert_eq!(node("Test Scoreboard"), "max speed over a rule");
+    assert_eq!(node("Test Syphon"), "max speed over Triggered");
 }

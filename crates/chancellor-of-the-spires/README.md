@@ -3878,6 +3878,18 @@ showing one, refuses one too. **That ran 1 more card, 1,867 of 3,825
 activated ability. Hazoret, Godseeker; Momentum Breaker; and The Speed
 Demon now stop at their next node, and the Raceways at max speed.
 
+Then max speed: "Max speed — [Ability]" means "As long as your speed is
+4, this object has '[Ability].'" (CR 702.178a), read as the station
+symbol's row is, a static ability whose condition is its controller's
+max speed (CR 702.179e). Only keywords the layers grant and statics that
+change characteristics are read; one over a rule, a graveyard static, a
+triggered, activated or mana ability is refused by name ("max speed over
+Activated"). **That ran 7 more cards, 1,874 of 3,825 (49.0%), 1,574 of
+them whole (41.2%)**: Burnout Bashtronaut; Gastal Raider; Gastal
+Thrillseeker; Nesting Bot; Streaking Oilgorger; Swiftwing Assailant; and
+Walking Sarcophagus, all whole. The full replay follows 180,600 lines,
+from 180,582.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

@@ -5158,6 +5158,13 @@ impl Game {
                 *state.exiled_with.entry(*object).or_insert(0) += 1;
             }
         }
+        state.max_speed = self
+            .players
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.speed == Some(4))
+            .map(|(q, _)| PlayerId(q as u8))
+            .collect();
         state.gained_life_this_turn = self
             .players
             .iter()

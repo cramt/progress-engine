@@ -796,6 +796,9 @@ pub enum Condition {
     /// your starting life total": its controller's life less the life they
     /// began the game with (CR 103.4, 119.1) is at least this.
     LifeAboveStart(u32),
+    /// Max speed's "As long as your speed is 4" (CR 702.178a): its
+    /// controller has max speed (CR 702.179e).
+    MaxSpeed,
     /// Serra Ascendant's "As long as you have 30 or more life": its
     /// controller's (CR 109.5) life total against the number.
     Life(Count),
@@ -968,6 +971,9 @@ pub struct State {
     /// The players who gained life this turn, for "as long as you gained
     /// life this turn"; the game sets it too.
     pub gained_life_this_turn: OrdSet<PlayerId>,
+    /// The players with max speed, a speed of 4 (CR 702.179e), for max
+    /// speed's "as long as your speed is 4"; the game sets it too.
+    pub max_speed: OrdSet<PlayerId>,
     /// The cards in every graveyard, by their owner and their own
     /// characteristics, for a static that counts them; the game sets it
     /// only while a static on the battlefield reads it.
