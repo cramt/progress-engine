@@ -3852,7 +3852,15 @@ whatever its permanent is attached to as the attackers are declared (CR
 301.5f, 303.4m, 508.2a), alone (CR 506.5) or not, and S.H.I.E.L.D. Spy
 Kit's "untap it" is the creature that attacked. **That ran 4 more cards,
 1,865 of 3,825 (48.8%), 1,566 of them whole (40.9%)**: S.H.I.E.L.D. Spy
-Kit; Stormbeacon Blade; Tricorder; and Ultima Weapon, all whole.
+Kit; Stormbeacon Blade; Tricorder; and Ultima Weapon, all whole. The
+Commander rooms follow 1,747 lines, from 1,718.
+
+Then Ancestor Dragon's "Whenever one or more creatures you control
+attack": the declaration of attackers, once however many (CR 603.2c), as
+"whenever you attack with one or more" already read it (CR 508.3d). One
+of another player's creatures stays refused, as does what the attackers
+are ("they", "that many"). **That ran 1 more card, 1,866 of 3,825
+(48.8%), 1,567 of them whole (41.0%)**: Ancestor Dragon, whole.
 
 ## Speed
 

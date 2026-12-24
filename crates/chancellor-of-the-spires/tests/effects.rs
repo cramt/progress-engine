@@ -187,6 +187,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             None,
         ),
+        // Ancestor Dragon's one-or-more attack line on an enchantment for
+        // nothing, so a test has it out on its first turn.
+        "Test Rally Lifeline" => (
+            "Enchantment",
+            "{0}",
+            "Whenever one or more creatures you control attack, you gain 1 life for each attacking creature.",
+            vec![Color::White],
+            None,
+        ),
         // An attack-alone trigger whose "it" is its target, not the
         // attacker.
         "Test Lone Target" => (
@@ -38408,6 +38417,86 @@ fn somberwald_alpha_pumps_the_creature_that_became_blocked() {
     assert_eq!(pt_of(&game, mine), pt(3, 3));
     assert_eq!(pt_of(&game, theirs), pt(2, 2));
 }
+/// CR 603.2c, 508.3d: Ancestor Dragon's "Whenever one or more creatures
+/// you control attack, you gain 1 life for each attacking creature." (on a
+/// {0} enchantment) triggers once as my two Lions attack, gaining 2, and
+/// not as their Bears attacks.
+#[test]
+fn one_or_more_creatures_you_control_attacking_triggers_once() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 30),
+            ("Test Rally Lifeline", 10),
+            ("Savannah Lions", 20),
+        ],
+        &[("Forest", 40), ("Grizzly Bears", 20)],
+        &[
+            ("Plains", 2),
+            ("Test Rally Lifeline", 1),
+            ("Savannah Lions", 2),
+        ],
+        &[("Forest", 2), ("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Test Rally Lifeline", None);
+    resolve(&mut game);
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    let theirs = creature(&game, "Grizzly Bears").unwrap();
+    my_next_main(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(theirs, ME)]));
+    assert!(game.stack().is_empty(), "their attackers: no trigger");
+    while game.step_now() <= Step::EndOfCombat {
+        match game.decision() {
+            Decision::Blockers { .. } => step(&mut game, Answer::Block(vec![])),
+            _ => step(&mut game, Answer::Act(Action::Pass)),
+        };
+    }
+    my_next_main(&mut game);
+    let (can, _) = to_attackers(&mut game);
+    let mine: Vec<_> = can.iter().copied().filter(|id| *id != theirs).collect();
+    assert_eq!(mine.len(), 2);
+    let life = game.player(ME).life();
+    step(
+        &mut game,
+        Answer::Attack(mine.iter().map(|id| (*id, THEM)).collect()),
+    );
+    assert_eq!(game.stack().len(), 1, "once for both");
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), life + 2);
+}
+
+/// `AttacksWith` counts only its controller's attackers, so "one or more
+/// creatures an opponent controls attack" isn't read as it: refused by
+/// name.
+#[test]
+fn one_or_more_of_an_opponents_creatures_attacking_is_refused() {
+    let with = |text: &str| CardText {
+        oracle: Oracle::OneFace(text.into()),
+        ..card("Grizzly Bears")
+    };
+    let (refused, _) = Game::reads(&with(
+        "Whenever one or more creatures you control attack, you gain 1 life.",
+    ));
+    assert!(refused.is_none(), "{refused:?}");
+    let (refused, _) = Game::reads(&with(
+        "Whenever one or more creatures an opponent controls attack, you gain 1 life.",
+    ));
+    assert!(refused.is_some());
+}
+
 /// CR 702.41a, 601.2f: Gearseeker Serpent's "Affinity for artifacts (This
 /// spell costs {1} less to cast for each artifact you control.)" costs
 /// {5}{U}{U} with no artifact, {3}{U}{U} with my two Ornithopters, and still

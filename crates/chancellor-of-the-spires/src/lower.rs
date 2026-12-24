@@ -5636,6 +5636,28 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             what,
             at: None,
         } if beside(what).is_some() => beside(what).expect("checked")?,
+        // Ancestor Dragon's "Whenever one or more creatures you control
+        // attack": the declaration, once however many (CR 603.2c), as
+        // "whenever you attack with one or more" reads it. Only of its
+        // controller's: `AttacksWith` counts no one else's attackers.
+        i::Event::Attacks(what)
+            if matches!(what.quant, Quant::AtLeast(i::Amount::N(_)))
+                && what
+                    .filter
+                    .posts
+                    .contains(&Post::Controller(i::Player::You)) =>
+        {
+            let Quant::AtLeast(i::Amount::N(n)) = what.quant else {
+                unreachable!("matched above")
+            };
+            TriggerEvent::AttacksWith {
+                filter: objects(&Objects {
+                    quant: Quant::All,
+                    filter: what.filter.clone(),
+                })?,
+                n,
+            }
+        }
         i::Event::Attacks(what) => TriggerEvent::Attacks(attacker(&bound(what))?),
         // Only a permanent's own exerting: its exerter is the one who
         // attacks with it, which a filter read of another doesn't say.
