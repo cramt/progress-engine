@@ -145,15 +145,36 @@ fn player_predicate(p: &mut P, who: &Player) -> Option<Event> {
     alt!(p;
         |p| {
             p.verb("attack")?;
+            let start = p.i;
             let at = p.attempt(|p| alt!(p; player_simple, |p| p.word("you").map(|_| Player::You)));
             if p.attempt(|p| p.word("with")).is_none() {
-                // "attacks you and/or one or more planeswalkers you control" is
-                // read by the rule for attacked objects.
-                let ends = matches!(p.peek(), Some(Tok::Comma));
+                // "an opponent attacks you and/or one or more planeswalkers
+                // you control" (Cunning Rhetoric): the attacker is the
+                // player, whatever they attack ([player-attacks]).
+                // Only a player, a planeswalker or a battle can be attacked
+                // (CR 508.1b): "you attack a creature" is not this event.
+                p.i = start;
+                let attackable = |p: &mut P| {
+                    let r = recipient(p)?;
+                    let ok = match &r {
+                        Recipient::Player(_) => true,
+                        Recipient::Objects(o) => !o.filter.alts.is_empty() && o.filter.alts.iter().all(|a| a.iter().any(|x| matches!(x, Adj::Type(t) if t == "planeswalker" || t == "battle"))),
+                        _ => false,
+                    };
+                    ok.then_some(r)
+                };
+                let mut to = Vec::new();
+                if let Some(r) = p.attempt(attackable) {
+                    to.push(r);
+                    while let Some(r) = p.attempt(|p| { p.one_of(&["or", "and/or"])?; attackable(p) }) { to.push(r); }
+                }
+                // "… attacks you while you're the monarch" (Emberwilde
+                // Captain): the condition is the trigger's.
+                let ends = matches!(p.peek(), Some(Tok::Comma)) || p.peek_word() == Some("while");
                 // "you attack" alone is `YouAttack`; "Whenever you attack a
                 // player" (Horizon Explorer) once per player attacked
                 // ([you-attack-a-player]).
-                return (ends && (*who != Player::You || at.is_some())).then(|| Event::PlayerAttacks { who: who.clone(), at: at.map(Recipient::Player).into_iter().collect() });
+                return (ends && (*who != Player::You || !to.is_empty())).then(|| Event::PlayerAttacks { who: who.clone(), at: to });
             }
             let what = objects(p)?;
             Some(Event::AttacksWith { who: who.clone(), what, at: at.map(Recipient::Player) })

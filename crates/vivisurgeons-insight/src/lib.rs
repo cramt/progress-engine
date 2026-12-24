@@ -10003,6 +10003,38 @@ mod round_nine_d {
     }
 
     #[test]
+    fn an_opponent_attacks_is_the_player_attacking() {
+        // Emberwilde Captain, Mila, Cunning Rhetoric ([player-attacks]):
+        // the attacker is the player, never an attacking object.
+        let a = trees_of(
+            "Creature",
+            "Whenever an opponent attacks you while you're the monarch, draw a card.",
+        );
+        assert!(
+            a.contains(
+                "event: PlayerAttacks { who: AnOpponent, at: [Player(You)] }, cond: IsMonarch(You)"
+            ),
+            "{a}"
+        );
+        let b = trees_of(
+            "Creature",
+            "Whenever an opponent attacks you and/or one or more planeswalkers you control, draw a card.",
+        );
+        assert!(
+            b.contains("PlayerAttacks { who: AnOpponent, at: [Player(You), Objects("),
+            "{b}"
+        );
+        assert!(!b.contains("AttacksAnyOf"), "{b}");
+        // Near miss: a creature can't be attacked (CR 508.1b), so "attacks a
+        // creature you control while …" is not a player's attack.
+        let c = trees_of(
+            "Creature",
+            "Whenever an opponent attacks a creature you control while you're the monarch, draw a card.",
+        );
+        assert!(!c.contains("PlayerAttacks"), "{c}");
+    }
+
+    #[test]
     fn excess_damage_this_way() {
         // Goblin Negotiation, Orbital Plunge, Bolg of the North ([excess-damage]).
         let a = trees_of("Sorcery", "Some Card deals X damage to target creature. Create a number of 1/1 red Goblin creature tokens equal to the amount of excess damage dealt to that creature this way.");
