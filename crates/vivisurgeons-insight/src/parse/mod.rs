@@ -2833,12 +2833,14 @@ fn restated_run(es: &mut Vec<Effect>) {
     // those tokens and you gain X life" (From Under the Floorboards): "those
     // tokens" says the created token again, which the card-level pass makes
     // a `Create` of it ([those-tokens-described]), so it restates that
-    // `Create` and its pointer is no reference back.
-    let restates = |a: &Effect, b: &Effect| {
-        std::mem::discriminant(a) == std::mem::discriminant(b)
-            || matches!((a, b), (Effect::Create { .. }, Effect::CreateThose { .. }))
-    };
-    let same = loot || es[i - k..i].iter().zip(again).all(|(a, b)| restates(a, b));
+    // `Create` and its pointer is no reference back. `verb` says which
+    // variants are one instruction.
+    use crate::lint::restates::verb;
+    let same = loot
+        || es[i - k..i]
+            .iter()
+            .zip(again)
+            .all(|(a, b)| verb(a) == verb(b));
     let mut v = Refers(false);
     for e in es[i - k..i].iter_mut() {
         e.walk(&mut v);

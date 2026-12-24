@@ -102,13 +102,34 @@ impl Visitor for Find {
     }
 }
 
+/// The instruction an effect says, for whether a replacement says it again.
+/// Two variants are one verb with another amount: discarding a hand is a
+/// discard ("discard a card, then draw a card … instead discard your hand,
+/// then draw three cards", Rix Maadi Reveler), and creating "X of those
+/// tokens" is a creation the card-level pass makes a `Create` of
+/// ([those-tokens-described]).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Verb {
+    Discard,
+    Create,
+    Other(Discriminant<Effect>),
+}
+
+pub fn verb(e: &Effect) -> Verb {
+    match e {
+        Effect::Discard { .. } | Effect::DiscardHand(_) => Verb::Discard,
+        Effect::Create { .. } | Effect::CreateThose { .. } => Verb::Create,
+        e => Verb::Other(discriminant(e)),
+    }
+}
+
 /// The verbs a list says, in order, a `With` by the verbs it wraps: the
 /// binder is no instruction.
-fn verbs(es: &[Effect], out: &mut Vec<Discriminant<Effect>>) {
+fn verbs(es: &[Effect], out: &mut Vec<Verb>) {
     for e in es {
         match e {
             Effect::With { then, .. } => verbs(then, out),
-            e => out.push(discriminant(e)),
+            e => out.push(verb(e)),
         }
     }
 }

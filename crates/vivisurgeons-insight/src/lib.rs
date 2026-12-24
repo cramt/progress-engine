@@ -8076,6 +8076,28 @@ mod round_nine_d {
     }
 
     #[test]
+    fn spectacle_discards_the_hand_instead_of_the_rummage() {
+        let s = trees_of(
+            "Creature — Human Shaman",
+            "When this creature enters, discard a card, then draw a card. If this creature's spectacle cost was paid, instead discard your hand, then draw three cards.",
+        );
+        assert!(
+            s.contains("effect: [Run([Discard {")
+                && s.contains(
+                    "Instead { cond: KeywordCostPaid(\"spectacle\"), then: [DiscardHand(You), Draw"
+                ),
+            "{s}"
+        );
+        // Near miss: the replacement says the two verbs in the other order,
+        // so it restates neither, and replaces only the draw.
+        let s = trees_of(
+            "Creature — Human Shaman",
+            "When this creature enters, discard a card, then draw a card. If this creature's spectacle cost was paid, instead draw three cards, then discard your hand.",
+        );
+        assert!(!s.contains("Run(["), "{s}");
+    }
+
+    #[test]
     fn blocked_this_turn_except_is_this_turns_restriction() {
         let s = trees_of(
             "Artifact Creature — Food Golem",

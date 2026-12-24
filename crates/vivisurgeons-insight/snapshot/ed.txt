@@ -752,7 +752,7 @@ cost: {1}{R}
 > Spectacle {2}{B}{R} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)
 > When this creature enters, discard a card, then draw a card. If this creature's spectacle cost was paid, instead discard your hand, then draw three cards.
 = Keywords([Keyword { name: "spectacle", param: Some(Cost([Mana(Mana(["2", "B", "R"]))])) }])
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, Draw { who: You, n: N(1) }, Instead { cond: KeywordCostPaid("spectacle"), then: [DiscardHand(You), Draw { who: You, n: N(3) }] }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Run([Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, Draw { who: You, n: N(1) }]), Instead { cond: KeywordCostPaid("spectacle"), then: [DiscardHand(You), Draw { who: You, n: N(3) }] }], limits: [] }
 
 ## Sacred Excavation
 face: Sacred Excavation

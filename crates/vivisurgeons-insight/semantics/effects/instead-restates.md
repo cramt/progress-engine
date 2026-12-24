@@ -21,3 +21,11 @@
 **Tree:** `[Run([Create { n: N(3), .. }, GainLife { n: N(3) }]), Instead { cond: KeywordCostPaid("madness"), then: [Create { n: X, .. }, GainLife { n: X }] }]`
 
 **Status:** settled (b118): as Careful Consideration, the replacement says both instructions again, so it replaces both; else it made 3 + X Zombies (lint instead-restates-partial caught it). `restated_run` counts a `CreateThose` as restating the `Create` before it and does not count its "those" as a reference back, since the card-level pass turns it into a `Create` of that token ([those-tokens-described])
+
+---
+
+**Text:** "When this creature enters, discard a card, then draw a card. If this creature's spectacle cost was paid, instead discard your hand, then draw three cards." (Rix Maadi Reveler)
+
+**Tree:** `[Run([Discard { who: You, .. }, Draw { who: You, n: N(1) }]), Instead { cond: KeywordCostPaid("spectacle"), then: [DiscardHand(You), Draw { who: You, n: N(3) }] }]`
+
+**Status:** settled (b119, the b118 review's finding): discarding a hand says the discard again with another amount, so the replacement says both instructions again and replaces both; before, with spectacle paid you discarded a card and then your hand, two discard events where the card makes one. `lint::restates::verb` is the one notion of "the same instruction" for `restated_run` and lint instead-restates-partial: `Discard` and `DiscardHand` are one verb, as `Create` and `CreateThose` are, and every other variant is its own. 1 tree moved. Near miss in unit test `spectacle_discards_the_hand_instead_of_the_rummage`: the same two verbs in the other order restate neither.
