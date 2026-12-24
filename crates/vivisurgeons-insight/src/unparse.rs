@@ -12825,7 +12825,21 @@ fn becomes_rest(
     if (pt.is_some() || noun) && n != Num::Pl {
         o.w("a");
     }
+    let five = [
+        Color::White,
+        Color::Blue,
+        Color::Black,
+        Color::Red,
+        Color::Green,
+    ]
+    .map(Adj::Color);
     let type_words = |o: &mut Out| {
+        // "becomes all colors" (Scrapbasket): the five, said back as
+        // Oracle says them ([all-colors]).
+        if types == five {
+            o.w("all colors");
+            return;
+        }
         for (i, a) in types.iter().enumerate() {
             let last = i + 1 == types.len();
             // "a 4/4 black and green Horror creature".

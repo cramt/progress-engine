@@ -867,7 +867,7 @@ cost: {1}{G/U}
 > Each other creature you control has hexproof from each of its colors.
 > {T}: Target creature you control becomes all colors until end of turn.
 = BROKE at "colors" after: each other creature you control has hexproof from each of its
-= BROKE at "all" after: {T} : target creature you control becomes
+= Activated { cost: [Tap], effect: [Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, types: [Color(White), Color(Blue), Color(Black), Color(Red), Color(Green)], gains: [], keeps: OtherTypes, dur: UntilEndOfTurn }], limits: [] }
 
 ## Tempt with Mayhem
 face: Tempt with Mayhem

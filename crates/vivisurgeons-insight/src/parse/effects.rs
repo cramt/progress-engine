@@ -37,6 +37,19 @@ pub(super) fn becomes_types(p: &mut P) -> Vec<Adj> {
     if p.attempt(|p| p.words("the color of your choice")).is_some() {
         types.push(Adj::ColorFrom(Palette::ChoiceOf(Player::You)));
     }
+    // "becomes all colors" (Scrapbasket): each of the five (CR 105.1),
+    // said out as a token's "that's all colors" is ([all-colors]).
+    if p.attempt(|p| p.words("all colors")).is_some() {
+        return [
+            Color::White,
+            Color::Blue,
+            Color::Black,
+            Color::Red,
+            Color::Green,
+        ]
+        .map(Adj::Color)
+        .to_vec();
+    }
     // "becomes the basic land type of your choice", "… the creature type of
     // your choice" ([type-of-choice]).
     if let Some(set) = p.attempt(|p| {

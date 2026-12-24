@@ -867,7 +867,7 @@ face: Scrapbasket
 type: Artifact Creature — Scarecrow
 cost: {4}
 > {1}: This creature becomes all colors until end of turn.
-= BROKE at "all" after: {1} : this creature becomes
+= Activated { cost: [Mana(Mana(["1"]))], effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, types: [Color(White), Color(Blue), Color(Black), Color(Red), Color(Green)], gains: [], keeps: OtherTypes, dur: UntilEndOfTurn }], limits: [] }
 
 ## Sculpted Perfection
 face: Sculpted Perfection

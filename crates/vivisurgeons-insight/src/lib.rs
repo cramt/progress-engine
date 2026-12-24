@@ -13533,4 +13533,19 @@ mod round_b122 {
         );
         assert!(!one.contains("On(Objects { quant: Target"), "{one}");
     }
+
+    #[test]
+    fn becomes_all_colors() {
+        // Scrapbasket ([all-colors]).
+        let scrap = trees(
+            "Artifact Creature — Scarecrow",
+            "{1}: This creature becomes all colors until end of turn.",
+        );
+        assert!(
+            scrap.contains(
+                "types: [Color(White), Color(Blue), Color(Black), Color(Red), Color(Green)]"
+            ),
+            "{scrap}"
+        );
+    }
 }
