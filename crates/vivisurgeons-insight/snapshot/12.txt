@@ -150,7 +150,7 @@ cost: {2}{W}
 > {T}: Attach target Aura or Equipment you control to target creature you control. Activate only as a sorcery.
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Commander), posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "ward", param: Some(Cost([Mana(Mana(["2"]))])) }], per: None }])
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["W", "W"]))), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Subtype("aura")], [Subtype("equipment")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
-= Activated { cost: [Tap], effect: [Attach { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("aura")], [Subtype("equipment")]], kind: None, posts: [Controller(You)], or: None } }, to: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [SorcerySpeed] }
+= Activated { cost: [Tap], effect: [Attach { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("aura")], [Subtype("equipment")]], kind: None, posts: [Controller(You)], or: None } }, to: Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [SorcerySpeed] }
 
 ## Colossal Majesty
 face: Colossal Majesty

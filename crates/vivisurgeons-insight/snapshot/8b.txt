@@ -1126,7 +1126,7 @@ cost: {4}{R}
 > Haste
 > When this creature enters, attach all Equipment on the battlefield to it. (Control of the Equipment doesn't change.)
 = Keywords([Keyword { name: "haste", param: None }])
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Attach { what: Objects { quant: All, filter: Filter { alts: [[Subtype("equipment")]], kind: None, posts: [In(Battlefield)], or: None } }, to: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Attach { what: Objects { quant: All, filter: Filter { alts: [[Subtype("equipment")]], kind: None, posts: [In(Battlefield)], or: None } }, to: Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }], limits: [] }
 
 ## Warmonger Hellkite
 face: Warmonger Hellkite

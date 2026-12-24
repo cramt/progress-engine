@@ -30,7 +30,7 @@ face: Auriok Survivors
 type: Creature — Human Soldier
 cost: {5}{W}
 > When this creature enters, you may return target Equipment card from your graveyard to the battlefield. If you do, you may attach it to this creature.
-= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("equipment")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Move { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }, IfYouDo([May { who: You, then: [Attach { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }])], limits: [] } }
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("equipment")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Move { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }] }, IfYouDo([May { who: You, then: [Attach { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }] }])], limits: [] } }
 
 ## Badgermole Cub
 face: Badgermole Cub
@@ -55,7 +55,7 @@ cost: {2}{R}{G}
 > At the beginning of combat on your turn, attach up to one target Equipment you control to target Rebel you control.
 = Keywords([Keyword { name: "reach", param: None }])
 = Labelled { label: "avalanche!", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Subtype("equipment")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Red], types: ["rebel", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] } }
-= Triggered { trigger: At(Combat(Yours)), effect: [Attach { what: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Subtype("equipment")]], kind: None, posts: [Controller(You)], or: None } }, to: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("rebel")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
+= Triggered { trigger: At(Combat(Yours)), effect: [Attach { what: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Subtype("equipment")]], kind: None, posts: [Controller(You)], or: None } }, to: Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("rebel")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [] }
 
 ## Basilica Guards
 face: Basilica Guards

@@ -9532,7 +9532,10 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             o.w("attach");
             objects(o, what);
             o.w("to");
-            objects(o, to);
+            match to {
+                Recipient::Objects(t) => objects(o, t),
+                r => recipient(o, r),
+            }
         }
         Effect::Copy {
             what,

@@ -10020,7 +10020,7 @@ mod round_nine_d {
             "{1}: Attach target Aura attached to a creature to another creature.",
         );
         assert!(
-            a.contains("to: Objects { quant: One, filter: Filter { alts: [[OtherThan(Objects { quant: Bound(0)"),
+            a.contains("to: Objects(Objects { quant: One, filter: Filter { alts: [[OtherThan(Objects { quant: Bound(0)"),
             "{a}"
         );
         // Near miss: "another creature" after an Aura on a land shares no
@@ -10029,7 +10029,7 @@ mod round_nine_d {
             "Creature",
             "{1}: Attach target Aura attached to a land to another creature.",
         );
-        assert!(b.contains("to: Objects { quant: Another"), "{b}");
+        assert!(b.contains("to: Objects(Objects { quant: Another"), "{b}");
     }
 
     #[test]

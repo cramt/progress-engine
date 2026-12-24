@@ -3227,11 +3227,10 @@ impl Visitor for CreatedTokens {
             }
             // "Create a 1/1 red Goblin creature token, then attach this
             // Equipment to it": the card named in the clause is not "it".
-            Effect::Attach { what, to }
-                if self.created.is_some()
-                    && what.quant == Quant::SelfRef
-                    && *to == antecedent() =>
-            {
+            Effect::Attach {
+                what,
+                to: Recipient::Objects(to),
+            } if self.created.is_some() && what.quant == Quant::SelfRef && *to == antecedent() => {
                 to.quant = Quant::Unresolved(Hint::Created);
             }
             Effect::Where { .. } => self.wheres.push((self.depth, None)),
@@ -3921,7 +3920,11 @@ impl Visitor for AttachToAnother {
         true
     }
     fn effect(&mut self, e: &mut Effect) {
-        let Effect::Attach { what, to } = e else {
+        let Effect::Attach {
+            what,
+            to: Recipient::Objects(to),
+        } = e
+        else {
             return;
         };
         if to.quant != Quant::Another {

@@ -891,7 +891,10 @@ impl Visitor for Reader {
                     }
                 }
             }
-            Effect::Attach { what, to } => self.pairs.push((Pair::Attach, what, to)),
+            Effect::Attach {
+                what,
+                to: Recipient::Objects(to),
+            } => self.pairs.push((Pair::Attach, what, to)),
             _ => {}
         }
     }
@@ -1226,7 +1229,7 @@ mod tests {
             )],
             then: vec![Effect::Attach {
                 what: obj(Quant::Introduced(0), vec![], None),
-                to: obj(Quant::Bound(0), vec![], None),
+                to: Recipient::Objects(obj(Quant::Bound(0), vec![], None)),
             }],
         }]);
         assert_eq!(found(tree).len(), 1);

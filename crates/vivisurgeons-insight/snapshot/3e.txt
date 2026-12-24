@@ -545,7 +545,7 @@ cost: {R}{W}
 > Split second (As long as this spell is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)
 > For each Aura and Equipment you control, you may attach it to a creature you control.
 = Keywords([Keyword { name: "split second", param: None }])
-= Spell([ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [[Subtype("aura")], [Subtype("equipment")]], kind: None, posts: [Controller(You)], or: None } }, then: [May { who: You, then: [Attach { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }] }] }])
+= Spell([ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [[Subtype("aura")], [Subtype("equipment")]], kind: None, posts: [Controller(You)], or: None } }, then: [May { who: You, then: [Attach { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }) }] }] }])
 
 ## It of the Horrid Swarm
 face: It of the Horrid Swarm

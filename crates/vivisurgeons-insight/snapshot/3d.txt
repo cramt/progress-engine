@@ -75,7 +75,7 @@ cost: {4}{W}{W}
 > Vigilance (Attacking doesn't cause this creature to tap.)
 > At the beginning of combat on your turn, you may attach any number of Equipment you control to target creature you control.
 = Keywords([Keyword { name: "vigilance", param: None }])
-= Triggered { trigger: At(Combat(Yours)), effect: [May { who: You, then: [Attach { what: Objects { quant: AnyNumber, filter: Filter { alts: [[Subtype("equipment")]], kind: None, posts: [Controller(You)], or: None } }, to: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }] }], limits: [] }
+= Triggered { trigger: At(Combat(Yours)), effect: [May { who: You, then: [Attach { what: Objects { quant: AnyNumber, filter: Filter { alts: [[Subtype("equipment")]], kind: None, posts: [Controller(You)], or: None } }, to: Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }) }] }], limits: [] }
 
 ## Biolume Egg // Biolume Serpent
 face: Biolume Egg

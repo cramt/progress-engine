@@ -2273,7 +2273,7 @@ fn effect_main(p: &mut P) -> Option<Effect> {
         // same rules (CR 701.28a, [convert-is-transform]).
         |p| { p.one_of(&["transform", "convert"])?; objects(p).map(Effect::Transform) },
         |p| { p.word("regenerate")?; objects(p).map(Effect::Regenerate) },
-        |p| { p.word("attach")?; let what = objects(p)?; p.word("to")?; let to = objects(p)?; Some(Effect::Attach { what, to }) },
+        |p| { p.word("attach")?; let what = objects(p)?; p.word("to")?; let to = Recipient::Objects(objects(p)?); Some(Effect::Attach { what, to }) },
         |p| {
             p.word("copy")?;
             let what = objects(p)?;

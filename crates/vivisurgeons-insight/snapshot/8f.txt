@@ -273,7 +273,7 @@ face: Enchantment Alteration
 type: Instant
 cost: {U}
 > Attach target Aura attached to a creature or land to another permanent of that type.
-= Spell([With { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Type("creature")], [Type("land")]], kind: None, posts: [], or: None } }], then: [Attach { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("aura")]], kind: None, posts: [AttachedTo(Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, to: Objects { quant: One, filter: Filter { alts: [[OtherThan(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } })]], kind: Some(Permanent), posts: [OfThatType], or: None } } }] }])
+= Spell([With { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Type("creature")], [Type("land")]], kind: None, posts: [], or: None } }], then: [Attach { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("aura")]], kind: None, posts: [AttachedTo(Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, to: Objects(Objects { quant: One, filter: Filter { alts: [[OtherThan(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } })]], kind: Some(Permanent), posts: [OfThatType], or: None } }) }] }])
 
 ## Extended Absence
 face: Extended Absence

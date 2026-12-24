@@ -55,7 +55,7 @@ cost: {1}{U}{B}
 > Whenever a player attacks you, you may attach this Aura to that player.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [], or: None } })) }])
 = BROKE at "," after: whenever you attack enchanted player
-= Triggered { trigger: When(PlayerAttacks { who: APlayer, at: [Player(You)] }), effect: [May { who: You, then: [Attach { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects { quant: Unresolved(Antecedent), filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } } }] }], limits: [] }
+= Triggered { trigger: When(PlayerAttacks { who: APlayer, at: [Player(You)] }), effect: [May { who: You, then: [Attach { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: Unresolved(Antecedent), filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } }) }] }], limits: [] }
 
 ## Benalish Cavalry
 face: Benalish Cavalry
@@ -643,7 +643,7 @@ cost: {1}{B}{R}
 > When this Equipment enters, attach it to target creature you control.
 > Equipped creature gets +1/+0 for each creature in your party and has menace. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
 > Equip {2}{B}{R}
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Attach { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Attach { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [] }
 = BROKE at "and" after: equipped creature gets <pt> for each creature in your party
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["2", "B", "R"]))])) }])
 

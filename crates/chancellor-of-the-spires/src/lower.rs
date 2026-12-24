@@ -7852,14 +7852,16 @@ impl<'a> Scope<'a> {
             // "Attach up to one target Equipment you control to target
             // attacking creature": a target Equipment, the only kind of
             // object the game attaches; an Aura's rules differ (CR 303.4).
-            i::Effect::Attach { what, to }
-                if matches!(what.quant, Quant::Target { .. })
-                    && !what.filter.alts.is_empty()
-                    && what.filter.alts.iter().all(|alt| {
-                        alt.iter().any(
-                            |a| matches!(a, Adj::Subtype(s) if s.eq_ignore_ascii_case("equipment")),
-                        )
-                    }) =>
+            i::Effect::Attach {
+                what,
+                to: i::Recipient::Objects(to),
+            } if matches!(what.quant, Quant::Target { .. })
+                && !what.filter.alts.is_empty()
+                && what.filter.alts.iter().all(|alt| {
+                    alt.iter().any(
+                        |a| matches!(a, Adj::Subtype(s) if s.eq_ignore_ascii_case("equipment")),
+                    )
+                }) =>
             {
                 Effect::Attach {
                     what: self.obj(what)?,

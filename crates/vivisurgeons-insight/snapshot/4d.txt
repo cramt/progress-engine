@@ -68,7 +68,7 @@ type: Legendary Creature — Kor Scout
 cost: {2}{W}
 > At the beginning of combat on your turn, you may attach any number of Auras and Equipment you control to target permanent or player.
 > Partner (You can have two commanders if both have partner.)
-= Triggered { trigger: At(Combat(Yours)), effect: [May { who: You, then: [Attach { what: Objects { quant: AnyNumber, filter: Filter { alts: [[Subtype("aura")], [Subtype("equipment")]], kind: None, posts: [Controller(You)], or: None } }, to: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: Some(Filter { alts: [], kind: Some(Player), posts: [], or: None }) } } }] }], limits: [] }
+= Triggered { trigger: At(Combat(Yours)), effect: [May { who: You, then: [Attach { what: Objects { quant: AnyNumber, filter: Filter { alts: [[Subtype("aura")], [Subtype("equipment")]], kind: None, posts: [Controller(You)], or: None } }, to: Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: Some(Filter { alts: [], kind: Some(Player), posts: [], or: None }) } }) }] }], limits: [] }
 = Keywords([Keyword { name: "partner", param: None }])
 
 ## Armaggon, Future Shark

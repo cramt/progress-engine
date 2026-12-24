@@ -2212,9 +2212,13 @@ pub enum Effect {
     },
     Transform(Objects),
     Regenerate(Objects),
+    /// "attach this Equipment to target creature you control"; "attach
+    /// this Aura to that player" (Archnemesis) attaches to a player, which
+    /// an Aura with enchant player can be (CR 303.4e), so `to` is a
+    /// recipient, never objects of kind player.
     Attach {
         what: Objects,
-        to: Objects,
+        to: Recipient,
     },
     Copy {
         what: Objects,
@@ -3588,6 +3592,23 @@ pub enum Recipient {
     /// set; never a second reference to the source's object
     /// ([damage-to-itself]).
     Itself,
+}
+
+impl Recipient {
+    /// The objects of a recipient that is objects alone.
+    pub fn objects(&self) -> Option<&Objects> {
+        match self {
+            Recipient::Objects(o) => Some(o),
+            _ => None,
+        }
+    }
+
+    pub fn objects_mut(&mut self) -> Option<&mut Objects> {
+        match self {
+            Recipient::Objects(o) => Some(o),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]

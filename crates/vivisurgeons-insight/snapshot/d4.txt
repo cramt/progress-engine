@@ -119,7 +119,7 @@ cost: {2}
 > Equipped creature gets +2/+0 and is goaded. (It attacks each combat if able and attacks a player other than you if able.)
 > {1}: Attach this Equipment to target creature an opponent controls. Activate only as a sorcery.
 = Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), has: [], per: None }, Goaded(Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })])
-= Activated { cost: [Mana(Mana(["1"]))], effect: [Attach { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } } }], limits: [SorcerySpeed] }
+= Activated { cost: [Mana(Mana(["1"]))], effect: [Attach { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }) }], limits: [SorcerySpeed] }
 
 ## Bolt of Keranos
 face: Bolt of Keranos
@@ -137,7 +137,7 @@ cost: {2}{W}
 > Sacrifice another permanent: Attach this Aura to target creature. Activate only as a sorcery and only once each turn.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
 = BROKE at "," after: enchanted creature can't attack , block
-= Activated { cost: [Sacrifice(Objects { quant: Another, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })], effect: [Attach { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], limits: [SorcerySpeed, TimesPerTurn(1)] }
+= Activated { cost: [Sacrifice(Objects { quant: Another, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })], effect: [Attach { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }) }], limits: [SorcerySpeed, TimesPerTurn(1)] }
 
 ## Broodwarden
 face: Broodwarden
