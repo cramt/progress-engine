@@ -361,7 +361,7 @@ face: Golden Ratio
 type: Sorcery
 cost: {1}{G}{U}
 > Draw a card for each different power among creatures you control.
-= BROKE at "among" after: draw a card for each different power
+= Spell([Repeat { times: DifferentValuesAmong { stat: Power, among: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }, then: [Draw { who: You, n: N(1) }] }])
 
 ## Goldhound
 face: Goldhound

@@ -188,7 +188,7 @@ pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
             // discarded this way" (Kefka) counts the same way
             // ([for-each-card-type]).
             p.words("for each")?;
-            let kind = p.one_of(&["basic land type", "card type", "creature type", "different mana value"])?;
+            let kind = p.one_of(&["basic land type", "card type", "creature type", "different mana value", "different power", "different toughness"])?;
             p.word("among")?;
             let among = Box::new(objects(p)?);
             Some(match kind {
@@ -197,6 +197,10 @@ pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
                 // "Draw a card for each different mana value among nonland
                 // permanents you control" (Lunar Insight) ([different-values-among]).
                 "different mana value" => Amount::DifferentValuesAmong { stat: Stat::ManaValue, among },
+                // "Draw a card for each different power among creatures
+                // you control" (Golden Ratio).
+                "different power" => Amount::DifferentValuesAmong { stat: Stat::Power, among },
+                "different toughness" => Amount::DifferentValuesAmong { stat: Stat::Toughness, among },
                 _ => Amount::NumberOfCreatureTypes(among),
             })
         }) {

@@ -544,7 +544,7 @@ face: Loot, the Nexus
 type: Legendary Creature — Beast Noble
 cost: {2}{G}
 > {T}: Choose a color. Add one mana of that color for each different power among creatures you control.
-= BROKE at "power" after: {T} : choose a color . add one mana of that color for each different
+= Activated { cost: [Tap], effect: [Choose(Color), Repeat { times: DifferentValuesAmong { stat: Power, among: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }, then: [AddMana(Of { n: N(1), pick: Stated, within: Some(That) })] }], limits: [] }
 
 ## Magmakin Artillerist
 face: Magmakin Artillerist

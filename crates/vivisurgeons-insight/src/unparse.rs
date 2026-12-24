@@ -8585,11 +8585,13 @@ fn effect(o: &mut Out, e: &Effect, cx: &Cx) {
             })
         }),
         Amount::DifferentValuesAmong {
-            stat: Stat::ManaValue,
+            stat: s @ (Stat::ManaValue | Stat::Power | Stat::Toughness),
             among,
         } => out(|o| {
             trailing(o, &|o| {
-                o.w("different mana value among");
+                o.w("different");
+                o.w(stat_one(*s));
+                o.w("among");
                 objects(o, among);
             })
         }),
@@ -11110,11 +11112,13 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 objects(o, x);
             }
             Amount::DifferentValuesAmong {
-                stat: Stat::ManaValue,
+                stat: s @ (Stat::ManaValue | Stat::Power | Stat::Toughness),
                 among: x,
             } if then.len() == 1 => {
                 clauses(o, then, cx);
-                o.w("for each different mana value among");
+                o.w("for each different");
+                o.w(stat_one(*s));
+                o.w("among");
                 objects(o, x);
             }
             Amount::NumberOfCreatureTypes(x) if then.len() == 1 => {
@@ -16917,6 +16921,16 @@ fn static_full(o: &mut Out, s: &Static) {
 }
 
 /// A static's predicate after its subject.
+/// "for each different power among": one value of a stat, as a count
+/// names it ([different-values-among]).
+fn stat_one(s: Stat) -> &'static str {
+    match s {
+        Stat::Power => "power",
+        Stat::Toughness => "toughness",
+        _ => "mana value",
+    }
+}
+
 fn static_predicate(o: &mut Out, s: &Static) {
     let n = static_subject(s).map(obj_num).unwrap_or(Num::Sg);
     match s {
@@ -17109,10 +17123,12 @@ fn static_predicate(o: &mut Out, s: &Static) {
                     objects(o, x);
                 }
                 Amount::DifferentValuesAmong {
-                    stat: Stat::ManaValue,
+                    stat: s @ (Stat::ManaValue | Stat::Power | Stat::Toughness),
                     among: x,
                 } => {
-                    o.w("different mana value among");
+                    o.w("different");
+                    o.w(stat_one(*s));
+                    o.w("among");
                     objects(o, x);
                 }
                 Amount::PartySize(p) => {

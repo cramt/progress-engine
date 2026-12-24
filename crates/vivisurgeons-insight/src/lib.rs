@@ -13381,12 +13381,21 @@ mod round_b121 {
             lunar.contains("Repeat { times: DifferentValuesAmong { stat: ManaValue"),
             "{lunar}"
         );
-        // Near miss: another stat is not read here.
+        // b122: power and toughness are read the same way (Golden Ratio).
         let power = trees(
             "Sorcery",
             "Draw a card for each different power among creatures you control.",
         );
-        assert!(!power.contains("DifferentValuesAmong"), "{power}");
+        assert!(
+            power.contains("Repeat { times: DifferentValuesAmong { stat: Power"),
+            "{power}"
+        );
+        // Near miss: a "different" that is no stat is not read here.
+        let color = trees(
+            "Sorcery",
+            "Draw a card for each different color among creatures you control.",
+        );
+        assert!(!color.contains("DifferentValuesAmong"), "{color}");
     }
 
     #[test]

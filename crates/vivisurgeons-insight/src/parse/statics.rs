@@ -2225,7 +2225,16 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
                 |p| { p.words("basic land type among")?; objects(p).map(|o| Amount::NumberOfBasicLandTypes(Box::new(o))) },
                 // "for each different mana value among cards in your
                 // graveyard" (Oskar) ([different-values-among]).
-                |p| { p.words("different mana value among")?; objects(p).map(|o| Amount::DifferentValuesAmong { stat: Stat::ManaValue, among: Box::new(o) }) },
+                |p| {
+                    p.word("different")?;
+                    let stat = alt!(p;
+                        |p| p.words("mana value").map(|_| Stat::ManaValue),
+                        |p| p.word("power").map(|_| Stat::Power),
+                        |p| p.word("toughness").map(|_| Stat::Toughness),
+                    )?;
+                    p.word("among")?;
+                    objects(p).map(|o| Amount::DifferentValuesAmong { stat, among: Box::new(o) })
+                },
                 // "for each creature in your party" ([party]).
                 |p| p.words("creature in your party").map(|_| Amount::PartySize(Player::You)),
                 // Inspired Fire: "for each card you've drawn this turn"
