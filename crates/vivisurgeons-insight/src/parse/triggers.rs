@@ -207,6 +207,13 @@ fn player_predicate(p: &mut P, who: &Player) -> Option<Event> {
             p.words("a coin flip")?;
             Some(Event::WinsFlip { who: who.clone(), won })
         },
+        // "When you lose control of this enchantment" ([loses-control]).
+        |p| {
+            p.verb("lose")?;
+            p.words("control of")?;
+            let what = objects(p)?;
+            Some(Event::LosesControl { who: who.clone(), what })
+        },
         // "you unlock this door", "you fully unlock a Room" (CR 709.5h, 709.5i).
         |p| {
             let fully = p.attempt(|p| p.word("fully")).is_some();
@@ -342,7 +349,7 @@ pub(super) fn single_event(p: &mut P) -> Option<Event> {
             }
             v.extend(items.into_iter().map(|(_, _, e)| e));
             // A lone verb the rules below read is theirs to read.
-            if v.len() == 1 && !matches!(v[0], Event::AttacksWith { .. } | Event::PlayerAttacks { .. } | Event::PlaysLand { .. } | Event::TapsFor { .. } | Event::CountersPut { .. } | Event::Puts { .. } | Event::Exiles { .. } | Event::Performs { .. } | Event::Exerts { .. } | Event::BecomesMonarch(_) | Event::CommitsCrime(_) | Event::FacesDilemma(_) | Event::Expends { .. } | Event::Unlocks { .. } | Event::WinsFlip { .. }) {
+            if v.len() == 1 && !matches!(v[0], Event::AttacksWith { .. } | Event::PlayerAttacks { .. } | Event::PlaysLand { .. } | Event::TapsFor { .. } | Event::CountersPut { .. } | Event::Puts { .. } | Event::Exiles { .. } | Event::Performs { .. } | Event::Exerts { .. } | Event::BecomesMonarch(_) | Event::CommitsCrime(_) | Event::FacesDilemma(_) | Event::Expends { .. } | Event::Unlocks { .. } | Event::WinsFlip { .. } | Event::LosesControl { .. }) {
                 return None;
             }
             Some(if v.len() == 1 { v.remove(0) } else { Event::Or(v) })

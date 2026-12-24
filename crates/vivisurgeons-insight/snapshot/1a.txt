@@ -491,7 +491,7 @@ cost: {3}{R}
 > Sigil of Corruption — When you lose control of Khârn the Betrayer, draw two cards.
 > The Betrayer — If damage would be dealt to Khârn the Betrayer, prevent that damage and an opponent of your choice gains control of it.
 = BROKE at "able" after: berzerker — ~ attacks or blocks each combat if
-= BROKE at "," after: sigil of corruption — when you lose control of ~
+= Labelled { label: "sigil of corruption", ability: Triggered { trigger: When(LosesControl { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Draw { who: You, n: N(2) }], limits: [] } }
 = BROKE at "control" after: the betrayer — if damage would be dealt to ~ , prevent that damage and an opponent of your choice gains
 
 ## Kytheon, Hero of Akros // Gideon, Battle-Forged

@@ -416,7 +416,7 @@ cost: {0}
 > When you lose control of this artifact, put all cards exiled with this artifact into their owner's graveyard.
 = Activated { cost: [Tap], effect: [With { bind: [/* exiled */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } }], then: [ExileFaceDown(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: You, then: [LookAt { who: You, what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, dur: ForAsLongAs(In { what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Exile }) }] }] }], limits: [] }
 = Activated { cost: [Tap], effect: [Move { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [Owner(You), ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }], limits: [] }
-= BROKE at "," after: when you lose control of this artifact
+= BROKE at "graveyard" after: when you lose control of this artifact , put all cards exiled with this artifact into their owner 's
 
 ## Hada Freeblade
 face: Hada Freeblade

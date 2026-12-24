@@ -658,7 +658,7 @@ face: Ogre Geargrabber
 type: Creature — Ogre Warrior
 cost: {4}{R}{R}
 > Whenever this creature attacks, gain control of target Equipment an opponent controls until end of turn. Attach it to this creature. When you lose control of that Equipment, unattach it.
-= BROKE at "control" after: whenever this creature attacks , gain control of target equipment an opponent controls until end of turn . attach it to this creature . when you lose
+= BROKE at "it" after: whenever this creature attacks , gain control of target equipment an opponent controls until end of turn . attach it to this creature . when you lose control of that equipment , unattach
 
 ## Old Man Willow
 face: Old Man Willow

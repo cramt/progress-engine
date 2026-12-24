@@ -1,0 +1,7 @@
+# [loses-control]
+
+**Text:** "When you lose control of ~, draw two cards" (Khârn the Betrayer), "When you lose control of the artifact, tap it" (Magus of the Unseen; Ray of Command's "the creature"), "When this creature becomes untapped or you lose control of this creature, exile that creature" (Coffin Queen)
+
+**Tree:** `Event::LosesControl { who, what }`, a player event with an object, read in `player_predicate` and allowed alone; in a delayed trigger it is `DelayedWhen`'s event, and its object is the binder the ability already holds (Ray of Command: `Bound(0) /* target */`)
+
+**Status:** settled: Khârn the Betrayer's ruling, "You lose control of Khârn the Betrayer when it leaves the battlefield or another player gains control of it", and Ray of Command's, "You tap the creature when you lose control of it for any reason — because Ray of Command's effect ends, or because a spell or ability causes another player to gain control of it". So the event is either way of the object leaving the player's control, not a `LeftUnderControlOf` (which is leaving the battlefield only). The arm is the literal "lose control of" followed by objects; its near miss "Whenever you lose life" stays `LosesLife` (`round_b122::you_lose_control_of`), which a widening cannot fail because "life" is no object. Unread: Duplicity and Gustha's Scepter ("into their owner's graveyard"), Krovikan Vampire and Seraph (a trailing "Sacrifice it when you lose control of this creature"), Ogre Geargrabber ("unattach it"), Stolen Uniform ("this turn, if it's attached to")

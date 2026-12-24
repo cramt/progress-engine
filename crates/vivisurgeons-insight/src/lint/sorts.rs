@@ -727,6 +727,7 @@ fn event(e: &Event, out: &mut Vec<(*const Objects, To)>) {
         | Event::Unlocks { .. }
         | Event::RingTempts(_)
         | Event::WinsFlip { .. }
+        | Event::LosesControl { .. }
         | Event::Performs { .. } => {}
     }
 }

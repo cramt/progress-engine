@@ -1299,6 +1299,7 @@ fn trigger_object(e: &Event) -> Option<Objects> {
         | Event::Puts { what, .. }
         | Event::Exiles { what, .. }
         | Event::Exerts { what, .. }
+        | Event::LosesControl { what, .. }
         | Event::Exiled(what)
         | Event::ReturnedToHand(what)
         | Event::LeftUnderControlOf { what, .. }

@@ -116,7 +116,7 @@ cost: {2}{B}
 > You may choose not to untap this creature during your untap step.
 > {2}{B}, {T}: Put target creature card from a graveyard onto the battlefield under your control. When this creature becomes untapped or you lose control of this creature, exile that creature.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: MayNotUntap }])
-= BROKE at "control" after: {2} {B} , {T} : put target creature card from a graveyard onto the battlefield under your control . when this creature becomes untapped or you lose
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(AGraveyard)], or: None } }], ability: Activated { cost: [Mana(Mana(["2", "B"])), Tap], effect: [Move { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: Some(You), order: None }, DelayedWhen { event: Or([BecomesUntapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), LosesControl { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }]), then: [Exile(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }], limits: [] } }
 
 ## Combat Thresher
 face: Combat Thresher
@@ -858,7 +858,7 @@ face: Stolen Uniform
 type: Instant
 cost: {U}
 > Choose target creature you control and target Equipment. Gain control of that Equipment until end of turn. Attach it to the chosen creature. When you lose control of that Equipment this turn, if it's attached to a creature you control, unattach it.
-= BROKE at "control" after: choose target creature you control and target equipment . gain control of that equipment until end of turn . attach it to the chosen creature . when you lose
+= BROKE at "to" after: choose target creature you control and target equipment . gain control of that equipment until end of turn . attach it to the chosen creature . when you lose control of that equipment this turn , if it's attached
 
 ## Strafe
 face: Strafe

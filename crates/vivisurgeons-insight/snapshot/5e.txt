@@ -685,7 +685,7 @@ face: Magus of the Unseen
 type: Creature — Human Wizard
 cost: {1}{U}
 > {1}{U}, {T}: Untap target artifact an opponent controls and gain control of it until end of turn. It gains haste until end of turn. When you lose control of the artifact, tap it.
-= BROKE at "control" after: {1} {U} , {T} : untap target artifact an opponent controls and gain control of it until end of turn . it gains haste until end of turn . when you lose
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [Controller(AnOpponent)], or: None } }], ability: Activated { cost: [Mana(Mana(["1", "U"])), Tap], effect: [Untap(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), GainControl { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, dur: UntilEndOfTurn }, Modify { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "haste", param: None }], dur: UntilEndOfTurn }, DelayedWhen { event: LosesControl { who: You, what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } } }, then: [Tap(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] } }
 
 ## Marching Duodrone
 face: Marching Duodrone

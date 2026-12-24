@@ -2190,6 +2190,10 @@ impl Walk for Event {
             Event::WinsFlip { who, .. } => {
                 Walk::walk(who, v);
             }
+            Event::LosesControl { who, what } => {
+                Walk::walk(who, v);
+                Walk::walk(what, v);
+            }
             Event::RingTempts(f0) => {
                 Walk::walk(f0, v);
             }

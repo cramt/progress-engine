@@ -5210,6 +5210,14 @@ pub enum Event {
         who: Player,
         won: bool,
     },
+    /// "When you lose control of this creature", "When you lose control of
+    /// the artifact, tap it": another player gains control of the object,
+    /// or it leaves the battlefield (Khârn the Betrayer's ruling,
+    /// [loses-control]).
+    LosesControl {
+        who: Player,
+        what: Objects,
+    },
     /// "Whenever the Ring tempts you" (Nazgûl): the player chooses a
     /// Ring-bearer as the Ring tempts them, each time, even with no
     /// creature to choose (CR 701.54a, 701.54d) ([ring-tempts]).

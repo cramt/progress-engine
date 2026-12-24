@@ -13475,4 +13475,33 @@ mod round_b122 {
         );
         assert!(!opp.contains("DifferentControllers"), "{opp}");
     }
+
+    #[test]
+    fn you_lose_control_of() {
+        // Khârn the Betrayer, Ray of Command ([loses-control]).
+        let kharn = trees(
+            "Legendary Creature — Human Warrior",
+            "When you lose control of this creature, draw two cards.",
+        );
+        assert!(
+            kharn.contains("When(LosesControl { who: You, what: Objects { quant: SelfRef"),
+            "{kharn}"
+        );
+        let ray = trees(
+            "Instant",
+            "Untap target creature an opponent controls and gain control of it until end of turn. That creature gains haste until end of turn. When you lose control of the creature, tap it.",
+        );
+        assert!(
+            ray.contains(
+                "DelayedWhen { event: LosesControl { who: You, what: Objects { quant: Bound(0)"
+            ),
+            "{ray}"
+        );
+        // Near miss: "lose" without "control of" is another event.
+        let life = trees("Creature — Horror", "Whenever you lose life, draw a card.");
+        assert!(
+            life.contains("LosesLife") && !life.contains("LosesControl"),
+            "{life}"
+        );
+    }
 }
