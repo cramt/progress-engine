@@ -86,12 +86,12 @@ pub fn read_face_bound(face: &Face, card_name: &str) -> Vec<Line> {
 /// cards"), a loyalty ability, hideaway (CR 702.75a, a triggered ability),
 /// or a trigger whose X is fixed as it triggers (Aurelia's Vindicator).
 /// The referring line may be any but a die row, which is one resolution of
-/// the ability that rolled. Left for later: a line that says "the exiled
-/// card's owner" (Skyclave Apparition), which the rulings read as each
-/// owner of one, and a line that says "it" of the exiled card too
-/// (Summoner's Egg's "If it's a creature card, put it onto the
-/// battlefield"), which is each card in turn: such a line keeps every
-/// reference as it was rather than say two different things.
+/// the ability that rolled. A line that says "the exiled card's owner"
+/// (Skyclave Apparition) runs once per owner (`per_owner`). Left for
+/// later: a line that says "it" of the exiled card too (Summoner's Egg's
+/// "If it's a creature card, put it onto the battlefield"), which is each
+/// card in turn: such a line keeps every reference as it was rather than
+/// say two different things.
 fn exiled_by_a_repeatable_link(lines: &mut [Line]) {
     use ast::{Effect, Filter, Marked, Noun, Objects, Player, Post, Quant};
     use walk::{Visitor, Walk};
@@ -135,10 +135,12 @@ fn exiled_by_a_repeatable_link(lines: &mut [Line]) {
         reps: &'a [bool],
         here: usize,
         changed: bool,
-        /// "the exiled card's owner" outside a Move's "under its owner's
-        /// control", or another reference into the same link: the line is
-        /// left as it is (see above).
+        /// Another reference into the same link: the line is left as it is
+        /// (see above).
         keep: bool,
+        /// "the exiled card's owner" outside a Move's "under its owner's
+        /// control": the line runs once per owner (`per_owner`).
+        owner: bool,
     }
     impl Exiled<'_> {
         /// The repeatable line "the exiled card(s)" links to.
@@ -166,17 +168,7 @@ fn exiled_by_a_repeatable_link(lines: &mut [Line]) {
                 }
                 return true;
             }
-            *o = Objects {
-                quant: Quant::All,
-                filter: Filter {
-                    kind: Some(Noun::Card),
-                    posts: vec![Post::ExiledWith(Box::new(Objects {
-                        quant: Quant::SelfRef,
-                        filter: Filter::default(),
-                    }))],
-                    ..Filter::default()
-                },
-            };
+            *o = exiled_with_it(vec![]);
             self.changed = true;
             false
         }
@@ -186,7 +178,7 @@ fn exiled_by_a_repeatable_link(lines: &mut [Line]) {
         fn player(&mut self, p: &mut Player) {
             if let Player::OwnerOf(o) = p {
                 if self.link(o).is_some() {
-                    self.keep = true;
+                    self.owner = true;
                 }
             }
         }
@@ -218,14 +210,103 @@ fn exiled_by_a_repeatable_link(lines: &mut [Line]) {
             here: i,
             changed: false,
             keep: false,
+            owner: false,
         };
         let before = a.clone();
         a.walk(&mut v);
-        if v.keep {
-            *a = before;
+        if v.keep || v.owner {
+            *a = before.clone();
         } else if v.changed {
             l.said.get_or_insert(before);
+            continue;
         }
+        if v.owner && per_owner(a, &reps, i) {
+            l.said.get_or_insert(before);
+        }
+    }
+    /// "When this creature leaves the battlefield, the exiled card's owner
+    /// creates an X/X blue Illusion creature token, where X is the mana
+    /// value of the exiled card" (Skyclave Apparition): once per player who
+    /// owns one or more of the cards exiled with it, each saying their own
+    /// cards. Skyclave Apparition's ruling: "If Skyclave Apparition's first
+    /// ability exiled more than one card owned by a single player, that
+    /// player creates a token with power and toughness equal to the sum of
+    /// those cards' mana values"; Unidentified Hovership's: "each player
+    /// who owns one or more of the exiled cards manifests dread". So the
+    /// ability's effects run in a `ForEach` over those players, the owner
+    /// is `That`, and the exiled cards are that player's own.
+    fn per_owner(a: &mut Ability, reps: &[bool], here: usize) -> bool {
+        struct Owner<'a>(Exiled<'a>);
+        impl Visitor for Owner<'_> {
+            fn enter(&mut self, o: &mut Objects) -> bool {
+                // "the exiled card's owner may cast it" (Spell Queller):
+                // the "it" is that player's exiled cards too.
+                let into = linked_line(&o.quant).is_some_and(|l| {
+                    l as usize != self.0.here
+                        && self.0.reps.get(l as usize).copied().unwrap_or(false)
+                });
+                if self.0.link(o).is_none() && !into {
+                    return true;
+                }
+                *o = exiled_with_it(vec![Post::Owner(Player::That)]);
+                false
+            }
+            fn ability(&mut self, _: &mut Ability) -> bool {
+                true
+            }
+            fn player(&mut self, p: &mut Player) {
+                if let Player::OwnerOf(o) = p {
+                    if self.0.link(o).is_some() {
+                        *p = Player::That;
+                    }
+                }
+            }
+        }
+        let Some(es) = a.effects_mut() else {
+            return false;
+        };
+        let mut then = std::mem::take(es);
+        let mut v = Owner(Exiled {
+            reps,
+            here,
+            changed: false,
+            keep: false,
+            owner: false,
+        });
+        for e in &mut then {
+            e.walk(&mut v);
+        }
+        es.push(Effect::ForEach {
+            order: ast::ClauseOrder::Leading,
+            each: Objects {
+                quant: Quant::Plural,
+                filter: Filter {
+                    kind: Some(Noun::Player),
+                    posts: vec![Post::WhoOwns(Box::new(exiled_with_it(vec![])))],
+                    ..Filter::default()
+                },
+            },
+            then,
+        });
+        true
+    }
+}
+
+/// Every card exiled with this object (CR 607.2a), with `more` posts.
+fn exiled_with_it(more: Vec<ast::Post>) -> ast::Objects {
+    use ast::{Filter, Noun, Objects, Post, Quant};
+    let mut posts = vec![Post::ExiledWith(Box::new(Objects {
+        quant: Quant::SelfRef,
+        filter: Filter::default(),
+    }))];
+    posts.extend(more);
+    Objects {
+        quant: Quant::All,
+        filter: Filter {
+            kind: Some(Noun::Card),
+            posts,
+            ..Filter::default()
+        },
     }
 }
 
@@ -14131,14 +14212,31 @@ mod round_b124 {
             "As this artifact enters, exile an artifact card from a graveyard.\nThis artifact has all activated abilities of the exiled card.",
         );
         assert!(d.contains("of: Objects { quant: LinkedBound"), "{d}");
-        // Near miss: "the exiled card's owner" is each owner of one
-        // (Skyclave Apparition's ruling), which `OwnerOf` of all of them
-        // does not say: the line keeps its reference for now.
+        // "the exiled card's owner" is each owner of one (Unidentified
+        // Hovership, Skyclave Apparition, Spell Queller; b126), each with
+        // their own cards.
         let e = trees(
             "Creature — Illusion",
-            "When this creature enters, exile up to one target nonland permanent you don't control.\nWhen this creature leaves the battlefield, the exiled card's owner manifests dread.",
+            "When this creature enters, exile up to one target nonland permanent you don't control.\nWhen this creature leaves the battlefield, the exiled card's owner may cast it without paying its mana cost.",
         );
-        assert!(e.contains("OwnerOf(Objects { quant: LinkedBound"), "{e}");
+        assert!(
+            e.contains("ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [WhoOwns(Objects { quant: All")
+                && e.contains("May { who: That, then: [Cast")
+                && e.contains("Owner(That)")
+                && !e.contains("LinkedBound"),
+            "{e}"
+        );
+        // Near miss: "as this creature enters" exiles once, so its owner
+        // is the one card's (fails when the linked line's kind is not
+        // checked in the owner loop).
+        let g = trees(
+            "Creature — Illusion",
+            "As this creature enters, you may exile a creature card from a graveyard.\nWhen this creature leaves the battlefield, the exiled card's owner manifests dread.",
+        );
+        assert!(
+            g.contains("OwnerOf(Objects { quant: LinkedBound") && !g.contains("WhoOwns"),
+            "{g}"
+        );
         // Near miss: "it" of the exiled card in the same line (Summoner's
         // Egg) is each card in turn, so the line keeps its references
         // (fails when another reference into the link is not checked).

@@ -1845,6 +1845,11 @@ pub enum Post {
     /// greater" (Summon: Yojimbo): a player who controls one or more of
     /// the objects.
     WhoControls(Box<Objects>),
+    /// "the exiled card's owner" when more than one card may be exiled
+    /// with it (Unidentified Hovership's ruling: "each player who owns one
+    /// or more of the exiled cards manifests dread"): a player who owns one
+    /// or more of the objects ([exiled-with-it], b126).
+    WhoOwns(Box<Objects>),
     /// "a land that could produce {C}".
     CouldProduce(Mana),
     /// "that is snow or could produce {C}": any one of these holds.

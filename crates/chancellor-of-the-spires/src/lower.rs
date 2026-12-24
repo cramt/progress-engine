@@ -392,16 +392,30 @@ fn says_itself_in(card: &Card, zone: fn(&i::Zone) -> bool, says: fn(&str) -> boo
 
 /// Whether instructions name their ability's source anywhere in them,
 /// "it", "this creature", its power.
+///
+/// Not "cards exiled with it" (`ExiledWith(SelfRef)`): that names the
+/// source as what exiled them (CR 607.2a), which the engine follows by
+/// the source object, not as an instruction on its card.
 fn names_itself(effects: &[i::Effect]) -> bool {
     use vivisurgeons_insight::walk::{Visitor, Walk};
-    struct Finds(bool);
+    struct Finds(bool, usize);
     impl Visitor for Finds {
         fn enter(&mut self, o: &mut Objects) -> bool {
-            self.0 |= o.quant == Quant::SelfRef;
+            if itself(o) && self.1 > 0 {
+                self.1 -= 1;
+            } else {
+                self.0 |= o.quant == Quant::SelfRef;
+            }
+            self.1 += o
+                .filter
+                .posts
+                .iter()
+                .filter(|p| matches!(p, Post::ExiledWith(s) if itself(s)))
+                .count();
             true
         }
     }
-    let mut finds = Finds(false);
+    let mut finds = Finds(false, 0);
     for e in effects {
         e.clone().walk(&mut finds);
     }
@@ -8034,23 +8048,29 @@ impl<'a> Scope<'a> {
             // 608.2m), exiled rather than put into a graveyard.
             i::Effect::Exile(what) if self.spell && itself(what) => Effect::ExileItself,
             // "The exiled card's owner may cast that card without paying
-            // its mana cost": the card the source's other ability exiled.
-            i::Effect::May {
-                who: i::Player::OwnerOf(owner),
+            // its mana cost": for each player who owns a card exiled with
+            // the source, that player may cast their own (Insight's
+            // [exiled-with-it], b126).
+            i::Effect::ForEach {
+                order: i::ClauseOrder::Leading,
+                each,
                 then,
-            } if matches!(owner.quant, Quant::LinkedBound { .. })
-                && owner.filter
-                    == (i::Filter {
-                        kind: Some(i::Noun::Card),
-                        posts: vec![Post::Marked(i::Marked::Exiled)],
-                        ..i::Filter::default()
-                    })
-                && matches!(then.as_slice(), [i::Effect::Cast {
+            } if each.quant == Quant::Plural
+                && each.filter.kind == Some(i::Noun::Player)
+                && matches!(each.filter.posts.as_slice(), [Post::WhoOwns(w)]
+                    if w.quant == Quant::All
+                        && matches!(w.filter.posts.as_slice(), [Post::ExiledWith(s)] if itself(s)))
+                && matches!(then.as_slice(), [i::Effect::May {
+                    who: i::Player::That,
+                    then,
+                }] if matches!(then.as_slice(), [i::Effect::Cast {
                     verb: i::CastVerb::Cast,
                     payment: i::Payment::Free,
                     dur: i::Duration::Permanent,
                     what,
-                }] if what.quant == owner.quant) =>
+                }] if what.quant == Quant::All
+                    && matches!(what.filter.posts.as_slice(),
+                        [Post::ExiledWith(s), Post::Owner(i::Player::That)] if itself(s)))) =>
             {
                 Effect::OwnerMayCastExiledWith
             }

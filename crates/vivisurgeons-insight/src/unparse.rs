@@ -5256,6 +5256,12 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             o.verb("control", n);
             objects(o, x);
         }
+        Post::WhoOwns(x) => {
+            o.w("who");
+            o.verb("own", n);
+            o.w("one or more of");
+            objects(o, x);
+        }
         Post::CouldProduce(m) => {
             o.w("that could produce");
             mana(o, m);

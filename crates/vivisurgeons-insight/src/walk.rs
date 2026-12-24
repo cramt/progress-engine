@@ -2794,6 +2794,9 @@ impl Walk for Post {
             Post::WhoControls(f0) => {
                 Walk::walk(&mut **f0, v);
             }
+            Post::WhoOwns(f0) => {
+                Walk::walk(&mut **f0, v);
+            }
             Post::Either(f0) => {
                 for x0 in (f0).iter_mut() {
                     Walk::walk(x0, v);
