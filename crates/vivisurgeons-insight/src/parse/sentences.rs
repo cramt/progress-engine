@@ -1046,6 +1046,7 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
         },
         // "When a creature card is exiled this way, …": reflexive (CR 603.12).
         |p| {
+            let start = p.i;
             p.word("when")?;
             let event = event(p)?;
             p.words("this way ,")?;
@@ -1057,6 +1058,20 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             if let Event::Casts { who, mut what } = event {
                 what.filter.posts.push(Post::Marked(Marked::Cast));
                 return Some(vec![Effect::DelayedWhen { event: Event::Casts { who, what }, then: delayed_body(p)? }]);
+            }
+            // Lagrella's "exile … until ~ leaves the battlefield. When an
+            // exiled card enters under your control this way, …": the cards
+            // come back when the exile ends, after this ability is done, so
+            // it is a delayed trigger on each card exiled this way that
+            // returns, bound in its own event ([enters-this-way-delayed]).
+            if let Event::Enters { what, under, state } = &event {
+                if until_leaves_before(&p.t[..start]) {
+                    let mut what = what.clone();
+                    what.filter.posts.retain(|q| !matches!(q, Post::In(Zone::Exile)));
+                    what.filter.posts.insert(0, Post::Marked(Marked::Exiled));
+                    let event = Event::Enters { what, under: under.clone(), state: *state };
+                    return Some(vec![Effect::DelayedWhen { event, then: delayed_body(p)? }]);
+                }
             }
             Some(vec![Effect::WhenThisWay { event, then: clauses(p)? }])
         },
@@ -1600,6 +1615,24 @@ pub(super) fn target_before_copy(e: &Effect) -> Option<Vec<Effect>> {
 /// as it is cast (CR 601.2c), so Time to Feed's "Target creature you control
 /// fights that creature" happens as the spell resolves, not when the
 /// creature dies.
+/// Whether the sentence just before ends an exile "until … leaves the
+/// battlefield", whose cards return only when that exile ends.
+fn until_leaves_before(before: &[Tok]) -> bool {
+    let end = before.len().saturating_sub(1);
+    let start = before[..end]
+        .iter()
+        .rposition(|t| matches!(t, Tok::Period))
+        .map_or(0, |i| i + 1);
+    let w = |t: &Tok, s: &str| matches!(t, Tok::Word(x) if x == s);
+    let s = &before[start..end];
+    s.iter().any(|t| w(t, "until"))
+        && s.ends_with(&[
+            Tok::Word("leaves".into()),
+            Tok::Word("the".into()),
+            Tok::Word("battlefield".into()),
+        ])
+}
+
 fn delayed_body(p: &mut P) -> Option<Vec<Effect>> {
     let mut then = clauses(p)?;
     while let Some(more) = p.attempt(|p| {

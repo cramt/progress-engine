@@ -10601,6 +10601,29 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_card_entering_this_way_after_an_exile_until_leaves_is_a_delayed_trigger() {
+        // Lagrella, the Magpie ([enters-this-way-delayed]).
+        let a = read_bound(
+            "Legendary Creature — Human Wizard",
+            "When this creature enters, exile any number of other target creatures controlled by different players until this creature leaves the battlefield. When an exiled card enters under your control this way, put two +1/+1 counters on it.",
+        );
+        assert!(
+            a.contains("DelayedWhen { event: Enters { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Exiled)]")
+                && a.contains("on: Objects { quant: Bound(0), filter")
+                && !a.contains("WhenThisWay")
+                && !a.contains("With {"),
+            "{a}"
+        );
+        // Near miss: the same "enters … this way" after a return the
+        // ability's own words make is reflexive.
+        let b = read_bound(
+            "Sorcery",
+            "Return target creature card from your graveyard to the battlefield. When a creature enters under your control this way, you gain 2 life.",
+        );
+        assert!(b.contains("WhenThisWay {") && !b.contains("Delayed"), "{b}");
+    }
+
+    #[test]
     fn a_player_holds_counters_of_a_kind() {
         // Corrupted ([player-has-counters]).
         let a = trees_of(

@@ -13686,6 +13686,19 @@ fn event(o: &mut Out, e: &Event) {
             syn::when_mana_spent(o);
             spend_uses(o, uses);
         }
+        // "When an exiled card enters under your control this way"
+        // (Lagrella): a card exiled this way, said as "an exiled card" and
+        // "this way" after the event.
+        Event::Enters { what, under, state }
+            if what.filter.posts.first() == Some(&Post::Marked(Marked::Exiled)) =>
+        {
+            let mut bare = what.clone();
+            bare.filter.posts[0] = Post::In(Zone::Exile);
+            obj_subj(o, &bare, "enter");
+            syn::the_battlefield(o);
+            enters_rest(o, under, state);
+            o.w("this way");
+        }
         Event::Enters { what, under, state } => {
             obj_subj(o, what, "enter");
             syn::the_battlefield(o);
