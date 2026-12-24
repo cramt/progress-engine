@@ -1490,6 +1490,20 @@ pub fn regen_join(o: &mut Out) {
     alt(o, vec![stop, of("and")]);
 }
 
+/// Named rewrite [first-time-during-each]: "for the first time during
+/// each of your turns" (Cat Collector) is "for the first time each turn
+/// during your turn", the turn's first such event on a turn that is yours.
+pub fn first_time_during_each(o: &mut Out, yours: bool) {
+    let whose = if yours { "your" } else { "their" };
+    alt(
+        o,
+        vec![
+            of(&format!("for the first time each turn during {whose} turn")),
+            of(&format!("for the first time during each of {whose} turns")),
+        ],
+    );
+}
+
 /// Named rewrite [counters-on-group]: "the number of counters among
 /// creatures you control" (Maester Seymour) is the counters on each of
 /// them, summed, "the number of counters on creatures you control".

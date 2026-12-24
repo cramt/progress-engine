@@ -13863,4 +13863,24 @@ mod round_b124 {
         );
         assert!(!b.contains("On(Objects { quant: Each"), "{b}");
     }
+
+    #[test]
+    fn the_first_time_during_each_of_your_turns() {
+        // Cat Collector, Valgavoth ([first-time-during-each]).
+        let a = trees(
+            "Creature — Cat",
+            "Whenever you gain life for the first time during each of your turns, create a 1/1 white Cat creature token.",
+        );
+        assert!(
+            a.contains("When(While { event: FirstTimeEachTurn(GainsLife"),
+            "{a}"
+        );
+        assert!(a.contains("cond: ItsYourTurn })"), "{a}");
+        // Near miss: no other span than "your turns" or "their turns".
+        let b = trees(
+            "Creature — Cat",
+            "Whenever you gain life for the first time during each of your upkeeps, create a 1/1 white Cat creature token.",
+        );
+        assert!(!b.contains("FirstTimeEachTurn"), "{b}");
+    }
 }

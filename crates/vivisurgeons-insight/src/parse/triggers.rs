@@ -698,6 +698,23 @@ pub(super) fn trigger(p: &mut P) -> Option<Trigger> {
                 Some(_) => Event::FirstTimeEachTurn(Box::new(e)),
                 None => e,
             };
+            // "Whenever you gain life for the first time during each of your
+            // turns" (Cat Collector), "an opponent loses life for the first
+            // time during each of their turns" (Valgavoth): the first such
+            // event of the turn, on a turn that is yours (theirs); one
+            // gained before this was on the battlefield still counts, as
+            // Cat Collector's ruling says ([first-time-during-each]).
+            let e = match p.attempt(|p| {
+                p.words("for the first time during each of")?;
+                let cond = alt!(p;
+                    |p| p.words("your turns").map(|_| Condition::ItsYourTurn),
+                    |p| p.words("their turns").map(|_| Condition::TheirTurn),
+                )?;
+                Some(cond)
+            }) {
+                Some(cond) => Event::While { event: Box::new(Event::FirstTimeEachTurn(Box::new(e))), cond: Box::new(cond) },
+                None => e,
+            };
             // "Whenever you cast an instant or sorcery spell during your turn",
             // "… while this creature has a -1/-1 counter on it": the event,
             // only while the condition holds.

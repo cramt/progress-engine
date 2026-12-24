@@ -930,7 +930,7 @@ cost: {2}{B}{R}
 > Whenever an opponent loses life for the first time during each of their turns, put a +1/+1 counter on Valgavoth and draw a card.
 = Keywords([Keyword { name: "flying", param: None }])
 = Keywords([Keyword { name: "ward", param: Some(Cost([PayLife(N(2))])) }])
-= BROKE at "during" after: whenever an opponent loses life for the first time
+= Triggered { trigger: When(While { event: FirstTimeEachTurn(LosesLife(AnOpponent)), cond: TheirTurn }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Draw { who: You, n: N(1) }], limits: [] }
 
 ## Viashino Runner
 face: Viashino Runner

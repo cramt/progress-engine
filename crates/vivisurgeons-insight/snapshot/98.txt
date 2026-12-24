@@ -102,7 +102,7 @@ cost: {2}{W}
 > When this creature enters, create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
 > Whenever you gain life for the first time during each of your turns, create a 1/1 white Cat creature token.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["food"], keywords: [], abilities: [], named: Some("food"), attacking: None } }], limits: [] }
-= BROKE at "during" after: whenever you gain life for the first time
+= Triggered { trigger: When(While { event: FirstTimeEachTurn(GainsLife(You)), cond: ItsYourTurn }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["cat", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Cavern Harpy
 face: Cavern Harpy

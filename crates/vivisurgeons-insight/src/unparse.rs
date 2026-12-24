@@ -14164,6 +14164,16 @@ fn event(o: &mut Out, e: &Event) {
             objects(o, what);
             o.w("for mana");
         }
+        Event::While { event: e, cond }
+            if matches!(&**e, Event::FirstTimeEachTurn(_))
+                && matches!(&**cond, Condition::ItsYourTurn | Condition::TheirTurn) =>
+        {
+            let Event::FirstTimeEachTurn(inner) = &**e else {
+                unreachable!()
+            };
+            event(o, inner);
+            syn::first_time_during_each(o, **cond == Condition::ItsYourTurn);
+        }
         Event::While { event: e, cond } => {
             event(o, e);
             match &**cond {

@@ -904,7 +904,7 @@ face: Tale of Katara and Toph
 type: Enchantment
 cost: {2}{G}
 > Creatures you control have "Whenever this creature becomes tapped for the first time during each of your turns, put a +1/+1 counter on it."
-= BROKE at "during" after: creatures you control have " whenever this creature becomes tapped for the first time
+= Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, ability: Triggered { trigger: When(While { event: FirstTimeEachTurn(BecomesTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), cond: ItsYourTurn }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }])
 
 ## Tasha Yar, Out of Time
 face: Tasha Yar, Out of Time
