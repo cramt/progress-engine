@@ -13,3 +13,11 @@
 **Tree:** a definition in a "may"'s only clause goes around the "may" when another sentence follows it, even if nothing before says X: `Where { [With { UpTo(N(2)) <MV ≤ X>, [May { Reveal }, Move, Shuffle] }], x }` (`ast::where_before_may`); not when the next effect answers the "may" ("If you do", "If you don't", "When you do": Sanctum of Calm Waters, Junkyo Bell, Uncover the Moon-Letters, Cream of the Crop keep `May { [Where { … }] }`)
 
 **Status:** settled (b102): CR 107.3i, X has one value across the ability, and the binder its X chooses must be bound inside the `Where` (lint `where-x-binder-outside`). Once [rest-outside-may] took Knight-Errant's last sentence out of the "may", the `With` hoisted around the "may" left the `Where` inside it, and the lint rose to 1; lifting the `Where` with the `With` keeps it at 0. 1 tree moved; the "If you do" exception keeps the 4 trees above as they were, since their next sentence asks about the choice, not about what X counted.
+
+---
+
+**Text:** "Equipped creature has base power and toughness X/X, where X is your life total." (Aettir and Priwen)
+
+**Tree:** `Static::Where { inner: BasePt { what, pt: X/X }, x: LifeTotal(You) }`, as the static "gets -X/-X, where X is your life total" is `Static::Where { Modify }`
+
+**Status:** settled (b123): a static ability's X is counted again for as long as the static applies (CR 611.3a, a static ability's effect is not locked in), which is how `Static::Where` already reads. The arm is the literal ", where X is" and a measure after a base size, so there is nothing to widen; the unit test `round_b123::a_static_base_size_takes_where_x` checks that a "where" defining no X still fails to parse. Unread: Candlekeep Inspiration's "the number of cards you own in exile and in your graveyard that are instants or sorceries" (the measure)

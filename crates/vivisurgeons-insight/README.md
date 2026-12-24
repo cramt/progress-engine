@@ -91,12 +91,12 @@ reports every one. The lists in `milestones/` say where they came from, and
 |---|---|---|---|
 | EDHREC top 1000 | 990/991 (99.9%) | 1800/1801 (99.9%) | pinned; Saw in Half was outside the old corpus |
 | My decks: every card in the 20 decks of cramt/mtg | 1201/1207 (99.5%) | 2498/2504 (99.8%) | reopened by 3 new decks; 1023 cards pinned |
-| Standard after the early-2027 rotation: every card Scryfall makes legal in `future` | 3505/3812 (91.9%) | 7285/7603 (95.8%) | TRK added; 7 previewed NAU cards stay outside the corpus until it releases on 2027-02-05 |
+| Standard after the early-2027 rotation: every card Scryfall makes legal in `future` | 3507/3812 (92.0%) | 7287/7603 (95.8%) | TRK added; 7 previewed NAU cards stay outside the corpus until it releases on 2027-02-05 |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
 | MTGO logs: every card that keeps a cached Magic Online game from Chancellor's replay | 176/554 (31.8%) | 839/1235 (67.9%) | round 1's 149 done; round 2 (2026-12-20) adds the 414 still blocking a game |
-| All of Standard | 4894/5452 (89.8%) | 10384/10969 (94.7%) | |
+| All of Standard | 4896/5452 (89.8%) | 10386/10969 (94.7%) | |
 | EDHREC top 2000 | 1897/1987 (95.5%) | 3745/3846 (97.4%) | |
-| EDHREC top 5000 | 4471/4977 (89.8%) | 9543/10084 (94.6%) | |
+| EDHREC top 5000 | 4473/4977 (89.9%) | 9545/10084 (94.7%) | |
 | Commander precons | 5204/6151 (84.6%) | 11216/12228 (91.7%) | |
 
 Cards tagged `unique-cr-reference` are left out of the lists too, so Karn
@@ -164,7 +164,7 @@ The semantics log, `semantics/`, records each call, one row per file.
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
 | EDHREC top 2000 | 3742/3742 (100%) |
-| All parsed abilities | 54796/54815 (99.97%) |
+| All parsed abilities | 54799/54818 (99.97%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading
@@ -243,7 +243,7 @@ each in text order (`src/walk.rs`):
 
 | Kind | What it finds | Corpus |
 |---|---|---|
-| unresolved-reference | "it", "that creature" that no object said before it fits, so the tree points it at nothing (`Quant::Unresolved`). Every other reference names the binder of the object it means ([binders]): a target, a card drawn, milled or looked at, an earlier paragraph's object (CR 608.2c), a linked ability's (CR 607.2a). "Those players" and "those counters" are no objects and are not counted | 14 |
+| unresolved-reference | "it", "that creature" that no object said before it fits, so the tree points it at nothing (`Quant::Unresolved`). Every other reference names the binder of the object it means ([binders]): a target, a card drawn, milled or looked at, an earlier paragraph's object (CR 608.2c), a linked ability's (CR 607.2a). "Those players" and "those counters" are no objects and are not counted | 13 |
 | dangling-that-player | "that player" with no player before it. A player named by the trigger ("deals combat damage to a player", "each player's upkeep", but not "each upkeep" ([each-step-names-no-player])) or by an owner's zone counts, and the player of the same effect does ([that-player-in-effect]) | 2 |
 | self-comparison | both sides of a comparison the same expression, or a filter that relates the object it tests to itself, which every object passes: "cards with the same name as the exiled card" read `SameNameAs(Itself)` (Pick the Brain, until b45 let a later paragraph see what the earlier one exiled), "a card that shares a card type with the cycled card" read `SharesType { with: Itself }` (Unpredictable Cyclone, until b63 bound the cycled card to its event). Inside an amount `Itself` is the object the amount is worked out for, so "for each other creature with the same name as that creature" is not one | 0 |
 | spell-in-zone | a spell in a zone other than the stack (CR 112.1) | 0 |

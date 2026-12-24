@@ -2068,7 +2068,14 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
             p.words("base power and toughness")?;
             let pt = match p.peek()? { Tok::Pt(pt) if !pt.signed => *pt, _ => return None };
             p.bump();
-            Some(vec![Static::BasePt { what: what.clone(), pt }])
+            let base = Static::BasePt { what: what.clone(), pt };
+            // "Equipped creature has base power and toughness X/X, where X
+            // is your life total" (Aettir and Priwen): X is counted all the
+            // time the static applies, as "gets +X/+X, where X is" is.
+            Some(vec![match p.attempt(|p| { p.words(", where x is")?; measure(p) }) {
+                Some(x) => Static::Where { inner: Box::new(base), x },
+                None => base,
+            }])
         },
         // "has base power and base toughness each equal to its mana value"
         // (Opalescence).

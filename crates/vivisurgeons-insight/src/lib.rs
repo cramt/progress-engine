@@ -13653,3 +13653,66 @@ mod round_b122 {
         );
     }
 }
+
+#[cfg(test)]
+mod round_b123 {
+    use super::*;
+
+    fn trees(type_line: &str, text: &str) -> String {
+        let face = Face {
+            name: "Some Card",
+            type_line,
+            text,
+        };
+        format!(
+            "{:?}",
+            read_face(&face, "Some Card")
+                .iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        )
+    }
+
+    #[test]
+    fn a_static_base_size_takes_where_x() {
+        // Aettir and Priwen ([where-x-binds]).
+        let a = trees(
+            "Legendary Artifact — Equipment",
+            "Equipped creature has base power and toughness X/X, where X is your life total.",
+        );
+        assert!(
+            a.contains("Static([Where { inner: BasePt { what: Objects { quant: Equipped")
+                && a.contains("x: LifeTotal(You)"),
+            "{a}"
+        );
+        // Near miss: a "where" that defines no X is not this arm's; the
+        // line does not parse rather than drop the clause.
+        let b = trees(
+            "Legendary Artifact — Equipment",
+            "Equipped creature has base power and toughness X/X, where it is attacking.",
+        );
+        assert!(b.contains("[None]"), "{b}");
+    }
+
+    #[test]
+    fn exile_it_from_a_graveyard() {
+        // Tinybones, Bauble Burglar; Toluz, Clever Conductor ([exile-it-from]).
+        let a = trees(
+            "Legendary Creature — Raccoon Rogue",
+            "Whenever an opponent discards a card, exile it from their graveyard with a stash counter on it.",
+        );
+        assert!(a.contains("ExileWithCounters { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [In(Graveyard(That))]"), "{a}");
+        let b = trees(
+            "Legendary Creature — Human Wizard",
+            "Whenever you discard one or more cards, exile them from your graveyard.",
+        );
+        assert!(b.contains("Exile(Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))]"), "{b}");
+        // Near miss: "from" another zone is not where the card is said to
+        // be by this arm.
+        let c = trees(
+            "Creature",
+            "Whenever you discard one or more cards, exile them from your hand.",
+        );
+        assert!(!c.contains("In(Hand(You))"), "{c}");
+    }
+}

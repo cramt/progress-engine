@@ -190,6 +190,24 @@ pub(super) fn still(p: &mut P) -> Option<Keeps> {
 /// ". They're still lands." after "All lands you control become 1/1
 /// creatures until end of turn" ([still-a-land]): the plural sentence,
 /// with a plural noun.
+/// What "exile" acts on: "exile it from their graveyard" (Tinybones,
+/// Toluz) names where the referred card is, as "exile that card from your
+/// graveyard" does, so a bare "it"/"them" takes the graveyard as an `In`
+/// post ([exile-it-from]).
+fn exiled_pronoun(p: &mut P) -> Option<Objects> {
+    let mut what = objects(p)?;
+    if what == antecedent() {
+        if let Some(z) = p.attempt(|p| {
+            p.word("from")?;
+            let z = zone(p)?;
+            matches!(z, Zone::Graveyard(_)).then_some(z)
+        }) {
+            what.filter.posts.push(Post::In(z));
+        }
+    }
+    Some(what)
+}
+
 fn they_are_still(p: &mut P) -> Option<Keeps> {
     p.tok(&Tok::Period)?;
     p.words("they're still")?;
@@ -1176,7 +1194,7 @@ fn effect_main(p: &mut P) -> Option<Effect> {
         },
         |p| {
             p.word("exile")?;
-            let what = objects(p)?;
+            let what = exiled_pronoun(p)?;
             p.word("with")?;
             let n = amount_a(p)?;
             let kind = counter_kind(p)?;
@@ -1190,7 +1208,7 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             p.word("exile")?;
             let dig = p.at("cards") && matches!(p.t.get(p.i + 1), Some(Tok::Word(w)) if w == "from") && p.ahead("library until");
             if dig { return None; }
-            objects(p).map(Effect::Exile)
+            exiled_pronoun(p).map(Effect::Exile)
         },
         |p| {
             let who = subject_player(p);

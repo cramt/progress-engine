@@ -3675,6 +3675,17 @@ fn objects_plain(o: &mut Out, x: &Objects) {
                 });
                 syn::exiled(o, adjective, phrase);
             }
+            // "exile it from their graveyard" (Tinybones): a pronoun and
+            // where its card is, with no noun ([exile-it-from]).
+            Some(Post::In(_))
+                if f.kind.is_none()
+                    && f.alts.is_empty()
+                    && f.posts.len() == 1
+                    && f.or.is_none() =>
+            {
+                syn::it(o);
+                filter(o, f, n);
+            }
             _ => {
                 syn::each_of(o);
                 syn::that(o);

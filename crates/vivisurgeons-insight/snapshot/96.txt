@@ -948,7 +948,7 @@ cost: {1}{B}
 > Whenever an opponent discards a card, exile it from their graveyard with a stash counter on it.
 > During your turn, you may play cards you don't own with stash counters on them from exile, and mana of any type can be spent to cast those spells.
 > {3}{B}, {T}: Each opponent discards a card. Activate only as a sorcery.
-= BROKE at "from" after: whenever an opponent discards a card , exile it
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }], ability: Triggered { trigger: When(Discards { who: AnOpponent, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [ExileWithCounters { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(That))], or: None } }, n: N(1), kind: "stash" }], limits: [] } }
 = Let { bind: [/* it */ Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [NotOwnedBy(You), WithCounter(Some("stash"))], or: None } }], ability: Static([AsLongAs { order: Leading, cond: ItsYourTurn, then: [PlayFrom { verb: Play, what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Exile }, SpendAsAnyType([Cast(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } })])] }]) }
 = Activated { cost: [Mana(Mana(["3", "B"])), Tap], effect: [Discard { who: EachOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }], limits: [SorcerySpeed] }
 

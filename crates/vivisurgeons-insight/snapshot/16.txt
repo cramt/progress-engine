@@ -4,7 +4,7 @@ type: Legendary Artifact — Equipment
 cost: {6}
 > Equipped creature has base power and toughness X/X, where X is your life total.
 > Equip {5}
-= BROKE at "where" after: equipped creature has base power and toughness <pt> ,
+= Static([Where { inner: BasePt { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Pt { power: X, toughness: X, signed: false } }, x: LifeTotal(You) }])
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["5"]))])) }])
 
 ## Akroma's Will
