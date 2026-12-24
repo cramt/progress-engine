@@ -3795,6 +3795,14 @@ Goblins; and Virus Beetle, all whole but Ripclaw Wrangler, which carries
 crew. Everything Pizza and Ninja of the Hand, which carried an activated
 ability with it, now run whole.
 
+Then attacking alone: "Whenever a creature you control attacks alone" is
+the only creature declared as an attacker being one the filter matches
+(CR 506.5), as exalted already read it, and its "it" is that creature,
+the trigger's own object. "Attacks a player alone" (CR 506.6) is still
+refused. **That ran 4 more cards, 1,839 of 3,825 (48.1%), 1,540 of them
+whole (40.3%)**: Agent 13, Sharon Carter; Black Widow, Double Agent;
+HYDRA Infiltration; and Luke Cage, Power Man, all whole.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

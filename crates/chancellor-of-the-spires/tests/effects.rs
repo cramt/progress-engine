@@ -178,6 +178,24 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             None,
         ),
+        // Black Widow, Double Agent's attack-alone line on an enchantment
+        // for nothing, so a test has it out on its first turn.
+        "Test Lone Pump" => (
+            "Enchantment",
+            "{0}",
+            "Whenever a creature you control attacks alone, it gains first strike and menace until end of turn.",
+            vec![Color::White],
+            None,
+        ),
+        // An attack-alone trigger whose "it" is its target, not the
+        // attacker.
+        "Test Lone Target" => (
+            "Enchantment",
+            "{0}",
+            "Whenever a creature you control attacks alone, put a +1/+1 counter on target creature. It gains menace until end of turn.",
+            vec![Color::Green],
+            None,
+        ),
         // Removal for nothing, so a test casts it in response.
         "Test Unmake" => (
             "Instant",
@@ -38012,4 +38030,158 @@ fn each_of_several_opponents_discarding_is_refused() {
     };
     assert_eq!(refusal.node, "each of several opponents discarding");
     assert_eq!(hands(&game), before);
+}
+
+/// CR 506.5: Black Widow, Double Agent's "Whenever a creature you control
+/// attacks alone, it gains first strike and menace until end of turn." (on
+/// a {0} enchantment) doesn't trigger when their Bears attacks alone, nor
+/// when both my Bears attack; one of mine attacking alone gains both, and
+/// the other Bears neither.
+#[test]
+fn a_creature_you_control_attacking_alone_triggers_and_two_dont() {
+    let mut game = deal_both(
+        &[
+            ("Forest", 30),
+            ("Test Lone Pump", 10),
+            ("Grizzly Bears", 20),
+        ],
+        &[("Forest", 40), ("Grizzly Bears", 20)],
+        &[("Forest", 3), ("Test Lone Pump", 1), ("Grizzly Bears", 2)],
+        &[("Forest", 2), ("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Test Lone Pump", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let first = creature(&game, "Grizzly Bears").expect("my Bears");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    let theirs = *game
+        .permanents()
+        .keys()
+        .find(|id| {
+            **id != first
+                && game
+                    .characteristics()
+                    .get(*id)
+                    .is_some_and(|c| c.controller == THEM && c.pt.is_some())
+        })
+        .expect("their Bears");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(theirs, ME)]));
+    assert!(game.stack().is_empty(), "theirs attacking alone isn't mine");
+    while game.step_now() <= Step::EndOfCombat {
+        match game.decision() {
+            Decision::Blockers { .. } => step(&mut game, Answer::Block(vec![])),
+            _ => step(&mut game, Answer::Act(Action::Pass)),
+        };
+    }
+    my_next_main(&mut game);
+    let (can, _) = to_attackers(&mut game);
+    let mine: Vec<_> = can.iter().copied().filter(|id| *id != theirs).collect();
+    assert_eq!(mine.len(), 2);
+    step(
+        &mut game,
+        Answer::Attack(mine.iter().map(|id| (*id, THEM)).collect()),
+    );
+    assert!(game.stack().is_empty(), "two attacking isn't one alone");
+    through_combat(&mut game);
+    my_next_main(&mut game);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(mine[0], THEM)]));
+    assert!(matches!(
+        game.stack().back(),
+        Some(StackObject::Trigger { triggering: Some(t), .. }) if *t == mine[0]
+    ));
+    resolve(&mut game);
+    let has = |id, k| game.characteristics()[&id].has(k);
+    use chancellor_of_the_spires::model::Keyword;
+    assert!(has(mine[0], Keyword::FirstStrike) && has(mine[0], Keyword::Menace));
+    assert!(!has(mine[1], Keyword::FirstStrike) && !has(mine[1], Keyword::Menace));
+}
+
+/// "Whenever a creature you control attacks a player alone" (Jiang
+/// Yanggu, Alone's) allows others attacking anything but that player (CR
+/// 506.6), which the engine doesn't read: refused by name, not read as
+/// attacking alone.
+#[test]
+fn attacking_a_player_alone_is_refused() {
+    let with = |text: &str| CardText {
+        oracle: Oracle::OneFace(text.into()),
+        ..card("Grizzly Bears")
+    };
+    let (refused, _) = Game::reads(&with(
+        "Whenever a creature you control attacks alone, it gains first strike and menace until end of turn.",
+    ));
+    assert!(refused.is_none(), "{refused:?}");
+    let (refused, _) = Game::reads(&with(
+        "Whenever a creature you control attacks a player alone, it gains first strike and menace until end of turn.",
+    ));
+    assert_eq!(
+        refused.map(|r| r.node),
+        Some("Trigger::When(Event::AttacksAlone)".into())
+    );
+}
+
+/// An attack-alone trigger's "it" naming its target, not the attacker: "put
+/// a +1/+1 counter on target creature. It gains menace" gives the target
+/// menace, and the attacker nothing.
+#[test]
+fn an_attack_alone_triggers_it_of_a_target_is_the_target() {
+    let mut game = deal(
+        &[
+            ("Forest", 30),
+            ("Test Lone Target", 10),
+            ("Grizzly Bears", 20),
+        ],
+        &[("Forest", 60)],
+        &[("Forest", 3), ("Test Lone Target", 1), ("Grizzly Bears", 2)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Test Lone Target", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let attacker = creature(&game, "Grizzly Bears").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let other = *game
+        .permanents()
+        .keys()
+        .find(|id| {
+            **id != attacker
+                && game
+                    .characteristics()
+                    .get(*id)
+                    .is_some_and(|c| c.pt.is_some())
+        })
+        .expect("the other Bears");
+    my_next_main(&mut game);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(attacker, THEM)]));
+    if let Decision::Targets { .. } = game.decision() {
+        step(&mut game, Answer::Targets(vec![Target::Object(other)]));
+    }
+    resolve(&mut game);
+    use chancellor_of_the_spires::model::Keyword;
+    assert!(game.characteristics()[&other].has(Keyword::Menace));
+    assert_eq!(pt_of(&game, other), pt(3, 3));
+    assert!(!game.characteristics()[&attacker].has(Keyword::Menace));
+    assert_eq!(pt_of(&game, attacker), pt(2, 2));
 }

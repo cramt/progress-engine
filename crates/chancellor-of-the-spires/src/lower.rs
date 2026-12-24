@@ -5393,6 +5393,13 @@ pub fn triggered(
             scope.event_object = binder(what, bind);
         }
     }
+    // CR 506.5: the one creature that attacked alone, recorded as the
+    // trigger's object as it triggers.
+    if let (TriggerEvent::AttacksAlone(_), i::Trigger::When(e)) = (&event, trigger) {
+        if let i::Event::AttacksAlone { what, .. } = &**e {
+            scope.triggering = binder(what, bind);
+        }
+    }
     if let (TriggerEvent::Casts { .. }, i::Trigger::When(e)) = (&event, trigger) {
         if let i::Event::Casts { what, .. } = &**e {
             scope.cast_spell = binder(what, bind);
@@ -5768,6 +5775,13 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
         } if itself(what) => TriggerEvent::PutIntoGraveyardItself(GoneFrom::Library),
         i::Event::Blocks(what) => TriggerEvent::Blocks(entering(what)?),
         i::Event::BecomesBlocked(what) => TriggerEvent::BecomesBlocked(entering(what)?),
+        // CR 506.5: "attacks alone" is the only creature declared as an
+        // attacker, as exalted reads it. "Attacks a player alone" (`at`)
+        // allows others attacking anything but that player (CR 506.6),
+        // which isn't read.
+        i::Event::AttacksAlone { what, at: None } => {
+            TriggerEvent::AttacksAlone(entering(&bound(what))?)
+        }
         i::Event::AttacksUnblocked { what, at: None } => {
             TriggerEvent::AttacksUnblocked(entering(what)?)
         }
@@ -6483,6 +6497,12 @@ struct Scope<'a> {
     /// trigger's permanent became, "that spell", or the source that dealt
     /// it damage, "that source".
     event_object: Option<usize>,
+    /// The binder of the permanent the trigger event names and the
+    /// triggered ability is put on the stack with, Thoughtweft Imbuer's
+    /// "it" of "a creature you control attacks alone, it gets +X/+X":
+    /// that creature (`Obj::Triggering`). Set only for an event whose
+    /// triggering object the engine records.
+    triggering: Option<usize>,
     /// The binder of the spell whose casting is the trigger event.
     cast_spell: Option<usize>,
     program: Program,
@@ -6578,6 +6598,7 @@ impl<'a> Scope<'a> {
             in_exile: false,
             caster: false,
             event_object: None,
+            triggering: None,
             cast_spell: None,
             program: Program::default(),
             withs: Vec::new(),
@@ -7020,6 +7041,19 @@ impl<'a> Scope<'a> {
                     return Err("a card in a hand acted on as a permanent".into());
                 }
                 Ok(Obj::Found(slot))
+            }
+            // "It": the trigger's object, said again as nothing more. A
+            // reference with words of its own ("that creature") isn't
+            // this arm's.
+            Quant::Introduced(i) | Quant::Bound(i)
+                if o.filter == i::Filter::default()
+                    && self.triggering.is_some()
+                    && (i as usize)
+                        .checked_sub(self.withs.len())
+                        .and_then(|i| self.bind.len().checked_sub(1 + i))
+                        == self.triggering =>
+            {
+                Ok(Obj::Triggering)
             }
             Quant::Introduced(i) | Quant::Bound(i) => Ok(Obj::Target(self.binder(i.into())?)),
             Quant::Target {
