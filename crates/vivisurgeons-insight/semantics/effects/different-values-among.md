@@ -13,3 +13,11 @@
 **Tree:** `AmountIs { DifferentValuesAmong { stat: ManaValue, among }, Ge, N(5) }`, rendered "there are N or more mana values among …"
 
 **Status:** settled (b111): N or more mana values among the cards is N or more distinct values among them, the count this row already defines, as "there are four or more card types among" counts types (CR 202.3: an object's mana value is one number, so each card adds at most one value).
+
+---
+
+**Text:** "Draw a card for each different mana value among nonland permanents you control" (Lunar Insight; also Sudden Insight), "Put a +1/+1 counter on it for each different mana value among nonland cards you own in exile with study counters on them" (Kianne), "This spell costs {1} less to cast for each different mana value among cards in your graveyard" (Oskar, Rubbish Reclaimer; also Eris, Roar of the Storm)
+
+**Tree:** the same `DifferentValuesAmong { stat: ManaValue, among }` as the trailing "for each", read where "for each card type among" is: a draw `Repeat`s, a counter's amount takes it (`per_count`), a cost is `CostChangePer { per }`
+
+**Status:** settled (b121): "for each different mana value among X" counts once per distinct value, the count this row defines, as "for each card type among" counts types ([for-each-card-type]). Only mana values: "for each different power among creatures you control" is refused (near miss in `round_b121::for_each_different_mana_value`). Unread: Atemsis, Azor's Gateway and Long Rest, as above.

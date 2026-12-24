@@ -931,7 +931,7 @@ face: Sudden Insight
 type: Instant
 cost: {4}{U}{U}
 > Draw a card for each different mana value among nonland cards in your graveyard.
-= BROKE at "value" after: draw a card for each different mana
+= Spell([Repeat { times: DifferentValuesAmong { stat: ManaValue, among: Objects { quant: Plural, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } } }, then: [Draw { who: You, n: N(1) }] }])
 
 ## Sulfur Falls
 face: Sulfur Falls

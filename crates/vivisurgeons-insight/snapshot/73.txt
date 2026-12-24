@@ -483,7 +483,7 @@ face: Lunar Insight
 type: Sorcery
 cost: {2}{U}
 > Draw a card for each different mana value among nonland permanents you control.
-= BROKE at "value" after: draw a card for each different mana
+= Spell([Repeat { times: DifferentValuesAmong { stat: ManaValue, among: Objects { quant: Plural, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [Controller(You)], or: None } } }, then: [Draw { who: You, n: N(1) }] }])
 
 ## Marvo, Deep Operative
 face: Marvo, Deep Operative

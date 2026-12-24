@@ -13369,4 +13369,23 @@ mod round_b121 {
         let extra = trees("Enchantment", "Players can't draw extra cards.");
         assert!(!extra.contains("CantDrawCards"), "{extra}");
     }
+
+    #[test]
+    fn for_each_different_mana_value() {
+        // Lunar Insight ([different-values-among]).
+        let lunar = trees(
+            "Sorcery",
+            "Draw a card for each different mana value among nonland permanents you control.",
+        );
+        assert!(
+            lunar.contains("Repeat { times: DifferentValuesAmong { stat: ManaValue"),
+            "{lunar}"
+        );
+        // Near miss: another stat is not read here.
+        let power = trees(
+            "Sorcery",
+            "Draw a card for each different power among creatures you control.",
+        );
+        assert!(!power.contains("DifferentValuesAmong"), "{power}");
+    }
 }

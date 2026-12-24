@@ -8583,6 +8583,15 @@ fn effect(o: &mut Out, e: &Effect, cx: &Cx) {
                 objects(o, among);
             })
         }),
+        Amount::DifferentValuesAmong {
+            stat: Stat::ManaValue,
+            among,
+        } => out(|o| {
+            trailing(o, &|o| {
+                o.w("different mana value among");
+                objects(o, among);
+            })
+        }),
         Amount::NumberOfCreatureTypes(among) => out(|o| {
             trailing(o, &|o| {
                 o.w("creature type among");
@@ -8801,6 +8810,7 @@ fn per_count(e: &Effect) -> Option<(Effect, &Amount)> {
                 Amount::NumberOfBasicLandTypes(_)
                     | Amount::NumberOfCardTypes(_)
                     | Amount::NumberOfCreatureTypes(_)
+                    | Amount::DifferentValuesAmong { .. }
                     | Amount::PartySize(_)
                     | Amount::CountOf(_)
                     | Amount::TimesCast { .. }
@@ -11096,6 +11106,14 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             Amount::NumberOfCardTypes(x) if then.len() == 1 => {
                 clauses(o, then, cx);
                 o.w("for each card type among");
+                objects(o, x);
+            }
+            Amount::DifferentValuesAmong {
+                stat: Stat::ManaValue,
+                among: x,
+            } if then.len() == 1 => {
+                clauses(o, then, cx);
+                o.w("for each different mana value among");
                 objects(o, x);
             }
             Amount::NumberOfCreatureTypes(x) if then.len() == 1 => {
@@ -17081,6 +17099,13 @@ fn static_predicate(o: &mut Out, s: &Static) {
                 }
                 Amount::NumberOfBasicLandTypes(x) => {
                     o.w("basic land type among");
+                    objects(o, x);
+                }
+                Amount::DifferentValuesAmong {
+                    stat: Stat::ManaValue,
+                    among: x,
+                } => {
+                    o.w("different mana value among");
                     objects(o, x);
                 }
                 Amount::PartySize(p) => {

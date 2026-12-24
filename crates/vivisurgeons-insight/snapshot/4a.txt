@@ -727,7 +727,7 @@ type: Legendary Creature — Human Wizard
 cost: {3}{U}{B}
 > This spell costs {1} less to cast for each different mana value among cards in your graveyard.
 > Whenever you discard a nonland card, you may cast it from your graveyard.
-= BROKE at "mana" after: this spell costs {1} less to cast for each different
+= Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1"]), less: true, per: DifferentValuesAmong { stat: ManaValue, among: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } } } }])
 = Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [], or: None } }], ability: Triggered { trigger: When(Discards { who: You, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [May { who: You, then: [Cast { verb: Cast, what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [CastFrom(Graveyard(You))], or: None } }, payment: ManaCost, dur: Permanent }] }], limits: [] } }
 
 ## Petrified Hamlet
