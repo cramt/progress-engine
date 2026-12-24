@@ -764,7 +764,7 @@ impl Game {
                     .characteristics()
                     .values()
                     .any(|c| c.controller == p && f.matches_card(c) && c.pt.is_none()),
-                lower::OwnCostBy::N(_) => false,
+                lower::OwnCostBy::N(_) | lower::OwnCostBy::Each(_) => false,
             });
         if powerless {
             return Err(refused(Unrunnable::new(
@@ -1215,6 +1215,10 @@ impl Game {
                         .filter_map(|c| c.pt.map(|pt| pt.power))
                         .sum::<i32>()
                         .max(0) as u32,
+                    lower::OwnCostBy::Each(f) => all
+                        .values()
+                        .filter(|c| c.controller == p && f.matches_card(c))
+                        .count() as u32,
                 };
             }
         }

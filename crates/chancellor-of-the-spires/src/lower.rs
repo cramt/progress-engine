@@ -13654,6 +13654,37 @@ pub fn madness(k: &i::Keyword) -> Option<Result<(Alternative, Triggered), String
     }))
 }
 
+/// "Affinity for artifacts": "This spell costs {1} less to cast for each
+/// artifact you control" (CR 702.41a), a change to its own cost; each
+/// instance applies (CR 702.41b). `None` if the keyword isn't affinity.
+/// Only a filter of the permanent's own characteristics, read of the
+/// caster's permanents.
+pub fn affinity(k: &i::Keyword) -> Option<Result<OwnCostChange, String>> {
+    if !k.name.eq_ignore_ascii_case("affinity") {
+        return None;
+    }
+    let Some(i::KeywordParam::Objects(o)) = &k.param else {
+        return Some(Err("affinity without what it counts".into()));
+    };
+    Some((|| {
+        let f = objects(&Objects {
+            quant: Quant::All,
+            filter: o.filter.clone(),
+        })?;
+        if f.0.is_empty()
+            || f.0
+                .iter()
+                .any(|p| !matches!(p, Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_)))
+        {
+            return Err("affinity for a relative filter".into());
+        }
+        Ok(OwnCostChange {
+            by: OwnCostBy::Each(f),
+            when: None,
+        })
+    })())
+}
+
 /// "Gift a card": an opponent its caster may choose as they cast it, who
 /// draws a card (CR 702.174a, 702.174e). `None` if the keyword isn't
 /// gift; any other gift is refused by name.
@@ -14462,6 +14493,9 @@ pub enum OwnCostBy {
     /// "The total power of creatures you control": of the caster's
     /// permanents the filter matches.
     TotalPower(Filter),
+    /// Affinity's "{1} less to cast for each [text] you control": one for
+    /// each of the caster's permanents the filter matches (CR 702.41a).
+    Each(Filter),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

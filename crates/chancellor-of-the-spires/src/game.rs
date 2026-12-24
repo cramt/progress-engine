@@ -6100,6 +6100,18 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                                 "the game can't run two buybacks yet",
                             ));
                         }
+                    } else if let Some(change) = lower::affinity(k) {
+                        let change = change.map_err(|node| {
+                            Unrunnable::new(node.clone(), format!("the game can't run {node} yet"))
+                        })?;
+                        // CR 702.41b: each instance applies, which one
+                        // keyword line's index can't hold apart.
+                        if runs.own_cost_changes.insert(n, change).is_some() {
+                            return Err(Unrunnable::new(
+                                "a second affinity",
+                                "the game can't run two affinities on one line yet",
+                            ));
+                        }
                     } else if let Some(gift) = lower::gift(k) {
                         gift.map_err(|node| {
                             Unrunnable::new(node.clone(), format!("the game can't run {node} yet"))

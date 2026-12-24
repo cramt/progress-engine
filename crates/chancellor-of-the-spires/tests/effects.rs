@@ -38185,3 +38185,84 @@ fn an_attack_alone_triggers_it_of_a_target_is_the_target() {
     assert!(!game.characteristics()[&attacker].has(Keyword::Menace));
     assert_eq!(pt_of(&game, attacker), pt(2, 2));
 }
+
+/// CR 702.41a, 601.2f: Gearseeker Serpent's "Affinity for artifacts (This
+/// spell costs {1} less to cast for each artifact you control.)" costs
+/// {5}{U}{U} with no artifact, {3}{U}{U} with my two Ornithopters, and still
+/// {3}{U}{U} once they have one of their own.
+#[test]
+fn affinity_takes_one_for_each_artifact_its_caster_controls() {
+    let mut game = deal_both(
+        &[
+            ("Island", 30),
+            ("Gearseeker Serpent", 10),
+            ("Ornithopter", 20),
+        ],
+        &[("Island", 40), ("Ornithopter", 20)],
+        &[("Island", 1), ("Gearseeker Serpent", 1), ("Ornithopter", 2)],
+        &[("Island", 1), ("Ornithopter", 1)],
+    );
+    let owed = |game: &Game| {
+        let c = in_hand(game, ME, "Gearseeker Serpent").unwrap();
+        match step(&mut game.clone(), Answer::Act(Action::Cast(c))) {
+            Decision::Pay { owed, .. } => owed.to_string(),
+            d => panic!("{d:?}"),
+        }
+    };
+    play(&mut game, "Island");
+    assert_eq!(owed(&game), "{5}{U}{U}", "an Island is no artifact");
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    assert_eq!(owed(&game), "{3}{U}{U}");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Ornithopter", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let artifacts = game
+        .permanents()
+        .values()
+        .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Ornithopter"))
+        .count();
+    assert_eq!(artifacts, 3, "theirs too");
+    assert_eq!(owed(&game), "{3}{U}{U}", "theirs isn't mine");
+}
+
+/// Affinity for what a filter reads of its source, not of the permanent,
+/// is refused by name, not read as every permanent.
+#[test]
+fn affinity_for_a_relative_filter_is_refused() {
+    let with = |text: &str| CardText {
+        oracle: Oracle::OneFace(text.into()),
+        ..card("Gearseeker Serpent")
+    };
+    let (refused, _) = Game::reads(&with("Affinity for artifacts"));
+    assert!(refused.is_none(), "{refused:?}");
+    let (refused, _) = Game::reads(&with("Affinity for other artifacts"));
+    assert!(refused.is_some(), "{refused:?}");
+}
+
+/// CR 702.41a: Sapling Nursery's "Affinity for Forests" counts the Forests
+/// I control by their land type: {6}{G}{G} with only an Island, {5}{G}{G}
+/// once a Forest is down.
+#[test]
+fn affinity_for_a_land_type_counts_lands_of_that_type() {
+    let mut game = deal(
+        &[("Forest", 25), ("Island", 25), ("Sapling Nursery", 10)],
+        &[("Forest", 60)],
+        &[("Forest", 1), ("Island", 1), ("Sapling Nursery", 1)],
+    );
+    let owed = |game: &Game| {
+        let c = in_hand(game, ME, "Sapling Nursery").unwrap();
+        match step(&mut game.clone(), Answer::Act(Action::Cast(c))) {
+            Decision::Pay { owed, .. } => owed.to_string(),
+            d => panic!("{d:?}"),
+        }
+    };
+    play(&mut game, "Island");
+    assert_eq!(owed(&game), "{6}{G}{G}", "an Island is no Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    assert_eq!(owed(&game), "{5}{G}{G}");
+}

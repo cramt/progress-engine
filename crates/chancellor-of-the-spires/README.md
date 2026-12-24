@@ -3803,6 +3803,18 @@ refused. **That ran 4 more cards, 1,839 of 3,825 (48.1%), 1,540 of them
 whole (40.3%)**: Agent 13, Sharon Carter; Black Widow, Double Agent;
 HYDRA Infiltration; and Luke Cage, Power Man, all whole.
 
+Then affinity: "Affinity for artifacts" means "This spell costs {1} less
+to cast for each artifact you control" (CR 702.41a), a change to its own
+cost on the stack, counted once of its caster's permanents as the total
+cost is worked out (CR 601.2f) and taken from the generic part (CR
+118.7a). What it counts is read of the permanents' own types, subtypes,
+supertypes and colours; "other", tokens or anything read of a source stay
+refused. **That ran 9 more cards, 1,850 of 3,825 (48.4%), 1,549 of them
+whole (40.5%)**: Claws Out; Gearseeker Serpent; Memory Guardian; Salt
+Road Packbeast; Sapling Nursery; Thrumming Hivepool; Travel the
+Overworld; Valkyrie Aerial Unit; and Voyage Home, all whole but Sapling
+Nursery, which carries an activated ability.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
